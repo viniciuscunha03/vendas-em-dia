@@ -94,9 +94,15 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 13. Fechar o dia mostrando o que foi resolvido
 - Agente: designer (com o construtor)
-- Estado: a fazer
+- Estado: em revisão
 - Objetivo: item 8 da proposta. O fechamento mostra o que a vendedora resolveu no dia; de manhã o Hoje mostra uma primeira coisa só.
-- Etapas: (o agente escreve ao começar)
+- Etapas:
+  1. A folha "Fechar o dia" mostra "Você resolveu N itens hoje" e a lista do que foi feito ou tentado (selo "Feito" ou "Tentou contato"), sem "Faltam". (feito 08/12)
+  2. Uma ação só na folha: "Fechar o dia" fecha e passa o que falta para amanhã, com Desfazer. Continua em 2 toques. (feito 08/12)
+  3. Depois de fechar, o cartão do topo mostra "Dia fechado às HH:MM", o que foi resolvido (até 5, "e mais N") e quantos ficaram para amanhã; a linha "Faltam" do topo vira "Dia fechado às". (feito 08/12)
+  4. Uma primeira coisa só de manhã: "prioridades sugeridas" sai do topo do Hoje e fica em Reorganizar; o bloco da agenda que contém o item do cartão Agora ganha o selo escrito "Agora" e o nome do item. (feito 08/12)
+  5. O contador "Feito de N" não conta mais o próprio "Fechar o dia"; o motivo do item passa a ser "Ver o que você resolveu hoje" (servidor e demonstração). (feito 08/12)
+  6. Testes novos em `painel/testes/test_fechar_dia.py`, demonstração regenerada, testes do painel e do navegador passando. (feito 08/12)
 
 ### 5. Cenários fictícios dos clientes
 - Agente: cliente-lojista e cliente-consumidor

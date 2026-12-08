@@ -709,3 +709,14 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
   .opcao:hover{filter:brightness(.97)}
   .lat:hover{background:var(--toque)}
 }
+
+/* fechar o dia: o que foi resolvido (tarefa 13) */
+.resolveu{font-size:var(--t-item);font-weight:var(--p-forte);margin-bottom:var(--e2)}
+.resolvidos{list-style:none;display:grid;gap:var(--e1);margin:var(--e2) 0 var(--e3)}
+.resolvidos li{display:flex;align-items:center;gap:var(--e2);min-height:32px;font-size:var(--t-corpo)}
+.resolvidos li > span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.resolvidos .selo{flex:none}
+.resolvidos .mais{color:var(--suave);font-size:var(--t-meta)}
+.agora.fechado::before{background:var(--feito)}
+.agora.fechado .agora-topo .rot{color:var(--feito)}
+.agora.fechado h2{color:var(--tinta)}
