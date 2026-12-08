@@ -123,6 +123,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   6. Designer: bloco "Antes de ligar" no topo da ficha: último pedido com itens, giro ao lado ("1.500 caixas" contra "100 por mês"), último combinado, problema aberto e o que a pessoa contou; celular primeiro
   7. Construtor e designer: testes no navegador (390 e 1280 px) e demonstração regenerada
   8. Integracoes (depois, com a proposta 1 da descoberta): ler os itens do Bling real pedido a pedido uma vez, na implantação, contra servidor falso local
+  9. Integracoes: correção do revisor, item antigo só com nome não quebra o giro, servidor e demonstração, com testes (feito 08/12)
 
 ### 13. Fechar o dia mostrando o que foi resolvido
 - Agente: designer (com o construtor)

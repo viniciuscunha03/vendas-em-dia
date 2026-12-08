@@ -1,4 +1,8 @@
 """Tarefa 12: itens dos pedidos do Bling (simulado e forma do real) e giro por produto na ficha. Sem rede."""
+import json
+import os
+import shutil
+import subprocess
 import unittest
 
 from conectores import bling_api
@@ -34,6 +38,53 @@ class TestRegraDoGiro(unittest.TestCase):
 
     def test_rotulo_com_milhar(self):
         self.assertEqual(giro.numero_rotulo(1500), "1.500")
+
+
+# pedidos antigos e novos misturados, para a correção do revisor (item antigo só com o nome não quebra o giro)
+MISTURA = [
+    {"data": "2026-10-09", "itens": ["Papel de seda", {"produto": "Caixa para presente", "quantidade": 100, "unidade": "un"}]},
+    {"data": "2026-11-09", "itens": [{"produto": "Caixa para presente", "quantidade": "100", "unidade": "un"},
+                                     {"produto": "Papel de seda"}, {"produto": "Fita", "quantidade": None},
+                                     {"produto": "Fita", "quantidade": ""}, {"produto": "Fita", "quantidade": "abc"},
+                                     {"produto": "Fita", "quantidade": True}, {"produto": "Fita", "quantidade": [3]},
+                                     {"produto": "Fita", "quantidade": "Infinity"}, {"produto": "Fita", "quantidade": -4},
+                                     {"produto": "", "quantidade": 50}, None, 7]},
+    {"data": "2026-12-01", "itens": [{"produto": "Sacola kraft", "quantidade": 300.0, "unidade": "un"}]},
+]
+
+
+class TestItemAntigoSoComNome(unittest.TestCase):
+    """Correção do revisor (15h26): pedido antigo, só com o nome do produto, não pode quebrar a conta."""
+
+    def test_pedido_antigo_so_com_nome_em_texto(self):
+        ps = [{"data": "2026-11-01", "itens": ["Papel de seda", "Fita"]}]
+        self.assertEqual(giro.giro_por_produto(ps, "2026-12-08", u.dias_entre), [])
+
+    def test_quantidade_vazia_ou_nao_numerica(self):
+        for q in (None, "", "  ", "abc", "nan", "Infinity", True, [3], {}, 0, -2):
+            ps = [{"data": "2026-11-01", "itens": [{"produto": "Fita", "quantidade": q}]},
+                  {"data": "2026-11-20", "itens": [{"produto": "Fita"}]}]
+            self.assertEqual(giro.giro_por_produto(ps, "2026-12-08", u.dias_entre), [], repr(q))
+
+    def test_mistura_de_antigo_e_novo(self):
+        g = {x["produto"]: x for x in giro.giro_por_produto(MISTURA, "2026-12-08", u.dias_entre)}
+        self.assertEqual(sorted(g), ["Caixa para presente", "Sacola kraft"])
+        caixa = g["Caixa para presente"]
+        # 200 caixas em 2 meses de casa (09/10 até 08/12): 100 por mês; "100" em texto conta como número
+        self.assertEqual((caixa["meses"], caixa["pedidos"], caixa["total_12m"], caixa["por_mes"]), (2, 2, 200, 100))
+        self.assertEqual((g["Sacola kraft"]["por_mes"], g["Sacola kraft"]["ultima_rotulo"]), (None, "300"))
+
+    @unittest.skipUnless(shutil.which("node"), "Node não instalado")
+    def test_paridade_com_a_demonstracao(self):
+        casos = [MISTURA, [{"data": "2026-11-01", "itens": ["Papel de seda"]}],
+                 [ped(d, 200) for d in ("2025-12-10", "2026-04-10", "2026-08-10")] + MISTURA]
+        script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "giro_runner.js")
+        saida = subprocess.run(["node", script], input=json.dumps({"hoje": "2026-12-08", "casos": casos}),
+                               capture_output=True, text=True, timeout=60, check=True).stdout
+        js = json.loads(saida)
+        self.assertEqual(len(js), len(casos))
+        for i, caso in enumerate(casos):
+            self.assertEqual(json.loads(json.dumps(giro.giro_por_produto(caso, "2026-12-08", u.dias_entre))), js[i], i)
 
 
 class TestFormaDoBlingReal(unittest.TestCase):

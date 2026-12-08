@@ -58,8 +58,10 @@
     var meses = Math.min(12, Math.max(1, Math.ceil(diasEntre(jan[0].data, h) / 30.4375))), por = {}, ordem = [];
     jan.forEach(function (p) {
       p.itens.forEach(function (it) {
-        var q = (typeof it === "object" && it) ? (+it.quantidade || 0) : 0;
-        if (!it || !it.produto || q <= 0) return;
+        /* item antigo só com o nome (texto), sem quantidade, vazia ou não numérica: fica fora da conta, sem erro */
+        var v = (typeof it === "object" && it) ? it.quantidade : null;
+        var q = (typeof v === "number" || (typeof v === "string" && v.trim() !== "")) ? +v : 0;
+        if (!isFinite(q) || q <= 0 || !it.produto) return;
         var g = por[it.produto];
         if (!g) { g = por[it.produto] = { produto: it.produto, unidade: it.unidade || "", total: 0, pedidos: 0 }; ordem.push(g); }
         g.total += q; g.pedidos += 1; g.ultima_quantidade = q; g.ultima_data = p.data;
@@ -1557,6 +1559,7 @@
     tratarSincrono: tratarSincrono,
     recomecar: function () { if (ARM) { try { ARM.removeItem(CHAVE); } catch (e) {} } novoEstado(); sincronizar(); INICIO = Date.now(); },
     armazena: !!ARM,
-    transcricao: TR  /* para o teste de paridade da leitura de arquivos */
+    transcricao: TR,  /* para o teste de paridade da leitura de arquivos */
+    giroPorProduto: giroPorProduto  /* para o teste de paridade do giro (test_giro.py) */
   };
 })();

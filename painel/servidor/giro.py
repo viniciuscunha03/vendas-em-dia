@@ -10,7 +10,9 @@ REGRA DO GIRO (a mesma em web/demo/backend-demo.js):
   não parece girar menos do que gira.
 - O giro é arredondado para o inteiro mais próximo (meio para cima) e só aparece com pelo menos 2 pedidos do
   produto na janela; com 1 pedido só ainda não há giro, só a última quantidade.
-- Pedido sem quantidade (formato antigo, só o nome) não entra na conta.
+- Pedido sem quantidade (formato antigo, só o nome) não entra na conta: item que é só texto, item sem
+  "quantidade", com quantidade vazia (None, "") ou que não é número, zero, negativa ou infinita é ignorado,
+  sem erro. Quantidade escrita como texto numérico ("100") conta, como na demonstração.
 """
 import math
 
@@ -28,6 +30,25 @@ def numero_rotulo(n):
     return ("%.1f" % n).replace(".", ",")
 
 
+def _quantidade(it):
+    """Quantidade do item como número, ou 0 se não der para usar (item antigo só com o nome, vazio, texto)."""
+    if not isinstance(it, dict):
+        return 0
+    q = it.get("quantidade")
+    if isinstance(q, bool) or q is None:
+        return 0
+    if not isinstance(q, (int, float)):
+        try:
+            q = float(str(q).strip())
+        except ValueError:
+            return 0
+        if math.isfinite(q) and q == int(q):
+            q = int(q)
+    if not math.isfinite(q) or q <= 0:
+        return 0
+    return q
+
+
 def giro_por_produto(pedidos, hoje, dias_entre):
     """pedidos: [{data, itens: [{produto, quantidade, unidade, ...}]}] em qualquer ordem.
     Devolve a lista por produto, do mais girado para o menos."""
@@ -38,8 +59,8 @@ def giro_por_produto(pedidos, hoje, dias_entre):
     por = {}
     for p in janela:
         for it in p["itens"]:
-            q = it.get("quantidade") or 0
-            if not it.get("produto") or q <= 0:
+            q = _quantidade(it)
+            if q <= 0 or not it.get("produto"):
                 continue
             g = por.setdefault(it["produto"], {"produto": it["produto"], "unidade": it.get("unidade", ""), "total": 0, "pedidos": 0})
             g["total"] += q

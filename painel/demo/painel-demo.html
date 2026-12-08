@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0fq+c+PJgPCwU7HawiH7rG4CE4maQIKD08sNxAfS65k='; style-src 'sha256-xe31IKpmp1rQlfMinAk6+Hg+TwymJK4mpeyug9lCu2I='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RR8W8XGIKIfAYB4iywJshpHCSs4OFT3mdsidSi2NL8s='; style-src 'sha256-xe31IKpmp1rQlfMinAk6+Hg+TwymJK4mpeyug9lCu2I='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Fundamentos em web/css/LEIA-ME-design.md. */
@@ -823,8 +823,10 @@ window.DESCRICOES_CONEXOES={"pedidos":{"sistema":"Bling","le":["Pedidos de venda
     var meses = Math.min(12, Math.max(1, Math.ceil(diasEntre(jan[0].data, h) / 30.4375))), por = {}, ordem = [];
     jan.forEach(function (p) {
       p.itens.forEach(function (it) {
-        var q = (typeof it === "object" && it) ? (+it.quantidade || 0) : 0;
-        if (!it || !it.produto || q <= 0) return;
+        /* item antigo só com o nome (texto), sem quantidade, vazia ou não numérica: fica fora da conta, sem erro */
+        var v = (typeof it === "object" && it) ? it.quantidade : null;
+        var q = (typeof v === "number" || (typeof v === "string" && v.trim() !== "")) ? +v : 0;
+        if (!isFinite(q) || q <= 0 || !it.produto) return;
         var g = por[it.produto];
         if (!g) { g = por[it.produto] = { produto: it.produto, unidade: it.unidade || "", total: 0, pedidos: 0 }; ordem.push(g); }
         g.total += q; g.pedidos += 1; g.ultima_quantidade = q; g.ultima_data = p.data;
@@ -2322,7 +2324,8 @@ window.DESCRICOES_CONEXOES={"pedidos":{"sistema":"Bling","le":["Pedidos de venda
     tratarSincrono: tratarSincrono,
     recomecar: function () { if (ARM) { try { ARM.removeItem(CHAVE); } catch (e) {} } novoEstado(); sincronizar(); INICIO = Date.now(); },
     armazena: !!ARM,
-    transcricao: TR  /* para o teste de paridade da leitura de arquivos */
+    transcricao: TR,  /* para o teste de paridade da leitura de arquivos */
+    giroPorProduto: giroPorProduto  /* para o teste de paridade do giro (test_giro.py) */
   };
 })();
 
