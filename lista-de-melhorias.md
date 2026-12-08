@@ -44,7 +44,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 7. Reunião certa
 - Agente: construtor (com o designer na tela)
-- Estado: em revisão (corrigido às 15h23 o que o revisor devolveu às 15h13: a data da conversa vem só do cabeçalho)
+- Estado: esperando o Vini (aprovada pelo revisor às 16h06)
 - Objetivo: item 1 da proposta. A demonstração avisa quando a análise é de exemplo; a revisão mostra data, falantes e trechos da conversa colada; se não bater, "Confirmar tudo" fica desligado. Meta: no máximo 6 toques no celular, colando o texto.
 - Etapas:
   1. Servidor e demonstração conferem a análise com a conversa (data no cabeçalho, cliente entre os falantes, trechos que aparecem) e devolvem o resultado na revisão, igual em Python e JavaScript (feito 08/12)
@@ -112,7 +112,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 12. Ficha antes de ligar
 - Agente: construtor, designer e integracoes
-- Estado: em construção
+- Estado: em construção (etapas 6 em parte e 9 em revisão)
 - Objetivo: item 7 da proposta, só depois da tarefa 8. Último pedido e giro, último combinado e problema aberto, e o que a pessoa contou (só com o sim da vendedora, com Desfazer, só como lembrete, nunca mensagem pronta).
 - Regra do giro (em `painel/servidor/giro.py` e igual na demonstração): soma das quantidades do produto nos pedidos dos últimos 365 dias, dividida pelos meses de histórico. Meses sem compra contam como zero (quem leva 200 a cada dois meses gira 100 por mês). Meses de histórico vão do primeiro pedido do cliente na janela até hoje, para cima, entre 1 e 12, para cliente novo não parecer girar menos. Arredonda para o inteiro mais próximo; só há giro com 2 pedidos ou mais do produto.
 - Etapas:
@@ -128,7 +128,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 13. Fechar o dia mostrando o que foi resolvido
 - Agente: designer (com o construtor)
-- Estado: em revisão (ajustes 10 e 11 da segunda volta da vendedora; antes: aprovada pelo revisor às 15h13)
+- Estado: esperando o Vini (ajustes 10 e 11 aprovados pelo revisor às 16h06)
 - Objetivo: item 8 da proposta. O fechamento mostra o que a vendedora resolveu no dia; de manhã o Hoje mostra uma primeira coisa só.
 - Etapas:
   1. A folha "Fechar o dia" mostra "Você resolveu N itens hoje" e a lista do que foi feito ou tentado (selo "Feito" ou "Tentou contato"), sem "Faltam". (feito 08/12)
