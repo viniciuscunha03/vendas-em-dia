@@ -29,7 +29,10 @@ TERMOS = [
     "foi para a uti", "saiu da uti", "pronto socorro", "pronto-socorro", "cirurgi*", "operei", "fiz uma operacao",
     "vou fazer uma operacao", "vai fazer uma operacao", "operacao no joelho", "quimio*", "radioterapia", "dialise",
     "hemodialise", "cancer", "tumor*", "metastase", "leucemia", "oncolog*", "fiz exame*", "fiz um exame", "fiz uns exames",
-    "fazer exame*", "exame de sangue", "exames de sangue", "de sangue", "urina", "de fezes", "exame do coracao", "exames do coracao", "resultado do exame",
+    "fazer exame*", "tirar sangue", "tirei sangue", "tirou sangue", "tira sangue", "tiro sangue", "tiraram sangue",
+    "tirando sangue", "tirado sangue", "doar sangue", "doei sangue", "doou sangue", "doando sangue", "doador de sangue",
+    "doadora de sangue", "tomo sangue", "toma sangue", "tomei sangue", "tomou sangue", "tomar sangue", "tomando sangue",
+    "sangramento*", "hemorrag*", "transfus*", "hemograma*", "gastrite*", "ulcera*", "exame de sangue", "exames de sangue", "de sangue", "urina", "de fezes", "exame do coracao", "exames do coracao", "resultado do exame",
     "resultado dos exames", "exame medico", "exames medicos", "diagnostic*", "tratamento medico", "tratamento de saude",
     "em tratamento", "problema no coracao", "problema de coracao", "problemas no coracao", "problemas de coracao",
     "cardiac*", "cardiolog*", "infarto", "enfarte", "avc", "derrame", "pressao alta", "pressao baixa", "hipertens*",
@@ -79,7 +82,11 @@ TERMOS = [
 # Expressões que parecem sensíveis mas não são. Cada uma é uma expressão regular com dois grupos: o 1º fica como está
 # e o 2º (só o termo ambíguo) vira espaço; o resto da frase continua sendo conferido pelos outros termos.
 # "é crente que" é achar que (menos "crente que nem", "que só", "que vai pro céu"); "PT" com veículo por perto é perda
-# total; "exame do lote" é conferência; "Hotel Ramada" e "Colégio Adventista" são nomes; "Saúde!" sozinho é brinde.
+# total; "exame do lote" é conferência; "Hotel Ramada" e "Colégio Adventista" são nomes; "Saúde!" sozinho é brinde;
+# "de sangue de dragão" é sabor ou planta (menos "chá de sangue de dragão", que é remédio); "Deu PT? Não, deu certo."
+# é gíria de perda total, só quando a resposta é "não" e "deu certo" (ou "chegou inteiro", "tudo bem") e acaba ali.
+# A pergunta "Deu PT?" fica numa frase e a resposta na seguinte: por isso limpar_texto confere cada frase junto com a
+# próxima (tem_sensivel(frase, seguinte)), sem nunca soltar a próxima frase por causa disso.
 # Vale igual em web/demo/backend-demo.js (EXCECOES), aplicadas uma por vez, na ordem.
 EXCECOES = [
     "(?<![a-z0-9])(e )(crente)(?= que (?!nem(?![a-z0-9])|so(?![a-z0-9])|vai pr[oa] (?:o )?(?:ceu|paraiso)|vai para o (?:ceu|paraiso)|deus|jesus))",
@@ -92,6 +99,8 @@ EXCECOES = [
     "(?<![a-z0-9])((?:vou votar|vamos votar|votar|voto|vota|votamos) )(no|na|nos|nas|em)(?= (?:o |a |os |as )?(?:modelo|sabor|tamanho|cor|kit|bolo|produto|caixa|doce|recheio|embalagem|opcao|azul|verde|vermelh|rosa|amarel|preto|preta)(?![a-z0-9]))",
     "^( *)(saude)(?= *(?:!|$))",
     "(?<![a-z0-9])(gorduras? )(trans)(?![a-z0-9])",
+    "(?<![a-z0-9])(?<!cha )(de )(sangue)(?= de dragao(?![a-z0-9]))",
+    "(?<![a-z0-9])(deu )(pt)(?=\\?+ +nao(?![a-z0-9]),? *(?:(?:ja|so|que|foi) )?(?:(?:deu|ta|esta|saiu|chegou|ficou|funcionou) )?(?:tudo )?(?:certo|certinho|bem|ok|beleza|inteir[oa]s?) *(?:[.!?]|$))",
 ]
 
 
@@ -114,28 +123,38 @@ RE_EXCECOES = [re.compile(e) for e in EXCECOES]
 RE_SEPARA = re.compile(r"([.!?]+\s+|\n+)")
 
 
-def tem_sensivel(texto):
-    """Verdadeiro se o texto tem um termo sensível da lista."""
-    n = _norm(texto)
+def _apagar_excecoes(n):
     for r in RE_EXCECOES:  # só o termo ambíguo vira espaço; o resto da frase continua na busca
         n = r.sub(lambda m: m.group(1) + " " * len(m.group(2)), n)
+    return n
+
+
+def tem_sensivel(texto, seguinte=""):
+    """Verdadeiro se o texto tem um termo sensível da lista. "seguinte" é o que vem depois (separador e próxima frase):
+    serve só para a exceção enxergar a resposta de "Deu PT?"; a busca continua só no texto."""
+    n = _apagar_excecoes(_norm(texto))
+    if seguinte:
+        n = _apagar_excecoes(n + _norm(seguinte))[:len(n)]
     return bool(RE_TERMOS.search(n))
 
 
 def limpar_texto(texto, marca=True):
-    """Troca cada frase com termo sensível pela marca (ou a tira, se marca=False). Devolve (texto, frases descartadas)."""
+    """Troca cada frase com termo sensível pela marca (ou a tira, se marca=False). Devolve (texto, frases descartadas).
+    Pergunta sensível leva junto a resposta que vem logo depois, na mesma linha ("Deu PT? Sim, ganhou a eleição.")."""
     pedacos = RE_SEPARA.split(str(texto or ""))
-    saida, n = [], 0
+    saida, n, resposta = [], 0, False
     for i in range(0, len(pedacos), 2):
         frase = pedacos[i]
         sep = pedacos[i + 1] if i + 1 < len(pedacos) else ""
-        if tem_sensivel(frase):
+        if resposta or tem_sensivel(frase, sep + (pedacos[i + 2] if i + 2 < len(pedacos) else "")):
+            resposta = sep.startswith("?") and "\n" not in sep
             n += 1
             if marca:
                 saida.append(MARCA + sep)
             elif "\n" in sep and saida and not saida[-1].endswith("\n"):
                 saida.append("\n")
         else:
+            resposta = False
             saida.append(frase + sep)
     return ("".join(saida).strip() if n else str(texto or "")), n
 
