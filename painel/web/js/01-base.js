@@ -68,7 +68,9 @@ var ICONES = {
   arquivo: "M6 3h8l4 4v14H6zM14 3v4h4M12 17v-6M9 14l3-3 3 3",
   lixo: "M5 7h14M10 11v6M14 11v6M7 7l1 13h8l1-13M9 7V4h6v3",
   citar: "M5 5h14v10H10l-5 4z",
-  cima: "M6 15l6-6 6 6"
+  cima: "M6 15l6-6 6 6",
+  inicio: "M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z",
+  sino: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"
 };
 function icone(nome, tam) {
   var ns = "http://www.w3.org/2000/svg";
@@ -201,7 +203,8 @@ function saiE(no, fn) {
 
 /* ------------------------------------------------------------------ casca: faixa, navegação, topo */
 var NAV = [
-  { r: "hoje", rot: "Hoje", ic: "hoje", conta: "hoje" },
+  { r: "inicio", rot: "Início", ic: "inicio" },
+  { r: "hoje", rot: "Tarefas", ic: "hoje", conta: "hoje" },
   { r: "caixa", rot: "Caixa", longo: "Caixa de entrada", ic: "caixa", conta: "caixa" },
   { r: "agenda", rot: "Agenda", ic: "agenda", conta: "agenda" },
   { r: "reunioes", rot: "Reuniões", ic: "reuniao", conta: "agenda" },
@@ -212,7 +215,7 @@ var NAV_MAIS = [{ r: "numeros", rot: "Números do mês", ic: "numeros" }, { r: "
 var NOME_CONTA = { hoje: ["pendência", "pendências"], caixa: ["para responder", "para responder"], agenda: ["reunião para registrar", "reuniões para registrar"],
   clientes: ["retorno atrasado", "retornos atrasados"], funil: ["negócio sem movimento", "negócios sem movimento"] };
 
-function rotaBase() { return (ESTADO.rota.split("/")[0]) || "hoje"; }
+function rotaBase() { return (ESTADO.rota.split("/")[0]) || "inicio"; }
 function contaNav(item) {
   var n = ESTADO.contadores[item.conta];
   if (!n) return null;
@@ -402,9 +405,9 @@ function mostrarEntrada() {
 var TELAS = {};
 function irPara() {
   var h = location.hash.replace(/^#\/?/, "");
-  ESTADO.rota = h || "hoje";
+  ESTADO.rota = h || "inicio";
   var partes = ESTADO.rota.split("/");
-  var tela = TELAS[partes[0]] || TELAS.hoje;
+  var tela = TELAS[partes[0]] || TELAS.inicio;
   if (ESTADO.telaNome !== partes[0]) window.scrollTo(0, 0);
   ESTADO.telaNome = partes[0];
   ESTADO.foco = true;

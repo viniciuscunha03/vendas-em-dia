@@ -69,7 +69,9 @@ var ICONES = {
   arquivo: "M6 3h8l4 4v14H6zM14 3v4h4M12 17v-6M9 14l3-3 3 3",
   lixo: "M5 7h14M10 11v6M14 11v6M7 7l1 13h8l1-13M9 7V4h6v3",
   citar: "M5 5h14v10H10l-5 4z",
-  cima: "M6 15l6-6 6 6"
+  cima: "M6 15l6-6 6 6",
+  inicio: "M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z",
+  sino: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"
 };
 function icone(nome, tam) {
   var ns = "http://www.w3.org/2000/svg";
@@ -202,7 +204,8 @@ function saiE(no, fn) {
 
 /* ------------------------------------------------------------------ casca: faixa, navegação, topo */
 var NAV = [
-  { r: "hoje", rot: "Hoje", ic: "hoje", conta: "hoje" },
+  { r: "inicio", rot: "Início", ic: "inicio" },
+  { r: "hoje", rot: "Tarefas", ic: "hoje", conta: "hoje" },
   { r: "caixa", rot: "Caixa", longo: "Caixa de entrada", ic: "caixa", conta: "caixa" },
   { r: "agenda", rot: "Agenda", ic: "agenda", conta: "agenda" },
   { r: "reunioes", rot: "Reuniões", ic: "reuniao", conta: "agenda" },
@@ -213,7 +216,7 @@ var NAV_MAIS = [{ r: "numeros", rot: "Números do mês", ic: "numeros" }, { r: "
 var NOME_CONTA = { hoje: ["pendência", "pendências"], caixa: ["para responder", "para responder"], agenda: ["reunião para registrar", "reuniões para registrar"],
   clientes: ["retorno atrasado", "retornos atrasados"], funil: ["negócio sem movimento", "negócios sem movimento"] };
 
-function rotaBase() { return (ESTADO.rota.split("/")[0]) || "hoje"; }
+function rotaBase() { return (ESTADO.rota.split("/")[0]) || "inicio"; }
 function contaNav(item) {
   var n = ESTADO.contadores[item.conta];
   if (!n) return null;
@@ -403,9 +406,9 @@ function mostrarEntrada() {
 var TELAS = {};
 function irPara() {
   var h = location.hash.replace(/^#\/?/, "");
-  ESTADO.rota = h || "hoje";
+  ESTADO.rota = h || "inicio";
   var partes = ESTADO.rota.split("/");
-  var tela = TELAS[partes[0]] || TELAS.hoje;
+  var tela = TELAS[partes[0]] || TELAS.inicio;
   if (ESTADO.telaNome !== partes[0]) window.scrollTo(0, 0);
   ESTADO.telaNome = partes[0];
   ESTADO.foco = true;
@@ -914,14 +917,114 @@ TELAS.hoje = function () {
     ]);
     var dir = el("div", { "class": "hoje-dir" }, [agora, linhasAux, px && px.it.acao.contato_id && window.matchMedia("(min-width:900px)").matches ? fichaCurta(px.it.acao.contato_id) : null]);
     return [cab, el("main", null, el("div", { "class": "hoje-grade" }, [
-      dir, resumoAreas(D), agenda
+      dir, agenda
     ]))];
   });
 };
 /* o relógio anda: a tela Hoje se atualiza a cada minuto quando nada está aberto */
 setInterval(function () {
-  if (ESTADO.telaNome === "hoje" && !(FOLHA && FOLHA.open) && document.visibilityState === "visible" && !document.querySelector("body.arrasto")) atualizar();
+  if ((ESTADO.telaNome === "hoje" || ESTADO.telaNome === "inicio") && !(FOLHA && FOLHA.open) && document.visibilityState === "visible" && !document.querySelector("body.arrasto")) atualizar();
 }, 60000);
+
+/* ---- 02a-inicio.js ---- */
+/* ===================================================================== INÍCIO (dashboard)
+   Tarefa 14. Só resumo: a próxima ação e um widget por área (e-mail, agenda, tarefas, clientes, funil).
+   Cada widget mostra até 3 linhas e abre o módulo completo. Ordem de peso dada pela vendedora:
+   tarefas, e-mail, clientes, agenda, funil; avisos só no sino. */
+function saudacao(agora) {
+  var h = parseInt(String(agora || "12").split(":")[0], 10);
+  return h < 12 ? "Bom dia" : (h < 18 ? "Boa tarde" : "Boa noite");
+}
+function widget(classe, ic, titulo, num, urg, destino, k, corpo) {
+  return el("section", { "class": "wid " + classe, "aria-label": titulo }, [
+    el("div", { "class": "wid-cab" }, [icone(ic, 18), el("h2", { text: titulo }),
+      num != null ? el("span", { "class": "wn" + (urg ? " urg" : ""), text: String(num) }) : null,
+      destino ? el("a", { href: destino, k: k }, "Abrir") : null]),
+    corpo
+  ]);
+}
+function linhaW(attrs, filhos) { return el(attrs.href ? "a" : "button", Object.assign({ "class": "wl" }, attrs.href ? {} : { type: "button" }, attrs), filhos); }
+function vazioW(texto) { return el("p", { "class": "wid-vazio", text: texto }); }
+
+TELAS.inicio = function () {
+  /* uma chamada de cada vez: o painel local atende um pedido por vez no banco */
+  var r = [];
+  function pega(c) { return function () { return api("GET", c).then(function (x) { r.push(x); }); }; }
+  return pega("/api/hoje")().then(pega("/api/caixa")).then(pega("/api/clientes")).then(pega("/api/funil")).then(function () {
+    var p = r[0], caixa = r[1], cli = r[2], funil = r[3];
+    H.plano = p;
+    var D = montarDia(p); H.D = D; H.px = proximaAcao(D);
+    if (D.refNula) api("POST", "/api/hoje", { inicial: true, ref: D.agoraM }).catch(function () {});
+    var c = D.conta, nome = (ESTADO.inicio && ESTADO.inicio.vendedor) || "";
+
+    var cab = el("header", { "class": "topo" }, el("div", { "class": "topo-dentro ini-topo" }, [
+      el("h1", { tabindex: "-1", id: "titulo-tela" }, [saudacao(p.agora) + (nome ? ", " + nome : ""), el("span", { "class": "sub-ini", text: p.dia_rotulo + ", " + p.agora })]),
+      el("button", { type: "button", "class": "sino", k: "avisos", "aria-label": p.avisos.length ? plural(p.avisos.length, "aviso", "avisos") : "Sem avisos",
+        on: { click: function () { if (p.avisos.length) folhaAvisos(p.avisos); else avisar("Nenhum aviso agora.", false); } } },
+        [icone("sino", 20), p.avisos.length ? el("span", { "class": "q", "aria-hidden": "true", text: p.avisos.length }) : null])
+    ].concat(botoesTopo())));
+
+    /* progresso do dia */
+    var pct = c.total ? Math.round(100 * c.feito / c.total) : 0;
+    var barra = el("i"); barra.style.width = pct + "%";
+    var wDia = widget("w-dia", "relogio", "Seu dia", null, false, null, null, el("div", null, [
+      el("div", { "class": "wid-kpi" }, [el("b", { text: c.feito + " de " + c.total }), el("span", { text: "feitas" })]),
+      el("div", { "class": "dia-w" }, [el("div", { "class": "trilho", "aria-hidden": "true" }, barra),
+        el("div", { "class": "leg" }, [el("span", { text: p.estado.fechado ? "Dia fechado às " + p.estado.fechado : "Faltam " + dur(c.falta) }), el("span", { text: plural(c.urgente, "urgente", "urgentes") })])])
+    ]));
+
+    /* tarefas: as 3 primeiras pendentes, urgentes antes */
+    var pend = D.todos.filter(function (it) { var b = D.blocoDe(it); return it.estado === "pendente" && b && b.tipo !== "fixo"; })
+      .sort(function (x, y) { return ORDEM_PRIO[x.prioridade] - ORDEM_PRIO[y.prioridade]; });
+    var wTar = widget("w-tarefas", "tarefa", "Tarefas", ESTADO.contadores && ESTADO.contadores.hoje != null ? ESTADO.contadores.hoje : c.urgente + c.hoje, c.urgente > 0, "#/hoje", "w-abrir-hoje",
+      pend.length ? el("div", { "class": "wid-lista" }, pend.slice(0, 3).map(function (it) {
+        return linhaW({ href: "#/hoje", k: "w-tar:" + it.id }, [el("span", { "class": "wt" }, [el("span", { "class": "w1", text: it.titulo }),
+          el("span", { "class": "w2" + (it.prioridade === "urgente" ? " urg" : ""), text: (it.prioridade === "urgente" ? "Urgente. " : "") + (it.motivo || NOME_PRIO[it.prioridade]) })])]);
+      })) : vazioW("Nenhuma tarefa pendente."));
+
+    /* e-mail: quem espera resposta, quem espera mais primeiro */
+    var grupo = (caixa.grupos || []).filter(function (g) { return g.chave === "precisa"; })[0];
+    var esperam = grupo ? grupo.conversas : [];
+    var wEmail = widget("w-email", "email", "E-mail", esperam.length, false, "#/caixa", "w-abrir-caixa",
+      esperam.length ? el("div", { "class": "wid-lista" }, esperam.slice(0, 3).map(function (cv) {
+        return linhaW({ href: "#/caixa", k: "w-conv:" + cv.id }, [el("span", { "class": "wt" }, [el("span", { "class": "w1", text: (cv.cliente && cv.cliente.nome) || cv.de }),
+          el("span", { "class": "w2", text: cv.assunto })]), el("span", { "class": "wd", text: cv.espera ? cv.espera.rotulo.replace("esperando há ", "há ") : cv.quando_rotulo })]);
+      })) : vazioW("Ninguém esperando resposta."));
+
+    /* agenda: compromissos que ainda vêm hoje */
+    var fixos = D.linhas.filter(function (b) { return b.tipo === "fixo" && b.ini + b.dur > D.agoraM; });
+    var wAg = widget("w-agenda", "agenda", "Agenda de hoje", fixos.length, false, "#/agenda", "w-abrir-agenda",
+      fixos.length ? el("div", { "class": "wid-lista" }, fixos.slice(0, 3).map(function (b) {
+        var it = b.itens[0] || {};
+        return linhaW({ href: "#/agenda", k: "w-ev:" + b.id }, [el("span", { "class": "wh", text: hh(b.ini) }),
+          el("span", { "class": "wt" }, [el("span", { "class": "w1", text: b.titulo }), el("span", { "class": "w2", text: it.motivo || dur(b.dur) })])]);
+      })) : vazioW("Sem compromissos no resto do dia."));
+
+    /* clientes: retornos atrasados primeiro, depois os próximos */
+    var lista = (cli.clientes || []).filter(function (x) { return !x.encerrado && x.proximo_data; });
+    var atrasados = lista.filter(function (x) { return x.atrasado; });
+    var wCli = widget("w-clientes", "clientes", "Clientes para retomar", atrasados.length, atrasados.length > 0, "#/clientes", "w-abrir-clientes",
+      lista.length ? el("div", { "class": "wid-lista" }, lista.slice(0, 3).map(function (x) {
+        return linhaW({ href: "#/clientes/" + x.id, k: "w-cli:" + x.id }, [el("span", { "class": "wt" }, [el("span", { "class": "w1", text: x.nome + (x.pessoa ? ", " + x.pessoa : "") }),
+          el("span", { "class": "w2", text: x.proximo_passo })]), el("span", { "class": "wd" + (x.atrasado ? " urg" : ""), text: x.proximo_rotulo })]);
+      })) : vazioW("Nenhum retorno marcado."));
+
+    /* funil: valor em aberto e barras por etapa */
+    var etapas = (funil.etapas || []).filter(function (e) { return e.nome !== "Encerrado"; });
+    var maior = Math.max.apply(null, etapas.map(function (e) { return e.valor; }).concat([1]));
+    var parados = ESTADO.contadores ? ESTADO.contadores.funil || 0 : 0;
+    var wFun = widget("w-funil", "funil", "Funil", null, false, "#/funil", "w-abrir-funil", el("div", null, [
+      el("div", { "class": "wid-kpi" }, [el("b", { text: funil.aberto_rotulo || "R$ 0,00" }), el("span", { text: "em aberto" + (parados ? ", " + plural(parados, "negócio parado", "negócios parados") : "") })]),
+      el("ul", { "class": "etapas-w" }, etapas.map(function (e) {
+        var i = el("i"); i.style.width = Math.round(100 * e.valor / maior) + "%";
+        return el("li", null, [el("span", { text: e.nome }), el("span", { "class": "tr", "aria-hidden": "true" }, i), el("span", { "class": "vv", text: e.quantidade + ", " + e.valor_rotulo })]);
+      }))
+    ]));
+
+    var agora = el("div", { "class": "ini-agora" }, cartaoAgora(D, p));
+    return [cab, el("main", { "class": "main-ini" }, el("div", { "class": "painel-ini" }, [agora, wDia, wTar, wEmail, wCli, wAg, wFun]))];
+  });
+};
 
 /* ---- 03-caixa-agenda.js ---- */
 /* ===================================================================== CAIXA DE ENTRADA */

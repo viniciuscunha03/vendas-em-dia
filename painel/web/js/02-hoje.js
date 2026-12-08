@@ -440,11 +440,11 @@ TELAS.hoje = function () {
     ]);
     var dir = el("div", { "class": "hoje-dir" }, [agora, linhasAux, px && px.it.acao.contato_id && window.matchMedia("(min-width:900px)").matches ? fichaCurta(px.it.acao.contato_id) : null]);
     return [cab, el("main", null, el("div", { "class": "hoje-grade" }, [
-      dir, resumoAreas(D), agenda
+      dir, agenda
     ]))];
   });
 };
 /* o relógio anda: a tela Hoje se atualiza a cada minuto quando nada está aberto */
 setInterval(function () {
-  if (ESTADO.telaNome === "hoje" && !(FOLHA && FOLHA.open) && document.visibilityState === "visible" && !document.querySelector("body.arrasto")) atualizar();
+  if ((ESTADO.telaNome === "hoje" || ESTADO.telaNome === "inicio") && !(FOLHA && FOLHA.open) && document.visibilityState === "visible" && !document.querySelector("body.arrasto")) atualizar();
 }, 60000);
