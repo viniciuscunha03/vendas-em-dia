@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Sala de comando</title>
+<meta name="claude:search" content="Sala de comando dos agentes que constroem o protótipo Vendas em Dia. Mostra a visão geral do dia, as tarefas em quadro, a conversa com cada agente, o diário, o consumo em minutos e as configurações, lidos ao vivo do repositório no GitHub. Visual sóbrio em anil, como um painel de produção.">
+<style>
+/* Tokens. Cinco tamanhos de texto: 12, 14, 16, 20, 28. Uma cor de destaque: anil. */
+:root{
+  color-scheme: light;
+  --plano:#EBEEF2; --superficie:#FFFFFF; --fundo-2:#F4F6F9; --fundo-3:#E1E5EB;
+  --tinta:#191C23; --tinta-2:#565D6B; --tinta-3:#6B7280;
+  --destaque:#3438A8; --destaque-tinta:#FFFFFF; --destaque-suave:#E7E8F8;
+  --ok:#0B6B2A; --ok-fundo:#E2F2E6;
+  --espera:#8A4B00; --espera-fundo:#FCEFD9;
+  --trava:#B0261C; --trava-fundo:#FBE5E2;
+  --parado:#4E5563; --parado-fundo:#E6E9EE;
+  --s-construtor:#257de0; --s-designer:#f47230; --s-integracoes:#00b894; --s-revisor:#f2a600; --s-orquestrador:#6b5bd2; --s-vendedora:#d6336c; --s-cliente-lojista:#2f9e44; --s-cliente-consumidor:#0c8599; --s-auditor:#5c677d;
+  --grade:#E4E7EC; --eixo:#C2C6CE;
+  --sombra:0 1px 2px rgba(20,24,40,.06), 0 8px 24px rgba(20,24,40,.06);
+  --t1:12px; --t2:14px; --t3:16px; --t4:20px; --t5:28px;
+  --serifa:"Iowan Old Style","Charter","Palatino Linotype","Book Antiqua",Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --raio:14px; --raio-p:10px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme: dark;
+    --plano:#111318; --superficie:#1B1E25; --fundo-2:#22262F; --fundo-3:#2C313B;
+    --tinta:#ECEEF2; --tinta-2:#A7AEBB; --tinta-3:#959CAA;
+    --destaque:#A9ACFF; --destaque-tinta:#14163A; --destaque-suave:#2B2E5A;
+    --ok:#6FD58A; --ok-fundo:#183424;
+    --espera:#F4B65A; --espera-fundo:#3A2A12;
+    --trava:#FF8A7E; --trava-fundo:#3E1D1A;
+    --parado:#B4BAC6; --parado-fundo:#2A2F38;
+    --s-construtor:#338ced; --s-designer:#e76624; --s-integracoes:#00a888; --s-revisor:#d28e05; --s-orquestrador:#8f81ee; --s-vendedora:#e85a8a; --s-cliente-lojista:#4cc265; --s-cliente-consumidor:#22b8cf; --s-auditor:#94a0b8;
+    --grade:#2C313A; --eixo:#474D58;
+    --sombra:none;
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--plano);color:var(--tinta);font:var(--t3)/1.5 var(--sans)}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{margin:0;font-weight:600}
+p{margin:0}
+.oculto{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:3px solid var(--destaque);outline-offset:2px;border-radius:6px}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.pular{position:absolute;left:8px;top:-60px;background:var(--destaque);color:var(--destaque-tinta);padding:10px 14px;border-radius:8px;z-index:50}
+.pular:focus{top:8px}
+
+/* Faixa */
+.faixa{position:sticky;top:0;z-index:30;background:var(--espera-fundo);color:var(--espera);font-size:var(--t1);line-height:1.4;padding:8px 16px;display:flex;gap:8px;align-items:center;justify-content:center;text-align:center}
+.faixa svg{flex:none}
+
+/* Estrutura */
+.app{display:flex;min-height:calc(100vh - 34px)}
+.lateral{display:none}
+.conteudo{flex:1;min-width:0;padding:20px 16px 112px}
+.vista{max-width:1040px;margin:0 auto}
+.vista[hidden]{display:none}
+.cabeca{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.cabeca h1{font-family:var(--serifa);font-size:var(--t5);line-height:1.15;letter-spacing:-.01em;font-weight:600}
+.cabeca .sub{color:var(--tinta-2);font-size:var(--t2);margin-top:4px}
+
+/* Barra inferior (celular) */
+.barra{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--superficie);box-shadow:0 -1px 0 var(--grade);display:grid;grid-template-columns:repeat(6,1fr);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
+.nav-item{appearance:none;border:0;background:none;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:var(--t1);color:var(--tinta-2);border-radius:10px;cursor:pointer;position:relative;padding:4px 0}
+.nav-item[aria-current="page"]{color:var(--destaque);font-weight:600}
+.nav-item[aria-current="page"]::before{content:"";position:absolute;top:2px;width:28px;height:3px;border-radius:3px;background:var(--destaque)}
+.nav-item .selo{position:absolute;top:6px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--espera);color:var(--superficie);font-size:var(--t1);line-height:18px;font-weight:700;text-align:center}
+
+@media (min-width: 900px){
+  .barra{display:none}
+  .lateral{display:flex;flex-direction:column;gap:4px;width:232px;flex:none;padding:24px 14px;position:sticky;top:34px;height:calc(100vh - 34px)}
+  .marca{padding:0 10px 20px}
+  .marca strong{display:block;font-family:var(--serifa);font-size:var(--t4)}
+  .marca span{font-size:var(--t1);color:var(--tinta-2)}
+  .lateral .nav-item{flex-direction:row;justify-content:flex-start;gap:12px;font-size:var(--t2);min-height:44px;padding:0 12px}
+  .lateral .nav-item[aria-current="page"]{background:var(--superficie);box-shadow:var(--sombra)}
+  .lateral .nav-item[aria-current="page"]::before{display:none}
+  .lateral .nav-item .selo{position:static;margin-left:auto}
+  .lateral .rodape{margin-top:auto;font-size:var(--t1);color:var(--tinta-2);padding:0 12px;line-height:1.5}
+  .lateral .rodape kbd{font:inherit;font-weight:600;background:var(--fundo-3);border-radius:4px;padding:0 5px}
+  .conteudo{padding:32px 40px 64px}
+}
+
+/* Blocos */
+.bloco{background:var(--superficie);border-radius:var(--raio);padding:20px;box-shadow:var(--sombra)}
+.bloco + .bloco,.secao + .secao{margin-top:16px}
+.secao{margin-top:28px}
+.secao > h2,.bloco > h2{font-size:var(--t3);margin-bottom:12px}
+.titulo-linha{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.titulo-linha h2{font-size:var(--t3);margin:0}
+.discreto{color:var(--tinta-2);font-size:var(--t2)}
+.miudo{font-size:var(--t1);color:var(--tinta-2)}
+.num{font-variant-numeric:tabular-nums}
+
+/* Botões */
+.btn{appearance:none;border:0;min-height:44px;padding:0 16px;border-radius:10px;background:var(--fundo-3);color:var(--tinta);font-size:var(--t2);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{filter:brightness(.97)}
+.btn.primario{background:var(--destaque);color:var(--destaque-tinta)}
+.btn.fantasma{background:transparent;color:var(--destaque)}
+.btn.fantasma:hover{background:var(--destaque-suave)}
+.btn.perigo{background:var(--trava-fundo);color:var(--trava)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.btn-icone{appearance:none;border:0;width:44px;height:44px;border-radius:10px;background:transparent;color:var(--tinta-2);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.btn-icone:hover{background:var(--fundo-3);color:var(--tinta)}
+svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.ic.p{width:16px;height:16px}
+
+/* Estados */
+.estado{display:inline-flex;align-items:center;gap:6px;font-size:var(--t1);font-weight:600;padding:4px 10px 4px 8px;border-radius:999px;line-height:1.3}
+.estado svg.ic{width:14px;height:14px;stroke-width:2.2}
+.estado.trabalhando{background:var(--ok-fundo);color:var(--ok)}
+.estado.parado{background:var(--parado-fundo);color:var(--parado)}
+.estado.esperando{background:var(--espera-fundo);color:var(--espera)}
+.estado.travado{background:var(--trava-fundo);color:var(--trava)}
+.estado.sem-pulso svg.ic{width:14px;height:14px}
+.estado.trabalhando .pulso{width:8px;height:8px;border-radius:50%;background:currentColor;animation:pulso 1.6s ease-in-out infinite}
+@keyframes pulso{50%{opacity:.25}}
+.testes{display:inline-flex;align-items:center;gap:6px;font-size:var(--t1);font-weight:600}
+.testes.passando{color:var(--ok)}.testes.falhando{color:var(--trava)}.testes.semrodar{color:var(--tinta-2)}
+.testes svg.ic{width:16px;height:16px;stroke-width:2.2}
+
+/* Andamento */
+.andamento{display:grid;gap:6px}
+.andamento .rot{display:flex;justify-content:space-between;font-size:var(--t1);color:var(--tinta-2)}
+.trilho{height:6px;border-radius:6px;background:var(--fundo-3);overflow:hidden}
+.trilho > i{display:block;height:100%;border-radius:6px;background:var(--destaque)}
+.trilho.alerta > i{background:var(--espera)}
+
+/* Topo da visão geral */
+.hero{background:var(--superficie);border-radius:var(--raio);padding:18px 20px;box-shadow:var(--sombra)}
+.hero .data{font-size:var(--t2);color:var(--tinta-2)}
+.hero h1{font-family:var(--serifa);font-size:var(--t5);line-height:1.15;margin-top:2px;font-weight:600}
+.hero .linha2{font-size:var(--t2);color:var(--tinta-2);margin-top:2px}
+.regua{position:relative;margin-top:12px;height:50px}
+.regua .eixo{position:absolute;left:0;right:0;top:18px;height:6px;border-radius:3px;background:var(--fundo-3);overflow:hidden}
+.regua .passado{position:absolute;left:0;top:0;bottom:0;background:var(--destaque-suave)}
+.regua .marco{position:absolute;top:14px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--destaque);box-shadow:0 0 0 3px var(--superficie)}
+.regua .rot-m{position:absolute;top:32px;transform:translateX(-50%);font-size:var(--t1);color:var(--tinta-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.regua .rot-m.agora-r{top:-2px;transform:translateX(-100%);margin-left:-6px;color:var(--tinta);font-weight:700}
+.regua .agora{position:absolute;top:2px;height:28px;width:2px;margin-left:-1px;background:var(--tinta)}
+.tres{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:4px 28px;margin-top:10px;padding-top:12px;box-shadow:0 -1px 0 var(--grade);font-size:var(--t2);color:var(--tinta-2)}
+.tres strong{color:var(--tinta);font-weight:700;font-variant-numeric:tabular-nums}
+@media (max-width:600px){.tres{grid-template-columns:repeat(3,1fr);gap:4px 12px;font-size:var(--t1);line-height:1.35}.tres strong{display:block;font-size:var(--t3)}}
+
+/* Esperando você */
+.espera-lista{display:grid;gap:8px}
+.espera-item{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--espera-fundo);border-radius:var(--raio-p);padding:12px 12px 12px 14px}
+.espera-item .ic-wrap{color:var(--espera);flex:none;display:flex}
+.espera-item .txt{flex:1;min-width:160px}
+.espera-item .txt strong{display:block;font-size:var(--t2)}
+.espera-item .txt span{font-size:var(--t1);color:var(--tinta-2);display:block}
+.vazio{background:var(--fundo-2);border-radius:var(--raio-p);padding:16px;color:var(--tinta-2);font-size:var(--t2)}
+
+/* Cartões de agente */
+.agentes{display:grid;gap:12px}
+@media (min-width:700px){.agentes{grid-template-columns:1fr 1fr}}
+.agente{position:relative;background:var(--superficie);border-radius:var(--raio);padding:16px 18px;box-shadow:var(--sombra);display:grid;gap:10px;align-content:start}
+.agente:hover{box-shadow:0 0 0 2px var(--destaque-suave),var(--sombra)}
+.agente .topo{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:28px}
+.agente h3{font-size:var(--t3);display:flex;align-items:center;gap:8px}
+.agente .abrir-ag{appearance:none;border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;display:flex;align-items:center;gap:8px;text-align:left}
+.agente .abrir-ag::after{content:"";position:absolute;inset:0;border-radius:var(--raio)}
+.agente .abrir-ag:focus-visible{outline:none}
+.agente .abrir-ag:focus-visible::after{outline:3px solid var(--destaque);outline-offset:2px}
+.ponto{width:10px;height:10px;border-radius:3px;flex:none;display:inline-block}
+.agente .tarefa-atual{font-size:var(--t2);font-weight:600;margin-bottom:6px}
+.agente .ultima{font-size:var(--t1);color:var(--tinta-2);display:flex;gap:6px;align-items:flex-start;justify-content:space-between}
+.agente .ultima span:first-child{min-width:0}
+.agente .seta{color:var(--tinta-3);flex:none}
+.alerta-uso{display:inline-flex;align-items:center;gap:6px;font-size:var(--t1);font-weight:600;color:var(--espera)}
+.alerta-uso svg.ic{width:14px;height:14px}
+.ficha{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:var(--t2);margin:0}
+.ficha dt{color:var(--tinta-2)}
+.ficha dd{margin:0}
+dl{margin:0}
+
+/* Quadro */
+.quadro{display:grid;grid-auto-flow:column;grid-auto-columns:86%;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;margin:0 -16px;padding-left:16px;padding-right:16px;scroll-padding:16px}
+@media (min-width:600px){.quadro{grid-auto-columns:300px}}
+@media (min-width:1200px){.quadro{grid-auto-columns:1fr;grid-template-columns:repeat(5,minmax(180px,1fr));margin:0;padding:0}}
+.coluna{background:var(--fundo-2);border-radius:var(--raio);padding:12px;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px;min-height:200px}
+.coluna h2{font-size:var(--t2);display:flex;justify-content:space-between;align-items:center;padding:4px 4px 6px}
+.coluna h2 span{color:var(--tinta-2);font-weight:600}
+.coluna.destacada{background:var(--espera-fundo)}
+.ct{position:relative;background:var(--superficie);border-radius:var(--raio-p);padding:14px;display:grid;gap:10px;box-shadow:var(--sombra)}
+.ct:hover{box-shadow:0 0 0 2px var(--destaque-suave),var(--sombra)}
+.ct .abrir{appearance:none;border:0;background:none;padding:0;text-align:left;font-size:var(--t2);font-weight:600;line-height:1.35;cursor:pointer;color:var(--tinta)}
+.ct .abrir::after{content:"";position:absolute;inset:0;border-radius:var(--raio-p)}
+.ct .abrir:focus-visible{outline:none}
+.ct .abrir:focus-visible::after{outline:3px solid var(--destaque);outline-offset:2px}
+.ct .quem{display:flex;align-items:center;gap:6px;font-size:var(--t1);color:var(--tinta-2)}
+.ct .rodape-ct{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.lista-tarefas-mob{display:none}
+.atencao{display:flex;gap:6px;flex-wrap:wrap;margin:-12px 0 12px}
+@media (max-width:899px){.atencao{flex-wrap:nowrap;overflow-x:auto;margin:-8px -16px 12px;padding:0 16px 4px}.atencao button{flex:none;max-width:86%}}
+.atencao button{appearance:none;border:0;min-height:44px;padding:0 14px 0 10px;border-radius:999px;font-size:var(--t2);font-weight:600;display:inline-flex;align-items:center;gap:6px;cursor:pointer;max-width:100%;text-align:left}
+.atencao button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.atencao .travado{background:var(--trava-fundo);color:var(--trava)}
+.atencao .esperando{background:var(--espera-fundo);color:var(--espera)}
+.atencao .falhando{background:var(--trava-fundo);color:var(--trava)}
+.atencao svg.ic{width:16px;height:16px}
+
+/* Diálogo de tarefa */
+dialog{border:0;padding:0;background:var(--superficie);color:var(--tinta);width:100%;max-width:100%;height:100%;max-height:100%;margin:0}
+dialog::backdrop{background:rgba(10,12,20,.45)}
+@media (min-width:900px){
+  dialog{width:min(720px,92vw);height:auto;max-height:90vh;margin:auto;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+}
+.dlg-cabeca{position:sticky;top:0;background:var(--superficie);z-index:2;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px;padding:8px 12px 12px 8px;box-shadow:0 1px 0 var(--grade)}
+.dlg-cabeca h2{font-family:var(--serifa);font-size:var(--t4);line-height:1.25;grid-column:1/-1;padding:0 8px 0 12px}
+.voltar{appearance:none;border:0;background:none;min-height:44px;padding:0 12px 0 6px;border-radius:10px;display:inline-flex;align-items:center;gap:4px;font-size:var(--t2);font-weight:600;color:var(--destaque);cursor:pointer}
+.voltar:hover{background:var(--destaque-suave)}
+.dlg-corpo{padding:16px 20px 24px;display:grid;gap:20px}
+.dlg-corpo h3{font-size:var(--t2);margin-bottom:10px;color:var(--tinta-2);font-weight:600}
+.meta-linha{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.etapas{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.etapas li{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:6px 0;align-items:start}
+.etapas li.pendente strong{color:var(--tinta-2);font-weight:500}
+.etapas .marca-e{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:var(--t1);font-weight:700;background:var(--fundo-3);color:var(--tinta-2)}
+.etapas .feita .marca-e{background:var(--ok-fundo);color:var(--ok)}
+.etapas .atual .marca-e{background:var(--destaque);color:var(--destaque-tinta)}
+.etapas .travada .marca-e{background:var(--trava-fundo);color:var(--trava)}
+.etapas strong{display:block;font-size:var(--t2);font-weight:600}
+.etapas span{display:block;font-size:var(--t1);color:var(--tinta-2)}
+.antes-depois{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.antes-depois figure{margin:0;background:var(--fundo-2);border-radius:var(--raio-p);padding:14px;display:grid;justify-items:center;gap:8px}
+.antes-depois figcaption{font-size:var(--t1);color:var(--tinta-2);font-weight:600}
+.antes-depois svg{width:100%;max-width:150px;height:auto}
+.tela-f{fill:var(--superficie)} .tela-m{fill:var(--tinta-3)} .tela-s{fill:var(--fundo-3)} .tela-a{fill:var(--destaque)} .tela-o{fill:none;stroke:var(--eixo);stroke-width:2}
+.decisao{background:var(--espera-fundo);border-radius:var(--raio);padding:16px;display:grid;gap:12px}
+.decisao p{font-size:var(--t2)}
+.botoes{display:flex;gap:8px;flex-wrap:wrap}
+textarea,input[type=text],input[type=time],input[type=number],select{background:var(--fundo-2);border:0;border-radius:10px;padding:10px 12px;min-height:44px;width:100%;font-size:var(--t3);box-shadow:inset 0 0 0 1px var(--grade)}
+textarea{min-height:64px;resize:vertical;line-height:1.45}
+textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--destaque);outline-offset:0}
+label.rot{display:block;font-size:var(--t2);font-weight:600;margin-bottom:6px}
+.erro-campo{color:var(--trava);font-size:var(--t1);margin-top:6px}
+
+/* Mensagens */
+.msgs{display:flex;flex-direction:column;gap:10px}
+.msg{max-width:min(560px,88%);padding:10px 14px;border-radius:14px;font-size:var(--t2);line-height:1.45}
+.msg .de{display:flex;gap:8px;align-items:center;font-size:var(--t1);color:var(--tinta-2);margin-bottom:4px;flex-wrap:wrap}
+.msg.agente-m{background:var(--fundo-2);align-self:flex-start;border-bottom-left-radius:4px}
+.msg.voce-m{background:var(--destaque-suave);align-self:flex-end;border-bottom-right-radius:4px}
+.msg.sistema-m{align-self:center;background:transparent;color:var(--tinta-2);font-size:var(--t1);text-align:center;display:flex;gap:6px;align-items:center;max-width:100%}
+.etiqueta-modo{display:inline-flex;align-items:center;gap:4px;font-size:var(--t1);font-weight:600;color:var(--tinta-2)}
+.etiqueta-modo svg.ic{width:12px;height:12px}
+.digitando{display:inline-flex;gap:4px}
+.digitando i{width:6px;height:6px;border-radius:50%;background:var(--tinta-3);animation:pulso 1.2s infinite}
+.digitando i:nth-child(2){animation-delay:.2s}.digitando i:nth-child(3){animation-delay:.4s}
+
+/* Conversa */
+.seletor{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+@media (min-width:700px){.seletor{display:flex}}
+.seletor button{appearance:none;border:0;background:var(--superficie);min-height:44px;padding:0 14px;border-radius:999px;font-size:var(--t2);font-weight:600;color:var(--tinta-2);display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap;box-shadow:var(--sombra)}
+.seletor button[aria-pressed="true"]{background:var(--tinta);color:var(--superficie)}
+.conversa-caixa{background:var(--superficie);border-radius:var(--raio);box-shadow:var(--sombra);margin-top:12px;display:flex;flex-direction:column}
+.conversa-msgs{padding:18px;flex:1;overflow-y:auto;min-height:150px;max-height:48vh}
+.compositor{padding:14px;background:var(--fundo-2);border-radius:0 0 var(--raio) var(--raio);display:grid;gap:10px}
+.modos{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--fundo-3);padding:4px;border-radius:12px}
+.modos button{appearance:none;border:0;background:transparent;min-height:44px;border-radius:9px;font-size:var(--t2);font-weight:600;color:var(--tinta-2);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.modos button[aria-checked="true"]{background:var(--superficie);color:var(--tinta);box-shadow:var(--sombra)}
+.modo-explica{font-size:var(--t1);color:var(--tinta-2);display:flex;gap:6px;align-items:flex-start}
+.modo-explica svg{margin-top:1px}
+.compositor .linha{display:flex;gap:8px;align-items:flex-end}
+.compositor textarea{min-height:48px;height:48px;background:var(--superficie)}
+.compositor.pedido textarea{box-shadow:inset 0 0 0 2px var(--destaque)}
+.sugestoes{display:flex;gap:6px;flex-wrap:wrap}
+.sugestoes button{appearance:none;border:0;background:var(--superficie);min-height:36px;padding:0 12px;border-radius:999px;font-size:var(--t1);color:var(--tinta-2);cursor:pointer;box-shadow:inset 0 0 0 1px var(--grade)}
+.sugestoes button:hover{color:var(--tinta)}
+
+/* Diário */
+.filtros{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:20px}
+.filtros button{appearance:none;border:0;background:var(--superficie);min-height:44px;padding:0 14px;border-radius:999px;font-size:var(--t2);font-weight:600;color:var(--tinta-2);display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap}
+.filtros button[aria-pressed="true"]{background:var(--tinta);color:var(--superficie)}
+.dia{background:var(--superficie);border-radius:var(--raio);box-shadow:var(--sombra);margin-bottom:12px;overflow:hidden}
+.dia-cabeca{appearance:none;border:0;background:none;width:100%;text-align:left;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:14px 16px;min-height:44px;color:var(--tinta)}
+.dia-cabeca:hover{background:var(--fundo-2)}
+.dia-cabeca .dia-t{font-family:var(--serifa);font-size:var(--t4);font-weight:600}
+.dia-cabeca .dia-n{font-size:var(--t1);color:var(--tinta-2);font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:4px}
+.dia-cabeca .dia-n svg{transition:transform .15s}
+.dia-cabeca[aria-expanded="true"] .dia-n svg{transform:rotate(180deg)}
+.dia-cabeca .dia-r{grid-column:1/-1;font-size:var(--t2);color:var(--tinta-2);line-height:1.45}
+.dia .vazio{margin:0 16px 16px}
+.linha-tempo{list-style:none;margin:0;padding:0;box-shadow:0 -1px 0 var(--grade)}
+.entrada{display:grid;grid-template-columns:52px 1fr;gap:12px;padding:14px 16px}
+.entrada + .entrada{box-shadow:0 -1px 0 var(--grade)}
+.entrada time{font-size:var(--t2);font-weight:600;font-variant-numeric:tabular-nums;color:var(--tinta-2);padding-top:1px}
+.entrada .quem{display:block;font-size:var(--t1);color:var(--tinta-2);margin-bottom:2px}
+.entrada .quem .ponto{margin-right:6px;vertical-align:0}
+.entrada p{font-size:var(--t2)}
+.entrada .sinais{display:flex;gap:12px;flex-wrap:wrap;margin-top:4px;align-items:center}
+.entrada .sinais:empty{display:none}
+.entregou{display:inline-flex;align-items:center;gap:6px;font-size:var(--t1);font-weight:600;color:var(--destaque)}
+
+/* Consumo */
+.aviso{display:flex;gap:12px;align-items:flex-start;background:var(--espera-fundo);color:var(--tinta);border-radius:var(--raio-p);padding:12px 14px;font-size:var(--t2)}
+.aviso .ic-wrap{color:var(--espera);display:flex}
+.nota{font-size:var(--t1);color:var(--tinta-2);margin-top:16px}
+.resumo-c{font-size:var(--t2);color:var(--tinta-2);margin-top:4px}
+.resumo-c strong{color:var(--tinta);font-variant-numeric:tabular-nums}
+.legenda{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:var(--t1);color:var(--tinta-2);margin-bottom:8px}
+.legenda span{display:inline-flex;align-items:center;gap:6px}
+.grafico-wrap{position:relative}
+.grafico{width:100%;height:auto;display:block;overflow:visible}
+.grafico text{font-family:var(--sans);font-size:12px;fill:var(--tinta-2)}
+.grafico .total{fill:var(--tinta);font-weight:600}
+.grafico .grade{stroke:var(--grade);stroke-width:1}
+.grafico .base{stroke:var(--eixo);stroke-width:1}
+.grafico .limite{stroke:var(--tinta-2);stroke-width:1;stroke-dasharray:4 4}
+.grafico .col{cursor:default;outline:none}
+.grafico .col .alvo{fill:transparent}
+.grafico .col:hover .alvo,.grafico .col:focus .alvo{fill:var(--fundo-2)}
+.grafico .col:focus-visible .alvo{stroke:var(--destaque);stroke-width:2}
+.dica{position:absolute;pointer-events:none;background:var(--tinta);color:var(--superficie);border-radius:10px;padding:10px 12px;font-size:var(--t1);line-height:1.5;min-width:170px;z-index:5;transform:translate(-50%,-100%)}
+.dica[hidden]{display:none}
+.dica b{display:block;font-size:var(--t2);margin-bottom:2px}
+.dica .l{display:flex;justify-content:space-between;gap:16px}
+.dica .l i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+table{border-collapse:collapse;width:100%;font-size:var(--t2)}
+th,td{text-align:left;padding:10px 8px;vertical-align:middle}
+th{font-size:var(--t1);color:var(--tinta-2);font-weight:600}
+tbody tr + tr td,tbody tr + tr th{box-shadow:0 -1px 0 var(--grade)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.rolagem{overflow-x:auto}
+.rolagem table{min-width:520px}
+.rolagem th[scope=row]{min-width:120px}
+.tab-ag th[scope=col]{white-space:nowrap}
+.tab-ag th.n{width:88px}.tab-ag th[scope=col]:last-child{width:112px}
+@media (max-width:480px){.tab-ag th.n{width:auto}.tab-ag th[scope=col]:last-child{width:auto}}
+.tab-ag td,.tab-ag th{padding:6px 6px}
+.tab-ag .linha-ag th{padding:0}
+.tab-ag .abre{appearance:none;border:0;background:none;width:100%;min-height:48px;padding:0 6px;display:flex;align-items:center;gap:8px;font:inherit;font-weight:600;color:var(--tinta);cursor:pointer;text-align:left;border-radius:8px}
+.tab-ag .abre:hover{background:var(--fundo-2)}
+.tab-ag .abre svg.seta{color:var(--tinta-3);transition:transform .15s;margin-left:auto}
+.tab-ag .abre[aria-expanded="true"] svg.seta{transform:rotate(180deg)}
+.tab-ag .estado{white-space:nowrap}
+.tab-ag tr.aberta td{box-shadow:none!important;padding:0 6px 14px}
+.painel-ag{background:var(--fundo-2);border-radius:var(--raio-p);padding:14px;display:grid;gap:12px}
+.painel-ag .miudo{font-variant-numeric:tabular-nums}
+.controles{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.passo{display:inline-flex;align-items:center;background:var(--superficie);border-radius:10px}
+.passo output{min-width:84px;text-align:center;font-size:var(--t2);font-weight:600}
+.limite-campo{display:flex;align-items:center;gap:8px;font-size:var(--t2)}
+.limite-campo input{width:76px;background:var(--superficie)}
+details.bloco > summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;margin:-10px -8px;padding:0 8px;border-radius:10px}
+details.bloco > summary::-webkit-details-marker{display:none}
+details.bloco > summary:hover{background:var(--fundo-2)}
+details.bloco > summary svg{color:var(--tinta-3);transition:transform .15s}
+details.bloco[open] > summary svg{transform:rotate(180deg)}
+details.bloco[open] > summary{margin-bottom:6px}
+details.bloco{padding:16px 20px}
+@media (max-width:480px){.bloco{padding:16px}.tab-ag td,.tab-ag th{padding:6px 2px}.tab-ag .abre{padding:0 2px;gap:6px}.tab-ag .estado{padding:4px 8px 4px 6px}.rolagem-ag{margin:0 -6px}}
+
+/* Configurações */
+.campos{display:grid;gap:14px}
+@media (min-width:700px){.campos.dois{grid-template-columns:1fr 1fr}}
+.opcao{display:flex;gap:12px;align-items:center;justify-content:space-between;min-height:56px;padding:8px 0}
+.opcao + .opcao{box-shadow:0 -1px 0 var(--grade)}
+.opcao .txt strong{display:block;font-size:var(--t2)}
+.opcao .txt span{display:block;font-size:var(--t1);color:var(--tinta-2)}
+.chave{appearance:none;border:0;width:52px;height:32px;border-radius:16px;background:var(--fundo-3);position:relative;cursor:pointer;flex:none;box-shadow:inset 0 0 0 1px var(--eixo)}
+.chave::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:var(--superficie);box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+.chave[aria-checked="true"]{background:var(--destaque);box-shadow:none}
+.chave[aria-checked="true"]::after{transform:translateX(20px)}
+.chave-wrap{display:flex;align-items:center;gap:8px;font-size:var(--t1);color:var(--tinta-2);font-weight:600}
+.backlog{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.backlog li{display:flex;align-items:center;gap:4px;background:var(--fundo-2);border-radius:10px;padding:4px 4px 4px 2px;font-size:var(--t2);touch-action:none}
+.backlog li .pos{width:24px;text-align:center;font-size:var(--t1);color:var(--tinta-2);font-variant-numeric:tabular-nums;flex:none}
+.backlog li .t{flex:1;min-width:0}
+.backlog li.arrastando{background:var(--destaque-suave);box-shadow:var(--sombra);position:relative;z-index:2}
+.alca{cursor:grab}
+.alca:active{cursor:grabbing}
+.add-linha{display:flex;gap:8px;margin-top:12px}
+
+/* Avisos rápidos */
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--tinta);color:var(--superficie);padding:12px 16px;border-radius:12px;font-size:var(--t2);z-index:60;max-width:calc(100vw - 32px);box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.toast[hidden]{display:none}
+@media (min-width:900px){.toast{bottom:28px}}
+@media (forced-colors: active){.trilho > i,.ponto{forced-color-adjust:none}}
+
+.faixa{background:var(--destaque-suave);color:var(--destaque)}
+.faixa button{font:inherit;font-weight:600;color:inherit;background:none;border:1px solid currentColor;border-radius:8px;padding:2px 10px;min-height:28px;cursor:pointer}
+.md h1,.md h2{font-size:var(--t4);margin:18px 0 8px}.md h3,.md h4{font-size:var(--t3);margin:14px 0 6px}.md p{margin:6px 0}.md ul{margin:6px 0;padding-left:22px}
+.md table{border-collapse:collapse;width:100%;font-size:var(--t2);margin:8px 0}.md td,.md th{border:1px solid var(--grade);padding:6px 8px;text-align:left;vertical-align:top}
+.md code{background:var(--fundo-2);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}.md pre{background:var(--fundo-2);padding:10px;border-radius:8px;overflow-x:auto;font-size:var(--t1)}
+.docs{display:flex;flex-wrap:wrap;gap:8px}
+.regra-fixa{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--grade)}
+.regra-fixa:last-child{border:0}
+.carregando{color:var(--tinta-2);padding:24px 0}
+#dlgSistema{width:100vw!important;max-width:none!important;height:100dvh!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;inset:0!important;background:var(--plano)}
+#dlgSistema .sis-topo{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:var(--superficie);border-bottom:1px solid var(--grade);min-height:56px}
+#dlgSistema .sis-topo h2{font-size:var(--t3);flex:1;min-width:0}
+#dlgSistema iframe{display:block;border:0;width:100%;height:calc(100dvh - 58px);background:#fff}
+.hero-sis{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body>
+<a class="pular" href="#principal">Pular para o conteúdo</a>
+<div class="faixa" role="status">
+  <span id="faixaTxt">Conectando ao repositório...</span>
+  <button type="button" id="btnAtualizar">Atualizar</button>
+</div>
+<div class="app">
+  <nav class="lateral" aria-label="Seções">
+    <div class="marca"><strong>Sala de comando</strong><span>Vendas em Dia</span></div>
+    <div id="navLateral" style="display:contents"></div>
+    <p class="rodape">Teclas <kbd>1</kbd> a <kbd>6</kbd> trocam de tela.</p>
+  </nav>
+  <main class="conteudo" id="principal" tabindex="-1">
+    <section class="vista" id="vista-geral" aria-labelledby="h-geral"></section>
+    <section class="vista" id="vista-tarefas" aria-labelledby="h-tarefas" hidden></section>
+    <section class="vista" id="vista-conversa" aria-labelledby="h-conversa" hidden></section>
+    <section class="vista" id="vista-diario" aria-labelledby="h-diario" hidden></section>
+    <section class="vista" id="vista-consumo" aria-labelledby="h-consumo" hidden></section>
+    <section class="vista" id="vista-ajustes" aria-labelledby="h-ajustes" hidden></section>
+  </main>
+</div>
+<nav class="barra" id="navBarra" aria-label="Seções"></nav>
+<dialog id="dlgTarefa" aria-labelledby="dlgTitulo"></dialog>
+<dialog id="dlgAgente" aria-labelledby="dlgAgTitulo"></dialog>
+<dialog id="dlgDoc" aria-labelledby="dlgDocTitulo"></dialog>
+<dialog id="dlgSistema" aria-labelledby="dlgSisTitulo"></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+"use strict";
+{
+/* ===================== FONTE: REPOSITÓRIO REAL ===================== */
+const DONO = "viniciuscunha03", REPO = "vendas-em-dia", RAMO = "homologacao", REF = "refs/heads/" + RAMO;
+const SISTEMA_URL = "https://claude.ai/artifact/1MevRyFFHUfVXf6an5yP4S";
+const EQUIPE = [
+  ["orquestrador","Orquestrador","Coordena a rodada, distribui o trabalho e fala com você."],
+  ["vendedora","Vendedora","Vive o dia da Bia no painel e diz onde travou."],
+  ["cliente-lojista","Cliente lojista","A Marta, do Empório Aurora: escreve cenários e reage ao atendimento."],
+  ["cliente-consumidor","Cliente consumidor","O Rafael, que compra pelo WhatsApp: cenários e reações."],
+  ["construtor","Construtor","Pega o próximo item da lista e constrói."],
+  ["designer","Designer","Cuida da experiência de uso e das telas."],
+  ["integracoes","Integrações","Liga Google, WhatsApp, HubSpot e Bling."],
+  ["revisor","Revisor","Testa e aprova ou devolve o trabalho dos outros."],
+  ["auditor","Auditor","Confere o processo do dia: relatos, regras, segurança e consumo."]
+];
+let DADOS = {agentes: EQUIPE.map(([id, nome, papel]) => ({id, nome, papel, estado:"parado", detalheEstado:"Carregando", tarefa:"", ultima:"Carregando..."})),
+  colunas: [{"id":"afazer","nome":"A fazer"},{"id":"construcao","nome":"Em construção"},{"id":"revisao","nome":"Em revisão"},{"id":"esperando","nome":"Esperando você"},{"id":"entregue","nome":"Entregue"}],
+  tarefas: [], comentarios: {}, conversas: {}, diario: [], boletins: {}, diariosMd: {}, rodadas: [], prs: [], ritmo: {}, ordem: [], docs: [], decisoes: [], listaMd: "", registroBruto: [], carregado:false};
+let mcp = null, sample = null;
+
+/* ===================== DATAS ===================== */
+const DIAS_SEMANA = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+const DIAS_CURTOS = ["dom","seg","ter","qua","qui","sex","sáb"];
+const MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+const iso = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+const hhmm = d => String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
+let HOJE = iso(new Date());
+function agoraMin(){ const d = new Date(); return d.getHours()*60 + d.getMinutes(); }
+function agoraTexto(){ const d = new Date(); return fmtData(iso(d)) + " " + hhmm(d); }
+
+/* ===================== ESTADO (só preferências de tela ficam no navegador) ===================== */
+const CHAVE = "sala-de-comando-real-v1";
+function estadoInicial(){
+  return {tarefas: DADOS.tarefas.map(t => ({id:t.id, coluna:t.coluna, feitas:t.feitas, travada:!!t.travada, aprovacao:!!t.aprovacao, entregueEm:t.entregueEm||"", devolvida:false})),
+    comentarios: DADOS.comentarios, conversas: DADOS.conversas, extraDiario: [],
+    ui: {vista:"geral", agenteConversa:"orquestrador", modo:"rapida", filtroDiario:"todos", diasAbertos:[HOJE], tabelaGrafico:false, consumoAberto:null}};
+}
+let estado = estadoInicial();
+function carregarUi(){ try{ const s = localStorage.getItem(CHAVE); if(s){ const o = JSON.parse(s); if(o && o.ui) estado.ui = Object.assign(estado.ui, o.ui); } }catch(e){} }
+function salvar(){ try{ localStorage.setItem(CHAVE, JSON.stringify({ui:estado.ui})); }catch(e){} }
+
+/* ===================== AUXILIARES ===================== */
+function el(tag, props, filhos){
+  const n = document.createElement(tag);
+  if(props) for(const k in props){
+    const v = props[k];
+    if(v === undefined || v === null || v === false) continue;
+    if(k === "class") n.className = v;
+    else if(k === "text") n.textContent = v;
+    else if(k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if(k === "style") n.setAttribute("style", v);
+    else n.setAttribute(k, v === true ? "" : String(v));
+  }
+  (filhos||[]).forEach(f => { if(f === null || f === undefined || f === false) return; n.appendChild(typeof f === "string" ? document.createTextNode(f) : f); });
+  return n;
+}
+const NS = "http://www.w3.org/2000/svg";
+function svgEl(tag, attrs, filhos){ const n = document.createElementNS(NS, tag); for(const k in (attrs||{})) n.setAttribute(k, String(attrs[k])); (filhos||[]).forEach(f => f && n.appendChild(f)); return n; }
+const ICONES = {
+  geral:"M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", tarefas:"M4 4h4v16H4zM10 4h4v11h-4zM16 4h4v7h-4z",
+  conversa:"M4 5h16v11H10l-6 4z", diario:"M6 3h12v18H6zM9 7h6M9 11h6M9 15h3", consumo:"M4 18a8 8 0 1 1 16 0M12 18l4-6",
+  ajustes:"M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4", trabalhando:"M8 5l11 7-11 7z", parado:"M9 6v12M15 6v12",
+  esperando:"M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5l3 2", travado:"M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
+  check:"M5 12.5l4.5 4.5L19 7.5", x:"M6 6l12 12M18 6L6 18", semrodar:"M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM8 12h8",
+  falhando:"M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM9 9l6 6M15 9l-6 6", passando:"M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM8 12.5l3 3 5-6",
+  alerta:"M12 4l9 16H3zM12 10v4M12 17v.5", cima:"M6 15l6-6 6 6", baixo:"M6 9l6 6 6-6", mais:"M12 5v14M5 12h14", menos:"M5 12h14",
+  enviar:"M4 12l16-8-6 16-2.5-6.5z", raio:"M13 3L5 14h6l-1 7 8-11h-6z", pedido:"M4 6h16v12H4zM4 6l8 7 8-7",
+  entregue:"M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8", link:"M10 14l4-4M8.5 11.5l-2 2a3 3 0 0 0 4 4l2-2M15.5 12.5l2-2a3 3 0 0 0-4-4l-2 2",
+  info:"M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 11v5M12 8v.5", voltar:"M15 6l-6 6 6 6", avancar:"M9 6l6 6-6 6"
+};
+function icone(nome, cls){ const s = svgEl("svg", {viewBox:"0 0 24 24", class:"ic" + (cls ? " " + cls : ""), "aria-hidden":"true", focusable:"false"}); s.appendChild(svgEl("path", {d:ICONES[nome] || ICONES.info})); return s; }
+const SEM_TAREFA = {id:"", titulo:"Sem tarefa no momento", agente:"", etapas:[], testes:{estado:"semrodar", ok:0, total:0, detalhe:[]}};
+function agente(id){ return DADOS.agentes.find(a => a.id === id); }
+function nomeDe(id){ if(id === "voce") return "Você"; const a = agente(id); return a ? a.nome : (id || ""); }
+function tarefaDados(id){ return DADOS.tarefas.find(t => t.id === id) || SEM_TAREFA; }
+function tarefaEstado(id){ return estado.tarefas.find(t => t.id === id) || {id:"", coluna:"afazer", feitas:0}; }
+function corAgente(id){ return "var(--s-" + id + ", var(--tinta-3))"; }
+function ponto(id){ return el("span", {class:"ponto", style:"background:" + corAgente(id), "aria-hidden":"true"}); }
+function dataLonga(d){ const x = new Date(d + "T12:00"); return DIAS_SEMANA[x.getDay()] + ", " + x.getDate() + " de " + MESES[x.getMonth()]; }
+function capital(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+function minutos(h){ const [a,b] = h.split(":").map(Number); return a*60+b; }
+function fmtData(d){ return d.slice(8,10) + "/" + d.slice(5,7); }
+function link(url){ return /^https:\/\//.test(String(url)) ? String(url) : "#"; }
+let toastTimer = null;
+function avisar(txt){ const t = document.getElementById("toast"); t.textContent = txt; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 4200); }
+
+/* ===================== LEITURA DAS CONEXÕES ===================== */
+function textos(x, out, vis){
+  vis = vis || new Set();
+  if(x == null) return out;
+  if(typeof x === "string"){ out.push(x); return out; }
+  if(typeof x !== "object" || vis.has(x)) return out; vis.add(x);
+  if(Array.isArray(x)){ x.forEach(i => textos(i, out, vis)); return out; }
+  if(x.resource && typeof x.resource.text === "string"){ out.unshift(x.resource.text); }
+  if(typeof x.blob === "string" && x.mimeType && /text|json|markdown/.test(x.mimeType)){ const d = b64(x.blob); if(d) out.unshift(d); }
+  if(typeof x.text === "string" && !(x.resource && x.resource.text === x.text)) out.push(x.text);
+  for(const k of Object.keys(x)) if(k !== "text" && k !== "resource") textos(x[k], out, vis);
+  return out;
+}
+const DIAG = {};
+function forma(x){ try{ return JSON.stringify(x, (k, v) => typeof v === "string" ? (v.length > 70 ? v.slice(0, 70) + "..." : v) : v).slice(0, 500); }catch(e){ return String(x).slice(0, 200); } }
+function desembrulha(r){ return r && typeof r === "object" && !Array.isArray(r) && ("payload" in r) ? r.payload : r; }
+function b64(s){ try{ const bin = atob(String(s).replace(/\s/g, "")); return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))); }catch(e){ return null; } }
+function conteudo(res){
+  const tudo = textos(res, []).filter(s => !/^successfully downloaded/i.test(s));
+  const sha = (textos(res, []).join(" ").match(/SHA:\s*([0-9a-f]{40})/i) || [])[1] || null;
+  const temRecurso = (function acha(o, v){ if(!o || typeof o !== "object" || v.has(o)) return null; v.add(o); if(o.resource && typeof o.resource.text === "string") return o.resource.text; for(const k of Object.keys(o)){ const r = acha(o[k], v); if(r !== null) return r; } return null; })(res, new Set());
+  if(temRecurso !== null) return {texto:temRecurso, sha};
+  const x = desembrulha(res);
+  if(x && typeof x === "object" && !Array.isArray(x)){
+    if(typeof x.content === "string" && (x.encoding === "base64" || x.type === "file")){ const d = x.encoding === "base64" ? b64(x.content) : x.content; if(d !== null) return {texto:d, sha:x.sha || null}; }
+    if(x.structuredContent && typeof x.structuredContent === "object"){ const s = x.structuredContent; if(typeof s.content === "string"){ const d = s.encoding === "base64" ? b64(s.content) : s.content; if(d !== null) return {texto:d, sha:s.sha || null}; } }
+  }
+  if(typeof x === "string") return {texto:x, sha:null};
+  const t = textos(x, []); const bom = t.filter(s => !/^successfully downloaded/i.test(s));
+  return {texto: bom[0] || "", sha: (t.join(" ").match(/SHA:\s*([0-9a-f]{40})/i) || [])[1] || null};
+}
+function dados(res){
+  const x = desembrulha(res);
+  if(Array.isArray(x)) return x;
+  if(typeof x === "string"){ try{ return JSON.parse(x); }catch(e){ return null; } }
+  if(x && typeof x === "object"){
+    if(x.structuredContent && typeof x.structuredContent === "object") return x.structuredContent;
+    if(Array.isArray(x.content) && x.content.length && x.content.every(c => c && typeof c === "object" && "type" in c)){ const tx = conteudo(x).texto; try{ return JSON.parse(tx); }catch(e){ return null; } }
+    return x;
+  }
+  return null;
+}
+async function chamar(server, tool, input){
+  let r;
+  if(typeof mcp.callTool === "function") r = await mcp.callTool(server, tool, input);
+  else { const s = await mcp.server(server); r = await s[tool](input); }
+  const chave = tool + (input && input.path ? " " + input.path : "");
+  if(!DIAG[chave] && (tool !== "get_file_contents" || /lista-de-melhorias|registro/.test(input.path || ""))) DIAG[chave] = "chaves: " + (r && typeof r === "object" ? Object.keys(r).join(", ") : typeof r) + " | " + forma(r);
+  return r;
+}
+async function arquivo(path){ try{ return conteudo(await chamar("github", "get_file_contents", {owner:DONO, repo:REPO, path, ref:REF})); }catch(e){ return {texto:"", sha:null, erro:e}; } }
+async function pasta(path){ try{ const r = await chamar("github", "get_file_contents", {owner:DONO, repo:REPO, path, ref:REF, fields:["name","type","path"]}); let d = dados(r);
+  if(d && !Array.isArray(d)) d = d.entries || d.items || d.files || null; if(!Array.isArray(d)){ try{ d = JSON.parse(conteudo(r).texto); }catch(e){ d = []; } } return Array.isArray(d) ? d : []; }catch(e){ return []; } }
+
+/* Markdown simples e sempre escapado */
+function inl(pai, s){
+  const re = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https:\/\/[^)\s]+\))/g; let i = 0, m;
+  while((m = re.exec(s))){ if(m.index > i) pai.appendChild(document.createTextNode(s.slice(i, m.index))); const t = m[0];
+    if(t.startsWith("**")) pai.appendChild(el("b", {text:t.slice(2,-2)}));
+    else if(t.startsWith("`")) pai.appendChild(el("code", {text:t.slice(1,-1)}));
+    else { const mm = t.match(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/); pai.appendChild(el("a", {href:mm[2], target:"_blank", rel:"noopener", text:mm[1]})); }
+    i = m.index + t.length; }
+  if(i < s.length) pai.appendChild(document.createTextNode(s.slice(i)));
+  return pai;
+}
+function md(src){
+  const raiz = el("div", {class:"md"});
+  if(!src || !src.trim()){ raiz.appendChild(el("p", {class:"discreto", text:"Ainda não há nada aqui."})); return raiz; }
+  let ul = null, tab = null, pre = null;
+  const fecha = () => { ul = null; if(tab){ const t = el("table"); tab.forEach((r, i) => t.appendChild(el("tr", {}, r.map(c => inl(el(i ? "td" : "th"), c))))); raiz.appendChild(el("div", {class:"rolagem"}, [t])); tab = null; } };
+  for(const linha of src.split("\n")){
+    if(linha.startsWith("```")){ fecha(); if(pre){ pre = null; } else { pre = el("pre"); raiz.appendChild(pre); } continue; }
+    if(pre){ pre.appendChild(document.createTextNode(linha + "\n")); continue; }
+    const t = linha.trim(); let m;
+    if(/^\|.*\|$/.test(t)){ ul = null; if(/^\|[\s:|-]+\|$/.test(t)) continue; (tab = tab || []).push(t.slice(1,-1).split("|").map(c => c.trim())); continue; }
+    if(tab) fecha();
+    if((m = t.match(/^(#{1,4})\s+(.*)/))){ fecha(); raiz.appendChild(inl(el("h" + Math.min(4, m[1].length + 1)), m[2])); continue; }
+    if((m = t.match(/^(?:[-*]|\d+\.)\s+(.*)/))){ if(!ul){ ul = el("ul"); raiz.appendChild(ul); } ul.appendChild(inl(el("li"), m[1])); continue; }
+    fecha(); if(t) raiz.appendChild(inl(el("p"), t));
+  }
+  fecha(); return raiz;
+}
+
+/* ===================== MONTAGEM DOS DADOS ===================== */
+const ESTADO_COL = e => /entregue/.test(e) ? "entregue" : /revis/.test(e) ? "revisao" : /constru/.test(e) ? "construcao" : /esperando|travad/.test(e) ? "esperando" : "afazer";
+function agenteDoTexto(txt){ const t = (txt || "").toLowerCase(); if(/nenhum|claude/.test(t)) return ""; const ach = EQUIPE.map(e => e[0]).find(id => t.includes(id) || t.includes(nomeSemAcento(EQUIPE.find(x => x[0] === id)[1]))); return ach || ""; }
+function nomeSemAcento(s){ return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
+function lerLista(txt){
+  const tarefas = [], ritmo = {};
+  for(const l of txt.split("\n")){ const m = l.match(/^\|\s*([a-z-]+)\s*\|\s*([^|]+)\|/); if(m && EQUIPE.some(e => e[0] === m[1])) ritmo[m[1]] = m[2].trim(); }
+  txt.split(/\n(?=### )/).forEach(p => {
+    const m = p.match(/^###\s+(\d+)\.\s+(.*)/); if(!m) return;
+    const campo = k => ((p.match(new RegExp("^- " + k + ":\\s*(.*)$", "mi")) || [])[1] || "").trim();
+    const estadoTxt = campo("Estado").toLowerCase();
+    let etapas = [];
+    const bloco = p.split(/^- Etapas:.*$/m)[1];
+    if(bloco) etapas = bloco.split("\n").map(s => s.match(/^\s+(?:[-*]|\d+\.)\s+(?:\[[ xX]\]\s*)?(.*)/)).filter(Boolean).map(x => [x[1], "", ""]);
+    tarefas.push({n:+m[1], id:"t" + m[1], titulo:m[2].trim(), agenteTxt:campo("Agente"), agente:agenteDoTexto(campo("Agente")), estadoTxt, coluna:ESTADO_COL(estadoTxt), travada:/travad/.test(estadoTxt), objetivo:campo("Objetivo"), pergunta:campo("Pergunta ao Vini"), etapas});
+  });
+  return {tarefas, ritmo};
+}
+function horarioDoCron(c){ const m = String(c||"").match(/^(?:CRON_TZ=\S+\s+)?(\d+)\s+([\d,]+)\s/); return m ? m[2].split(",").map(h => String(h).padStart(2,"0") + ":" + String(m[1]).padStart(2,"0")) : []; }
+function montar(lista, registro, diarios, recados, prs, rodadas){
+  const {tarefas, ritmo} = lerLista(lista);
+  const reg = registro.filter(r => r && r.agente);
+  DADOS.listaMd = lista; DADOS.registroBruto = reg;
+  DADOS.ritmo = ritmo; DADOS.prs = prs; DADOS.rodadas = rodadas; DADOS.diariosMd = diarios;
+  DADOS.tarefas = tarefas.map(t => {
+    const rs = reg.filter(r => +r.tarefa === t.n), u = rs[rs.length - 1];
+    const total = u && +u.etapas_total ? +u.etapas_total : t.etapas.length;
+    let etapas = t.etapas.slice(); while(etapas.length < total) etapas.push(["Etapa " + (etapas.length + 1), "", ""]);
+    let feitas = u ? Math.min(+u.etapas_concluidas || 0, etapas.length) : 0;
+    if(t.coluna === "entregue") feitas = etapas.length;
+    for(let i = 0; i < feitas; i++){ etapas[i][1] = u ? u.agente : t.agente; etapas[i][2] = u ? fmtData(u.data) + " " + (u.fim || "") : ""; }
+    const testes = !u || !u.testes ? {estado:"semrodar", ok:0, total:0, detalhe:[]} : /falh/.test(u.testes) ? {estado:"falhando", ok:0, total:0, detalhe:[String(u.testes)]} : /pass/.test(u.testes) ? {estado:"passando", ok:0, total:0, detalhe:[]} : {estado:"semrodar", ok:0, total:0, detalhe:[]};
+    const pr = prs.find(p => new RegExp("tarefa\\s*" + t.n + "\\b", "i").test(p.title) || (p.title || "").toLowerCase().includes(t.titulo.toLowerCase().slice(0, 24)));
+    const min = rs.reduce((s, r) => s + (+r.minutos || 0), 0);
+    return {id:t.id, n:t.n, titulo:t.titulo, agente:t.agente, agenteTxt:t.agenteTxt, coluna:t.coluna, travada:t.travada, objetivo:t.objetivo, pergunta:t.pergunta,
+      aprovacao: !!pr || /esperando/.test(t.estadoTxt), pr, etapas, feitas, testes, entregueEm: t.coluna === "entregue" && u ? fmtData(u.data) : "",
+      custo: t.coluna === "entregue" ? {min, rodadas:new Set(rs.map(r => r.data + r.rodada)).size} : null};
+  });
+  DADOS.ordem = DADOS.tarefas.map(t => t.n + ". " + t.titulo);
+  // Diário: uma entrada por linha do registro
+  DADOS.diario = reg.map(r => {
+    let txt = r.tarefa !== undefined && r.tarefa !== null && r.tarefa !== "" ? "Tarefa " + r.tarefa : "Trabalho da rodada";
+    if(+r.etapas_total) txt += ": " + r.etapas_concluidas + " de " + r.etapas_total + " etapas";
+    txt += "."; if(r.travado) txt += " Travado: " + r.travado + ".";
+    const est = /falh/.test(r.testes || "") ? "falhando" : /pass/.test(r.testes || "") ? "passando" : "semrodar";
+    return [r.data, r.inicio || r.rodada || "", r.agente, txt, [est, 0, 0], !!r.entregou, "t" + r.tarefa, +r.minutos || 0, r.rodada || ""];
+  });
+  // Boletins e respostas aos recados vêm do diário de cada dia
+  DADOS.boletins = {}; const respostas = [];
+  for(const [dia, txt] of Object.entries(diarios)){
+    const b = txt.split(/^#{1,4}\s*Boletim.*$/mi)[1];
+    if(b){ const linhas = b.split(/\n#{1,4}\s/)[0].split("\n").map(s => s.replace(/^[-*]\s+/, "").trim()).filter(Boolean); DADOS.boletins[dia] = linhas.slice(0, 3).join(" "); }
+    const r = txt.split(/^#{1,4}\s*Respostas aos recados.*$/mi)[1];
+    if(r) r.split(/\n#{1,4}\s/)[0].split("\n").forEach(l => { const m = l.match(/^[-*]\s*(\d{1,2}[:h]\d{2})?,?\s*(?:para\s+|de\s+)?([a-z-]+)\s*:\s*(.+)/i); if(m && agente(m[2].toLowerCase())) respostas.push([m[2].toLowerCase(), fmtData(dia) + " " + (m[1] || ""), m[3]]); });
+  }
+  // Conversas: recados (seus) e respostas (dos agentes)
+  const conv = {}, coment = {};
+  recados.forEach(([dia, txt]) => txt.split(/\n(?=## )/).forEach(sec => {
+    const m = sec.match(/^##\s+(\d{1,2}:\d{2})\s+para\s+(.+)\n([\s\S]*)/); if(!m) return;
+    const id = (EQUIPE.find(e => nomeSemAcento(e[1]) === nomeSemAcento(m[2].trim())) || [])[0]; if(!id) return;
+    const corpo = m[3].replace(/\n*Estado:.*$/s, "").trim(); const lido = /Estado:\s*lido/i.test(m[3]);
+    (conv[id] = conv[id] || []).push(["voce", fmtData(dia) + " " + m[1], "pedido", corpo]);
+    if(lido) conv[id].push(["sistema", "", "", "Lido pelo orquestrador."]);
+    const tm = corpo.match(/^Sobre a tarefa (\d+):\s*([\s\S]*)/); if(tm) (coment["t" + tm[1]] = coment["t" + tm[1]] || []).push(["voce", fmtData(dia) + " " + m[1], tm[2]]);
+  }));
+  respostas.forEach(([id, q, t]) => (conv[id] = conv[id] || []).push(["agente", q, "pedido", t]));
+  DADOS.conversas = conv; DADOS.comentarios = coment;
+  // Estado de cada agente
+  const vivoR = rodadas.find(r => r.last_run && /RUNNING|PENDING/.test(r.last_run.status)), rodando = !!vivoR;
+  const desde = vivoR && vivoR.last_run.fired_at ? " desde " + hhmm(new Date(vivoR.last_run.fired_at)) : "";
+  const iniR = vivoR && vivoR.last_run.fired_at ? hhmm(new Date(vivoR.last_run.fired_at)) : "00:00";
+  DADOS.agentes.forEach(a => {
+    const minhas = DADOS.tarefas.filter(t => t.agente === a.id && t.coluna !== "entregue");
+    const t = minhas.find(x => x.coluna === "construcao" || x.coluna === "revisao") || minhas.find(x => x.travada || x.coluna === "esperando") || minhas[0];
+    a.tarefa = t ? t.id : "";
+    const meus = reg.filter(r => r.agente === a.id && r.data === HOJE && (!rodando || String(r.fim || r.inicio || "") >= iniR)), ul = meus[meus.length - 1];
+    a.prog = ul && +ul.etapas_total ? {feitas: Math.min(+ul.etapas_concluidas || 0, +ul.etapas_total), total: +ul.etapas_total, tarefa: ul.tarefa} : {feitas:0, total:0};
+    const s = (ritmo[a.id] || "").toLowerCase(), u = reg.filter(r => r.agente === a.id).slice(-1)[0];
+    a.ultima = u ? (DADOS.diario[reg.indexOf(u)] || [])[3] || "" : "Ainda não registrou trabalho.";
+    if(/paus/.test(s)){ a.estado = "parado"; a.detalheEstado = "Pausado"; }
+    else if(t && t.travada){ a.estado = "travado"; a.detalheEstado = t.pergunta ? "Esperando sua resposta" : "Travado"; }
+    else if(t && t.coluna === "esperando"){ a.estado = "esperando"; a.detalheEstado = "Esperando sua aprovação"; }
+    else if(rodando && (t || a.id === "orquestrador" || a.id === "revisor" || a.id === "vendedora")){ a.estado = "trabalhando"; a.detalheEstado = "Na rodada" + desde; }
+    else if(rodando){ a.estado = "parado"; a.detalheEstado = a.id === "auditor" ? "Entra no fechamento do dia" : "Não entra nesta rodada"; }
+    else { a.estado = "parado"; a.detalheEstado = t ? "Volta na próxima rodada" : "Sem tarefa agora"; }
+    if(a.estado === "trabalhando" && a.prog && a.prog.total && a.prog.feitas >= a.prog.total){ a.estado = "concluiu"; a.detalheEstado = "Fez a parte dele nesta rodada; aguarda a próxima tarefa"; }
+  });
+  DADOS.carregado = true;
+}
+
+/* ===================== DECISÕES (regra 12: uma linha, opções e recomendação) ===================== */
+function lerDecisoes(textos, recados){
+  const respondidas = recados.map(r => r[1] || "").join("\n");
+  const vistas = new Set(), out = [];
+  textos.forEach(([origem, txt]) => (txt || "").split("\n").forEach(l => {
+    const m = l.match(/^\s*(?:\d+[.)]|[-*])\s+(.+?\?)\s*Op[çc][õo]es:\s*(.+?)\.\s*Recomendamos:\s*(.+?)\s*$/i); if(!m) return;
+    const pergunta = m[1].replace(/\*\*/g, "").trim(); if(vistas.has(pergunta)) return; vistas.add(pergunta);
+    if(respondidas.includes("Decisão: " + pergunta)) return;
+    const opcoes = m[2].split(/\s*,\s*|\s+ou\s+/i).map(s => s.trim()).filter(Boolean).slice(0, 4);
+    if(opcoes.length >= 2) out.push({pergunta, opcoes, recomenda:m[3].trim(), origem});
+  }));
+  return out.slice(0, 3);
+}
+async function decidir(d, opcao, botao){
+  botao.disabled = true;
+  try{ await gravarRecado("orquestrador", "Decisão: " + d.pergunta + " Resposta: " + opcao + "."); avisar("Decisão gravada. A equipe aplica na próxima rodada."); await atualizar(); }
+  catch(e){ avisar("Não consegui gravar no repositório: " + motivo(e) + ". Tente de novo."); botao.disabled = false; }
+}
+
+/* ===================== CÁLCULOS ===================== */
+function vivaAgora(){ return DADOS.rodadas.find(r => r.last_run && /RUNNING|PENDING/.test(r.last_run.status)); }
+function barraAgente(a){
+  if(!vivaAgora()){ const pr = proximaRodada(); return barraAndamento(0, 0, "Aguardando a próxima rodada" + (pr ? (pr.hoje ? ", hoje às " : ", " + fmtData(pr.data) + " às ") + pr.hora : "")); }
+  const p = a.prog || {feitas:0, total:0};
+  if(p.total) return barraAndamento(p.feitas, p.total, p.feitas >= p.total ? "Concluiu nesta rodada, aguardando a próxima tarefa" : "Faltam " + (p.total - p.feitas) + " de " + p.total + " etapas");
+  return barraAndamento(0, 0, a.estado === "trabalhando" ? "Começando: ainda sem etapas registradas" : "Sem trabalho nesta rodada");
+}
+function proximaRodada(){
+  const fut = DADOS.rodadas.filter(r => r.enabled && r.next_run_at).map(r => new Date(r.next_run_at)).filter(d => d > new Date()).sort((a,b) => a - b)[0];
+  if(!fut) return null;
+  return {hora:hhmm(fut), hoje: iso(fut) === HOJE, faltam: Math.max(0, Math.round((fut - new Date())/60000)), data: iso(fut)};
+}
+function horariosHoje(){
+  const hs = new Set();
+  DADOS.rodadas.forEach(r => { if(r.run_once_at){ const d = new Date(r.run_once_at); if(iso(d) === HOJE) hs.add(hhmm(d)); } else if(r.enabled) horarioDoCron(r.cron_expression).forEach(h => hs.add(h)); });
+  return [...hs].sort();
+}
+function faltamTexto(m){ if(m < 60) return "em " + m + " min"; const h = Math.floor(m/60), r = m%60; if(h >= 24) return "em " + Math.round(h/24) + " dia(s)"; return "em " + h + " h" + (r ? " " + r + " min" : ""); }
+function linhasDia(dia, id){ return DADOS.diario.filter(r => r[0] === dia && (!id || r[2] === id)); }
+function minDia(dia, id){ return linhasDia(dia, id).reduce((s,r) => s + r[7], 0); }
+function rodadasDia(dia, id){ return new Set(linhasDia(dia, id).map(r => r[8] || r[1])).size; }
+function ultimos7(){ const out = []; const h = new Date(HOJE + "T12:00"); for(let i = 6; i >= 0; i--){ const d = new Date(h); d.setDate(h.getDate() - i); out.push(iso(d)); } return out; }
+function estadoAgente(a){ const nomes = {trabalhando:"Trabalhando", parado:"Parado", esperando:"Esperando você", travado:"Travado", concluiu:"Concluiu"}; return {id:a.estado, texto:nomes[a.estado], detalhe:a.detalheEstado}; }
+function seloEstado(e){ if(e.id === "concluiu") return el("span", {class:"estado trabalhando sem-pulso"}, [icone("check"), e.texto || "Concluiu"]); const s = el("span", {class:"estado " + e.id}); if(e.id === "trabalhando") s.appendChild(el("span", {class:"pulso", "aria-hidden":"true"})); else s.appendChild(icone(e.id)); s.appendChild(document.createTextNode(e.texto)); return s; }
+function seloTestes(t){ const nomes = {passando:"Testes passando", falhando:"Testes falhando", semrodar:"Testes sem rodar"}; const txt = t.total ? (t.estado === "falhando" ? "Falhando " + (t.total - t.ok) + " de " + t.total : "Passando " + t.ok + " de " + t.total) : nomes[t.estado]; return el("span", {class:"testes " + t.estado}, [icone(t.estado), txt]); }
+function barraAndamento(feitas, total, rotulo){
+  const pct = total ? Math.round(feitas/total*100) : 0;
+  return el("div", {class:"andamento"}, [el("div", {class:"rot"}, [el("span", {text: rotulo || (total ? feitas + " de " + total + " etapas" : "Etapas ainda não registradas")}), el("span", {class:"num", text: pct + "%"})]),
+    el("div", {class:"trilho", role:"progressbar", "aria-valuemin":"0", "aria-valuemax":String(total || 1), "aria-valuenow":String(feitas), "aria-label":"Andamento"}, [el("i", {style:"width:" + pct + "%"})])]);
+}
+function pendencias(){
+  const p = DADOS.decisoes.map(d => ({tipo:"decisao", d, titulo:d.pergunta, sub:"Recomendamos: " + d.recomenda}));
+  DADOS.prs.forEach(pr => { const t = DADOS.tarefas.find(x => x.pr === pr); p.push({tipo:"aprovar", tarefa: t ? t.id : null, pr, titulo:"Aprovar: " + (t ? t.titulo : pr.title), sub:"Pedido de aprovação aberto no GitHub.", acao: t ? "Ver e aprovar" : "Abrir no GitHub"}); });
+  DADOS.tarefas.filter(t => t.coluna === "esperando" && !t.pr && !t.travada).forEach(t => p.push({tipo:"aprovar", tarefa:t.id, titulo:"Decidir: " + t.titulo, sub:"Marcada como esperando você na lista.", acao:"Ver"}));
+  DADOS.tarefas.filter(t => t.travada).forEach(t => p.push({tipo:"pergunta", agente:t.agente || "orquestrador", tarefa:t.id, titulo: nomeDe(t.agente || "orquestrador") + (t.pergunta ? " pergunta: " + t.pergunta : " está travado em " + t.titulo), sub:"Tarefa " + t.n + ".", acao:"Responder"}));
+  return p;
+}
+
+function motivo(e){ const c = e && (e.code || e.message); return c === "consent_denied" || c === "not_granted" ? "a página não tem permissão para gravar no GitHub" : String(c || "erro do GitHub").slice(0, 120); }
+/* ===================== GRAVAR RECADO (escreve no repositório) ===================== */
+async function gravarRecado(para, texto){
+  const path = "recados/" + HOJE + ".md", atual = await arquivo(path);
+  if(atual.erro) atual.texto = "";
+  const novo = (atual.texto || "# Recados do Vini em " + fmtData(HOJE) + "/" + HOJE.slice(0,4) + "\n") + "\n## " + hhmm(new Date()) + " para " + nomeDe(para) + "\n\n" + texto.replace(/\r/g, "") + "\n\nEstado: a ler\n";
+  const input = {owner:DONO, repo:REPO, path, branch:RAMO, content:novo, message:"Recado do Vini para " + para};
+  if(atual.sha && atual.texto) input.sha = atual.sha;
+  try{ await chamar("github", "create_or_update_file", input); }
+  catch(e){ DIAG["create_or_update_file"] = "erro: " + forma(e && (e.message || e.code || e)); throw e; }
+}
+
+/* ===================== NAVEGAÇÃO ===================== */
+const VISTAS = [["geral","Visão geral","Geral"],["tarefas","Tarefas","Tarefas"],["conversa","Conversa","Conversa"],["diario","Diário","Diário"],["consumo","Consumo do plano","Consumo"],["ajustes","Configurações","Ajustes"]];
+function montarNav(){
+  const lat = document.getElementById("navLateral"), bar = document.getElementById("navBarra"); lat.textContent = ""; bar.textContent = "";
+  const n = pendencias().length;
+  VISTAS.forEach(([id, longo, curto], i) => { [[lat, longo], [bar, curto]].forEach(([alvo, rot]) => {
+    const b = el("button", {class:"nav-item", type:"button", "data-vista":id, "aria-keyshortcuts": alvo === lat ? String(i+1) : false, "aria-current": estado.ui.vista === id ? "page" : false, onclick:() => irPara(id)}, [icone(id), el("span", {text:rot})]);
+    if(id === "geral" && n) b.appendChild(el("span", {class:"selo", "aria-label": n + " esperando você", text:String(n)}));
+    alvo.appendChild(b); }); });
+}
+function irPara(id, opts){
+  estado.ui.vista = id; salvar();
+  if(location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
+  VISTAS.forEach(([v]) => { document.getElementById("vista-" + v).hidden = v !== id; });
+  renderizar(id); montarNav();
+  if(!opts || !opts.semFoco){ const h = document.getElementById("h-" + id); if(h){ h.setAttribute("tabindex","-1"); h.focus({preventScroll:true}); } window.scrollTo(0,0); }
+}
+function renderizar(id){
+  const v = document.getElementById("vista-" + id);
+  if(!DADOS.carregado){ v.textContent = ""; v.appendChild(cabeca(id, nomeVista(id))); v.appendChild(el("p", {class:"carregando", text: mcp === false ? "Esta página precisa da sua conexão do GitHub. Abra no claude.ai, com a sua conta, e aceite o acesso quando ela pedir." : "Lendo o repositório..."})); return; }
+  ({geral:vGeral, tarefas:vTarefas, conversa:vConversa, diario:vDiario, consumo:vConsumo, ajustes:vAjustes})[id]();
+}
+function cabeca(id, titulo, sub, acao){ return el("div", {class:"cabeca"}, [el("div", {}, [el("h1", {id:"h-" + id, text:titulo}), sub ? el("p", {class:"sub", text:sub}) : null]), acao || null]); }
+function nomeVista(id){ return VISTAS.find(v => v[0] === id)[1]; }
+function juntarE(l){ return l.length < 2 ? l.join("") : l.slice(0,-1).join(", ") + " e " + l[l.length-1]; }
+
+/* ===================== 1. VISÃO GERAL ===================== */
+function vGeral(){
+  const v = document.getElementById("vista-geral"); v.textContent = "";
+  const prox = proximaRodada(), hs = horariosHoje(), AG = agoraMin();
+  const hero = el("div", {class:"hero"}, [
+    el("p", {class:"data", text: capital(dataLonga(HOJE)) + ", " + hhmm(new Date())}),
+    el("h1", {id:"h-geral", text: prox ? "Próxima rodada " + (prox.hoje ? "às " + prox.hora : "em " + fmtData(prox.data) + " às " + prox.hora) : "Sem rodada agendada"}),
+    el("p", {class:"linha2", text: prox ? capital(faltamTexto(prox.faltam)) + "." : "Confira as tarefas agendadas em claude.ai/code."}),
+    el("div", {class:"hero-sis"}, [el("a", {class:"btn primario", href:SISTEMA_URL, target:"_blank", rel:"noopener"}, [icone("avancar"), "Abrir o Vendas em Dia"]), (vivaAgora() ? el("a", {class:"btn", href:"https://claude.ai/code/" + String(vivaAgora().last_run.session_id || "").replace(/^cse_/, "session_"), target:"_blank", rel:"noopener"}, [icone("trabalhando"), "Assistir ao vivo"]) : null)])
+  ]);
+  const pos = m => (m/1440*100).toFixed(2) + "%";
+  const regua = el("div", {class:"regua", role:"img", "aria-label":"Hoje: agora " + hhmm(new Date()) + (hs.length ? ", rodadas às " + juntarE(hs) : ", sem rodadas hoje") + "."});
+  regua.appendChild(el("div", {class:"eixo"}, [el("div", {class:"passado", style:"width:" + pos(AG)})]));
+  let ultRot = 9999; hs.slice().reverse().forEach(h => { regua.appendChild(el("span", {class:"marco", style:"left:" + pos(minutos(h))})); if(ultRot - minutos(h) >= 90 && Math.abs(minutos(h) - AG) >= 45){ regua.appendChild(el("span", {class:"rot-m", "aria-hidden":"true", style:"left:" + pos(minutos(h)), text:h})); ultRot = minutos(h); } });
+  regua.appendChild(el("span", {class:"agora", style:"left:" + pos(AG)})); regua.appendChild(el("span", {class:"rot-m agora-r", "aria-hidden":"true", style:"left:" + pos(AG), text:"agora"}));
+  hero.appendChild(regua);
+  const andaram = new Set(linhasDia(HOJE).map(e => e[6])).size, entregas = linhasDia(HOJE).filter(e => e[5]).length;
+  hero.appendChild(el("p", {class:"tres"}, [
+    el("span", {}, [el("strong", {text:String(andaram)}), " tarefas andaram"]),
+    el("span", {}, [el("strong", {text:String(entregas)}), " entregas hoje"]),
+    el("span", {}, [el("strong", {text:minDia(HOJE) + " min"}), " de trabalho dos agentes"])
+  ]));
+  const p = pendencias();
+  const sec = el("div", {class:"secao"}, [el("div", {class:"titulo-linha"}, [el("h2", {text:"Esperando você"}), p.length ? el("span", {class:"discreto num", text:String(p.length)}) : null])]);
+  if(!p.length) sec.appendChild(el("p", {class:"vazio", text:"Nada esperando você."}));
+  else { const l = el("div", {class:"espera-lista"}); p.forEach((it, i) => l.appendChild(it.tipo === "decisao" ? el("div", {class:"espera-item"}, [
+    el("span", {class:"ic-wrap"}, [icone("esperando")]),
+    el("div", {class:"txt"}, [el("strong", {text:it.titulo}), el("span", {text:it.sub})]),
+    el("div", {class:"botoes"}, it.d.opcoes.map((o, k) => el("button", {class:"btn" + (k === 0 ? " primario" : ""), type:"button", onclick:(ev) => decidir(it.d, o, ev.currentTarget), text:capital(o)})))
+  ]) : el("div", {class:"espera-item"}, [
+    el("span", {class:"ic-wrap"}, [icone(it.tipo === "pergunta" ? "conversa" : it.tipo === "doc" ? "diario" : "esperando")]),
+    el("div", {class:"txt"}, [el("strong", {text:it.titulo}), el("span", {text:it.sub})]),
+    it.tipo === "aprovar" && !it.tarefa ? el("a", {class:"btn" + (i === 0 ? " primario" : ""), href:link(it.pr.html_url), target:"_blank", rel:"noopener", text:it.acao}) :
+    el("button", {class:"btn" + (i === 0 ? " primario" : ""), type:"button", onclick:() => {
+      if(it.tipo === "aprovar") abrirTarefa(it.tarefa); else if(it.tipo === "doc") abrirDoc(it.doc[0], it.doc[1]);
+      else { estado.ui.agenteConversa = it.agente; estado.ui.modo = "pedido"; estado.ui.tarefaPedido = it.tarefa; irPara("conversa"); } }, text:it.acao})
+  ]))); sec.appendChild(l); }
+  const s2 = el("div", {class:"secao"}, [el("div", {class:"titulo-linha"}, [el("h2", {text:"Agentes"})])]);
+  const g = el("div", {class:"agentes"});
+  DADOS.agentes.forEach(a => {
+    const e = estadoAgente(a), t = tarefaDados(a.tarefa), ts = tarefaEstado(a.tarefa);
+    g.appendChild(el("article", {class:"agente", "aria-labelledby":"ag-" + a.id}, [
+      el("div", {class:"topo"}, [el("h3", {id:"ag-" + a.id}, [el("button", {class:"abrir-ag", type:"button", "aria-haspopup":"dialog", onclick:() => abrirAgente(a.id)}, [ponto(a.id), a.nome])]), seloEstado(e)]),
+      el("div", {}, [el("p", {class:"tarefa-atual", text:t.titulo}), barraAgente(a)]),
+      el("p", {class:"ultima"}, [el("span", {text: minDia(HOJE, a.id) + " min hoje"}), icone("avancar", "p seta")])
+    ]));
+  });
+  s2.appendChild(g);
+  const s3 = el("div", {class:"secao"}, [el("div", {class:"titulo-linha"}, [el("h2", {text:"Documentos"})])]);
+  const dd = el("div", {class:"docs"}); dd.appendChild(el("a", {class:"btn primario", href:SISTEMA_URL, target:"_blank", rel:"noopener"}, [icone("avancar"), "Abrir o Vendas em Dia"])); DADOS.docs.forEach(([path, nome]) => dd.appendChild(el("button", {class:"btn", type:"button", onclick:() => abrirDoc(path, nome)}, [icone("diario"), nome])));
+  s3.appendChild(dd);
+  v.append(hero, sec, s2, s3);
+}
+
+let agUltimoFoco = null;
+function abrirAgente(id){
+  const at = document.activeElement; if(at && at !== document.body && !at.closest("dialog")) agUltimoFoco = at;
+  const d = document.getElementById("dlgAgente"); d.textContent = "";
+  const a = agente(id), e = estadoAgente(a), t = tarefaDados(a.tarefa), ts = tarefaEstado(a.tarefa), pr = proximaRodada();
+  const s7 = ultimos7().reduce((x, dia) => x + minDia(dia, id), 0);
+  d.appendChild(el("div", {class:"dlg-cabeca"}, [el("button", {class:"voltar", type:"button", id:"dlgAgFechar", "aria-label":"Voltar para " + nomeVista(estado.ui.vista), onclick:() => d.close()}, [icone("voltar"), nomeVista(estado.ui.vista)]), el("span"), el("h2", {id:"dlgAgTitulo"}, [a.nome])]));
+  d.appendChild(el("div", {class:"dlg-corpo"}, [
+    el("div", {class:"meta-linha"}, [seloEstado(e), el("span", {class:"discreto", text:e.detalhe})]),
+    el("p", {class:"discreto", text:a.papel}),
+    el("div", {}, [el("p", {style:"font-size:var(--t2);font-weight:600;margin-bottom:6px", text:t.titulo}), t.id ? barraAndamento(ts.feitas, t.etapas.length) : null]),
+    el("dl", {class:"ficha"}, [
+      el("dt", {text:"Por último"}), el("dd", {text:a.ultima}),
+      el("dt", {text:"Situação na lista"}), el("dd", {text:DADOS.ritmo[id] || "sem registro"}),
+      el("dt", {text:"Próxima rodada"}), el("dd", {class:"num", text: pr ? (pr.hoje ? "Hoje às " : fmtData(pr.data) + " às ") + pr.hora : "Sem rodada agendada"}),
+      el("dt", {text:"Trabalho"}), el("dd", {class:"num", text: minDia(HOJE, id) + " min hoje, " + s7 + " min em 7 dias"})
+    ]),
+    el("div", {class:"botoes"}, [
+      t.id ? el("button", {class:"btn primario", type:"button", onclick:() => { d.close(); abrirTarefa(a.tarefa, id); }, text:"Abrir tarefa"}) : null,
+      el("button", {class:"btn", type:"button", onclick:() => { d.close(); estado.ui.agenteConversa = id; irPara("conversa"); }, text:"Mandar recado"}),
+      el("button", {class:"btn fantasma", type:"button", onclick:() => { d.close(); estado.ui.consumoAberto = id; irPara("consumo"); }, text:"Ver consumo"})
+    ])
+  ]));
+  if(!d.open) d.showModal(); document.getElementById("dlgAgFechar").focus();
+}
+
+let docUltimoFoco = null;
+async function abrirDoc(path, nome){
+  docUltimoFoco = document.activeElement;
+  const d = document.getElementById("dlgDoc"); d.textContent = "";
+  const corpo = el("div", {class:"dlg-corpo"}, [el("p", {class:"carregando", text:"Carregando..."})]);
+  d.appendChild(el("div", {class:"dlg-cabeca"}, [el("button", {class:"voltar", type:"button", id:"dlgDocFechar", "aria-label":"Fechar", onclick:() => d.close()}, [icone("voltar"), "Voltar"]), el("span"), el("h2", {id:"dlgDocTitulo", text:nome})]));
+  d.appendChild(corpo);
+  if(!d.open) d.showModal(); document.getElementById("dlgDocFechar").focus();
+  const r = await arquivo(path); corpo.textContent = "";
+  corpo.appendChild(r.texto ? md(r.texto) : el("p", {class:"discreto", text:"Este documento ainda não existe."}));
+  corpo.appendChild(el("p", {}, [el("a", {href:"https://github.com/" + DONO + "/" + REPO + "/blob/" + RAMO + "/" + path, target:"_blank", rel:"noopener", text:"Abrir no GitHub"})]));
+}
+
+let sisUltimoFoco = null;
+async function abrirSistema(){
+  sisUltimoFoco = document.activeElement;
+  const d = document.getElementById("dlgSistema"); d.textContent = "";
+  const info = el("span", {class:"miudo", text:"Carregando a versão mais recente..."});
+  const corpo = el("div", {}, [el("p", {class:"carregando", style:"padding:24px", text:"Lendo a demonstração no repositório..."})]);
+  const recarregar = async () => { corpo.textContent = ""; corpo.appendChild(el("p", {class:"carregando", style:"padding:24px", text:"Lendo a demonstração no repositório..."}));
+    const r = await arquivo("painel/demo/painel-demo.html");
+    corpo.textContent = "";
+    if(!r.texto || !/<html|<!doctype/i.test(r.texto)){ corpo.appendChild(el("p", {class:"carregando", style:"padding:24px", text:"Não consegui ler a demonstração agora. Toque em Recarregar."})); info.textContent = ""; return; }
+    const f = el("iframe", {title:"Vendas em Dia, demonstração", sandbox:"allow-scripts allow-same-origin allow-forms allow-modals"});
+    f.srcdoc = r.texto; corpo.appendChild(f);
+    info.textContent = "Versão do repositório, lida às " + hhmm(new Date()) + ". Dados fictícios; o que você fizer fica só neste navegador.";
+  };
+  d.appendChild(el("div", {class:"sis-topo"}, [
+    el("button", {class:"voltar", type:"button", id:"dlgSisFechar", "aria-label":"Voltar para a Sala de comando", onclick:() => d.close()}, [icone("voltar"), "Sala de comando"]),
+    el("h2", {id:"dlgSisTitulo", text:"Vendas em Dia, homologação"}), info,
+    el("button", {class:"btn", type:"button", onclick:recarregar, text:"Recarregar"}),
+    el("a", {class:"btn fantasma", href:"https://github.com/" + DONO + "/" + REPO + "/blob/" + RAMO + "/painel/demo/painel-demo.html", target:"_blank", rel:"noopener", text:"Ver no GitHub"})
+  ]));
+  d.appendChild(corpo);
+  if(!d.open) d.showModal(); document.getElementById("dlgSisFechar").focus();
+  recarregar();
+}
+
+/* ===================== 2. TAREFAS ===================== */
+function vTarefas(){
+  const v = document.getElementById("vista-tarefas"); v.textContent = "";
+  v.appendChild(cabeca("tarefas", "Tarefas", "Lidas da lista de melhorias do repositório."));
+  const at = el("div", {class:"atencao", role:"group", "aria-label":"Pede atenção"});
+  estado.tarefas.forEach(ts => { const t = tarefaDados(ts.id); let tipo = null, rot = "";
+    if(ts.travada){ tipo = "travado"; rot = "Travada"; } else if(ts.coluna === "esperando"){ tipo = "esperando"; rot = "Aprovar"; } else if(ts.coluna !== "entregue" && t.testes.estado === "falhando"){ tipo = "falhando"; rot = "Teste falhando"; }
+    if(tipo) at.appendChild(el("button", {type:"button", class:tipo, onclick:() => abrirTarefa(ts.id)}, [icone(tipo === "esperando" ? "esperando" : tipo), el("span", {text:rot + ": " + t.titulo})])); });
+  if(at.children.length) v.appendChild(at);
+  const q = el("div", {class:"quadro"});
+  DADOS.colunas.forEach(c => {
+    const lista = estado.tarefas.filter(t => t.coluna === c.id);
+    const col = el("section", {class:"coluna" + (c.id === "esperando" && lista.length ? " destacada" : ""), "aria-labelledby":"col-" + c.id}, [el("h2", {id:"col-" + c.id}, [c.nome, el("span", {class:"num", text:String(lista.length)})])]);
+    if(!lista.length) col.appendChild(el("p", {class:"miudo", style:"padding:4px", text:"Vazia."}));
+    lista.forEach(ts => { const t = tarefaDados(ts.id), sinais = [];
+      if(ts.travada) sinais.push(seloEstado({id:"travado", texto:"Travada"})); else if(ts.coluna === "esperando") sinais.push(seloEstado({id:"esperando", texto:"Aprovar"}));
+      col.appendChild(el("article", {class:"ct"}, [
+        el("button", {class:"abrir", type:"button", onclick:() => abrirTarefa(ts.id), text:t.n + ". " + t.titulo}),
+        el("div", {class:"quem"}, [t.agente ? ponto(t.agente) : null, t.agente ? nomeDe(t.agente) : t.agenteTxt]),
+        ts.feitas ? barraAndamento(ts.feitas, t.etapas.length) : null,
+        (t.testes.estado !== "semrodar" || sinais.length) ? el("div", {class:"rodape-ct"}, [t.testes.estado !== "semrodar" ? seloTestes(t.testes) : null].concat(sinais)) : null
+      ])); });
+    q.appendChild(col);
+  });
+  v.appendChild(q);
+}
+
+let dlgUltimoFoco = null, dlgOrigem = null;
+function abrirTarefa(id, deAgente){ dlgUltimoFoco = deAgente ? agUltimoFoco : document.activeElement; dlgOrigem = deAgente || null; montarDialogo(id); const d = document.getElementById("dlgTarefa"); if(!d.open) d.showModal(); document.getElementById("dlgFechar").focus(); }
+function fecharTarefa(){ const d = document.getElementById("dlgTarefa"); if(d.open) d.close(); }
+function montarDialogo(id){
+  const d = document.getElementById("dlgTarefa"); d.textContent = "";
+  const t = tarefaDados(id), ts = tarefaEstado(id), nomeCol = DADOS.colunas.find(c => c.id === ts.coluna).nome, origem = dlgOrigem ? nomeDe(dlgOrigem) : nomeVista(estado.ui.vista);
+  d.appendChild(el("div", {class:"dlg-cabeca"}, [el("button", {class:"voltar", id:"dlgFechar", type:"button", "aria-label":"Voltar para " + origem, onclick:() => { const o = dlgOrigem; if(o) dlgUltimoFoco = null; fecharTarefa(); if(o) abrirAgente(o); }}, [icone("voltar"), origem]), el("span"), el("h2", {id:"dlgTitulo", text:t.n + ". " + t.titulo})]));
+  const corpo = el("div", {class:"dlg-corpo"});
+  const meta = el("div", {class:"meta-linha"}, [el("span", {class:"quem", style:"display:inline-flex;gap:6px;align-items:center;font-size:var(--t2)"}, [t.agente ? ponto(t.agente) : null, t.agente ? nomeDe(t.agente) : t.agenteTxt]),
+    ts.coluna === "entregue" ? el("span", {class:"entregou"}, [icone("entregue"), "Entregue" + (ts.entregueEm ? " em " + ts.entregueEm : "")]) : seloEstado(ts.travada ? {id:"travado", texto:"Travada"} : ts.coluna === "esperando" ? {id:"esperando", texto:nomeCol} : {id:"parado", texto:nomeCol}),
+    seloTestes(t.testes)]);
+  corpo.appendChild(el("div", {style:"display:grid;gap:14px"}, [meta, barraAndamento(ts.feitas, t.etapas.length), t.objetivo ? inl(el("p", {class:"discreto"}), t.objetivo) : null]));
+  if(ts.coluna === "esperando" || t.pr){
+    const erro = el("p", {class:"erro-campo", id:"erroDevolver", hidden:true, text:"Escreva o que precisa mudar para devolver."});
+    const area = el("textarea", {id:"comentDevolver", "aria-describedby":"erroDevolver", placeholder:"Ex.: troque a ordem dos itens da barra"});
+    corpo.appendChild(el("div", {class:"decisao", role:"region", "aria-label":"Sua decisão"}, [
+      el("p", {}, [el("strong", {text:"Sua decisão. "}), t.pr ? "Aprovar é aceitar o pedido no GitHub: a entrega entra no principal." : "Esta tarefa está marcada como esperando você."]),
+      el("div", {}, [el("label", {class:"rot", for:"comentDevolver", text:"Para devolver, diga o que muda"}), area, erro]),
+      el("div", {class:"botoes"}, [
+        t.pr ? el("a", {class:"btn primario", href:link(t.pr.html_url), target:"_blank", rel:"noopener"}, [icone("check"), "Aprovar no GitHub"]) : null,
+        el("button", {class:"btn", type:"button", onclick:async (ev) => { const txt = area.value.trim(); if(!txt){ erro.hidden = false; area.focus(); return; } ev.currentTarget.disabled = true;
+          try{ await gravarRecado(t.agente || "orquestrador", "Sobre a tarefa " + t.n + ": Devolvido. " + txt); avisar("Devolvida. " + nomeDe(t.agente || "orquestrador") + " recebe na próxima rodada."); fecharTarefa(); atualizar(); }catch(e){ avisar("Não consegui gravar no repositório: " + motivo(e) + ". Tente de novo."); ev.currentTarget.disabled = false; } }}, [icone("voltar"), "Devolver com comentário"])
+      ])
+    ]));
+  } else if(ts.travada){
+    corpo.appendChild(el("div", {class:"decisao"}, [el("p", {}, [el("strong", {text:"Travada. "}), t.pergunta || "O agente precisa de algo seu."]),
+      el("div", {class:"botoes"}, [el("button", {class:"btn primario", type:"button", onclick:() => { fecharTarefa(); estado.ui.agenteConversa = t.agente || "orquestrador"; estado.ui.modo = "pedido"; estado.ui.tarefaPedido = id; irPara("conversa"); }, text:"Responder a " + nomeDe(t.agente || "orquestrador")})])]));
+  }
+  const ol = el("ol", {class:"etapas"});
+  t.etapas.forEach((e, i) => { let cls = "pendente", marca = String(i+1), quando = "";
+    if(i < ts.feitas){ cls = "feita"; marca = null; quando = (e[1] ? nomeDe(e[1]) : "") + (e[2] ? ", " + e[2] : ""); }
+    else if(i === ts.feitas && ts.travada){ cls = "travada"; quando = "Esperando você"; }
+    else if(i === ts.feitas && (ts.coluna === "construcao" || ts.coluna === "revisao")){ cls = "atual"; quando = "Em andamento"; }
+    const m = el("span", {class:"marca-e", "aria-hidden":"true"}); if(marca) m.textContent = marca; else m.appendChild(icone("check","p"));
+    ol.appendChild(el("li", {class:cls}, [m, el("div", {}, [el("strong", {text:e[0]}), quando ? el("span", {text:quando}) : null])])); });
+  corpo.appendChild(el("div", {}, [el("h3", {text:"Etapas"}), t.etapas.length ? ol : el("p", {class:"discreto", text:"O agente escreve as etapas quando começa a tarefa."})]));
+  const tb = el("div", {}, [el("h3", {text:"Testes"})]);
+  if(t.testes.estado === "semrodar") tb.appendChild(el("p", {class:"discreto", text:"Ainda não rodaram."}));
+  else { tb.appendChild(el("p", {style:"margin-bottom:8px"}, [seloTestes(t.testes)])); t.testes.detalhe.forEach(x => tb.appendChild(el("p", {class:"discreto", text:x}))); }
+  corpo.appendChild(tb);
+  const cv = el("div", {}, [el("h3", {text:"Conversa"})]), msgs = el("div", {class:"msgs"});
+  (DADOS.comentarios[id] || []).forEach(c => msgs.appendChild(mensagem(c[0], c[1], c[2])));
+  if(!(DADOS.comentarios[id] || []).length) msgs.appendChild(el("p", {class:"discreto", text:"Nenhum comentário."}));
+  cv.appendChild(msgs);
+  const inp = el("textarea", {id:"novoComent", placeholder:"Pedido para " + nomeDe(t.agente || "orquestrador"), style:"margin-top:12px;min-height:56px"});
+  cv.appendChild(el("label", {class:"oculto", for:"novoComent", text:"Novo comentário"})); cv.appendChild(inp);
+  cv.appendChild(el("div", {class:"botoes", style:"margin-top:8px"}, [el("button", {class:"btn", type:"button", onclick:async (ev) => { const txt = inp.value.trim(); if(!txt){ inp.focus(); return; } ev.currentTarget.disabled = true;
+    try{ await gravarRecado(t.agente || "orquestrador", "Sobre a tarefa " + t.n + ": " + txt); avisar("Gravado. " + nomeDe(t.agente || "orquestrador") + " recebe na próxima rodada."); inp.value = ""; atualizar(); }catch(e){ avisar("Não consegui gravar no repositório: " + motivo(e) + ". Tente de novo."); } ev.currentTarget.disabled = false; }}, [icone("enviar"), "Enviar comentário"])]));
+  corpo.appendChild(cv);
+  d.appendChild(corpo);
+}
+function mensagem(de, quando, texto, modo){
+  if(de === "sistema") return el("div", {class:"msg sistema-m"}, [icone("info","p"), el("span", {text:texto})]);
+  const cab = el("div", {class:"de"}, [de !== "voce" ? ponto(de) : null, el("strong", {text:nomeDe(de)}), el("span", {text:quando})]);
+  if(modo) cab.appendChild(el("span", {class:"etiqueta-modo"}, [icone(modo === "rapida" ? "raio" : "pedido"), modo === "rapida" ? "Pergunta rápida" : "Recado"]));
+  return el("div", {class:"msg " + (de === "voce" ? "voce-m" : "agente-m")}, [cab, el("p", {text:texto})]);
+}
+
+/* ===================== 3. CONVERSA ===================== */
+function respostaRapida(ag, txt){
+  const q = nomeSemAcento(txt), a = agente(ag), t = tarefaDados(a.tarefa), ts = tarefaEstado(a.tarefa), tem = (...ps) => ps.some(p => q.includes(p));
+  const ontem = (() => { const d = new Date(HOJE + "T12:00"); d.setDate(d.getDate() - 1); return iso(d); })();
+  const resumo = dia => linhasDia(dia, ag).map(e => e[1] + ", " + e[3].charAt(0).toLowerCase() + e[3].slice(1)).join(" ");
+  if(tem("ontem")) return resumo(ontem) ? "Ontem: " + resumo(ontem) : "Não há registro meu ontem.";
+  if(tem("hoje","agora","fazendo","trabalhando")) return (t.id ? "Estou em " + t.titulo + ", " + ts.feitas + " de " + t.etapas.length + " etapas. " : "Estou sem tarefa agora. ") + (resumo(HOJE) ? "Hoje: " + resumo(HOJE) : "Hoje ainda não trabalhei.");
+  if(tem("teste")) return t.testes.estado === "semrodar" ? "Os testes ainda não rodaram." : "Último registro dos testes: " + (t.testes.estado === "falhando" ? "falhando." : "passando.");
+  if(tem("consumo","uso","gast","minut","plano")) return "Hoje trabalhei " + minDia(HOJE, ag) + " min. Nos últimos 7 dias, " + ultimos7().reduce((x,d) => x + minDia(d, ag), 0) + " min.";
+  if(tem("trav","bloque","parad","problema","esperando")) return t.travada ? "Estou travado em " + t.titulo + (t.pergunta ? ": " + t.pergunta : ".") : "Nada me trava agora.";
+  if(tem("rodada","quando","proxim","horario")){ const p = proximaRodada(); return p ? "A próxima rodada é " + (p.hoje ? "hoje" : "em " + fmtData(p.data)) + " às " + p.hora + ", " + faltamTexto(p.faltam) + "." : "Não há rodada agendada."; }
+  if(tem("entreg","pront","termin")){ const e = DADOS.tarefas.filter(x => x.agente === ag && x.coluna === "entregue"); return e.length ? "Já entreguei: " + e.map(x => x.titulo).join("; ") + "." : "Ainda não tenho entrega aprovada."; }
+  return "Não sei responder isso só com o diário. Mande como recado e eu respondo na próxima rodada.";
+}
+const SUGESTOES = ["O que você fez ontem?", "Como estão os testes?", "Quanto você trabalhou hoje?", "Quando é a próxima rodada?"];
+let rapidas = {};
+function vConversa(){
+  const v = document.getElementById("vista-conversa"); v.textContent = "";
+  const ag = estado.ui.agenteConversa && agente(estado.ui.agenteConversa) ? estado.ui.agenteConversa : "orquestrador", modo = estado.ui.modo;
+  v.appendChild(cabeca("conversa", "Conversa"));
+  const sel = el("div", {class:"seletor", role:"group", "aria-label":"Escolha o agente"});
+  DADOS.agentes.forEach(a => sel.appendChild(el("button", {type:"button", "aria-pressed": a.id === ag ? "true" : "false", onclick:() => { estado.ui.agenteConversa = a.id; salvar(); vConversa(); }}, [ponto(a.id), a.nome])));
+  v.appendChild(sel);
+  const caixa = el("div", {class:"conversa-caixa"});
+  const lista = el("div", {class:"conversa-msgs", role:"log", "aria-live":"polite", "aria-label":"Mensagens com " + nomeDe(ag), tabindex:"0"}), msgs = el("div", {class:"msgs"});
+  const todas = (DADOS.conversas[ag] || []).concat(rapidas[ag] || []);
+  if(!todas.length) msgs.appendChild(el("p", {class:"discreto", text:"Nenhuma mensagem ainda. Recados ficam gravados no repositório e as respostas chegam pelo diário da rodada."}));
+  todas.forEach(m => msgs.appendChild(mensagem(m[0] === "agente" ? ag : m[0], m[1], m[3], m[0] === "sistema" ? null : m[2])));
+  lista.appendChild(msgs); caixa.appendChild(lista);
+  const comp = el("form", {class:"compositor" + (modo === "pedido" ? " pedido" : ""), onsubmit:(ev) => { ev.preventDefault(); enviarConversa(); }});
+  const modos = el("div", {class:"modos", role:"radiogroup", "aria-label":"Modo da mensagem"});
+  [["rapida","Pergunta rápida","raio"],["pedido","Recado ao agente","pedido"]].forEach(([id, rot, ic]) => modos.appendChild(el("button", {type:"button", role:"radio", "aria-checked": modo === id ? "true" : "false", tabindex: modo === id ? "0" : "-1", "data-modo":id, onclick:() => { estado.ui.modo = id; salvar(); vConversa(); }}, [icone(ic), rot])));
+  comp.appendChild(modos);
+  comp.appendChild(el("p", {class:"modo-explica", id:"modoExplica"}, [icone("info","p"), el("span", {text: modo === "rapida" ? (sample ? "Responde na hora, lendo a lista, o diário e o registro. Só consulta, não muda nada." : "Responde na hora, com o que está no diário e na lista. Não muda nada.") : "Fica gravado no repositório. A equipe responde na próxima rodada" + (proximaRodada() ? " (" + (proximaRodada().hoje ? "hoje" : fmtData(proximaRodada().data)) + " às " + proximaRodada().hora + ")" : "") + " e a resposta aparece aqui."})]));
+  if(modo === "rapida"){ const sg = el("div", {class:"sugestoes", "aria-label":"Sugestões"}); SUGESTOES.forEach(s => sg.appendChild(el("button", {type:"button", onclick:() => { document.getElementById("campoMsg").value = s; enviarConversa(); }, text:s}))); comp.appendChild(sg); }
+  const campo = el("textarea", {id:"campoMsg", rows:"1", placeholder: modo === "rapida" ? "Sua pergunta" : "Seu recado", "aria-describedby":"modoExplica", onkeydown:(e) => { if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); enviarConversa(); } }});
+  comp.appendChild(el("label", {class:"oculto", for:"campoMsg", text:"Mensagem"}));
+  comp.appendChild(el("div", {class:"linha"}, [campo, el("button", {class:"btn primario", type:"submit", id:"btnEnviarMsg"}, [icone(modo === "rapida" ? "raio" : "enviar"), modo === "rapida" ? "Perguntar" : "Enviar recado"])]));
+  caixa.appendChild(comp); v.appendChild(caixa);
+  requestAnimationFrame(() => { lista.scrollTop = lista.scrollHeight; });
+}
+function contextoAgente(ag){
+  const a = agente(ag), corta = (s, n) => (s || "").length > n ? s.slice(-n) : (s || "");
+  const reg = DADOS.registroBruto.slice(-40).map(r => JSON.stringify(r)).join("\n");
+  const conv = (DADOS.conversas[ag] || []).slice(-10).map(m => (m[0] === "voce" ? "Vini" : m[0] === "sistema" ? "Sistema" : a.nome) + " (" + m[1] + "): " + m[3]).join("\n");
+  return "Você é o agente " + a.nome + " (" + a.papel + ") da equipe de agentes que constrói o protótipo Vendas em Dia, da Lumina. Quem pergunta é o Vini, dono do produto. Ele não é programador e quer respostas curtas.\n\n"
+    + "Regras da resposta: no máximo 4 linhas; português do Brasil simples, sem jargão, sem travessões e sem emoji; use só os dados abaixo, lidos agora do repositório; se a resposta não estiver neles, diga isso em uma linha e sugira mandar como recado, que a equipe responde na próxima rodada. Você só consulta: não prometa fazer nada agora. Se precisar de uma decisão do Vini, escreva no formato: Pergunta? Opções: A ou B. Recomendamos: A, porque (até 10 palavras).\n\n"
+    + "Agora: " + capital(dataLonga(HOJE)) + ", " + hhmm(new Date()) + ".\n\n"
+    + "=== Lista de melhorias ===\n" + corta(DADOS.listaMd, 16000) + "\n\n"
+    + "=== Diário de hoje ===\n" + corta(DADOS.diariosMd[HOJE] || "(ainda vazio)", 16000) + "\n\n"
+    + "=== Registro das rodadas (últimas linhas) ===\n" + (reg || "(vazio)") + "\n\n"
+    + "=== Recados e respostas com você ===\n" + (conv || "(nenhum)");
+}
+async function enviarConversa(){
+  const campo = document.getElementById("campoMsg"), txt = campo.value.trim(); if(!txt){ campo.focus(); return; }
+  const ag = estado.ui.agenteConversa, modo = estado.ui.modo, r = rapidas[ag] = rapidas[ag] || [];
+  if(modo === "rapida"){
+    const anteriores = r.filter(m => m[2] === "rapida" && m[3] && m[3] !== "Pensando...").slice(-6).map(m => ({role: m[0] === "voce" ? "user" : "assistant", content: m[3]}));
+    r.push(["voce", agoraTexto(), "rapida", txt]);
+    if(!sample){ r.push(["agente", agoraTexto(), "rapida", respostaRapida(ag, txt)]); vConversa(); return; }
+    const resp = ["agente", agoraTexto(), "rapida", "Pensando..."]; r.push(resp); vConversa();
+    const bolha = () => { const bs = document.querySelectorAll("#vista-conversa .msg.agente-m p"); return bs[bs.length - 1]; };
+    const b = document.getElementById("btnEnviarMsg"); if(b) b.disabled = true;
+    try{
+      const turnos = [{role:"user", content:contextoAgente(ag)}].concat(anteriores, [{role:"user", content:txt}]);
+      const {text} = await sample(turnos, {cache:false, onText:({text}) => { resp[3] = text; const p = bolha(); if(p && estado.ui.agenteConversa === ag) p.textContent = text; }});
+      resp[3] = text;
+    }catch(e){
+      const c = e && e.code;
+      if(c === "not_granted" || c === "sampling_disabled" || c === "not_declared" || c === "capability_disabled" || c === "capability_removed"){ sample = null; resp[3] = respostaRapida(ag, txt); }
+      else resp[3] = (e && e.text ? e.text + " " : "") + (c === "rate_limited" ? "Muitas perguntas seguidas. Tente de novo em alguns minutos." : "Não consegui responder agora. Tente de novo.");
+    }
+    if(estado.ui.agenteConversa === ag && estado.ui.vista === "conversa") vConversa();
+    return;
+  }
+  const b = document.getElementById("btnEnviarMsg"); b.disabled = true;
+  try{ await gravarRecado(ag, txt); avisar("Recado gravado. Entra na próxima rodada."); await atualizar(); }
+  catch(e){ avisar("Não consegui gravar no repositório: " + motivo(e) + ". Tente de novo."); b.disabled = false; }
+}
+
+/* ===================== 4. DIÁRIO ===================== */
+function vDiario(){
+  const v = document.getElementById("vista-diario"); v.textContent = "";
+  v.appendChild(cabeca("diario", "Diário"));
+  const f = estado.ui.filtroDiario;
+  const fil = el("div", {class:"filtros", role:"group", "aria-label":"Filtrar por agente"});
+  [["todos","Todos"]].concat(DADOS.agentes.map(a => [a.id, a.nome])).forEach(([id, n]) => fil.appendChild(el("button", {type:"button", "aria-pressed": f === id ? "true" : "false", onclick:() => { estado.ui.filtroDiario = id; salvar(); vDiario(); }}, [id !== "todos" ? ponto(id) : null, n])));
+  v.appendChild(fil);
+  if(!Array.isArray(estado.ui.diasAbertos)) estado.ui.diasAbertos = [HOJE];
+  ultimos7().reverse().forEach(dia => {
+    const ent = linhasDia(dia).filter(e => f === "todos" || e[2] === f).sort((a,b) => String(b[1]).localeCompare(String(a[1])));
+    const aberto = estado.ui.diasAbertos.includes(dia), idB = "bol-" + dia;
+    const titulo = dia === HOJE ? "Hoje, " + dataLonga(dia).split(", ")[1] : capital(dataLonga(dia));
+    const sec = el("section", {class:"dia", "aria-labelledby":"d-" + dia}, [el("h2", {}, [el("button", {class:"dia-cabeca", type:"button", id:"d-" + dia, "aria-expanded": aberto ? "true" : "false", "aria-controls":idB, onclick:() => { const i = estado.ui.diasAbertos.indexOf(dia); if(i >= 0) estado.ui.diasAbertos.splice(i,1); else estado.ui.diasAbertos.push(dia); salvar(); vDiario(); }}, [
+      el("span", {class:"dia-t", text:titulo}), el("span", {class:"dia-n"}, [el("span", {text: ent.length + (ent.length === 1 ? " registro" : " registros")}), icone("baixo","p")]),
+      el("span", {class:"dia-r", text:DADOS.boletins[dia] || (DADOS.diariosMd[dia] ? "Sem boletim neste dia." : "Sem diário neste dia.")})])])]);
+    const corpo = el("div", {id:idB, hidden: !aberto});
+    if(aberto){
+      if(!ent.length) corpo.appendChild(el("p", {class:"vazio", text:"Nenhum registro deste filtro."}));
+      else { const ol = el("ol", {class:"linha-tempo"}); ent.forEach(e => { const sinais = el("div", {class:"sinais"});
+        if(e[4][0] !== "semrodar") sinais.appendChild(seloTestes({estado:e[4][0], ok:0, total:0}));
+        if(e[5]) sinais.appendChild(el("span", {class:"entregou"}, [icone("entregue"), "Entregou"]));
+        if(e[7]) sinais.appendChild(el("span", {class:"miudo num", text:e[7] + " min"}));
+        ol.appendChild(el("li", {class:"entrada"}, [el("time", {text:e[1]}), el("div", {}, [el("div", {class:"quem"}, [ponto(e[2]), el("strong", {style:"font-weight:600", text:nomeDe(e[2])}), tarefaDados(e[6]).id ? " em " + tarefaDados(e[6]).titulo : ""]), el("p", {text:e[3]}), sinais])])); });
+        corpo.appendChild(ol); }
+      if(DADOS.diariosMd[dia]){ const det = el("details", {class:"bloco", style:"margin-top:12px"}, [el("summary", {}, [el("span", {text:"Diário completo do dia"}), icone("baixo","p")])]); det.appendChild(md(DADOS.diariosMd[dia])); corpo.appendChild(det); }
+    }
+    sec.appendChild(corpo); v.appendChild(sec);
+  });
+}
+
+/* ===================== 5. CONSUMO ===================== */
+function vConsumo(){
+  const v = document.getElementById("vista-consumo"); v.textContent = "";
+  const dias = ultimos7(), tot7 = dias.reduce((s,d) => s + minDia(d), 0);
+  v.appendChild(el("div", {class:"cabeca"}, [el("div", {}, [el("h1", {id:"h-consumo", text:"Consumo do plano"}),
+    el("p", {class:"resumo-c"}, ["Hoje ", el("strong", {text:minDia(HOJE) + " min"}), " de trabalho dos agentes, em " + rodadasDia(HOJE) + " rodadas. Em 7 dias: ", el("strong", {text:tot7 + " min"}), "."])])]));
+  v.appendChild(el("div", {class:"aviso", style:"margin-bottom:12px"}, [el("span", {class:"ic-wrap"}, [icone("info")]), el("div", {}, [el("strong", {text:"O percentual real do plano fica em claude.ai, Configurações, Uso. "}), "Aqui a medida é o tempo de trabalho que cada agente registra, que mostra quem consome mais."])]));
+  const gsec = el("div", {class:"bloco"}), tabela = estado.ui.tabelaGrafico;
+  gsec.appendChild(el("div", {class:"titulo-linha"}, [el("h2", {id:"tit-graf", text:"Minutos por dia"}), el("button", {class:"btn fantasma", type:"button", "aria-pressed": tabela ? "true" : "false", onclick:() => { estado.ui.tabelaGrafico = !estado.ui.tabelaGrafico; salvar(); vConsumo(); }, text: tabela ? "Ver gráfico" : "Ver tabela"})]));
+  if(!tabela){ const leg = el("div", {class:"legenda", "aria-hidden":"true"}); DADOS.agentes.forEach(a => leg.appendChild(el("span", {}, [ponto(a.id), a.nome]))); gsec.appendChild(leg); gsec.appendChild(grafico(dias)); }
+  else { const tb = el("table", {"aria-labelledby":"tit-graf"});
+    tb.appendChild(el("thead", {}, [el("tr", {}, [el("th", {scope:"col", text:"Dia"})].concat(DADOS.agentes.map(a => el("th", {scope:"col", class:"n", text:a.nome}))).concat([el("th", {scope:"col", class:"n", text:"Total"})]))]));
+    const bd = el("tbody"); dias.forEach(d => bd.appendChild(el("tr", {}, [el("th", {scope:"row", text:fmtData(d)})].concat(DADOS.agentes.map(a => el("td", {class:"n", text:String(minDia(d, a.id))}))).concat([el("td", {class:"n", text:String(minDia(d))})]))));
+    tb.appendChild(bd); gsec.appendChild(el("div", {class:"rolagem"}, [tb])); }
+  v.appendChild(gsec);
+  const as = el("div", {class:"bloco"}, [el("h2", {id:"tit-ag", text:"Por agente"})]), tb = el("table", {class:"tab-ag", "aria-labelledby":"tit-ag"});
+  tb.appendChild(el("thead", {}, [el("tr", {}, [el("th", {scope:"col", text:"Agente"}), el("th", {scope:"col", class:"n", text:"Hoje"}), el("th", {scope:"col", class:"n", text:"7 dias"}), el("th", {scope:"col", class:"n", text:"Rodadas 7d"}), el("th", {scope:"col", text:"Situação"})])]));
+  const bd = el("tbody");
+  DADOS.agentes.forEach(a => { const s7 = dias.reduce((x,d) => x + minDia(d, a.id), 0), r7 = dias.reduce((x,d) => x + rodadasDia(d, a.id), 0), pausa = /paus/i.test(DADOS.ritmo[a.id] || "");
+    bd.appendChild(el("tr", {class:"linha-ag" + (estado.ui.consumoAberto === a.id ? " aberta" : "")}, [el("th", {scope:"row"}, [el("span", {style:"display:inline-flex;gap:8px;align-items:center"}, [ponto(a.id), a.nome])]),
+      el("td", {class:"n", text:minDia(HOJE, a.id) + " min"}), el("td", {class:"n", text:s7 + " min"}), el("td", {class:"n", text:String(r7)}),
+      el("td", {}, [el("span", {class:"estado " + (pausa ? "parado" : "trabalhando sem-pulso")}, [icone(pausa ? "parado" : "check"), pausa ? "Pausado" : "Ativo"])])])); });
+  tb.appendChild(bd); as.appendChild(el("div", {class:"rolagem-ag"}, [tb]));
+  as.appendChild(el("p", {class:"miudo", style:"margin-top:8px", text:"Para pausar um agente, mande um recado ao Orquestrador ou me peça na conversa."}));
+  v.appendChild(as);
+  const chaves = []; DADOS.diario.forEach(r => { const k = r[0] + "|" + (r[8] || r[1]); if(!chaves.includes(k)) chaves.push(k); });
+  const rs = el("details", {class:"bloco"}, [el("summary", {}, [el("span", {id:"tit-rod", text:"Por rodada, mais recentes"}), icone("baixo","p")])]);
+  const tr = el("table", {"aria-labelledby":"tit-rod"});
+  tr.appendChild(el("thead", {}, [el("tr", {}, [el("th", {scope:"col", text:"Rodada"})].concat(DADOS.agentes.map(a => el("th", {scope:"col", class:"n", text:a.nome}))).concat([el("th", {scope:"col", class:"n", text:"Total"})]))]));
+  const bdr = el("tbody");
+  chaves.reverse().slice(0, 10).forEach(k => { const [d, h] = k.split("|"), rr = DADOS.diario.filter(r => r[0] === d && (r[8] || r[1]) === h);
+    bdr.appendChild(el("tr", {}, [el("th", {scope:"row", style:"font-weight:500;white-space:nowrap", text:fmtData(d) + " " + h})].concat(DADOS.agentes.map(a => el("td", {class:"n", text:String(rr.filter(r => r[2] === a.id).reduce((s,r) => s + r[7], 0))}))).concat([el("td", {class:"n", text:String(rr.reduce((s,r) => s + r[7], 0))})]))); });
+  if(!chaves.length) bdr.appendChild(el("tr", {}, [el("td", {colspan:String(DADOS.agentes.length + 2), text:"Nenhuma rodada registrada ainda."})]));
+  tr.appendChild(bdr); rs.appendChild(el("div", {class:"rolagem"}, [tr])); v.appendChild(rs);
+  const ents = DADOS.tarefas.filter(t => t.custo);
+  if(ents.length){ const es = el("details", {class:"bloco"}, [el("summary", {}, [el("span", {id:"tit-ent", text:"Quanto custou cada entrega"}), icone("baixo","p")])]);
+    const tb2 = el("table", {"aria-labelledby":"tit-ent"}); tb2.appendChild(el("thead", {}, [el("tr", {}, [el("th", {scope:"col", text:"Entrega"}), el("th", {scope:"col", class:"n", text:"Minutos"}), el("th", {scope:"col", class:"n", text:"Rodadas"})])]));
+    const bd2 = el("tbody"); ents.forEach(t => bd2.appendChild(el("tr", {}, [el("th", {scope:"row", style:"font-weight:500", text:t.titulo}), el("td", {class:"n", text:String(t.custo.min)}), el("td", {class:"n", text:String(t.custo.rodadas)})])));
+    tb2.appendChild(bd2); es.appendChild(el("div", {class:"rolagem"}, [tb2])); v.appendChild(es); }
+}
+function rotuloDia(d){ const x = new Date(d + "T12:00"); return DIAS_CURTOS[x.getDay()] + " " + x.getDate(); }
+function grafico(dias){
+  const W = Math.max(300, Math.round((document.getElementById("vista-consumo").clientWidth || 640) - 40)), H = W < 500 ? 240 : 280, ml = 44, mr = 8, mt = 16, mb = 32;
+  const pw = W - ml - mr, ph = H - mt - mb, topo = Math.max(...dias.map(d => minDia(d)), 1), passoT = topo <= 60 ? 15 : topo <= 120 ? 30 : topo <= 300 ? 60 : 120, max = Math.ceil(topo / passoT) * passoT;
+  const y = v => mt + ph - v/max*ph, wrap = el("div", {class:"grafico-wrap"});
+  const s = svgEl("svg", {viewBox:"0 0 " + W + " " + H, width:W, height:H, class:"grafico", role:"group", "aria-label":"Gráfico de barras empilhadas: minutos de trabalho por dia nos últimos 7 dias, por agente. Use Ver tabela para ler os números."});
+  for(let t = 0; t <= max; t += passoT){ s.appendChild(svgEl("line", {x1:ml, x2:W-mr, y1:y(t), y2:y(t), class: t === 0 ? "base" : "grade"})); const tx = svgEl("text", {x:ml-8, y:y(t)+4, "text-anchor":"end", "aria-hidden":"true"}); tx.textContent = t + " min"; s.appendChild(tx); }
+  const bw = Math.min(48, pw/dias.length*0.56), passo = pw/dias.length, dica = el("div", {class:"dica", hidden:true, "aria-hidden":"true"});
+  dias.forEach((d, i) => {
+    const cx = ml + passo*(i+0.5), x0 = cx - bw/2, tot = minDia(d);
+    const g = svgEl("g", {class:"col", tabindex:"0", role:"img", "aria-label": rotuloDia(d) + ": " + tot + " min. " + DADOS.agentes.map(a => a.nome + " " + minDia(d, a.id)).join(", ") + "."});
+    g.appendChild(svgEl("rect", {class:"alvo", x:ml + passo*i + 2, y:mt, width:passo-4, height:ph, rx:6}));
+    let acc = 0; DADOS.agentes.map(a => ({a, v:minDia(d, a.id)})).filter(sg => sg.v > 0).forEach((sg, k) => { const y1 = y(acc + sg.v), y2 = y(acc); g.appendChild(svgEl("rect", {x:x0, y:y1, width:bw, height:Math.max(0, y2 - y1 - (k > 0 ? 2 : 0)), rx:2, style:"fill:" + corAgente(sg.a.id)})); acc += sg.v; });
+    if(tot){ const tt = svgEl("text", {x:cx, y:y(tot) - 6, "text-anchor":"middle", class:"total", "aria-hidden":"true"}); tt.textContent = String(tot); g.appendChild(tt); }
+    const lx = svgEl("text", {x:cx, y:H - 10, "text-anchor":"middle", "aria-hidden":"true", style: d === HOJE ? "font-weight:700;fill:var(--tinta)" : ""}); lx.textContent = d === HOJE ? "hoje" : rotuloDia(d); g.appendChild(lx);
+    const mostrar = () => { dica.textContent = ""; dica.appendChild(el("b", {text: rotuloDia(d) + ": " + tot + " min"}));
+      DADOS.agentes.filter(a => minDia(d, a.id)).forEach(a => dica.appendChild(el("div", {class:"l"}, [el("span", {}, [el("i", {style:"background:" + corAgente(a.id)}), a.nome]), el("span", {class:"num", text:minDia(d, a.id) + " min"})])));
+      const box = wrap.getBoundingClientRect(), sb = s.getBoundingClientRect(), px = (cx / W) * sb.width + (sb.left - box.left), py = (y(tot) / H) * sb.height + (sb.top - box.top) - 14;
+      dica.style.left = Math.min(Math.max(px, 95), box.width - 95) + "px"; dica.style.top = Math.max(py, 110) + "px"; dica.hidden = false; };
+    g.addEventListener("mouseenter", mostrar); g.addEventListener("focus", mostrar); g.addEventListener("mouseleave", () => { dica.hidden = true; }); g.addEventListener("blur", () => { dica.hidden = true; });
+    s.appendChild(g);
+  });
+  wrap.appendChild(s); wrap.appendChild(dica); return wrap;
+}
+
+/* ===================== 6. CONFIGURAÇÕES ===================== */
+function vAjustes(){
+  const v = document.getElementById("vista-ajustes"); v.textContent = "";
+  v.appendChild(cabeca("ajustes", "Configurações", "O que está valendo agora. Para mudar, me peça na conversa do Claude ou mande um recado ao Orquestrador."));
+  const h = el("div", {class:"bloco"}, [el("h2", {text:"Rodadas agendadas"}), el("p", {class:"discreto", style:"margin:-8px 0 12px", text:"Horário de Brasília. Lidas das suas tarefas agendadas."})]);
+  const ul = el("ol", {class:"backlog"});
+  DADOS.rodadas.forEach(r => { const prox = r.enabled && r.next_run_at ? new Date(r.next_run_at) : null, u = r.last_run;
+    const st = u ? (/SUCCEEDED/.test(u.status) ? "última deu certo" : /FAILED/.test(u.status) ? "última falhou" : "rodando ou na fila") : "ainda não rodou";
+    ul.appendChild(el("li", {}, [el("span", {class:"t"}, [el("strong", {text:r.name.replace(/^Vendas em Dia:\s*/, "")}), el("span", {class:"miudo", style:"display:block", text:(prox ? "Próxima: " + fmtData(iso(prox)) + " às " + hhmm(prox) : "Sem próxima") + ". " + capital(st) + "."})])])); });
+  if(!DADOS.rodadas.length) ul.appendChild(el("li", {}, [el("span", {class:"t", text:"Não consegui ler as tarefas agendadas. Confira se a conexão Claude Code Remote está ligada para esta página."})]));
+  h.appendChild(ul); h.appendChild(el("p", {class:"miudo", style:"margin-top:10px"}, ["Para ver uma rodada ao vivo: ", el("a", {href:"https://claude.ai/code", target:"_blank", rel:"noopener", text:"claude.ai/code"}), "."]));
+  v.appendChild(h);
+  const b = el("div", {class:"bloco"}, [el("h2", {text:"Boletim"}), el("p", {class:"discreto", text:"Chega no celular ao fim de cada bloco: até 8h (madrugada) e até 12h (ajustes). Hoje, até 17h."})]);
+  v.appendChild(b);
+  const r = el("div", {class:"bloco"}, [el("h2", {text:"Regras fixas"})]);
+  [["Só dados fictícios na homologação","Nenhum dado real de cliente, senha ou chave entra no repositório."],["Nada entra no principal sem sua aprovação","Os agentes trabalham no ramo de homologação e nunca fazem o merge."],["Testes de regras fixas não mudam","Os testes de privacidade e de regras do painel são protegidos."]]
+    .forEach(([n, d]) => r.appendChild(el("div", {class:"regra-fixa"}, [icone("travado"), el("div", {class:"txt"}, [el("strong", {text:n}), el("span", {class:"miudo", style:"display:block", text:d})])])));
+  v.appendChild(r);
+  const bl = el("div", {class:"bloco"}, [el("div", {class:"titulo-linha"}, [el("h2", {id:"tit-backlog", text:"Lista de melhorias"}), el("span", {class:"discreto", text:"Ordem do repositório"})])]);
+  const ol = el("ol", {class:"backlog", "aria-labelledby":"tit-backlog"});
+  DADOS.tarefas.forEach((t, i) => ol.appendChild(el("li", {}, [el("span", {class:"pos num", "aria-hidden":"true", text:String(i+1)}), el("span", {class:"t", text:t.n + ". " + t.titulo}), el("span", {class:"miudo", text:t.estadoTxt || DADOS.colunas.find(c => c.id === t.coluna).nome})])));
+  bl.appendChild(ol);
+  const novo = el("input", {type:"text", id:"novoItem", placeholder:"Sugerir uma melhoria", maxlength:"200"});
+  bl.appendChild(el("label", {class:"oculto", for:"novoItem", text:"Sugerir uma melhoria"}));
+  bl.appendChild(el("div", {class:"add-linha"}, [novo, el("button", {class:"btn primario", type:"button", onclick:async (ev) => { const t = novo.value.trim(); if(!t){ novo.focus(); return; } ev.currentTarget.disabled = true;
+    try{ await gravarRecado("orquestrador", "Sugestão de melhoria para a lista: " + t); avisar("Sugestão gravada. O Orquestrador avalia na próxima rodada."); novo.value = ""; }catch(e){ avisar("Não consegui gravar no repositório: " + motivo(e) + ". Tente de novo."); } ev.currentTarget.disabled = false; }}, [icone("mais"), "Enviar ao Orquestrador"])]));
+  v.appendChild(bl);
+  const dg = el("details", {class:"bloco"}, [el("summary", {}, [el("span", {text:"Diagnóstico da conexão"}), icone("baixo","p")])]);
+  dg.appendChild(el("p", {class:"miudo", text:"Tarefas lidas: " + DADOS.tarefas.length + ". Linhas do registro: " + DADOS.diario.length + ". Rodadas agendadas: " + DADOS.rodadas.length + ". Pedidos de aprovação: " + DADOS.prs.length + "."}));
+  Object.entries(DIAG).forEach(([k, val]) => dg.appendChild(el("pre", {style:"white-space:pre-wrap;font-size:12px;background:var(--fundo-2);padding:8px;border-radius:8px", text:k + ": " + val})));
+  dg.appendChild(el("button", {class:"btn", type:"button", onclick:() => { const txt = Object.entries(DIAG).map(([k, val]) => k + ": " + val).join("\n"); try{ navigator.clipboard.writeText(txt).then(() => avisar("Diagnóstico copiado.")); }catch(e){ avisar("Não consegui copiar."); } }, text:"Copiar diagnóstico"}));
+  v.appendChild(dg);
+}
+
+/* ===================== CARGA ===================== */
+let carregando = false;
+async function atualizar(){
+  if(!mcp || carregando) return; carregando = true;
+  const faixa = document.getElementById("faixaTxt"); faixa.textContent = "Atualizando...";
+  try{
+    HOJE = iso(new Date());
+    const [lista, reg, dirDiario, dirRecados, dirDesc] = await Promise.all([arquivo("lista-de-melhorias.md"), arquivo("diario/registro.jsonl"), pasta("diario"), pasta("recados"), pasta("descoberta")]);
+    if(lista.erro && !lista.texto){ const c = lista.erro && lista.erro.code; faixa.textContent = (c === "server_not_connected" || c === "not_granted") ? "O GitHub não está conectado para esta página. Conecte nas conexões do claude.ai e toque em Atualizar." : "Não consegui ler o repositório. Toque em Atualizar."; carregando = false; return; }
+    const semana = new Set(ultimos7());
+    const diasDiario = dirDiario.map(f => f.name).filter(n => /^\d{4}-\d{2}-\d{2}\.md$/.test(n)).map(n => n.slice(0,10)).filter(d => semana.has(d));
+    const diasRecado = dirRecados.map(f => f.name).filter(n => /^\d{4}-\d{2}-\d{2}\.md$/.test(n)).map(n => n.slice(0,10)).filter(d => semana.has(d));
+    const [diarios, recados] = await Promise.all([
+      Promise.all(diasDiario.map(async d => [d, (await arquivo("diario/" + d + ".md")).texto])).then(Object.fromEntries),
+      Promise.all(diasRecado.map(async d => [d, (await arquivo("recados/" + d + ".md")).texto]))]);
+    let prs = []; try{ const d = dados(await chamar("github", "list_pull_requests", {owner:DONO, repo:REPO, state:"open", fields:["number","title","state","html_url"]})); prs = Array.isArray(d) ? d : (d && (d.pull_requests || d.items || d.data)) || []; }catch(e){ prs = []; }
+    let rodadas = []; try{ const j = dados(await chamar("Claude Code Remote", "list_triggers", {limit:50, include_completed:true})) || {}; rodadas = (Array.isArray(j) ? j : (j.data || j.triggers || [])).filter(r => /^Vendas em Dia/.test(r.name) && (r.enabled || r.last_run)); }catch(e){ rodadas = []; }
+    rodadas.sort((a,b) => String(a.next_run_at).localeCompare(String(b.next_run_at)));
+    let commits = []; try{ const d = dados(await chamar("github", "list_commits", {owner:DONO, repo:REPO, sha:RAMO, perPage:12, fields:["sha","html_url","commit"]})); commits = Array.isArray(d) ? d : (d && (d.commits || d.items || d.data)) || []; }catch(e){ commits = []; }
+    DADOS.commits = commits;
+    const registro = reg.texto.split("\n").map(s => { try{ return JSON.parse(s); }catch(e){ return null; } }).filter(Boolean);
+    DADOS.docs = [["documento-do-produto.md","Documento do produto"],["lista-de-melhorias.md","Lista de melhorias"]];
+    dirDesc.filter(x => x.type === "dir").map(x => x.name).sort().reverse().forEach(d => DADOS.docs.push(["descoberta/" + d + "/proposta.md", "Proposta da descoberta de " + fmtData(d)]));
+    const [cl, cc] = await Promise.all([pasta("cenarios/lojista"), pasta("cenarios/consumidor")]);
+    cl.concat(cc).filter(f => f.type === "file" && /\.md$/.test(f.name)).forEach(f => DADOS.docs.push([f.path, "Cenário: " + f.name.replace(/\.md$/, "").replace(/-/g, " ")]));
+    const dirsDesc = dirDesc.filter(x => x.type === "dir").map(x => x.name).sort().reverse().slice(0, 3);
+    const propostas = await Promise.all(dirsDesc.map(async d => ["proposta " + d, (await arquivo("descoberta/" + d + "/proposta.md")).texto]));
+    montar(lista.texto, registro, diarios, recados, prs, rodadas);
+    DADOS.decisoes = lerDecisoes(propostas.concat(Object.entries(diarios).map(([d, x]) => ["diário " + d, x])), recados);
+    const ui = estado.ui; estado = estadoInicial(); estado.ui = ui;
+    faixa.textContent = "Dados reais do repositório, atualizados às " + hhmm(new Date()) + ".";
+    renderizar(estado.ui.vista); montarNav();
+  }catch(e){ faixa.textContent = "Não consegui ler o repositório agora. Toque em Atualizar."; }
+  carregando = false;
+}
+
+/* ===================== INÍCIO ===================== */
+carregarUi();
+const algumAberto = () => document.querySelector("dialog[open]");
+document.getElementById("dlgTarefa").addEventListener("close", () => { if(!algumAberto() && dlgUltimoFoco && document.contains(dlgUltimoFoco)) dlgUltimoFoco.focus(); });
+document.getElementById("dlgAgente").addEventListener("close", () => { if(!algumAberto() && agUltimoFoco && document.contains(agUltimoFoco)) agUltimoFoco.focus(); });
+document.getElementById("dlgSistema").addEventListener("close", () => { if(!algumAberto() && sisUltimoFoco && document.contains(sisUltimoFoco)) sisUltimoFoco.focus(); });
+document.getElementById("dlgDoc").addEventListener("close", () => { if(!algumAberto() && docUltimoFoco && document.contains(docUltimoFoco)) docUltimoFoco.focus(); });
+document.getElementById("btnAtualizar").addEventListener("click", atualizar);
+document.addEventListener("keydown", (e) => { if(e.ctrlKey || e.metaKey || e.altKey || algumAberto()) return; const alvo = e.target; if(alvo && alvo.closest("input,textarea,select,[contenteditable]")) return; const n = Number(e.key); if(n >= 1 && n <= VISTAS.length){ e.preventDefault(); irPara(VISTAS[n-1][0]); } });
+const inicial = (location.hash || "").slice(1);
+irPara(VISTAS.some(v => v[0] === inicial) ? inicial : estado.ui.vista || "geral", {semFoco:true});
+let redim = null;
+window.addEventListener("resize", () => { clearTimeout(redim); redim = setTimeout(() => { if(estado.ui.vista === "consumo" && DADOS.carregado) vConsumo(); }, 200); });
+window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if(VISTAS.some(v => v[0] === h) && h !== estado.ui.vista) irPara(h); });
+(async () => { try{ sample = window.claude ? await window.claude.use("sample") : null; }catch(e){ sample = null; } if(estado.ui.vista === "conversa" && DADOS.carregado) vConversa(); })();
+(async () => {
+  try{ mcp = window.claude ? await window.claude.use("mcp") : null; }catch(e){ mcp = null; }
+  if(!mcp){ mcp = false; document.getElementById("faixaTxt").textContent = "Sem conexão: abra esta página no claude.ai, com a sua conta, e aceite o acesso ao GitHub."; renderizar(estado.ui.vista); return; }
+  await atualizar(); setInterval(atualizar, 60000);
+})();
+}
+</script>
+</body>
+</html>

@@ -4,12 +4,13 @@ Este repositório é o protótipo do Vendas em Dia, produto da Lumina. O dono do
 
 ## Quem trabalha aqui
 
-Nove agentes, definidos em `.claude/agents/`:
+Dez agentes, definidos em `.claude/agents/`:
 - **orquestrador**: coordena a rodada, distribui o trabalho, media divergências e fala com o Vini.
 - **vendedora**: a voz da usuária; simula a Bia usando o painel.
 - **cliente-lojista** e **cliente-consumidor**: simulam clientes fictícios; escrevem cenários em `cenarios/` e reagem ao atendimento. Não constroem.
 - **construtor**, **designer** e **integracoes**: constroem.
 - **revisor**: confere cada entrega.
+- **supervisor-sala**: testa a Sala de comando do Vini e sugere melhorias ao designer, que é o dono dela.
 - **auditor**: confere o processo do dia inteiro (verdade dos relatos, regras, segurança, fidelidade ao produto, consumo).
 
 Antes de qualquer trabalho, todo agente lê o `documento-do-produto.md`: ele diz para quem é o produto, o que resolve e quais princípios valem.
