@@ -29,7 +29,7 @@ class TestEsperaMarcada(unittest.TestCase):
         e = self.ficha()["espera"]
         self.assertIs(e["aproximado"], True)
         self.assertEqual(e["minutos"], 0)
-        self.assertEqual(e["rotulo"], espera.rotulo(0))
+        self.assertEqual(e["rotulo"], "chegou agora")
 
     def test_conta_so_expediente_desde_a_marca(self):
         chamar(self.p, "POST", self.c + "/escreveu", {"canal": "whatsapp"})
@@ -39,7 +39,7 @@ class TestEsperaMarcada(unittest.TestCase):
                 self.p.reg.atualizar("atividades", tid, {"quando": marca})
             e = self.ficha()["espera"]
             m = espera.minutos_expediente(marca, self.p.agora(), self.p.jornada)
-            self.assertEqual((e["minutos"], e["rotulo"], e["aproximado"]), (m, espera.rotulo(m), True), marca)
+            self.assertEqual((e["minutos"], e["rotulo"], e["aproximado"]), (m, espera.rotulo(m, marca, self.p.agora()), True), marca)
             self.assertEqual(e["desde"], marca)
 
     def test_sem_marca_sem_espera(self):

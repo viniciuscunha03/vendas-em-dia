@@ -39,7 +39,24 @@ def minutos_expediente(desde, ate, jornada):
     return int(total)
 
 
-def rotulo(minutos):
+DIAS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
+
+
+def _hora(hhmm):
+    h, m = int(hhmm[:2]), hhmm[3:5]
+    return "%dh" % h if m == "00" else "%dh%s" % (h, m)
+
+
+def rotulo(minutos, desde=None, agora=None):
+    """De um dia anterior: "esperando desde sexta, 17h45" (mais de 6 dias: "desde 27/11"). De hoje: minutos de expediente,
+    "esperando há N min" ou "há N h"; com menos de 1 min, "chegou agora". A tela põe a primeira letra em maiúscula."""
+    if desde and agora and desde[:10] < agora[:10]:
+        d = datetime.strptime(desde[:10], "%Y-%m-%d")
+        if (datetime.strptime(agora[:10], "%Y-%m-%d") - d).days > 6:
+            return "esperando desde %s/%s" % (desde[8:10], desde[5:7])
+        return "esperando desde %s, %s" % (DIAS[d.weekday()], _hora(desde[11:16]))
+    if minutos < 1:
+        return "chegou agora"
     if minutos < 60:
         return "esperando há %d min" % minutos
     return "esperando há %d h" % (minutos // 60)
@@ -47,7 +64,7 @@ def rotulo(minutos):
 
 def espera(desde, agora, jornada):
     m = minutos_expediente(desde, agora, jornada)
-    return {"desde": desde, "minutos": m, "rotulo": rotulo(m)}
+    return {"desde": desde, "minutos": m, "rotulo": rotulo(m, desde, agora)}
 
 
 def da_conversa(mensagens):

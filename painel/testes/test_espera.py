@@ -25,8 +25,21 @@ CASOS = [
     ("2026-12-07T10:00", "2026-12-07T09:00", 0),     # fim antes do início
     ("2026-12-04T08:00", "2026-12-11T18:00", 3240),  # duas semanas parciais: 6 dias úteis de 9 h
 ]
-ROTULOS = [(0, "esperando há 0 min"), (30, "esperando há 30 min"), (59, "esperando há 59 min"),
+ROTULOS = [(0, "chegou agora"), (30, "esperando há 30 min"), (59, "esperando há 59 min"),
            (60, "esperando há 1 h"), (119, "esperando há 1 h"), (175, "esperando há 2 h")]
+# Pedido da vendedora (08/12, 18h): de um dia anterior mostra o dia e a hora; de mais de 6 dias, a data.
+# (minutos, desde, agora, rótulo). 08/12/2026 é terça.
+ROTULOS_DIA = [
+    (175, "2026-12-04T17:45", "2026-12-08T10:00", "esperando desde sexta, 17h45"),
+    (30, "2026-12-07T21:00", "2026-12-08T08:30", "esperando desde segunda, 21h"),
+    (0, "2026-12-05T09:15", "2026-12-07T08:00", "esperando desde sábado, 9h15"),
+    (540, "2026-12-02T08:05", "2026-12-08T09:00", "esperando desde quarta, 8h05"),
+    (3240, "2026-11-27T10:00", "2026-12-08T09:00", "esperando desde 27/11"),
+    (2700, "2026-12-01T10:00", "2026-12-08T09:00", "esperando desde 01/12"),
+    (12, "2026-12-08T07:48", "2026-12-08T08:12", "esperando há 12 min"),
+    (125, "2026-12-08T08:00", "2026-12-08T10:05", "esperando há 2 h"),
+    (0, "2026-12-08T09:00", "2026-12-08T09:00", "chegou agora"),
+]
 
 
 class TestExpediente(unittest.TestCase):
@@ -37,6 +50,14 @@ class TestExpediente(unittest.TestCase):
     def test_rotulos(self):
         for m, r in ROTULOS:
             self.assertEqual(espera.rotulo(m), r)
+
+    def test_rotulos_com_dia(self):
+        for m, de, ate, r in ROTULOS_DIA:
+            self.assertEqual(espera.rotulo(m, de, ate), r, (de, ate))
+
+    def test_espera_usa_rotulo_com_dia(self):
+        self.assertEqual(espera.espera("2026-12-04T17:45", "2026-12-07T10:40", J)["rotulo"], "esperando desde sexta, 17h45")
+        self.assertEqual(espera.espera("2026-12-07T09:00", "2026-12-07T09:45", J)["rotulo"], "esperando há 45 min")
 
     def test_seguidas(self):
         msgs = [{"quando": "2026-12-01T10:00", "minha": 0}, {"quando": "2026-12-01T11:00", "minha": 1},
@@ -69,7 +90,7 @@ class TestCaixa(unittest.TestCase):
         sexta = [c for c in precisa if c["espera"]["desde"] == "2026-12-04T17:45"][0]
         self.assertEqual(precisa[0]["id"], sexta["id"])
         self.assertEqual(sexta["espera"]["minutos"], 175)
-        self.assertEqual(sexta["espera"]["rotulo"], "esperando há 2 h")
+        self.assertEqual(sexta["espera"]["rotulo"], "esperando desde sexta, 17h45")  # não parece igual a quem escreveu hoje
 
     def test_outros_grupos_sem_espera(self):
         g = self.grupos()
@@ -122,14 +143,17 @@ def passos_ate_rascunho():
 @unittest.skipUnless(shutil.which("node"), "Node não instalado")
 class TestParidadeEspera(unittest.TestCase):
     def test_demo_conta_igual(self):
-        entrada = {"casos": [[de, ate] for de, ate, _ in CASOS], "rotulos": [m for m, _ in ROTULOS], "jornada": J}
+        entrada = {"casos": [[de, ate] for de, ate, _ in CASOS], "rotulos": [m for m, _ in ROTULOS], "jornada": J,
+                   "dia": [[m, de, ate] for m, de, ate, _ in ROTULOS_DIA]}
         codigo = ("var fs = require('fs'), js = fs.readFileSync(process.argv[1], 'utf8');"
                   "var ini = js.indexOf('  var ESPERA = '), fim = js.indexOf('})();', ini) + 5;"
                   "eval(js.slice(ini, fim));"
                   "var e = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));"
                   "process.stdout.write(JSON.stringify({"
                   "m: e.casos.map(function (x) { return ESPERA.minutosExpediente(x[0], x[1], e.jornada); }),"
-                  "r: e.rotulos.map(ESPERA.rotulo)}));")
+                  "r: e.rotulos.map(function (m) { return ESPERA.rotulo(m); }),"
+                  "d: e.dia.map(function (x) { return ESPERA.rotulo(x[0], x[1], x[2]); }),"
+                  "s: e.casos.map(function (x) { return ESPERA.espera(x[0], x[1], e.jornada).rotulo; })}));")
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
             json.dump(entrada, f)
         try:
@@ -140,6 +164,8 @@ class TestParidadeEspera(unittest.TestCase):
         js = json.loads(saida)
         self.assertEqual(js["m"], [m for _, _, m in CASOS])
         self.assertEqual(js["r"], [r for _, r in ROTULOS])
+        self.assertEqual(js["d"], [r for _, _, _, r in ROTULOS_DIA])
+        self.assertEqual(js["s"], [espera.espera(de, ate, J)["rotulo"] for de, ate, _ in CASOS])
 
     def test_caixa_igual(self):
         p = apoio.painel()

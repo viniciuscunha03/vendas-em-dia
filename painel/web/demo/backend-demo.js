@@ -1112,8 +1112,18 @@
       }
       return total;
     }
-    function rotulo(m) { return m < 60 ? "esperando há " + m + " min" : "esperando há " + Math.floor(m / 60) + " h"; }
-    function espera(desde, ag, j) { var m = minutosExpediente(desde, ag, j); return { desde: desde, minutos: m, rotulo: rotulo(m) }; }
+    var DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+    function hora(hm) { var h = +hm.slice(0, 2), m = hm.slice(3, 5); return m === "00" ? h + "h" : h + "h" + m; }
+    function rotulo(m, desde, ag) {  /* igual a servidor/espera.py, rotulo */
+      if (desde && ag && desde.slice(0, 10) < ag.slice(0, 10)) {
+        var d = ms(desde.slice(0, 10) + "T00:00");
+        if (Math.round((ms(ag.slice(0, 10) + "T00:00") - d) / 86400000) > 6) return "esperando desde " + desde.slice(8, 10) + "/" + desde.slice(5, 7);
+        return "esperando desde " + DIAS[new Date(d).getUTCDay()] + ", " + hora(desde.slice(11, 16));
+      }
+      if (m < 1) return "chegou agora";
+      return m < 60 ? "esperando há " + m + " min" : "esperando há " + Math.floor(m / 60) + " h";
+    }
+    function espera(desde, ag, j) { var m = minutosExpediente(desde, ag, j); return { desde: desde, minutos: m, rotulo: rotulo(m, desde, ag) }; }
     function daConversa(msgs) {
       var um_ = -1;
       msgs.forEach(function (m, i) { if (m.minha) um_ = i; });
