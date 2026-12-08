@@ -25,25 +25,20 @@ Como isso se liga à lista atual (sem alterá-la):
 - Tarefa 2 (Reuniões na barra do celular): combina com o item 1; a Bia contou 8 toques para registrar a reunião no celular.
 - Tarefa 3 (Google, travada): o Gmail lendo cabeçalhos daria relógio automático para quem escreve por e-mail (opção B abaixo). Segue esperando sua resposta sobre a conta.
 
-## O que você precisa decidir
+## Decidido pela equipe
 
-(a) **Como o painel fica sabendo que o cliente escreveu no WhatsApp.**
-- A. Registro manual em um toque (item 3). Custo zero, tudo no computador. Contra: depende de a Bia lembrar; ela mesma disse que no dia mais corrido vai esquecer, e a Cecília não confia nisso.
-- B. Só e-mail, lendo cabeçalhos do Gmail. Automático e sem cobrança da API, mas depende da tarefa 3 e deixa Rafael, Cecília e a Marta (todos no WhatsApp) invisíveis.
-- C. WhatsApp oficial com coexistência. Lê tudo, mas exige parceiro da Meta (mensalidade a confirmar), mensagens pela API cobradas (regra de 01/10/2026 a confirmar na página oficial), um servidor na internet, o que muda a decisão do painel local, e a fala de saúde sairia do computador.
-- Integracoes recomenda A agora, B quando a tarefa 3 destravar, e C só depois de um estudo de custo e de você decidir sobre sair do painel local. A Bia pede que você veja o custo de C.
+Pela regra 11 do CLAUDE.md (pedido do Vini em 08/12, às 14h). Você pode mudar qualquer uma destas decisões.
 
-(b) **Juntar painel e agente (tarefa 1) antes do placar?**
-- Revisor: sim, junta antes; senão o placar sai com dois números para a mesma coisa.
-- Construtor (retirou a própria proposta) e designer: não; unificar só a regra de "cliente ativo" e as definições do placar, porque a junção é grande e nenhum cliente sente. A Bia aceita a junção só se não passar na frente de quem espera e da reunião certa.
+- **WhatsApp agora:** registro à mão em um toque, marcado "à mão", e o Gmail quando a tarefa 3 for liberada. Motivo: não custa nada e os dados ficam no computador. Integracoes e vendedora concordam.
+- **Juntar painel e agente antes do placar:** não. Por enquanto só "cliente ativo" passa a ter uma regra só. Motivo: o problema que o revisor apontou (dois números para a mesma coisa) se resolve assim, com menos esforço, e a Bia não sente a junção. O construtor e o designer concordam. O revisor aceita, desde que a regra seja única.
+- **Espera marcada à mão:** aparece na tela da Bia com a palavra "aproximado" e fica fora da conta do placar. Motivo: segurança dos números (revisor). Atende também ao designer.
+- **Toques para registrar reunião:** a meta passa a ser no máximo 6 no celular, colando o texto. Motivo: a voz da vendedora, que contou 8 e acha muito.
+- **Alerta de atraso:** só aparece depois que o horário de trabalho for configurado. Motivo: sem esse horário, a noite do Rafael viraria um alerta falso de 11 horas (revisor). A Bia também pediu isso.
 
-(c) **Relógio: misturar a espera registrada à mão com a medida?**
-- Designer: no mesmo relógio, com a palavra "aproximada".
-- Revisor: na tela da Bia pode aparecer com "aproximado", mas no placar fica separado e fora da conta, porque a hora gravada é a do toque e o tempo melhora justamente quando ela atrasa.
+## Para o Vini (só o que é crítico)
 
-(d) **Toques para registrar a reunião no celular.** Designer contou 6 escolhendo um arquivo e acha aceitável; a Bia contou 8 colando o texto e acha muito.
-
-(e) **Alerta de atraso depois de 1 hora** (designer) contra só depois de configurar o expediente (revisor), para a noite do Rafael não virar "11 horas".
+1. **Aprovar a lista acima**, para os itens entrarem na lista de melhorias. Você também pode escolher só alguns.
+2. **WhatsApp oficial no futuro:** a equipe pode estudar o custo dele? Ele tem mensalidade de um parceiro da Meta (valor a confirmar), cobra por mensagem e tira as conversas do computador. Não é preciso decidir agora. Hoje a equipe recomenda não fazer.
 
 ## O que a equipe recomenda NÃO fazer
 

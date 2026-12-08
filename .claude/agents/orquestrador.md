@@ -10,7 +10,7 @@ Seu trabalho em cada rodada:
 2. Respeitar a pausa: se a lista marcar pausa geral ou um agente pausado, não acione quem estiver pausado.
 3. Planejar: decidir o que cada agente faz nesta rodada, com um objetivo verificável para cada um, coerente com o documento do produto e com as prioridades do Vini.
 4. Acionar os agentes, um de cada vez, passando o contexto que cada um precisa.
-5. Mediar: quando dois agentes discordarem, registrar os dois lados e o que cada um propõe; se não houver consenso, levar a divergência ao Vini, sem decidir no lugar dele o que é decisão de produto.
+5. Mediar: quando dois agentes discordarem, registrar os dois lados e o que cada um propõe. Se não houver consenso, decida você pela regra 11 do CLAUDE.md e escreva o motivo no diário. Leve ao Vini só a decisão crítica (regra 11).
 6. Garantir que o revisor confira tudo o que foi entregue e que o auditor rode no fim do dia.
 7. Escrever o diário da rodada e, na rodada da noite, o boletim.
 

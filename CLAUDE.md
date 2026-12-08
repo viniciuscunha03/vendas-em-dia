@@ -30,7 +30,8 @@ Rodadas de construção seguem `.claude/skills/rodada/SKILL.md`. Rodadas de desc
 7. Português do Brasil, sem travessões (— ou –) e sem emoji em textos, telas e mensagens.
 8. Contas sempre em Python, nunca de cabeça.
 9. Não invente fatos sobre APIs externas: confira na documentação oficial e cite o link. O que não confirmar, marque "a confirmar".
-10. Se travar por algo que só o Vini pode dar (conta, decisão, acesso), registre a pergunta no diário, marque a tarefa como "travada" e siga para a próxima.
+10. Se travar por algo que só o Vini pode dar (conta, decisão crítica, acesso), registre a pergunta no diário, marque a tarefa como "travada" e siga para a próxima.
+11. Decisões (pedido do Vini em 08/12): os agentes resolvem entre si tudo o que não é crítico. Vai ao Vini só decisão crítica: gastar dinheiro ou contratar serviço; criar conta ou dar acesso; tirar dados do computador ou usar dado real; mudar princípio, escopo ou decisão já tomada do `documento-do-produto.md`; aprovar o que entra no `main`; escolher a ordem das tarefas da lista. O resto (jeito de construir, tela, número de toques, ordem dentro de uma tarefa, como medir) o orquestrador media e decide, nesta ordem de peso: segurança e privacidade (revisor), a voz da vendedora, o documento do produto, o menor esforço. A decisão e o motivo ficam no diário, e o Vini pode mudar depois.
 
 ## Onde registrar o trabalho
 
