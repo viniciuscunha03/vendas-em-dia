@@ -32,6 +32,7 @@ Rodadas de construção seguem `.claude/skills/rodada/SKILL.md`. Rodadas de desc
 9. Não invente fatos sobre APIs externas: confira na documentação oficial e cite o link. O que não confirmar, marque "a confirmar".
 10. Se travar por algo que só o Vini pode dar (conta, decisão crítica, acesso), registre a pergunta no diário, marque a tarefa como "travada" e siga para a próxima.
 11. Decisões (pedido do Vini em 08/12): os agentes resolvem entre si tudo o que não é crítico. Vai ao Vini só decisão crítica: gastar dinheiro ou contratar serviço; criar conta ou dar acesso; tirar dados do computador ou usar dado real; mudar princípio, escopo ou decisão já tomada do `documento-do-produto.md`; aprovar o que entra no `main`; escolher a ordem das tarefas da lista. O resto (jeito de construir, tela, número de toques, ordem dentro de uma tarefa, como medir) o orquestrador media e decide, nesta ordem de peso: segurança e privacidade (revisor), a voz da vendedora, o documento do produto, o menor esforço. A decisão e o motivo ficam no diário, e o Vini pode mudar depois.
+12. Pergunta ao Vini (pedido dele em 08/12): no máximo 3 por vez, uma linha cada, no formato "Pergunta? Opções: A ou B. Recomendamos: A, porque (até 10 palavras)." Sem contexto longo e sem jargão. Se precisar de detalhe, só um link para o arquivo. Pergunta que não cabe em uma linha ainda não está pronta para ir ao Vini.
 
 ## Onde registrar o trabalho
 

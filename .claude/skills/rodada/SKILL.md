@@ -17,6 +17,6 @@ Quem conduz é o agente **orquestrador**. Chame-o e siga com ele estes passos. N
 7. **Registrar.** No `diario/AAAA-MM-DD.md`, a seção da rodada (hora, um bloco por agente). Em `diario/registro.jsonl`, uma linha por agente no formato de `diario/LEIA-ME.md`, com os minutos calculados em Python.
 8. **Fechar o bloco (só na última rodada de um bloco, como a "Ritmo" indica).**
    - Chame o **auditor** para a "Auditoria do dia" no diário.
-   - Escreva no diário o "Boletim" e termine a sua resposta final com ele, em até 8 linhas: o que cada agente fez; o que espera o Vini (aprovações e perguntas, com links); o que travou; o que o auditor apontou de grave; minutos por agente. Esse texto chega no celular do Vini.
+   - Escreva no diário o "Boletim" e termine a sua resposta final com ele, em até 8 linhas: o que cada agente fez; o que espera o Vini (aprovações e perguntas no formato da regra 12 do CLAUDE.md, com links); o que travou; o que o auditor apontou de grave; minutos por agente. Esse texto chega no celular do Vini.
 
 Respeite o horário: encerre o trabalho até 10 minutos antes do fim da janela da rodada, grave e registre. Se algo falhar (teste, envio, GitHub), não esconda: registre no diário e no boletim. Português simples, sem travessões, sem emoji.

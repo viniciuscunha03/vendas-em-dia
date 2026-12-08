@@ -24,7 +24,7 @@ Cada análise termina com até 5 propostas, cada uma com o problema que resolve 
 **Turno 3: proposta.** O orquestrador escreve `proposta.md`:
 - uma tabela com as funcionalidades em ordem de prioridade: problema que resolve, evidência (da pesquisa, da vendedora ou de um agente), esforço (pequeno, médio, grande), quem constrói;
 - "Decidido pela equipe": as divergências não críticas, com o que ficou decidido e o motivo (regra 11 do CLAUDE.md);
-- "Para o Vini": só as decisões críticas (regra 11), com os dois lados;
+- "Para o Vini": só as decisões críticas (regra 11), no formato curto da regra 12;
 - o que a equipe recomenda NÃO fazer, e por quê.
 Máximo de 2 páginas, português simples.
 

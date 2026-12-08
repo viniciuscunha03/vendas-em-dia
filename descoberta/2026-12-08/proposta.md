@@ -37,8 +37,8 @@ Pela regra 11 do CLAUDE.md (pedido do Vini em 08/12, às 14h). Você pode mudar 
 
 ## Para o Vini (só o que é crítico)
 
-1. **Aprovar a lista acima**, para os itens entrarem na lista de melhorias. Você também pode escolher só alguns.
-2. **WhatsApp oficial no futuro:** a equipe pode estudar o custo dele? Ele tem mensalidade de um parceiro da Meta (valor a confirmar), cobra por mensagem e tira as conversas do computador. Não é preciso decidir agora. Hoje a equipe recomenda não fazer.
+1. Aprova os 8 itens da tabela? Opções: todos, alguns ou nenhum. Recomendamos: todos, na ordem da tabela.
+2. Estudar o custo do WhatsApp oficial? Opções: sim ou não. Recomendamos: não agora, porque custa e tira dados do computador.
 
 ## O que a equipe recomenda NÃO fazer
 
