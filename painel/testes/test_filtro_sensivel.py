@@ -88,9 +88,18 @@ NEUTRAS_16H18 = [
     "Ela é crente que a caixa azul vende mais.", "Fiz exame do produto antes de mandar.",
 ]
 NEUTRAS = NEUTRAS + NEUTRAS_16H18
+# Devolvidas pelo revisor às 16h30 de 08/12: "de sangue" solto pegava sabor; "Deu PT?" como pergunta pegava.
+SENSIVEIS_16H30 = [
+    "Fiz um exame no lote e outro de sangue.", "Fiz exame do produto e de urina.", "No segundo turno deu PT.",
+    "Fiz exame de sangue ontem.", "Mande o bem-casado de sangue de dragão. Fiz exame de urina.",
+]
+NEUTRAS_16H30 = [
+    "Mande o bem-casado de sangue de dragão.", "Deu PT? Não, deu certo.", "Bolo de sangue de dragão com urucum.",
+]
+NEUTRAS = NEUTRAS + NEUTRAS_16H30
 # Limite conhecido (painel/sugestoes/LEIA-ME.md): só dá para pegar com contexto, a lista de palavras não pega.
 LIMITE_CONHECIDO = ["Minha namorada e eu moramos juntas"]
-SENSIVEIS = SENSIVEIS + SENSIVEIS_NOVAS + SENSIVEIS_15H26 + SENSIVEIS_16H18
+SENSIVEIS = SENSIVEIS + SENSIVEIS_NOVAS + SENSIVEIS_15H26 + SENSIVEIS_16H18 + SENSIVEIS_16H30
 
 IA_COM_SENSIVEL = {
     "resumo": "Marta quer a tabela nova. " + MARTA + " Pediu o orçamento das caixas.",
