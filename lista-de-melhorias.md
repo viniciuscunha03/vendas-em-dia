@@ -117,6 +117,13 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 3. Conectar o Google em conta de teste (Agenda primeiro, depois envio de e-mail)
 - Agente: integracoes
-- Estado: a fazer
+- Estado: em revisão
 - Objetivo: adaptador real de Google Agenda e de envio pelo Gmail, testado contra servidor falso, com o passo a passo de autorização para o Vini fazer numa conta de teste.
 - Resposta do Vini (08/12, 14h14): usar a conta boletobom.boletopago@gmail.com. É Gmail comum, não Workspace: o app fica como "Externo" em modo de teste, e a autorização expira a cada 7 dias (ver painel/docs/conexoes.md). Quem autoriza é o Vini; nenhuma senha ou token entra no repositório.
+- Etapas:
+  1. Cliente Google comum em `conectores/_google.py`: só HTTPS com certificado verificado, sem seguir redirecionamento, renova o token uma vez, espera e desiste em 429, erro vira aviso simples. (feito 08/12)
+  2. `conectores/google_agenda.py` real: listar, criar (sem convidar ninguém), mudar e apagar evento na agenda principal, no formato do simulado. (feito 08/12)
+  3. Servidor falso do Google em `testes/google_falso.py` (127.0.0.1, HTTPS com certificado de teste) e testes novos em `testes/test_google_real.py`; o simulado continua passando. (feito 08/12)
+  4. `conectores/gmail.py` real: enviar só depois do clique, segurando alguns segundos para o Desfazer; leitura fica para depois (escopo restrito). (feito 08/12)
+  5. `ferramentas/conectar_google.py`: a pessoa autoriza no navegador (PKCE, retorno em 127.0.0.1) e as credenciais vão para `privado/google-credenciais.json` (0600). (feito 08/12)
+  6. Passo a passo para o Vini autorizar a conta de teste em `docs/conectar-google-teste.md`, com o que está "a confirmar". (feito 08/12)
