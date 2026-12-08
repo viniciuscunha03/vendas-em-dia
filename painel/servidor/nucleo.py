@@ -399,7 +399,7 @@ class Painel(Reunioes):
 
         # 8. fechar o dia
         bloco("b-fechar", "fechar_dia", "Fechar o dia", fim - 30,
-              [item("fechar", "Fechar o dia", "Conferir o que ficou para amanhã", "hoje", 15, {"tipo": "fechar"})], unico=True)
+              [item("fechar", "Fechar o dia", "Ver o que você resolveu hoje", "hoje", 15, {"tipo": "fechar"})], unico=True)
 
         for k in ("agenda", "email", "pedidos"):
             if getattr(self.con[k], "estado", "") == "desligado":

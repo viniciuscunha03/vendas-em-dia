@@ -402,7 +402,7 @@
     bloco("b-parados-1", "cliente_parado", "Clientes parados", minutos("11:15"), parados.slice(0, 5).map(par("hoje")));
     bloco("b-parados-2", "cliente_parado", "Clientes parados, segunda rodada", minutos("15:30"), parados.slice(5, 8).map(par("se_der_tempo")));
     if (parados.length > 8) avisos.push({ titulo: plural(parados.length - 8, "cliente parado ficou", "clientes parados ficaram") + " para outro dia", detalhe: "O limite do dia é de 8 clientes parados. Os outros aparecem nos próximos dias." });
-    bloco("b-fechar", "fechar_dia", "Fechar o dia", fim - 30, [item("fechar", "Fechar o dia", "Conferir o que ficou para amanhã", "hoje", 15, { tipo: "fechar" })], null, null, true);
+    bloco("b-fechar", "fechar_dia", "Fechar o dia", fim - 30, [item("fechar", "Fechar o dia", "Ver o que você resolveu hoje", "hoje", 15, { tipo: "fechar" })], null, null, true);
     blocos.forEach(function (b) { b.itens.forEach(function (it) { it.estado = marcados[it.id] || estadoDerivado(it, h, ag); }); });
     var pri = sugestao("prioridades", "dia", parseInt(h.replace(/-/g, ""), 10));
     return { data: h, agora: ag.slice(11, 16), dia_rotulo: rotuloDia(h), jornada: J, blocos: blocos,
