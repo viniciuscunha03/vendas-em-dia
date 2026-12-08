@@ -8,6 +8,7 @@ import os
 import time
 from datetime import datetime, timedelta
 
+from . import giro
 from . import promessas
 from . import util as u
 from .reunioes import PastaReunioes, Reunioes, dm
@@ -747,7 +748,10 @@ class Painel(Reunioes):
                     pedidos={"total_12m": total, "total_rotulo": u.dinheiro(total), "quantidade": len(ano),
                              "ultimo": ({"data": ps[-1]["data"], "data_rotulo": u.ddmmaaaa(ps[-1]["data"]),
                                          "valor_rotulo": u.dinheiro(ps[-1]["valor"]),
-                                         "dias": u.dias_entre(ps[-1]["data"], hoje)} if ps else None),
+                                         "dias": u.dias_entre(ps[-1]["data"], hoje),
+                                         "itens": json.loads(ps[-1]["itens"])} if ps else None),
+                             "giro": giro.giro_por_produto([{"data": p["data"], "itens": json.loads(p["itens"])} for p in ps],
+                                                           hoje, u.dias_entre),
                              "lista": [{"numero": p["numero"], "data_rotulo": u.ddmmaaaa(p["data"]), "valor_rotulo": u.dinheiro(p["valor"]),
                                         "situacao": p["situacao"], "itens": json.loads(p["itens"])} for p in reversed(ps)]},
                     linha=[x for x in linha if not (x["tipo"] == "tarefa" and not x["feito"])], tarefas=tarefas, conversas=convs,

@@ -49,6 +49,30 @@
     var int = String(Math.floor(v / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, "."), c = v % 100;
     return (neg ? "-" : "") + "R$ " + int + "," + (c < 10 ? "0" : "") + c;
   }
+  /* giro por produto: mesma regra de servidor/giro.py (meses sem compra contam como zero; janela de 365 dias;
+     meses de histórico do primeiro pedido na janela até hoje, para cima, entre 1 e 12; giro só com 2 pedidos ou mais) */
+  function numeroRotulo(n) { return n === Math.floor(n) ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".") : n.toFixed(1).replace(".", ","); }
+  function giroPorProduto(pedidos, h) {
+    var jan = pedidos.filter(function (p) { var d = diasEntre(p.data, h); return d >= 0 && d <= 365; }).sort(function (a, b) { return cmp(a.data, b.data); });
+    if (!jan.length) return [];
+    var meses = Math.min(12, Math.max(1, Math.ceil(diasEntre(jan[0].data, h) / 30.4375))), por = {}, ordem = [];
+    jan.forEach(function (p) {
+      p.itens.forEach(function (it) {
+        var q = (typeof it === "object" && it) ? (+it.quantidade || 0) : 0;
+        if (!it || !it.produto || q <= 0) return;
+        var g = por[it.produto];
+        if (!g) { g = por[it.produto] = { produto: it.produto, unidade: it.unidade || "", total: 0, pedidos: 0 }; ordem.push(g); }
+        g.total += q; g.pedidos += 1; g.ultima_quantidade = q; g.ultima_data = p.data;
+      });
+    });
+    var s = ordem.map(function (g) {
+      var m = g.pedidos >= 2 ? Math.floor(g.total / meses + 0.5) : null;
+      return { produto: g.produto, unidade: g.unidade, pedidos: g.pedidos, meses: meses, total_12m: g.total, total_rotulo: numeroRotulo(g.total),
+        por_mes: m, por_mes_rotulo: m !== null ? numeroRotulo(m) + " por mês" : "", ultima_quantidade: g.ultima_quantidade,
+        ultima_rotulo: numeroRotulo(g.ultima_quantidade), ultima_data: g.ultima_data };
+    });
+    return s.sort(function (a, b) { return -((a.por_mes !== null ? a.por_mes : -1) - (b.por_mes !== null ? b.por_mes : -1)) || cmp(a.produto, b.produto); });
+  }
   function semAcento(t) { return String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
   function copia(o) { return JSON.parse(JSON.stringify(o)); }
   function cmp(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
@@ -605,7 +629,8 @@
     var ult = ps.length ? ps[ps.length - 1] : null;
     return Object.assign(l, { cargo: c.cargo, email: c.email, telefone: c.telefone, cidade: c.cidade, empresa: e ? { id: e.id, nome: e.nome } : null, negocios: negs,
       pedidos: { total_12m: total, total_rotulo: dinheiro(total), quantidade: ano.length,
-        ultimo: ult ? { data: ult.data, data_rotulo: ddmmaaaa(ult.data), valor_rotulo: dinheiro(ult.valor), dias: diasEntre(ult.data, h) } : null,
+        ultimo: ult ? { data: ult.data, data_rotulo: ddmmaaaa(ult.data), valor_rotulo: dinheiro(ult.valor), dias: diasEntre(ult.data, h), itens: JSON.parse(ult.itens) } : null,
+        giro: giroPorProduto(ps.map(function (p) { return { data: p.data, itens: JSON.parse(p.itens) }; }), h),
         lista: ps.slice().reverse().map(function (p) { return { numero: p.numero, data_rotulo: ddmmaaaa(p.data), valor_rotulo: dinheiro(p.valor), situacao: p.situacao, itens: JSON.parse(p.itens) }; }) },
       linha: linha.filter(function (x) { return !(x.tipo === "tarefa" && !x.feito); }), tarefas: tarefas, combinados: combinadosDoCliente(cid), proxima_reuniao: proximaReuniao(cid),
       conversas: associados("contato", cid, "conversa").map(function (i) { return { id: i, assunto: um("conversas", i).assunto }; }),

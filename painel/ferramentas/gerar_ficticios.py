@@ -64,6 +64,36 @@ def slug(s):
     return "".join(c for c in t if c.isalnum())
 
 
+PRECO = {"Caixa kraft média": 3.9, "Sacola de papel com alça": 2.4, "Caixa para presente": 4.8, "Papel de seda": 0.35,
+         "Pote de vidro 250 ml": 4.2, "Fita de cetim": 6.5, "Etiqueta adesiva": 0.12, "Caixa para doces": 1.9,
+         "Saco de papel para pão": 0.45, "Embalagem para delivery": 1.6}
+# Marta (Empório Aurora), cenários de 08/12: mês comum 300 sacolas, 100 caixas para presente, 500 sacos para pão;
+# no Natal passado foram 250 caixas. Giro das caixas: 1.200 em 12 meses, 100 por mês.
+MARTA_MES = [("Sacola de papel com alça", 300), ("Caixa para presente", 100), ("Saco de papel para pão", 500)]
+MARTA_NATAL = {"bling_id": "P0901", "numero": "901", "cliente_bling_id": "B0201", "data": "2025-12-15", "valor": 2680.0,
+               "situacao": "Atendido"}
+MARTA_CAIXAS = {"2026-02-11": 50, "2026-07-05": 50, "2026-07-29": 50}  # fevereiro fraco; julho em duas entregas
+
+
+def item(nome, qtd):
+    return {"codigo": "SC-%02d" % (ITENS.index(nome) + 1), "produto": nome, "quantidade": qtd, "unidade": "un", "valor_unitario": PRECO[nome]}
+
+
+def dar_quantidades(pedidos):
+    """Troca o nome dos itens por item com quantidade (formato do conector de pedidos). Random próprio, para não
+    mudar o resto dos dados. Os pedidos da Marta seguem o cenário; os outros têm quantidade pelo valor do pedido."""
+    r2 = random.Random(12)
+    for p in pedidos:
+        if p["cliente_bling_id"] == "B0201":
+            p["itens"] = [item(n, MARTA_CAIXAS.get(p["data"], q) if n == "Caixa para presente" else q) for n, q in MARTA_MES]
+        else:
+            p["itens"] = [item(n, max(1, int(round(p["valor"] / len(p["itens"]) / PRECO[n] * r2.uniform(0.8, 1.0)))))
+                          for n in p["itens"]]
+    natal = dict(MARTA_NATAL, itens=[item("Sacola de papel com alça", 350), item("Caixa para presente", 250),
+                                     item("Saco de papel para pão", 600)])
+    pedidos.append(natal)
+
+
 def gerar():
     empresas, contatos, negocios, atividades, assoc, pedidos = [], [], [], [], [], []
     tel = 100
@@ -106,6 +136,7 @@ def gerar():
                 pid += 1
                 pedidos.append({"bling_id": "P%d" % pid, "numero": str(pid), "cliente_bling_id": bling, "data": dia(d - timedelta(days=60 * k)),
                                 "valor": round(ticket * R.uniform(0.8, 1.2), 2), "situacao": "Atendido", "itens": R.sample(ITENS, 1)})
+    dar_quantidades(pedidos)
     pedidos.sort(key=lambda p: p["data"])
 
     # etapas do cliente (roteiro), coerentes com os pedidos

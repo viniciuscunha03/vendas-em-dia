@@ -112,9 +112,18 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 12. Ficha antes de ligar
 - Agente: construtor, designer e integracoes
-- Estado: a fazer
+- Estado: em construção
 - Objetivo: item 7 da proposta, só depois da tarefa 8. Último pedido e giro, último combinado e problema aberto, e o que a pessoa contou (só com o sim da vendedora, com Desfazer, só como lembrete, nunca mensagem pronta).
-- Etapas: (o agente escreve ao começar)
+- Regra do giro (em `painel/servidor/giro.py` e igual na demonstração): soma das quantidades do produto nos pedidos dos últimos 365 dias, dividida pelos meses de histórico. Meses sem compra contam como zero (quem leva 200 a cada dois meses gira 100 por mês). Meses de histórico vão do primeiro pedido do cliente na janela até hoje, para cima, entre 1 e 12, para cliente novo não parecer girar menos. Arredonda para o inteiro mais próximo; só há giro com 2 pedidos ou mais do produto.
+- Etapas:
+  1. Integracoes: itens com quantidade no Bling simulado e na forma do Bling real (`painel/conectores/`, sem rede e sem conta; campos do Bling v3 "a confirmar" em https://developer.bling.com.br/referencia) (feito 08/12)
+  2. Integracoes: dados fictícios coerentes com os cenários de 08/12 (Marta: 300 sacolas, 100 caixas, 500 sacos por mês; Natal passado 250 caixas; giro das caixas 100 por mês) (feito 08/12)
+  3. Integracoes: servidor e demonstração devolvem na ficha o último pedido com itens e o giro por produto (`pedidos.ultimo.itens` e `pedidos.giro`), com testes em `painel/testes/test_giro.py` (feito 08/12)
+  4. Construtor: último combinado e problema aberto na ficha, pelo servidor e pela demonstração
+  5. Construtor: "o que a pessoa contou", só depois da tarefa 8 aprovada: só com o sim da vendedora, com Desfazer, só como lembrete, nunca mensagem pronta, passando pelo filtro de dado sensível
+  6. Designer: bloco "Antes de ligar" no topo da ficha: último pedido com itens, giro ao lado ("1.500 caixas" contra "100 por mês"), último combinado, problema aberto e o que a pessoa contou; celular primeiro
+  7. Construtor e designer: testes no navegador (390 e 1280 px) e demonstração regenerada
+  8. Integracoes (depois, com a proposta 1 da descoberta): ler os itens do Bling real pedido a pedido uma vez, na implantação, contra servidor falso local
 
 ### 13. Fechar o dia mostrando o que foi resolvido
 - Agente: designer (com o construtor)
