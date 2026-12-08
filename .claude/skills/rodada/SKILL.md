@@ -18,6 +18,7 @@ Quem conduz é o agente **orquestrador**. Chame-o e siga com ele estes passos. N
 6. **Gravar e pedir aprovação.** Antes de enviar, traga de novo o `homologacao` (outra rodada pode ter gravado). Envie as mudanças com commits em português. Para cada tarefa "esperando o Vini", abra ou atualize um pull request de `homologacao` para `main` com o resumo do revisor em português simples: o que mudou, como ver, o que testou. Nunca faça o merge.
 7. **Registrar.** No `diario/AAAA-MM-DD.md`, a seção da rodada (hora, um bloco por agente). Em `diario/registro.jsonl`, uma linha por agente no formato de `diario/LEIA-ME.md`, com os minutos calculados em Python.
 8. **Fechar o bloco (só na última rodada de um bloco, como a "Ritmo" indica).**
+   - Chame o **supervisor-sala** para testar a Sala de comando e registrar as sugestões ao designer.
    - Chame o **auditor** para a "Auditoria do dia" no diário.
    - Escreva no diário o "Boletim" e termine a sua resposta final com ele, em até 8 linhas: o que cada agente fez; o que espera o Vini (aprovações e perguntas no formato da regra 12 do CLAUDE.md, com links); o que travou; o que o auditor apontou de grave; minutos por agente. Esse texto chega no celular do Vini.
 

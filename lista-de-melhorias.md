@@ -33,6 +33,7 @@ Horário de Brasília.
 | integracoes | ativo |
 | revisor | ativo |
 | auditor | ativo |
+| supervisor-sala | ativo (fechamento de cada bloco e quando a Sala mudar) |
 
 ## Tarefas
 
@@ -142,11 +143,11 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   3. "Reuniões" sai da folha Mais, que fica com Números do mês, Conexões, Tema e o resto. (feito 08/12)
   4. Teste do navegador usa a aba nova; nenhuma tarefa ganhou toque, "adicionar transcrição colando o texto" no celular caiu de 7 para 6. Demonstração e capturas regeneradas. (feito 08/12)
 
-### 4. Sala de comando lendo este repositório
-- Agente: nenhum (o Claude está fazendo direto com o Vini, fora das rodadas; os agentes não mexem nesta tarefa)
-- Estado: em construção
-- Objetivo: a Sala de comando deixa de usar dados fictícios e passa a ler a lista de melhorias, o diário e o registro deste repositório.
-- Etapas: (o agente escreve ao começar)
+### 4. Sala de comando: melhoria contínua
+- Agente: designer (dono), com o supervisor-sala testando e sugerindo
+- Estado: em construção (contínua)
+- Objetivo: a Sala de comando (`sala-de-comando/`, ver o LEIA-ME de lá) é o painel do Vini: status de cada agente, quanto falta em cada rodada, o que espera por ele, com pouco texto e sempre verdade. Desde 08/12 ela lê o repositório ao vivo. O supervisor-sala acrescenta aqui as etapas que sugerir; o designer faz, testa e publica.
+- Etapas: (o supervisor-sala acrescenta)
 
 ### 1. Juntar o painel ao agente de vendas com a trava do modo protegido
 - Agente: construtor
