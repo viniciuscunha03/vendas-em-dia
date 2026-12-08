@@ -462,10 +462,10 @@ class Reunioes:
         c = self.reg.um("contatos", cid)
         nid = self.reg.primeiro("evento", eid, "negocio")
         neg = self.reg.um("negocios", nid) if nid else None
-        falas, _ = sensivel.limpar_falas(json.loads(t["falas"]))  # de novo antes da IA (vale para o que foi guardado antes do filtro)
+        falas, _ = sensivel.limpar_falas(json.loads(t["falas"]))  # de novo antes da IA (vale para o que foi guardado antes do filtro); o título também passa
         pedido = {
             "formato": "vendas-em-dia/pedido-analise@1", "tipo": "analise_reuniao", "codigo": codigo, "pedido_em": quando,
-            "reuniao": {"evento_id": eid, "google_event_id": ev["google_event_id"], "titulo": ev["titulo"],
+            "reuniao": {"evento_id": eid, "google_event_id": ev["google_event_id"], "titulo": sensivel.limpar_texto(ev["titulo"])[0],
                         "inicio": ev["inicio"], "fim": ev["fim"],
                         "cliente": {"codigo": "C%04d" % cid, "nome": self.nome_cliente(c), "pessoa": c["nome"]},
                         "negocio": ({"titulo": neg["titulo"], "etapa": neg["etapa"], "etapas": self.funis[neg["funil"]]} if neg else None)},

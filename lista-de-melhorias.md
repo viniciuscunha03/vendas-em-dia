@@ -62,7 +62,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 8. Filtro de dado sensível no código
 - Agente: construtor (conferido pelo revisor)
-- Estado: em construção (devolvida pelo revisor às 14h57: falsos positivos que apagam pedidos, como igreja, hospital, missa e votar numa opção; política por partido, governo e candidato, e sindicato, sem cobertura; título do evento vai à IA sem filtro)
+- Estado: em revisão (devolvida pelo revisor às 14h57 e corrigida às 15h15: falsos positivos, política e sindicato, título do evento)
 - Objetivo: item 2 da proposta. Descartar saúde, religião, política e afins antes de gravar a transcrição e antes de enviar à IA, e conferir de novo o que volta. Lista de palavras ampliada e testes novos (arquivo novo) com as frases dos cenários de 08/12. Não mexer nos testes de regras fixas.
 - Etapas:
   1. Filtro no código, `painel/servidor/sensivel.py`: lista ampliada (saúde, religião, política, sindicato, vida sexual, origem racial, genético), a partir da lista do agente de vendas, sem pegar "obrigada de coração", "política de preço" ou "chegou partido"; a frase sensível sai e fica a marca "[trecho pessoal descartado]" (feito 08/12)
@@ -74,6 +74,9 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   7. Arquivo vindo da pasta de reuniões: com frase sensível, o que fica em `reunioes/processadas/` é só a versão filtrada (em texto, `.txt`, uma fala por linha) e o original sai da entrada; sem frase sensível, o arquivo fica como veio. Igual na demonstração (feito 08/12)
   8. O Desfazer devolve à entrada o texto já filtrado, nunca o original (feito 08/12)
   9. Testes: 5 novos em `test_filtro_sensivel.py` (arquivo guardado sem a frase, relido igual ao registro, Desfazer devolve filtrado e nada na pasta guarda a frase, arquivo limpo fica como veio, texto igual na demonstração) (feito 08/12)
+  10. Correção do revisor, falsos positivos: igreja, hospital, missa, padre, crente, exame, remédio, UTI, voto, votar e eleição não entram mais soltas, só em expressão sobre a pessoa ("vou à igreja", "fiz exame", "tomo remédio", "está no hospital", "votei em"); "médica" saiu (por "equipe médica"). As 15 frases do revisor (igreja, hospital, missa, voto, remédio da vitrine e afins) e mais 2 (sindicato como cliente, lula grelhada) entraram na lista NEUTRAS e passam. Igual na demonstração (feito 08/12)
+  11. Correção do revisor, cobertura: partido (PT, PSOL, PL, MDB e afins, "sou filiado"), Lula, "esse governo", campanha e candidato, "sou do sindicato"; operação, rivotril, enxaqueca, lúpus, burnout, dengue, alcoólatra, Assembleia de Deus, testemunha de Jeová, adventista, Ramadã, "ele é negro", "descendente de". 25 frases novas em SENSIVEIS_NOVAS, todas pegas. Limite conhecido, anotado no `sugestoes/LEIA-ME.md` e com teste: "Minha namorada e eu moramos juntas" passa (orientação sexual só pelo contexto) (feito 08/12)
+  12. Correção do revisor, título do evento: passa pelo mesmo filtro antes de ir à IA, no servidor (`reunioes.py`) e na demonstração; 3 testes novos (limite, título filtrado, título no pedido à IA); demonstração regenerada; 149 testes do painel e os 2 de navegador passando (feito 08/12)
 
 ### 9. Cliente escreveu e Respondeu? em um toque
 - Agente: construtor (com o designer na tela)

@@ -42,7 +42,27 @@ NEUTRAS = [
     "Isso está no DNA da loja.", "Ração para cães de raça grande.", "Hospitalidade mineira, café coado sem açúcar.",
     "A Laura se forma em enfermagem no dia 18.", "Férias em Campos do Jordão de 11 a 18/01.", "Torce pelo Taubaté.",
     "Preciso de 40 caixas até o dia 15.", "Quero fechar o pedido de Natal.", "Manda a tabela nova, por favor.",
+    # devolvidas pelo revisor em 08/12: igreja, hospital e afins como cliente ou local de entrega, e palavra em outro sentido
+    "O casamento é na igreja São Benedito dia 20, vão ser 300 bem-casados.", "A Igreja Matriz encomendou 200 bem-casados.",
+    "Pedido para o Hospital Santa Casa, 300 unidades.", "Entrega na igreja às 15h.", "A recepção é depois da missa.",
+    "Kit para a equipe médica do hospital.", "O padre da paróquia comprou 50 caixas.", "Qual o seu voto, caixa azul ou verde?",
+    "Pode votar no modelo que preferir", "Que tal a gente votar entre as duas opções?", "Esse produto é o remédio pra sua vitrine",
+    "Vamos fazer um exame do estoque", "Na UTI do estoque", "Vou esperar a eleição do síndico",
+    "Ela é muito crente que vai vender tudo", "Pedido para o sindicato dos comerciários, 120 caixas.",
+    "A lula grelhada do buffet combina com o bem-casado?",
 ]
+# Devolvidas pelo revisor em 08/12: passavam pelo filtro.
+SENSIVEIS_NOVAS = [
+    "Sou filiado ao PT", "Sou do PSOL", "Faço campanha pro candidato do PL", "O Lula é um ladrão", "Odeio esse governo",
+    "Sou do sindicato dos comerciários", "Fiz uma operação no joelho", "Tomo rivotril pra dormir", "Tô com enxaqueca forte",
+    "Tenho lúpus", "Estou com burnout", "Tô com dengue", "Meu marido é alcoólatra", "Sou da Assembleia de Deus",
+    "A gente é testemunha de Jeová", "Sou adventista, não trabalho no sábado", "Estou no Ramadã", "Ele é negro",
+    "Ela é descendente de japonês", "Vou à igreja todo domingo.", "Fiz exame de sangue ontem.", "Votei nele.",
+    "Meu pai está no hospital.", "Ela é crente, não bebe.", "Tô tomando remédio pra dormir.",
+]
+# Limite conhecido (painel/sugestoes/LEIA-ME.md): só dá para pegar com contexto, a lista de palavras não pega.
+LIMITE_CONHECIDO = ["Minha namorada e eu moramos juntas"]
+SENSIVEIS = SENSIVEIS + SENSIVEIS_NOVAS
 
 IA_COM_SENSIVEL = {
     "resumo": "Marta quer a tabela nova. " + MARTA + " Pediu o orçamento das caixas.",
@@ -61,6 +81,14 @@ class TestLista(unittest.TestCase):
     def test_frases_sensiveis_dos_cenarios_sao_pegas(self):
         for f in SENSIVEIS:
             self.assertTrue(sensivel.tem_sensivel(f), f)
+
+    def test_limite_conhecido_continua_anotado(self):
+        for f in LIMITE_CONHECIDO:  # se um dia passar a ser pego, tire daqui e do LEIA-ME
+            self.assertFalse(sensivel.tem_sensivel(f), f)
+
+    def test_titulo_do_evento_vai_filtrado_para_a_ia(self):
+        self.assertEqual(sensivel.limpar_texto("Visita Marta, levar ela no hospital")[0], sensivel.MARCA)
+        self.assertEqual(sensivel.limpar_texto("Reunião Igreja Matriz, bem-casados")[0], "Reunião Igreja Matriz, bem-casados")
 
     def test_frases_do_dia_a_dia_passam(self):
         for f in NEUTRAS:
@@ -117,6 +145,16 @@ class TestPainel(unittest.TestCase):
         self.assertEqual(len(self.enviado), 1)
         self.assertFalse(sensivel.tem_sensivel(self.enviado[0]), self.enviado[0])
         self.assertIn("[trecho pessoal descartado]", self.enviado[0])
+
+    def test_titulo_do_evento_vai_filtrado_no_pedido_da_ia(self):
+        pedidos = []
+        anterior = self.p.sug.pedir_analise
+        self.p.sug.pedir_analise = lambda pedido, texto: (pedidos.append(pedido), anterior(pedido, texto))[1]
+        with self.p.reg.grupo("Teste"):
+            self.p.reg.atualizar("eventos", 1, {"titulo": "Marta, levar ela no hospital antes"})
+        self.colar()
+        chamar(self.p, "POST", "/api/reunioes/1/analisar")
+        self.assertEqual(pedidos[0]["reuniao"]["titulo"], sensivel.MARCA)
 
     def test_transcricao_antiga_e_filtrada_antes_da_ia(self):
         self.colar()

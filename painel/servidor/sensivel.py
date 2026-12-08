@@ -15,32 +15,59 @@ import unicodedata
 MARCA = "[trecho pessoal descartado]"
 
 # Sem acento e em minúsculas. Termo terminado em * vale como começo de palavra; os outros, como palavra ou expressão inteira.
+# Palavra que também aparece em pedido (igreja, hospital, missa, padre, exame, remédio, UTI, voto, eleição, crente)
+# não entra solta: entra só em expressão sobre a própria pessoa ("vou à igreja", "fiz exame", "votei em").
 TERMOS = [
-    # saúde (de propósito fora: "coração" sozinho, por causa de "obrigada de coração", e "tratamento" sozinho)
-    "saude", "doenca*", "doente*", "adoec*", "medico", "medica", "medicos", "medicas", "remedio*", "medicament*",
-    "hospital", "hospitais", "hospitaliz*", "internad*", "internacao", "uti", "pronto socorro", "pronto-socorro",
-    "cirurgi*", "quimio*", "radioterapia", "dialise", "hemodialise", "cancer", "tumor*", "metastase", "leucemia",
-    "oncolog*", "exame", "exames", "diagnostic*", "tratamento medico", "tratamento de saude", "em tratamento",
-    "problema no coracao", "problema de coracao", "problemas no coracao", "problemas de coracao", "cardiac*",
-    "cardiolog*", "infarto", "enfarte", "avc", "derrame", "pressao alta", "pressao baixa", "hipertens*", "diabet*",
-    "insulina", "colesterol", "depressao", "depressiv*", "ansiedade", "psiquiatr*", "psicolog*", "terapia",
-    "antidepressiv*", "autis*", "tdah", "alzheimer", "parkinson", "demencia", "hiv", "aids", "covid", "gravida",
-    "gravidez", "gestante", "aborto", "deficiencia", "deficiente", "cadeirante", "fisioterapia", "sindrome",
-    "convalesc*", "atestado",
-    # religião
-    "religia*", "religio*", "igreja*", "culto", "cultos", "missa", "missas", "terreiro", "umbanda", "candomble",
-    "evangelic*", "catolic*", "espirita*", "budista*", "judeu", "judia", "judaic*", "muculman*", "islam*", "ateu", "ateia",
-    "pastor", "padre", "rezar", "rezo", "rezando", "oracao", "biblia", "crente", "macumba",
-    # política (de propósito fora: "política" sozinha, por causa de "política de preço", e "partido", de "chegou partido")
+    # saúde (de propósito fora: "coração" sozinho, por "obrigada de coração"; "tratamento" sozinho; "médica", por "equipe médica")
+    "saude", "doenca*", "doente*", "adoec*", "medico", "medicos", "meu medico", "minha medica", "a medica mandou",
+    "consulta medica", "medicament*", "tomando remedio*", "tomo remedio*", "tomar remedio*", "tomou remedio*",
+    "remedio para pressao", "remedio pra pressao", "remedio de pressao", "remedio controlado", "remedios controlados",
+    "remedio para dormir", "remedio pra dormir", "fui ao hospital", "fui no hospital", "fui pro hospital",
+    "foi ao hospital", "foi pro hospital", "foi para o hospital", "estou no hospital", "esta no hospital", "ta no hospital",
+    "to no hospital", "levando ela no hospital", "levando ele no hospital", "levar ela no hospital",
+    "levar ele no hospital", "hospitaliz*", "internad*", "internacao", "esta na uti", "ta na uti", "foi pra uti",
+    "foi para a uti", "saiu da uti", "pronto socorro", "pronto-socorro", "cirurgi*", "operei", "fiz uma operacao",
+    "vou fazer uma operacao", "vai fazer uma operacao", "operacao no joelho", "quimio*", "radioterapia", "dialise",
+    "hemodialise", "cancer", "tumor*", "metastase", "leucemia", "oncolog*", "fiz exame*", "fiz um exame", "fiz uns exames",
+    "fazer exame*", "exame de sangue", "exames de sangue", "exame do coracao", "exames do coracao", "resultado do exame",
+    "resultado dos exames", "exame medico", "exames medicos", "diagnostic*", "tratamento medico", "tratamento de saude",
+    "em tratamento", "problema no coracao", "problema de coracao", "problemas no coracao", "problemas de coracao",
+    "cardiac*", "cardiolog*", "infarto", "enfarte", "avc", "derrame", "pressao alta", "pressao baixa", "hipertens*",
+    "diabet*", "insulina", "colesterol", "depressao", "depressiv*", "ansiedade", "psiquiatr*", "psicolog*", "terapia",
+    "antidepressiv*", "rivotril", "clonazepam", "fluoxetina", "sertralina", "enxaqueca*", "lupus", "burnout", "dengue",
+    "alcoolatra*", "alcoolismo", "dependente quimic*", "autis*", "tdah", "alzheimer", "parkinson", "demencia", "hiv",
+    "aids", "covid", "gravida", "gravidez", "gestante", "aborto", "deficiencia", "deficiente", "cadeirante",
+    "fisioterapia", "sindrome", "convalesc*", "atestado",
+    # religião (de propósito fora, soltas: "igreja", "missa", "padre", "pastor", "crente", por pedido de igreja e paróquia)
+    "religia*", "religio*", "vou a igreja", "vou na igreja", "vou pra igreja", "fui a igreja", "fui na igreja",
+    "ir a igreja", "ir na igreja", "ir pra igreja", "frequento a igreja", "minha igreja", "sou da igreja",
+    "membro da igreja", "vou a missa", "vou na missa", "fui a missa", "fui na missa", "ir a missa", "ir na missa",
+    "ir pra missa", "culto", "cultos", "terreiro", "umbanda", "candomble", "evangelic*", "catolic*", "espirita*",
+    "budista*", "judeu", "judia", "judaic*", "muculman*", "islam*", "ateu", "ateia", "meu pastor", "minha pastora",
+    "rezar", "rezo", "rezando", "oracao", "biblia", "sou crente", "somos crentes", "e crente", "macumba",
+    "assembleia de deus", "testemunha de jeova", "testemunhas de jeova", "adventista*", "ramada", "ramadan",
+    "congregacao crista",
+    # política (de propósito fora: "política" sozinha, por "política de preço"; "partido", por "chegou partido";
+    # "voto", "votar" e "eleição" soltos, por "votar no modelo" e "eleição do síndico")
     "politico", "politicos", "politica partidaria", "posicao politica", "politica dele", "politica dela",
-    "partido politico", "eleicao", "eleicoes", "eleitor*", "votar", "voto", "votei", "votou", "vota no", "vota em",
-    "petista*", "bolsonar*", "lulista*", "esquerdista*", "direitista*", "de esquerda", "de direita", "comunista*",
-    "fascista*", "sindicaliz*", "filiado ao sindicato", "filiada ao sindicato",
+    "partido politico", "eleicao presidencial", "eleicoes presidenciais", "eleicao para prefeito",
+    "eleicao para presidente", "eleicao municipal", "eleicoes municipais", "eleitor*", "vou votar em", "vou votar no",
+    "voto no", "voto em", "votei", "votou", "vota no", "vota em", "petista*", "bolsonar*", "lulista*", "o lula",
+    "do lula", "no lula", "pro lula", "ao lula", "esquerdista*", "direitista*", "de esquerda", "de direita",
+    "comunista*", "fascista*", "esse governo", "odeio o governo", "contra o governo", "sou filiad*", "do pt", "ao pt",
+    "no pt", "pro pt", "psol", "do pl", "ao pl", "no pl", "pro pl", "mdb", "psdb", "pdt", "pcdob", "faco campanha",
+    "fazendo campanha", "campanha politica", "candidato do", "candidata do", "candidato a prefeito",
+    "candidato a presidente",
+    # filiação sindical
+    "sindicaliz*", "filiado ao sindicato", "filiada ao sindicato", "sou do sindicato", "membro do sindicato",
+    "socio do sindicato", "socia do sindicato",
     # vida sexual e orientação sexual
     "orientacao sexual", "homossexua*", "heterossexua*", "bissexua*", "gay", "gays", "lesbica*", "transexua*",
     "transgener*", "vida sexual",
     # origem racial ou étnica, genético e biométrico (de propósito fora: "raça", de "ração por raça", e "DNA", de "no DNA da loja")
-    "racial", "racismo", "etnia", "etnic*", "indigena*", "quilombola*", "genetic*", "biometri*",
+    "racial", "racismo", "etnia", "etnic*", "indigena*", "quilombola*", "ele e negro", "ela e negra", "sou negro",
+    "sou negra", "ele e pardo", "ela e parda", "sou pardo", "sou parda", "descendente de", "descendentes de",
+    "descendencia", "genetic*", "biometri*",
 ]
 
 
