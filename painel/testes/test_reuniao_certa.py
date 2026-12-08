@@ -27,8 +27,18 @@ CENARIO = ("# Reunião de fim de ano: Marta (Empório Aurora) e Bia (Serra Clara
            "Bia (10h05): Oi, Marta, obrigada por topar conversar numa terça.\n\n"
            "Marta (10h05): Pois é, ontem eu estava sem cabeça.\n\n"
            "Bia (10h06): Os sacos de pão saíram ontem.\n\nMarta (10h06): Tá, chegando amanhã eu esqueço.\n")
-# data só no meio da conversa (sem cabeçalho)
+# data só no meio da conversa (sem cabeçalho): não é a data da conversa
 DATA_NO_CORPO = "Bia: Bom dia, Marta!\nMarta Lins: Hoje, 09/12/2026, eu queria fechar o Natal.\n"
+ENTREGA = "Marta Lins: A entrega fica para 15/12/2026, pode ser?"
+
+
+def conversa_certa_com_entrega():
+    """A conversa certa da Marta (07/12), sem cabeçalho, com uma data de entrega dita no meio."""
+    from servidor import reunioes as r, transcricao as tr
+    with open(os.path.join(apoio.RAIZ, "reunioes", "entrada", "aurora-2026-12-07.vtt"), encoding="utf-8") as f:
+        falas = [dict(x, inicio=tr.fmt_tempo(x["inicio"])) for x in tr.converter_legenda(f.read())]
+    linhas = r.texto_das_falas(falas).splitlines()
+    return "\n".join(linhas[:10] + ["[%s] %s" % (falas[9]["inicio"], ENTREGA)] + linhas[10:]) + "\n"
 
 TODOS = {"resumo": "Resumo.", "quer": "Tabela.", "objecoes": "Mínimo alto.", "combinados": [], "etapa": "Proposta enviada",
          "tarefa": {"titulo": "Ligar", "data": "2026-12-14"}, "email": {"assunto": "Tabela", "corpo": "Oi, Marta."}}
@@ -112,10 +122,23 @@ class TestConferencia(unittest.TestCase):
         self.assertFalse(k["bate"])
         self.assertIn("A conversa colada é de 08/12/2026 e a reunião é de 07/12/2026.", k["motivos"])
 
-    def test_data_no_corpo_tambem_conta(self):
+    def test_data_no_corpo_nao_conta(self):
         k = colar(self.p, DATA_NO_CORPO)["conferencia"]
-        self.assertEqual(k["data_conversa"], "09/12/2026")
-        self.assertIn("A conversa colada é de 09/12/2026 e a reunião é de 07/12/2026.", k["motivos"])
+        self.assertEqual(k["data_conversa"], "")
+        self.assertFalse(any("A conversa colada é de" in m for m in k["motivos"]), k["motivos"])
+
+    def test_data_de_entrega_no_corpo_sem_cabecalho_bate(self):
+        texto = conversa_certa_com_entrega()
+        self.assertIn(ENTREGA, texto)
+        k = colar(self.p, texto)["conferencia"]
+        self.assertEqual(k["data_conversa"], "")
+        self.assertFalse(any("A conversa colada é de" in m for m in k["motivos"]), k["motivos"])
+        self.assertTrue(k["bate"], k["motivos"])
+
+    def test_data_de_entrega_nao_vence_o_cabecalho(self):
+        k = colar(self.p, "Reunião Empório Aurora, 07/12/2026\n" + conversa_certa_com_entrega())["conferencia"]
+        self.assertEqual(k["data_conversa"], "07/12/2026")
+        self.assertTrue(k["bate"], k["motivos"])
 
     def test_conversa_sem_data_fica_vazia(self):
         k = colar(self.p, OUTRA)["conferencia"]
@@ -159,6 +182,9 @@ ROTEIRO = [
     ["POST", "/api/reunioes/1/analisar"], ["GET", "/api/pos/1"],
     ["POST", "/api/reunioes/1/transcricao/apagar"],
     ["POST", "/api/reunioes/1/transcricao", {"origem": "colado", "texto": DATA_NO_CORPO, "consentimento": True}],
+    ["POST", "/api/reunioes/1/analisar"], ["GET", "/api/pos/1"],
+    ["POST", "/api/reunioes/1/transcricao/apagar"],
+    ["POST", "/api/reunioes/1/transcricao", {"origem": "colado", "texto": conversa_certa_com_entrega(), "consentimento": True}],
     ["POST", "/api/reunioes/1/analisar"], ["GET", "/api/pos/1"],
     ["POST", "/api/reunioes/1/transcricao/apagar"],
     ["POST", "/api/reunioes/1/transcricao", {"origem": "pasta", "nome": "aurora-2026-12-07.vtt", "consentimento": True}],

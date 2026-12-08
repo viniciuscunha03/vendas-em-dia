@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Kdwz8vvQPMxwY87NCqsenWyCDzQmYtcgA+XzIIY0mww='; style-src 'sha256-KNqZNw0DC0vPwk+L6lzpoZTMKU7noI7mBxsOLrocCAI='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nvl6B/nG03Ge8MTIept2k0QkNk7oGwq62CLQIEvP/eo='; style-src 'sha256-KNqZNw0DC0vPwk+L6lzpoZTMKU7noI7mBxsOLrocCAI='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Fundamentos em web/css/LEIA-ME-design.md. */
@@ -2069,7 +2069,8 @@ window.DESCRICOES_CONEXOES={"pedidos":{"sistema":"Bling","le":["Pedidos de venda
     var c = s.conteudo, dia = ev.inicio.slice(0, 10), motivos = [], dataConversa = "";
     function dmy(d) { return d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4); }
     for (var i = 0; i < falas.length; i++) {
-      var f = falas[i]; /* cabeçalho ou corpo: vale a primeira data completa da conversa */
+      var f = falas[i]; /* só o cabeçalho: linhas sem falante ou com título, antes da primeira fala de gente */
+      if (f.falante && !pareceTitulo(f.falante.replace(RE_HORA_NOME, "").trim() || f.falante)) break;
       var m = RE_DATA.exec(f.texto);
       if (m) {
         var d = m[1] ? m[3] + "-" + ("0" + parseInt(m[2], 10)).slice(-2) + "-" + ("0" + parseInt(m[1], 10)).slice(-2) : m[4];

@@ -1305,7 +1305,8 @@
     var c = s.conteudo, dia = ev.inicio.slice(0, 10), motivos = [], dataConversa = "";
     function dmy(d) { return d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4); }
     for (var i = 0; i < falas.length; i++) {
-      var f = falas[i]; /* cabeçalho ou corpo: vale a primeira data completa da conversa */
+      var f = falas[i]; /* só o cabeçalho: linhas sem falante ou com título, antes da primeira fala de gente */
+      if (f.falante && !pareceTitulo(f.falante.replace(RE_HORA_NOME, "").trim() || f.falante)) break;
       var m = RE_DATA.exec(f.texto);
       if (m) {
         var d = m[1] ? m[3] + "-" + ("0" + parseInt(m[2], 10)).slice(-2) + "-" + ("0" + parseInt(m[1], 10)).slice(-2) : m[4];

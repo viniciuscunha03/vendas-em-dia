@@ -397,7 +397,9 @@ class Reunioes:
         dia = ev["inicio"][:10]
         motivos = []
         data_conversa = ""
-        for f in falas:  # cabeçalho ou corpo: vale a primeira data completa da conversa
+        for f in falas:  # só o cabeçalho: linhas sem falante ou com título, antes da primeira fala de gente
+            if f.get("falante") and not parece_titulo(RE_HORA_NOME.sub("", f["falante"]).strip() or f["falante"]):
+                break
             m = RE_DATA.search(f["texto"])
             if m:
                 d = "%s-%02d-%02d" % (m.group(3), int(m.group(2)), int(m.group(1))) if m.group(1) else m.group(4)

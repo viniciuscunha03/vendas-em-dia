@@ -44,7 +44,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 7. Reunião certa
 - Agente: construtor (com o designer na tela)
-- Estado: em construção (devolvida pelo revisor às 15h13: uma data de entrega dita no meio da conversa vira data da conversa e dá "não bate" falso; usar só a data do cabeçalho, reunioes.py linha 400 e backend-demo.js linha 1231)
+- Estado: em revisão (devolvida pelo revisor às 15h13: uma data de entrega dita no meio da conversa virava data da conversa e dava "não bate" falso; corrigida às 15h23 na etapa 11)
 - Objetivo: item 1 da proposta. A demonstração avisa quando a análise é de exemplo; a revisão mostra data, falantes e trechos da conversa colada; se não bater, "Confirmar tudo" fica desligado. Meta: no máximo 6 toques no celular, colando o texto.
 - Etapas:
   1. Servidor e demonstração conferem a análise com a conversa (data no cabeçalho, cliente entre os falantes, trechos que aparecem) e devolvem o resultado na revisão, igual em Python e JavaScript (feito 08/12)
@@ -57,6 +57,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   8. Ajuste da vendedora: a data vale no cabeçalho ou no corpo da conversa; se for outra, aparece "Na conversa: 08/12/2026, não bate" e conta como não bate; sem data, a tela diz "A conversa não diz a data" (feito 08/12)
   9. Ajuste da vendedora: quando não bate, o rascunho de e-mail fica desligado na tela e no servidor, com o mesmo motivo escrito (feito 08/12)
   10. Testes: 7 novos em `test_reuniao_certa.py` (nomes, título, data no cabeçalho e no corpo, sem data, e-mail desligado e liberado, paridade com o texto do cenário de 08/12) e 2 cenários novos em `navegador_reuniao_certa.py`; demonstração regenerada (feito 08/12)
+  11. Correção do revisor: a data da conversa vem só do cabeçalho (linhas sem falante ou com título, antes da primeira fala de gente); data dita no corpo, como "A entrega fica para 15/12/2026", não muda o "bate" (substitui a parte "ou no corpo" da etapa 8). Igual na demonstração. Testes em `test_reuniao_certa.py`: o antigo de data no corpo agora espera que ela não conte, mais 2 novos (conversa certa sem cabeçalho com data de entrega no meio bate; com cabeçalho, vale a data do cabeçalho) e a conversa com entrega entrou na paridade; o cenário de 08/12 com cabeçalho continua dando "Na conversa: 08/12/2026, não bate"; demonstração regenerada; 169 testes do painel e o de navegador passando (feito 08/12)
 
 ### 8. Filtro de dado sensível no código
 - Agente: construtor (conferido pelo revisor)
