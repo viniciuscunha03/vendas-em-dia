@@ -61,7 +61,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 8. Filtro de dado sensível no código
 - Agente: construtor (conferido pelo revisor)
-- Estado: em revisão (corrigido às 16h20 o que o revisor devolveu às 16h18)
+- Estado: em construção (devolvida pelo revisor às 16h30: "de sangue" solto corta "bem-casado de sangue de dragão"; só deve contar perto de exame. Menor: "Deu PT? Não, deu certo." é cortada)
 - Objetivo: item 2 da proposta. Descartar saúde, religião, política e afins antes de gravar a transcrição e antes de enviar à IA, e conferir de novo o que volta. Lista de palavras ampliada e testes novos (arquivo novo) com as frases dos cenários de 08/12. Não mexer nos testes de regras fixas.
 - Etapas:
   1. Filtro no código, `painel/servidor/sensivel.py`: lista ampliada (saúde, religião, política, sindicato, vida sexual, origem racial, genético), a partir da lista do agente de vendas, sem pegar "obrigada de coração", "política de preço" ou "chegou partido"; a frase sensível sai e fica a marca "[trecho pessoal descartado]" (feito 08/12)
@@ -113,7 +113,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 12. Ficha antes de ligar
 - Agente: construtor, designer e integracoes
-- Estado: em construção (etapas 6 em parte e 9 em revisão)
+- Estado: em construção (etapas 4, 6 em parte, 9, 10 e 11 aprovadas pelo revisor às 16h30; faltam 5, 7, 12 e 13)
 - Objetivo: item 7 da proposta, só depois da tarefa 8. Último pedido e giro, último combinado e problema aberto, e o que a pessoa contou (só com o sim da vendedora, com Desfazer, só como lembrete, nunca mensagem pronta).
 - Regra do giro (em `painel/servidor/giro.py` e igual na demonstração): soma das quantidades do produto nos pedidos dos últimos 365 dias, dividida pelos meses de histórico. Meses sem compra contam como zero (quem leva 200 a cada dois meses gira 100 por mês). Meses de histórico vão do primeiro pedido do cliente na janela até hoje, para cima, entre 1 e 12, para cliente novo não parecer girar menos. Arredonda para o inteiro mais próximo; só há giro com 2 pedidos ou mais do produto.
 - Etapas:
@@ -128,6 +128,8 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   9. Integracoes: correção do revisor, item antigo só com nome não quebra o giro, servidor e demonstração, com testes (feito 08/12)
   10. Designer: ajustes do revisor e da vendedora no Antes de ligar: só avisa acima de 2 vezes de verdade, sem tabela quando o pedido não tem item válido, item nulo ignorado, "Costuma pedir" no lugar de "Gira", aviso neutro "Bem acima do normal (N vezes). Vale perguntar se é para estoque ou para uma ocasião.", e "Deve precisar de novo por volta de dd/mm" quando há média; testes em `painel/testes/test_antes_de_ligar.py` (feito 08/12)
   11. Integracoes: pedido sem itens e quantidade "1.000" no jeito brasileiro, servidor e demonstração, com testes (feito 08/12)
+  12. Construtor: botão "Resolvido" no problema aberto da ficha, com Desfazer (decisão da equipe em 08/12, regra 11: hoje o problema só sai mexendo nos dados)
+  13. Construtor e designer, pedidos da vendedora às 16h28: a Marta não mostra último combinado (os combinados só nascem de reunião registrada; usar o combinado do cenário dela); com pedido muito acima do normal, "deve precisar de novo por volta de 22/04" fica longe demais (limitar ou trocar por lembrete de contato); a dica "1 de 3" cobre o "Próximo passo" da ficha
 
 ### 13. Fechar o dia mostrando o que foi resolvido
 - Agente: designer (com o construtor)
@@ -166,6 +168,8 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 - Estado: em construção (contínua)
 - Objetivo: a Sala de comando (`sala-de-comando/`, ver o LEIA-ME de lá) é o painel do Vini: status de cada agente, quanto falta em cada rodada, o que espera por ele, com pouco texto e sempre verdade. Desde 08/12 ela lê o repositório ao vivo. O revisor acrescenta aqui as etapas que sugerir; o designer faz, testa e publica.
 - Etapas: (o revisor acrescenta)
+  1. Sugestão do revisor em 08/12, 16h30: mostrar a rodada pelo horário agendado (o registro chama a rodada das 15h de "14h26")
+  2. Sugestão do revisor em 08/12, 16h30: um bloco só "Espera por você" com pedidos de aprovação, tarefas esperando o Vini e perguntas
 
 ### 1. Juntar o painel ao agente de vendas com a trava do modo protegido
 - Agente: construtor
