@@ -92,36 +92,61 @@ function telaFicha(id) {
 }
 
 /* tarefa 12: "Antes de ligar", no topo da ficha. Só leitura, nenhum toque a mais: último pedido com os itens e,
-   ao lado de cada um, quanto o cliente gira por mês (pedidos.giro, regra de servidor/giro.py). Quando o pedido passa
-   de duas vezes o giro, diz quantas vezes, com ícone e texto (nunca só cor). Sem pedido e sem nada abaixo, o bloco some.
+   ao lado de cada um, quanto o cliente costuma pedir por mês (pedidos.giro, regra de servidor/giro.py). Quando o
+   pedido passa de duas vezes a média de verdade (compara antes de arredondar), diz quantas vezes, com ícone e texto
+   (nunca só cor), em cor neutra, e sugere o que perguntar. Com média conhecida, diz por volta de quando a pessoa
+   deve precisar de novo (data do pedido + quantidade / média por mês, em dias). Itens nulos ou sem quantidade
+   são ignorados; sem item válido, não há tabela. Sem pedido e sem nada abaixo, o bloco some.
    Lugares já previstos, que só aparecem quando a ficha trouxer o dado (etapas 4 e 5 da tarefa 12):
    f.ultimo_combinado e f.problema_aberto ({ texto, quando_rotulo }). "O que a pessoa contou" espera a tarefa 8. */
+var DIAS_MES = 30.4375; /* o mesmo de servidor/giro.py */
 function numBR(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+function vezesBR(r) { return r >= 10 ? numBR(r) : String(Math.round(r * 10) / 10).replace(".", ","); }
+function ddmmMais(iso, dias) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || "");
+  if (!m) return "";
+  var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + dias));
+  return ("0" + d.getUTCDate()).slice(-2) + "/" + ("0" + (d.getUTCMonth() + 1)).slice(-2);
+}
 function blocoAntesDeLigar(f) {
   var pd = f.pedidos || {}, ult = pd.ultimo, giros = {};
-  (pd.giro || []).forEach(function (g) { giros[g.produto] = g; });
+  (pd.giro || []).forEach(function (g) { if (g && g.produto) giros[g.produto] = g; });
   var partes = [];
-  if (ult && ult.itens && ult.itens.length) {
+  var itens = ult && Array.isArray(ult.itens) ? ult.itens.filter(function (i) { return i && i.produto && Number(i.quantidade) > 0; }) : [];
+  if (itens.length) {
     var sit = pd.lista && pd.lista[0] && pd.lista[0].situacao;
     var aberto = sit && /aberto/i.test(sit);
-    var itens = ult.itens.filter(function (i) { return i.produto && i.quantidade > 0; });
-    var mostra = itens.slice(0, 4);
+    var mostra = itens.slice(0, 4), acima = null, volta = null;
     var linhas = mostra.map(function (i) {
-      var g = giros[i.produto], pm = g && g.por_mes;
-      var vezes = pm ? Math.round(i.quantidade / pm) : 0;
+      var q = Number(i.quantidade), g = giros[i.produto], pm = g && g.por_mes > 0 ? g.por_mes : 0;
+      var razao = pm ? q / pm : 0;
+      if (razao > 2 && (!acima || razao > acima.razao)) acima = { produto: i.produto, razao: razao };
+      if (pm && typeof ult.dias === "number") {
+        var dur = Math.round(q / pm * DIAS_MES);
+        if (!volta || dur - ult.dias < volta.falta) volta = { produto: i.produto, dur: dur, falta: dur - ult.dias };
+      }
       return el("tr", null, [
         el("th", { scope: "row", text: i.produto }),
-        el("td", { "class": "q" }, [el("b", { text: numBR(i.quantidade) }),
-          vezes >= 2 ? el("span", { "class": "acima" }, [icone("alerta", 14), vezes + " vezes o giro"]) : null]),
+        el("td", { "class": "q" }, [el("b", { text: numBR(q) }),
+          razao > 2 ? el("span", { "class": "acima" }, [icone("alerta", 14), vezesBR(razao) + " vezes"]) : null]),
         el("td", { "class": "g", text: pm ? numBR(pm) + " por mês" : "Só 1 pedido" })]);
     });
     partes.push(el("p", { "class": "antes-ped" }, [el("b", { text: aberto ? "Pedido em aberto" : "Último pedido" }),
-      ", " + ult.data_rotulo + " (há " + plural(ult.dias, "dia", "dias") + ")"]));
+      ", " + ult.data_rotulo + (typeof ult.dias === "number" ? " (há " + plural(ult.dias, "dia", "dias") + ")" : "")]));
     partes.push(el("table", { "class": "antes-t" }, [
       el("thead", null, el("tr", null, [el("th", { scope: "col", text: "Produto" }), el("th", { scope: "col", "class": "q", text: "Pediu" }),
-        el("th", { scope: "col", "class": "g", text: "Gira" })])),
+        el("th", { scope: "col", "class": "g", text: "Costuma pedir" })])),
       el("tbody", null, linhas)]));
     if (itens.length > mostra.length) partes.push(el("p", { "class": "nota", text: "e mais " + plural(itens.length - mostra.length, "item", "itens") + " no pedido" }));
+    var varios = mostra.length > 1;
+    if (acima) partes.push(el("p", { "class": "antes-aviso" }, [icone("alerta", 18),
+      el("span", { text: "Bem acima do normal" + (varios ? " em " + acima.produto : "") + " (" + vezesBR(acima.razao) + " vezes). Vale perguntar se é para estoque ou para uma ocasião." })]));
+    if (volta && !aberto) {
+      var quem = varios ? " (" + volta.produto + ")" : "";
+      partes.push(el("p", { "class": "antes-volta" }, [icone("relogio", 18), el("span", { text: volta.falta > 0
+        ? "Deve precisar de novo por volta de " + ddmmMais(ult.data, volta.dur) + quem + "."
+        : "Pela média, já deve estar precisando de novo" + quem + "." })]));
+    }
   }
   [["Último combinado", f.ultimo_combinado], ["Problema aberto", f.problema_aberto]].forEach(function (par) {
     var x = par[1];

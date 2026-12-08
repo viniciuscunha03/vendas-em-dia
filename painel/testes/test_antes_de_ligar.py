@@ -82,5 +82,78 @@ class TestNavegador390(unittest.TestCase):
             raise
 
 
+JS_BLOCO = """(f) => { const b = blocoAntesDeLigar(f); return b ? {texto: b.innerText || b.textContent,
+  tabela: !!b.querySelector('table'), linhas: b.querySelectorAll('tbody tr').length} : null; }"""
+
+
+class TestAjustesDoBloco(unittest.TestCase):
+    """Ajustes do revisor e da vendedora: 1,5 vez não avisa, pedido antigo sem quantidade não mostra tabela,
+    item nulo não quebra, palavras da Bia e quando deve precisar de novo."""
+
+    def rodar(self, fichas):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest("sem playwright")
+        demo = "file://" + os.path.join(RAIZ, "demo", "painel-demo.html")
+        try:
+            with sync_playwright() as pw:
+                nav = pw.chromium.launch()
+                pg = nav.new_page(viewport={"width": 390, "height": 844})
+                pg.goto(demo + "#/hoje")
+                pg.wait_for_function("typeof blocoAntesDeLigar === 'function'", timeout=8000)
+                saida = [pg.evaluate(JS_BLOCO, f) for f in fichas]
+                nav.close()
+                return saida
+        except Exception as e:
+            if "Executable doesn't exist" in str(e) or "playwright install" in str(e):
+                self.skipTest("sem Chromium")
+            raise
+
+    @staticmethod
+    def ficha(itens, giro, dias=10):
+        return {"pedidos": {"ultimo": {"data": "2026-11-28", "data_rotulo": "28/11/2026", "dias": dias, "itens": itens},
+                            "giro": giro, "lista": [{"situacao": "Atendido"}]}}
+
+    def test_ajustes(self):
+        g = [{"produto": "Caixa", "por_mes": 100}]
+        um_e_meio, cinco, antigo, nulo, passou = self.rodar([
+            self.ficha([{"produto": "Caixa", "quantidade": 150}], g),
+            self.ficha([{"produto": "Caixa", "quantidade": 500}], g),
+            self.ficha([{"produto": "Caixa"}, {"produto": "Fita", "quantidade": 0}], g),
+            self.ficha([None, {"produto": "Caixa", "quantidade": 100}], [None] + g),
+            self.ficha([{"produto": "Caixa", "quantidade": 100}], g, dias=40),
+        ])
+        # (1) 1,5 vez a média não avisa
+        self.assertNotIn("vezes", um_e_meio["texto"])
+        self.assertNotIn("acima", um_e_meio["texto"])
+        # (4) palavras da Bia, sem "gira"
+        self.assertIn("Costuma pedir", um_e_meio["texto"])
+        self.assertNotIn("Gira", um_e_meio["texto"])
+        self.assertNotIn("giro", um_e_meio["texto"])
+        # (5) acima de 2 vezes: aviso neutro que diz o que fazer
+        self.assertIn("Bem acima do normal (5 vezes). Vale perguntar se é para estoque ou para uma ocasião.", cinco["texto"])
+        # (6) 500 / 100 por mês = 152 dias depois de 28/11/2026, conta feita em Python
+        import datetime
+        esperado = (datetime.date(2026, 11, 28) + datetime.timedelta(days=round(5 * 30.4375))).strftime("%d/%m")
+        self.assertIn("Deve precisar de novo por volta de " + esperado + ".", cinco["texto"])
+        # (2) pedido antigo sem quantidade: sem tabela (e, sem mais nada, o bloco some)
+        self.assertIsNone(antigo)
+        # (3) item nulo é ignorado
+        self.assertTrue(nulo["tabela"])
+        self.assertEqual(nulo["linhas"], 1)
+        self.assertNotIn("acima", nulo["texto"])
+        # média já passou: diz que já deve estar precisando
+        self.assertIn("já deve estar precisando de novo", passou["texto"])
+
+    def test_pedido_antigo_com_combinado_mostra_so_o_combinado(self):
+        f = self.ficha([{"produto": "Caixa", "quantidade": None}], [])
+        f["ultimo_combinado"] = {"texto": "Mandar catálogo", "quando_rotulo": "ontem"}
+        (r,) = self.rodar([f])
+        self.assertFalse(r["tabela"])
+        self.assertIn("Mandar catálogo", r["texto"])
+        self.assertNotIn("Último pedido", r["texto"])
+
+
 if __name__ == "__main__":
     unittest.main()
