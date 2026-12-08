@@ -61,7 +61,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 8. Filtro de dado sensível no código
 - Agente: construtor (conferido pelo revisor)
-- Estado: em revisão (corrigido às 16h33 o que o revisor devolveu às 16h30)
+- Estado: em construção (devolvida pelo revisor às 16h30: "de sangue" solto corta "bem-casado de sangue de dragão"; só deve contar perto de exame. Menor: "Deu PT? Não, deu certo." é cortada)
 - Objetivo: item 2 da proposta. Descartar saúde, religião, política e afins antes de gravar a transcrição e antes de enviar à IA, e conferir de novo o que volta. Lista de palavras ampliada e testes novos (arquivo novo) com as frases dos cenários de 08/12. Não mexer nos testes de regras fixas.
 - Etapas:
   1. Filtro no código, `painel/servidor/sensivel.py`: lista ampliada (saúde, religião, política, sindicato, vida sexual, origem racial, genético), a partir da lista do agente de vendas, sem pegar "obrigada de coração", "política de preço" ou "chegou partido"; a frase sensível sai e fica a marca "[trecho pessoal descartado]" (feito 08/12)
@@ -78,7 +78,6 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   12. Correção do revisor, título do evento: passa pelo mesmo filtro antes de ir à IA, no servidor (`reunioes.py`) e na demonstração; 3 testes novos (limite, título filtrado, título no pedido à IA); demonstração regenerada; 149 testes do painel e os 2 de navegador passando (feito 08/12)
   13. Correção do revisor das 15h26: passam a ser pegas licença médica, asma, pneumonia, calmante, cristã, "ela é trans" e afins (sem pegar transporte, transferência nem gordura trans) e "vou votar nele"; lista de exceções apagada antes da busca, e passam "é crente que", "exame no lote", "bairro Ramada", "PT do caminhão" e "candidato do cargo". Igual na demonstração; 19 frases novas e 1 teste novo; 172 testes do painel e os de navegador passando (feito 08/12)
   14. Correção do revisor das 16h18: a exceção não apaga mais a expressão inteira, só o termo ambíguo, e o resto da frase continua conferido. Passam a ser pegas "é crente que nem/que só/que vai pro céu", "deu PT" sem veículo por perto, "segundo turno", "de sangue", "urina", "votamos nele", "votarei"; passam "escola cristã", "crista do bolo", "vou votar no modelo azul", "Saúde!" de brinde, "Colégio Adventista" e "Hotel Ramada" ("cristã" só em "sou cristã", "ela é cristã"). Igual na demonstração; 26 frases novas nos testes; 186 testes do painel e os de navegador passando (feito 08/12)
-  15. Correção do revisor das 16h30: "de sangue" e "urina" só contam perto de exame ("exame de urina", "outro de sangue", "e de sangue"), e "sangue de dragão" passa; "Deu PT?" no começo da frase, como pergunta, passa. Continuam pegas "exame no lote e outro de sangue", "exame do produto e de urina" e "no segundo turno deu PT". Igual na demonstração; 8 frases novas nos testes; 192 testes do painel passando (feito 08/12)
 
 ### 9. Cliente escreveu e Respondeu? em um toque
 - Agente: construtor (com o designer na tela)

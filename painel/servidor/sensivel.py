@@ -29,7 +29,7 @@ TERMOS = [
     "foi para a uti", "saiu da uti", "pronto socorro", "pronto-socorro", "cirurgi*", "operei", "fiz uma operacao",
     "vou fazer uma operacao", "vai fazer uma operacao", "operacao no joelho", "quimio*", "radioterapia", "dialise",
     "hemodialise", "cancer", "tumor*", "metastase", "leucemia", "oncolog*", "fiz exame*", "fiz um exame", "fiz uns exames",
-    "fazer exame*", "exame de sangue", "exames de sangue", "outro de sangue", "outros de sangue", "e de sangue", "exame de urina", "exames de urina", "outro de urina", "e de urina", "de fezes", "exame do coracao", "exames do coracao", "resultado do exame",
+    "fazer exame*", "exame de sangue", "exames de sangue", "de sangue", "urina", "de fezes", "exame do coracao", "exames do coracao", "resultado do exame",
     "resultado dos exames", "exame medico", "exames medicos", "diagnostic*", "tratamento medico", "tratamento de saude",
     "em tratamento", "problema no coracao", "problema de coracao", "problemas no coracao", "problemas de coracao",
     "cardiac*", "cardiolog*", "infarto", "enfarte", "avc", "derrame", "pressao alta", "pressao baixa", "hipertens*",
@@ -80,8 +80,6 @@ TERMOS = [
 # e o 2º (só o termo ambíguo) vira espaço; o resto da frase continua sendo conferido pelos outros termos.
 # "é crente que" é achar que (menos "crente que nem", "que só", "que vai pro céu"); "PT" com veículo por perto é perda
 # total; "exame do lote" é conferência; "Hotel Ramada" e "Colégio Adventista" são nomes; "Saúde!" sozinho é brinde.
-# "Sangue de dragão" é sabor; "Deu PT?" no começo da frase é pergunta (perda total), não voto. "De sangue" e "urina"
-# só contam perto de exame ("exame de urina", "outro de sangue", "e de sangue"), na lista de TERMOS.
 # Vale igual em web/demo/backend-demo.js (EXCECOES), aplicadas uma por vez, na ordem.
 EXCECOES = [
     "(?<![a-z0-9])(e )(crente)(?= que (?!nem(?![a-z0-9])|so(?![a-z0-9])|vai pr[oa] (?:o )?(?:ceu|paraiso)|vai para o (?:ceu|paraiso)|deus|jesus))",
@@ -94,8 +92,6 @@ EXCECOES = [
     "(?<![a-z0-9])((?:vou votar|vamos votar|votar|voto|vota|votamos) )(no|na|nos|nas|em)(?= (?:o |a |os |as )?(?:modelo|sabor|tamanho|cor|kit|bolo|produto|caixa|doce|recheio|embalagem|opcao|azul|verde|vermelh|rosa|amarel|preto|preta)(?![a-z0-9]))",
     "^( *)(saude)(?= *(?:!|$))",
     "(?<![a-z0-9])(gorduras? )(trans)(?![a-z0-9])",
-    "(?<![a-z0-9])()(sangue)(?= de dragao(?![a-z0-9]))",
-    "^( *)(deu pt)(?= *\\?)",
 ]
 
 
