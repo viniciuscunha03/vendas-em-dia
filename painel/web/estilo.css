@@ -694,8 +694,8 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
   main{padding:var(--e2) var(--e6) var(--e6)}
   /* Hoje: Agora à direita como herói, agenda à esquerda */
   .hoje-grade{grid-template-columns:minmax(0,1fr) 400px;gap:var(--e4) var(--e6);align-items:start}
-  .hoje-grade > .hoje-dir{grid-column:2;grid-row:1 / span 2;position:sticky;top:120px}
-  .hoje-grade > .resumo{grid-column:1;grid-row:1}
+  .hoje-grade > .hoje-dir{grid-column:2;grid-row:2;position:sticky;top:120px}
+  .hoje-grade > .resumo{grid-column:1 / -1;grid-row:1;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:var(--e2)}
   .hoje-grade > section{grid-column:1;grid-row:2}
   .topo-hoje{display:grid;grid-template-columns:auto minmax(0,520px) 1fr;gap:var(--e6);align-items:center}
   .topo-hoje .topo-linha{flex-direction:column;align-items:flex-start;gap:0;min-height:0}
@@ -784,7 +784,6 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .cartao-area.urgente{border-color:var(--urgente)}
 .cartao-area.urgente .ca-num{color:var(--urgente)}
 .cartao-area.zerado .ca-num{color:var(--feito)}
-@media (min-width:900px){.resumo{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (prefers-reduced-motion: reduce){.cartao-area{transition:none}}
 
 /* =============================================================== SUPERFÍCIES COM O CARTÃO DO DESIGN SYSTEM
@@ -792,3 +791,4 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .papel,.lista,.bloco-f:not(.proximo-f),.num,.cnx,.compor,.revisao,.filtro{border:1px solid var(--cartao-borda);border-radius:var(--cartao-raio);box-shadow:var(--cartao-sombra)}
 .card{border:1px solid var(--cartao-borda);box-shadow:var(--cartao-sombra)}
 .agora{border-radius:var(--cartao-raio)}
+@media (min-width:1200px){.hoje-grade > .resumo{grid-template-columns:repeat(5,minmax(0,1fr))}}
