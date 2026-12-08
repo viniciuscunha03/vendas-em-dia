@@ -639,7 +639,7 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 @keyframes torrada{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .torrada span{flex:1}
 .torrada button{min-height:var(--alvo);padding:0 var(--e3);font-weight:var(--p-forte);color:inherit;border-radius:var(--raio);text-decoration:underline;text-underline-offset:3px}
-.dica{position:fixed;left:var(--e3);right:var(--e3);bottom:calc(80px + env(safe-area-inset-bottom));z-index:65;background:var(--elevado);color:var(--tinta);border-radius:var(--raio);padding:var(--e3) var(--e1) 2px var(--e4);font-size:var(--t-corpo);box-shadow:var(--sombra),inset 4px 0 0 var(--destaque);animation:torrada var(--medio) ease-out}
+.dica{position:relative;margin:var(--e2) var(--e4) 0;z-index:5;background:var(--destaque-fundo);color:var(--tinta);border-radius:var(--raio);padding:var(--e3) var(--e1) 2px var(--e4);font-size:var(--t-corpo);box-shadow:inset 4px 0 0 var(--destaque);animation:torrada var(--medio) ease-out}
 .dica .q{font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--suave)}
 .dica .ac{display:flex;justify-content:flex-end;gap:2px}
 .dica button{min-height:var(--alvo);padding:0 var(--e3);font-weight:var(--p-medio);color:var(--destaque);border-radius:var(--raio)}
@@ -714,7 +714,11 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
   dialog{margin:auto;width:480px;border-radius:var(--raio)}
   .puxador{display:none}
   .torrada{left:auto;right:var(--e6);bottom:var(--e5);width:420px}
-  .dica{left:auto;right:var(--e6);bottom:var(--e5);width:400px}
+  .lateral{grid-row:1 / span 2}
+  .dica{grid-column:2;grid-row:1;margin:var(--e4) var(--e6) 0;max-width:1180px}
+  .dica + .conteudo,.conteudo{grid-column:2}
+  .dica:not([hidden]) ~ .conteudo{grid-row:2}
+  .casca{align-content:start}
   .dois-paineis{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:var(--e5);align-items:start}
   .dois-paineis > .lado-lista{position:sticky;top:110px;max-height:calc(100vh - 130px);overflow:auto;display:grid;gap:var(--e3)}
   .dois-paineis > .sec{max-width:760px}
