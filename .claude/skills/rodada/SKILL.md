@@ -1,23 +1,22 @@
 ---
 name: rodada
-description: Conduz uma rodada de trabalho dos agentes do Vendas em Dia (construtor, designer, integracoes e revisor) e, na rodada da noite, escreve o boletim diário para o Vini. Use quando a tarefa agendada pedir uma rodada.
+description: Conduz uma rodada de trabalho dos agentes do Vendas em Dia (construção, ajustes ou descoberta) sob o comando do orquestrador e, na rodada que fecha um bloco, faz a auditoria e escreve o boletim para o Vini. Use quando a tarefa agendada pedir uma rodada.
 ---
 # Rodada dos agentes
 
-Você é o coordenador da rodada. Não construa você mesmo: chame os agentes.
+Quem conduz é o agente **orquestrador**. Chame-o e siga com ele estes passos. Ninguém constrói fora de uma tarefa da lista.
 
-1. **Preparar.** Vá para o ramo `homologacao` e traga a versão mais recente dele e do `main`. Anote a hora de início.
-2. **Pedidos do Vini.** Leia o diário de hoje e de ontem e os comentários nos pedidos de aprovação abertos. Se o Vini respondeu a uma pergunta ou devolveu uma entrega, passe isso ao agente dono da tarefa e destrave a tarefa.
-3. **Trabalho.** Chame, um de cada vez, os agentes construtor, designer e integracoes. Cada um pega a sua próxima tarefa da `lista-de-melhorias.md`. Anote a hora de início e de fim de cada um. Pule o agente que não tiver tarefa ou estiver pausado (veja "Ritmo" na lista).
-4. **Revisão.** Chame o agente revisor para as tarefas em "em revisão".
-5. **Gravar.** Envie as mudanças para o ramo `homologacao`, com mensagens de commit em português dizendo o que cada agente fez.
-6. **Pedido de aprovação.** Para cada tarefa que ficou "esperando o Vini", abra (ou atualize) um pull request de `homologacao` para `main` com o título da tarefa e o resumo do revisor, em português simples: o que mudou, como ver a demonstração, o que testou. Nunca faça o merge.
-7. **Registrar.** No `diario/AAAA-MM-DD.md`, acrescente a seção da rodada (hora, um bloco por agente). Em `diario/registro.jsonl`, uma linha por agente, no formato de `diario/LEIA-ME.md`, com os minutos medidos em Python a partir das horas anotadas.
-8. **Boletim (só na rodada da noite).** Escreva em `diario/AAAA-MM-DD.md` a seção "Boletim do dia" e termine a sua resposta final com esse mesmo boletim, em até 8 linhas, assim:
-   - o que cada agente fez hoje (uma linha cada);
-   - o que espera o Vini (aprovações e perguntas), com o link de cada pedido de aprovação;
-   - o que travou;
-   - minutos de trabalho por agente hoje.
-   Português simples, sem jargão, sem travessões, sem emoji.
+1. **Preparar.** Vá para o ramo `homologacao` e traga a versão mais recente dele e do `main`. Anote a hora de início. Veja em "Ritmo" na `lista-de-melhorias.md` o tipo desta rodada e até que horas ela pode ir. Se houver "PAUSA GERAL", só registre no diário que está em pausa e encerre.
+2. **Pedidos do Vini.** Leia o diário de hoje e de ontem e os comentários nos pedidos de aprovação abertos. Se o Vini respondeu, aprovou ou devolveu algo, passe ao agente dono da tarefa e atualize a lista. Numa rodada de **ajustes**, isso é o trabalho principal: corrigir o que o Vini devolveu antes de pegar tarefa nova.
+3. **Tipo de rodada.**
+   - **Descoberta:** siga `.claude/skills/descoberta/SKILL.md` e não altere código.
+   - **Construção ou ajustes:** siga os passos 4 a 6.
+4. **Trabalho.** O orquestrador distribui: cada agente (construtor, designer, integracoes) pega a sua próxima tarefa da lista, uma de cada vez, e entrega pequeno e testado. O cliente-lojista e o cliente-consumidor só trabalham em tarefas de cenários. Antes de entregar mudança de tela, chame a vendedora para usar a tela e dizer em uma linha se ajudou. Anote a hora de início e de fim de cada agente. Se sobrar tempo dentro do horário, o agente pega a tarefa seguinte dele.
+5. **Revisão.** O revisor confere as tarefas em "em revisão". Teste falhando não vai para aprovação.
+6. **Gravar e pedir aprovação.** Antes de enviar, traga de novo o `homologacao` (outra rodada pode ter gravado). Envie as mudanças com commits em português. Para cada tarefa "esperando o Vini", abra ou atualize um pull request de `homologacao` para `main` com o resumo do revisor em português simples: o que mudou, como ver, o que testou. Nunca faça o merge.
+7. **Registrar.** No `diario/AAAA-MM-DD.md`, a seção da rodada (hora, um bloco por agente). Em `diario/registro.jsonl`, uma linha por agente no formato de `diario/LEIA-ME.md`, com os minutos calculados em Python.
+8. **Fechar o bloco (só na última rodada de um bloco, como a "Ritmo" indica).**
+   - Chame o **auditor** para a "Auditoria do dia" no diário.
+   - Escreva no diário o "Boletim" e termine a sua resposta final com ele, em até 8 linhas: o que cada agente fez; o que espera o Vini (aprovações e perguntas, com links); o que travou; o que o auditor apontou de grave; minutos por agente. Esse texto chega no celular do Vini.
 
-Se algo falhar (teste, envio, GitHub), não esconda: registre no diário e no boletim.
+Respeite o horário: encerre o trabalho até 10 minutos antes do fim da janela da rodada, grave e registre. Se algo falhar (teste, envio, GitHub), não esconda: registre no diário e no boletim. Português simples, sem travessões, sem emoji.
