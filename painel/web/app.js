@@ -865,7 +865,7 @@ function resumoAreas(D) {
   return el("nav", { "class": "resumo", "aria-label": "Resumo das áreas" }, [
     el("h2", { "class": "resumo-t", text: "Resumo do dia" }),
     cartaoArea("hoje", "tarefa", "Tarefas de hoje", falta,
-      falta ? (c.urgente ? plural(c.urgente, "urgente", "urgentes") + ". " : "") + (px ? "Primeira: " + px.it.titulo : "") : "Nada urgente pendente",
+      falta ? ((c.urgente ? plural(c.urgente, "urgente", "urgentes") + ". " : "") + (px ? "Primeira: " + px.it.titulo : "")) || "Veja o dia em horários" : "Nada urgente pendente",
       function () { var t = document.getElementById("t-agenda"); if (t) { t.setAttribute("tabindex", "-1"); t.scrollIntoView({ behavior: semMovimento() ? "auto" : "smooth", block: "start" }); t.focus({ preventScroll: true }); } },
       c.urgente > 0),
     cartaoArea("caixa", "caixa", "E-mail", ct.caixa || 0, ct.caixa ? plural(ct.caixa, "pessoa esperando resposta", "pessoas esperando resposta") : "Ninguém esperando resposta", "#/caixa", false),
