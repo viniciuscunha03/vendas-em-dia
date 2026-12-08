@@ -7,3 +7,6 @@
 {"data": "2026-12-08", "rodada": "13h45", "agente": "revisor", "tarefa": 0, "etapas_concluidas": 2, "etapas_total": 2, "testes": "nao se aplica", "entregou": true, "inicio": "13:47", "fim": "13:55", "minutos": 2, "travado": null}
 {"data": "2026-12-08", "rodada": "13h45", "agente": "orquestrador", "tarefa": 0, "etapas_concluidas": 1, "etapas_total": 1, "testes": "nao se aplica", "entregou": true, "inicio": "13:55", "fim": "13:56", "minutos": 1, "travado": null}
 {"data": "2026-12-08", "rodada": "13h45", "agente": "auditor", "tarefa": 0, "etapas_concluidas": 1, "etapas_total": 1, "testes": "passando", "entregou": true, "inicio": "13:58", "fim": "14:04", "minutos": 6, "travado": null}
+{"data": "2026-12-08", "rodada": "14h26", "agente": "construtor", "tarefa": 7, "etapas_concluidas": 6, "etapas_total": 6, "testes": "passando", "entregou": true, "inicio": "14:26", "fim": "14:36", "minutos": 10, "travado": null}
+{"data": "2026-12-08", "rodada": "14h26", "agente": "designer", "tarefa": 13, "etapas_concluidas": 6, "etapas_total": 6, "testes": "passando", "entregou": true, "inicio": "14:26", "fim": "14:33", "minutos": 7, "travado": null}
+{"data": "2026-12-08", "rodada": "14h26", "agente": "integracoes", "tarefa": 3, "etapas_concluidas": 6, "etapas_total": 6, "testes": "passando", "entregou": true, "inicio": "14:26", "fim": "14:39", "minutos": 13, "travado": null}
