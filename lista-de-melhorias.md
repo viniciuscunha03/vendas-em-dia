@@ -61,7 +61,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 8. Filtro de dado sensível no código
 - Agente: construtor (conferido pelo revisor)
-- Estado: em revisão
+- Estado: em construção (devolvida pelo revisor às 14h57: falsos positivos que apagam pedidos, como igreja, hospital, missa e votar numa opção; política por partido, governo e candidato, e sindicato, sem cobertura; título do evento vai à IA sem filtro)
 - Objetivo: item 2 da proposta. Descartar saúde, religião, política e afins antes de gravar a transcrição e antes de enviar à IA, e conferir de novo o que volta. Lista de palavras ampliada e testes novos (arquivo novo) com as frases dos cenários de 08/12. Não mexer nos testes de regras fixas.
 - Etapas:
   1. Filtro no código, `painel/servidor/sensivel.py`: lista ampliada (saúde, religião, política, sindicato, vida sexual, origem racial, genético), a partir da lista do agente de vendas, sem pegar "obrigada de coração", "política de preço" ou "chegou partido"; a frase sensível sai e fica a marca "[trecho pessoal descartado]" (feito 08/12)
@@ -134,7 +134,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 2. Reuniões na barra de baixo do celular
 - Agente: designer
-- Estado: em revisão
+- Estado: esperando o Vini (aprovada pelo revisor às 14h57)
 - Objetivo: "Reuniões" acessível em um toque no celular, sem piorar as outras abas.
 - Etapas:
   1. "Reuniões" vira a quarta aba da barra de baixo (Hoje, Caixa, Agenda, Reuniões, Clientes, Funil), com o número de reuniões para registrar nela, como já é no computador; a Agenda fica sem esse número. (feito 08/12)
