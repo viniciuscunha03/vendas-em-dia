@@ -5,8 +5,10 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from urllib.parse import parse_qsl, urlsplit
 
 from testes import apoio
+from testes.roteiro import ROTEIRO, com_consulta
 from servidor import espera
 
 J = {"inicio": "08:00", "fim": "18:00", "almoco": {"inicio": "12:00", "fim": "13:00"}}
@@ -90,6 +92,32 @@ class TestCaixa(unittest.TestCase):
         self.assertEqual(item[0]["seguidas"], len([m for m in antes[ult_minha + 1:] if not m["minha"]]))
         self.assertGreaterEqual(item[0]["seguidas"], 4)
 
+    def test_so_rascunho_meu_fica_sem_espera_e_no_fim(self):
+        """Furo do revisor: a conversa que virou "Precisa de resposta" só porque guardei um rascunho (a última mensagem
+        é minha) não tem espera contada; vai para o fim do grupo."""
+        cv = [c for c in self.p.reg.todos("conversas", "estado='aguardando'", (), "id")
+              if self.p.reg.todos("mensagens", "conversa_id=?", (c["id"],), "quando, id")[-1]["minha"]][0]
+        with self.p.reg.grupo("Teste: rascunho guardado"):
+            self.p.reg.atualizar("conversas", cv["id"], {"rascunho": "Oi, tudo bem?", "estado": "precisa"})
+        precisa = self.grupos()["precisa"]
+        self.assertEqual(precisa[-1]["id"], cv["id"])
+        self.assertIsNone(precisa[-1]["espera"])
+        self.assertEqual(precisa[-1]["seguidas"], 0)
+        self.assertTrue(all(c["espera"] for c in precisa[:-1]))
+        st, r = apoio.chamar(self.p, "GET", "/api/caixa/%d" % cv["id"])
+        self.assertIsNone(r["espera"])
+
+
+def passos_ate_rascunho():
+    """O roteiro do dia até a Caixa que já tem a conversa com rascunho do registro da reunião."""
+    p = apoio.painel()
+    for i, passo in enumerate(ROTEIRO):
+        u = urlsplit(com_consulta(passo))
+        st, o = apoio.chamar(p, passo[0], u.path, passo[2] if len(passo) > 2 else None, dict(parse_qsl(u.query)))
+        if passo[1] == "/api/caixa" and any(c["espera"] is None for c in o["grupos"][0]["conversas"]):
+            return i + 1, o
+    raise AssertionError("o roteiro não chegou a uma conversa só com rascunho")
+
 
 @unittest.skipUnless(shutil.which("node"), "Node não instalado")
 class TestParidadeEspera(unittest.TestCase):
@@ -126,6 +154,22 @@ class TestParidadeEspera(unittest.TestCase):
         js = json.loads(saida)[0]
         self.assertEqual([(c["id"], c["espera"], c["seguidas"]) for c in js["dados"]["grupos"][0]["conversas"]],
                          [(c["id"], c["espera"], c["seguidas"]) for c in py["grupos"][0]["conversas"]])
+
+
+    def test_rascunho_igual(self):
+        n, py = passos_ate_rascunho()
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump([[x[0], com_consulta(x), x[2] if len(x) > 2 else None] for x in ROTEIRO[:n]], f)
+        try:
+            saida = subprocess.run(["node", os.path.join(apoio.RAIZ, "testes", "paridade_runner.js"), f.name],
+                                   capture_output=True, text=True, timeout=60, check=True).stdout
+        finally:
+            os.unlink(f.name)
+        js = json.loads(saida)[-1]["dados"]["grupos"][0]["conversas"]
+        pyc = py["grupos"][0]["conversas"]
+        self.assertEqual([(c["id"], c["espera"], c["seguidas"]) for c in js], [(c["id"], c["espera"], c["seguidas"]) for c in pyc])
+        self.assertIsNone(js[-1]["espera"])
+        self.assertEqual(js[-1]["seguidas"], 0)
 
 
 if __name__ == "__main__":
