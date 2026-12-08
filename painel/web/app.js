@@ -1345,6 +1345,8 @@ function metaComb(x) {
   var ag = x.agenda && (x.tipo === "bloco" || x.tipo === "reuniao") && x.quem === "Nós" ? (x.tipo === "reuniao" ? "Reunião " : "Agenda ") + rotuloDia(x.agenda.data) + ", " + x.agenda.inicio : "";
   return [x.quem + ", " + tipo, x.tipo === "reuniao" && x.quem === "Nós" ? "" : (x.data ? "até " + dataCurta(x.data) : "sem data"), ag ? ag.charAt(0).toLowerCase() + ag.slice(1) : ""].filter(Boolean).join(", ");
 }
+/* "Bia e Marta", "Bia, Marta e Seu Dito" */
+function nomesComE(l) { return l.length > 1 ? l.slice(0, -1).join(", ") + " e " + l[l.length - 1] : l.join(""); }
 /* conferência: a análise é desta conversa? Data, quem fala e trechos colados. Se não bater, "Confirmar tudo" fica desligado. */
 function blocoConferencia(id, k) {
   if (!k) return null;
@@ -1356,8 +1358,9 @@ function blocoConferencia(id, k) {
       "Nesta demonstração o assistente não lê o texto colado: confira com a conversa antes de gravar."])]) : null,
     falt,
     el("dl", { "class": "conf-dados" }, [
-      el("dt", { text: "Data" }), el("dd", { text: k.data_reuniao + (k.data_conversa ? ". Na conversa: " + k.data_conversa : "") }),
-      el("dt", { text: "Falam" }), el("dd", { text: k.falantes.length ? k.falantes.join(", ") : "Sem nomes na conversa" }),
+      el("dt", { text: "Data" }), el("dd", { k: "conf-data", text: k.data_reuniao + ". " + (k.data_conversa ? "Na conversa: " + k.data_conversa +
+        (k.motivos.some(function (m) { return m.indexOf("A conversa colada é de") === 0; }) ? ", não bate" : "") : "A conversa não diz a data") }),
+      el("dt", { text: "Falam" }), el("dd", { k: "conf-falam", text: k.falantes.length ? nomesComE(k.falantes) : "Sem nomes na conversa" }),
       el("dt", { text: "Trechos" }), el("dd", { text: k.itens ? k.achados + " de " + k.itens + " itens aparecem na conversa" : "Sem itens para conferir" })]),
     k.trechos.length ? el("ul", { "class": "conf-trechos" }, k.trechos.map(function (x, i) {
       return el("li", null, el("a", { href: "#/reunioes/" + id + "/leitura/" + x.fala, k: "conf-trecho-" + i,
@@ -1489,13 +1492,14 @@ TELAS.pos = function (args) {
       email: function () { return [emailA, emailC, el("p", { "class": "nota", text: "Confirmar guarda como rascunho na caixa de entrada. Só envia quando você tocar em Enviar." })]; }
     };
     var semSugestao = !s, mostrarDepois = [];
+    var emailDesligado = !!(s && r.conferencia && !r.conferencia.bate); /* o rascunho promete prazos da análise: não sai se ela não bate */
     function linhaRevisao(k) {
       if (k === "etapa" && !r.negocio) return null;
       var feito = gravados.indexOf(k) >= 0;
       var aberto = !feito && (semSugestao || !!POS.abertos[k]);
       var val = el("span", { "class": "rev-val" });
       var lista = el("div", { "class": "rev-lista" });
-      var nota = k === "email" && !feito ? el("span", { "class": "nota", text: "Vai como rascunho. Só envia quando você tocar em Enviar." }) : null;
+      var nota = k === "email" && !feito ? el("span", { "class": "nota", text: emailDesligado ? "Desligado: a análise não bate com a conversa." : "Vai como rascunho. Só envia quando você tocar em Enviar." }) : null;
       function mostrar() {
         var v = valores(), t = previa(k, v), tr = feito ? null : trechos(k, v);
         val.textContent = t || "Vazio. Toque para escrever.";
@@ -1507,8 +1511,12 @@ TELAS.pos = function (args) {
         controles[k](),
         el("div", { "class": "fila" }, [
           semSugestao ? null : botao("Pronto", { "class": "bt quieto pequeno", k: "pronto-" + k }, function () { alternar(false); }),
-          botao("Confirmar só este", { "class": "bt quieto pequeno", k: "conf-" + k, "aria-label": "Confirmar " + NOME_CAMPO[k] }, function () { confirmar([k]); })
-        ])
+          botao("Confirmar só este", { "class": "bt quieto pequeno", k: "conf-" + k, "aria-label": "Confirmar " + NOME_CAMPO[k],
+            disabled: emailDesligado && k === "email" ? true : null, "aria-describedby": emailDesligado && k === "email" ? "pos-email-motivo" : null },
+            function () { if (!(emailDesligado && k === "email")) confirmar([k]); })
+        ]),
+        emailDesligado && k === "email" ? el("p", { "class": "conf-desligado", id: "pos-email-motivo", k: "pos-email-motivo",
+          text: "Rascunho de e-mail desligado: " + r.conferencia.motivos[0] }) : null
       ]);
       var li;
       function alternar(abrir) {

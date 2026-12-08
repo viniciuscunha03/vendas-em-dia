@@ -22,6 +22,33 @@ ORIGENS = {"arquivo": "Arquivo escolhido", "colado": "Texto colado", "pasta": "P
 CONSENTIMENTO = "Os participantes concordaram com a gravação"
 PRIVACIDADE = "Para analisar, o texto da transcrição é lido pelo assistente de IA. Nomes e trechos da conversa passam por ele."
 RE_DATA = re.compile(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b|\b(\d{4}-\d{2}-\d{2})\b")
+# hora colada ao nome de quem fala, como em "Bia (10h05)": sai na conferência, que mostra só os nomes
+RE_HORA_NOME = re.compile(r"\s*[\[(]\s*\d{1,2}\s*[h:]\s*\d{0,2}(?::\d{2})?\s*[\])]\s*$", re.I)
+
+
+def texto_das_falas(falas):
+    """Falas de volta em texto, uma por linha: "[00:01:10] Marta: ...". É o formato que o painel lê de novo."""
+    return "".join("%s%s%s\n" % ("[%s] " % f["inicio"] if f.get("inicio") else "", f["falante"] + ": " if f.get("falante") else "",
+                                  f["texto"]) for f in falas)
+
+
+LIGA_NOME = {"da", "de", "do", "das", "dos", "e", "di", "du", "van", "von"}
+
+
+def parece_titulo(nome):
+    """ "Reunião de fim de ano" não é gente: começa com maiúscula e tem palavra minúscula que não liga nome."""
+    p = nome.split()
+    return len(p) > 1 and p[0][:1].isupper() and any(w[:1].islower() and w.lower() not in LIGA_NOME for w in p[1:])
+
+
+def nomes_falantes(falas):
+    """Nomes de quem fala, sem hora, sem repetir e sem título de cabeçalho."""
+    saida = []
+    for x in tr.falantes(falas):
+        n = RE_HORA_NOME.sub("", x).strip() or x
+        if n not in saida and not parece_titulo(n):
+            saida.append(n)
+    return saida
 TIPOS_NOS = ("tarefa", "bloco", "reuniao")
 NOME_TIPO_COMB = {"tarefa": "Tarefa", "bloco": "Tarefa e tempo na agenda", "reuniao": "Próxima reunião", "aguardando": "Aguardando o cliente"}
 
@@ -69,12 +96,20 @@ class PastaReunioes:
         with open(c, "rb") as f:
             return f.read()
 
-    def arquivar(self, nome, codigo):
-        """Tira o arquivo da entrada: passa a morar em processadas/, ligado à reunião."""
+    def arquivar(self, nome, codigo, conteudo=None, novo_nome=None):
+        """Tira o arquivo da entrada: passa a morar em processadas/, ligado à reunião.
+
+        Com conteudo, o que fica guardado é esse texto (a versão filtrada, sem frase sensível) e o original sai da entrada."""
         c = self._dentro(self.entrada, nome)
         os.makedirs(self.processadas, mode=0o700, exist_ok=True)
-        destino = "%s-%s" % (codigo, nome)
-        shutil.move(c, os.path.join(self.processadas, destino))
+        destino = "%s-%s" % (codigo, os.path.basename(novo_nome or nome))
+        if conteudo is None:
+            shutil.move(c, os.path.join(self.processadas, destino))
+            return destino
+        fd = os.open(os.path.join(self.processadas, destino), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(conteudo)
+        os.remove(c)
         return destino
 
     def devolver(self, arquivo, nome):
@@ -286,7 +321,7 @@ class Reunioes:
             formato, falas = tr.converter_arquivo(nome, self.pasta().ler(nome))
         else:
             raise Erro("Escolha de onde vem a transcrição.")
-        falas, _ = sensivel.limpar_falas(falas)  # a frase sensível não é guardada
+        falas, descartadas = sensivel.limpar_falas(falas)  # a frase sensível não é guardada
         cid = self._evento_cliente(ev)
         quando = self.agora()
         with self.reg.grupo("Transcrição adicionada"):
@@ -295,9 +330,11 @@ class Reunioes:
                 "consentimento": "%s. Confirmado por %s em %s às %s." % (CONSENTIMENTO, self.vendedor, u.ddmm(quando), quando[11:16]),
                 "falas": json.dumps(falas, ensure_ascii=False), "palavras": sum(len(f["texto"].split()) for f in falas), "arquivo": ""})
             if origem == "pasta":
-                arquivo = self.pasta().arquivar(nome, "T%d" % tid)
+                # com frase sensível, o arquivo guardado (e o que o Desfazer devolve) é só a versão filtrada, em texto
+                novo = (nome.rsplit(".", 1)[0] + ".txt") if descartadas else nome
+                arquivo = self.pasta().arquivar(nome, "T%d" % tid, texto_das_falas(falas) if descartadas else None, novo)
                 self.reg.atualizar("transcricoes", tid, {"arquivo": arquivo})
-                self.reg.compensar("reunioes", "devolver", {"arquivo": arquivo, "nome": nome})
+                self.reg.compensar("reunioes", "devolver", {"arquivo": arquivo, "nome": novo})
         return {"ok": True, "mensagem": "Transcrição guardada", "desfazer": True}
 
     def apagar_transcricao(self, eid):
@@ -360,9 +397,7 @@ class Reunioes:
         dia = ev["inicio"][:10]
         motivos = []
         data_conversa = ""
-        for f in falas:
-            if f["falante"]:
-                continue
+        for f in falas:  # cabeçalho ou corpo: vale a primeira data completa da conversa
             m = RE_DATA.search(f["texto"])
             if m:
                 d = "%s-%02d-%02d" % (m.group(3), int(m.group(2)), int(m.group(1))) if m.group(1) else m.group(4)
@@ -370,7 +405,7 @@ class Reunioes:
                 if d != dia:
                     motivos.append("A conversa colada é de %s e a reunião é de %s." % (data_conversa, dia[8:10] + "/" + dia[5:7] + "/" + dia[0:4]))
                 break
-        falantes = tr.falantes(falas)
+        falantes = nomes_falantes(falas)
         c_obj = self.reg.um("contatos", cid) if cid else None
         pessoa = c_obj["nome"].split()[0] if c_obj and c_obj["nome"].split() else ""
         if pessoa and falantes and not any(u.sem_acento(x).split()[0] == u.sem_acento(pessoa) for x in falantes if x.split()):

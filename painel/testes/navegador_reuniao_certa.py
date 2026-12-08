@@ -39,6 +39,13 @@ def colar_e_analisar(r, texto):
     r.pg.wait_for_selector("[data-k=pos-conferir]", timeout=15000)  # a revisão abre sozinha
 
 
+CENARIO = ("Reunião de fim de ano: Marta (Empório Aurora) e Bia (Serra Clara)\n\n"
+           "Cenário fictício. Terça, 08/12/2026, das 10h05 às 10h40, chamada de vídeo.\n\n"
+           "Bia (10h05): Oi, Marta, obrigada por topar conversar numa terça.\n\n"
+           "Marta (10h05): Pois é, ontem eu estava sem cabeça.\n\n"
+           "Bia (10h06): Os sacos de pão saíram ontem.\n\nMarta (10h06): Tá, chegando amanhã eu esqueço.\n")
+
+
 def principal():
     import gerar_demo
     gerar_demo.gerar()
@@ -67,6 +74,23 @@ def principal():
         motivo = pg.locator("[data-k=pos-tudo-motivo]").inner_text()
         if "Nenhum item da análise aparece na conversa colada" not in motivo:
             falhas.append("motivo não escrito: %r" % motivo)
+        if "A conversa não diz a data" not in pg.locator("[data-k=conf-data]").inner_text():
+            falhas.append("sem data na conversa, deveria dizer que a conversa não diz a data")
+        if pg.locator("[data-k=conf-falam]").inner_text() != "Bia e Marta Lins":
+            falhas.append("Falam deveria mostrar só os nomes: %r" % pg.locator("[data-k=conf-falam]").inner_text())
+        if not pg.locator("[data-k=conf-email]").is_disabled():
+            falhas.append("o rascunho de e-mail deveria estar desligado quando não bate")
+        if "Rascunho de e-mail desligado" not in pg.locator("[data-k=pos-email-motivo]").inner_text():
+            falhas.append("o rascunho de e-mail desligado sem motivo escrito")
+        pg.evaluate("api('POST', '/api/reunioes/1/transcricao/apagar', {})")
+
+        # 1b. conversa do cenário de 08/12 (hora colada ao nome, data no cabeçalho): nomes sem repetir e data que não bate
+        ir_reunioes(r, False)
+        colar_e_analisar(r, CENARIO)
+        if pg.locator("[data-k=conf-falam]").inner_text() != "Bia e Marta":
+            falhas.append("Falam com nomes repetidos ou com hora: %r" % pg.locator("[data-k=conf-falam]").inner_text())
+        if "Na conversa: 08/12/2026, não bate" not in pg.locator("[data-k=conf-data]").inner_text():
+            falhas.append("a data da conversa diferente da reunião não foi avisada")
         pg.evaluate("api('POST', '/api/reunioes/1/transcricao/apagar', {})")
 
         # 2. conversa certa: no máximo 6 toques da lista até registrada

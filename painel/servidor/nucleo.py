@@ -8,6 +8,7 @@ import os
 import time
 from datetime import datetime, timedelta
 
+from . import promessas
 from . import util as u
 from .reunioes import PastaReunioes, Reunioes, dm
 from .util import Erro
@@ -836,7 +837,16 @@ class Painel(Reunioes):
             if s:
                 self.reg.atualizar("sugestoes", s["id"], {"estado": "confirmada"})
             self.marcar_cobrado(corpo.get("combinado_id"))
-        return {"ok": True, "mensagem": "Mensagem registrada", "desfazer": True}
+            prom = promessas.achar(texto, self.hoje())  # "te retorno", "vou verificar": a promessa vira combinado com prazo
+            if prom:
+                tc = ("Retornar a %s: %s" % (c["nome"].split()[0], prom["frase"]))[:200]
+                nid = neg["id"] if neg else None
+                aid = self.nova_atividade("tarefa", tc, "Promessa no WhatsApp" + (", prazo posto pelo painel" if prom["vago"] else ""), cid, nid,
+                                          vence=prom["prazo"], feito=0, origem="whatsapp")
+                self.reg.inserir("combinados", {"evento_id": None, "contato_id": cid, "negocio_id": nid, "quem": "Nós", "tipo": "tarefa",
+                                                "texto": tc, "data": prom["prazo"], "atividade_id": aid, "cumprido": 0, "criado_em": self.agora()})
+        return {"ok": True, "mensagem": "Mensagem registrada" + (". Promessa virou combinado até " + u.ddmm(prom["prazo"]) if prom else ""),
+                "desfazer": True}
 
     # ================================================================ Funil
     def funil(self, nome):
@@ -928,6 +938,8 @@ class Painel(Reunioes):
         k = dados["conferencia"]
         if k and not k["bate"] and len(quais) > 1:
             raise Erro("A análise não bate com a conversa colada. Confira e confirme campo por campo.")
+        if k and not k["bate"] and "email" in quais:
+            raise Erro("Rascunho de e-mail desligado: " + k["motivos"][0])
         ja = set(s["gravados"]) if s else set()
         quais = [q for q in quais if q not in ja]
         if not quais:

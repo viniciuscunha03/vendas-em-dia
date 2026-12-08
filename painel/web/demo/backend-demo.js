@@ -193,7 +193,8 @@
     reunioes: { estado: "local", sistema: "Pasta de reuniões",
       listar: function () { return S.sim.pasta.map(function (a) { return { nome: a.nome, tamanho: bytesUtf8(a.conteudo) }; }).sort(porChaves("nome")); },
       ler: function (nome) { var a = S.sim.pasta.filter(function (x) { return x.nome === nome; })[0]; if (!a) throw new Erro("Arquivo não encontrado na pasta.", 404); return new TextEncoder().encode(a.conteudo); },
-      arquivar: function (nome, codigo) { var a = S.sim.pasta.filter(function (x) { return x.nome === nome; })[0]; S.sim.pasta = S.sim.pasta.filter(function (x) { return x !== a; }); var arq = codigo + "-" + nome; S.sim.processadas.push({ nome: arq, conteudo: a.conteudo }); return arq; },
+      /* com conteudo, fica guardada só a versão filtrada (sem frase sensível), igual a servidor/reunioes.py */
+      arquivar: function (nome, codigo, conteudo, novoNome) { var a = S.sim.pasta.filter(function (x) { return x.nome === nome; })[0]; S.sim.pasta = S.sim.pasta.filter(function (x) { return x !== a; }); var arq = codigo + "-" + (novoNome || nome); S.sim.processadas.push({ nome: arq, conteudo: conteudo == null ? a.conteudo : conteudo }); return arq; },
       devolver: function (o) { var a = S.sim.processadas.filter(function (x) { return x.nome === o.arquivo; })[0]; if (!a) return; S.sim.processadas = S.sim.processadas.filter(function (x) { return x !== a; }); S.sim.pasta.push({ nome: o.nome, conteudo: a.conteudo }); },
       apagar: function (arq) { S.sim.processadas = S.sim.processadas.filter(function (x) { return x.nome !== arq; }); } }
   };
@@ -658,15 +659,21 @@
     return CON.mensageria.preparar(c.telefone, limpo(b.texto, 1500, true, "texto da mensagem"));
   }
   function whatsappMandei(cid, b) {
-    var c = contato(cid), texto = limpo(b.texto, 1500, true, "texto da mensagem");
+    var c = contato(cid), texto = limpo(b.texto, 1500, true, "texto da mensagem"), prom = null;
     grupo("WhatsApp registrado", function () {
       var n = negocioAberto(cid);
       novaAtividade("whatsapp", "Mensagem no WhatsApp", texto, cid, n ? n.id : null, { origem: "whatsapp", resultado: "enviada" });
       if (c.etapa === "Parado") atualizar("contatos", cid, { etapa: c.roteiro === "lojistas" ? "Em retomada" : "Em reativação" });
       var s = achar("sugestoes", { chave: "rascunho_whatsapp:contato:" + cid }); if (s) atualizar("sugestoes", s.id, { estado: "confirmada" });
       marcarCobrado(b.combinado_id);
+      prom = PROMESSAS.achar(texto, hoje());  /* "te retorno", "vou verificar": a promessa vira combinado com prazo */
+      if (prom) {
+        var tc = ("Retornar a " + c.nome.split(/\s+/)[0] + ": " + prom.frase).slice(0, 200), nid = n ? n.id : null;
+        var aid = novaAtividade("tarefa", tc, "Promessa no WhatsApp" + (prom.vago ? ", prazo posto pelo painel" : ""), cid, nid, { vence: prom.prazo, feito: 0, origem: "whatsapp" });
+        inserir("combinados", { evento_id: null, contato_id: cid, negocio_id: nid, quem: "Nós", tipo: "tarefa", texto: tc, data: prom.prazo, atividade_id: aid, cumprido: 0, criado_em: agora() });
+      }
     });
-    return { ok: true, mensagem: "Mensagem registrada", desfazer: true };
+    return { ok: true, mensagem: "Mensagem registrada" + (prom ? ". Promessa virou combinado até " + ddmm(prom.prazo) : ""), desfazer: true };
   }
 
   /* ------------------------------------------------------------ Funil */
@@ -726,6 +733,7 @@
     var quais = (b.quais || []).filter(function (q) { return CAMPOS_POS.indexOf(q) >= 0; });
     if (!quais.length) throw new Erro("Nada para confirmar.");
     if (d.conferencia && !d.conferencia.bate && quais.length > 1) throw new Erro("A análise não bate com a conversa colada. Confira e confirme campo por campo.");
+    if (d.conferencia && !d.conferencia.bate && quais.indexOf("email") >= 0) throw new Erro("Rascunho de e-mail desligado: " + d.conferencia.motivos[0]);
     var s = d.sugestao, ja = {}; (s ? s.gravados : []).forEach(function (q) { ja[q] = 1; });
     quais = quais.filter(function (q) { return !ja[q]; });
     if (!quais.length) return { ok: true, mensagem: "Já estava gravado", desfazer: false };
@@ -982,6 +990,43 @@
 
   /* ------------------------------------------------------------ filtro de dado pessoal sensível (igual a servidor/sensivel.py)
      saúde, religião, política, vida sexual, origem racial: a frase não é guardada nem vai para a IA; o que volta da IA é conferido de novo */
+  /* tarefa 9: promessa vaga vira combinado com prazo (igual a servidor/promessas.py) */
+  var PROMESSAS = (function () {
+    var PROM = /(?<![a-z])(te retorno|lhe retorno|retorno pra voce|retorno para voce|ja te retorno|vou verificar|vou ver com|vou ver isso|vou ver e|vou checar|vou confirmar|estamos verificando|estou verificando|to verificando|vou conferir|te aviso|te dou retorno)(?![a-z])/;
+    var DIAS = ["segunda", "terca", "quarta", "quinta", "sexta", "sabado", "domingo"];
+    var RDIA = /(?<![a-z])(ate|na|no|para|pra)\s+(?:a\s+|o\s+)?(segunda|terca|quarta|quinta|sexta|sabado|domingo)(?![a-z])/;
+    var RDATA = /(?<!\d)(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?(?!\d)/;
+    var SEPARA = /(?<=[.!?])\s+|\n+/;
+    function sa(t) { return String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
+    function ms(d) { return Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)); }
+    function iso(x) { return new Date(x).toISOString().slice(0, 10); }
+    function mais(d, n) { return iso(ms(d) + n * 86400000); }
+    function semana(d) { return (new Date(ms(d)).getUTCDay() + 6) % 7; }  /* segunda = 0, como no Python */
+    function diaUtilSeguinte(h) { var d = mais(h, 1); while (semana(d) >= 5) d = mais(d, 1); return d; }
+    function data(a, m, d) { var x = new Date(Date.UTC(a, m - 1, d)); return x.getUTCFullYear() === a && x.getUTCMonth() === m - 1 && x.getUTCDate() === d ? iso(x.getTime()) : ""; }
+    function prazo(f, h) {
+      var m = RDATA.exec(f);
+      if (m) {
+        var dia = +m[1], mes = +m[2], ano = m[3] ? +m[3] : +h.slice(0, 4), d = data(ano, mes, dia);
+        if (d && !m[3] && d < h) d = data(ano + 1, mes, dia);
+        if (d) return d;
+      }
+      m = RDIA.exec(f);
+      if (m) { var n = ((DIAS.indexOf(m[2]) - semana(h)) % 7 + 7) % 7 || 7; return mais(h, n); }
+      if (/(?<![a-z])amanha(?![a-z])/.test(f)) return mais(h, 1);
+      if (/(?<![a-z])(hoje|ainda hoje)(?![a-z])/.test(f)) return h;
+      return "";
+    }
+    function achar(texto, h) {
+      var fr = String(texto == null ? "" : texto).split(SEPARA);
+      for (var i = 0; i < fr.length; i++) {
+        var n = sa(fr[i]);
+        if (PROM.test(n)) { var p = prazo(n, h); return { frase: fr[i].trim(), prazo: p || diaUtilSeguinte(h), vago: !p }; }
+      }
+      return null;
+    }
+    return { achar: achar, diaUtilSeguinte: diaUtilSeguinte };
+  })();
   var SENSIVEL = (function () {
     var MARCA = "[trecho pessoal descartado]";
     var TERMOS = ["saude", "doenca*", "doente*", "adoec*", "medico", "medica", "medicos", "medicas", "remedio*", "medicament*", "hospital", "hospitais", "hospitaliz*", "internad*", "internacao", "uti", "pronto socorro", "pronto-socorro", "cirurgi*", "quimio*", "radioterapia", "dialise", "hemodialise", "cancer", "tumor*", "metastase", "leucemia", "oncolog*", "exame", "exames", "diagnostic*", "tratamento medico", "tratamento de saude", "em tratamento", "problema no coracao", "problema de coracao", "problemas no coracao", "problemas de coracao", "cardiac*", "cardiolog*", "infarto", "enfarte", "avc", "derrame", "pressao alta", "pressao baixa", "hipertens*", "diabet*", "insulina", "colesterol", "depressao", "depressiv*", "ansiedade", "psiquiatr*", "psicolog*", "terapia", "antidepressiv*", "autis*", "tdah", "alzheimer", "parkinson", "demencia", "hiv", "aids", "covid", "gravida", "gravidez", "gestante", "aborto", "deficiencia", "deficiente", "cadeirante", "fisioterapia", "sindrome", "convalesc*", "atestado", "religia*", "religio*", "igreja*", "culto", "cultos", "missa", "missas", "terreiro", "umbanda", "candomble", "evangelic*", "catolic*", "espirita*", "budista*", "judeu", "judia", "judaic*", "muculman*", "islam*", "ateu", "ateia", "pastor", "padre", "rezar", "rezo", "rezando", "oracao", "biblia", "crente", "macumba", "politico", "politicos", "politica partidaria", "posicao politica", "politica dele", "politica dela", "partido politico", "eleicao", "eleicoes", "eleitor*", "votar", "voto", "votei", "votou", "vota no", "vota em", "petista*", "bolsonar*", "lulista*", "esquerdista*", "direitista*", "de esquerda", "de direita", "comunista*", "fascista*", "sindicaliz*", "filiado ao sindicato", "filiada ao sindicato", "orientacao sexual", "homossexua*", "heterossexua*", "bissexua*", "gay", "gays", "lesbica*", "transexua*", "transgener*", "vida sexual", "racial", "racismo", "etnia", "etnic*", "indigena*", "quilombola*", "genetic*", "biometri*"];
@@ -1114,6 +1159,9 @@
   function pastaArquivos() {
     return { pasta: "reunioes/entrada", arquivos: CON.reunioes.listar().map(function (a) { return { nome: a.nome, formato: a.nome.split(".").pop().toLowerCase(), tamanho_rotulo: Math.max(1, Math.floor(a.tamanho / 1024 + 0.5)) + " KB" }; }), hoje: hoje() };
   }
+  function textoDasFalas(falas) {  /* "[00:01:10] Marta: ..." uma por linha, igual a servidor/reunioes.py */
+    return falas.map(function (f) { return (f.inicio ? "[" + f.inicio + "] " : "") + (f.falante ? f.falante + ": " : "") + f.texto + "\n"; }).join("");
+  }
   function adicionarTranscricao(eid, c) {
     var ev = um("eventos", eid); if (!ev || !eReuniao(ev)) throw new Erro("Reunião não encontrada.", 404);
     if (ev.fim > agora()) throw new Erro("A reunião ainda não aconteceu.");
@@ -1124,13 +1172,17 @@
     else if (origem === "arquivo") r = TR.arquivo(nome || "arquivo.txt", TR.deBase64(c.conteudo), c._texto_docx);
     else if (origem === "pasta") r = TR.arquivo(nome, CON.reunioes.ler(nome));
     else throw new Erro("Escolha de onde vem a transcrição.");
-    var falas = SENSIVEL.falas(r[1])[0], cid = eventoCliente(ev), q = agora(), palavras = 0;  // a frase sensível não é guardada
+    var limpas = SENSIVEL.falas(r[1]), falas = limpas[0], descartadas = limpas[1], cid = eventoCliente(ev), q = agora(), palavras = 0;  // a frase sensível não é guardada
     falas.forEach(function (f) { palavras += f.texto.split(/\s+/).filter(Boolean).length; });
     grupo("Transcrição adicionada", function () {
       var tid = inserir("transcricoes", { evento_id: eid, contato_id: cid, nome: nome, formato: r[0], origem: origem, recebida_em: q,
         consentimento: "Os participantes concordaram com a gravação. Confirmado por " + F.vendedor + " em " + ddmm(q) + " às " + q.slice(11, 16) + ".",
         falas: JSON.stringify(falas), palavras: palavras, arquivo: "" });
-      if (origem === "pasta") { var arq = CON.reunioes.arquivar(nome, "T" + tid); atualizar("transcricoes", tid, { arquivo: arq }); compensar("reunioes", "devolver", { arquivo: arq, nome: nome }); }
+      if (origem === "pasta") {  /* com frase sensível, o arquivo guardado (e o que o Desfazer devolve) é só a versão filtrada, em texto */
+        var novo = descartadas ? nome.replace(/\.[^.]*$/, "") + ".txt" : nome;
+        var arq = CON.reunioes.arquivar(nome, "T" + tid, descartadas ? textoDasFalas(falas) : null, novo);
+        atualizar("transcricoes", tid, { arquivo: arq }); compensar("reunioes", "devolver", { arquivo: arq, nome: novo });
+      }
     });
     return { ok: true, mensagem: "Transcrição guardada", desfazer: true };
   }
@@ -1162,12 +1214,21 @@
   }
   /* confere se a análise é desta conversa: data, falantes e trechos (igual a servidor/reunioes.py) */
   var RE_DATA = /\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b|\b(\d{4}-\d{2}-\d{2})\b/;
+  var RE_HORA_NOME = /\s*[\[(]\s*\d{1,2}\s*[h:]\s*\d{0,2}(?::\d{2})?\s*[\])]\s*$/i;
+  var LIGA_NOME = ["da", "de", "do", "das", "dos", "e", "di", "du", "van", "von"];
+  function eMaiuscula(c) { return !!c && c !== c.toLowerCase() && c === c.toUpperCase(); }
+  function eMinuscula(c) { return !!c && c !== c.toUpperCase() && c === c.toLowerCase(); }
+  /* "Reunião de fim de ano" não é gente: começa com maiúscula e tem palavra minúscula que não liga nome */
+  function pareceTitulo(nome) {
+    var p = nome.split(/\s+/).filter(Boolean);
+    return p.length > 1 && eMaiuscula(p[0].charAt(0)) && p.slice(1).some(function (w) { return eMinuscula(w.charAt(0)) && LIGA_NOME.indexOf(w.toLowerCase()) < 0; });
+  }
   function conferencia(ev, cid, s, falas) {
     if (!s || !falas.length) return null;
     var c = s.conteudo, dia = ev.inicio.slice(0, 10), motivos = [], dataConversa = "";
     function dmy(d) { return d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4); }
     for (var i = 0; i < falas.length; i++) {
-      var f = falas[i]; if (f.falante) continue;
+      var f = falas[i]; /* cabeçalho ou corpo: vale a primeira data completa da conversa */
       var m = RE_DATA.exec(f.texto);
       if (m) {
         var d = m[1] ? m[3] + "-" + ("0" + parseInt(m[2], 10)).slice(-2) + "-" + ("0" + parseInt(m[1], 10)).slice(-2) : m[4];
@@ -1176,7 +1237,9 @@
         break;
       }
     }
-    var fal = TR.falantes(falas), co = cid ? um("contatos", cid) : null;
+    var fal = [];  /* só os nomes, sem a hora colada ("Bia (10h05)") e sem repetir */
+    TR.falantes(falas).forEach(function (x) { var n = x.replace(RE_HORA_NOME, "").trim() || x; if (fal.indexOf(n) < 0 && !pareceTitulo(n)) fal.push(n); });
+    var co = cid ? um("contatos", cid) : null;
     var pessoa = co && co.nome.split(/\s+/).filter(Boolean).length ? co.nome.split(/\s+/).filter(Boolean)[0] : "";
     if (pessoa && fal.length && !fal.some(function (x) { var p = semAcento(x).split(/\s+/).filter(Boolean); return p.length && p[0] === semAcento(pessoa); }))
       motivos.push(pessoa + ", cliente desta reunião, não fala na conversa colada.");

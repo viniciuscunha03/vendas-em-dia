@@ -21,6 +21,15 @@ DATA_ERRADA = ("Reunião Empório Aurora, 05/12/2026\n[00:00:02] Bia: Bom dia, M
 # falas com hora que cobrem os trechos da análise, mas quem fala é outro cliente
 OUTRO_CLIENTE = "".join("[00:%02d:00] %s: Fala de teste número %d.\n" % (m, "Bia" if m % 2 else "Sérgio Alves", m) for m in range(0, 12))
 
+# conversa do cenário da Marta (08/12): data no cabeçalho, hora colada ao nome de quem fala
+CENARIO = ("# Reunião de fim de ano: Marta (Empório Aurora) e Bia (Serra Clara)\n\n"
+           "Cenário fictício. Terça, 08/12/2026, das 10h05 às 10h40, chamada de vídeo.\n\n## Transcrição\n\n"
+           "Bia (10h05): Oi, Marta, obrigada por topar conversar numa terça.\n\n"
+           "Marta (10h05): Pois é, ontem eu estava sem cabeça.\n\n"
+           "Bia (10h06): Os sacos de pão saíram ontem.\n\nMarta (10h06): Tá, chegando amanhã eu esqueço.\n")
+# data só no meio da conversa (sem cabeçalho)
+DATA_NO_CORPO = "Bia: Bom dia, Marta!\nMarta Lins: Hoje, 09/12/2026, eu queria fechar o Natal.\n"
+
 TODOS = {"resumo": "Resumo.", "quer": "Tabela.", "objecoes": "Mínimo alto.", "combinados": [], "etapa": "Proposta enviada",
          "tarefa": {"titulo": "Ligar", "data": "2026-12-14"}, "email": {"assunto": "Tabela", "corpo": "Oi, Marta."}}
 
@@ -81,6 +90,51 @@ class TestConferencia(unittest.TestCase):
         st, r = chamar(self.p, "POST", "/api/pos/1/confirmar", {"campos": {"resumo": "Conferido à mão."}, "quais": ["resumo"]})
         self.assertEqual(st, 200, r)
 
+    def test_falam_mostra_so_nomes_sem_hora_e_sem_repetir(self):
+        st, r = chamar(self.p, "POST", "/api/reunioes/1/transcricao", {"origem": "colado", "texto": CENARIO, "consentimento": True})
+        self.assertEqual(st, 200, r)
+        chamar(self.p, "POST", "/api/reunioes/1/analisar")
+        k = chamar(self.p, "GET", "/api/pos/1")[1]["conferencia"]
+        self.assertEqual(k["falantes"], ["Bia", "Marta"])
+
+    def test_titulo_do_cabecalho_nao_e_gente(self):
+        from servidor.reunioes import parece_titulo
+        for t in ("Reunião de fim de ano", "Pauta da semana"):
+            self.assertTrue(parece_titulo(t), t)
+        for n in ("Bia", "Marta Lins", "Seu Dito", "Maria das Graças da Silva", "bia", "Ana e Rui"):
+            self.assertFalse(parece_titulo(n), n)
+        k = colar(self.p, "Reunião de fim de ano: Marta e Bia, 07/12/2026\nBia (10h05): Oi.\nMarta (10h05): Oi, Bia.\n")["conferencia"]
+        self.assertEqual(k["falantes"], ["Bia", "Marta"])
+
+    def test_data_do_cabecalho_do_cenario_nao_bate(self):
+        k = colar(self.p, CENARIO)["conferencia"]
+        self.assertEqual(k["data_conversa"], "08/12/2026")
+        self.assertFalse(k["bate"])
+        self.assertIn("A conversa colada é de 08/12/2026 e a reunião é de 07/12/2026.", k["motivos"])
+
+    def test_data_no_corpo_tambem_conta(self):
+        k = colar(self.p, DATA_NO_CORPO)["conferencia"]
+        self.assertEqual(k["data_conversa"], "09/12/2026")
+        self.assertIn("A conversa colada é de 09/12/2026 e a reunião é de 07/12/2026.", k["motivos"])
+
+    def test_conversa_sem_data_fica_vazia(self):
+        k = colar(self.p, OUTRA)["conferencia"]
+        self.assertEqual(k["data_conversa"], "")
+        self.assertFalse(any("A conversa colada é de" in m for m in k["motivos"]))
+
+    def test_rascunho_de_email_desligado_quando_nao_bate(self):
+        colar(self.p, OUTRA)
+        st, r = chamar(self.p, "POST", "/api/pos/1/confirmar", {"campos": {"email": TODOS["email"]}, "quais": ["email"]})
+        self.assertEqual(st, 400, r)
+        self.assertTrue(r["erro"].startswith("Rascunho de e-mail desligado: "), r)
+        self.assertNotIn("email", chamar(self.p, "GET", "/api/pos/1")[1]["sugestao"]["gravados"])
+
+    def test_rascunho_de_email_liberado_quando_bate(self):
+        chamar(self.p, "POST", "/api/reunioes/1/transcricao", {"origem": "pasta", "nome": "aurora-2026-12-07.vtt", "consentimento": True})
+        chamar(self.p, "POST", "/api/reunioes/1/analisar")
+        st, r = chamar(self.p, "POST", "/api/pos/1/confirmar", {"campos": {"email": TODOS["email"]}, "quais": ["email"]})
+        self.assertEqual(st, 200, r)
+
     def test_sem_transcricao_nao_confere(self):
         self.assertIsNone(chamar(self.p, "GET", "/api/pos/1")[1]["conferencia"])
 
@@ -94,6 +148,17 @@ ROTEIRO = [
     ["POST", "/api/reunioes/1/analisar"], ["GET", "/api/pos/1"],
     ["POST", "/api/reunioes/1/transcricao/apagar"],
     ["POST", "/api/reunioes/1/transcricao", {"origem": "colado", "texto": OUTRO_CLIENTE, "consentimento": True}],
+    ["POST", "/api/reunioes/1/analisar"], ["GET", "/api/pos/1"],
+    ["POST", "/api/reunioes/1/transcricao/apagar"],
+    ["POST", "/api/reunioes/1/transcricao", {"origem": "colado", "texto": CENARIO, "consentimento": True}],
+    ["POST", "/api/reunioes/1/analisar"], ["GET", "/api/pos/1"],
+    ["POST", "/api/pos/1/confirmar", {"campos": {"email": TODOS["email"]}, "quais": ["email"]}],
+    ["POST", "/api/reunioes/1/transcricao/apagar"],
+    ["POST", "/api/reunioes/1/transcricao", {"origem": "colado", "texto": "Reunião de fim de ano: Marta e Bia\nBia (10h05): Oi.\nMarta (10h05): Oi.\n",
+                                             "consentimento": True}],
+    ["POST", "/api/reunioes/1/analisar"], ["GET", "/api/pos/1"],
+    ["POST", "/api/reunioes/1/transcricao/apagar"],
+    ["POST", "/api/reunioes/1/transcricao", {"origem": "colado", "texto": DATA_NO_CORPO, "consentimento": True}],
     ["POST", "/api/reunioes/1/analisar"], ["GET", "/api/pos/1"],
     ["POST", "/api/reunioes/1/transcricao/apagar"],
     ["POST", "/api/reunioes/1/transcricao", {"origem": "pasta", "nome": "aurora-2026-12-07.vtt", "consentimento": True}],

@@ -139,6 +139,80 @@ class TestPainel(unittest.TestCase):
         self.assertIn("Mandar o orçamento das caixas", gravado)
 
 
+class TestArquivoDaPasta(unittest.TestCase):
+    """Transcrição vinda da pasta de reuniões: o arquivo guardado em processadas/ também fica só com a versão filtrada."""
+    VTT = ("WEBVTT\n\n00:00:02.000 --> 00:00:05.000\n<v Bia>Bom dia, Marta! Posso gravar?\n\n"
+           "00:00:06.000 --> 00:00:09.000\n<v Marta Lins>Pode gravar. " + MARTA + "\n\n"
+           "00:00:10.000 --> 00:00:14.000\n<v Bia>Então mando o orçamento das caixas amanhã.\n")
+
+    def setUp(self):
+        self.p = apoio.painel()
+        self.pasta = self.p.pasta()
+        os.makedirs(self.pasta.entrada, exist_ok=True)
+
+    def por(self, nome, texto):
+        with open(os.path.join(self.pasta.entrada, nome), "w", encoding="utf-8") as f:
+            f.write(texto)
+        st, r = chamar(self.p, "POST", "/api/reunioes/1/transcricao", {"origem": "pasta", "nome": nome, "consentimento": True})
+        self.assertEqual(st, 200, r)
+
+    def guardados(self):
+        return {n: open(os.path.join(self.pasta.processadas, n), encoding="utf-8").read() for n in os.listdir(self.pasta.processadas)}
+
+    def test_arquivo_guardado_sem_a_frase_sensivel(self):
+        self.por("marta-sensivel.vtt", self.VTT)
+        self.assertNotIn("marta-sensivel.vtt", os.listdir(self.pasta.entrada), "o original sai da entrada")
+        g = self.guardados()
+        self.assertEqual(list(g), ["T%d-marta-sensivel.txt" % self.p.transcricao_de(1)["id"]])
+        texto = list(g.values())[0]
+        self.assertFalse(sensivel.tem_sensivel(texto), texto)
+        self.assertIn(sensivel.MARCA, texto)
+        self.assertIn("orçamento das caixas", texto)
+        self.assertEqual(self.p.transcricao_de(1)["arquivo"], list(g)[0])
+
+    def test_arquivo_guardado_le_igual_ao_registro(self):
+        self.por("marta-sensivel.vtt", self.VTT)
+        texto = list(self.guardados().values())[0]
+        from servidor import transcricao as tr
+        relido = [(f["inicio"], f["falante"], f["texto"]) for f in tr.converter_texto_bruto(texto, "txt")]
+        gravado = [(f["inicio"], f["falante"], f["texto"]) for f in json.loads(self.p.transcricao_de(1)["falas"])]
+        self.assertEqual(relido, gravado)
+
+    def test_desfazer_devolve_o_texto_ja_filtrado(self):
+        self.por("marta-sensivel.vtt", self.VTT)
+        chamar(self.p, "POST", "/api/desfazer")
+        self.assertIsNone(self.p.transcricao_de(1))
+        self.assertNotIn("marta-sensivel.vtt", os.listdir(self.pasta.entrada))
+        with open(os.path.join(self.pasta.entrada, "marta-sensivel.txt"), encoding="utf-8") as f:
+            volta = f.read()
+        self.assertFalse(sensivel.tem_sensivel(volta), volta)
+        self.assertIn(sensivel.MARCA, volta)
+        self.assertEqual(self.guardados(), {})
+        for raiz, _, nomes in os.walk(self.pasta.pasta):  # em nenhum canto da pasta sobra a frase
+            for n in nomes:
+                with open(os.path.join(raiz, n), "rb") as f:
+                    self.assertNotIn("remédio para pressão".encode(), f.read(), n)
+
+    def test_arquivo_sem_frase_sensivel_fica_como_veio(self):
+        limpo = self.VTT.replace(MARTA, "Tudo certo por aqui.")
+        self.por("marta-limpo.vtt", limpo)
+        self.assertEqual(list(self.guardados().values()), [limpo])
+        self.assertTrue(list(self.guardados())[0].endswith("-marta-limpo.vtt"))
+
+    @unittest.skipUnless(shutil.which("node"), "Node não instalado")
+    def test_demo_monta_o_mesmo_texto(self):
+        falas = [{"inicio": "00:00:02", "falante": "Bia", "texto": "Bom dia!"}, {"inicio": "", "falante": "", "texto": "Cabeçalho"},
+                 {"inicio": "00:00:06", "falante": "Marta Lins", "texto": "Pode gravar. " + sensivel.MARCA}]
+        codigo = ("var fs = require('fs'), js = fs.readFileSync(process.argv[1], 'utf8');"
+                  "var ini = js.indexOf('  function textoDasFalas('), fim = js.indexOf('  function adicionarTranscricao(', ini);"
+                  "eval(js.slice(ini, fim));"
+                  "process.stdout.write(JSON.stringify(textoDasFalas(JSON.parse(process.argv[2]))));")
+        saida = subprocess.run(["node", "-e", codigo, os.path.join(apoio.RAIZ, "web", "demo", "backend-demo.js"), json.dumps(falas)],
+                               capture_output=True, text=True, timeout=60, check=True).stdout
+        from servidor import reunioes
+        self.assertEqual(json.loads(saida), reunioes.texto_das_falas(falas))
+
+
 ROTEIRO = [
     ["POST", "/api/reunioes/1/transcricao", {"origem": "colado", "texto": CONVERSA, "consentimento": True}],
     ["GET", "/api/reunioes/1"], ["GET", "/api/reunioes/1/transcricao"],

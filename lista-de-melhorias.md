@@ -45,7 +45,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 7. Reunião certa
 - Agente: construtor (com o designer na tela)
-- Estado: em construção (revisor aprovou às 14h50; a vendedora pediu ajustes antes de ir ao Vini: falantes sem repetição, aviso quando a data da agenda e a da conversa diferem, rascunho de e-mail desligado quando a análise não bate)
+- Estado: em revisão (ajustes pedidos pela vendedora feitos às 15h00: falantes sem repetição, aviso de data, rascunho de e-mail desligado quando não bate)
 - Objetivo: item 1 da proposta. A demonstração avisa quando a análise é de exemplo; a revisão mostra data, falantes e trechos da conversa colada; se não bater, "Confirmar tudo" fica desligado. Meta: no máximo 6 toques no celular, colando o texto.
 - Etapas:
   1. Servidor e demonstração conferem a análise com a conversa (data no cabeçalho, cliente entre os falantes, trechos que aparecem) e devolvem o resultado na revisão, igual em Python e JavaScript (feito 08/12)
@@ -54,6 +54,10 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   4. Celular: campo de colar já aberto, "Guardar e analisar" num toque (com o aviso de privacidade antes) e a revisão abre sozinha quando a análise chega (feito 08/12)
   5. Testes novos: `painel/testes/test_reuniao_certa.py` (8 testes, inclui paridade Python e JavaScript) e `painel/testes/navegador_reuniao_certa.py` (Chromium, 390 px: bloqueio com motivo e 6 toques da lista até registrada) (feito 08/12)
   6. Demonstração regenerada e todos os testes do painel passando (feito 08/12)
+  7. Ajuste da vendedora: "Falam" mostra só os nomes, sem a hora colada ("Bia (10h05)") e sem repetir, juntos com "e" ("Bia e Marta"); título de cabeçalho ("Reunião de fim de ano") não conta como gente (feito 08/12)
+  8. Ajuste da vendedora: a data vale no cabeçalho ou no corpo da conversa; se for outra, aparece "Na conversa: 08/12/2026, não bate" e conta como não bate; sem data, a tela diz "A conversa não diz a data" (feito 08/12)
+  9. Ajuste da vendedora: quando não bate, o rascunho de e-mail fica desligado na tela e no servidor, com o mesmo motivo escrito (feito 08/12)
+  10. Testes: 7 novos em `test_reuniao_certa.py` (nomes, título, data no cabeçalho e no corpo, sem data, e-mail desligado e liberado, paridade com o texto do cenário de 08/12) e 2 cenários novos em `navegador_reuniao_certa.py`; demonstração regenerada (feito 08/12)
 
 ### 8. Filtro de dado sensível no código
 - Agente: construtor (conferido pelo revisor)
@@ -66,12 +70,22 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   4. Tela da reunião mostra "N trechos pessoais descartados (saúde, religião, política e afins)" no cartão da transcrição; nota no `sugestoes/LEIA-ME.md` (feito 08/12)
   5. Testes novos em `painel/testes/test_filtro_sensivel.py` (11 testes) com as frases da Marta e do Rafael: lista, frases do dia a dia que passam, gravação, texto para a IA, resposta da IA, lista igual e paridade Python e JavaScript (feito 08/12)
   6. Demonstração regenerada e todos os testes do painel passando (feito 08/12)
+  7. Arquivo vindo da pasta de reuniões: com frase sensível, o que fica em `reunioes/processadas/` é só a versão filtrada (em texto, `.txt`, uma fala por linha) e o original sai da entrada; sem frase sensível, o arquivo fica como veio. Igual na demonstração (feito 08/12)
+  8. O Desfazer devolve à entrada o texto já filtrado, nunca o original (feito 08/12)
+  9. Testes: 5 novos em `test_filtro_sensivel.py` (arquivo guardado sem a frase, relido igual ao registro, Desfazer devolve filtrado e nada na pasta guarda a frase, arquivo limpo fica como veio, texto igual na demonstração) (feito 08/12)
 
 ### 9. Cliente escreveu e Respondeu? em um toque
 - Agente: construtor (com o designer na tela)
-- Estado: a fazer
+- Estado: em construção (etapas 1 e 2 feitas às 15h05)
 - Objetivo: item 3 da proposta. Marcar em um toque que o cliente escreveu (marca "à mão") e, depois do envio, "Respondeu? Sim / Não / Depois". Promessa vaga ("te retorno", "vou verificar", "estamos verificando") vira combinado com prazo.
-- Etapas: (o agente escreve ao começar)
+- Etapas:
+  1. Achar promessa no texto enviado (`painel/servidor/promessas.py` e o mesmo na demonstração): "te retorno", "vou verificar", "estamos verificando" e afins; prazo dito (hoje, amanhã, dia da semana, dd/mm) ou, se vago, o dia útil seguinte (a confirmar com o Vini) (feito 08/12)
+  2. Ao tocar em "Mandei" no WhatsApp, a promessa vira combinado "Nós" com prazo e tarefa no Hoje; a mensagem diz "Promessa virou combinado até dd/mm"; o Desfazer tira tudo; igual na demonstração; 8 testes em `painel/testes/test_promessas.py` com as frases dos cenários de 08/12 e paridade (feito 08/12)
+  3. Servidor: marcar "Cliente escreveu" em um toque na ficha (canal e hora), entrando na fila de quem está esperando resposta
+  4. Servidor: depois do "Mandei", gravar "Respondeu? Sim / Não / Depois" (Depois volta a perguntar no dia seguinte), igual na demonstração
+  5. Tela (com o designer): botão "Cliente escreveu" na ficha e a pergunta "Respondeu?" logo depois do "Mandei", no máximo 1 toque cada, em 390 px
+  6. Tela: mostrar na ficha o combinado que veio da promessa, com a frase de origem
+  7. Testes de navegador (390 px) e demonstração regenerada, todos os testes do painel passando
 
 ### 10. Quem está esperando vem primeiro
 - Agente: construtor (com o designer na tela)
