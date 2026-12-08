@@ -674,7 +674,9 @@
     var ue = envios.length ? envios[envios.length - 1] : null, ur = resps.length ? resps[resps.length - 1] : null;
     var prom = ue ? PROMESSAS.achar(ue.corpo, ue.quando.slice(0, 10)) : null;
     var pergunta = !!ue && !prom && t.vence <= h && (!ur || ue.id > ur.id || ur.resultado === "resp_depois");
+    var conta = ESPERA.espera(t.quando, agora(), J);  /* tarefa 10: aproximado, a hora é a da marca, não a da mensagem do cliente */
     return { tarefa_id: t.id, desde: t.quando, desde_rotulo: ddmm(t.quando) + " às " + t.quando.slice(11, 16), hoje: t.quando.slice(0, 10) === h, hora: t.quando.slice(11, 16),
+      minutos: conta.minutos, rotulo: conta.rotulo, aproximado: true,
       pergunta: pergunta, promessa: prom ? prom.frase : "", promessa_prazo: prom ? ddmm(prom.prazo) : "" };
   }
   function clienteEscreveu(cid, b) {

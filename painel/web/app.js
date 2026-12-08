@@ -1294,7 +1294,8 @@ function blocoEspera(f) {
   var resp = function (r) { return function () { agir("POST", "/api/clientes/" + f.id + "/respondeu", { resposta: r }); }; };
   return el("section", { "class": "bloco-f espera-f", "aria-label": "Esperando resposta" }, [
     el("h2", null, [icone("relogio", 18), p + " espera resposta"]),
-    el("p", { "class": "nota", text: "Espera marcada por você " + (e.hoje ? "às " + e.hora : "em " + e.desde_rotulo) + "." }),
+    el("p", { "class": "nota", text: "Espera marcada por você " + (e.hoje ? "às " + e.hora : "em " + e.desde_rotulo) + ". " +
+      e.rotulo.charAt(0).toUpperCase() + e.rotulo.slice(1) + (e.aproximado ? " (aproximado)" : "") + "." }),
     e.promessa ? el("p", { "class": "promessa-f" }, [el("b", { text: "Promessa não é resposta. " }), "\u201c" + e.promessa + "\u201d virou combinado até " + e.promessa_prazo + "."]) : null,
     e.pergunta ? el("div", { role: "group", "aria-labelledby": "f-resp-p" }, [el("p", { id: "f-resp-p", "class": "pergunta-f", text: "Respondeu o que " + p + " pediu?" }),
       el("div", { "class": "grade-3" }, [botao("Sim", { "class": "bt cheio", k: "f-resp-sim" }, resp("sim")),

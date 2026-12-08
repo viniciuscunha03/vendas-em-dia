@@ -790,8 +790,12 @@ class Painel(Reunioes):
         prom = promessas.achar(ult_env["corpo"], ult_env["quando"][:10]) if ult_env else None
         pergunta = bool(ult_env) and not prom and t["vence"] <= hoje and (
             not ult_resp or ult_env["id"] > ult_resp["id"] or ult_resp["resultado"] == "resp_depois")
+        # tarefa 10: minutos de expediente desde a marca, no mesmo jeito da Caixa. "aproximado": a hora é a da marca,
+        # não a da mensagem do cliente (o painel não lê o WhatsApp)
+        conta = esp_.espera(t["quando"], self.agora(), self.jornada)
         return {"tarefa_id": t["id"], "desde": t["quando"], "desde_rotulo": u.ddmm(t["quando"]) + " às " + t["quando"][11:16],
                 "hoje": t["quando"][:10] == hoje, "hora": t["quando"][11:16],
+                "minutos": conta["minutos"], "rotulo": conta["rotulo"], "aproximado": True,
                 "pergunta": pergunta, "promessa": prom["frase"] if prom else "", "promessa_prazo": u.ddmm(prom["prazo"]) if prom else ""}
 
     def cliente_escreveu(self, cid, corpo):

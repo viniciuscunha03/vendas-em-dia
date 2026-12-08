@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/SCExX+hg10m+bWhcXsv1GxeSxLcnzptPEVwpPJPgx8='; style-src 'sha256-14qXpIWTqYiQX4UOMKvtVtXtXbjuXClmoSFUpWpIy50='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OMeRFmfyXN6uxyBhIEz2PU0NS9srVQdGU1Be4pmm8nE='; style-src 'sha256-14qXpIWTqYiQX4UOMKvtVtXtXbjuXClmoSFUpWpIy50='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Fundamentos em web/css/LEIA-ME-design.md. */
@@ -1457,7 +1457,9 @@ window.DESCRICOES_CONEXOES={"pedidos":{"sistema":"Bling","le":["Pedidos de venda
     var ue = envios.length ? envios[envios.length - 1] : null, ur = resps.length ? resps[resps.length - 1] : null;
     var prom = ue ? PROMESSAS.achar(ue.corpo, ue.quando.slice(0, 10)) : null;
     var pergunta = !!ue && !prom && t.vence <= h && (!ur || ue.id > ur.id || ur.resultado === "resp_depois");
+    var conta = ESPERA.espera(t.quando, agora(), J);  /* tarefa 10: aproximado, a hora é a da marca, não a da mensagem do cliente */
     return { tarefa_id: t.id, desde: t.quando, desde_rotulo: ddmm(t.quando) + " às " + t.quando.slice(11, 16), hoje: t.quando.slice(0, 10) === h, hora: t.quando.slice(11, 16),
+      minutos: conta.minutos, rotulo: conta.rotulo, aproximado: true,
       pergunta: pergunta, promessa: prom ? prom.frase : "", promessa_prazo: prom ? ddmm(prom.prazo) : "" };
   }
   function clienteEscreveu(cid, b) {
@@ -3727,7 +3729,8 @@ function blocoEspera(f) {
   var resp = function (r) { return function () { agir("POST", "/api/clientes/" + f.id + "/respondeu", { resposta: r }); }; };
   return el("section", { "class": "bloco-f espera-f", "aria-label": "Esperando resposta" }, [
     el("h2", null, [icone("relogio", 18), p + " espera resposta"]),
-    el("p", { "class": "nota", text: "Espera marcada por você " + (e.hoje ? "às " + e.hora : "em " + e.desde_rotulo) + "." }),
+    el("p", { "class": "nota", text: "Espera marcada por você " + (e.hoje ? "às " + e.hora : "em " + e.desde_rotulo) + ". " +
+      e.rotulo.charAt(0).toUpperCase() + e.rotulo.slice(1) + (e.aproximado ? " (aproximado)" : "") + "." }),
     e.promessa ? el("p", { "class": "promessa-f" }, [el("b", { text: "Promessa não é resposta. " }), "\u201c" + e.promessa + "\u201d virou combinado até " + e.promessa_prazo + "."]) : null,
     e.pergunta ? el("div", { role: "group", "aria-labelledby": "f-resp-p" }, [el("p", { id: "f-resp-p", "class": "pergunta-f", text: "Respondeu o que " + p + " pediu?" }),
       el("div", { "class": "grade-3" }, [botao("Sim", { "class": "bt cheio", k: "f-resp-sim" }, resp("sim")),
