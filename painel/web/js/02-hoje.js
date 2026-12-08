@@ -374,6 +374,32 @@ function copiar(texto) {
   else avisar("Não deu para copiar. Selecione o número.", false);
 }
 
+/* ------------------------------------------------------------------ dashboard: resumo de cada área
+   Ordem dada pela vendedora (tarefa 14): Hoje, Caixa, Clientes, Agenda, Funil. Cada cartão diz o número
+   e uma frase para decidir sem abrir; o cartão inteiro abre o módulo. */
+function cartaoArea(k, ic, titulo, num, frase, destino, urgente) {
+  var attrs = { "class": "cartao-area" + (urgente ? " urgente" : "") + (num === 0 ? " zerado" : ""), k: "res-" + k };
+  var filhos = [el("span", { "class": "ca-topo" }, [icone(ic, 18), titulo]), el("span", { "class": "ca-num", text: String(num) }), el("span", { "class": "ca-frase", text: frase })];
+  if (typeof destino === "function") return el("button", Object.assign({ type: "button", on: { click: destino } }, attrs), filhos);
+  return el("a", Object.assign({ href: destino }, attrs), filhos);
+}
+function resumoAreas(D) {
+  var ct = ESTADO.contadores || {}, c = D.conta, px = proximaAcao(D);
+  var falta = c.urgente + c.hoje;
+  var fixos = D.linhas.filter(function (b) { return b.tipo === "fixo" && b.ini + b.dur > D.agoraM; });
+  var prox = fixos[0];
+  return el("nav", { "class": "resumo", "aria-label": "Resumo das áreas" }, [
+    el("h2", { "class": "resumo-t", text: "Resumo do dia" }),
+    cartaoArea("hoje", "tarefa", "Tarefas de hoje", falta,
+      falta ? (c.urgente ? plural(c.urgente, "urgente", "urgentes") + ". " : "") + (px ? "Primeira: " + px.it.titulo : "") : "Nada urgente pendente",
+      function () { var t = document.getElementById("t-agenda"); if (t) { t.setAttribute("tabindex", "-1"); t.scrollIntoView({ behavior: semMovimento() ? "auto" : "smooth", block: "start" }); t.focus({ preventScroll: true }); } },
+      c.urgente > 0),
+    cartaoArea("caixa", "caixa", "E-mail", ct.caixa || 0, ct.caixa ? plural(ct.caixa, "pessoa esperando resposta", "pessoas esperando resposta") : "Ninguém esperando resposta", "#/caixa", false),
+    cartaoArea("clientes", "clientes", "Clientes", ct.clientes || 0, ct.clientes ? plural(ct.clientes, "retorno atrasado", "retornos atrasados") : "Nenhum retorno atrasado", "#/clientes", (ct.clientes || 0) > 0),
+    cartaoArea("agenda", "agenda", "Agenda", fixos.length, prox ? "Próximo: " + hh(prox.ini) + ", " + prox.titulo : "Sem compromissos no resto do dia", "#/agenda", false),
+    cartaoArea("funil", "funil", "Funil", ct.funil || 0, ct.funil ? plural(ct.funil, "negócio parado", "negócios parados") : "Todos os negócios andando", "#/funil", false)
+  ]);
+}
 TELAS.hoje = function () {
   return api("GET", "/api/hoje").then(function (p) {
     H.plano = p;
@@ -414,7 +440,7 @@ TELAS.hoje = function () {
     ]);
     var dir = el("div", { "class": "hoje-dir" }, [agora, linhasAux, px && px.it.acao.contato_id && window.matchMedia("(min-width:900px)").matches ? fichaCurta(px.it.acao.contato_id) : null]);
     return [cab, el("main", null, el("div", { "class": "hoje-grade" }, [
-      dir, agenda
+      dir, resumoAreas(D), agenda
     ]))];
   });
 };
