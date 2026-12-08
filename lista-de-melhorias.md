@@ -6,14 +6,16 @@ Estados: a fazer, em construção, em revisão, esperando o Vini, travada, entre
 
 ## Ritmo
 
+**PAUSA GERAL (08/12, 12h56): o Vini pediu para alinhar o plano antes de qualquer trabalho. Nenhum agente trabalha até esta linha ser removida. A rodada só registra no diário que está em pausa.**
+
 Rodadas às 13h e às 19h (horário de Brasília). Boletim diário no celular depois da rodada das 19h.
 
 | Agente | Situação |
 |---|---|
-| construtor | ativo |
-| designer | ativo |
-| integracoes | ativo |
-| revisor | ativo |
+| construtor | pausado |
+| designer | pausado |
+| integracoes | pausado |
+| revisor | pausado |
 
 ## Tarefas
 
