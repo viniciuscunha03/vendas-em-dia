@@ -51,3 +51,4 @@
 {"data": "2026-12-08", "rodada": "18h", "agente": "revisor", "tarefa": 10, "etapas_concluidas": 0, "etapas_total": 1, "testes": "rodando", "entregou": false, "inicio": "18:06", "fim": null, "minutos": 0, "travado": null}
 {"data": "2026-12-08", "rodada": "18h", "agente": "vendedora", "tarefa": 10, "etapas_concluidas": 0, "etapas_total": 1, "testes": "nao se aplica", "entregou": false, "inicio": "18:06", "fim": null, "minutos": 0, "travado": null}
 {"data": "2026-12-08", "rodada": "18h", "agente": "construtor", "tarefa": 12, "etapas_concluidas": 5, "etapas_total": 5, "testes": "passando (197 unitários, 3 de navegador em 390 e 1280 px)", "entregou": true, "inicio": "17:58", "fim": "18:06", "minutos": 8, "travado": null}
+{"data": "2026-12-08", "rodada": "18h", "agente": "orquestrador", "tarefa": 0, "etapas_concluidas": 2, "etapas_total": 4, "testes": "passando", "entregou": false, "inicio": "17:57", "fim": null, "minutos": 0, "travado": null}
