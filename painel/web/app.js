@@ -1787,6 +1787,8 @@ function cartaoTranscricao(r, acoes) {
     el("div", { "class": "tx-l1" }, [icone("transcricao", 20), el("b", { text: t.nome })]),
     el("p", { "class": "nota", text: [t.duracao_rotulo, plural(t.falantes.length, "falante", "falantes") + (t.falantes.length ? ": " + t.falantes.join(", ") : ""), plural(t.falas, "fala", "falas")].filter(Boolean).join(". ") }),
     el("p", { "class": "consentiu" }, [icone("check", 16), el("span", { text: t.consentimento })]),
+    t.descartados ? el("p", { "class": "consentiu", k: "tx-descartados" }, [icone("check", 16), el("span", { text: plural(t.descartados, "trecho pessoal descartado", "trechos pessoais descartados") +
+      " (saúde, religião, política e afins). " + (t.descartados === 1 ? "Não fica guardado nem vai" : "Não ficam guardados nem vão") + " para o assistente." })]) : null,
     acoes ? el("div", { "class": "fila" }, acoes) : null
   ]);
 }

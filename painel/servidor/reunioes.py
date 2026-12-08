@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 
+from . import sensivel
 from . import transcricao as tr
 from . import util as u
 from .util import Erro
@@ -190,10 +191,11 @@ class Reunioes:
             a = abertos.get(s.get("pedido"))
             if not a:
                 continue
+            conteudo, _ = sensivel.limpar_conteudo(s["conteudo"])  # segunda conferência: o que volta da IA
             with self.reg.sem_diario():
                 chave = "pos_reuniao:evento:%d" % a["evento_id"]
                 campos = {"origem": s.get("origem", "Assistente"), "fontes": json.dumps(s.get("fontes", []), ensure_ascii=False),
-                          "criado_em": s.get("criado_em", ""), "conteudo": json.dumps(s["conteudo"], ensure_ascii=False), "estado": "nova"}
+                          "criado_em": s.get("criado_em", ""), "conteudo": json.dumps(conteudo, ensure_ascii=False), "estado": "nova"}
                 atual = self.reg.achar("sugestoes", chave=chave)
                 if atual:
                     self.reg.atualizar("sugestoes", atual["id"], campos)
@@ -224,7 +226,7 @@ class Reunioes:
         falas = json.loads(t["falas"])
         d = tr.duracao(falas)
         return {"id": t["id"], "nome": t["nome"], "formato": t["formato"], "origem": t["origem"], "origem_rotulo": ORIGENS.get(t["origem"], ""),
-                "recebida_rotulo": u.rotulo_quando(t["recebida_em"], self.hoje()), "falas": len(falas), "palavras": t["palavras"],
+                "recebida_rotulo": u.rotulo_quando(t["recebida_em"], self.hoje()), "falas": len(falas), "palavras": t["palavras"], "descartados": sensivel.contar_marcas(falas),
                 "duracao_rotulo": ("%d min" % max(1, int(d / 60 + 0.5))) if d else "", "falantes": tr.falantes(falas),
                 "consentimento": t["consentimento"]}
 
@@ -284,6 +286,7 @@ class Reunioes:
             formato, falas = tr.converter_arquivo(nome, self.pasta().ler(nome))
         else:
             raise Erro("Escolha de onde vem a transcrição.")
+        falas, _ = sensivel.limpar_falas(falas)  # a frase sensível não é guardada
         cid = self._evento_cliente(ev)
         quando = self.agora()
         with self.reg.grupo("Transcrição adicionada"):
@@ -424,7 +427,7 @@ class Reunioes:
         c = self.reg.um("contatos", cid)
         nid = self.reg.primeiro("evento", eid, "negocio")
         neg = self.reg.um("negocios", nid) if nid else None
-        falas = json.loads(t["falas"])
+        falas, _ = sensivel.limpar_falas(json.loads(t["falas"]))  # de novo antes da IA (vale para o que foi guardado antes do filtro)
         pedido = {
             "formato": "vendas-em-dia/pedido-analise@1", "tipo": "analise_reuniao", "codigo": codigo, "pedido_em": quando,
             "reuniao": {"evento_id": eid, "google_event_id": ev["google_event_id"], "titulo": ev["titulo"],

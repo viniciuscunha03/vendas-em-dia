@@ -980,6 +980,42 @@
     return { EXT: EXT, LIMITE: LIMITE, bruto: bruto, arquivo: arquivo, deBase64: deBase64, lerDocx: lerDocx, duracao: duracao, falantes: falantes, resolver: resolver, formatoDe: formatoDe };
   })();
 
+  /* ------------------------------------------------------------ filtro de dado pessoal sensível (igual a servidor/sensivel.py)
+     saúde, religião, política, vida sexual, origem racial: a frase não é guardada nem vai para a IA; o que volta da IA é conferido de novo */
+  var SENSIVEL = (function () {
+    var MARCA = "[trecho pessoal descartado]";
+    var TERMOS = ["saude", "doenca*", "doente*", "adoec*", "medico", "medica", "medicos", "medicas", "remedio*", "medicament*", "hospital", "hospitais", "hospitaliz*", "internad*", "internacao", "uti", "pronto socorro", "pronto-socorro", "cirurgi*", "quimio*", "radioterapia", "dialise", "hemodialise", "cancer", "tumor*", "metastase", "leucemia", "oncolog*", "exame", "exames", "diagnostic*", "tratamento medico", "tratamento de saude", "em tratamento", "problema no coracao", "problema de coracao", "problemas no coracao", "problemas de coracao", "cardiac*", "cardiolog*", "infarto", "enfarte", "avc", "derrame", "pressao alta", "pressao baixa", "hipertens*", "diabet*", "insulina", "colesterol", "depressao", "depressiv*", "ansiedade", "psiquiatr*", "psicolog*", "terapia", "antidepressiv*", "autis*", "tdah", "alzheimer", "parkinson", "demencia", "hiv", "aids", "covid", "gravida", "gravidez", "gestante", "aborto", "deficiencia", "deficiente", "cadeirante", "fisioterapia", "sindrome", "convalesc*", "atestado", "religia*", "religio*", "igreja*", "culto", "cultos", "missa", "missas", "terreiro", "umbanda", "candomble", "evangelic*", "catolic*", "espirita*", "budista*", "judeu", "judia", "judaic*", "muculman*", "islam*", "ateu", "ateia", "pastor", "padre", "rezar", "rezo", "rezando", "oracao", "biblia", "crente", "macumba", "politico", "politicos", "politica partidaria", "posicao politica", "politica dele", "politica dela", "partido politico", "eleicao", "eleicoes", "eleitor*", "votar", "voto", "votei", "votou", "vota no", "vota em", "petista*", "bolsonar*", "lulista*", "esquerdista*", "direitista*", "de esquerda", "de direita", "comunista*", "fascista*", "sindicaliz*", "filiado ao sindicato", "filiada ao sindicato", "orientacao sexual", "homossexua*", "heterossexua*", "bissexua*", "gay", "gays", "lesbica*", "transexua*", "transgener*", "vida sexual", "racial", "racismo", "etnia", "etnic*", "indigena*", "quilombola*", "genetic*", "biometri*"];
+    function esc(t) { return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+    var RE = new RegExp("(?<![a-z0-9])(?:" + TERMOS.map(function (t) { return t.slice(-1) === "*" ? esc(t.slice(0, -1)) : esc(t) + "(?![a-z0-9])"; }).join("|") + ")");
+    var SEPARA = /([.!?]+\s+|\n+)/;
+    function tem(t) { return RE.test(semAcento(t)); }
+    function texto(t, marca) {
+      t = String(t == null ? "" : t);
+      var p = t.split(SEPARA), saida = [], n = 0;
+      for (var i = 0; i < p.length; i += 2) {
+        var fr = p[i], sep = i + 1 < p.length ? p[i + 1] : "";
+        if (tem(fr)) { n++; if (marca !== false) saida.push(MARCA + sep); else if (sep.indexOf("\n") >= 0 && saida.length && saida[saida.length - 1].slice(-1) !== "\n") saida.push("\n"); }
+        else saida.push(fr + sep);
+      }
+      return [n ? saida.join("").trim() : t, n];
+    }
+    function falas(l) { var tot = 0; return [l.map(function (f) { var r = texto(f.texto); tot += r[1]; return r[1] ? Object.assign({}, f, { texto: r[0] }) : f; }), tot]; }
+    function marcas(l) { return l.reduce(function (a, f) { return a + String(f.texto || "").split(MARCA).length - 1; }, 0); }
+    function fundo(o) { if (Array.isArray(o)) return o.some(fundo); if (o && typeof o === "object") return Object.keys(o).some(function (k) { return fundo(o[k]); }); return typeof o === "string" && tem(o); }
+    function conteudo(o) {
+      var tot = 0, r;
+      if (Array.isArray(o)) {
+        var l = [];
+        o.forEach(function (x) { if ((x && typeof x === "object" && fundo(x)) || (typeof x === "string" && tem(x))) { tot++; return; } r = conteudo(x); tot += r[1]; l.push(r[0]); });
+        return [l, tot];
+      }
+      if (o && typeof o === "object") { var d = {}; Object.keys(o).forEach(function (k) { r = conteudo(o[k]); d[k] = r[0]; tot += r[1]; }); return [d, tot]; }
+      if (typeof o === "string") return texto(o, false);
+      return [o, 0];
+    }
+    return { MARCA: MARCA, TERMOS: TERMOS, tem: tem, texto: texto, falas: falas, marcas: marcas, conteudo: conteudo };
+  })();
+
   /* ------------------------------------------------------------ reuniões e combinados (igual a servidor/reunioes.py) */
   var ESTADOS = { sem: "Sem transcrição", recebida: "Transcrição recebida", analisando: "Analisando", sugestao: "Sugestão pronta", registrada: "Registrada" };
   var ORIGENS = { arquivo: "Arquivo escolhido", colado: "Texto colado", pasta: "Pasta de reuniões" };
@@ -1034,9 +1070,10 @@
     if (!Object.keys(abertos).length) return;
     SUG.respostas().forEach(function (s) {
       var a = abertos[s.pedido]; if (!a) return;
+      var conteudo = SENSIVEL.conteudo(s.conteudo)[0];  // segunda conferência: o que volta da IA
       semDiario(function () {
         var chave = "pos_reuniao:evento:" + a.evento_id;
-        var campos = { origem: s.origem || "Assistente", fontes: JSON.stringify(s.fontes || []), criado_em: s.criado_em || "", conteudo: JSON.stringify(s.conteudo), estado: "nova" };
+        var campos = { origem: s.origem || "Assistente", fontes: JSON.stringify(s.fontes || []), criado_em: s.criado_em || "", conteudo: JSON.stringify(conteudo), estado: "nova" };
         var at = achar("sugestoes", { chave: chave });
         if (at) atualizar("sugestoes", at.id, campos);
         else inserir("sugestoes", Object.assign({}, campos, { chave: chave, tipo: "pos_reuniao", alvo_tipo: "evento", alvo_id: a.evento_id, gravados: "[]" }));
@@ -1062,7 +1099,7 @@
   function resumoTranscricao(t) {
     var f = JSON.parse(t.falas), d = TR.duracao(f);
     return { id: t.id, nome: t.nome, formato: t.formato, origem: t.origem, origem_rotulo: ORIGENS[t.origem] || "", recebida_rotulo: rotuloQuando(t.recebida_em, hoje()),
-      falas: f.length, palavras: t.palavras, duracao_rotulo: d ? Math.max(1, Math.floor(d / 60 + 0.5)) + " min" : "", falantes: TR.falantes(f), consentimento: t.consentimento };
+      falas: f.length, palavras: t.palavras, descartados: SENSIVEL.marcas(f), duracao_rotulo: d ? Math.max(1, Math.floor(d / 60 + 0.5)) + " min" : "", falantes: TR.falantes(f), consentimento: t.consentimento };
   }
   function reuniao(eid) {
     receberAnalises();
@@ -1087,7 +1124,7 @@
     else if (origem === "arquivo") r = TR.arquivo(nome || "arquivo.txt", TR.deBase64(c.conteudo), c._texto_docx);
     else if (origem === "pasta") r = TR.arquivo(nome, CON.reunioes.ler(nome));
     else throw new Erro("Escolha de onde vem a transcrição.");
-    var falas = r[1], cid = eventoCliente(ev), q = agora(), palavras = 0;
+    var falas = SENSIVEL.falas(r[1])[0], cid = eventoCliente(ev), q = agora(), palavras = 0;  // a frase sensível não é guardada
     falas.forEach(function (f) { palavras += f.texto.split(/\s+/).filter(Boolean).length; });
     grupo("Transcrição adicionada", function () {
       var tid = inserir("transcricoes", { evento_id: eid, contato_id: cid, nome: nome, formato: r[0], origem: origem, recebida_em: q,
@@ -1173,7 +1210,7 @@
     if (estadoReuniao(ev) === "analisando") return { ok: true, mensagem: "Já está analisando", desfazer: false };
     var q = agora(), codigo = "R" + eid + "-" + q.replace(/[-:]/g, "");
     var n = todos("analises", function (a) { return a.codigo.indexOf(codigo) === 0; }).length; if (n) codigo += "-" + (n + 1);
-    var cid = eventoCliente(ev), c = um("contatos", cid), nid = primeiro("evento", eid, "negocio"), neg = nid ? um("negocios", nid) : null, falas = JSON.parse(t.falas);
+    var cid = eventoCliente(ev), c = um("contatos", cid), nid = primeiro("evento", eid, "negocio"), neg = nid ? um("negocios", nid) : null, falas = SENSIVEL.falas(JSON.parse(t.falas))[0];  // de novo antes da IA
     var pedido = { formato: "vendas-em-dia/pedido-analise@1", tipo: "analise_reuniao", codigo: codigo, pedido_em: q,
       reuniao: { evento_id: eid, google_event_id: ev.google_event_id, titulo: ev.titulo, inicio: ev.inicio, fim: ev.fim,
         cliente: { codigo: "C" + ("000" + cid).slice(-4), nome: nomeCliente(c), pessoa: c.nome }, negocio: neg ? { titulo: neg.titulo, etapa: neg.etapa, etapas: FUNIS[neg.funil] } : null },

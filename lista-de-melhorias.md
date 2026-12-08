@@ -57,9 +57,15 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 8. Filtro de dado sensível no código
 - Agente: construtor (conferido pelo revisor)
-- Estado: a fazer
+- Estado: em revisão
 - Objetivo: item 2 da proposta. Descartar saúde, religião, política e afins antes de gravar a transcrição e antes de enviar à IA, e conferir de novo o que volta. Lista de palavras ampliada e testes novos (arquivo novo) com as frases dos cenários de 08/12. Não mexer nos testes de regras fixas.
-- Etapas: (o agente escreve ao começar)
+- Etapas:
+  1. Filtro no código, `painel/servidor/sensivel.py`: lista ampliada (saúde, religião, política, sindicato, vida sexual, origem racial, genético), a partir da lista do agente de vendas, sem pegar "obrigada de coração", "política de preço" ou "chegou partido"; a frase sensível sai e fica a marca "[trecho pessoal descartado]" (feito 08/12)
+  2. Servidor: filtra antes de gravar a transcrição, de novo antes de mandar o texto à IA (vale para transcrição antiga) e confere o que volta da IA antes de gravar a sugestão; item com termo sensível sai inteiro, no resumo e no e-mail sai só a frase (feito 08/12)
+  3. Demonstração (`web/demo/backend-demo.js`) com a mesma lista e as mesmas regras, resultado igual ao Python (feito 08/12)
+  4. Tela da reunião mostra "N trechos pessoais descartados (saúde, religião, política e afins)" no cartão da transcrição; nota no `sugestoes/LEIA-ME.md` (feito 08/12)
+  5. Testes novos em `painel/testes/test_filtro_sensivel.py` (11 testes) com as frases da Marta e do Rafael: lista, frases do dia a dia que passam, gravação, texto para a IA, resposta da IA, lista igual e paridade Python e JavaScript (feito 08/12)
+  6. Demonstração regenerada e todos os testes do painel passando (feito 08/12)
 
 ### 9. Cliente escreveu e Respondeu? em um toque
 - Agente: construtor (com o designer na tela)

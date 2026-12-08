@@ -1,0 +1,195 @@
+"""Tarefa 8, filtro de dado sensível no código (documento-do-produto.md, seção 6; LGPD, art. 5º, II).
+
+A frase com saúde, religião, política e afins sai antes de gravar a transcrição, sai de novo antes de ir para a IA,
+e o que volta da IA é conferido outra vez antes de virar sugestão. As frases vêm dos cenários fictícios de 08/12
+(cenarios/lojista/2026-12-08-reuniao-de-fim-de-ano.md e cenarios/consumidor/2026-12-08-pressa-de-natal.md).
+Python e a demonstração (JavaScript) dão o mesmo resultado. Só dados fictícios."""
+import copy
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+from servidor import sensivel
+from testes import apoio
+from testes.apoio import chamar
+from testes.test_paridade import normal
+
+MARTA = "O médico mandou eu fazer uns exames do coração, tô tomando remédio para pressão."
+RAFAEL = "Desculpa a pressa, é que tô sozinho essa semana, minha mãe começou a quimioterapia e eu tô levando ela no hospital de manhã."
+LIA = "E ainda tem a festa da Lia no dia 20, ela faz 7 anos e pediu bem-casado de brigadeiro."
+
+CONVERSA = ("Bia: Bom dia, Marta! Posso gravar?\n"
+            "Marta Lins: Pode gravar.\n"
+            "Marta Lins: E eu ando meio ruim, viu. " + MARTA + " Mas enfim, não é nada.\n"
+            "Marta Lins: A Laura, minha filha, se forma em enfermagem no dia 18.\n"
+            "Bia: Que alegria! Então mando o orçamento das caixas amanhã.\n"
+            "Marta Lins: " + RAFAEL + " " + LIA + "\n")
+
+SENSIVEIS = [
+    MARTA, RAFAEL, "exames do coração", "remédio para pressão", "minha mãe começou a quimioterapia",
+    "Ela está internada desde segunda.", "Ele teve um AVC no ano passado.", "Faço terapia às quintas.",
+    "Tô com diabetes.", "Domingo tenho culto na igreja.", "Sou evangélica.", "Vou à missa cedo.",
+    "Ele vota no partido político do prefeito.", "Votei em branco na eleição.", "Meu irmão é petista.",
+    "Ela é lésbica.", "A filha está grávida.", "É filiado ao sindicato.", "Fiz a cirurgia em março.",
+    "Como está a saúde?", "Problema no coração de novo.", "Tem depressão faz anos.",
+]
+NEUTRAS = [
+    LIA, "Obrigada de coração pela parceria.", "A nossa política de preço mudou.", "A caixa chegou partido, quebrou o vidro.",
+    "Isso está no DNA da loja.", "Ração para cães de raça grande.", "Hospitalidade mineira, café coado sem açúcar.",
+    "A Laura se forma em enfermagem no dia 18.", "Férias em Campos do Jordão de 11 a 18/01.", "Torce pelo Taubaté.",
+    "Preciso de 40 caixas até o dia 15.", "Quero fechar o pedido de Natal.", "Manda a tabela nova, por favor.",
+]
+
+IA_COM_SENSIVEL = {
+    "resumo": "Marta quer a tabela nova. " + MARTA + " Pediu o orçamento das caixas.",
+    "quer": "Tabela nova de fim de ano.", "objecoes": "Mínimo alto.",
+    "combinados": [
+        {"quem": "Nós", "tipo": "tarefa", "texto": "Mandar o orçamento das caixas", "data": "2026-12-09", "trecho": "orçamento das caixas"},
+        {"quem": "Nós", "tipo": "tarefa", "texto": "Perguntar como foram os exames do coração", "data": "2026-12-20", "trecho": "exames"},
+    ],
+    "quer_itens": [{"texto": "Tabela nova", "trecho": "orçamento"}, {"texto": "Remédio para pressão", "trecho": "remédio"}],
+    "etapa": "Proposta enviada", "tarefa": {"titulo": "Mandar orçamento", "data": "2026-12-09"},
+    "email": {"assunto": "Orçamento das caixas", "corpo": "Oi, Marta!\nMelhoras com a pressão alta.\nSegue o orçamento das caixas."},
+}
+
+
+class TestLista(unittest.TestCase):
+    def test_frases_sensiveis_dos_cenarios_sao_pegas(self):
+        for f in SENSIVEIS:
+            self.assertTrue(sensivel.tem_sensivel(f), f)
+
+    def test_frases_do_dia_a_dia_passam(self):
+        for f in NEUTRAS:
+            self.assertFalse(sensivel.tem_sensivel(f), f)
+
+    def test_tira_so_a_frase_e_deixa_a_marca(self):
+        t, n = sensivel.limpar_texto("E eu ando meio ruim, viu. " + MARTA + " Mas enfim, não é nada.")
+        self.assertEqual(n, 1)
+        self.assertEqual(t, "E eu ando meio ruim, viu. [trecho pessoal descartado]. Mas enfim, não é nada.")
+        t, n = sensivel.limpar_texto(RAFAEL + " " + LIA)
+        self.assertEqual(t, "[trecho pessoal descartado]. " + LIA)
+        self.assertNotIn("quimio", t)
+
+    def test_conteudo_da_ia(self):
+        c, n = sensivel.limpar_conteudo(copy.deepcopy(IA_COM_SENSIVEL))
+        self.assertEqual(n, 4)
+        self.assertEqual(c["resumo"], "Marta quer a tabela nova. Pediu o orçamento das caixas.")
+        self.assertEqual([x["texto"] for x in c["combinados"]], ["Mandar o orçamento das caixas"])
+        self.assertEqual([x["texto"] for x in c["quer_itens"]], ["Tabela nova"])
+        self.assertEqual(c["email"]["corpo"], "Oi, Marta!\nSegue o orçamento das caixas.")
+        self.assertFalse(sensivel.tem_sensivel(json.dumps(c, ensure_ascii=False)))
+
+    def test_lista_igual_na_demonstracao(self):
+        with open(os.path.join(apoio.RAIZ, "web", "demo", "backend-demo.js"), encoding="utf-8") as f:
+            js = f.read()
+        m = re.search(r"var TERMOS = (\[.*?\]);", js)
+        self.assertEqual(json.loads(m.group(1)), sensivel.TERMOS)
+
+
+class TestPainel(unittest.TestCase):
+    def setUp(self):
+        self.p = apoio.painel()
+        self.enviado = []
+        original = self.p.sug.pedir_analise
+        self.p.sug.pedir_analise = lambda pedido, texto: (self.enviado.append(texto), original(pedido, texto))[1]
+
+    def colar(self):
+        st, r = chamar(self.p, "POST", "/api/reunioes/1/transcricao", {"origem": "colado", "texto": CONVERSA, "consentimento": True})
+        self.assertEqual(st, 200, r)
+
+    def test_transcricao_guardada_sem_a_frase_sensivel(self):
+        self.colar()
+        guardado = self.p.reg.um("transcricoes", self.p.transcricao_de(1)["id"])["falas"]
+        self.assertFalse(sensivel.tem_sensivel(guardado), guardado)
+        self.assertIn("festa da Lia", guardado)
+        self.assertIn("Laura", guardado)
+        leitura = chamar(self.p, "GET", "/api/reunioes/1/transcricao")[1]
+        self.assertEqual(leitura["transcricao"]["descartados"], 2)
+        self.assertEqual(chamar(self.p, "GET", "/api/reunioes/1")[1]["transcricao"]["descartados"], 2)
+
+    def test_texto_para_a_ia_sem_a_frase_sensivel(self):
+        self.colar()
+        chamar(self.p, "POST", "/api/reunioes/1/analisar")
+        self.assertEqual(len(self.enviado), 1)
+        self.assertFalse(sensivel.tem_sensivel(self.enviado[0]), self.enviado[0])
+        self.assertIn("[trecho pessoal descartado]", self.enviado[0])
+
+    def test_transcricao_antiga_e_filtrada_antes_da_ia(self):
+        self.colar()
+        t = self.p.transcricao_de(1)
+        falas = json.loads(t["falas"])
+        falas[2]["texto"] = MARTA  # como se tivesse sido guardada antes do filtro
+        self.p.reg.db.execute("UPDATE transcricoes SET falas=? WHERE id=?", (json.dumps(falas, ensure_ascii=False), t["id"]))
+        chamar(self.p, "POST", "/api/reunioes/1/analisar")
+        self.assertFalse(sensivel.tem_sensivel(self.enviado[0]), self.enviado[0])
+
+    def test_o_que_volta_da_ia_e_conferido_de_novo(self):
+        for s in self.p.sug._analises.values():
+            s["conteudo"] = copy.deepcopy(IA_COM_SENSIVEL)
+        self.colar()
+        chamar(self.p, "POST", "/api/reunioes/1/analisar")
+        pos = chamar(self.p, "GET", "/api/pos/1")[1]
+        self.assertFalse(sensivel.tem_sensivel(json.dumps(pos, ensure_ascii=False)))
+        gravado = self.p.reg.achar("sugestoes", chave="pos_reuniao:evento:1")["conteudo"]
+        self.assertFalse(sensivel.tem_sensivel(gravado), gravado)
+        self.assertIn("Mandar o orçamento das caixas", gravado)
+
+
+ROTEIRO = [
+    ["POST", "/api/reunioes/1/transcricao", {"origem": "colado", "texto": CONVERSA, "consentimento": True}],
+    ["GET", "/api/reunioes/1"], ["GET", "/api/reunioes/1/transcricao"],
+    ["POST", "/api/reunioes/1/analisar"], ["GET", "/api/pos/1"],
+]
+
+
+@unittest.skipUnless(shutil.which("node"), "Node não instalado")
+class TestParidadeFiltro(unittest.TestCase):
+    def test_demo_filtra_igual_ao_servidor(self):
+        p = apoio.painel()
+        py = []
+        for passo in ROTEIRO:
+            st, obj = chamar(p, passo[0], passo[1], passo[2] if len(passo) > 2 else None)
+            py.append({"status": st, "dados": obj})
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump([[x[0], x[1], x[2] if len(x) > 2 else None] for x in ROTEIRO], f)
+        try:
+            saida = subprocess.run(["node", os.path.join(apoio.RAIZ, "testes", "paridade_runner.js"), f.name],
+                                   capture_output=True, text=True, timeout=60, check=True).stdout
+        finally:
+            os.unlink(f.name)
+        js = json.loads(saida)
+        for i, (a, b) in enumerate(zip(py, js)):
+            self.assertEqual(normal(a), normal(b), "passo %d: %s %s" % (i, ROTEIRO[i][0], ROTEIRO[i][1]))
+        self.assertEqual(py[1]["dados"]["transcricao"]["descartados"], 2)
+        self.assertFalse(sensivel.tem_sensivel(json.dumps(js, ensure_ascii=False)))
+
+    def test_funcoes_da_demo_dao_o_mesmo_resultado(self):
+        textos = SENSIVEIS + NEUTRAS + ["E eu ando meio ruim, viu. " + MARTA + " Mas enfim, não é nada.", RAFAEL + " " + LIA,
+                                        IA_COM_SENSIVEL["email"]["corpo"]]
+        codigo = ("global.window = {DADOS_FICTICIOS: {}, DESCRICOES_CONEXOES: {}};"
+                  "var fs = require('fs'), js = fs.readFileSync(process.argv[1], 'utf8');"
+                  "var ini = js.indexOf('  var SENSIVEL = '), fim = js.indexOf('})();', ini) + 5;"
+                  "function semAcento(t) { return String(t || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase(); }"
+                  "eval(js.slice(ini, fim));"
+                  "var e = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));"
+                  "process.stdout.write(JSON.stringify({tem: e.t.map(SENSIVEL.tem), texto: e.t.map(function (x) { return SENSIVEL.texto(x); }),"
+                  "conteudo: SENSIVEL.conteudo(e.c)}));")
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump({"t": textos, "c": IA_COM_SENSIVEL}, f, ensure_ascii=False)
+        try:
+            saida = subprocess.run(["node", "-e", codigo, os.path.join(apoio.RAIZ, "web", "demo", "backend-demo.js"), f.name],
+                                   capture_output=True, text=True, timeout=60, check=True).stdout
+        finally:
+            os.unlink(f.name)
+        js = json.loads(saida)
+        self.assertEqual(js["tem"], [sensivel.tem_sensivel(t) for t in textos])
+        self.assertEqual(js["texto"], [list(sensivel.limpar_texto(t)) for t in textos])
+        self.assertEqual(js["conteudo"], list(sensivel.limpar_conteudo(copy.deepcopy(IA_COM_SENSIVEL))))
+
+
+if __name__ == "__main__":
+    unittest.main()
