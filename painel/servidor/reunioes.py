@@ -196,6 +196,25 @@ class Reunioes:
                 "abertos": [c for c in do_lado if not c["cumprido"]], "cumpridos": [c for c in do_lado if c["cumprido"]]}
         return grupos
 
+    def ultimo_combinado(self, cid):
+        """Tarefa 12: o último combinado ainda aberto do cliente (o mais recente), com quem deve e o prazo."""
+        abertos = [x for x in (self._comb(c) for c in self.reg.todos("combinados", "contato_id=?", (cid,), "id")) if not x["cumprido"]]
+        if not abertos:
+            return None
+        k = abertos[-1]
+        quem = "Você deve" if k["quem"] == "Nós" else "Cliente deve"
+        prazo = (", até " + k["data_rotulo"] + (", atrasado" if k["atrasado"] else "")) if k["data"] else ", sem prazo"
+        return {"id": k["id"], "texto": k["texto"], "quem": k["quem"], "prazo": k["data"], "atrasado": k["atrasado"],
+                "quando_rotulo": quem + prazo}
+
+    def problema_aberto(self, cid):
+        """Tarefa 12: o problema aberto mais recente do cliente (atividade com resultado "problema" ainda não resolvida)."""
+        for a in reversed(self.atividades_de(cid)):
+            if a["resultado"] == "problema" and not a["feito"]:
+                desde = a["quando"][:10]
+                return {"id": a["id"], "texto": a["corpo"] or a["titulo"], "desde": desde, "quando_rotulo": "desde " + u.ddmm(desde)}
+        return None
+
     def proxima_reuniao(self, cid):
         agora = self.agora()
         for e in self.reg.todos("eventos", "fim>? AND tipo<>'bloco'", (agora,), "inicio, id"):

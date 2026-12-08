@@ -871,6 +871,21 @@
     "gmail_thread_id": "",
     "google_event_id": "",
     "whatsapp_id": ""
+   },
+   {
+    "id": 15,
+    "tipo": "anotacao",
+    "titulo": "Problema aberto",
+    "corpo": "Entrega atrasada em 27/11 e pedido incompleto em 02/12.",
+    "quando": "2026-11-27T18:45",
+    "vence": "",
+    "feito": 0,
+    "origem": "painel",
+    "resultado": "problema",
+    "hubspot_id": "",
+    "gmail_thread_id": "",
+    "google_event_id": "",
+    "whatsapp_id": ""
    }
   ],
   "associacoes": [
@@ -1305,6 +1320,24 @@
     14,
     "negocio",
     8
+   ],
+   [
+    "atividade",
+    15,
+    "contato",
+    1
+   ],
+   [
+    "atividade",
+    15,
+    "empresa",
+    1
+   ],
+   [
+    "atividade",
+    15,
+    "negocio",
+    1
    ]
   ]
  },

@@ -756,6 +756,7 @@ class Painel(Reunioes):
                                         "situacao": p["situacao"], "itens": json.loads(p["itens"])} for p in reversed(ps)]},
                     linha=[x for x in linha if not (x["tipo"] == "tarefa" and not x["feito"])], tarefas=tarefas, conversas=convs,
                     combinados=self.combinados_do_cliente(cid), proxima_reuniao=self.proxima_reuniao(cid),
+                    ultimo_combinado=self.ultimo_combinado(cid), problema_aberto=self.problema_aberto(cid),
                     whatsapp=bool(c["telefone"]) and not c["nao_chamar"], espera=esp)
 
     # ---------------------------------------------------------------- Tarefa 9: "Cliente escreveu" e "Respondeu?"

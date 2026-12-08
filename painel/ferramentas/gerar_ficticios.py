@@ -213,6 +213,9 @@ def gerar():
     ativ("tarefa", "Conferir prazo de entrega com o dono", "", "2026-12-03T09:00", "Marta Lins", vence="2026-12-07", feito=0, negocio=1)
     ativ("tarefa", "Separar amostras de papel kraft", "", "2026-12-02T09:00", "Renata Prado", vence="2026-12-04", feito=0, negocio=2)
     ativ("whatsapp", "Oferta do kit", "Mandei fotos do kit presente de Natal.", "2026-12-03T18:10", "Camila Duarte", negocio=8)
+    # tarefa 12: problema aberto da Marta (cenário lojista de 08/12, "silêncio e reclamação"); resolvido = feito
+    ativ("anotacao", "Problema aberto", "Entrega atrasada em 27/11 e pedido incompleto em 02/12.", "2026-11-27T18:45", "Marta Lins",
+         feito=0, negocio=1, resultado="problema")
 
     registro = {"empresas": empresas, "contatos": contatos, "negocios": negocios, "atividades": atividades,
                 "associacoes": assoc}

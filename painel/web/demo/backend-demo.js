@@ -635,6 +635,7 @@
         giro: giroPorProduto(ps.map(function (p) { return { data: p.data, itens: JSON.parse(p.itens) }; }), h),
         lista: ps.slice().reverse().map(function (p) { return { numero: p.numero, data_rotulo: ddmmaaaa(p.data), valor_rotulo: dinheiro(p.valor), situacao: p.situacao, itens: JSON.parse(p.itens) }; }) },
       linha: linha.filter(function (x) { return !(x.tipo === "tarefa" && !x.feito); }), tarefas: tarefas, combinados: combinadosDoCliente(cid), proxima_reuniao: proximaReuniao(cid),
+      ultimo_combinado: ultimoCombinado(cid), problema_aberto: problemaAberto(cid),
       conversas: associados("contato", cid, "conversa").map(function (i) { return { id: i, assunto: um("conversas", i).assunto }; }),
       whatsapp: !!c.telefone && !c.nao_chamar, espera: esp });
   }
@@ -1178,6 +1179,22 @@
       g[lado === "Nós" ? "nos" : "cliente"] = { abertos: d.filter(function (c) { return !c.cumprido; }), cumpridos: d.filter(function (c) { return c.cumprido; }) };
     });
     return g;
+  }
+  // tarefa 12: o último combinado ainda aberto (o mais recente) e o problema aberto, iguais a servidor/reunioes.py
+  function ultimoCombinado(cid) {
+    var ab = todos("combinados", function (c) { return c.contato_id === cid; }, porChaves("id")).map(combT).filter(function (k) { return !k.cumprido; });
+    if (!ab.length) return null;
+    var k = ab[ab.length - 1];
+    var prazo = k.data ? ", até " + k.data_rotulo + (k.atrasado ? ", atrasado" : "") : ", sem prazo";
+    return { id: k.id, texto: k.texto, quem: k.quem, prazo: k.data, atrasado: k.atrasado, quando_rotulo: (k.quem === "Nós" ? "Você deve" : "Cliente deve") + prazo };
+  }
+  function problemaAberto(cid) {
+    var l = atividadesDe(cid);
+    for (var i = l.length - 1; i >= 0; i--) {
+      var a = l[i];
+      if (a.resultado === "problema" && !a.feito) { var d = a.quando.slice(0, 10); return { id: a.id, texto: a.corpo || a.titulo, desde: d, quando_rotulo: "desde " + ddmm(d) }; }
+    }
+    return null;
   }
   function proximaReuniao(cid) {
     var ag = agora(), l = todos("eventos", function (e) { return e.fim > ag && e.tipo !== "bloco"; }, porChaves("inicio", "id"));
