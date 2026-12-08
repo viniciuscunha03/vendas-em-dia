@@ -547,8 +547,8 @@ class Painel(Reunioes):
              "quando": cv["ultima_em"], "quando_rotulo": u.rotulo_quando(cv["ultima_em"], hoje),
              "rascunho": bool(cv["rascunho"]), "estado": cv["estado"]}
         if cv["estado"] == "precisa":  # tarefa 10: quanto tempo espera, só em horas de expediente
-            desde, seguidas = esp_.da_conversa(msgs)
-            r["espera"] = esp_.espera(desde or cv["ultima_em"], self.agora(), self.jornada)
+            desde, seguidas = esp_.da_conversa(msgs)  # sem mensagem do cliente (só rascunho meu): sem espera
+            r["espera"] = esp_.espera(desde, self.agora(), self.jornada) if seguidas else None
             r["seguidas"] = seguidas
         return r
 
@@ -558,7 +558,7 @@ class Painel(Reunioes):
             cvs = self.reg.todos("conversas", "estado=?", (chave,), "ultima_em DESC, id")
             lista = [self._resumo_conversa(c) for c in cvs]
             if chave == "precisa":  # quem espera mais vem primeiro
-                lista.sort(key=lambda x: (-x["espera"]["minutos"], x["id"]))
+                lista.sort(key=lambda x: (x["espera"] is None, -(x["espera"] or {"minutos": 0})["minutos"], x["id"]))
             grupos.append({"chave": chave, "titulo": titulo, "conversas": lista})
         return {"grupos": grupos}
 
