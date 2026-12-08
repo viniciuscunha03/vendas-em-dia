@@ -59,8 +59,8 @@ Horário de Brasília.
 - Etapas: (o agente escreve ao começar)
 
 ### 4. Sala de comando lendo este repositório
-- Agente: designer
-- Estado: a fazer
+- Agente: nenhum (o Claude está fazendo direto com o Vini, fora das rodadas; os agentes não mexem nesta tarefa)
+- Estado: em construção
 - Objetivo: a Sala de comando deixa de usar dados fictícios e passa a ler a lista de melhorias, o diário e o registro deste repositório.
 - Etapas: (o agente escreve ao começar)
 
