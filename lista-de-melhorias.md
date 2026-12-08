@@ -72,7 +72,6 @@ Horário de Brasília.
 
 ### 3. Conectar o Google em conta de teste (Agenda primeiro, depois envio de e-mail)
 - Agente: integracoes
-- Estado: travada
+- Estado: a fazer
 - Objetivo: adaptador real de Google Agenda e de envio pelo Gmail, testado contra servidor falso, com o passo a passo de autorização para o Vini fazer numa conta de teste.
-- Pergunta ao Vini: qual conta Google usar no teste, e se o e-mail da empresa roda no Google Workspace.
-- Enquanto travada, o integracoes pode adiantar o adaptador contra o servidor falso, sem conta real.
+- Resposta do Vini (08/12, 14h14): usar a conta boletobom.boletopago@gmail.com. É Gmail comum, não Workspace: o app fica como "Externo" em modo de teste, e a autorização expira a cada 7 dias (ver painel/docs/conexoes.md). Quem autoriza é o Vini; nenhuma senha ou token entra no repositório.
