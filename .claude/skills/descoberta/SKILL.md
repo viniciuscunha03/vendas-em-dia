@@ -8,7 +8,7 @@ O orquestrador conduz. Ninguém altera código nesta rodada. Tudo fica em `desco
 
 **Preparação.** Todos leem o `documento-do-produto.md` e usam o painel pela demonstração.
 
-**Turno 0: cenários.** O cliente-lojista e o cliente-consumidor escrevem, cada um, dois cenários fictícios em `cenarios/` (com as armadilhas de propósito descritas nos arquivos deles). A vendedora usa esses cenários no turno 1.
+**Turno 0: cenários.** O agente clientes escreve dois cenários fictícios de cada perfil (lojista e consumidor) em `cenarios/` (com as armadilhas de propósito descritas nos arquivos deles). A vendedora usa esses cenários no turno 1.
 
 **Turno 1: análise (um arquivo por agente).**
 - `vendedora.md`: o dia da Bia usando o painel, onde travou, o que faltou.
@@ -16,7 +16,7 @@ O orquestrador conduz. Ninguém altera código nesta rodada. Tudo fica em `desco
 - `construtor.md`: o que é sólido, o que é frágil, o esforço de cada mudança.
 - `integracoes.md`: o que as conexões permitem, impedem e custam.
 - `revisor.md`: os riscos para o vendedor e para os dados.
-- `clientes.md`: o cliente-lojista e o cliente-consumidor dizem, cada um em primeira pessoa, como se sentiriam atendidos pelo que o painel permite hoje.
+- `clientes.md`: o agente clientes diz, em primeira pessoa e em cada um dos dois perfis, como se sentiriam atendidos pelo que o painel permite hoje.
 Cada análise termina com até 5 propostas, cada uma com o problema que resolve e a evidência.
 
 **Turno 2: debate.** Cada agente lê os outros e acrescenta, no fim do próprio arquivo, a seção "Resposta aos colegas": com o que concorda, do que discorda e por quê, e o que muda nas suas propostas. A vendedora responde se as propostas dos outros resolvem o que ela sentiu.
