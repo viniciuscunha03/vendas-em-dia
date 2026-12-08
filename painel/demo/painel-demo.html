@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NwP7IPQf+5DfwegJEmpgxXhVhT2AVqpxq/rTO7EPzTo='; style-src 'sha256-SsEgqTzpmVrgpGZFB5wAyZrO0RHLqwNiON0ePv0Mdpc='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7pDJ1n9X3+5qAPPySXjUUcz8D4OaYHffsCXcHojetuU='; style-src 'sha256-SsEgqTzpmVrgpGZFB5wAyZrO0RHLqwNiON0ePv0Mdpc='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Fundamentos em web/css/LEIA-ME-design.md. */
@@ -1294,11 +1294,21 @@ window.DESCRICOES_CONEXOES={"pedidos":{"sistema":"Bling","le":["Pedidos de venda
     var msgs = todos("mensagens", function (m) { return m.conversa_id === cv.id; }, porChaves("quando", "id"));
     var ult = msgs.length ? msgs[msgs.length - 1] : null;
     var trecho = (ult ? ult.corpo : "").replace(/\n/g, " ");
-    return { id: cv.id, assunto: cv.assunto, de: cli ? cli.nome : (cv.outro_nome || cv.outro_email), cliente: cli, trecho: ((ult && ult.minha ? "Você: " : "") + trecho).slice(0, 110),
+    var r = { id: cv.id, assunto: cv.assunto, de: cli ? cli.nome : (cv.outro_nome || cv.outro_email), cliente: cli, trecho: ((ult && ult.minha ? "Você: " : "") + trecho).slice(0, 110),
       quando: cv.ultima_em, quando_rotulo: rotuloQuando(cv.ultima_em, h), rascunho: !!cv.rascunho, estado: cv.estado };
+    if (cv.estado === "precisa") {  /* tarefa 10: quanto tempo espera, só em horas de expediente */
+      var dc = ESPERA.daConversa(msgs);
+      r.espera = ESPERA.espera(dc.desde || cv.ultima_em, agora(), J);
+      r.seguidas = dc.seguidas;
+    }
+    return r;
   }
   function caixa() {
-    return { grupos: GRUPOS_CAIXA.map(function (g) { return { chave: g[0], titulo: g[1], conversas: todos("conversas", function (c) { return c.estado === g[0]; }, porChaves("-ultima_em", "id")).map(resumoConversa) }; }) };
+    return { grupos: GRUPOS_CAIXA.map(function (g) {
+      var lista = todos("conversas", function (c) { return c.estado === g[0]; }, porChaves("-ultima_em", "id")).map(resumoConversa);
+      if (g[0] === "precisa") lista.sort(function (a, b) { return (b.espera.minutos - a.espera.minutos) || (a.id - b.id); });  /* quem espera mais vem primeiro */
+      return { chave: g[0], titulo: g[1], conversas: lista };
+    }) };
   }
   function conversa(id) {
     var cv = um("conversas", id); if (!cv) throw new Erro("Conversa não encontrada.", 404);
@@ -1859,6 +1869,38 @@ window.DESCRICOES_CONEXOES={"pedidos":{"sistema":"Bling","le":["Pedidos de venda
 
   /* ------------------------------------------------------------ filtro de dado pessoal sensível (igual a servidor/sensivel.py)
      saúde, religião, política, vida sexual, origem racial: a frase não é guardada nem vai para a IA; o que volta da IA é conferido de novo */
+  /* tarefa 10: espera em horas de expediente; a noite, o almoço e o fim de semana não contam (igual a servidor/espera.py) */
+  var ESPERA = (function () {
+    function mn(hhmm) { return +hhmm.slice(0, 2) * 60 + +hhmm.slice(3, 5); }
+    function janelas(j) {
+      var ini = mn(j.inicio), fim = mn(j.fim), a = j.almoco || {};
+      if (a.inicio && a.fim) return [[ini, Math.min(fim, mn(a.inicio))], [Math.max(ini, mn(a.fim)), fim]];
+      return [[ini, fim]];
+    }
+    function ms(q) { return Date.UTC(+q.slice(0, 4), +q.slice(5, 7) - 1, +q.slice(8, 10), +q.slice(11, 13), +q.slice(14, 16)); }
+    function minutosExpediente(desde, ate, j) {
+      var a = ms(desde), b = ms(ate);
+      if (b <= a) return 0;
+      var js = janelas(j), total = 0, DIA = 86400000;
+      var da = Math.floor(a / DIA) * DIA, db = Math.floor(b / DIA) * DIA;
+      for (var dia = da; dia <= b; dia += DIA) {
+        var sem = new Date(dia).getUTCDay();
+        if (sem === 0 || sem === 6) continue;
+        var de = dia === da ? (a - dia) / 60000 : 0, at = dia === db ? (b - dia) / 60000 : 1440;
+        js.forEach(function (w) { total += Math.max(0, Math.min(w[1], at) - Math.max(w[0], de)); });
+      }
+      return total;
+    }
+    function rotulo(m) { return m < 60 ? "esperando há " + m + " min" : "esperando há " + Math.floor(m / 60) + " h"; }
+    function espera(desde, ag, j) { var m = minutosExpediente(desde, ag, j); return { desde: desde, minutos: m, rotulo: rotulo(m) }; }
+    function daConversa(msgs) {
+      var um_ = -1;
+      msgs.forEach(function (m, i) { if (m.minha) um_ = i; });
+      var dele = msgs.slice(um_ + 1).filter(function (m) { return !m.minha; });
+      return { desde: dele.length ? dele[0].quando : null, seguidas: dele.length };
+    }
+    return { minutosExpediente: minutosExpediente, rotulo: rotulo, espera: espera, daConversa: daConversa };
+  })();
   /* tarefa 9: promessa vaga vira combinado com prazo (igual a servidor/promessas.py) */
   var PROMESSAS = (function () {
     var PROM = /(?<![a-z])(te retorno|lhe retorno|retorno pra voce|retorno para voce|ja te retorno|vou verificar|vou ver com|vou ver isso|vou ver e|vou checar|vou confirmar|estamos verificando|estou verificando|to verificando|vou conferir|te aviso|te dou retorno)(?![a-z])/;

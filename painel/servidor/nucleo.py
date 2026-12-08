@@ -8,6 +8,7 @@ import os
 import time
 from datetime import datetime, timedelta
 
+from . import espera as esp_
 from . import giro
 from . import promessas
 from . import util as u
@@ -541,16 +542,24 @@ class Painel(Reunioes):
         msgs = self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id")
         ult = msgs[-1] if msgs else None
         trecho = (ult["corpo"] if ult else "").replace("\n", " ")
-        return {"id": cv["id"], "assunto": cv["assunto"], "de": cli["nome"] if cli else (cv["outro_nome"] or cv["outro_email"]),
-                "cliente": cli, "trecho": (("Você: " if ult and ult["minha"] else "") + trecho)[:110],
-                "quando": cv["ultima_em"], "quando_rotulo": u.rotulo_quando(cv["ultima_em"], hoje),
-                "rascunho": bool(cv["rascunho"]), "estado": cv["estado"]}
+        r = {"id": cv["id"], "assunto": cv["assunto"], "de": cli["nome"] if cli else (cv["outro_nome"] or cv["outro_email"]),
+             "cliente": cli, "trecho": (("Você: " if ult and ult["minha"] else "") + trecho)[:110],
+             "quando": cv["ultima_em"], "quando_rotulo": u.rotulo_quando(cv["ultima_em"], hoje),
+             "rascunho": bool(cv["rascunho"]), "estado": cv["estado"]}
+        if cv["estado"] == "precisa":  # tarefa 10: quanto tempo espera, só em horas de expediente
+            desde, seguidas = esp_.da_conversa(msgs)
+            r["espera"] = esp_.espera(desde or cv["ultima_em"], self.agora(), self.jornada)
+            r["seguidas"] = seguidas
+        return r
 
     def caixa(self):
         grupos = []
         for chave, titulo in GRUPOS_CAIXA:
             cvs = self.reg.todos("conversas", "estado=?", (chave,), "ultima_em DESC, id")
-            grupos.append({"chave": chave, "titulo": titulo, "conversas": [self._resumo_conversa(c) for c in cvs]})
+            lista = [self._resumo_conversa(c) for c in cvs]
+            if chave == "precisa":  # quem espera mais vem primeiro
+                lista.sort(key=lambda x: (-x["espera"]["minutos"], x["id"]))
+            grupos.append({"chave": chave, "titulo": titulo, "conversas": lista})
         return {"grupos": grupos}
 
     def conversa(self, cid_):
