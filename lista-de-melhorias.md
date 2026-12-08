@@ -35,6 +35,23 @@ Horário de Brasília.
 
 ## Tarefas
 
+### 14. Redesenho do Vendas em Dia (PRIORIDADE MÁXIMA, pedido do Vini em 08/12 às 18h49)
+- Agente: orquestrador conduz; designer é dono do design system; construtor, integracoes, vendedora e revisor juntos
+- Estado: a fazer
+- Rodadas: extras à 0h, 1h, 2h e 3h de 09/12 (aprovadas pelo Vini às 18h53) mais as das 4h, 5h, 6h e 7h. As tarefas 8, 10 e 12 só voltam depois desta.
+- Decisão já tomada (não reabrir): o Vendas em Dia terá um padrão visual próprio, sem copiar a cara de Gmail, RD Station ou HubSpot. Cada módulo segue o jeito que aquele tipo de ferramenta costuma funcionar (agenda com cara de agenda, e-mail com cara de e-mail), mas sempre dentro do mesmo design system. Este pedido SUBSTITUI o sistema visual aprovado antes (`painel/web/css/LEIA-ME-design.md`, regra 6 do CLAUDE.md): não é pergunta para o Vini.
+- O que mudar:
+  1. Hoje a interface parece uma caixa de e-mail. Ela precisa ter cara de sistema profissional.
+  2. Tela inicial em formato de dashboard: um resumo de cada área (e-mail, agenda, clientes, funil, tarefas) e as notificações.
+  3. Ao clicar em um bloco, abre o módulo completo, com o formato próprio daquele módulo.
+  4. Destacar o que o vendedor mais usa no dia a dia. A prioridade dele define a hierarquia da tela (a vendedora diz qual é).
+  5. Não usar blocos rolando no estilo Netflix.
+  6. Antes de mexer nas telas, definir o design system: cores, tipografia, botões, cards e estados.
+- O orquestrador decide: a ordem entre redesenho e homologação (preferência do Vini: visual primeiro e testar em cima dele) e como garantir que o redesenho não quebre o que já funciona: integração com o Google, registro de contato, sugestão de WhatsApp, criação de tarefa e busca (os testes atuais dessas partes continuam passando a cada entrega).
+- Escopo até 7h de 09/12: design system, dashboard e os 5 módulos (e-mail, agenda, clientes, funil, tarefas). Ordem: design system, dashboard, depois os módulos na ordem de uso da vendedora. Se não couber tudo, entregue completo o que ficou pronto e diga o que falta; nada pela metade na tela.
+- Entrega até 7h: a versão nova publicada no mesmo link da demonstração que o Vini abre pela Sala de comando (a antiga fica no histórico do link); lista curta do que mudou; só decisões críticas ao Vini, no máximo três linhas cada.
+- Contexto: mais adiante o Fábio vai trabalhar com o designer, orientando a experiência do usuário e a identidade visual. O design system tem que ficar organizado, documentado (um LEIA-ME novo em `painel/web/css/`) e fácil de ajustar, em variáveis num lugar só, para o designer aplicar as orientações dele sem refazer as telas.
+
 ### 0. Descoberta de 08/12: o que construir no painel
 - Agente: orquestrador (com todos)
 - Estado: entregue (o Vini aprovou os 8 itens às 14h20 e disse não, por agora, ao estudo do WhatsApp oficial)
