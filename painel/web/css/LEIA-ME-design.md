@@ -1,23 +1,90 @@
-# Sistema visual do painel
+# Design system do Vendas em Dia
 
-Tudo mora nas variáveis do topo de `web/estilo.css`. Uma tela nova usa só esses valores.
+Versão 2 (tarefa 14, redesenho, 08/12/2026). Substitui o sistema visual anterior, por decisão do Vini.
 
-**Tipografia.** Fonte do sistema (nada baixado). Cinco tamanhos: `--t-meta` 13 (rótulo, hora, metadado), `--t-corpo` 16 (texto e campos; 16 evita o zoom do celular), `--t-item` 18 (título de seção ou de folha), `--t-tela` 22 (título da tela e números do topo), `--t-heroi` 28 (o Agora, o relógio e os números do mês). Três pesos: 400 texto, 600 rótulo e item, 750 título e número. O peso forte é raro de propósito.
+## Onde mora
 
-**Espaço.** Escala de 4: `--e1` 4, `--e2` 8, `--e3` 12, `--e4` 16, `--e5` 24, `--e6` 32. Alvo de toque `--alvo` 44.
+Tudo o que define a cara do produto está num lugar só: o bloco **DESIGN SYSTEM** no topo de `web/estilo.css`. As telas usam apenas essas variáveis. Para mudar cor, fonte, forma ou estado, mude só esse bloco; nenhuma tela precisa ser refeita.
 
-**Superfícies.** Página em `--fundo`; conteúdo em `--papel`, sem borda; `--faixa` para o que fica rebaixado (colunas do funil, filtros, controle segmentado). Só uma superfície elevada: `--elevado` com `--sombra`, usada no cartão Agora, nas folhas e nos avisos flutuantes. Separação por espaço e fundo primeiro; linha fina `--traco` só entre itens de lista. Borda só em campo de formulário (`--campo`, 3:1 contra o papel).
+O bloco tem 5 partes, nesta ordem:
 
-**Forma.** Um raio, `--raio` 12. Uma sombra. Movimento: `--rapido` 160 ms e `--medio` 220 ms, todos desligados com reduzir movimento.
+1. **Tipografia**
+2. **Espaço**
+3. **Forma e movimento**
+4. **Cor** (tema claro; o tema escuro repete os mesmos nomes logo abaixo, duas vezes: automático e escolhido à mão)
+5. **Componentes** (cartão e botão, derivados das partes acima)
 
-**Cor.** `--acao` pinta só a ação principal de cada tela ou cartão (botão cheio). `--destaque` serve a texto de link, item ativo e foco. Secundárias são `.bt.quieto` (texto em destaque, fundo só ao passar). Estados, com parcimônia e sempre com texto ou ícone: `--urgente` (triângulo), `--feito` (visto), `--fixo` para compromisso marcado (ícone de agenda). Contraste medido: texto 4,5:1 ou mais em todas as combinações de fundo, nos dois temas.
+## 1. Tipografia
 
-**Ícones.** Um só estilo: traço de 2 px, cantos redondos, 24 de grade, em `ICONES` de `web/js/01-base.js`.
+- Uma família: a fonte do sistema (`--fonte`). Nada é baixado da internet. Para trocar de fonte, mude só `--fonte`.
+- Cinco tamanhos: `--t-meta` 13 (rótulo, hora), `--t-corpo` 16 (texto e campos; 16 evita zoom no celular), `--t-item` 18 (título de seção), `--t-tela` 22 (título da tela e números dos cartões), `--t-heroi` 28 (o cartão Agora).
+- Três pesos: `--p-normal` 400, `--p-medio` 600, `--p-forte` 700.
+- `--entrelinha` 1.45 para texto corrido. Rótulo em caixa alta usa `--rotulo-caixa` de espaçamento.
 
-**Tema escuro.** Os mesmos papéis com valores próprios: o botão principal usa um verde azulado médio com texto branco (5:1), e não o tom claro de link, para não parecer desativado; `--faixa` fica mais escura que o papel, para os cartões continuarem por cima.
+## 2. Espaço
 
-**Estados.** Carregando: barra fina no alto depois de 200 ms. Vazio: `.vazio` com título curto e uma frase. Erro: mesmo formato com "Tentar de novo". Sucesso: aviso com Desfazer.
+Escala de 4: `--e1` 4, `--e2` 8, `--e3` 12, `--e4` 16, `--e5` 24, `--e6` 32. Alvo de toque mínimo `--alvo` 44.
 
-**Reuniões e combinados.** Estado da reunião em `.est` (ícone e palavra, nunca só cor). Falantes na leitura com `--destaque` (empresa), `--feito` e `--tinta` (clientes), sempre com o nome escrito. Trecho que gerou item em `--destaque-fundo`; trecho de destino com contorno de 3 px em `--destaque`; busca com `mark` no mesmo par. Combinado é uma linha com a marca de cumprido de 44 px, a mesma do Hoje.
+## 3. Forma e movimento
 
-**Barra de baixo (celular).** Seis abas: Hoje, Caixa, Agenda, Reuniões, Clientes, Funil. O resto fica no Mais do topo. Rótulo em `--t-meta`, numa linha só; abaixo de 375 px cai para 12 px para caber até em 320 px.
+- `--raio` 10 (botão, campo, item de lista) e `--raio-g` 14 (cartão).
+- `--rapido` 160 ms e `--medio` 220 ms. Tudo some com "reduzir movimento" do aparelho.
+
+## 4. Cor
+
+Cada variável é um **papel**, não um nome de cor. Mudar o tom da marca é trocar o valor de `--acao` e `--destaque`.
+
+| Papel | Uso |
+|---|---|
+| `--fundo` | fundo da página |
+| `--papel` | superfície de conteúdo (cartões, listas) |
+| `--elevado` + `--sombra` | a única superfície que flutua: cartão Agora, folhas, avisos |
+| `--faixa` | área rebaixada: colunas do funil, filtros, controle segmentado |
+| `--tinta` / `--suave` | texto principal / texto de apoio |
+| `--traco` | linha entre itens e borda do cartão |
+| `--campo` | borda de campo de formulário (3:1 contra o papel) |
+| `--acao` / `--sobre-acao` | botão principal, um por tela ou cartão |
+| `--destaque` / `--destaque-fundo` | link, item ativo, foco, ícone de cartão |
+| `--urgente` / `--urgente-fundo` | atrasado, urgente (sempre com o triângulo ou texto) |
+| `--feito` / `--feito-fundo` | concluído, tudo em dia (sempre com o visto ou texto) |
+| `--aviso` / `--aviso-fundo` | atenção sem urgência (novo nesta versão) |
+| `--fixo` | compromisso marcado na agenda |
+
+Contraste medido em Python (08/12, 19h): todo texto fica em 5,0:1 ou mais sobre qualquer fundo, nos dois temas; borda de campo 3,1:1.
+
+## 5. Componentes
+
+**Botões** (`.bt`): altura `--bt-altura` 48, raio `--bt-raio`, peso `--bt-peso`.
+- `.bt.cheio`: ação principal (só um por tela ou cartão).
+- `.bt` simples: ação secundária, fundo `--toque`.
+- `.bt.quieto`: ação terciária, só texto em `--destaque`.
+- `.bt.perigo`: apagar ou desfazer algo sério.
+- `.bt.pequeno`: dentro de listas e cabeçalhos de seção (ainda 44 de altura).
+
+**Cartões.**
+- `.cartao-area`: cartão do dashboard. Ícone e nome da área, um número grande, uma frase que deixa decidir sem abrir. O cartão inteiro é clicável e abre o módulo. Usa `--cartao-fundo`, `--cartao-borda`, `--cartao-raio`, `--cartao-sombra` (ao passar o mouse, `--cartao-sombra-foco`).
+- `.agora`: o cartão da próxima ação. Única superfície elevada da tela inicial.
+- `.papel`, `.bloco-f`, `.card` (funil): superfícies de conteúdo.
+
+**Estados** (nunca só cor: sempre com texto ou ícone).
+- No cartão de área: `.urgente` (borda e número em `--urgente`) quando há algo atrasado; `.zerado` (número em `--feito`) quando não há nada pendente.
+- Selos (`.selo`): `.urgente`, `.ok`, `.sim`, `.aviso`, `.se_der_tempo`.
+- Tela: carregando (barra fina no alto depois de 200 ms), vazio (`.vazio`, título curto e uma frase), erro (mesmo formato com "Tentar de novo"), sucesso (aviso no rodapé com Desfazer).
+
+## Tela inicial (dashboard)
+
+Ordem definida pela vendedora (Bia, 08/12): **Tarefas de hoje, E-mail, Clientes, Agenda, Funil**; notificações só como número discreto ("1 aviso"), que abre a lista.
+
+- Celular: primeiro o cartão Agora (próxima ação com o botão de resolver), depois o resumo das áreas em duas colunas, depois o dia em horários.
+- Computador: resumo das áreas no alto, em três colunas; Agora e a ficha do cliente na coluna da direita; o dia em horários embaixo do resumo.
+- Sem faixas que rolam de lado (nada de estilo Netflix): os cartões quebram em linhas.
+
+## Módulos (próximas rodadas)
+
+Cada módulo segue o jeito que aquele tipo de ferramenta costuma funcionar (agenda com cara de agenda, e-mail com cara de e-mail), sempre com estas variáveis e componentes. Não copiar a cara de Gmail, RD Station ou HubSpot.
+
+## Regras que continuam
+
+- Sem recurso externo (fonte, imagem ou script de fora).
+- Ícones: um só estilo, traço de 2 px, cantos redondos, grade de 24, em `ICONES` de `web/js/01-base.js`.
+- Português do Brasil, sem travessões e sem emoji em telas e textos.

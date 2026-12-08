@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7D0DuAddR0UVftL7fkQSuOzFHKYFlQIU6mBSdwfba6o='; style-src 'sha256-uH2IzQbTATonhmI9GUUQfOyp1eekI01FFJrjEMsKKXs='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7D0DuAddR0UVftL7fkQSuOzFHKYFlQIU6mBSdwfba6o='; style-src 'sha256-6sDnyHS2ZaUDVSE07MsOBiCC4O1MpqEC7lRxJflthS8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -796,6 +796,12 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .cartao-area.zerado .ca-num{color:var(--feito)}
 @media (min-width:900px){.resumo{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (prefers-reduced-motion: reduce){.cartao-area{transition:none}}
+
+/* =============================================================== SUPERFÍCIES COM O CARTÃO DO DESIGN SYSTEM
+   Conteúdo em cartão de borda fina e raio de cartão: a cara de sistema, não de caixa de e-mail. */
+.papel,.lista,.bloco-f:not(.proximo-f),.num,.cnx,.compor,.revisao,.filtro{border:1px solid var(--cartao-borda);border-radius:var(--cartao-raio);box-shadow:var(--cartao-sombra)}
+.card{border:1px solid var(--cartao-borda);box-shadow:var(--cartao-sombra)}
+.agora{border-radius:var(--cartao-raio)}
 </style>
 </head>
 <body>
