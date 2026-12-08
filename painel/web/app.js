@@ -1317,6 +1317,27 @@ function metaComb(x) {
   var ag = x.agenda && (x.tipo === "bloco" || x.tipo === "reuniao") && x.quem === "Nós" ? (x.tipo === "reuniao" ? "Reunião " : "Agenda ") + rotuloDia(x.agenda.data) + ", " + x.agenda.inicio : "";
   return [x.quem + ", " + tipo, x.tipo === "reuniao" && x.quem === "Nós" ? "" : (x.data ? "até " + dataCurta(x.data) : "sem data"), ag ? ag.charAt(0).toLowerCase() + ag.slice(1) : ""].filter(Boolean).join(", ");
 }
+/* conferência: a análise é desta conversa? Data, quem fala e trechos colados. Se não bater, "Confirmar tudo" fica desligado. */
+function blocoConferencia(id, k) {
+  if (!k) return null;
+  var falt = k.bate ? null : el("div", { "class": "conf-motivos", role: "alert" }, [el("b", null, [icone("alerta", 18), "A análise não bate com a conversa colada"]),
+    el("ul", null, k.motivos.map(function (m) { return el("li", { text: m }); })),
+    el("p", { "class": "nota", text: "Confira na conversa. Você ainda pode corrigir e confirmar campo por campo." })]);
+  return el("section", { "class": "papel conferir" + (k.bate ? "" : " nao-bate"), "aria-label": "Conferir com a conversa", k: "pos-conferir" }, [
+    k.exemplo ? el("p", { "class": "conf-exemplo", k: "pos-exemplo" }, [icone("sugestao", 18), el("span", null, [el("b", { text: "Análise de exemplo. " }),
+      "Nesta demonstração o assistente não lê o texto colado: confira com a conversa antes de gravar."])]) : null,
+    falt,
+    el("dl", { "class": "conf-dados" }, [
+      el("dt", { text: "Data" }), el("dd", { text: k.data_reuniao + (k.data_conversa ? ". Na conversa: " + k.data_conversa : "") }),
+      el("dt", { text: "Falam" }), el("dd", { text: k.falantes.length ? k.falantes.join(", ") : "Sem nomes na conversa" }),
+      el("dt", { text: "Trechos" }), el("dd", { text: k.itens ? k.achados + " de " + k.itens + " itens aparecem na conversa" : "Sem itens para conferir" })]),
+    k.trechos.length ? el("ul", { "class": "conf-trechos" }, k.trechos.map(function (x, i) {
+      return el("li", null, el("a", { href: "#/reunioes/" + id + "/leitura/" + x.fala, k: "conf-trecho-" + i,
+        on: { click: function (ev) { ev.preventDefault(); if (POS.salvar) POS.salvar(); irConversa(id, x.fala); } } }, [
+        el("span", { "class": "m", text: x.rotulo + ": " + x.texto }),
+        el("q", { text: (x.falante ? x.falante + ": " : "") + x.trecho })]));
+    })) : null]);
+}
 TELAS.pos = function (args) {
   var id = parseInt(args[0], 10);
   if (POS.id !== id) POS = { id: id, rasc: null, abertos: {}, origem: false, combs: null };
@@ -1480,6 +1501,7 @@ TELAS.pos = function (args) {
       mostrarDepois.push(mostrar);
       return li;
     }
+    var naoBate = !!(s && r.conferencia && !r.conferencia.bate);
     var todos = r.campos.filter(function (k) { return gravados.indexOf(k) < 0 && !(k === "etapa" && !r.negocio); });
     var cab = topo("Registrar reunião", el("p", { "class": "sub-topo", text: r.evento.titulo + ", " + r.evento.data_rotulo + ", " + r.evento.inicio }), { href: "#/reunioes/" + id, rot: "Reunião" });
     if (r.evento.registrado) {
@@ -1512,12 +1534,15 @@ TELAS.pos = function (args) {
     mostrarDepois.forEach(function (f) { f(); }); /* todos os campos já existem: a prévia sai do valor atual */
     return [cab, el("main", { "class": "pos-main" }, [
       origem,
+      blocoConferencia(id, s ? r.conferencia : null),
       r.transcricao ? link([icone("transcricao", 18), "Ler a conversa inteira"], "#/reunioes/" + id + "/leitura", { "class": "ligacao ler-tudo", k: "pos-ler",
         on: { click: function () { POS.salvar(); RE.volta = { id: id, href: "#/pos/" + id, rot: "Sugestão" }; } } }) : null,
       el("ul", { "class": "revisao", "aria-label": "Revisão da reunião" }, linhas),
       erro,
+      naoBate ? el("p", { "class": "conf-desligado", id: "pos-tudo-motivo", k: "pos-tudo-motivo", text: "Confirmar tudo desligado: " + r.conferencia.motivos[0] }) : null,
       el("div", { "class": "pe-fixo" }, [
-        botao("Confirmar tudo" + (todos.length && todos.length < r.campos.length ? " (" + todos.length + ")" : ""), { "class": "bt cheio", k: "pos-tudo", disabled: todos.length ? null : true }, function () { confirmar(todos); }),
+        botao("Confirmar tudo" + (todos.length && todos.length < r.campos.length ? " (" + todos.length + ")" : ""), { "class": "bt cheio", k: "pos-tudo", disabled: todos.length && !naoBate ? null : true,
+          "aria-describedby": naoBate ? "pos-tudo-motivo" : null }, function () { if (!naoBate) confirmar(todos); }),
         s ? botao("Descartar", { "class": "bt quieto", k: "pos-descartar" }, function () { agir("POST", "/api/pos/" + id + "/descartar", {}); })
           : botao("Marcar feita", { "class": "bt quieto", k: "pos-concluir" }, function () { agir("POST", "/api/pos/" + id + "/concluir", {}); })
       ])
@@ -1591,7 +1616,7 @@ var EST_ICONE = { sem: "transcricao", recebida: "transcricao", analisando: "relo
 function seloEstado(est, rotulo) {
   return el("span", { "class": "est est-" + est }, [icone(EST_ICONE[est] || "nota", 16), el("span", { text: rotulo })]);
 }
-var RE = { leitura: null, volta: null };
+var RE = { leitura: null, volta: null, auto: null };
 
 /* ---------------------------------------------------------------- combinados (linha comum) */
 function linhaCombinado(c, comOrigem) {
@@ -1651,24 +1676,37 @@ function paraBase64(buf) {
   for (var i = 0; i < b.length; i += passo) s += String.fromCharCode.apply(null, b.subarray(i, i + passo));
   return btoa(s);
 }
+/* meta da tarefa 7: no celular, colando o texto, no máximo 6 toques da lista de reuniões até a reunião registrada:
+   reunião, Adicionar transcrição, colar, consentimento, Guardar e analisar (a revisão abre sozinha quando a análise chega), Confirmar tudo */
 function folhaAdicionar(r) {
   var corpo = el("div", { "class": "sec" });
   var entrada = el("input", { type: "file", accept: ".vtt,.srt,.txt,.md,.docx", "class": "so-leitor", tabindex: "-1", "aria-hidden": "true", k: "tx-arquivo" });
-  function passo2(descricao, montar) {
-    limpar(corpo);
+  function confirmacao(montar) {
     var ok = el("input", { type: "checkbox", id: "tx-ok", k: "tx-ok" });
     var erro = erroCampo();
-    var guardar = botao("Guardar transcrição", { "class": "bt cheio", k: "tx-guardar", disabled: true }, function () {
-      if (!ok.checked) return;
-      var c = montar(); if (!c) return;
-      c.consentimento = true;
+    function pegar() { if (!ok.checked) return null; var c = montar(); if (!c) return null; c.consentimento = true; return c; }
+    var tudo = botao("Guardar e analisar", { "class": "bt cheio", k: "tx-guardar-analisar", disabled: true }, function () {
+      var c = pegar(); if (!c) return;
+      tudo.disabled = true; guardar.disabled = true; erro.textContent = "";
+      api("POST", "/api/reunioes/" + r.evento.id + "/transcricao", c).then(function () {
+        return api("POST", "/api/reunioes/" + r.evento.id + "/analisar", {});
+      }).then(function (x) {
+        fecharFolha(); RE.auto = r.evento.id;
+        avisar("Transcrição guardada. " + x.mensagem, false); return atualizar();
+      }, function (e) { tudo.disabled = !ok.checked; guardar.disabled = !ok.checked; erro.textContent = e.message; atualizar(); });
+    });
+    var guardar = botao("Só guardar", { "class": "bt quieto", k: "tx-guardar", disabled: true }, function () {
+      var c = pegar(); if (!c) return;
       enviarFolha(guardar, erro, "POST", "/api/reunioes/" + r.evento.id + "/transcricao", c);
     });
-    ok.addEventListener("change", function () { guardar.disabled = !ok.checked; });
-    junta(corpo, [descricao,
-      el("label", { "class": "consente", "for": "tx-ok" }, [ok, el("span", { text: "Os participantes concordaram com a gravação" })]),
+    ok.addEventListener("change", function () { guardar.disabled = !ok.checked; tudo.disabled = !ok.checked; });
+    return [el("label", { "class": "consente", "for": "tx-ok" }, [ok, el("span", { text: "Os participantes concordaram com a gravação" })]),
       el("p", { "class": "nota", text: "Sem essa confirmação, nada é guardado. A transcrição fica só neste computador." }),
-      erro, guardar]);
+      el("p", { "class": "nota", text: r.privacidade }),
+      erro, el("div", { "class": "tx-botoes" }, [tudo, guardar])];
+  }
+  function passo2(descricao, montar) {
+    junta(limpar(corpo), [descricao].concat(confirmacao(montar)));
   }
   entrada.addEventListener("change", function () {
     var f = entrada.files && entrada.files[0];
@@ -1683,11 +1721,6 @@ function folhaAdicionar(r) {
     leitor.onerror = function () { avisar("Não deu para ler o arquivo.", false); };
     leitor.readAsArrayBuffer(f);
   });
-  function colar() {
-    var area = el("textarea", { id: "tx-texto", rows: "8", k: "tx-texto", placeholder: "Bia: Bom dia, Marta!\nMarta: Bom dia!" });
-    passo2(campo("Texto da transcrição", area), function () { return { origem: "colado", texto: area.value }; });
-    area.focus();
-  }
   function pasta() {
     api("GET", "/api/reunioes/pasta").then(function (p) {
       limpar(corpo);
@@ -1700,11 +1733,12 @@ function folhaAdicionar(r) {
       var b = corpo.querySelector("button"); if (b) b.focus();
     }, function (e) { avisar(e.message, false); });
   }
-  junta(corpo, [el("div", { "class": "opcoes" }, [
-    opcao("Escolher arquivo", "vtt, srt, txt, md ou docx", function () { entrada.click(); }, { k: "tx-de-arquivo" }),
-    opcao("Colar o texto", "", colar, { k: "tx-de-colar" }),
-    opcao("Já está na pasta", "reunioes/entrada", pasta, { k: "tx-de-pasta" })
-  ])]);
+  /* colar é o caminho do celular: o campo já vem aberto */
+  var area = el("textarea", { id: "tx-texto", rows: "6", k: "tx-texto", placeholder: "Bia: Bom dia, Marta!\nMarta: Bom dia!" });
+  junta(corpo, [campo("Cole aqui a conversa", area)].concat(confirmacao(function () { return { origem: "colado", texto: area.value }; }),
+    [el("p", { "class": "nota", text: "Ou traga de um arquivo:" }), el("div", { "class": "opcoes" }, [
+      opcao("Escolher arquivo", "vtt, srt, txt, md ou docx", function () { entrada.click(); }, { k: "tx-de-arquivo" }),
+      opcao("Já está na pasta", "reunioes/entrada", pasta, { k: "tx-de-pasta" })])]));
   abrirFolha("Adicionar transcrição", [el("p", { "class": "nota", text: r.evento.titulo + ", " + r.evento.data_rotulo }), corpo, entrada]);
 }
 function folhaApagar(r) {
@@ -1760,6 +1794,12 @@ function telaReuniao(id) {
         el("span", { "class": "nota", text: "Pedido às " + (r.analise ? r.analise.hora : "") + ". A sugestão aparece aqui quando chegar" + (r.assistente === "simulado" ? " (no simulado, em alguns segundos)." : ".") })]));
       corpo.push(cartaoTranscricao(r, [lerLink(r)]));
       ESPERA = setTimeout(function () { if (ESTADO.rota === "reunioes/" + id && !(FOLHA && FOLHA.open)) atualizar(); }, 1500);
+    } else if (est === "sugestao" && RE.auto === id) {
+      /* pediu "Guardar e analisar": a revisão abre sozinha quando a análise chega */
+      RE.auto = null;
+      setTimeout(function () { if (ESTADO.rota === "reunioes/" + id) location.replace("#/pos/" + id); }, 0);
+      corpo.push(el("div", { "class": "papel vazio passo", role: "status" }, [seloEstado(est, r.estado_rotulo), el("b", { text: "A sugestão chegou" }),
+        link("Revisar e registrar", "#/pos/" + ev.id, { "class": "bt cheio", k: "revisar" })]));
     } else if (est === "sugestao") {
       corpo.push(el("div", { "class": "papel vazio passo" }, [seloEstado(est, r.estado_rotulo), el("b", { text: "A sugestão chegou" }),
         "Confira o resumo, os combinados e as datas. Cada item mostra de onde veio na conversa.",

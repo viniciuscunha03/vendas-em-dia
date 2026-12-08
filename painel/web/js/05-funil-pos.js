@@ -116,6 +116,27 @@ function metaComb(x) {
   var ag = x.agenda && (x.tipo === "bloco" || x.tipo === "reuniao") && x.quem === "Nós" ? (x.tipo === "reuniao" ? "Reunião " : "Agenda ") + rotuloDia(x.agenda.data) + ", " + x.agenda.inicio : "";
   return [x.quem + ", " + tipo, x.tipo === "reuniao" && x.quem === "Nós" ? "" : (x.data ? "até " + dataCurta(x.data) : "sem data"), ag ? ag.charAt(0).toLowerCase() + ag.slice(1) : ""].filter(Boolean).join(", ");
 }
+/* conferência: a análise é desta conversa? Data, quem fala e trechos colados. Se não bater, "Confirmar tudo" fica desligado. */
+function blocoConferencia(id, k) {
+  if (!k) return null;
+  var falt = k.bate ? null : el("div", { "class": "conf-motivos", role: "alert" }, [el("b", null, [icone("alerta", 18), "A análise não bate com a conversa colada"]),
+    el("ul", null, k.motivos.map(function (m) { return el("li", { text: m }); })),
+    el("p", { "class": "nota", text: "Confira na conversa. Você ainda pode corrigir e confirmar campo por campo." })]);
+  return el("section", { "class": "papel conferir" + (k.bate ? "" : " nao-bate"), "aria-label": "Conferir com a conversa", k: "pos-conferir" }, [
+    k.exemplo ? el("p", { "class": "conf-exemplo", k: "pos-exemplo" }, [icone("sugestao", 18), el("span", null, [el("b", { text: "Análise de exemplo. " }),
+      "Nesta demonstração o assistente não lê o texto colado: confira com a conversa antes de gravar."])]) : null,
+    falt,
+    el("dl", { "class": "conf-dados" }, [
+      el("dt", { text: "Data" }), el("dd", { text: k.data_reuniao + (k.data_conversa ? ". Na conversa: " + k.data_conversa : "") }),
+      el("dt", { text: "Falam" }), el("dd", { text: k.falantes.length ? k.falantes.join(", ") : "Sem nomes na conversa" }),
+      el("dt", { text: "Trechos" }), el("dd", { text: k.itens ? k.achados + " de " + k.itens + " itens aparecem na conversa" : "Sem itens para conferir" })]),
+    k.trechos.length ? el("ul", { "class": "conf-trechos" }, k.trechos.map(function (x, i) {
+      return el("li", null, el("a", { href: "#/reunioes/" + id + "/leitura/" + x.fala, k: "conf-trecho-" + i,
+        on: { click: function (ev) { ev.preventDefault(); if (POS.salvar) POS.salvar(); irConversa(id, x.fala); } } }, [
+        el("span", { "class": "m", text: x.rotulo + ": " + x.texto }),
+        el("q", { text: (x.falante ? x.falante + ": " : "") + x.trecho })]));
+    })) : null]);
+}
 TELAS.pos = function (args) {
   var id = parseInt(args[0], 10);
   if (POS.id !== id) POS = { id: id, rasc: null, abertos: {}, origem: false, combs: null };
@@ -279,6 +300,7 @@ TELAS.pos = function (args) {
       mostrarDepois.push(mostrar);
       return li;
     }
+    var naoBate = !!(s && r.conferencia && !r.conferencia.bate);
     var todos = r.campos.filter(function (k) { return gravados.indexOf(k) < 0 && !(k === "etapa" && !r.negocio); });
     var cab = topo("Registrar reunião", el("p", { "class": "sub-topo", text: r.evento.titulo + ", " + r.evento.data_rotulo + ", " + r.evento.inicio }), { href: "#/reunioes/" + id, rot: "Reunião" });
     if (r.evento.registrado) {
@@ -311,12 +333,15 @@ TELAS.pos = function (args) {
     mostrarDepois.forEach(function (f) { f(); }); /* todos os campos já existem: a prévia sai do valor atual */
     return [cab, el("main", { "class": "pos-main" }, [
       origem,
+      blocoConferencia(id, s ? r.conferencia : null),
       r.transcricao ? link([icone("transcricao", 18), "Ler a conversa inteira"], "#/reunioes/" + id + "/leitura", { "class": "ligacao ler-tudo", k: "pos-ler",
         on: { click: function () { POS.salvar(); RE.volta = { id: id, href: "#/pos/" + id, rot: "Sugestão" }; } } }) : null,
       el("ul", { "class": "revisao", "aria-label": "Revisão da reunião" }, linhas),
       erro,
+      naoBate ? el("p", { "class": "conf-desligado", id: "pos-tudo-motivo", k: "pos-tudo-motivo", text: "Confirmar tudo desligado: " + r.conferencia.motivos[0] }) : null,
       el("div", { "class": "pe-fixo" }, [
-        botao("Confirmar tudo" + (todos.length && todos.length < r.campos.length ? " (" + todos.length + ")" : ""), { "class": "bt cheio", k: "pos-tudo", disabled: todos.length ? null : true }, function () { confirmar(todos); }),
+        botao("Confirmar tudo" + (todos.length && todos.length < r.campos.length ? " (" + todos.length + ")" : ""), { "class": "bt cheio", k: "pos-tudo", disabled: todos.length && !naoBate ? null : true,
+          "aria-describedby": naoBate ? "pos-tudo-motivo" : null }, function () { if (!naoBate) confirmar(todos); }),
         s ? botao("Descartar", { "class": "bt quieto", k: "pos-descartar" }, function () { agir("POST", "/api/pos/" + id + "/descartar", {}); })
           : botao("Marcar feita", { "class": "bt quieto", k: "pos-concluir" }, function () { agir("POST", "/api/pos/" + id + "/concluir", {}); })
       ])

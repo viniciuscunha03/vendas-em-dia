@@ -45,9 +45,15 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 7. Reunião certa
 - Agente: construtor (com o designer na tela)
-- Estado: a fazer
+- Estado: em revisão
 - Objetivo: item 1 da proposta. A demonstração avisa quando a análise é de exemplo; a revisão mostra data, falantes e trechos da conversa colada; se não bater, "Confirmar tudo" fica desligado. Meta: no máximo 6 toques no celular, colando o texto.
-- Etapas: (o agente escreve ao começar)
+- Etapas:
+  1. Servidor e demonstração conferem a análise com a conversa (data no cabeçalho, cliente entre os falantes, trechos que aparecem) e devolvem o resultado na revisão, igual em Python e JavaScript (feito 08/12)
+  2. Se não bater, o servidor recusa "Confirmar tudo"; confirmar campo por campo continua (feito 08/12)
+  3. Tela da revisão: aviso "Análise de exemplo" na demonstração, data, falantes, até 3 trechos com link para a conversa e o motivo escrito; "Confirmar tudo" desligado com o motivo ao lado (feito 08/12)
+  4. Celular: campo de colar já aberto, "Guardar e analisar" num toque (com o aviso de privacidade antes) e a revisão abre sozinha quando a análise chega (feito 08/12)
+  5. Testes novos: `painel/testes/test_reuniao_certa.py` (8 testes, inclui paridade Python e JavaScript) e `painel/testes/navegador_reuniao_certa.py` (Chromium, 390 px: bloqueio com motivo e 6 toques da lista até registrada) (feito 08/12)
+  6. Demonstração regenerada e todos os testes do painel passando (feito 08/12)
 
 ### 8. Filtro de dado sensível no código
 - Agente: construtor (conferido pelo revisor)

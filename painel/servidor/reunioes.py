@@ -8,6 +8,7 @@ import base64
 import binascii
 import json
 import os
+import re
 import shutil
 
 from . import transcricao as tr
@@ -19,6 +20,7 @@ ESTADOS = {"sem": "Sem transcrição", "recebida": "Transcrição recebida", "an
 ORIGENS = {"arquivo": "Arquivo escolhido", "colado": "Texto colado", "pasta": "Pasta de reuniões"}
 CONSENTIMENTO = "Os participantes concordaram com a gravação"
 PRIVACIDADE = "Para analisar, o texto da transcrição é lido pelo assistente de IA. Nomes e trechos da conversa passam por ele."
+RE_DATA = re.compile(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b|\b(\d{4}-\d{2}-\d{2})\b")
 TIPOS_NOS = ("tarefa", "bloco", "reuniao")
 NOME_TIPO_COMB = {"tarefa": "Tarefa", "bloco": "Tarefa e tempo na agenda", "reuniao": "Próxima reunião", "aguardando": "Aguardando o cliente"}
 
@@ -346,6 +348,40 @@ class Reunioes:
             junta("data", "Próxima tarefa, até " + (dm(tarefa["data"]) if tarefa.get("data") else "sem data"), str(tarefa.get("titulo", "")),
                   tarefa.get("trecho"), "tarefa:0")
         return itens
+
+    def conferencia(self, ev, cid, s, falas):
+        """Confere se a análise é desta conversa: data, falantes e trechos. Se não bater, "Confirmar tudo" fica desligado."""
+        if not s or not falas:
+            return None
+        c = s["conteudo"]
+        dia = ev["inicio"][:10]
+        motivos = []
+        data_conversa = ""
+        for f in falas:
+            if f["falante"]:
+                continue
+            m = RE_DATA.search(f["texto"])
+            if m:
+                d = "%s-%02d-%02d" % (m.group(3), int(m.group(2)), int(m.group(1))) if m.group(1) else m.group(4)
+                data_conversa = d[8:10] + "/" + d[5:7] + "/" + d[0:4]
+                if d != dia:
+                    motivos.append("A conversa colada é de %s e a reunião é de %s." % (data_conversa, dia[8:10] + "/" + dia[5:7] + "/" + dia[0:4]))
+                break
+        falantes = tr.falantes(falas)
+        c_obj = self.reg.um("contatos", cid) if cid else None
+        pessoa = c_obj["nome"].split()[0] if c_obj and c_obj["nome"].split() else ""
+        if pessoa and falantes and not any(u.sem_acento(x).split()[0] == u.sem_acento(pessoa) for x in falantes if x.split()):
+            motivos.append("%s, cliente desta reunião, não fala na conversa colada." % pessoa)
+        itens = self.itens_com_trecho(c, falas)
+        achados = [i for i in itens if i["falas"]]
+        if itens and not achados:
+            motivos.append("Nenhum item da análise aparece na conversa colada.")
+        por_id = {f["id"]: f for f in falas}
+        trechos = [{"rotulo": i["rotulo"], "texto": i["texto"], "fala": i["falas"][0], "falante": por_id[i["falas"][0]]["falante"],
+                    "trecho": por_id[i["falas"][0]]["texto"][:160]} for i in achados[:3]]
+        return {"exemplo": "simulado" in str(s.get("origem", "")).lower(), "bate": not motivos, "motivos": motivos,
+                "data_reuniao": u.rotulo_dia(ev["inicio"]), "data_conversa": data_conversa, "falantes": falantes,
+                "itens": len(itens), "achados": len(achados), "trechos": trechos}
 
     def leitura(self, eid):
         self.receber_analises()

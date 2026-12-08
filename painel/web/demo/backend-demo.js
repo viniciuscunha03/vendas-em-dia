@@ -706,7 +706,7 @@
     var ev = um("eventos", id); if (!ev) throw new Erro("Reunião não encontrada.", 404);
     var cid = eventoCliente(ev), nid = primeiro("evento", id, "negocio"), n = nid ? um("negocios", nid) : (cid ? negocioAberto(cid) : null);
     var s = sugestao("pos_reuniao", "evento", id); if (s && s.estado === "descartada") s = null;
-    var t = transcricaoDe(id), falas = t ? JSON.parse(t.falas) : [];
+    var t = transcricaoDe(id), falas = t ? JSON.parse(t.falas) : [], conf = conferencia(ev, cid, s, falas);
     if (s) {
       var c = s.conteudo;
       c.combinados = prepararCombinados(c, falas);
@@ -719,12 +719,13 @@
     }
     return { evento: { id: ev.id, titulo: ev.titulo, data_rotulo: rotuloDia(ev.inicio), inicio: ev.inicio.slice(11, 16), fim: ev.fim.slice(11, 16), local: ev.local, registrado: !!ev.registrado, passado: ev.fim <= agora() },
       cliente: resumoCliente(cid), negocio: n ? { id: n.id, titulo: n.titulo, etapa: n.etapa, funil: n.funil } : null, etapas: n ? FUNIS[n.funil] : [], campos: CAMPOS_POS, sugestao: s,
-      transcricao: !!t, proposta_livre: primeiroLivre(maisDias(hoje(), 7), 45), criados: todos("combinados", function (k) { return k.evento_id === id; }, porChaves("id")).map(combT) };
+      transcricao: !!t, proposta_livre: primeiroLivre(maisDias(hoje(), 7), 45), criados: todos("combinados", function (k) { return k.evento_id === id; }, porChaves("id")).map(combT), conferencia: conf };
   }
   function posConfirmar(id, b) {
     var d = pos(id), ev = um("eventos", id), cid = d.cliente ? d.cliente.id : null, n = d.negocio, campos = b.campos || {};
     var quais = (b.quais || []).filter(function (q) { return CAMPOS_POS.indexOf(q) >= 0; });
     if (!quais.length) throw new Erro("Nada para confirmar.");
+    if (d.conferencia && !d.conferencia.bate && quais.length > 1) throw new Erro("A análise não bate com a conversa colada. Confira e confirme campo por campo.");
     var s = d.sugestao, ja = {}; (s ? s.gravados : []).forEach(function (q) { ja[q] = 1; });
     quais = quais.filter(function (q) { return !ja[q]; });
     if (!quais.length) return { ok: true, mensagem: "Já estava gravado", desfazer: false };
@@ -1121,6 +1122,33 @@
     var tf = c.tarefa && typeof c.tarefa === "object" ? c.tarefa : {};
     if (tf.trecho) junta("data", "Próxima tarefa, até " + (tf.data ? dm(tf.data) : "sem data"), String(tf.titulo == null ? "" : tf.titulo), tf.trecho, "tarefa:0");
     return itens;
+  }
+  /* confere se a análise é desta conversa: data, falantes e trechos (igual a servidor/reunioes.py) */
+  var RE_DATA = /\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b|\b(\d{4}-\d{2}-\d{2})\b/;
+  function conferencia(ev, cid, s, falas) {
+    if (!s || !falas.length) return null;
+    var c = s.conteudo, dia = ev.inicio.slice(0, 10), motivos = [], dataConversa = "";
+    function dmy(d) { return d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4); }
+    for (var i = 0; i < falas.length; i++) {
+      var f = falas[i]; if (f.falante) continue;
+      var m = RE_DATA.exec(f.texto);
+      if (m) {
+        var d = m[1] ? m[3] + "-" + ("0" + parseInt(m[2], 10)).slice(-2) + "-" + ("0" + parseInt(m[1], 10)).slice(-2) : m[4];
+        dataConversa = dmy(d);
+        if (d !== dia) motivos.push("A conversa colada é de " + dataConversa + " e a reunião é de " + dmy(dia) + ".");
+        break;
+      }
+    }
+    var fal = TR.falantes(falas), co = cid ? um("contatos", cid) : null;
+    var pessoa = co && co.nome.split(/\s+/).filter(Boolean).length ? co.nome.split(/\s+/).filter(Boolean)[0] : "";
+    if (pessoa && fal.length && !fal.some(function (x) { var p = semAcento(x).split(/\s+/).filter(Boolean); return p.length && p[0] === semAcento(pessoa); }))
+      motivos.push(pessoa + ", cliente desta reunião, não fala na conversa colada.");
+    var itens = itensComTrecho(c, falas), achados = itens.filter(function (x) { return x.falas.length; });
+    if (itens.length && !achados.length) motivos.push("Nenhum item da análise aparece na conversa colada.");
+    var porId = {}; falas.forEach(function (f) { porId[f.id] = f; });
+    return { exemplo: String(s.origem || "").toLowerCase().indexOf("simulado") >= 0, bate: !motivos.length, motivos: motivos,
+      data_reuniao: rotuloDia(ev.inicio), data_conversa: dataConversa, falantes: fal, itens: itens.length, achados: achados.length,
+      trechos: achados.slice(0, 3).map(function (x) { var f = porId[x.falas[0]]; return { rotulo: x.rotulo, texto: x.texto, fala: x.falas[0], falante: f.falante, trecho: f.texto.slice(0, 160) }; }) };
   }
   function leitura(eid) {
     receberAnalises();

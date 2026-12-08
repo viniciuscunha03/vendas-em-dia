@@ -893,6 +893,7 @@ class Painel(Reunioes):
             s = None
         t = self.transcricao_de(eid)
         falas = json.loads(t["falas"]) if t else []
+        conferencia = self.conferencia(ev, cid, s, falas)
         if s:
             c = s["conteudo"]
             c["combinados"] = self.preparar_combinados(c, falas)
@@ -912,7 +913,7 @@ class Painel(Reunioes):
                 "negocio": {"id": n["id"], "titulo": n["titulo"], "etapa": n["etapa"], "funil": n["funil"]} if n else None,
                 "etapas": self.funis[n["funil"]] if n else [], "campos": CAMPOS_POS, "sugestao": s,
                 "transcricao": bool(t), "proposta_livre": self.primeiro_livre(u.mais_dias(self.hoje(), 7), 45),
-                "criados": criados}
+                "criados": criados, "conferencia": conferencia}
 
     def pos_confirmar(self, eid, corpo):
         dados = self.pos(eid)
@@ -924,6 +925,9 @@ class Painel(Reunioes):
         if not quais:
             raise Erro("Nada para confirmar.")
         s = dados["sugestao"]
+        k = dados["conferencia"]
+        if k and not k["bate"] and len(quais) > 1:
+            raise Erro("A análise não bate com a conversa colada. Confira e confirme campo por campo.")
         ja = set(s["gravados"]) if s else set()
         quais = [q for q in quais if q not in ja]
         if not quais:
