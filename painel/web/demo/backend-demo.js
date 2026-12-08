@@ -8,7 +8,7 @@
   var CAMPOS_POS = ["resumo", "quer", "objecoes", "combinados", "etapa", "tarefa", "email"];
   var TIPOS_CONTATO = { ligacao: 1, whatsapp: 1, email: 1, reuniao: 1, anotacao: 1 };
   var NOME_TIPO = { anotacao: "Anotação", reuniao: "Reunião", ligacao: "Ligação", email: "E-mail", whatsapp: "WhatsApp", tarefa: "Tarefa" };
-  var NOME_ORIGEM = { painel: "Painel", gmail: "Gmail", agenda: "Google Agenda", whatsapp: "WhatsApp", bling: "Bling", ia: "Assistente", hubspot: "HubSpot" };
+  var NOME_ORIGEM = { painel: "Painel", gmail: "Gmail", agenda: "Google Agenda", whatsapp: "WhatsApp", bling: "Bling", ia: "Assistente", hubspot: "HubSpot", mao: "Marcado à mão" };
   var GRUPOS_CAIXA = [["precisa", "Precisa de resposta"], ["aguardando", "Aguardando cliente"], ["outros", "Outros"]];
   var DIAS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
   var MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -600,7 +600,8 @@
     });
     linha = linha.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return -cmp(a[0].quando, b[0].quando) || (a[1] - b[1]); }).map(function (x) { return x[0]; });
     var deComb = tarefasDeCombinado();
-    var tarefas = linha.filter(function (x) { return x.tipo === "tarefa" && !x.feito && !deComb[x.id]; });
+    var esp = esperaDe(cid);
+    var tarefas = linha.filter(function (x) { return x.tipo === "tarefa" && !x.feito && !deComb[x.id] && !(esp && x.id === esp.tarefa_id); });
     var ult = ps.length ? ps[ps.length - 1] : null;
     return Object.assign(l, { cargo: c.cargo, email: c.email, telefone: c.telefone, cidade: c.cidade, empresa: e ? { id: e.id, nome: e.nome } : null, negocios: negs,
       pedidos: { total_12m: total, total_rotulo: dinheiro(total), quantidade: ano.length,
@@ -608,7 +609,58 @@
         lista: ps.slice().reverse().map(function (p) { return { numero: p.numero, data_rotulo: ddmmaaaa(p.data), valor_rotulo: dinheiro(p.valor), situacao: p.situacao, itens: JSON.parse(p.itens) }; }) },
       linha: linha.filter(function (x) { return !(x.tipo === "tarefa" && !x.feito); }), tarefas: tarefas, combinados: combinadosDoCliente(cid), proxima_reuniao: proximaReuniao(cid),
       conversas: associados("contato", cid, "conversa").map(function (i) { return { id: i, assunto: um("conversas", i).assunto }; }),
-      whatsapp: !!c.telefone && !c.nao_chamar });
+      whatsapp: !!c.telefone && !c.nao_chamar, espera: esp });
+  }
+  /* tarefa 9: "Cliente escreveu" e "Respondeu?" (igual a servidor/nucleo.py, espera_de) */
+  var CANAIS_ESCREVEU = { whatsapp: "WhatsApp", ligacao: "ligação", email: "e-mail" };
+  function esperaAberta(cid) {
+    var a = atividadesDe(cid).reverse();
+    for (var i = 0; i < a.length; i++) if (a[i].tipo === "tarefa" && a[i].origem === "mao" && a[i].resultado === "espera" && !a[i].feito) return a[i];
+    return null;
+  }
+  function esperaDe(cid) {
+    var t = esperaAberta(cid); if (!t) return null;
+    var h = hoje(), depois = atividadesDe(cid).filter(function (a) { return a.id > t.id; });
+    var envios = depois.filter(function (a) { return a.resultado === "enviada" || ((a.tipo === "whatsapp" || a.tipo === "email") && a.origem !== "mao"); });
+    var resps = depois.filter(function (a) { return a.origem === "mao" && (a.resultado === "resp_nao" || a.resultado === "resp_depois"); });
+    var ue = envios.length ? envios[envios.length - 1] : null, ur = resps.length ? resps[resps.length - 1] : null;
+    var prom = ue ? PROMESSAS.achar(ue.corpo, ue.quando.slice(0, 10)) : null;
+    var pergunta = !!ue && !prom && t.vence <= h && (!ur || ue.id > ur.id || ur.resultado === "resp_depois");
+    return { tarefa_id: t.id, desde: t.quando, desde_rotulo: ddmm(t.quando) + " às " + t.quando.slice(11, 16), hoje: t.quando.slice(0, 10) === h, hora: t.quando.slice(11, 16),
+      pergunta: pergunta, promessa: prom ? prom.frase : "", promessa_prazo: prom ? ddmm(prom.prazo) : "" };
+  }
+  function clienteEscreveu(cid, b) {
+    var c = contato(cid), canal = CANAIS_ESCREVEU[b.canal] ? b.canal : "whatsapp", p = c.nome.split(/\s+/)[0];
+    if (esperaAberta(cid)) return { ok: true, mensagem: "Já está marcado que " + p + " espera resposta", desfazer: false };
+    grupo("Cliente escreveu", function () {
+      var n = negocioAberto(cid);
+      novaAtividade("tarefa", "Responder a " + c.nome, "Cliente escreveu (" + CANAIS_ESCREVEU[canal] + "). Espera marcada por você às " + agora().slice(11, 16) + ".", cid, n ? n.id : null,
+        { origem: "mao", vence: hoje(), feito: 0, resultado: "espera" });
+    });
+    return { ok: true, mensagem: "Marcado: " + p + " espera resposta", desfazer: true };
+  }
+  function clienteRespondeu(cid, b) {
+    var c = contato(cid), r = b.resposta, msg = "";
+    if (["sim", "nao", "depois"].indexOf(r) < 0) throw new Erro("Escolha Sim, Não ou Depois.");
+    var esp = esperaDe(cid); if (!esp) throw new Erro("Ninguém esperando resposta deste cliente.");
+    if (r === "sim" && esp.promessa) throw new Erro("Promessa não é resposta: \"" + esp.promessa + "\" virou combinado até " + esp.promessa_prazo + ".");
+    var p = c.nome.split(/\s+/)[0];
+    grupo("Respondeu?", function () {
+      if (r === "sim") {
+        atualizar("atividades", esp.tarefa_id, { feito: 1 });
+        novaAtividade("anotacao", "Respondido", "Você marcou que respondeu o que " + p + " pediu.", cid, null, { origem: "mao", resultado: "resp_sim" });
+        msg = "Respondido. " + p + " sai da espera";
+      } else if (r === "nao") {
+        novaAtividade("anotacao", "Ainda sem resposta", "Você marcou que " + p + " continua esperando.", cid, null, { origem: "mao", resultado: "resp_nao" });
+        msg = p + " continua esperando";
+      } else {
+        var am = maisDias(hoje(), 1);
+        atualizar("atividades", esp.tarefa_id, { vence: am });
+        novaAtividade("anotacao", "Responder depois", "Pergunto de novo em " + ddmm(am) + ".", cid, null, { origem: "mao", resultado: "resp_depois" });
+        msg = "Pergunto de novo amanhã";
+      }
+    });
+    return { ok: true, mensagem: msg, desfazer: true };
   }
   function registrarContato(cid, b) {
     var c = contato(cid);
@@ -1415,6 +1467,8 @@
     ["GET", /^\/api\/clientes\/(\d+)\/whatsapp$/, function (q, c, i) { return whatsapp(i); }],
     ["POST", /^\/api\/clientes\/(\d+)\/whatsapp\/abrir$/, function (q, c, i) { return whatsappAbrir(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/whatsapp$/, function (q, c, i) { return whatsappMandei(i, c); }],
+    ["POST", /^\/api\/clientes\/(\d+)\/escreveu$/, function (q, c, i) { return clienteEscreveu(i, c); }],
+    ["POST", /^\/api\/clientes\/(\d+)\/respondeu$/, function (q, c, i) { return clienteRespondeu(i, c); }],
     ["POST", /^\/api\/tarefas\/(\d+)$/, function (q, c, i) { return concluirTarefa(i, c); }],
     ["GET", /^\/api\/funil$/, function (q) { return funil(q.funil || "lojistas"); }],
     ["POST", /^\/api\/negocios\/(\d+)\/etapa$/, function (q, c, i) { return moverNegocio(i, c); }],

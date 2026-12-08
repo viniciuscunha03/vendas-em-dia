@@ -1137,6 +1137,7 @@ function telaFicha(id) {
         f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, f.proximo_rotulo]) : null]),
         botao("Mudar", { "class": "bt quieto pequeno", k: "f-proximo" }, function () { folhaProximo(f); })])
     ]);
+    var espera = blocoEspera(f);
     var tarefas = f.tarefas.length ? el("section", { "class": "bloco-f", "aria-label": "Tarefas" }, [el("h2", null, ["Tarefas", el("span", { "class": "dir", text: String(f.tarefas.length) })])].concat(f.tarefas.map(function (t) {
       return el("div", { "class": "tarefa-l" }, [el("div", { "class": "tx" }, [el("b", { text: t.titulo }), el("div", { "class": "nota", text: t.vence ? "Para " + t.vence_rotulo.toLowerCase() : "" })]),
         el("button", { type: "button", "class": "marca", role: "checkbox", "aria-checked": "false", "aria-label": "Feito: " + t.titulo, k: "tarefa:" + t.id,
@@ -1172,10 +1173,26 @@ function telaFicha(id) {
     var pr = f.proxima_reuniao;
     var combs = blocoCombinados(f.combinados, pr ? "Combinados abertos antes da reunião de " + pr.data_rotulo : "Combinados", !!pr);
     var reu = pr ? link([icone("reuniao", 18), "Preparar a reunião de " + pr.data_rotulo + ", " + pr.inicio], "#/reunioes/" + pr.id, { "class": "bt quieto pequeno", k: "f-preparar" }) : null;
-    var esq = el("div", { "class": "sec" }, [sub ? el("div", { "class": "ficha-cab" }, el("p", { "class": "p", text: sub })) : null, proximo, acoes, combs, reu, tarefas, linha]);
+    var esq = el("div", { "class": "sec" }, [sub ? el("div", { "class": "ficha-cab" }, el("p", { "class": "p", text: sub })) : null, proximo, acoes, espera, combs, reu, tarefas, linha]);
     var dir = el("div", { "class": "sec" }, [dados, negocios, pedidos]);
     return [cab, el("main", null, el("div", { "class": "ficha-grade" }, [esq, dir]))];
   });
+}
+
+/* tarefa 9: o painel não lê o WhatsApp. "Cliente escreveu" marca a espera à mão em um toque;
+   depois do envio, "Respondeu?" fecha (Sim), mantém (Não) ou pergunta amanhã (Depois). Promessa não é resposta. */
+function blocoEspera(f) {
+  var e = f.espera, p = f.pessoa.split(" ")[0];
+  if (!e) return botao([icone("relogio", 20), "Cliente escreveu"], { "class": "bt quieto", k: "f-escreveu", "aria-label": "Cliente escreveu: marcar que espera resposta" },
+    function () { agir("POST", "/api/clientes/" + f.id + "/escreveu", { canal: "whatsapp" }); });
+  var resp = function (r) { return function () { agir("POST", "/api/clientes/" + f.id + "/respondeu", { resposta: r }); }; };
+  return el("section", { "class": "bloco-f espera-f", "aria-label": "Esperando resposta" }, [
+    el("h2", null, [icone("relogio", 18), p + " espera resposta"]),
+    el("p", { "class": "nota", text: "Espera marcada por você " + (e.hoje ? "às " + e.hora : "em " + e.desde_rotulo) + "." }),
+    e.promessa ? el("p", { "class": "promessa-f" }, [el("b", { text: "Promessa não é resposta. " }), "\u201c" + e.promessa + "\u201d virou combinado até " + e.promessa_prazo + "."]) : null,
+    e.pergunta ? el("div", { role: "group", "aria-labelledby": "f-resp-p" }, [el("p", { id: "f-resp-p", "class": "pergunta-f", text: "Respondeu o que " + p + " pediu?" }),
+      el("div", { "class": "grade-3" }, [botao("Sim", { "class": "bt cheio", k: "f-resp-sim" }, resp("sim")),
+        botao("Não", { "class": "bt quieto", k: "f-resp-nao" }, resp("nao")), botao("Depois", { "class": "bt quieto", k: "f-resp-depois" }, resp("depois"))])]) : null]);
 }
 
 function folhaRegistrar(f) {
