@@ -850,3 +850,16 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
   .painel-ini > .w-clientes,.painel-ini > .w-funil{grid-column:span 3;order:1}
 }
 @media (max-width:429px){ .aba{font-size:12px} .aba .rot{letter-spacing:-.02em} }
+.mini-n{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--e2);padding:0 var(--e4) var(--e4);margin-top:auto}
+.mini-n .mn{display:flex;flex-direction:column;gap:2px;padding:var(--e2) var(--e3);min-height:var(--alvo);border-radius:var(--raio);background:var(--toque);color:var(--tinta);text-decoration:none}
+.mini-n .mn b{font-size:var(--t-item);font-weight:var(--p-forte);line-height:1.15}
+.mini-n .mn span{font-size:var(--t-meta);color:var(--suave)}
+.mini-n .mn.urg{background:var(--urgente-fundo)}
+.mini-n .mn.urg b,.mini-n .mn.urg span{color:var(--urgente)}
+.mini-n .mn.ok{background:var(--feito-fundo)}
+.mini-n .mn.ok b,.mini-n .mn.ok span{color:var(--feito)}
+.w-dia > div:last-child{display:flex;flex-direction:column;flex:1}
+.ini-agora{display:flex}
+.ini-agora .agora{flex:1;display:flex;flex-direction:column}
+.ini-agora .agora .agora-botoes{margin-top:auto;padding-top:var(--e4)}
+.dia-w .leg b{color:var(--tinta);font-size:var(--t-corpo);font-weight:var(--p-forte)}

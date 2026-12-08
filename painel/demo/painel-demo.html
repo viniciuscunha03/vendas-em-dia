@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-36QCYBnm1GVGMfOxTmPfeqnS4JAtmFqJtQslK2c1p1E='; style-src 'sha256-Dzk+tQIJ3e55tsxrfsQMFF1pJchPbvJ4z7K9HRZgNaU='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HZqBLd/IjOG2AyktlO9oMQ8KXWM2pYuJh16uZ/5ChrQ='; style-src 'sha256-2idbqUjnd7eqImSBFgR8PC7C9XE9Tk4mJXWesH+Xheo='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -860,6 +860,19 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
   .painel-ini > .w-clientes,.painel-ini > .w-funil{grid-column:span 3;order:1}
 }
 @media (max-width:429px){ .aba{font-size:12px} .aba .rot{letter-spacing:-.02em} }
+.mini-n{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--e2);padding:0 var(--e4) var(--e4);margin-top:auto}
+.mini-n .mn{display:flex;flex-direction:column;gap:2px;padding:var(--e2) var(--e3);min-height:var(--alvo);border-radius:var(--raio);background:var(--toque);color:var(--tinta);text-decoration:none}
+.mini-n .mn b{font-size:var(--t-item);font-weight:var(--p-forte);line-height:1.15}
+.mini-n .mn span{font-size:var(--t-meta);color:var(--suave)}
+.mini-n .mn.urg{background:var(--urgente-fundo)}
+.mini-n .mn.urg b,.mini-n .mn.urg span{color:var(--urgente)}
+.mini-n .mn.ok{background:var(--feito-fundo)}
+.mini-n .mn.ok b,.mini-n .mn.ok span{color:var(--feito)}
+.w-dia > div:last-child{display:flex;flex-direction:column;flex:1}
+.ini-agora{display:flex}
+.ini-agora .agora{flex:1;display:flex;flex-direction:column}
+.ini-agora .agora .agora-botoes{margin-top:auto;padding-top:var(--e4)}
+.dia-w .leg b{color:var(--tinta);font-size:var(--t-corpo);font-weight:var(--p-forte)}
 </style>
 </head>
 <body>
@@ -3495,9 +3508,16 @@ TELAS.inicio = function () {
     var pct = c.total ? Math.round(100 * c.feito / c.total) : 0;
     var barra = el("i"); barra.style.width = pct + "%";
     var wDia = widget("w-dia", "relogio", "Seu dia", null, false, null, null, el("div", null, [
-      el("div", { "class": "wid-kpi" }, [el("b", { text: c.feito + " de " + c.total }), el("span", { text: "itens do dia feitos" })]),
-      el("div", { "class": "dia-w" }, [el("div", { "class": "trilho", "aria-hidden": "true" }, barra),
-        el("div", { "class": "leg" }, [el("span", { text: p.estado.fechado ? "Dia fechado às " + p.estado.fechado : "Faltam " + dur(c.falta) }), el("span", { text: plural(c.urgente, "urgente", "urgentes") })])])
+      el("div", { "class": "dia-w" }, [
+        el("div", { "class": "leg" }, [el("span", null, [el("b", { text: c.feito + " de " + c.total }), " feitos"]),
+          el("span", { text: p.estado.fechado ? "Dia fechado às " + p.estado.fechado : "Faltam " + dur(c.falta) + ", até " + hh(D.J.fim) })]),
+        el("div", { "class": "trilho", "aria-hidden": "true" }, barra)]),
+      /* os quatro números do dia, cada um abre a lista de Tarefas */
+      el("div", { "class": "mini-n" }, [
+        ["Urgentes", c.urgente, "urg"], ["Para hoje", c.hoje, ""], ["Se der tempo", c.extra, ""], ["Feitos", c.feito, "ok"]
+      ].map(function (n) {
+        return el("a", { href: "#/hoje", "class": "mn " + n[2], k: "w-dia-" + n[0].toLowerCase().replace(/ /g, "-") }, [el("b", { text: String(n[1]) }), el("span", { text: n[0] })]);
+      }))
     ]));
 
     /* tarefas: as 3 primeiras pendentes, urgentes antes */
@@ -3518,20 +3538,22 @@ TELAS.inicio = function () {
           el("span", { "class": "w2", text: cv.assunto })]), el("span", { "class": "wd", text: cv.espera ? cv.espera.rotulo.replace("esperando há ", "há ") : cv.quando_rotulo })]);
       })) : vazioW("Ninguém esperando resposta."));
 
-    /* agenda: compromissos que ainda vêm hoje */
+    /* agenda: as próximas horas do dia (compromissos e blocos de tarefa); o número conta só os compromissos */
     var fixos = D.linhas.filter(function (b) { return b.tipo === "fixo" && b.ini + b.dur > D.agoraM; });
-    var wAg = widget("w-agenda", "agenda", "Agenda de hoje", fixos.length, false, "#/agenda", "w-abrir-agenda",
-      fixos.length ? el("div", { "class": "wid-lista" }, fixos.slice(0, 3).map(function (b) {
-        var it = b.itens[0] || {};
-        return linhaW({ href: "#/agenda", k: "w-ev:" + b.id }, [el("span", { "class": "wh", text: hh(b.ini) }),
-          el("span", { "class": "wt" }, [el("span", { "class": "w1", text: b.titulo }), el("span", { "class": "w2", text: it.motivo || dur(b.dur) })])]);
-      })) : vazioW("Sem compromissos no resto do dia."));
+    var proximas = D.linhas.filter(function (b) { return b.ini + b.dur > D.agoraM; });
+    var wAg = widget("w-agenda", "agenda", "Agenda", fixos.length, false, "#/agenda", "w-abrir-agenda",
+      proximas.length ? el("div", { "class": "wid-lista" }, proximas.slice(0, 3).map(function (b) {
+        var it = b.itens[0] || {}, fixo = b.tipo === "fixo", n = fixo ? 0 : D.pend(b).length;
+        return linhaW({ href: fixo ? "#/agenda" : "#/hoje", k: "w-ev:" + b.id }, [el("span", { "class": "wh", text: hh(b.ini) }),
+          el("span", { "class": "wt" }, [el("span", { "class": "w1", text: b.titulo }),
+            el("span", { "class": "w2", text: fixo ? "Compromisso" + (it.motivo ? ", " + it.motivo : "") : plural(n, "tarefa", "tarefas") + ", " + dur(b.dur) })])]);
+      })) : vazioW("Nada mais na agenda de hoje."));
 
     /* clientes: retornos atrasados primeiro, depois os próximos */
     var lista = (cli.clientes || []).filter(function (x) { return !x.encerrado && x.proximo_data; });
     var atrasados = lista.filter(function (x) { return x.atrasado; });
     var wCli = widget("w-clientes", "clientes", "Clientes para retomar", atrasados.length, atrasados.length > 0, "#/clientes", "w-abrir-clientes",
-      lista.length ? el("div", { "class": "wid-lista" }, lista.slice(0, 3).map(function (x) {
+      lista.length ? el("div", { "class": "wid-lista" }, lista.slice(0, 4).map(function (x) {
         return linhaW({ href: "#/clientes/" + x.id, k: "w-cli:" + x.id }, [el("span", { "class": "wt" }, [el("span", { "class": "w1", text: x.nome + (x.pessoa ? ", " + x.pessoa : "") }),
           el("span", { "class": "w2", text: x.proximo_passo })]), el("span", { "class": "wd" + (x.atrasado ? " urg" : ""), text: x.proximo_rotulo })]);
       })) : vazioW("Nenhum retorno marcado."));

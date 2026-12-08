@@ -968,9 +968,16 @@ TELAS.inicio = function () {
     var pct = c.total ? Math.round(100 * c.feito / c.total) : 0;
     var barra = el("i"); barra.style.width = pct + "%";
     var wDia = widget("w-dia", "relogio", "Seu dia", null, false, null, null, el("div", null, [
-      el("div", { "class": "wid-kpi" }, [el("b", { text: c.feito + " de " + c.total }), el("span", { text: "itens do dia feitos" })]),
-      el("div", { "class": "dia-w" }, [el("div", { "class": "trilho", "aria-hidden": "true" }, barra),
-        el("div", { "class": "leg" }, [el("span", { text: p.estado.fechado ? "Dia fechado às " + p.estado.fechado : "Faltam " + dur(c.falta) }), el("span", { text: plural(c.urgente, "urgente", "urgentes") })])])
+      el("div", { "class": "dia-w" }, [
+        el("div", { "class": "leg" }, [el("span", null, [el("b", { text: c.feito + " de " + c.total }), " feitos"]),
+          el("span", { text: p.estado.fechado ? "Dia fechado às " + p.estado.fechado : "Faltam " + dur(c.falta) + ", até " + hh(D.J.fim) })]),
+        el("div", { "class": "trilho", "aria-hidden": "true" }, barra)]),
+      /* os quatro números do dia, cada um abre a lista de Tarefas */
+      el("div", { "class": "mini-n" }, [
+        ["Urgentes", c.urgente, "urg"], ["Para hoje", c.hoje, ""], ["Se der tempo", c.extra, ""], ["Feitos", c.feito, "ok"]
+      ].map(function (n) {
+        return el("a", { href: "#/hoje", "class": "mn " + n[2], k: "w-dia-" + n[0].toLowerCase().replace(/ /g, "-") }, [el("b", { text: String(n[1]) }), el("span", { text: n[0] })]);
+      }))
     ]));
 
     /* tarefas: as 3 primeiras pendentes, urgentes antes */
@@ -991,20 +998,22 @@ TELAS.inicio = function () {
           el("span", { "class": "w2", text: cv.assunto })]), el("span", { "class": "wd", text: cv.espera ? cv.espera.rotulo.replace("esperando há ", "há ") : cv.quando_rotulo })]);
       })) : vazioW("Ninguém esperando resposta."));
 
-    /* agenda: compromissos que ainda vêm hoje */
+    /* agenda: as próximas horas do dia (compromissos e blocos de tarefa); o número conta só os compromissos */
     var fixos = D.linhas.filter(function (b) { return b.tipo === "fixo" && b.ini + b.dur > D.agoraM; });
-    var wAg = widget("w-agenda", "agenda", "Agenda de hoje", fixos.length, false, "#/agenda", "w-abrir-agenda",
-      fixos.length ? el("div", { "class": "wid-lista" }, fixos.slice(0, 3).map(function (b) {
-        var it = b.itens[0] || {};
-        return linhaW({ href: "#/agenda", k: "w-ev:" + b.id }, [el("span", { "class": "wh", text: hh(b.ini) }),
-          el("span", { "class": "wt" }, [el("span", { "class": "w1", text: b.titulo }), el("span", { "class": "w2", text: it.motivo || dur(b.dur) })])]);
-      })) : vazioW("Sem compromissos no resto do dia."));
+    var proximas = D.linhas.filter(function (b) { return b.ini + b.dur > D.agoraM; });
+    var wAg = widget("w-agenda", "agenda", "Agenda", fixos.length, false, "#/agenda", "w-abrir-agenda",
+      proximas.length ? el("div", { "class": "wid-lista" }, proximas.slice(0, 3).map(function (b) {
+        var it = b.itens[0] || {}, fixo = b.tipo === "fixo", n = fixo ? 0 : D.pend(b).length;
+        return linhaW({ href: fixo ? "#/agenda" : "#/hoje", k: "w-ev:" + b.id }, [el("span", { "class": "wh", text: hh(b.ini) }),
+          el("span", { "class": "wt" }, [el("span", { "class": "w1", text: b.titulo }),
+            el("span", { "class": "w2", text: fixo ? "Compromisso" + (it.motivo ? ", " + it.motivo : "") : plural(n, "tarefa", "tarefas") + ", " + dur(b.dur) })])]);
+      })) : vazioW("Nada mais na agenda de hoje."));
 
     /* clientes: retornos atrasados primeiro, depois os próximos */
     var lista = (cli.clientes || []).filter(function (x) { return !x.encerrado && x.proximo_data; });
     var atrasados = lista.filter(function (x) { return x.atrasado; });
     var wCli = widget("w-clientes", "clientes", "Clientes para retomar", atrasados.length, atrasados.length > 0, "#/clientes", "w-abrir-clientes",
-      lista.length ? el("div", { "class": "wid-lista" }, lista.slice(0, 3).map(function (x) {
+      lista.length ? el("div", { "class": "wid-lista" }, lista.slice(0, 4).map(function (x) {
         return linhaW({ href: "#/clientes/" + x.id, k: "w-cli:" + x.id }, [el("span", { "class": "wt" }, [el("span", { "class": "w1", text: x.nome + (x.pessoa ? ", " + x.pessoa : "") }),
           el("span", { "class": "w2", text: x.proximo_passo })]), el("span", { "class": "wd" + (x.atrasado ? " urg" : ""), text: x.proximo_rotulo })]);
       })) : vazioW("Nenhum retorno marcado."));
