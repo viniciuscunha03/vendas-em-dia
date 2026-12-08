@@ -3,6 +3,23 @@
     "allow": [
       "WebFetch",
       "WebSearch"
+    ],
+    "deny": [
+      "mcp__Bling_MCP",
+      "mcp__Google_Drive",
+      "mcp__Google_Docs",
+      "mcp__Google_Sheets",
+      "mcp__Google_Slides",
+      "mcp__n8n",
+      "mcp__Canva",
+      "mcp__Figma",
+      "mcp__Miro",
+      "mcp__Perplexity_Computer",
+      "mcp__Consensus",
+      "mcp__Tavily",
+      "mcp__Claude_Docs",
+      "Edit(/.claude/settings.json)",
+      "Write(/.claude/settings.json)"
     ]
   }
 }
