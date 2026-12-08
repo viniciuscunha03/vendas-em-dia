@@ -20,7 +20,8 @@ TIPOS_CONTATO = {"ligacao", "whatsapp", "email", "reuniao", "anotacao"}
 NOME_TIPO = {"anotacao": "Anotação", "reuniao": "Reunião", "ligacao": "Ligação", "email": "E-mail",
              "whatsapp": "WhatsApp", "tarefa": "Tarefa"}
 NOME_ORIGEM = {"painel": "Painel", "gmail": "Gmail", "agenda": "Google Agenda", "whatsapp": "WhatsApp",
-               "bling": "Bling", "ia": "Assistente", "hubspot": "HubSpot"}
+               "bling": "Bling", "ia": "Assistente", "hubspot": "HubSpot", "mao": "Marcado à mão"}
+CANAIS_ESCREVEU = {"whatsapp": "WhatsApp", "ligacao": "ligação", "email": "e-mail"}  # o painel não lê WhatsApp: a espera é marcada à mão
 CAMPOS_POS = ["resumo", "quer", "objecoes", "combinados", "etapa", "tarefa", "email"]
 GRUPOS_CAIXA = [("precisa", "Precisa de resposta"), ("aguardando", "Aguardando cliente"), ("outros", "Outros")]
 
@@ -737,7 +738,9 @@ class Painel(Reunioes):
                           "origem": "bling", "origem_rotulo": "Bling", "feito": True, "vence": "", "vence_rotulo": ""})
         linha.sort(key=lambda x: x["quando"], reverse=True)
         de_combinado = self.tarefas_de_combinado()
-        tarefas = [x for x in linha if x["tipo"] == "tarefa" and not x["feito"] and x["id"] not in de_combinado]
+        esp = self.espera_de(cid)
+        tarefas = [x for x in linha if x["tipo"] == "tarefa" and not x["feito"] and x["id"] not in de_combinado
+                   and not (esp and x["id"] == esp["tarefa_id"])]
         convs = [{"id": i, "assunto": self.reg.um("conversas", i)["assunto"]} for i in self.reg.associados("contato", cid, "conversa")]
         return dict(l, cargo=c["cargo"], email=c["email"], telefone=c["telefone"], cidade=c["cidade"],
                     empresa={"id": e["id"], "nome": e["nome"]} if e else None, negocios=negs,
@@ -749,7 +752,74 @@ class Painel(Reunioes):
                                         "situacao": p["situacao"], "itens": json.loads(p["itens"])} for p in reversed(ps)]},
                     linha=[x for x in linha if not (x["tipo"] == "tarefa" and not x["feito"])], tarefas=tarefas, conversas=convs,
                     combinados=self.combinados_do_cliente(cid), proxima_reuniao=self.proxima_reuniao(cid),
-                    whatsapp=bool(c["telefone"]) and not c["nao_chamar"])
+                    whatsapp=bool(c["telefone"]) and not c["nao_chamar"], espera=esp)
+
+    # ---------------------------------------------------------------- Tarefa 9: "Cliente escreveu" e "Respondeu?"
+    def _espera_aberta(self, cid):
+        for a in reversed(self.atividades_de(cid)):
+            if a["tipo"] == "tarefa" and a["origem"] == "mao" and a["resultado"] == "espera" and not a["feito"]:
+                return a
+        return None
+
+    def espera_de(self, cid):
+        """Espera marcada à mão (o painel não lê o WhatsApp). "pergunta": mostrar "Respondeu?" depois de um envio;
+        "promessa": a última mensagem só prometeu ("estamos verificando" não conta como resposta)."""
+        t = self._espera_aberta(cid)
+        if not t:
+            return None
+        hoje = self.hoje()
+        depois = [a for a in self.atividades_de(cid) if a["id"] > t["id"]]
+        envios = [a for a in depois if a["resultado"] == "enviada" or (a["tipo"] in ("whatsapp", "email") and a["origem"] != "mao")]
+        respostas = [a for a in depois if a["origem"] == "mao" and a["resultado"] in ("resp_nao", "resp_depois")]
+        ult_env = envios[-1] if envios else None
+        ult_resp = respostas[-1] if respostas else None
+        prom = promessas.achar(ult_env["corpo"], ult_env["quando"][:10]) if ult_env else None
+        pergunta = bool(ult_env) and not prom and t["vence"] <= hoje and (
+            not ult_resp or ult_env["id"] > ult_resp["id"] or ult_resp["resultado"] == "resp_depois")
+        return {"tarefa_id": t["id"], "desde": t["quando"], "desde_rotulo": u.ddmm(t["quando"]) + " às " + t["quando"][11:16],
+                "hoje": t["quando"][:10] == hoje, "hora": t["quando"][11:16],
+                "pergunta": pergunta, "promessa": prom["frase"] if prom else "", "promessa_prazo": u.ddmm(prom["prazo"]) if prom else ""}
+
+    def cliente_escreveu(self, cid, corpo):
+        c = self.contato(cid)
+        canal = corpo.get("canal") if corpo.get("canal") in CANAIS_ESCREVEU else "whatsapp"
+        if self._espera_aberta(cid):
+            return {"ok": True, "mensagem": "Já está marcado que %s espera resposta" % c["nome"].split()[0], "desfazer": False}
+        with self.reg.grupo("Cliente escreveu"):
+            neg = self.negocio_aberto(cid)
+            self.nova_atividade("tarefa", "Responder a " + c["nome"], "Cliente escreveu (%s). Espera marcada por você às %s."
+                                % (CANAIS_ESCREVEU[canal], self.agora()[11:16]), cid, neg["id"] if neg else None,
+                                origem="mao", vence=self.hoje(), feito=0, resultado="espera")
+        return {"ok": True, "mensagem": "Marcado: %s espera resposta" % c["nome"].split()[0], "desfazer": True}
+
+    def cliente_respondeu(self, cid, corpo):
+        c = self.contato(cid)
+        r = corpo.get("resposta")
+        if r not in ("sim", "nao", "depois"):
+            raise Erro("Escolha Sim, Não ou Depois.")
+        esp = self.espera_de(cid)
+        if not esp:
+            raise Erro("Ninguém esperando resposta deste cliente.")
+        if r == "sim" and esp["promessa"]:
+            raise Erro("Promessa não é resposta: \"%s\" virou combinado até %s." % (esp["promessa"], esp["promessa_prazo"]))
+        primeiro = c["nome"].split()[0]
+        with self.reg.grupo("Respondeu?"):
+            if r == "sim":
+                self.reg.atualizar("atividades", esp["tarefa_id"], {"feito": 1})
+                self.nova_atividade("anotacao", "Respondido", "Você marcou que respondeu o que %s pediu." % primeiro, cid,
+                                    origem="mao", resultado="resp_sim")
+                msg = "Respondido. %s sai da espera" % primeiro
+            elif r == "nao":
+                self.nova_atividade("anotacao", "Ainda sem resposta", "Você marcou que %s continua esperando." % primeiro, cid,
+                                    origem="mao", resultado="resp_nao")
+                msg = "%s continua esperando" % primeiro
+            else:
+                amanha = u.mais_dias(self.hoje(), 1)
+                self.reg.atualizar("atividades", esp["tarefa_id"], {"vence": amanha})
+                self.nova_atividade("anotacao", "Responder depois", "Pergunto de novo em %s." % u.ddmm(amanha), cid,
+                                    origem="mao", resultado="resp_depois")
+                msg = "Pergunto de novo amanhã"
+        return {"ok": True, "mensagem": msg, "desfazer": True}
 
     def registrar_contato(self, cid, corpo):
         c = self.contato(cid)

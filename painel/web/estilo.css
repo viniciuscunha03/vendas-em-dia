@@ -308,6 +308,11 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .bloco-f > h2 .dir{margin-left:auto;font-weight:var(--p-normal)}
 .bloco-f.proximo-f{background:transparent;padding:var(--e1) 2px}
 .proximo-f .tx > div:first-child{font-size:var(--t-item);font-weight:var(--p-medio)}
+/* tarefa 9: espera marcada à mão e "Respondeu?" (cor nunca sozinha: ícone e texto dizem o estado) */
+.espera-f{border-left:4px solid var(--destaque)}
+.espera-f h2{display:flex;align-items:center;gap:var(--e2)}
+.pergunta-f{font-weight:var(--p-medio);margin:0 0 var(--e2)}
+.promessa-f{margin:0;padding:var(--e3);border-radius:var(--raio);background:var(--destaque-fundo)}
 .dl{display:grid;grid-template-columns:auto 1fr;gap:var(--e2) var(--e4);font-size:var(--t-corpo);align-items:baseline}
 .dl dt{color:var(--suave);font-size:var(--t-meta)}
 .dl dd{min-width:0;overflow-wrap:anywhere}

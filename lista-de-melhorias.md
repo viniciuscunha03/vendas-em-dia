@@ -77,16 +77,16 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 9. Cliente escreveu e Respondeu? em um toque
 - Agente: construtor (com o designer na tela)
-- Estado: em construção (etapas 1 e 2 feitas às 15h05)
+- Estado: em revisão (etapas 1 e 2 pelo construtor às 15h05; 3 a 7 pelo designer às 15h25)
 - Objetivo: item 3 da proposta. Marcar em um toque que o cliente escreveu (marca "à mão") e, depois do envio, "Respondeu? Sim / Não / Depois". Promessa vaga ("te retorno", "vou verificar", "estamos verificando") vira combinado com prazo.
 - Etapas:
   1. Achar promessa no texto enviado (`painel/servidor/promessas.py` e o mesmo na demonstração): "te retorno", "vou verificar", "estamos verificando" e afins; prazo dito (hoje, amanhã, dia da semana, dd/mm) ou, se vago, o dia útil seguinte (a confirmar com o Vini) (feito 08/12)
   2. Ao tocar em "Mandei" no WhatsApp, a promessa vira combinado "Nós" com prazo e tarefa no Hoje; a mensagem diz "Promessa virou combinado até dd/mm"; o Desfazer tira tudo; igual na demonstração; 8 testes em `painel/testes/test_promessas.py` com as frases dos cenários de 08/12 e paridade (feito 08/12)
-  3. Servidor: marcar "Cliente escreveu" em um toque na ficha (canal e hora), entrando na fila de quem está esperando resposta
-  4. Servidor: depois do "Mandei", gravar "Respondeu? Sim / Não / Depois" (Depois volta a perguntar no dia seguinte), igual na demonstração
-  5. Tela (com o designer): botão "Cliente escreveu" na ficha e a pergunta "Respondeu?" logo depois do "Mandei", no máximo 1 toque cada, em 390 px
-  6. Tela: mostrar na ficha o combinado que veio da promessa, com a frase de origem
-  7. Testes de navegador (390 px) e demonstração regenerada, todos os testes do painel passando
+  3. Servidor: marcar "Cliente escreveu" em um toque na ficha (canal e hora), entrando na fila de quem está esperando resposta (feito 08/12: `POST /api/clientes/<id>/escreveu`, tarefa "Responder a" para hoje no Hoje, marca "Marcado à mão" e hora; na Caixa fica para a tarefa 10)
+  4. Servidor: depois do "Mandei", gravar "Respondeu? Sim / Não / Depois" (Depois volta a perguntar no dia seguinte), igual na demonstração (feito 08/12: `POST /api/clientes/<id>/respondeu`; promessa como "estamos verificando" não conta como resposta e o Sim é recusado)
+  5. Tela (com o designer): botão "Cliente escreveu" na ficha e a pergunta "Respondeu?" logo depois do "Mandei", no máximo 1 toque cada, em 390 px (feito 08/12: a pergunta aparece na ficha depois do Mandei, sem toque a mais no fluxo do WhatsApp)
+  6. Tela: mostrar na ficha o combinado que veio da promessa, com a frase de origem (feito 08/12: "Promessa não é resposta" com a frase e o prazo no bloco de espera)
+  7. Testes de navegador (390 px) e demonstração regenerada, todos os testes do painel passando (feito 08/12: `painel/testes/test_cliente_escreveu.py` e `painel/testes/navegador_cliente_escreveu.py`)
 
 ### 10. Quem está esperando vem primeiro
 - Agente: construtor (com o designer na tela)
