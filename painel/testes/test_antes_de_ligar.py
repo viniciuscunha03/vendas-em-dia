@@ -65,11 +65,18 @@ class TestNavegador390(unittest.TestCase):
                 self.assertIn("Caixa para presente", texto)
                 self.assertIn("100 por mês", texto)
                 self.assertNotIn("contou", texto)  # o que a pessoa contou espera a tarefa 8
-                # o bloco vem antes do botão principal, e o botão continua na primeira tela
+                # o bloco vem antes do botão principal, e o botão continua inteiro na primeira tela, acima da
+                # barra de baixo (que é fixa e cobre o fim da tela; comparar com 844 deixava passar o botão escondido)
+                self.assertIn("Último combinado", texto)
+                self.assertIn("Problema aberto", texto)
                 caixa_b = bloco.bounding_box()
                 caixa_r = pg.locator("[data-k=f-registrar]").bounding_box()
+                barra = pg.locator("#abas").bounding_box()
+                self.assertIsNotNone(barra)
                 self.assertLess(caixa_b["y"], caixa_r["y"])
-                self.assertLess(caixa_r["y"] + caixa_r["height"], 844)
+                self.assertGreaterEqual(caixa_r["height"], 44)
+                self.assertLessEqual(caixa_r["y"] + caixa_r["height"], barra["y"])
+                self.assertEqual(pg.evaluate("scrollY"), 0)
                 self.assertLessEqual(pg.evaluate("document.documentElement.scrollWidth"), 390)
                 saida = os.environ.get("CAPTURA_ANTES")
                 if saida:
@@ -210,6 +217,11 @@ class TestEtapas12e13NoNavegador(unittest.TestCase):
         self.assertIn("Último combinado: você deve, sem prazo", texto)
         # etapa 13b: pedido muito acima do normal não mostra data longe
         self.assertNotIn("Deve precisar de novo", texto) if "Bem acima do normal" in texto else None
+        # etapa 7: Registrar contato inteiro na primeira tela, acima da barra de baixo quando ela aparece (celular)
+        reg = pg.locator("[data-k=f-registrar]").bounding_box()
+        barra = pg.locator("#abas")
+        limite = barra.bounding_box()["y"] if barra.is_visible() else altura
+        self.assertLessEqual(reg["y"] + reg["height"], limite)
         # etapa 12: Resolvido com Desfazer, um toque cada
         bt = pg.locator("[data-k=f-resolvido]")
         caixa = bt.bounding_box()

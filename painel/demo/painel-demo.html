@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AS3UnbnBCvTf6LUUsVY4P//1k+bFKjVGinRtZbLIjjc='; style-src 'sha256-14qXpIWTqYiQX4UOMKvtVtXtXbjuXClmoSFUpWpIy50='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AS3UnbnBCvTf6LUUsVY4P//1k+bFKjVGinRtZbLIjjc='; style-src 'sha256-uV6PTvyoKUzMKBaOE9eGmhCvAM8egs7h6zl3/Ukj2ZY='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Fundamentos em web/css/LEIA-ME-design.md. */
@@ -654,6 +654,13 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
   .ficha-grade,.ficha-grade > .sec{display:contents}
   .ficha-grade > .sec > .bloco-f[aria-label="Linha do tempo"]{order:9}
   main:has(> .ficha-grade){display:flex;flex-direction:column;gap:var(--e3)}
+  /* tarefa 12, etapa 7: Antes de ligar mais compacto no celular, para o Registrar contato ficar inteiro acima da
+     barra de baixo na ficha da Marta (390 x 844). Só espaço e entrelinha; nenhuma informação sai. */
+  .bloco-f.antes{padding:var(--e3) var(--e4)}
+  .bloco-f.antes > *{line-height:1.3}
+  .antes-t tbody th{padding-block:var(--e1)}
+  .antes-t td{padding-block:var(--e1)}
+  .antes-t td.g{padding-top:calc(var(--e1) + 2px)}
 }
 @media (max-width:599px){
   .comb-agenda .grade-3{grid-template-columns:1fr 1fr}
