@@ -1339,6 +1339,23 @@
     "negocio",
     1
    ]
+  ],
+  "combinados": [
+   {
+    "evento_id": null,
+    "contato_id": 1,
+    "negocio_id": null,
+    "quem": "Nós",
+    "tipo": "tarefa",
+    "texto": "Verificar a entrega atrasada e dar retorno",
+    "data": "",
+    "atividade_id": null,
+    "agenda_id": null,
+    "cumprido": 0,
+    "cumprido_em": "",
+    "cobrado_em": "",
+    "criado_em": "2026-11-27T18:45"
+   }
   ]
  },
  "bling": {

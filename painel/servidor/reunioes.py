@@ -609,6 +609,16 @@ class Reunioes:
                 self.reg.atualizar("atividades", k["atividade_id"], {"feito": 1 if sim else 0})
         return {"ok": True, "mensagem": ("Cumprido: " if sim else "Reaberto: ") + k["texto"], "desfazer": True}
 
+    def resolver_problema(self, aid, corpo):
+        """Tarefa 12, etapa 12: "Resolvido" no problema aberto da ficha, com Desfazer. Resolvido = atividade feita."""
+        a = self.reg.um("atividades", aid)
+        if not a or a["resultado"] != "problema":
+            raise Erro("Problema não encontrado.", 404)
+        sim = corpo.get("resolvido") is not False
+        with self.reg.grupo("Problema resolvido" if sim else "Problema reaberto"):
+            self.reg.atualizar("atividades", aid, {"feito": 1 if sim else 0})
+        return {"ok": True, "mensagem": "Problema resolvido" if sim else "Problema reaberto", "desfazer": True}
+
     def tarefa_mudou(self, aid, feito):
         """Tarefa ligada a um combinado: marcar num lugar vale para todos."""
         for k in self.reg.todos("combinados", "atividade_id=?", (aid,)):

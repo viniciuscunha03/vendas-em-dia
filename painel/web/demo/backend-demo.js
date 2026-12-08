@@ -119,6 +119,7 @@
       r.negocios.forEach(function (n) { inserir("negocios", n); });
       r.atividades.forEach(function (a) { inserir("atividades", a); });
       r.associacoes.forEach(function (a) { inserir("associacoes", { a_tipo: a[0], a_id: a[1], b_tipo: a[2], b_id: a[3] }); });
+      (r.combinados || []).forEach(function (k) { inserir("combinados", k); });
     });
   }
   function um(t, id) { var l = S.t[t]; for (var i = 0; i < l.length; i++) if (l[i].id === id) return copia(l[i]); return null; }
@@ -1469,6 +1470,13 @@
     });
     return { ok: true, mensagem: (sim ? "Cumprido: " : "Reaberto: ") + k.texto, desfazer: true };
   }
+  // tarefa 12, etapa 12: "Resolvido" no problema aberto, com Desfazer (igual a servidor/reunioes.py)
+  function resolverProblema(aid, b) {
+    var a = um("atividades", aid); if (!a || a.resultado !== "problema") throw new Erro("Problema não encontrado.", 404);
+    var sim = b.resolvido !== false;
+    grupo(sim ? "Problema resolvido" : "Problema reaberto", function () { atualizar("atividades", aid, { feito: sim ? 1 : 0 }); });
+    return { ok: true, mensagem: sim ? "Problema resolvido" : "Problema reaberto", desfazer: true };
+  }
   function tarefaMudou(aid, feito) { todos("combinados", function (c) { return c.atividade_id === aid; }).forEach(function (k) { atualizar("combinados", k.id, { cumprido: feito ? 1 : 0, cumprido_em: feito ? agora() : "" }); }); }
   function marcarCobrado(kid) { if (!kid) return; var k = um("combinados", parseInt(kid, 10)); if (k && k.quem === "Cliente") atualizar("combinados", k.id, { cobrado_em: agora() }); }
   function cobranca(kid) {
@@ -1541,6 +1549,7 @@
     ["POST", /^\/api\/reunioes\/(\d+)\/analisar$/, function (q, c, i) { return analisar(i); }],
     ["POST", /^\/api\/combinados\/(\d+)$/, function (q, c, i) { return marcarCombinado(i, c); }],
     ["GET", /^\/api\/combinados\/(\d+)\/cobranca$/, function (q, c, i) { return cobranca(i); }],
+    ["POST", /^\/api\/problemas\/(\d+)$/, function (q, c, i) { return resolverProblema(i, c); }],
     ["POST", /^\/api\/agenda\/(\d+)\/convite$/, function (q, c, i) { return enviarConvite(i); }],
     ["POST", /^\/api\/relogio$/, function (q, c) { return mudarRelogio(c); }],
     ["GET", /^\/api\/numeros$/, function () { return numeros(); }],

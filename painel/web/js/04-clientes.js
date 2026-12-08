@@ -123,7 +123,7 @@ function blocoAntesDeLigar(f) {
       if (razao > 2 && (!acima || razao > acima.razao)) acima = { produto: i.produto, razao: razao };
       if (pm && typeof ult.dias === "number") {
         var dur = Math.round(q / pm * DIAS_MES);
-        if (!volta || dur - ult.dias < volta.falta) volta = { produto: i.produto, dur: dur, falta: dur - ult.dias };
+        if (!volta || dur - ult.dias < volta.falta) volta = { produto: i.produto, dur: dur, falta: dur - ult.dias, razao: razao };
       }
       return el("tr", null, [
         el("th", { scope: "row", text: i.produto }),
@@ -143,14 +143,25 @@ function blocoAntesDeLigar(f) {
       el("span", { text: "Bem acima do normal" + (varios ? " em " + acima.produto : "") + " (" + vezesBR(acima.razao) + " vezes). Vale perguntar se é para estoque ou para uma ocasião." })]));
     if (volta && !aberto) {
       var quem = varios ? " (" + volta.produto + ")" : "";
-      partes.push(el("p", { "class": "antes-volta" }, [icone("relogio", 18), el("span", { text: volta.falta > 0
-        ? "Deve precisar de novo por volta de " + ddmmMais(ult.data, volta.dur) + quem + "."
+      /* etapa 13: pedido bem acima do normal não vira data longe (pode ser estoque ou ocasião): lembrete de 30 dias */
+      var grande = volta.razao > 2 && volta.falta > 0;
+      partes.push(el("p", { "class": "antes-volta" }, [icone("relogio", 18), el("span", { text: grande
+        ? (ult.dias < 30 ? "Vale confirmar como está o estoque por volta de " + ddmmMais(ult.data, 30) + " (30 dias depois do pedido)" + quem + "."
+          : "Já passou de 30 dias: vale confirmar como está o estoque" + quem + ".")
+        : volta.falta > 0 ? "Deve precisar de novo por volta de " + ddmmMais(ult.data, volta.dur) + quem + "."
         : "Pela média, já deve estar precisando de novo" + quem + "." })]));
     }
   }
   [["Último combinado", f.ultimo_combinado], ["Problema aberto", f.problema_aberto]].forEach(function (par) {
     var x = par[1];
-    if (x && x.texto) partes.push(el("p", { "class": "antes-l" }, [el("span", { "class": "r", text: par[0] }), x.texto, x.quando_rotulo ? el("span", { "class": "nota", text: " " + x.quando_rotulo }) : null]));
+    if (!x || !x.texto) return;
+    /* quando vai na linha do rótulo ("Problema aberto desde 27/11"), para o Registrar contato seguir na primeira tela em 390 px */
+    var q = x.quando_rotulo || "", sep = /^desde /.test(q) ? " " : ": ";
+    var linha = el("p", { "class": "antes-l" }, [el("span", { "class": "r", text: par[0] + (q ? sep + q.charAt(0).toLowerCase() + q.slice(1) : "") }), x.texto]);
+    /* etapa 12: o problema sai da ficha com "Resolvido", e o aviso traz Desfazer */
+    partes.push(par[1] === f.problema_aberto && x.id ? el("div", { "class": "antes-prob" }, [linha,
+      botao([icone("check", 18), "Resolvido"], { "class": "bt quieto pequeno", k: "f-resolvido", "aria-label": "Resolvido: " + x.texto },
+        function () { agir("POST", "/api/problemas/" + x.id, { resolvido: true }); })]) : linha);
   });
   if (!partes.length) return null;
   return el("section", { "class": "bloco-f antes", "aria-label": "Antes de ligar", k: "f-antes" }, [el("h2", { text: "Antes de ligar" })].concat(partes));

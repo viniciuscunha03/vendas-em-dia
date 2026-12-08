@@ -282,3 +282,5 @@ class Registro:
                 self.inserir("atividades", a)
             for a_tipo, a_id, b_tipo, b_id in registro.get("associacoes", []):
                 self.inserir("associacoes", {"a_tipo": a_tipo, "a_id": a_id, "b_tipo": b_tipo, "b_id": b_id})
+            for k in registro.get("combinados", []):
+                self.inserir("combinados", k)
