@@ -38,19 +38,64 @@ Horário de Brasília.
 
 ### 0. Descoberta de 08/12: o que construir no painel
 - Agente: orquestrador (com todos)
-- Estado: esperando o Vini (proposta entregue em 08/12 às 14h; falta o sim nas funcionalidades e as 5 decisões)
+- Estado: entregue (o Vini aprovou os 8 itens às 14h20 e disse não, por agora, ao estudo do WhatsApp oficial)
 - Objetivo: seguir `.claude/skills/descoberta/SKILL.md` e entregar `descoberta/2026-12-08/proposta.md`, com as ideias da seção 8 do `documento-do-produto.md` como ponto de partida. O resumo da proposta vai para o Vini no fim da rodada.
+
+Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-12-08/proposta.md`). Cada uma segue as decisões da equipe registradas lá.
+
+### 7. Reunião certa
+- Agente: construtor (com o designer na tela)
+- Estado: a fazer
+- Objetivo: item 1 da proposta. A demonstração avisa quando a análise é de exemplo; a revisão mostra data, falantes e trechos da conversa colada; se não bater, "Confirmar tudo" fica desligado. Meta: no máximo 6 toques no celular, colando o texto.
+- Etapas: (o agente escreve ao começar)
+
+### 8. Filtro de dado sensível no código
+- Agente: construtor (conferido pelo revisor)
+- Estado: a fazer
+- Objetivo: item 2 da proposta. Descartar saúde, religião, política e afins antes de gravar a transcrição e antes de enviar à IA, e conferir de novo o que volta. Lista de palavras ampliada e testes novos (arquivo novo) com as frases dos cenários de 08/12. Não mexer nos testes de regras fixas.
+- Etapas: (o agente escreve ao começar)
+
+### 9. Cliente escreveu e Respondeu? em um toque
+- Agente: construtor (com o designer na tela)
+- Estado: a fazer
+- Objetivo: item 3 da proposta. Marcar em um toque que o cliente escreveu (marca "à mão") e, depois do envio, "Respondeu? Sim / Não / Depois". Promessa vaga ("te retorno", "vou verificar", "estamos verificando") vira combinado com prazo.
+- Etapas: (o agente escreve ao começar)
+
+### 10. Quem está esperando vem primeiro
+- Agente: construtor (com o designer na tela)
+- Estado: a fazer
+- Objetivo: item 4 da proposta. Caixa e cartão Agora ordenados pela espera em horas de expediente, mensagens seguidas num item só, número visível só para a vendedora. Primeiro configurar o horário de trabalho; alerta de atraso só depois disso. Espera marcada à mão aparece como "aproximado".
+- Etapas: (o agente escreve ao começar)
+
+### 11. Nota baixa e problema aberto viram item no Hoje
+- Agente: construtor (com o designer na tela)
+- Estado: a fazer
+- Objetivo: item 5 da proposta. Nota de 0 a 6 e problema aberto viram item no Hoje com o motivo do cliente e prazo de 48 horas de expediente. Pesquisa de nota travada no código enquanto houver problema aberto e nunca enviada sem o sim da vendedora.
+- Etapas: (o agente escreve ao começar)
+
+### 6. Placar do vendedor
+- Agente: construtor (com o designer na tela)
+- Estado: a fazer
+- Objetivo: item 6 da proposta de 08/12. Decisão do Vini em 08/12. O placar é do vendedor, não do dono: tempo de resposta, retornos em dia e positivação (quantos clientes da carteira compraram no mês), com a evolução por quinzena e por mês. Tirar do painel qualquer texto que diga que o dono vê os números.
+- Etapas: (o agente escreve ao começar)
+- Regras da equipe (08/12): "cliente ativo" com uma regra só no painel e no agente; espera marcada à mão fica fora da conta do tempo de resposta.
+
+### 12. Ficha antes de ligar
+- Agente: construtor, designer e integracoes
+- Estado: a fazer
+- Objetivo: item 7 da proposta, só depois da tarefa 8. Último pedido e giro, último combinado e problema aberto, e o que a pessoa contou (só com o sim da vendedora, com Desfazer, só como lembrete, nunca mensagem pronta).
+- Etapas: (o agente escreve ao começar)
+
+### 13. Fechar o dia mostrando o que foi resolvido
+- Agente: designer (com o construtor)
+- Estado: a fazer
+- Objetivo: item 8 da proposta. O fechamento mostra o que a vendedora resolveu no dia; de manhã o Hoje mostra uma primeira coisa só.
+- Etapas: (o agente escreve ao começar)
 
 ### 5. Cenários fictícios dos clientes
 - Agente: cliente-lojista e cliente-consumidor
 - Estado: a fazer
 - Objetivo: pelo menos três cenários de cada um em `cenarios/`, com as armadilhas (dado sensível dito de passagem, combinado com prazo, pedido acima do giro, detrator, mensagens sem resposta). Servem de base para testar as próximas tarefas.
-
-### 6. Placar do vendedor
-- Agente: construtor (com o designer na tela)
-- Estado: a fazer
-- Objetivo: decisão do Vini em 08/12. O placar é do vendedor, não do dono: tempo de resposta, retornos em dia e positivação (quantos clientes da carteira compraram no mês), com a evolução por quinzena e por mês. Tirar do painel qualquer texto que diga que o dono vê os números.
-- Etapas: (o agente escreve ao começar)
 
 ### 2. Reuniões na barra de baixo do celular
 - Agente: designer
