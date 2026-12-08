@@ -313,6 +313,18 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .espera-f h2{display:flex;align-items:center;gap:var(--e2)}
 .pergunta-f{font-weight:var(--p-medio);margin:0 0 var(--e2)}
 .promessa-f{margin:0;padding:var(--e3);border-radius:var(--raio);background:var(--destaque-fundo)}
+/* tarefa 12: Antes de ligar (topo da ficha; tabela de 3 colunas que cabe em 320 px) */
+.bloco-f.antes{gap:var(--e2)}
+.antes-ped{font-size:var(--t-corpo)}
+.antes-t{width:100%;border-collapse:collapse;font-size:var(--t-corpo)}
+.antes-t thead th{font-size:var(--t-meta);font-weight:var(--p-normal);color:var(--suave);text-align:left;padding:0 0 var(--e1)}
+.antes-t tbody th{font-weight:var(--p-normal);text-align:left;padding:var(--e2) var(--e2) var(--e2) 0;overflow-wrap:anywhere}
+.antes-t td{padding:var(--e2) 0 var(--e2) var(--e3);vertical-align:top;white-space:nowrap}
+.antes-t tbody tr + tr > *{border-top:1px solid var(--traco)}
+.antes-t .q,.antes-t .g{text-align:right}
+.antes-t td.g{color:var(--suave);font-size:var(--t-meta);padding-top:calc(var(--e2) + 2px)}
+.antes-t .acima{display:flex;align-items:center;justify-content:flex-end;gap:var(--e1);color:var(--urgente);font-size:var(--t-meta);font-weight:var(--p-medio)}
+.antes-l .r{display:block;font-size:var(--t-meta);color:var(--suave)}
 .dl{display:grid;grid-template-columns:auto 1fr;gap:var(--e2) var(--e4);font-size:var(--t-corpo);align-items:baseline}
 .dl dt{color:var(--suave);font-size:var(--t-meta)}
 .dl dd{min-width:0;overflow-wrap:anywhere}

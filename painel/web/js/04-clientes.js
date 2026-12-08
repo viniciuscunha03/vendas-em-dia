@@ -85,10 +85,50 @@ function telaFicha(id) {
     var pr = f.proxima_reuniao;
     var combs = blocoCombinados(f.combinados, pr ? "Combinados abertos antes da reunião de " + pr.data_rotulo : "Combinados", !!pr);
     var reu = pr ? link([icone("reuniao", 18), "Preparar a reunião de " + pr.data_rotulo + ", " + pr.inicio], "#/reunioes/" + pr.id, { "class": "bt quieto pequeno", k: "f-preparar" }) : null;
-    var esq = el("div", { "class": "sec" }, [sub ? el("div", { "class": "ficha-cab" }, el("p", { "class": "p", text: sub })) : null, proximo, acoes, espera, combs, reu, tarefas, linha]);
+    var esq = el("div", { "class": "sec" }, [sub ? el("div", { "class": "ficha-cab" }, el("p", { "class": "p", text: sub })) : null, blocoAntesDeLigar(f), proximo, acoes, espera, combs, reu, tarefas, linha]);
     var dir = el("div", { "class": "sec" }, [dados, negocios, pedidos]);
     return [cab, el("main", null, el("div", { "class": "ficha-grade" }, [esq, dir]))];
   });
+}
+
+/* tarefa 12: "Antes de ligar", no topo da ficha. Só leitura, nenhum toque a mais: último pedido com os itens e,
+   ao lado de cada um, quanto o cliente gira por mês (pedidos.giro, regra de servidor/giro.py). Quando o pedido passa
+   de duas vezes o giro, diz quantas vezes, com ícone e texto (nunca só cor). Sem pedido e sem nada abaixo, o bloco some.
+   Lugares já previstos, que só aparecem quando a ficha trouxer o dado (etapas 4 e 5 da tarefa 12):
+   f.ultimo_combinado e f.problema_aberto ({ texto, quando_rotulo }). "O que a pessoa contou" espera a tarefa 8. */
+function numBR(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+function blocoAntesDeLigar(f) {
+  var pd = f.pedidos || {}, ult = pd.ultimo, giros = {};
+  (pd.giro || []).forEach(function (g) { giros[g.produto] = g; });
+  var partes = [];
+  if (ult && ult.itens && ult.itens.length) {
+    var sit = pd.lista && pd.lista[0] && pd.lista[0].situacao;
+    var aberto = sit && /aberto/i.test(sit);
+    var itens = ult.itens.filter(function (i) { return i.produto && i.quantidade > 0; });
+    var mostra = itens.slice(0, 4);
+    var linhas = mostra.map(function (i) {
+      var g = giros[i.produto], pm = g && g.por_mes;
+      var vezes = pm ? Math.round(i.quantidade / pm) : 0;
+      return el("tr", null, [
+        el("th", { scope: "row", text: i.produto }),
+        el("td", { "class": "q" }, [el("b", { text: numBR(i.quantidade) }),
+          vezes >= 2 ? el("span", { "class": "acima" }, [icone("alerta", 14), vezes + " vezes o giro"]) : null]),
+        el("td", { "class": "g", text: pm ? numBR(pm) + " por mês" : "Só 1 pedido" })]);
+    });
+    partes.push(el("p", { "class": "antes-ped" }, [el("b", { text: aberto ? "Pedido em aberto" : "Último pedido" }),
+      ", " + ult.data_rotulo + " (há " + plural(ult.dias, "dia", "dias") + ")"]));
+    partes.push(el("table", { "class": "antes-t" }, [
+      el("thead", null, el("tr", null, [el("th", { scope: "col", text: "Produto" }), el("th", { scope: "col", "class": "q", text: "Pediu" }),
+        el("th", { scope: "col", "class": "g", text: "Gira" })])),
+      el("tbody", null, linhas)]));
+    if (itens.length > mostra.length) partes.push(el("p", { "class": "nota", text: "e mais " + plural(itens.length - mostra.length, "item", "itens") + " no pedido" }));
+  }
+  [["Último combinado", f.ultimo_combinado], ["Problema aberto", f.problema_aberto]].forEach(function (par) {
+    var x = par[1];
+    if (x && x.texto) partes.push(el("p", { "class": "antes-l" }, [el("span", { "class": "r", text: par[0] }), x.texto, x.quando_rotulo ? el("span", { "class": "nota", text: " " + x.quando_rotulo }) : null]));
+  });
+  if (!partes.length) return null;
+  return el("section", { "class": "bloco-f antes", "aria-label": "Antes de ligar", k: "f-antes" }, [el("h2", { text: "Antes de ligar" })].concat(partes));
 }
 
 /* tarefa 9: o painel não lê o WhatsApp. "Cliente escreveu" marca a espera à mão em um toque;

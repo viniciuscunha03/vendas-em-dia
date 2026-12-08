@@ -121,7 +121,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   3. Integracoes: servidor e demonstração devolvem na ficha o último pedido com itens e o giro por produto (`pedidos.ultimo.itens` e `pedidos.giro`), com testes em `painel/testes/test_giro.py` (feito 08/12)
   4. Construtor: último combinado e problema aberto na ficha, pelo servidor e pela demonstração
   5. Construtor: "o que a pessoa contou", só depois da tarefa 8 aprovada: só com o sim da vendedora, com Desfazer, só como lembrete, nunca mensagem pronta, passando pelo filtro de dado sensível
-  6. Designer: bloco "Antes de ligar" no topo da ficha: último pedido com itens, giro ao lado ("1.500 caixas" contra "100 por mês"), último combinado, problema aberto e o que a pessoa contou; celular primeiro
+  6. Designer: bloco "Antes de ligar" no topo da ficha: último pedido com itens, giro ao lado ("1.500 caixas" contra "100 por mês"), último combinado, problema aberto e o que a pessoa contou; celular primeiro (feito em parte 08/12: último pedido e giro; combinado, problema e o que a pessoa contou esperam as etapas 4 e 5)
   7. Construtor e designer: testes no navegador (390 e 1280 px) e demonstração regenerada
   8. Integracoes (depois, com a proposta 1 da descoberta): ler os itens do Bling real pedido a pedido uma vez, na implantação, contra servidor falso local
   9. Integracoes: correção do revisor, item antigo só com nome não quebra o giro, servidor e demonstração, com testes (feito 08/12)
