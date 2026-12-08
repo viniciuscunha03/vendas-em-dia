@@ -322,8 +322,11 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .antes-t td{padding:var(--e2) 0 var(--e2) var(--e3);vertical-align:top;white-space:nowrap}
 .antes-t tbody tr + tr > *{border-top:1px solid var(--traco)}
 .antes-t .q,.antes-t .g{text-align:right}
+.antes-t thead th.q,.antes-t thead th.g{padding-left:var(--e3);white-space:nowrap}
 .antes-t td.g{color:var(--suave);font-size:var(--t-meta);padding-top:calc(var(--e2) + 2px)}
-.antes-t .acima{display:flex;align-items:center;justify-content:flex-end;gap:var(--e1);color:var(--urgente);font-size:var(--t-meta);font-weight:var(--p-medio)}
+.antes-t .acima{display:flex;align-items:center;justify-content:flex-end;gap:var(--e1);color:var(--tinta);font-size:var(--t-meta);font-weight:var(--p-medio)}
+.antes-aviso,.antes-volta{display:flex;align-items:flex-start;gap:var(--e2);font-size:var(--t-corpo)}
+.antes-aviso svg,.antes-volta svg{flex:none;margin-top:2px;color:var(--suave)}
 .antes-l .r{display:block;font-size:var(--t-meta);color:var(--suave)}
 .dl{display:grid;grid-template-columns:auto 1fr;gap:var(--e2) var(--e4);font-size:var(--t-corpo);align-items:baseline}
 .dl dt{color:var(--suave);font-size:var(--t-meta)}
