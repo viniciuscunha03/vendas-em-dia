@@ -126,7 +126,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 13. Fechar o dia mostrando o que foi resolvido
 - Agente: designer (com o construtor)
-- Estado: esperando o Vini (aprovada pelo revisor às 15h13; a vendedora aprovou às 15h11)
+- Estado: em revisão (ajustes 10 e 11 da segunda volta da vendedora; antes: aprovada pelo revisor às 15h13)
 - Objetivo: item 8 da proposta. O fechamento mostra o que a vendedora resolveu no dia; de manhã o Hoje mostra uma primeira coisa só.
 - Etapas:
   1. A folha "Fechar o dia" mostra "Você resolveu N itens hoje" e a lista do que foi feito ou tentado (selo "Feito" ou "Tentou contato"), sem "Faltam". (feito 08/12)
@@ -138,6 +138,8 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   7. Ajuste da vendedora: "Dia fechado às HH:MM" aparece uma vez só, na linha do topo; o cartão passa a dizer "Resumo do dia". (feito 08/12)
   8. Ajuste da vendedora: depois de fechar, o contador não vira mais "1 de 1"; mostra só quantos foram feitos, com o rótulo "Feito hoje". (feito 08/12)
   9. Ajuste da vendedora: antes de confirmar, a folha mostra em destaque os urgentes que ficam para amanhã, com o nome e "esperando há N dias" (tarefa diz também de qual cliente), sem bloquear o fechamento e sem culpa no texto. Continua em 2 toques. (feito 08/12)
+  10. Ajuste da vendedora: cada urgente que fica para amanhã diz o que espera, não só o nome ("e-mail sem resposta", "retorno combinado" ou de qual cliente é a tarefa), sem culpa no texto. (feito 08/12)
+  11. Ajuste da vendedora: a soma do topo fecha. O que não é urgente nem de hoje ganha o contador "Se der tempo" (aparece só quando existe e filtra como os outros), então Urgente + Hoje + Se der tempo + Feito dá o total. Nenhuma tarefa ganhou toque. (feito 08/12)
 
 ### 5. Cenários fictícios dos clientes
 - Agente: clientes

@@ -111,11 +111,40 @@ class TestAjustesDaBia(unittest.TestCase):
         urg = corpo_funcao(texto, "urgentesQueFicam")
         self.assertIn('"urgente"', urg)
         self.assertIn("esperaDe(it)", urg)
-        self.assertIn("it.motivo", urg)              # a tarefa diz de quem é
+        self.assertIn("oQueEspera(it)", urg)         # cada urgente diz o que espera, não só o nome
+        self.assertIn("it.motivo", corpo_funcao(texto, "oQueEspera"))   # a tarefa diz de quem é
         self.assertNotIn("botao(", urg)            # só mostra; o fechamento continua com um toque
         self.assertNotIn("disabled", folha)
         for culpa in ("atrasou", "esqueceu", "deveria", "falhou"):
             self.assertNotIn(culpa, urg.lower())
+            self.assertNotIn(culpa, corpo_funcao(texto, "oQueEspera").lower())
+
+    def test_soma_do_topo_fecha(self):
+        # 3 urgentes + 13 de hoje não davam 19: os "se der tempo" ganham contador próprio, sem toque a mais
+        texto = fonte()
+        self.assertIn("else c.extra++", corpo_funcao(texto, "montarDia"))
+        tela = texto[texto.index("TELAS.hoje = function"):]
+        self.assertIn('contador(D, "se_der_tempo", "extra", "Se der tempo", c.extra)', tela)
+        self.assertIn('se_der_tempo: "Só se der tempo"', corpo_funcao(texto, "listaFiltrada"))
+
+
+O_QUE_ESPERA = r"""
+const fs = require("fs"), vm = require("vm");
+const ctx = { TELAS: {}, setInterval: function () {}, plural: function (n, um, muitos) { return n + " " + (n === 1 ? um : muitos); } };
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(process.argv[1], "utf8"), ctx);
+console.log(JSON.stringify([ctx.oQueEspera({ acao: { tipo: "email" }, motivo: "Pedido de dezembro" }),
+  ctx.oQueEspera({ acao: { tipo: "contato" }, motivo: "Retorno combinado para 01/12" }),
+  ctx.oQueEspera({ acao: { tipo: "tarefa" }, motivo: "Casa Pimenta" }), ctx.oQueEspera({ acao: { tipo: "cobranca" } })]));
+"""
+
+
+@unittest.skipUnless(shutil.which("node"), "Node não instalado")
+class TestOQueEspera(unittest.TestCase):
+    def test_diz_o_que_espera(self):
+        saida = subprocess.run(["node", "-e", O_QUE_ESPERA, HOJE_JS], capture_output=True, text=True, timeout=30)
+        self.assertEqual(saida.returncode, 0, saida.stderr)
+        self.assertEqual(json.loads(saida.stdout), ["e-mail sem resposta", "retorno combinado", "Casa Pimenta", ""])
 
 
 if __name__ == "__main__":

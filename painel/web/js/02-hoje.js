@@ -51,12 +51,12 @@ function montarDia(p) {
   var todos = Object.keys(ITEM).map(function (k) { return ITEM[k]; });
   var sug = todos.filter(function (it) { var b = blocoDe(it); return b && b.tipo !== "fixo" && it.acao.tipo !== "fechar"; });
   function blocoDe(it) { for (var i = 0; i < B.length; i++) if (B[i].itens.indexOf(it) >= 0) return B[i]; return null; }
-  var c = { urgente: 0, hoje: 0, feito: 0, total: 0, falta: 0 };
+  var c = { urgente: 0, hoje: 0, extra: 0, feito: 0, total: 0, falta: 0 };
   sug.forEach(function (it) {
     if (it.estado === "amanha") return;
     c.total++;
     if (it.estado === "feito" || it.estado === "sem_resposta") c.feito++;
-    if (it.estado === "pendente") { if (it.prioridade === "urgente") c.urgente++; else if (it.prioridade === "hoje") c.hoje++; c.falta += it.duracao; }
+    if (it.estado === "pendente") { if (it.prioridade === "urgente") c.urgente++; else if (it.prioridade === "hoje") c.hoje++; else c.extra++; c.falta += it.duracao; }
   });
   return { J: J, B: B, ITEM: ITEM, linhas: linhas, livres: livres, naoCabe: naoCabe, base: base, agoraM: agoraM, conta: c, pend: pend, blocoDe: blocoDe, refNula: est.ref == null, todos: todos };
 }
@@ -170,6 +170,14 @@ function esperaDe(it) {
   var m = /^(\d+) dias? de atraso$/.exec(it.selo || "");
   return m ? "esperando há " + plural(+m[1], "dia", "dias") : (it.motivo || "");
 }
+/* em poucas palavras, o que o cliente espera (o nome sozinho não diz nada) */
+function oQueEspera(it) {
+  var t = it.acao.tipo;
+  if (t === "email") return "e-mail sem resposta";
+  if (t === "contato") return "retorno combinado";
+  if (t === "tarefa") return it.motivo || "";
+  return "";
+}
 /* os urgentes que vão ficar para amanhã, em destaque antes de confirmar (não bloqueia o fechamento) */
 function urgentesQueFicam(r) {
   var urg = r.faltam.filter(function (it) { return it.prioridade === "urgente"; });
@@ -177,7 +185,8 @@ function urgentesQueFicam(r) {
   return el("section", { "class": "ficam-urg", "aria-label": "Urgentes que ficam para amanhã" }, [
     el("p", { "class": "ficam-tit" }, [selo("urgente", plural(urg.length, "urgente fica", "urgentes ficam") + " para amanhã")]),
     el("ul", null, urg.map(function (it) {
-      return el("li", null, [el("b", { text: it.titulo }), el("span", { "class": "m", text: (it.acao.tipo === "tarefa" && it.motivo ? it.motivo + ", " : "") + esperaDe(it) })]);
+      var o = oQueEspera(it);
+      return el("li", null, [el("b", { text: it.titulo }), el("span", { "class": "m", text: (o ? o + ", " : "") + esperaDe(it) })]);
     }))
   ]);
 }
@@ -322,7 +331,7 @@ function listaFiltrada(D) {
     var b = D.blocoDe(it); if (!b || b.tipo === "fixo") return false;
     return f === "feito" ? (it.estado === "feito" || it.estado === "sem_resposta") : (it.estado === "pendente" && it.prioridade === f);
   });
-  var titulo = { urgente: "Só urgentes", hoje: "Só de hoje", feito: "Já feitos" }[f] + ": " + its.length;
+  var titulo = { urgente: "Só urgentes", hoje: "Só de hoje", se_der_tempo: "Só se der tempo", feito: "Já feitos" }[f] + ": " + its.length;
   return el("section", { "class": "filtro", "aria-label": titulo }, [
     el("div", { "class": "filtro-cab" }, [el("span", { text: titulo }), el("button", { type: "button", "class": "ligacao", k: "filtro-sair", on: { click: function () { H.filtro = null; pintar(); } } }, "Ver tudo")]),
     its.length ? el("ul", { "class": "itens" }, its.map(function (it) {
@@ -378,6 +387,8 @@ TELAS.hoje = function () {
       el("div", { "class": "contas", role: "group", "aria-label": "Filtrar a agenda" }, [
         contador(D, "urgente", "urg" + (c.urgente ? " tem" : ""), "Urgente", c.urgente),
         contador(D, "hoje", "hoje", "Hoje", c.hoje),
+        /* a soma precisa fechar: o que não é urgente nem de hoje aparece com nome, só quando existe */
+        !p.estado.fechado && c.extra ? contador(D, "se_der_tempo", "extra", "Se der tempo", c.extra) : null,
         /* dia fechado: o que ficou foi para amanhã, então "1 de 1" confundia; mostra só quantos foram feitos hoje */
         p.estado.fechado ? contador(D, "feito", "feito", "Feito hoje", c.feito)
           : (function () { var b = contador(D, "feito", "feito", "Feito", c.feito, el("small", { text: " de " + c.total })); b.appendChild(el("span", { "class": "barra-dia", "aria-hidden": "true" }, barraI)); return b; })()
