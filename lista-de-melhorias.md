@@ -44,7 +44,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 7. Reunião certa
 - Agente: construtor (com o designer na tela)
-- Estado: em revisão (devolvida pelo revisor às 15h13: uma data de entrega dita no meio da conversa virava data da conversa e dava "não bate" falso; corrigida às 15h23 na etapa 11)
+- Estado: em revisão (corrigido às 15h23 o que o revisor devolveu às 15h13: a data da conversa vem só do cabeçalho)
 - Objetivo: item 1 da proposta. A demonstração avisa quando a análise é de exemplo; a revisão mostra data, falantes e trechos da conversa colada; se não bater, "Confirmar tudo" fica desligado. Meta: no máximo 6 toques no celular, colando o texto.
 - Etapas:
   1. Servidor e demonstração conferem a análise com a conversa (data no cabeçalho, cliente entre os falantes, trechos que aparecem) e devolvem o resultado na revisão, igual em Python e JavaScript (feito 08/12)
@@ -61,7 +61,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 8. Filtro de dado sensível no código
 - Agente: construtor (conferido pelo revisor)
-- Estado: em revisão (devolvida pelo revisor às 14h57 e corrigida às 15h15: falsos positivos, política e sindicato, título do evento)
+- Estado: em construção (devolvida pelo revisor às 15h26: ainda passam licença médica, asma, pneumonia, calmante, cristã, trans e "vou votar nele"; falsos positivos em "é crente que", "fiz um exame no lote", "bairro Ramada", "PT do caminhão", "candidato do cargo"; ver sensivel.py linhas 22 a 65)
 - Objetivo: item 2 da proposta. Descartar saúde, religião, política e afins antes de gravar a transcrição e antes de enviar à IA, e conferir de novo o que volta. Lista de palavras ampliada e testes novos (arquivo novo) com as frases dos cenários de 08/12. Não mexer nos testes de regras fixas.
 - Etapas:
   1. Filtro no código, `painel/servidor/sensivel.py`: lista ampliada (saúde, religião, política, sindicato, vida sexual, origem racial, genético), a partir da lista do agente de vendas, sem pegar "obrigada de coração", "política de preço" ou "chegou partido"; a frase sensível sai e fica a marca "[trecho pessoal descartado]" (feito 08/12)
@@ -79,7 +79,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 9. Cliente escreveu e Respondeu? em um toque
 - Agente: construtor (com o designer na tela)
-- Estado: em revisão (etapas 1 e 2 pelo construtor às 15h05; 3 a 7 pelo designer às 15h25)
+- Estado: esperando o Vini (aprovada pelo revisor às 15h26)
 - Objetivo: item 3 da proposta. Marcar em um toque que o cliente escreveu (marca "à mão") e, depois do envio, "Respondeu? Sim / Não / Depois". Promessa vaga ("te retorno", "vou verificar", "estamos verificando") vira combinado com prazo.
 - Etapas:
   1. Achar promessa no texto enviado (`painel/servidor/promessas.py` e o mesmo na demonstração): "te retorno", "vou verificar", "estamos verificando" e afins; prazo dito (hoje, amanhã, dia da semana, dd/mm) ou, se vago, o dia útil seguinte (a confirmar com o Vini) (feito 08/12)
