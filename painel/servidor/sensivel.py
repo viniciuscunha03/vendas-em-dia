@@ -29,7 +29,7 @@ TERMOS = [
     "foi para a uti", "saiu da uti", "pronto socorro", "pronto-socorro", "cirurgi*", "operei", "fiz uma operacao",
     "vou fazer uma operacao", "vai fazer uma operacao", "operacao no joelho", "quimio*", "radioterapia", "dialise",
     "hemodialise", "cancer", "tumor*", "metastase", "leucemia", "oncolog*", "fiz exame*", "fiz um exame", "fiz uns exames",
-    "fazer exame*", "exame de sangue", "exames de sangue", "exame do coracao", "exames do coracao", "resultado do exame",
+    "fazer exame*", "exame de sangue", "exames de sangue", "de sangue", "urina", "de fezes", "exame do coracao", "exames do coracao", "resultado do exame",
     "resultado dos exames", "exame medico", "exames medicos", "diagnostic*", "tratamento medico", "tratamento de saude",
     "em tratamento", "problema no coracao", "problema de coracao", "problemas no coracao", "problemas de coracao",
     "cardiac*", "cardiolog*", "infarto", "enfarte", "avc", "derrame", "pressao alta", "pressao baixa", "hipertens*",
@@ -47,13 +47,15 @@ TERMOS = [
     "budista*", "judeu", "judia", "judaic*", "muculman*", "islam*", "ateu", "ateia", "meu pastor", "minha pastora",
     "rezar", "rezo", "rezando", "oracao", "biblia", "sou crente", "somos crentes", "e crente", "macumba",
     "assembleia de deus", "testemunha de jeova", "testemunhas de jeova", "adventista*", "ramada", "ramadan",
-    "congregacao crista", "crista", "cristas", "cristao", "cristaos", "cristianismo",
+    "congregacao crista", "sou crista", "sou cristao", "somos cristaos", "somos cristas", "e crista", "e cristao",
+    "sao cristaos", "cristianismo",
     # política (de propósito fora: "política" sozinha, por "política de preço"; "partido", por "chegou partido";
     # "voto", "votar" e "eleição" soltos, por "votar no modelo" e "eleição do síndico")
     "politico", "politicos", "politica partidaria", "posicao politica", "politica dele", "politica dela",
     "partido politico", "eleicao presidencial", "eleicoes presidenciais", "eleicao para prefeito",
     "eleicao para presidente", "eleicao municipal", "eleicoes municipais", "eleitor*", "vou votar em", "vou votar no", "vou votar nele", "vou votar nela", "vamos votar nele", "vamos votar nela",
-    "voto nele", "voto nela", "vota nele", "vota nela",
+    "voto nele", "voto nela", "vota nele", "vota nela", "votamos nele", "votamos nela", "votamos em", "votarei*",
+    "votaremos nele", "votaremos nela", "votaram nele", "votaram nela", "deu pt", "segundo turno",
     "voto no", "voto em", "votei", "votou", "vota no", "vota em", "petista*", "bolsonar*", "lulista*", "o lula",
     "do lula", "no lula", "pro lula", "ao lula", "esquerdista*", "direitista*", "de esquerda", "de direita",
     "comunista*", "fascista*", "esse governo", "odeio o governo", "contra o governo", "sou filiad*", "do pt", "ao pt",
@@ -74,14 +76,22 @@ TERMOS = [
     "descendencia", "genetic*", "biometri*",
 ]
 
-# Expressões que parecem sensíveis mas não são: apagadas do texto antes da busca. "Ramadã" sem acento vira "ramada",
-# igual ao bairro; "PT" do caminhão é perda total; "é crente que" é achar que; "gordura trans" é do rótulo do doce.
+# Expressões que parecem sensíveis mas não são. Cada uma é uma expressão regular com dois grupos: o 1º fica como está
+# e o 2º (só o termo ambíguo) vira espaço; o resto da frase continua sendo conferido pelos outros termos.
+# "é crente que" é achar que (menos "crente que nem", "que só", "que vai pro céu"); "PT" com veículo por perto é perda
+# total; "exame do lote" é conferência; "Hotel Ramada" e "Colégio Adventista" são nomes; "Saúde!" sozinho é brinde.
+# Vale igual em web/demo/backend-demo.js (EXCECOES), aplicadas uma por vez, na ordem.
 EXCECOES = [
-    "e crente que", "exame no lote", "exame do lote", "exames do lote", "exame no estoque", "exame do estoque",
-    "exame na mercadoria", "exame da mercadoria", "exame no produto", "exame do produto", "bairro ramada",
-    "vila ramada", "jardim ramada", "parque ramada", "pt do caminhao", "pt no caminhao", "pt do carro", "pt da moto",
-    "pt do veiculo", "pt da van", "deu pt", "crista do galo", "crista de galo", "crista da onda", "gordura trans",
-    "gorduras trans",
+    "(?<![a-z0-9])(e )(crente)(?= que (?!nem(?![a-z0-9])|so(?![a-z0-9])|vai pr[oa] (?:o )?(?:ceu|paraiso)|vai para o (?:ceu|paraiso)|deus|jesus))",
+    "(?<![a-z0-9])()(exames?)(?= (?:no|do|na|da|nos|dos|nas|das) (?:lote|estoque|mercadoria|produto)s?(?![a-z0-9]))",
+    "(?<![a-z0-9])((?:bairro|vila|jardim|parque|hotel|rua|avenida|pousada) )(ramada)(?![a-z0-9])",
+    "(?<![a-z0-9])((?:colegio|escola|instituto|faculdade|universidade|hospital|clinica|igreja) )(adventistas?)(?![a-z0-9])",
+    "(?<![a-z0-9])()(pt)(?= (?:d[oa]|n[oa]) (?:caminhao|carro|moto|veiculo|van|onibus|caminhonete|furgao|kombi|utilitario|trator)(?![a-z0-9]))",
+    "(?<![a-z0-9])(deu )(pt)(?=(?![a-z0-9])[^.!?\\n]*(?<![a-z0-9])(?:caminhao|carro|moto|veiculo|van|onibus|caminhonete|furgao|kombi|utilitario|trator)(?![a-z0-9]))",
+    "((?<![a-z0-9])(?:caminhao|carro|moto|veiculo|van|onibus|caminhonete|furgao|kombi|utilitario|trator)(?![a-z0-9])[^.!?\\n]*?(?<![a-z0-9])deu )(pt)(?![a-z0-9])",
+    "(?<![a-z0-9])((?:vou votar|vamos votar|votar|voto|vota|votamos) )(no|na|nos|nas|em)(?= (?:o |a |os |as )?(?:modelo|sabor|tamanho|cor|kit|bolo|produto|caixa|doce|recheio|embalagem|opcao|azul|verde|vermelh|rosa|amarel|preto|preta)(?![a-z0-9]))",
+    "^( *)(saude)(?= *(?:!|$))",
+    "(?<![a-z0-9])(gorduras? )(trans)(?![a-z0-9])",
 ]
 
 
@@ -100,13 +110,15 @@ def _padrao(termos):
 
 
 RE_TERMOS = _padrao(TERMOS)
-RE_EXCECOES = _padrao(EXCECOES)
+RE_EXCECOES = [re.compile(e) for e in EXCECOES]
 RE_SEPARA = re.compile(r"([.!?]+\s+|\n+)")
 
 
 def tem_sensivel(texto):
     """Verdadeiro se o texto tem um termo sensível da lista."""
-    n = RE_EXCECOES.sub(lambda m: " " * len(m.group(0)), _norm(texto))
+    n = _norm(texto)
+    for r in RE_EXCECOES:  # só o termo ambíguo vira espaço; o resto da frase continua na busca
+        n = r.sub(lambda m: m.group(1) + " " * len(m.group(2)), n)
     return bool(RE_TERMOS.search(n))
 
 

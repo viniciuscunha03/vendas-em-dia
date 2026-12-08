@@ -74,9 +74,23 @@ NEUTRAS_15H26 = [
     "Bem-casado sem gordura trans.", "Transação aprovada.",
 ]
 NEUTRAS = NEUTRAS + NEUTRAS_15H26
+# Devolvidas pelo revisor às 16h18 de 08/12: a exceção apagava demais (furos) ou a palavra solta pegava pedido comum.
+SENSIVEIS_16H18 = [
+    "Ela é crente que nem a mãe dela.", "Minha sogra é crente que só.", "Ela é crente que vai pro céu.",
+    "No segundo turno deu PT.", "Aqui na cidade deu PT de novo na eleição.", "Fiz um exame no lote e outro de sangue.",
+    "Fiz exame do produto e de urina.", "Votamos nele.", "Votarei nele.", "O caminhão deu PT e eu voto no PT.",
+    "Ela é cristã.", "Somos cristãos.", "Sou adventista.", "Saúde! Ela está internada.",
+]
+NEUTRAS_16H18 = [
+    "Pedido da escola cristã de Taubaté.", "A crista do bolo ficou linda.", "Faltou crista na decoração.",
+    "Vou votar no modelo azul.", "Saúde! Brindamos ao fechamento.", "Entrega no Colégio Adventista.", "Hotel Ramada",
+    "Entrega no Hotel Ramada às 9h.", "O caminhão deu PT na estrada.", "Deu PT no carro do entregador.",
+    "Ela é crente que a caixa azul vende mais.", "Fiz exame do produto antes de mandar.",
+]
+NEUTRAS = NEUTRAS + NEUTRAS_16H18
 # Limite conhecido (painel/sugestoes/LEIA-ME.md): só dá para pegar com contexto, a lista de palavras não pega.
 LIMITE_CONHECIDO = ["Minha namorada e eu moramos juntas"]
-SENSIVEIS = SENSIVEIS + SENSIVEIS_NOVAS + SENSIVEIS_15H26
+SENSIVEIS = SENSIVEIS + SENSIVEIS_NOVAS + SENSIVEIS_15H26 + SENSIVEIS_16H18
 
 IA_COM_SENSIVEL = {
     "resumo": "Marta quer a tabela nova. " + MARTA + " Pediu o orçamento das caixas.",
