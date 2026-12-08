@@ -1,0 +1,568 @@
+"""Reuniões e combinados: transcrição, leitura, análise pelo assistente e combinados que viram tarefas, agenda e cobrança.
+
+Parte do Painel (servidor/nucleo.py). A mesma lógica existe em JavaScript em web/demo/backend-demo.js.
+Regras: nada grava, agenda ou envia sem o clique da vendedora; toda criação entra no Desfazer; a transcrição só entra
+com a confirmação de que os participantes concordaram com a gravação, fica só no computador e "Apagar" apaga de vez.
+"""
+import base64
+import binascii
+import json
+import os
+import shutil
+
+from . import transcricao as tr
+from . import util as u
+from .util import Erro
+
+ESTADOS = {"sem": "Sem transcrição", "recebida": "Transcrição recebida", "analisando": "Analisando",
+           "sugestao": "Sugestão pronta", "registrada": "Registrada"}
+ORIGENS = {"arquivo": "Arquivo escolhido", "colado": "Texto colado", "pasta": "Pasta de reuniões"}
+CONSENTIMENTO = "Os participantes concordaram com a gravação"
+PRIVACIDADE = "Para analisar, o texto da transcrição é lido pelo assistente de IA. Nomes e trechos da conversa passam por ele."
+TIPOS_NOS = ("tarefa", "bloco", "reuniao")
+NOME_TIPO_COMB = {"tarefa": "Tarefa", "bloco": "Tarefa e tempo na agenda", "reuniao": "Próxima reunião", "aguardando": "Aguardando o cliente"}
+
+
+def dm(d):
+    """7/12 (sem zero à esquerda), para a origem em uma linha."""
+    return "%d/%d" % (int(d[8:10]), int(d[5:7]))
+
+
+class PastaReunioes:
+    """A pasta reunioes/ do computador: entrada/ (onde as ferramentas de reunião salvam) e processadas/."""
+    estado = "local"
+    sistema = "Pasta de reuniões"
+
+    def __init__(self, pasta):
+        self.pasta = pasta
+        self.entrada = os.path.join(pasta, "entrada")
+        self.processadas = os.path.join(pasta, "processadas")
+
+    def _dentro(self, base, nome):
+        if not nome or nome != os.path.basename(nome) or nome.startswith("."):
+            raise Erro("Arquivo não encontrado na pasta.", 404)
+        c = os.path.join(base, nome)
+        if os.path.islink(c) or not os.path.isfile(c) or os.path.dirname(os.path.realpath(c)) != os.path.realpath(base):
+            raise Erro("Arquivo não encontrado na pasta.", 404)
+        return c
+
+    def listar(self):
+        if not os.path.isdir(self.entrada):
+            return []
+        saida = []
+        for nome in sorted(os.listdir(self.entrada)):
+            c = os.path.join(self.entrada, nome)
+            if nome.startswith(".") or os.path.islink(c) or not os.path.isfile(c):
+                continue
+            if nome.rsplit(".", 1)[-1].lower() not in tr.EXTENSOES:
+                continue
+            saida.append({"nome": nome, "tamanho": os.path.getsize(c)})
+        return saida
+
+    def ler(self, nome):
+        c = self._dentro(self.entrada, nome)
+        if os.path.getsize(c) > tr.LIMITE_BYTES:
+            raise Erro("O arquivo passou de 1 MB.")
+        with open(c, "rb") as f:
+            return f.read()
+
+    def arquivar(self, nome, codigo):
+        """Tira o arquivo da entrada: passa a morar em processadas/, ligado à reunião."""
+        c = self._dentro(self.entrada, nome)
+        os.makedirs(self.processadas, mode=0o700, exist_ok=True)
+        destino = "%s-%s" % (codigo, nome)
+        shutil.move(c, os.path.join(self.processadas, destino))
+        return destino
+
+    def devolver(self, arquivo, nome):
+        """Desfazer: volta o arquivo para a entrada."""
+        try:
+            shutil.move(os.path.join(self.processadas, os.path.basename(arquivo)), os.path.join(self.entrada, os.path.basename(nome)))
+        except OSError:
+            pass
+
+    def apagar(self, arquivo):
+        if arquivo:
+            try:
+                os.remove(os.path.join(self.processadas, os.path.basename(arquivo)))
+            except OSError:
+                pass
+
+    def semear(self, arquivos):
+        """Coloca as transcrições fictícias na entrada quando o registro começa do zero."""
+        os.makedirs(self.entrada, mode=0o700, exist_ok=True)
+        for a in arquivos:
+            c = os.path.join(self.entrada, os.path.basename(a["nome"]))
+            if not os.path.exists(c):
+                with open(c, "w", encoding="utf-8") as f:
+                    f.write(a["conteudo"])
+
+
+class Reunioes:
+    """Métodos de reuniões e combinados do Painel."""
+
+    # ------------------------------------------------------------ leitura do registro
+    def pasta(self):
+        return self.con["reunioes"]
+
+    def transcricao_de(self, eid):
+        return self.reg.achar("transcricoes", evento_id=eid)
+
+    def analise_de(self, eid):
+        a = self.reg.todos("analises", "evento_id=?", (eid,), "id DESC")
+        return a[0] if a else None
+
+    def _e_reuniao(self, ev):
+        return ev.get("tipo", "") != "bloco" and bool(self._evento_cliente(ev))
+
+    def origem_reuniao(self, ev):
+        return "%s, %s" % (ev["titulo"], dm(ev["inicio"]))
+
+    def estado_reuniao(self, ev):
+        if ev["registrado"]:
+            return "registrada"
+        a = self.analise_de(ev["id"])
+        if a and a["estado"] == "analisando":
+            return "analisando"
+        s = self.reg.achar("sugestoes", chave="pos_reuniao:evento:%d" % ev["id"])
+        if s and s["estado"] == "nova":
+            return "sugestao"
+        if self.transcricao_de(ev["id"]):
+            return "recebida"
+        return "sem"
+
+    def _comb(self, c):
+        """Um combinado para a tela. Cumprido vem da tarefa ligada, quando há."""
+        hoje = self.hoje()
+        cumprido = bool(c["cumprido"])
+        if c["atividade_id"]:
+            at = self.reg.um("atividades", c["atividade_id"])
+            cumprido = bool(at and at["feito"])
+        ev = self.reg.um("eventos", c["evento_id"]) if c["evento_id"] else None
+        ag = self.reg.um("eventos", c["agenda_id"]) if c["agenda_id"] else None
+        if c["tipo"] == "reuniao" and ag and ag["fim"] <= self.agora():
+            cumprido = True  # a reunião combinada já aconteceu
+        return {"id": c["id"], "quem": c["quem"], "tipo": c["tipo"], "tipo_rotulo": NOME_TIPO_COMB.get(c["tipo"], ""),
+                "texto": c["texto"], "data": c["data"], "data_rotulo": dm(c["data"]) if c["data"] else "",
+                "cumprido": cumprido, "atrasado": bool(not cumprido and c["data"] and c["data"] < hoje),
+                "origem": self.origem_reuniao(ev) if ev else "", "evento_id": c["evento_id"],
+                "agenda": ({"id": ag["id"], "data_rotulo": dm(ag["inicio"]), "inicio": ag["inicio"][11:16],
+                            "convite": ag["convite"]} if ag else None)}
+
+    def combinados_do_cliente(self, cid):
+        lista = [self._comb(c) for c in self.reg.todos("combinados", "contato_id=?", (cid,), "data, id")]
+        grupos = {}
+        for lado in ("Nós", "Cliente"):
+            do_lado = [c for c in lista if c["quem"] == lado]
+            grupos["nos" if lado == "Nós" else "cliente"] = {
+                "abertos": [c for c in do_lado if not c["cumprido"]], "cumpridos": [c for c in do_lado if c["cumprido"]]}
+        return grupos
+
+    def proxima_reuniao(self, cid):
+        agora = self.agora()
+        for e in self.reg.todos("eventos", "fim>? AND tipo<>'bloco'", (agora,), "inicio, id"):
+            if cid in self.reg.associados("evento", e["id"], "contato"):
+                return {"id": e["id"], "titulo": e["titulo"], "data_rotulo": u.rotulo_dia(e["inicio"]), "inicio": e["inicio"][11:16],
+                        "convite": e["convite"]}
+        return None
+
+    def proximo_combinado(self, nid):
+        for c in self.reg.todos("combinados", "negocio_id=?", (nid,), "data, id"):
+            x = self._comb(c)
+            if not x["cumprido"]:
+                return ("Aguardando: " if x["quem"] == "Cliente" else "") + x["texto"] + (", até " + x["data_rotulo"] if x["data"] else "")
+        return ""
+
+    def tarefas_de_combinado(self):
+        return {c["atividade_id"]: c for c in self.reg.todos("combinados", "atividade_id IS NOT NULL")}
+
+    # ------------------------------------------------------------ respostas do assistente
+    def receber_analises(self):
+        """Guarda as análises que chegaram para pedidos em aberto. Fora do Desfazer (é o assistente, não a vendedora)."""
+        if self.reg._grupo is not None:
+            return
+        abertos = {a["codigo"]: a for a in self.reg.todos("analises", "estado='analisando'")}
+        if not abertos:
+            return
+        for s in self.sug.respostas():
+            a = abertos.get(s.get("pedido"))
+            if not a:
+                continue
+            with self.reg.sem_diario():
+                chave = "pos_reuniao:evento:%d" % a["evento_id"]
+                campos = {"origem": s.get("origem", "Assistente"), "fontes": json.dumps(s.get("fontes", []), ensure_ascii=False),
+                          "criado_em": s.get("criado_em", ""), "conteudo": json.dumps(s["conteudo"], ensure_ascii=False), "estado": "nova"}
+                atual = self.reg.achar("sugestoes", chave=chave)
+                if atual:
+                    self.reg.atualizar("sugestoes", atual["id"], campos)
+                else:
+                    self.reg.inserir("sugestoes", dict(campos, chave=chave, tipo="pos_reuniao", alvo_tipo="evento",
+                                                       alvo_id=a["evento_id"], gravados="[]"))
+                self.reg.atualizar("analises", a["id"], {"estado": "pronta"})
+
+    # ------------------------------------------------------------ lista e reunião
+    def _linha_reuniao(self, ev):
+        cid = self._evento_cliente(ev)
+        est = self.estado_reuniao(ev)
+        abertos = sum(1 for c in self.reg.todos("combinados", "contato_id=?", (cid,)) if not self._comb(c)["cumprido"]) if cid else 0
+        return {"id": ev["id"], "titulo": ev["titulo"], "data": ev["inicio"][:10], "data_rotulo": u.rotulo_dia(ev["inicio"]),
+                "inicio": ev["inicio"][11:16], "fim": ev["fim"][11:16], "cliente": self.resumo_cliente(cid),
+                "passado": ev["fim"] <= self.agora(), "estado": est, "estado_rotulo": ESTADOS[est], "abertos": abertos}
+
+    def reunioes(self):
+        self.receber_analises()
+        agora, hoje = self.agora(), self.hoje()
+        evs = [e for e in self.reg.todos("eventos", ordem="inicio, id") if self._e_reuniao(e)]
+        passadas = [self._linha_reuniao(e) for e in evs if e["fim"] <= agora and u.dias_entre(e["inicio"], hoje) <= 7]
+        proximas = [self._linha_reuniao(e) for e in evs if e["fim"] > agora and u.dias_entre(hoje, e["inicio"]) <= 14]
+        passadas.reverse()
+        return {"passadas": passadas, "proximas": proximas, "pasta_novos": len(self.pasta().listar())}
+
+    def _resumo_transcricao(self, t):
+        falas = json.loads(t["falas"])
+        d = tr.duracao(falas)
+        return {"id": t["id"], "nome": t["nome"], "formato": t["formato"], "origem": t["origem"], "origem_rotulo": ORIGENS.get(t["origem"], ""),
+                "recebida_rotulo": u.rotulo_quando(t["recebida_em"], self.hoje()), "falas": len(falas), "palavras": t["palavras"],
+                "duracao_rotulo": ("%d min" % max(1, int(d / 60 + 0.5))) if d else "", "falantes": tr.falantes(falas),
+                "consentimento": t["consentimento"]}
+
+    def reuniao(self, eid):
+        self.receber_analises()
+        ev = self.reg.um("eventos", eid)
+        if not ev or not self._e_reuniao(ev):
+            raise Erro("Reunião não encontrada.", 404)
+        cid = self._evento_cliente(ev)
+        nid = self.reg.primeiro("evento", eid, "negocio")
+        n = self.reg.um("negocios", nid) if nid else None
+        t = self.transcricao_de(eid)
+        a = self.analise_de(eid)
+        est = self.estado_reuniao(ev)
+        decididos = [self._comb(c) for c in self.reg.todos("combinados", "evento_id=?", (eid,), "quem DESC, data, id")]
+        return {"evento": {"id": ev["id"], "titulo": ev["titulo"], "data_rotulo": u.rotulo_dia(ev["inicio"]), "inicio": ev["inicio"][11:16],
+                           "fim": ev["fim"][11:16], "local": ev["local"], "passado": ev["fim"] <= self.agora(), "convite": ev["convite"]},
+                "cliente": self.resumo_cliente(cid), "negocio": {"id": n["id"], "titulo": n["titulo"], "etapa": n["etapa"]} if n else None,
+                "estado": est, "estado_rotulo": ESTADOS[est], "transcricao": self._resumo_transcricao(t) if t else None,
+                "analise": {"hora": a["pedido_em"][11:16], "estado": a["estado"]} if a else None,
+                "privacidade": PRIVACIDADE, "assistente": getattr(self.sug, "estado", ""),
+                "decididos": decididos, "abertos": self.combinados_do_cliente(cid) if cid else None}
+
+    # ------------------------------------------------------------ trazer a transcrição
+    def pasta_arquivos(self):
+        hoje = self.hoje()
+        arqs = self.pasta().listar()
+        return {"pasta": "reunioes/entrada", "arquivos": [{"nome": a["nome"], "formato": a["nome"].rsplit(".", 1)[-1].lower(),
+                                                           "tamanho_rotulo": "%d KB" % max(1, int(a["tamanho"] / 1024 + 0.5))} for a in arqs],
+                "hoje": hoje}
+
+    def adicionar_transcricao(self, eid, corpo):
+        ev = self.reg.um("eventos", eid)
+        if not ev or not self._e_reuniao(ev):
+            raise Erro("Reunião não encontrada.", 404)
+        if ev["fim"] > self.agora():
+            raise Erro("A reunião ainda não aconteceu.")
+        if corpo.get("consentimento") is not True:
+            raise Erro("Confirme que os participantes concordaram com a gravação. Sem isso, a transcrição não é guardada.")
+        if self.transcricao_de(eid):
+            raise Erro("Esta reunião já tem transcrição. Apague a atual para trocar.")
+        origem = corpo.get("origem")
+        nome = u.limpo(corpo.get("nome") or "", 120, False, "nome do arquivo")
+        if origem == "colado":
+            texto = str(corpo.get("texto") or "")
+            if len(texto) > tr.LIMITE_BYTES:
+                raise Erro("O texto passou do tamanho que o painel guarda.")
+            formato, falas = "txt", tr.converter_texto_bruto(texto, "txt")
+            nome = "Texto colado"
+        elif origem == "arquivo":
+            try:
+                dados = base64.b64decode(str(corpo.get("conteudo") or ""), validate=True)
+            except (binascii.Error, ValueError):
+                raise Erro("Não deu para ler o arquivo.")
+            formato, falas = tr.converter_arquivo(nome or "arquivo.txt", dados)
+        elif origem == "pasta":
+            formato, falas = tr.converter_arquivo(nome, self.pasta().ler(nome))
+        else:
+            raise Erro("Escolha de onde vem a transcrição.")
+        cid = self._evento_cliente(ev)
+        quando = self.agora()
+        with self.reg.grupo("Transcrição adicionada"):
+            tid = self.reg.inserir("transcricoes", {
+                "evento_id": eid, "contato_id": cid, "nome": nome, "formato": formato, "origem": origem, "recebida_em": quando,
+                "consentimento": "%s. Confirmado por %s em %s às %s." % (CONSENTIMENTO, self.vendedor, u.ddmm(quando), quando[11:16]),
+                "falas": json.dumps(falas, ensure_ascii=False), "palavras": sum(len(f["texto"].split()) for f in falas), "arquivo": ""})
+            if origem == "pasta":
+                arquivo = self.pasta().arquivar(nome, "T%d" % tid)
+                self.reg.atualizar("transcricoes", tid, {"arquivo": arquivo})
+                self.reg.compensar("reunioes", "devolver", {"arquivo": arquivo, "nome": nome})
+        return {"ok": True, "mensagem": "Transcrição guardada", "desfazer": True}
+
+    def apagar_transcricao(self, eid):
+        t = self.transcricao_de(eid)
+        if not t:
+            raise Erro("Esta reunião não tem transcrição.", 404)
+        with self.reg.trava:
+            for a in self.reg.todos("analises", "evento_id=?", (eid,)):
+                try:
+                    self.sug.cancelar_pedido(a["codigo"])
+                except (OSError, ValueError):
+                    pass
+            s = self.reg.achar("sugestoes", chave="pos_reuniao:evento:%d" % eid)
+            if s and s["estado"] == "nova" and json.loads(s["gravados"]) == []:
+                self.reg.apagar_de_vez("sugestoes", s["id"])
+            self.pasta().apagar(t["arquivo"])
+            # o grupo do Desfazer que trouxe a transcrição sai inteiro (não há mais o que voltar)
+            for g in self.reg.db.execute("SELECT DISTINCT grupo FROM diario WHERE tabela='transcricoes' AND chave=?", (t["id"],)).fetchall():
+                self.reg.db.execute("DELETE FROM diario WHERE grupo=?", (g[0],))
+            self.reg.apagar_de_vez("transcricoes", t["id"])
+            self.reg.db.execute("UPDATE analises SET estado='apagada' WHERE evento_id=? AND estado='analisando'", (eid,))
+            self.reg.db.commit()
+        return {"ok": True, "mensagem": "Transcrição apagada", "desfazer": False}
+
+    # ------------------------------------------------------------ leitura
+    def _lado(self, falante):
+        if not falante:
+            return ""
+        return "nos" if u.sem_acento(falante).split()[0] == u.sem_acento(self.vendedor).split()[0] else "cliente"
+
+    def itens_com_trecho(self, conteudo, falas):
+        """Itens da sugestão com as falas de origem: combinados, pedidos do cliente, objeções e datas."""
+        itens = []
+
+        def junta(tipo, rotulo, texto, trecho, chave):
+            ids = tr.resolver_trecho(falas, trecho) if falas else []
+            itens.append({"id": "i%d" % (len(itens) + 1), "tipo": tipo, "rotulo": rotulo, "texto": texto, "falas": ids, "chave": chave})
+
+        for i, c in enumerate(conteudo.get("combinados") or []):
+            if isinstance(c, dict):
+                junta("combinado", "Combinado, " + ("Cliente" if c.get("quem") == "Cliente" else "Nós"), str(c.get("texto", "")),
+                      c.get("trecho"), "combinados:%d" % i)
+        for i, x in enumerate(conteudo.get("quer_itens") or []):
+            if isinstance(x, dict):
+                junta("pedido", "Pedido do cliente", str(x.get("texto", "")), x.get("trecho"), "quer:%d" % i)
+        for i, x in enumerate(conteudo.get("objecoes_itens") or []):
+            if isinstance(x, dict):
+                junta("objecao", "Objeção", str(x.get("texto", "")), x.get("trecho"), "objecoes:%d" % i)
+        tarefa = conteudo.get("tarefa") or {}
+        if isinstance(tarefa, dict) and tarefa.get("trecho"):
+            junta("data", "Próxima tarefa, até " + (dm(tarefa["data"]) if tarefa.get("data") else "sem data"), str(tarefa.get("titulo", "")),
+                  tarefa.get("trecho"), "tarefa:0")
+        return itens
+
+    def leitura(self, eid):
+        self.receber_analises()
+        ev = self.reg.um("eventos", eid)
+        if not ev or not self._e_reuniao(ev):
+            raise Erro("Reunião não encontrada.", 404)
+        t = self.transcricao_de(eid)
+        if not t:
+            raise Erro("Esta reunião ainda não tem transcrição.", 404)
+        falas = json.loads(t["falas"])
+        cores, lista = {}, []
+        for f in falas:
+            if f["falante"] and f["falante"] not in cores:
+                lado = self._lado(f["falante"])
+                cores[f["falante"]] = 0 if lado == "nos" else min(2, 1 + sum(1 for k in cores if self._lado(k) == "cliente"))
+                lista.append({"nome": f["falante"], "cor": cores[f["falante"]], "lado": lado})
+        s = self.sugestao("pos_reuniao", "evento", eid)
+        itens = self.itens_com_trecho(s["conteudo"], falas) if s and s["estado"] != "descartada" else []
+        return {"evento": {"id": ev["id"], "titulo": ev["titulo"], "data_rotulo": u.rotulo_dia(ev["inicio"]), "inicio": ev["inicio"][11:16]},
+                "cliente": self.resumo_cliente(self._evento_cliente(ev)), "transcricao": self._resumo_transcricao(t),
+                "falas": [dict(f, cor=cores.get(f["falante"], -1), lado=self._lado(f["falante"])) for f in falas],
+                "falantes": lista, "itens": itens, "estado": self.estado_reuniao(ev)}
+
+    # ------------------------------------------------------------ análise
+    def analisar(self, eid):
+        ev = self.reg.um("eventos", eid)
+        if not ev or not self._e_reuniao(ev):
+            raise Erro("Reunião não encontrada.", 404)
+        t = self.transcricao_de(eid)
+        if not t:
+            raise Erro("Adicione a transcrição antes de analisar.")
+        if self.estado_reuniao(ev) == "analisando":
+            return {"ok": True, "mensagem": "Já está analisando", "desfazer": False}
+        quando = self.agora()
+        codigo = "R%d-%s" % (eid, quando.replace("-", "").replace(":", ""))
+        n = len(self.reg.todos("analises", "codigo LIKE ?", (codigo + "%",)))
+        if n:
+            codigo += "-%d" % (n + 1)
+        cid = self._evento_cliente(ev)
+        c = self.reg.um("contatos", cid)
+        nid = self.reg.primeiro("evento", eid, "negocio")
+        neg = self.reg.um("negocios", nid) if nid else None
+        falas = json.loads(t["falas"])
+        pedido = {
+            "formato": "vendas-em-dia/pedido-analise@1", "tipo": "analise_reuniao", "codigo": codigo, "pedido_em": quando,
+            "reuniao": {"evento_id": eid, "google_event_id": ev["google_event_id"], "titulo": ev["titulo"],
+                        "inicio": ev["inicio"], "fim": ev["fim"],
+                        "cliente": {"codigo": "C%04d" % cid, "nome": self.nome_cliente(c), "pessoa": c["nome"]},
+                        "negocio": ({"titulo": neg["titulo"], "etapa": neg["etapa"], "etapas": self.funis[neg["funil"]]} if neg else None)},
+            "empresa": self.empresa, "vendedor": self.vendedor, "hoje": self.hoje(),
+            "transcricao": {"caminho": "reunioes/analise/%s.txt" % codigo,
+                            "formato": t["formato"], "falas": len(falas), "consentimento": t["consentimento"]},
+            "responder_em": "sugestoes/entrada/%s.json" % codigo}
+        texto = "\n".join("%s%s%s%s" % (f["id"], " [%s]" % f["inicio"] if f["inicio"] else "", " " + f["falante"] + ":" if f["falante"] else "",
+                                        " " + f["texto"]) for f in falas) + "\n"
+        with self.reg.grupo("Análise pedida"):
+            self.reg.inserir("analises", {"evento_id": eid, "codigo": codigo, "pedido_em": quando, "estado": "analisando"})
+            self.sug.pedir_analise(pedido, texto)
+            self.reg.compensar("sugestoes", "cancelar_pedido", {"codigo": codigo})
+        return {"ok": True, "mensagem": "Análise pedida", "desfazer": True, "codigo": codigo}
+
+    # ------------------------------------------------------------ combinados na sugestão
+    def primeiro_livre(self, ate, dur):
+        """Primeiro horário livre (de 30 em 30 min, dentro da jornada, fora do almoço e dos eventos) antes do fim do prazo."""
+        agora = self.agora()
+        J = self.jornada
+        ini_j, fim_j = u.minutos(J["inicio"]), u.minutos(J["fim"])
+        alm = (u.minutos(J["almoco"]["inicio"]), u.minutos(J["almoco"]["fim"])) if J.get("almoco") else None
+        d = self.hoje()
+        ate = ate if ate and ate >= d else u.mais_dias(d, 1)
+        while d <= ate:
+            if u.rotulo_dia(d)[:3] not in ("Sáb", "Dom"):
+                ocup = [(u.minutos(e["inicio"][11:16]), u.minutos(e["fim"][11:16])) for e in self.eventos_do_dia(d)]
+                if alm:
+                    ocup.append(alm)
+                t = ini_j
+                if d == agora[:10]:
+                    t = max(t, ((u.minutos(agora[11:16]) + 15 + 29) // 30) * 30)
+                while t + dur <= fim_j:
+                    if all(t + dur <= a or t >= b for a, b in ocup):
+                        return {"data": d, "inicio": u.hh(t), "fim": u.hh(t + dur)}
+                    t += 30
+            d = u.mais_dias(d, 1)
+        return {"data": ate, "inicio": J["inicio"], "fim": u.hh(ini_j + dur)}
+
+    def preparar_combinados(self, conteudo, falas):
+        """Normaliza os combinados da sugestão e propõe o horário dos que vão para a agenda (sem gravar nada)."""
+        saida = []
+        for c in conteudo.get("combinados") or []:
+            if not isinstance(c, dict):
+                continue
+            quem = "Cliente" if c.get("quem") == "Cliente" else "Nós"
+            tipo = c.get("tipo") if quem == "Nós" and c.get("tipo") in TIPOS_NOS else ("aguardando" if quem == "Cliente" else "tarefa")
+            x = {"quem": quem, "tipo": tipo, "texto": str(c.get("texto", "")), "data": str(c.get("data", "") or ""),
+                 "falas": tr.resolver_trecho(falas, c.get("trecho")) if falas else []}
+            dur = int(c.get("duracao") or (30 if tipo == "reuniao" else 45))
+            if tipo == "reuniao" and c.get("hora") and x["data"]:
+                h = str(c["hora"])
+                x["agenda"] = {"data": x["data"], "inicio": h, "fim": u.hh(u.minutos(h) + dur)}
+            elif tipo in ("bloco", "reuniao"):
+                x["agenda"] = self.primeiro_livre(x["data"], dur)
+            saida.append(x)
+        return saida
+
+    def criar_combinados(self, ev, cid, nid, lista, origem_ia):
+        """Dentro do grupo do Confirmar: cria tarefas, eventos e cobranças. Devolve o que foi criado."""
+        criado = {"tarefas": 0, "eventos": 0, "cobrancas": []}
+        origem = self.origem_reuniao(ev)
+        c = self.reg.um("contatos", cid) if cid else None
+        for k in lista[:12]:
+            if not isinstance(k, dict):
+                raise Erro("Combinados inválidos.")
+            texto = u.limpo(k.get("texto"), 200, True, "combinado")
+            quem = "Cliente" if k.get("quem") == "Cliente" else "Nós"
+            tipo = k.get("tipo") if quem == "Nós" and k.get("tipo") in TIPOS_NOS else ("aguardando" if quem == "Cliente" else "tarefa")
+            data = u.data_valida(k.get("data")) or u.mais_dias(self.hoje(), 1)
+            campos = {"evento_id": ev["id"], "contato_id": cid, "negocio_id": nid, "quem": quem, "tipo": tipo, "texto": texto,
+                      "data": data, "cumprido": 0, "criado_em": self.agora()}
+            if tipo in ("tarefa", "bloco"):
+                campos["atividade_id"] = self.nova_atividade("tarefa", texto, "Combinado na " + origem, cid, nid, vence=data, feito=0,
+                                                              origem="ia" if origem_ia else "painel", google_event_id=ev["google_event_id"])
+                criado["tarefas"] += 1
+            if tipo in ("bloco", "reuniao"):
+                ag = k.get("agenda") or {}
+                dia = u.data_valida(ag.get("data"), True)
+                a, b = u.hora_valida(ag.get("inicio")), u.hora_valida(ag.get("fim"))
+                if u.minutos(b) <= u.minutos(a):
+                    raise Erro("O fim precisa ser depois do início.")
+                titulo = ("Reservado: " + texto)[:120] if tipo == "bloco" else texto[:120]
+                evc = {"titulo": titulo, "inicio": dia + "T" + a, "fim": dia + "T" + b, "local": ev["local"] if tipo == "reuniao" else ""}
+                gid = self.con["agenda"].criar_evento(dict(evc, participantes=[]))
+                self.reg.compensar("agenda", "apagar_evento", {"event_id": gid})
+                agid = self.reg.inserir("eventos", dict(evc, google_event_id=gid, registrado=0, tipo="bloco" if tipo == "bloco" else "",
+                                                        convite="rascunho" if tipo == "reuniao" else ""))
+                if tipo == "reuniao":
+                    self.reg.associar("evento", agid, "contato", cid)
+                    self.reg.associar("evento", agid, "negocio", nid)
+                campos["agenda_id"] = agid
+                criado["eventos"] += 1
+            if quem == "Cliente":
+                criado["cobrancas"].append(u.mais_dias(data, 1))
+            self.reg.inserir("combinados", campos)
+        return criado
+
+    @staticmethod
+    def frase_criado(criado):
+        partes = []
+        if criado["tarefas"]:
+            partes.append(u.plural(criado["tarefas"], "tarefa", "tarefas"))
+        if criado["eventos"]:
+            partes.append(u.plural(criado["eventos"], "evento na agenda", "eventos na agenda"))
+        cob = sorted(criado["cobrancas"])
+        if cob:
+            partes.append(u.plural(len(cob), "cobrança", "cobranças") + " em " + ", ".join(sorted({dm(x) for x in cob})))
+        return ", ".join(partes)
+
+    # ------------------------------------------------------------ cumprido, convite e cobrança
+    def marcar_combinado(self, kid, corpo):
+        k = self.reg.um("combinados", kid)
+        if not k:
+            raise Erro("Combinado não encontrado.", 404)
+        sim = corpo.get("cumprido") is not False
+        with self.reg.grupo("Combinado cumprido" if sim else "Combinado reaberto"):
+            self.reg.atualizar("combinados", kid, {"cumprido": 1 if sim else 0, "cumprido_em": self.agora() if sim else ""})
+            if k["atividade_id"]:
+                self.reg.atualizar("atividades", k["atividade_id"], {"feito": 1 if sim else 0})
+        return {"ok": True, "mensagem": ("Cumprido: " if sim else "Reaberto: ") + k["texto"], "desfazer": True}
+
+    def tarefa_mudou(self, aid, feito):
+        """Tarefa ligada a um combinado: marcar num lugar vale para todos."""
+        for k in self.reg.todos("combinados", "atividade_id=?", (aid,)):
+            self.reg.atualizar("combinados", k["id"], {"cumprido": 1 if feito else 0, "cumprido_em": self.agora() if feito else ""})
+
+    def marcar_cobrado(self, kid):
+        if kid:
+            k = self.reg.um("combinados", int(kid))
+            if k and k["quem"] == "Cliente":
+                self.reg.atualizar("combinados", k["id"], {"cobrado_em": self.agora()})
+
+    def cobranca(self, kid):
+        k = self.reg.um("combinados", kid)
+        if not k or k["quem"] != "Cliente":
+            raise Erro("Combinado não encontrado.", 404)
+        c = self.contato(k["contato_id"])
+        ev = self.reg.um("eventos", k["evento_id"]) if k["evento_id"] else None
+        primeiro = c["nome"].split()[0]
+        oque = k["texto"][:1].lower() + k["texto"][1:]
+        quando = "Na nossa reunião de %s" % dm(ev["inicio"]) if ev else "Na nossa conversa"
+        texto = "Oi, %s, tudo bem? Aqui é a %s, da %s. %s você ficou de %s até %s. Consegue me mandar hoje?" % (
+            primeiro, self.vendedor, self.empresa, quando, oque, dm(k["data"]))
+        return {"combinado_id": kid, "cliente": self.resumo_cliente(c["id"]), "telefone": c["telefone"], "email": c["email"],
+                "whatsapp": bool(c["telefone"]) and not c["nao_chamar"], "texto": texto,
+                "assunto": "Sobre o combinado de " + (dm(ev["inicio"]) if ev else dm(k["data"])),
+                "corpo": "Oi, %s, tudo bem?\n\n%s você ficou de %s até %s. Consegue me mandar hoje?\n\nObrigada,\n%s, %s" % (
+                    primeiro, quando, oque, dm(k["data"]), self.vendedor, self.empresa)}
+
+    def enviar_convite(self, eid):
+        ev = self.reg.um("eventos", eid)
+        if not ev:
+            raise Erro("Evento não encontrado.", 404)
+        cid = self._evento_cliente(ev)
+        c = self.reg.um("contatos", cid) if cid else None
+        if not c or not c["email"]:
+            raise Erro("Este evento não tem cliente com e-mail.")
+        if ev["convite"] == "enviado":
+            return {"ok": True, "mensagem": "O convite já foi enviado", "desfazer": False}
+        with self.reg.grupo("Convite enviado"):
+            self.con["agenda"].mudar_evento(ev["google_event_id"], {"participantes": [c["email"]]})
+            self.reg.compensar("agenda", "mudar_evento", {"event_id": ev["google_event_id"], "campos": {"participantes": []}})
+            self.reg.atualizar("eventos", eid, {"convite": "enviado"})
+        return {"ok": True, "mensagem": "Convite enviado" + self._sufixo("agenda"), "desfazer": True}
+
+    # ------------------------------------------------------------ relógio da demonstração
+    def mudar_relogio(self, corpo):
+        if not self.relogio_simulado:
+            raise Erro("O relógio só muda no modo de demonstração.", 403)
+        dias = max(0, min(30, int(corpo.get("dias") or 0)))
+        self.desloc_dias = dias
+        self.sincronizar()
+        return {"ok": True, "mensagem": "Relógio em " + u.rotulo_dia(self.hoje()), "desfazer": False}

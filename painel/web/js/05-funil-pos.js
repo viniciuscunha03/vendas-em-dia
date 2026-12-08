@@ -1,0 +1,325 @@
+/* ===================================================================== FUNIL */
+var FN = { funil: "lojistas", dados: null };
+var NOME_FUNIL = { lojistas: "Lojistas", consumidor: "Consumidor" };
+function moverNegocio(n, etapa) { return agir("POST", "/api/negocios/" + n.id + "/etapa", { etapa: etapa }); }
+function folhaMoverNegocio(n, atual) {
+  abrirFolha("Mover: " + n.titulo, [el("p", { "class": "nota", text: (n.cliente ? n.cliente.nome + ". " : "") + "Agora em " + atual + "." }),
+    el("div", { "class": "opcoes" }, FN.dados.etapas.map(function (e) {
+      return opcao(e.nome, e.nome === atual ? "agora" : "", function () { fecharFolha(); if (e.nome !== atual) moverNegocio(n, e.nome); },
+        { "aria-current": e.nome === atual ? "true" : null, k: "etapa-" + e.nome });
+    }))]);
+}
+function cartaoNegocio(n, etapa) {
+  var alca = el("button", { type: "button", "class": "alca", "aria-label": "Mover " + n.titulo + (n.cliente ? ", " + n.cliente.nome : "") + ". Arraste ou toque para escolher a etapa", k: "alca:" + n.id,
+    on: { click: function () { if (!ARR.moveu) folhaMoverNegocio(n, etapa); } } }, icone("alca", 20));
+  armarArrasto(alca, n, etapa);
+  return el("li", { "class": "card" + (n.parado ? " parado" : ""), "data-negocio": n.id }, [
+    el("a", { "class": "abre", href: n.cliente ? "#/clientes/" + n.cliente.id : "#/funil", k: "neg:" + n.id }, [
+      el("b", { text: n.titulo }), n.cliente ? el("span", { "class": "cl", text: n.cliente.nome }) : null,
+      el("span", { "class": "vl", text: n.valor_rotulo }),
+      n.parado ? el("span", { "class": "pa" }, [icone("alerta", 14), "Sem movimento há " + plural(n.dias_na_etapa, "dia", "dias")])
+        : el("span", { "class": "di", text: "Nesta etapa há " + plural(n.dias_na_etapa, "dia", "dias") }),
+      n.proximo ? el("span", { "class": "px" }, [icone("tarefa", 14), el("span", null, [el("span", { "class": "so-leitor", text: "Próximo passo: " }), n.proximo])]) : null]),
+    el("div", { "class": "lado" }, [alca])
+  ]);
+}
+TELAS.funil = function () {
+  return api("GET", "/api/funil" + qs({ funil: FN.funil })).then(function (r) {
+    FN.dados = r;
+    var parados = 0;
+    r.etapas.forEach(function (e) { e.negocios.forEach(function (n) { if (n.parado) parados++; }); });
+    var cols = el("div", { "class": "funil", role: "list", "aria-label": "Etapas do funil" }, r.etapas.map(function (e) {
+      return el("section", { "class": "coluna", role: "listitem", "data-etapa": e.nome, "aria-label": e.nome + ", " + plural(e.quantidade, "negócio", "negócios") + ", " + e.valor_rotulo }, [
+        el("div", { "class": "col-cab" }, [el("h2", null, [e.nome, el("span", { "class": "n", text: String(e.quantidade) })]), el("div", { "class": "v", text: e.valor_rotulo })]),
+        el("ul", { "class": "cards" }, e.negocios.length ? e.negocios.map(function (n) { return cartaoNegocio(n, e.nome); }) : el("li", { "class": "nota", text: "Nenhum negócio" }))
+      ]);
+    }));
+    var cab = topo("Funil", el("p", { "class": "sub-topo", text: "Em aberto: " + r.aberto_rotulo + (parados ? ". " + plural(parados, "negócio sem movimento", "negócios sem movimento") : "") }));
+    return [cab, el("main", null, [
+      el("div", { "class": "funil-topo" }, [el("div", { "class": "segs", role: "group", "aria-label": "Funil" }, r.funis.map(function (f) {
+        return el("button", { type: "button", "class": "seg", "aria-pressed": f === r.funil ? "true" : "false", k: "funil-" + f, on: { click: function () { FN.funil = f; pintar(); } } }, NOME_FUNIL[f] || f);
+      })),
+      el("p", { "class": "nota", text: "Arraste pela alça ou toque nela para mudar de etapa." })]),
+      cols
+    ])];
+  });
+};
+/* arrastar entre colunas, com ponteiro (mouse e toque). Sem arrastar, o toque na alça abre a lista de etapas. */
+var ARR = { moveu: false };
+function armarArrasto(alca, n, etapa) {
+  alca.addEventListener("pointerdown", function (ev) {
+    if (ev.button !== 0) return;
+    ARR = { n: n, etapa: etapa, x: ev.clientX, y: ev.clientY, moveu: false, id: ev.pointerId, alca: alca, alvo: null, fant: null };
+    alca.setPointerCapture(ev.pointerId);
+  });
+  alca.addEventListener("pointermove", function (ev) {
+    if (!ARR.n || ARR.id !== ev.pointerId) return;
+    if (!ARR.moveu && Math.abs(ev.clientX - ARR.x) + Math.abs(ev.clientY - ARR.y) < 8) return;
+    if (!ARR.moveu) {
+      ARR.moveu = true; document.body.classList.add("arrasto");
+      alca.closest(".card").classList.add("arrastando");
+      ARR.fant = el("div", { "class": "fantasma", "aria-hidden": "true" }, [n.titulo, el("small", { text: "Solte na etapa" })]);
+      document.body.appendChild(ARR.fant);
+    }
+    ARR.fant.style.transform = "translate(" + (ev.clientX + 12) + "px," + (ev.clientY + 12) + "px)";
+    var sob = document.elementFromPoint(ev.clientX, ev.clientY), col = sob && sob.closest ? sob.closest(".coluna") : null;
+    document.querySelectorAll(".coluna.alvo").forEach(function (c) { c.classList.remove("alvo"); });
+    ARR.alvo = col ? col.dataset.etapa : null;
+    if (col) col.classList.add("alvo");
+    var sm = ARR.fant.querySelector("small"); sm.textContent = ARR.alvo ? (ARR.alvo === etapa ? "Fica em " + etapa : "Vai para " + ARR.alvo) : "Solte na etapa";
+    var f = alca.closest(".funil"), r = f.getBoundingClientRect();
+    if (ev.clientX > r.right - 40) f.scrollLeft += 12; else if (ev.clientX < r.left + 40) f.scrollLeft -= 12;
+  });
+  function fim(ev) {
+    if (!ARR.n || ARR.id !== ev.pointerId) return;
+    var a = ARR;
+    document.body.classList.remove("arrasto");
+    if (a.fant) a.fant.remove();
+    document.querySelectorAll(".coluna.alvo").forEach(function (c) { c.classList.remove("alvo"); });
+    var card = alca.closest(".card"); if (card) card.classList.remove("arrastando");
+    ARR = { moveu: a.moveu };
+    setTimeout(function () { ARR.moveu = false; }, 0);
+    if (a.moveu && ev.type === "pointerup" && a.alvo && a.alvo !== a.etapa) moverNegocio(a.n, a.alvo);
+  }
+  alca.addEventListener("pointerup", fim);
+  alca.addEventListener("pointercancel", fim);
+}
+
+/* ===================================================================== PÓS-REUNIÃO
+   A sugestão aparece como um cartão de revisão: cada campo em texto, legível de relance. Tocar no campo abre a
+   edição ali mesmo. "Confirmar tudo" é a ação dominante; confirmar um campo só fica dentro da edição dele.
+   Nada é gravado sem o toque em Confirmar. */
+var NOME_CAMPO = { resumo: "Resumo", quer: "O que o cliente quer", objecoes: "Objeções", combinados: "Combinados", etapa: "Etapa do negócio", tarefa: "Próxima tarefa", email: "E-mail de acompanhamento" };
+var TIPO_COMB = [["tarefa", "Tarefa"], ["bloco", "Tarefa e tempo na agenda"], ["reuniao", "Próxima reunião"]];
+var ICONE_COMB = { tarefa: "tarefa", bloco: "agenda", reuniao: "reuniao", aguardando: "relogio" };
+var POS = { id: null, rasc: null, abertos: {}, origem: false, combs: null };
+function irConversa(id, fala) {
+  RE.volta = { id: id, href: "#/pos/" + id, rot: "Sugestão" };
+  location.hash = "#/reunioes/" + id + "/leitura/" + fala;
+}
+function verNaConversa(id, falas, rotulo, k) {
+  if (!falas || !falas.length) return null;
+  return el("a", { "class": "ver-trecho", href: "#/reunioes/" + id + "/leitura/" + falas[0], k: k, "aria-label": "Ver na conversa: " + rotulo,
+    on: { click: function (ev) { ev.preventDefault(); if (POS.salvar) POS.salvar(); irConversa(id, falas[0]); } } }, [icone("citar", 16), "Ver na conversa"]);
+}
+/* item da sugestão no cartão de revisão: a linha inteira leva ao trecho da conversa de onde veio */
+function itemComTrecho(id, falas, texto, meta, ic, k) {
+  var dentro = [ic ? el("span", { "class": "ic" }, icone(ic, 18)) : null,
+    el("span", { "class": "tx" }, [el("span", { "class": "t", text: texto }), meta ? el("span", { "class": "m", text: meta }) : null,
+      falas && falas.length ? el("span", { "class": "vc", "aria-hidden": "true" }, [icone("citar", 14), "Ver na conversa"]) : null])];
+  if (!falas || !falas.length) return el("li", { "class": "rev-it" }, dentro);
+  return el("li", null, el("a", { "class": "rev-it ligado", href: "#/reunioes/" + id + "/leitura/" + falas[0], k: k, "aria-label": texto + ". Ver na conversa",
+    on: { click: function (ev) { ev.preventDefault(); if (POS.salvar) POS.salvar(); irConversa(id, falas[0]); } } }, dentro));
+}
+function metaComb(x) {
+  var tipo = x.quem === "Cliente" ? "aguardando o cliente" : { tarefa: "tarefa", bloco: "tarefa e tempo na agenda", reuniao: "próxima reunião" }[x.tipo] || "tarefa";
+  var ag = x.agenda && (x.tipo === "bloco" || x.tipo === "reuniao") && x.quem === "Nós" ? (x.tipo === "reuniao" ? "Reunião " : "Agenda ") + rotuloDia(x.agenda.data) + ", " + x.agenda.inicio : "";
+  return [x.quem + ", " + tipo, x.tipo === "reuniao" && x.quem === "Nós" ? "" : (x.data ? "até " + dataCurta(x.data) : "sem data"), ag ? ag.charAt(0).toLowerCase() + ag.slice(1) : ""].filter(Boolean).join(", ");
+}
+TELAS.pos = function (args) {
+  var id = parseInt(args[0], 10);
+  if (POS.id !== id) POS = { id: id, rasc: null, abertos: {}, origem: false, combs: null };
+  return api("GET", "/api/pos/" + id).then(function (r) {
+    var s = r.sugestao, livre = r.proposta_livre;
+    var c = s ? s.conteudo : { resumo: "", quer: "", objecoes: "", combinados: [], etapa: r.negocio ? r.negocio.etapa : "", tarefa: { titulo: "", data: "" }, email: { assunto: "", corpo: "" } };
+    var orig = { quer: c.quer || "", objecoes: c.objecoes || "" };
+    if (POS.rasc) c = Object.assign({}, c, POS.rasc); /* o que já foi editado nesta tela não se perde */
+    if (!POS.combs) POS.combs = (c.combinados && c.combinados.length ? c.combinados : (s ? [] : [{ quem: "Nós", tipo: "tarefa", texto: "", data: "" }])).map(function (x) { return Object.assign({}, x); });
+    var gravados = s ? s.gravados : [];
+    var ctl = {};
+    function area(k, v, linhas) { ctl[k] = el("textarea", { id: "pos-" + k, rows: String(linhas || 3), k: "pos-" + k, value: v || "" }); return ctl[k]; }
+    /* combinados: uma linha estruturada e editável por combinado */
+    var combs = el("div", { id: "pos-combinados", "class": "combs-ed" });
+    function desenharCombs() {
+      limpar(combs);
+      POS.combs.forEach(function (x, i) {
+        if (!x.agenda && (x.tipo === "bloco" || x.tipo === "reuniao")) x.agenda = { data: x.data || livre.data, inicio: livre.inicio, fim: hh(min(livre.inicio) + (x.tipo === "reuniao" ? 30 : 45)) };
+        var n = i + 1;
+        var t = el("input", { type: "text", value: x.texto, maxlength: "200", id: "comb-t-" + i, k: "comb-t-" + i, on: { input: function () { x.texto = t.value; } } });
+        var quem = el("div", { "class": "segs", role: "group", "aria-label": "Quem faz, combinado " + n }, ["Nós", "Cliente"].map(function (q) {
+          return el("button", { type: "button", "class": "seg", "aria-pressed": x.quem === q ? "true" : "false", k: "comb-quem-" + i + "-" + q,
+            on: { click: function () { x.quem = q; if (q === "Cliente") x.tipo = "aguardando"; else if (x.tipo === "aguardando") x.tipo = "tarefa"; desenharCombs(); var b = combs.querySelector("[data-k='comb-quem-" + i + "-" + q + "']"); if (b) b.focus(); } } }, q);
+        }));
+        var tipo = x.quem === "Nós" ? el("select", { id: "comb-tipo-" + i, k: "comb-tipo-" + i, on: { change: function () { x.tipo = tipo.value; desenharCombs(); var b = document.getElementById("comb-tipo-" + i); if (b) b.focus(); } } },
+          TIPO_COMB.map(function (o) { return el("option", { value: o[0], text: o[1], selected: x.tipo === o[0] ? true : null }); })) : null;
+        var data = el("input", { type: "date", value: x.data || "", id: "comb-d-" + i, k: "comb-d-" + i, on: { change: function () { x.data = data.value; if (x.tipo === "reuniao" && x.agenda) x.agenda.data = data.value; } } });
+        var agenda = null;
+        if (x.quem === "Nós" && (x.tipo === "bloco" || x.tipo === "reuniao")) {
+          var dur = min(x.agenda.fim) - min(x.agenda.inicio);
+          var ad = el("input", { type: "date", value: x.agenda.data, id: "comb-ad-" + i, k: "comb-ad-" + i, on: { change: function () { x.agenda.data = ad.value; if (x.tipo === "reuniao") { x.data = ad.value; data.value = ad.value; } } } });
+          var ai = el("input", { type: "time", value: x.agenda.inicio, step: "300", id: "comb-ai-" + i, k: "comb-ai-" + i, on: { change: function () { x.agenda.inicio = ai.value; x.agenda.fim = hh(min(ai.value) + (dur > 0 ? dur : 30)); af.value = x.agenda.fim; } } });
+          var af = el("input", { type: "time", value: x.agenda.fim, step: "300", id: "comb-af-" + i, k: "comb-af-" + i, on: { change: function () { x.agenda.fim = af.value; } } });
+          agenda = el("div", { "class": "comb-agenda" }, [
+            el("p", { "class": "nota", text: x.tipo === "bloco" ? "Tempo na agenda: primeiro horário livre antes do prazo. Mude se quiser." : "Reunião com o cliente. O convite só sai quando você tocar em Enviar." }),
+            el("div", { "class": "grade-3" }, [campo(x.tipo === "bloco" ? "Dia na agenda" : "Dia", ad), campo("Início", ai), campo("Fim", af)])]);
+        }
+        combs.appendChild(el("fieldset", { "class": "comb-ed", "data-i": i }, [
+          el("legend", { "class": "rot", text: "Combinado " + n }),
+          campo("O quê", t),
+          el("div", { "class": "comb-linha" }, [quem, tipo ? el("label", { "class": "so-leitor", "for": "comb-tipo-" + i, text: "Tipo do combinado " + n }) : null, tipo]),
+          x.tipo === "reuniao" && x.quem === "Nós" ? null : campo("Até quando", data),
+          agenda,
+          el("div", { "class": "fila" }, [verNaConversa(id, x.falas, x.texto, "comb-ver-" + i),
+            botao("Tirar este", { "class": "bt quieto pequeno", k: "comb-tirar-" + i }, function () { POS.combs.splice(i, 1); desenharCombs(); })])
+        ]));
+      });
+      combs.appendChild(botao("Acrescentar combinado", { "class": "bt quieto pequeno", k: "comb-mais" }, function () {
+        POS.combs.push({ quem: "Nós", tipo: "tarefa", texto: "", data: dataMais(ESTADO.inicio.data, 1) }); desenharCombs();
+        var f = document.getElementById("comb-t-" + (POS.combs.length - 1)); if (f) f.focus();
+      }));
+    }
+    desenharCombs();
+    var etapa = el("select", { id: "pos-etapa", k: "pos-etapa" }, r.etapas.map(function (e) { return el("option", { value: e, text: e + (r.negocio && e === r.negocio.etapa ? " (atual)" : ""), selected: e === c.etapa ? true : null }); }));
+    var tarefaT = el("input", { type: "text", id: "pos-tarefa", value: (c.tarefa || {}).titulo || "", maxlength: "140", k: "pos-tarefa" });
+    var tarefaD = el("input", { type: "date", value: (c.tarefa || {}).data || "", "aria-label": "Data da próxima tarefa", k: "pos-tarefa-d" });
+    var emailA = el("input", { type: "text", id: "pos-email", value: (c.email || {}).assunto || "", "aria-label": "Assunto", k: "pos-email-a", maxlength: "160" });
+    var emailC = el("textarea", { rows: "7", value: (c.email || {}).corpo || "", "aria-label": "Texto do e-mail", k: "pos-email-c" });
+    var erro = erroCampo();
+    function combinadosValidos() {
+      return POS.combs.filter(function (x) { return String(x.texto || "").trim(); }).map(function (x) {
+        var o = { quem: x.quem, tipo: x.quem === "Cliente" ? "aguardando" : x.tipo, texto: x.texto, data: x.data || "" };
+        if (x.quem === "Nós" && (x.tipo === "bloco" || x.tipo === "reuniao") && x.agenda) o.agenda = { data: x.agenda.data, inicio: x.agenda.inicio, fim: x.agenda.fim };
+        if (o.tipo === "reuniao" && o.agenda) o.data = o.agenda.data;
+        return o;
+      });
+    }
+    function valores() {
+      return { resumo: ctl.resumo.value, quer: ctl.quer.value, objecoes: ctl.objecoes.value, combinados: combinadosValidos(),
+        etapa: etapa.value, tarefa: { titulo: tarefaT.value, data: tarefaD.value, falas: (c.tarefa || {}).falas }, email: { assunto: emailA.value, corpo: emailC.value } };
+    }
+    POS.salvar = function () { var v = valores(); delete v.combinados; POS.rasc = v; };
+    function confirmar(quais) {
+      erro.textContent = "";
+      var v = valores();
+      POS.salvar();
+      if (quais.indexOf("combinados") >= 0 && !v.combinados.length) quais = quais.filter(function (q) { return q !== "combinados"; });
+      if (!r.negocio) quais = quais.filter(function (q) { return q !== "etapa"; });
+      var pend = quais.filter(function (q) { return gravados.indexOf(q) < 0; });
+      quais.forEach(function (q) { delete POS.abertos[q]; });
+      api("POST", "/api/pos/" + id + "/confirmar", { campos: v, quais: pend, encerrar: quais.length > 1 }).then(function (x) {
+        if (x.criado && x.criado.frase) POS.criado = x.criado.frase;
+        POS.recem = true;
+        avisar(x.mensagem, x.desfazer); return atualizar();
+      }, function (e) { erro.textContent = e.message; var b = document.querySelector("[data-k=pos-tudo]"); if (b) b.focus(); });
+    }
+    /* o texto que aparece no cartão de revisão, a partir do que está nos campos agora */
+    function previa(k, v) {
+      if (k === "combinados") return v.combinados.length ? plural(v.combinados.length, "combinado", "combinados") : "";
+      if (k === "etapa") { var at = r.negocio ? r.negocio.etapa : ""; return (r.negocio ? r.negocio.titulo + ": " : "") + (v.etapa === at ? "fica em " + at : at + " para " + v.etapa); }
+      if (k === "tarefa") return v.tarefa.titulo ? v.tarefa.titulo + (v.tarefa.data ? ", até " + dataCurta(v.tarefa.data) : "") : "";
+      if (k === "email") return v.email.assunto || v.email.corpo ? [v.email.assunto, v.email.corpo.split("\n").filter(function (l) { return l.trim(); }).slice(0, 2).join("\n")].filter(Boolean).join("\n") : "";
+      return v[k] || "";
+    }
+    /* itens com trecho de origem, mostrados abaixo do campo (fora do botão que abre a edição) */
+    function trechos(k, v) {
+      if (k === "combinados") {
+        var l = POS.combs.filter(function (x) { return String(x.texto || "").trim(); });
+        return l.length ? el("ul", { "class": "rev-itens" }, l.map(function (x, i) {
+          return itemComTrecho(id, x.falas, x.texto, metaComb(x), ICONE_COMB[x.quem === "Cliente" ? "aguardando" : x.tipo] || "tarefa", "ver-comb-" + i);
+        })) : null;
+      }
+      if ((k === "quer" || k === "objecoes") && Array.isArray(c[k + "_itens"]) && v[k] === orig[k]) {
+        var its = c[k + "_itens"].filter(function (x) { return x.falas && x.falas.length; });
+        return its.length ? el("ul", { "class": "rev-itens" }, c[k + "_itens"].map(function (x, i) {
+          return itemComTrecho(id, x.falas, x.texto, "", null, "ver-" + k + "-" + i);
+        })) : null;
+      }
+      if (k === "tarefa" && v.tarefa.falas && v.tarefa.falas.length && v.tarefa.titulo) {
+        return el("ul", { "class": "rev-itens so-link" }, el("li", null, verNaConversa(id, v.tarefa.falas, v.tarefa.titulo, "ver-tarefa")));
+      }
+      return null;
+    }
+    var controles = {
+      resumo: function () { return [el("label", { "for": "pos-resumo", "class": "so-leitor", text: NOME_CAMPO.resumo }), area("resumo", c.resumo, 6)]; },
+      quer: function () { return [el("label", { "for": "pos-quer", "class": "so-leitor", text: NOME_CAMPO.quer }), area("quer", c.quer, 3)]; },
+      objecoes: function () { return [el("label", { "for": "pos-objecoes", "class": "so-leitor", text: NOME_CAMPO.objecoes }), area("objecoes", c.objecoes, 3)]; },
+      combinados: function () { return combs; },
+      etapa: function () { return [el("label", { "for": "pos-etapa", "class": "so-leitor", text: NOME_CAMPO.etapa }), etapa]; },
+      tarefa: function () { return [el("label", { "for": "pos-tarefa", "class": "so-leitor", text: NOME_CAMPO.tarefa }), tarefaT, tarefaD]; },
+      email: function () { return [emailA, emailC, el("p", { "class": "nota", text: "Confirmar guarda como rascunho na caixa de entrada. Só envia quando você tocar em Enviar." })]; }
+    };
+    var semSugestao = !s, mostrarDepois = [];
+    function linhaRevisao(k) {
+      if (k === "etapa" && !r.negocio) return null;
+      var feito = gravados.indexOf(k) >= 0;
+      var aberto = !feito && (semSugestao || !!POS.abertos[k]);
+      var val = el("span", { "class": "rev-val" });
+      var lista = el("div", { "class": "rev-lista" });
+      var nota = k === "email" && !feito ? el("span", { "class": "nota", text: "Vai como rascunho. Só envia quando você tocar em Enviar." }) : null;
+      function mostrar() {
+        var v = valores(), t = previa(k, v), tr = feito ? null : trechos(k, v);
+        val.textContent = t || "Vazio. Toque para escrever.";
+        val.classList.toggle("vazio-campo", !t);
+        val.hidden = !!(tr && k !== "combinados" && k !== "tarefa");
+        junta(limpar(lista), tr);
+      }
+      var edita = el("div", { "class": "rev-edita", id: "edita-" + k, hidden: aberto ? null : true }, [
+        controles[k](),
+        el("div", { "class": "fila" }, [
+          semSugestao ? null : botao("Pronto", { "class": "bt quieto pequeno", k: "pronto-" + k }, function () { alternar(false); }),
+          botao("Confirmar só este", { "class": "bt quieto pequeno", k: "conf-" + k, "aria-label": "Confirmar " + NOME_CAMPO[k] }, function () { confirmar([k]); })
+        ])
+      ]);
+      var li;
+      function alternar(abrir) {
+        POS.abertos[k] = abrir;
+        li.classList.toggle("aberto", abrir);
+        ver.setAttribute("aria-expanded", abrir ? "true" : "false");
+        edita.hidden = !abrir; lista.hidden = abrir;
+        if (abrir) { var f = edita.querySelector("textarea, input, select"); if (f) f.focus(); }
+        else { POS.salvar(); mostrar(); ver.focus(); }
+      }
+      var rot = el("span", { "class": "rev-rot" }, [NOME_CAMPO[k], feito ? selo("ok", "Gravado") : null]);
+      var ver = feito
+        ? el("div", { "class": "rev-ver" }, [rot, val])
+        : el("button", { type: "button", "class": "rev-ver", k: "ver-" + k, "aria-expanded": aberto ? "true" : "false", "aria-controls": "edita-" + k,
+            on: { click: function () { alternar(edita.hidden); } } }, [rot, val, icone("baixo", 18), nota]);
+      lista.hidden = aberto;
+      li = el("li", { "class": "rev" + (feito ? " gravado" : "") + (aberto ? " aberto" : ""), "data-campo": k }, [ver, feito ? null : lista, feito ? null : edita]);
+      mostrarDepois.push(mostrar);
+      return li;
+    }
+    var todos = r.campos.filter(function (k) { return gravados.indexOf(k) < 0 && !(k === "etapa" && !r.negocio); });
+    var cab = topo("Registrar reunião", el("p", { "class": "sub-topo", text: r.evento.titulo + ", " + r.evento.data_rotulo + ", " + r.evento.inicio }), { href: "#/reunioes/" + id, rot: "Reunião" });
+    if (r.evento.registrado) {
+      var frase = POS.criado, recem = POS.recem;
+      POS = { id: null, rasc: null, abertos: {}, origem: false, combs: null };
+      var convite = r.criados.filter(function (k) { return k.tipo === "reuniao" && k.agenda && k.agenda.convite === "rascunho"; })[0];
+      return [cab, el("main", { "class": "pos-main" }, [el("div", { "class": "feito-tela", role: "status" }, [el("span", { "class": "marca-ok", "aria-hidden": "true" }, icone("check", 22)),
+        el("b", { text: "Reunião registrada" }), el("span", { "class": "nota", text: frase ? "Criado: " + frase + "." : "Ficou tudo na ficha do cliente." }),
+        r.criados.length ? el("ul", { "class": "combs criados" }, r.criados.map(function (k) {
+          return el("li", { "class": "rev-it" }, [el("span", { "class": "ic" }, icone(ICONE_COMB[k.tipo] || "tarefa", 18)), el("div", { "class": "tx" }, [el("span", { "class": "t", text: k.texto }),
+            el("span", { "class": "m", text: k.quem === "Cliente" ? "Aguardando o cliente até " + k.data_rotulo + ". Cobrança no Hoje a partir do dia seguinte." :
+              (k.agenda ? (k.tipo === "reuniao" ? "Reunião " : "Na agenda ") + k.agenda.data_rotulo + ", " + k.agenda.inicio + (k.tipo === "reuniao" ? (k.agenda.convite === "enviado" ? ". Convite enviado" : ". Convite não enviado") : ". Tarefa até " + k.data_rotulo) : "Tarefa até " + k.data_rotulo) })])]);
+        })) : null,
+        el("div", { "class": "fila" }, [
+          convite ? botao("Enviar convite para " + (r.cliente ? r.cliente.pessoa.split(" ")[0] : "o cliente"), { "class": "bt cheio", k: "pos-convite" }, function () { agir("POST", "/api/agenda/" + convite.agenda.id + "/convite", {}); }) : null,
+          gravados.indexOf("email") >= 0 && r.cliente ? link("Abrir rascunho do e-mail", "#/caixa", { "class": convite ? "bt quieto" : "bt cheio", k: "pos-rascunho", on: { click: function () { CX.grupo = "precisa"; } } }) : null,
+          link("Ver no Hoje", "#/hoje", { "class": "bt quieto", k: "pos-hoje" }),
+          r.cliente ? link("Ver ficha", "#/clientes/" + r.cliente.id, { "class": "bt quieto", k: "pos-ficha" }) : null,
+          recem ? botao("Desfazer", { "class": "bt quieto", k: "pos-desfazer" }, function () { desfazer(); }) : null])])])];
+    }
+    var origem;
+    if (s) {
+      var txt = el("span", { "class": "txt" }, ["Sugestão do ", el("b", { text: s.origem }), ", às " + s.hora + ". De: " + s.fontes.join(" e ") + ". Nada foi gravado ainda."]);
+      origem = el("button", { type: "button", "class": "origem-caixa", k: "pos-origem", "aria-expanded": POS.origem ? "true" : "false",
+        on: { click: function () { POS.origem = !POS.origem; origem.setAttribute("aria-expanded", POS.origem ? "true" : "false"); } } }, [icone("sugestao", 18), txt]);
+    } else {
+      origem = el("p", { "class": "origem-caixa" }, [icone("sugestao", 18), el("span", { "class": "txt", text: "Sem sugestão do assistente. Escreva o que foi combinado e confirme." })]);
+    }
+    var linhas = r.campos.map(linhaRevisao);
+    mostrarDepois.forEach(function (f) { f(); }); /* todos os campos já existem: a prévia sai do valor atual */
+    return [cab, el("main", { "class": "pos-main" }, [
+      origem,
+      r.transcricao ? link([icone("transcricao", 18), "Ler a conversa inteira"], "#/reunioes/" + id + "/leitura", { "class": "ligacao ler-tudo", k: "pos-ler",
+        on: { click: function () { POS.salvar(); RE.volta = { id: id, href: "#/pos/" + id, rot: "Sugestão" }; } } }) : null,
+      el("ul", { "class": "revisao", "aria-label": "Revisão da reunião" }, linhas),
+      erro,
+      el("div", { "class": "pe-fixo" }, [
+        botao("Confirmar tudo" + (todos.length && todos.length < r.campos.length ? " (" + todos.length + ")" : ""), { "class": "bt cheio", k: "pos-tudo", disabled: todos.length ? null : true }, function () { confirmar(todos); }),
+        s ? botao("Descartar", { "class": "bt quieto", k: "pos-descartar" }, function () { agir("POST", "/api/pos/" + id + "/descartar", {}); })
+          : botao("Marcar feita", { "class": "bt quieto", k: "pos-concluir" }, function () { agir("POST", "/api/pos/" + id + "/concluir", {}); })
+      ])
+    ])];
+  });
+};

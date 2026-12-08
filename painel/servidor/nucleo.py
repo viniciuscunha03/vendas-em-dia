@@ -1,0 +1,1106 @@
+"""O painel por dentro: lê o registro e os conectores, monta o que cada tela mostra e grava o que o vendedor confirma.
+
+A mesma lógica existe em JavaScript em web/backend-demo.js, para a demonstração que abre sem servidor.
+Os dois devolvem o mesmo formato (conferido por testes/test_paridade.py).
+"""
+import json
+import os
+import time
+from datetime import datetime, timedelta
+
+from . import util as u
+from .reunioes import PastaReunioes, Reunioes, dm
+from .util import Erro
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+CONTATO_CATS = {"retorno_vencido", "retorno_hoje", "cliente_parado", "proposta_aberta"}
+TIPOS_CONTATO = {"ligacao", "whatsapp", "email", "reuniao", "anotacao"}
+NOME_TIPO = {"anotacao": "Anotação", "reuniao": "Reunião", "ligacao": "Ligação", "email": "E-mail",
+             "whatsapp": "WhatsApp", "tarefa": "Tarefa"}
+NOME_ORIGEM = {"painel": "Painel", "gmail": "Gmail", "agenda": "Google Agenda", "whatsapp": "WhatsApp",
+               "bling": "Bling", "ia": "Assistente", "hubspot": "HubSpot"}
+CAMPOS_POS = ["resumo", "quer", "objecoes", "combinados", "etapa", "tarefa", "email"]
+GRUPOS_CAIXA = [("precisa", "Precisa de resposta"), ("aguardando", "Aguardando cliente"), ("outros", "Outros")]
+
+
+class Painel(Reunioes):
+    def __init__(self, registro, conectores, sugestoes, ficticios, config, relogio=None, demo=False):
+        self.reg = registro
+        self.con = conectores
+        self.sug = sugestoes
+        self.f = ficticios
+        self.cfg = config
+        self.demo = demo
+        self.regras = ficticios.get("regras", {"dias_parado": 60, "dias_proposta_aberta": 7, "dias_sem_movimento": 10,
+                                               "intervalo_contatos": 15})
+        self.funis = ficticios["funis"]
+        self.jornada = ficticios["jornada"]
+        self.empresa = ficticios.get("empresa", "")
+        self.vendedor = ficticios.get("vendedor", "")
+        self.eu = ficticios.get("vendedor_email", "")
+        self._inicio = time.monotonic()
+        self.desloc_dias = 0  # avanço do relógio da demonstração, em dias
+        self.relogio_simulado = config.get("relogio", "real") != "real"
+        if relogio is not None:
+            base_rel = relogio
+        elif not self.relogio_simulado:
+            base_rel = lambda: datetime.now().replace(second=0, microsecond=0)  # noqa: E731
+        else:
+            base = u.parse_iso(config["relogio"])
+            base_rel = lambda: base + timedelta(minutes=int((time.monotonic() - self._inicio) // 60))  # noqa: E731
+        self.relogio = lambda: base_rel() + timedelta(days=self.desloc_dias)
+        pasta = config.get("pasta_reunioes", "reunioes")
+        self.con.setdefault("reunioes", PastaReunioes(pasta if os.path.isabs(pasta) else os.path.join(RAIZ, pasta)))
+        self.sincronizado_em = ""
+
+    # ================================================================ básicos
+    def agora(self):
+        return u.agora_iso(self.relogio())
+
+    def hoje(self):
+        return self.agora()[:10]
+
+    def contato(self, cid):
+        c = self.reg.um("contatos", cid)
+        if not c:
+            raise Erro("Cliente não encontrado.", 404)
+        return c
+
+    def empresa_de(self, cid):
+        eid = self.reg.primeiro("contato", cid, "empresa")
+        return self.reg.um("empresas", eid) if eid else None
+
+    def nome_cliente(self, c):
+        e = self.empresa_de(c["id"])
+        return e["nome"] if e else c["nome"]
+
+    def resumo_cliente(self, cid):
+        if not cid:
+            return None
+        c = self.reg.um("contatos", cid)
+        if not c:
+            return None
+        return {"id": c["id"], "nome": self.nome_cliente(c), "pessoa": c["nome"]}
+
+    def pedidos_de(self, cid):
+        ids = self.reg.associados("contato", cid, "pedido")
+        ps = [self.reg.um("pedidos", i) for i in ids]
+        return sorted([p for p in ps if p], key=lambda p: p["data"])
+
+    def ultimo_pedido(self, cid):
+        ps = self.pedidos_de(cid)
+        return ps[-1] if ps else None
+
+    def atividades_de(self, cid):
+        ids = self.reg.associados("contato", cid, "atividade")
+        a = [self.reg.um("atividades", i) for i in ids]
+        return sorted([x for x in a if x], key=lambda x: (x["quando"], x["id"]))
+
+    def ultimo_contato(self, cid):
+        for a in reversed(self.atividades_de(cid)):
+            if a["tipo"] in TIPOS_CONTATO and a["feito"]:
+                return a["quando"]
+        return ""
+
+    def contato_por_email(self, email):
+        email = (email or "").strip().lower()
+        if not email:
+            return None
+        for c in self.reg.todos("contatos"):
+            if c["email"].lower() == email:
+                return c
+        return None
+
+    def _associar_atividade(self, aid, cid, negocio=None):
+        if cid:
+            self.reg.associar("atividade", aid, "contato", cid)
+            e = self.empresa_de(cid)
+            if e:
+                self.reg.associar("atividade", aid, "empresa", e["id"])
+        if negocio:
+            self.reg.associar("atividade", aid, "negocio", negocio)
+
+    def nova_atividade(self, tipo, titulo, corpo="", cid=None, negocio=None, origem="painel", vence="", feito=1,
+                       resultado="", **externos):
+        aid = self.reg.inserir("atividades", dict({"tipo": tipo, "titulo": titulo, "corpo": corpo, "quando": self.agora(),
+                                                   "vence": vence, "feito": feito, "origem": origem, "resultado": resultado},
+                                                  **externos))
+        self._associar_atividade(aid, cid, negocio)
+        return aid
+
+    def negocio_aberto(self, cid):
+        for nid in self.reg.associados("contato", cid, "negocio"):
+            n = self.reg.um("negocios", nid)
+            if n and n["etapa"] != "Encerrado":
+                return n
+        return None
+
+    # ================================================================ sincronização com os sistemas
+    def sincronizar(self):
+        hoje = self.hoje()
+        desde = u.mais_dias(hoje, -400)
+        with self.reg.sem_diario():
+            for p in self.con["pedidos"].listar_pedidos(desde):
+                c = self.reg.achar("contatos", bling_id=p["cliente_bling_id"]) if p.get("cliente_bling_id") else None
+                atual = self.reg.achar("pedidos", bling_id=p["bling_id"])
+                campos = {"bling_id": p["bling_id"], "numero": p.get("numero", ""), "data": p["data"], "valor": p["valor"],
+                          "situacao": p.get("situacao", ""), "itens": json.dumps(p.get("itens", []), ensure_ascii=False)}
+                if atual:
+                    self.reg.atualizar("pedidos", atual["id"], campos)
+                    pid = atual["id"]
+                else:
+                    pid = self.reg.inserir("pedidos", campos)
+                if c:
+                    self.reg.associar("pedido", pid, "contato", c["id"])
+            for t in self.con["email"].listar_conversas(u.mais_dias(hoje, -60)):
+                self._sincronizar_conversa(t)
+            for e in self.con["agenda"].listar_eventos(u.mais_dias(hoje, -14) + "T00:00", u.mais_dias(hoje, 28) + "T00:00"):
+                self._sincronizar_evento(e)
+            for s in self.sug.listar():
+                self._guardar_sugestao(s)
+        self.sincronizado_em = self.agora()
+
+    def _sincronizar_conversa(self, t):
+        conv = self.reg.achar("conversas", gmail_thread_id=t["thread_id"])
+        msgs = t["mensagens"]
+        outro = next((m for m in msgs if m["de"].lower() != self.eu), None)
+        outro_email = outro["de"] if outro else (msgs[0]["para"] if msgs else "")
+        if not conv:
+            cid = self.reg.inserir("conversas", {"gmail_thread_id": t["thread_id"], "assunto": t["assunto"],
+                                                 "categoria": t.get("categoria", "principal"), "estado": "",
+                                                 "outro_nome": outro["nome"] if outro else "", "outro_email": outro_email})
+            conv = self.reg.um("conversas", cid)
+            c = self.contato_por_email(outro_email)
+            if c:
+                self.reg.associar("conversa", cid, "contato", c["id"])
+        novas = 0
+        for m in msgs:
+            if self.reg.achar("mensagens", externo_id=m["id"]):
+                continue
+            novas += 1
+            self.reg.inserir("mensagens", {"conversa_id": conv["id"], "externo_id": m["id"], "de": m["de"], "nome": m.get("nome", ""),
+                                           "quando": m["quando"], "corpo": m["corpo"], "minha": 1 if m["de"].lower() == self.eu else 0})
+        if novas:
+            ult = msgs[-1]
+            if conv["categoria"] != "principal":
+                estado = "outros"
+            elif ult["de"].lower() == self.eu:
+                estado = "aguardando"
+            else:
+                estado = "precisa"
+            self.reg.atualizar("conversas", conv["id"], {"estado": estado, "ultima_em": ult["quando"]})
+
+    def _sincronizar_evento(self, e):
+        ev = self.reg.achar("eventos", google_event_id=e["event_id"])
+        campos = {"google_event_id": e["event_id"], "titulo": e["titulo"], "inicio": e["inicio"], "fim": e["fim"],
+                  "local": e.get("local", "")}
+        if ev:
+            self.reg.atualizar("eventos", ev["id"], campos)
+            return
+        eid = self.reg.inserir("eventos", campos)
+        for email in e.get("participantes", []):
+            c = self.contato_por_email(email)
+            if c:
+                self.reg.associar("evento", eid, "contato", c["id"])
+                n = self.negocio_aberto(c["id"])
+                if n:
+                    self.reg.associar("evento", eid, "negocio", n["id"])
+                break
+
+    def _guardar_sugestao(self, s):
+        alvo = s["alvo"]
+        tipo_alvo, alvo_id = alvo.get("tipo", ""), None
+        if tipo_alvo == "evento":
+            ev = self.reg.achar("eventos", google_event_id=alvo.get("google_event_id", ""))
+            alvo_id = ev["id"] if ev else None
+        elif tipo_alvo == "conversa":
+            cv = self.reg.achar("conversas", gmail_thread_id=alvo.get("gmail_thread_id", ""))
+            alvo_id = cv["id"] if cv else None
+        elif tipo_alvo == "contato":
+            c = self.contato_por_email(alvo.get("email", ""))
+            alvo_id = c["id"] if c else None
+        elif tipo_alvo == "dia":
+            alvo_id = int(alvo.get("data", "0").replace("-", "") or 0)
+        if alvo_id is None:
+            return
+        chave = "%s:%s:%s" % (s["tipo"], tipo_alvo, alvo_id)
+        if self.reg.achar("sugestoes", chave=chave):
+            return
+        self.reg.inserir("sugestoes", {"chave": chave, "tipo": s["tipo"], "alvo_tipo": tipo_alvo, "alvo_id": alvo_id,
+                                       "origem": s.get("origem", "Assistente"), "fontes": json.dumps(s.get("fontes", []), ensure_ascii=False),
+                                       "criado_em": s.get("criado_em", ""), "conteudo": json.dumps(s["conteudo"], ensure_ascii=False),
+                                       "estado": "nova", "gravados": "[]"})
+
+    def sugestao(self, tipo, alvo_tipo, alvo_id):
+        s = self.reg.achar("sugestoes", chave="%s:%s:%s" % (tipo, alvo_tipo, alvo_id))
+        if not s:
+            return None
+        return {"id": s["id"], "estado": s["estado"], "origem": s["origem"], "fontes": json.loads(s["fontes"]),
+                "criado_em": s["criado_em"], "hora": s["criado_em"][11:16], "conteudo": json.loads(s["conteudo"]),
+                "gravados": json.loads(s["gravados"])}
+
+    # ================================================================ Hoje
+    def _evento_cliente(self, ev):
+        return self.reg.primeiro("evento", ev["id"], "contato")
+
+    def eventos_do_dia(self, data):
+        return self.reg.todos("eventos", "substr(inicio,1,10)=?", (data,), "inicio, id")
+
+    def plano_hoje(self):
+        hoje, agora = self.hoje(), self.agora()
+        J = self.jornada
+        ini, fim = u.minutos(J["inicio"]), u.minutos(J["fim"])
+        blocos, usados, avisos = [], set(), []
+        marcados = self.reg.plano(hoje, "estados", {})
+
+        def item(iid, titulo, motivo, prioridade, dur, acao, selo="", mensagem=False):
+            return {"id": iid, "titulo": titulo, "motivo": motivo, "prioridade": prioridade, "duracao": dur,
+                    "acao": acao, "selo": selo, "mensagem": mensagem, "estado": "pendente"}
+
+        def bloco(bid, categoria, titulo, pede, itens, tipo="sugestao", fim_=None, unico=False):
+            if itens:
+                blocos.append({"id": bid, "tipo": tipo, "categoria": categoria, "titulo": titulo, "pede": pede,
+                               "fim": fim_, "unico": unico, "itens": itens})
+
+        # 1. agenda do dia (fixos), preparar e registrar
+        for ev in self.eventos_do_dia(hoje):
+            cid = self._evento_cliente(ev)
+            a, b = u.minutos(ev["inicio"][11:16]), u.minutos(ev["fim"][11:16])
+            cli = self.resumo_cliente(cid)
+            motivo = (cli["pessoa"] + ", " if cli else "") + (ev["local"] or "")
+            it = item("ev-%d" % ev["id"], ev["titulo"], motivo.strip(", "), "hoje", b - a,
+                      {"tipo": "evento", "evento_id": ev["id"], "contato_id": cid})
+            bloco("ev-%d" % ev["id"], "reuniao" if cid else "interno", ev["titulo"], a, [it], "fixo", b, True)
+            if cid and ev["fim"] <= agora:
+                bloco("pos-%d" % ev["id"], "pos_reuniao", "Registrar reunião", b,
+                      [item("pos-%d" % ev["id"], "Registrar reunião", cli["nome"], "hoje", 10,
+                            {"tipo": "pos", "evento_id": ev["id"], "contato_id": cid})], unico=True)
+            elif cid and ev["inicio"] > agora:
+                bloco("prep-%d" % ev["id"], "preparar_reuniao", "Preparar reunião das " + ev["inicio"][11:16], a - 30,
+                      [item("prep-%d" % ev["id"], "Preparar reunião das " + ev["inicio"][11:16], cli["nome"], "hoje", 15,
+                            {"tipo": "preparar", "evento_id": ev["id"], "contato_id": cid})], unico=True)
+
+        # 1b. reuniões de dias anteriores (até 7) ainda sem registro
+        for ev in self.reg.todos("eventos", "registrado=0 AND fim<? AND tipo<>'bloco'", (hoje + "T00:00",), "inicio, id"):
+            cid = self._evento_cliente(ev)
+            if cid and u.dias_entre(ev["inicio"], hoje) <= 7:
+                cli = self.resumo_cliente(cid)
+                bloco("pos-%d" % ev["id"], "pos_reuniao", "Registrar reunião", ini,
+                      [item("pos-%d" % ev["id"], "Registrar reunião", "%s, %s" % (cli["nome"], dm(ev["inicio"])), "hoje", 10,
+                            {"tipo": "pos", "evento_id": ev["id"], "contato_id": cid})], unico=True)
+
+        # 2. tarefas vencidas e de hoje (a de um combinado leva a reunião de origem em uma linha)
+        its = []
+        de_combinado = self.tarefas_de_combinado()
+        for t in self.reg.todos("atividades", "tipo='tarefa' AND vence<>'' AND vence<=?", (hoje,), "vence, id"):
+            if t["feito"] and "t-%d" % t["id"] not in marcados:
+                continue
+            cid = self.reg.primeiro("atividade", t["id"], "contato")
+            atraso = u.dias_entre(t["vence"], hoje)
+            cli = self.resumo_cliente(cid)
+            k = de_combinado.get(t["id"])
+            evk = self.reg.um("eventos", k["evento_id"]) if k and k["evento_id"] else (
+                self.reg.achar("eventos", google_event_id=t["google_event_id"]) if t["google_event_id"] else None)
+            motivo = self.origem_reuniao(evk) if evk else (cli["nome"] if cli else "Tarefa")
+            its.append(item("t-%d" % t["id"], t["titulo"], motivo, "urgente" if atraso > 0 else "hoje", 10,
+                            {"tipo": "tarefa", "atividade_id": t["id"], "contato_id": cid},
+                            u.plural(atraso, "dia de atraso", "dias de atraso") if atraso > 0 else ""))
+        bloco("b-tarefas", "tarefa", "Tarefas", ini, its)
+
+        # 2b. cobranças: o que o cliente ficou de fazer, a partir do dia seguinte ao prazo
+        its = []
+        for k in self.reg.todos("combinados", "quem='Cliente' AND cumprido=0 AND data<>'' AND data<?", (hoje,), "data, id"):
+            c = self.reg.um("contatos", k["contato_id"]) if k["contato_id"] else None
+            if not c:
+                continue
+            evk = self.reg.um("eventos", k["evento_id"]) if k["evento_id"] else None
+            atraso = u.dias_entre(k["data"], hoje)
+            its.append(item("k-%d" % k["id"], "Cobrar %s: %s" % (self.nome_cliente(c), k["texto"][:1].lower() + k["texto"][1:]),
+                            "Era até %s. %s" % (dm(k["data"]), self.origem_reuniao(evk) if evk else ""), "hoje", 5,
+                            {"tipo": "cobranca", "combinado_id": k["id"], "contato_id": c["id"]},
+                            u.plural(atraso, "dia de atraso", "dias de atraso"), True))
+            usados.add(c["id"])
+        bloco("b-cobrar", "cobranca", "Cobrar clientes", ini + 15, its)
+
+        # 3. e-mails (antes dos retornos: responder o e-mail resolve o retorno) que precisam de resposta
+        contatos = [c for c in self.reg.todos("contatos", ordem="proximo_data, id") if not c["nao_chamar"] and c["etapa"] != "Encerrado"]
+        its = []
+        for cv in self.reg.todos("conversas", "estado='precisa' OR (estado='aguardando' AND substr(ultima_em,1,10)=?)", (hoje,), "ultima_em DESC, id"):
+            cid = self.reg.primeiro("conversa", cv["id"], "contato")
+            cli = self.resumo_cliente(cid)
+            c = self.reg.um("contatos", cid) if cid else None
+            atraso = u.dias_entre(c["proximo_data"], hoje) if c and c["proximo_data"] and c["proximo_data"] < hoje else 0
+            its.append(item("m-%d" % cv["id"], cli["nome"] if cli else (cv["outro_nome"] or cv["outro_email"]), cv["assunto"],
+                            "urgente" if atraso else "hoje", 5, {"tipo": "email", "conversa_id": cv["id"], "contato_id": cid},
+                            u.plural(atraso, "dia de atraso", "dias de atraso") if atraso else ""))
+            if cid:
+                usados.add(cid)
+        its.sort(key=lambda i: 0 if i["prioridade"] == "urgente" else 1)
+        bloco("b-emails", "email", "Responder e-mails", ini + 30, its)
+
+        # 4. retornos atrasados
+        its = []
+        for c in contatos:
+            if c["proximo_data"] and c["proximo_data"] < hoje and c["id"] not in usados:
+                atraso = u.dias_entre(c["proximo_data"], hoje)
+                usados.add(c["id"])
+                its.append(item("c-%d" % c["id"], self.nome_cliente(c), "Retorno combinado para " + u.ddmm(c["proximo_data"]),
+                                "urgente", 5, {"tipo": "contato", "contato_id": c["id"]},
+                                u.plural(atraso, "dia de atraso", "dias de atraso"), True))
+        bloco("b-atrasados", "retorno_vencido", "Retornos atrasados", ini, its)
+
+        # 5. retornos de hoje
+        its = []
+        for c in contatos:
+            if c["proximo_data"] == hoje and c["id"] not in usados:
+                if self.eventos_hoje_com(c["id"], hoje):
+                    continue
+                usados.add(c["id"])
+                its.append(item("c-%d" % c["id"], self.nome_cliente(c), c["proximo_passo"] or "Retorno de hoje", "hoje", 10,
+                                {"tipo": "contato", "contato_id": c["id"]}, "", True))
+        bloco("b-retorno-hoje", "retorno_hoje", "Retornos de hoje", ini + 60, its)
+
+        # 6. propostas paradas
+        its = []
+        for n in self.reg.todos("negocios", "etapa IN ('Proposta enviada','Oferta enviada')", (), "etapa_desde, id"):
+            dias = u.dias_entre(n["etapa_desde"], hoje)
+            cid = self.reg.primeiro("negocio", n["id"], "contato")
+            if dias >= self.regras["dias_proposta_aberta"] and cid and cid not in usados:
+                usados.add(cid)
+                c = self.reg.um("contatos", cid)
+                its.append(item("c-%d" % cid, self.nome_cliente(c), "Proposta enviada há %d dias" % dias, "hoje", 10,
+                                {"tipo": "contato", "contato_id": cid, "negocio_id": n["id"]}, "", True))
+        bloco("b-propostas", "proposta_aberta", "Propostas em aberto", u.minutos("15:00"), its)
+
+        # 7. clientes parados
+        parados = []
+        for c in contatos:
+            if c["id"] in usados or (c["proximo_data"] and c["proximo_data"] >= hoje):
+                continue
+            p = self.ultimo_pedido(c["id"])
+            if not p:
+                continue
+            dias = u.dias_entre(p["data"], hoje)
+            ult = self.ultimo_contato(c["id"])
+            if dias > self.regras["dias_parado"] and (not ult or u.dias_entre(ult, hoje) >= self.regras["intervalo_contatos"]):
+                total = sum(x["valor"] for x in self.pedidos_de(c["id"]) if u.dias_entre(x["data"], hoje) <= 365)
+                parados.append((-total, c["id"], c, dias))
+        parados.sort(key=lambda x: (x[0], x[1]))
+        prim = [item("c-%d" % c["id"], self.nome_cliente(c), "Sem pedido há %d dias" % d, "hoje", 6,
+                     {"tipo": "contato", "contato_id": c["id"]}, "", True) for _, _, c, d in parados[:5]]
+        seg = [item("c-%d" % c["id"], self.nome_cliente(c), "Sem pedido há %d dias" % d, "se_der_tempo", 6,
+                    {"tipo": "contato", "contato_id": c["id"]}, "", True) for _, _, c, d in parados[5:8]]
+        bloco("b-parados-1", "cliente_parado", "Clientes parados", u.minutos("11:15"), prim)
+        bloco("b-parados-2", "cliente_parado", "Clientes parados, segunda rodada", u.minutos("15:30"), seg)
+        if len(parados) > 8:
+            avisos.append({"titulo": u.plural(len(parados) - 8, "cliente parado ficou", "clientes parados ficaram") + " para outro dia",
+                           "detalhe": "O limite do dia é de 8 clientes parados. Os outros aparecem nos próximos dias."})
+
+        # 8. fechar o dia
+        bloco("b-fechar", "fechar_dia", "Fechar o dia", fim - 30,
+              [item("fechar", "Fechar o dia", "Conferir o que ficou para amanhã", "hoje", 15, {"tipo": "fechar"})], unico=True)
+
+        for k in ("agenda", "email", "pedidos"):
+            if getattr(self.con[k], "estado", "") == "desligado":
+                avisos.append({"titulo": {"agenda": "Sem acesso à agenda", "email": "Sem acesso ao e-mail",
+                                          "pedidos": "Sem acesso aos pedidos"}[k],
+                               "detalhe": "A conexão está desligada. Veja a tela Conexões."})
+
+        # estados: o que o vendedor marcou, senão o que o registro já diz
+        for b in blocos:
+            for it in b["itens"]:
+                it["estado"] = marcados.get(it["id"]) or self._estado_derivado(it, hoje, agora)
+
+        pri = self.sugestao("prioridades", "dia", int(hoje.replace("-", "")))
+        return {"data": hoje, "agora": agora[11:16], "dia_rotulo": u.rotulo_dia(hoje), "jornada": J, "blocos": blocos,
+                "estado": {"ref": self.reg.plano(hoje, "ref"), "pede": self.reg.plano(hoje, "pede", {}),
+                           "mov": self.reg.plano(hoje, "mov", {}), "fechado": self.reg.plano(hoje, "fechado")},
+                "avisos": avisos,
+                "prioridades": ({"itens": pri["conteudo"]["itens"], "origem": pri["origem"], "hora": pri["hora"]} if pri else None)}
+
+    def eventos_hoje_com(self, cid, hoje):
+        return [e for e in self.eventos_do_dia(hoje) if cid in self.reg.associados("evento", e["id"], "contato")]
+
+    def _estado_derivado(self, it, hoje, agora):
+        a = it["acao"]
+        t = a["tipo"]
+        if t == "evento":
+            ev = self.reg.um("eventos", a["evento_id"])
+            return "feito" if ev and ev["fim"] <= agora else "pendente"
+        if t == "pos":
+            ev = self.reg.um("eventos", a["evento_id"])
+            return "feito" if ev and ev["registrado"] else "pendente"
+        if t == "email":
+            cv = self.reg.um("conversas", a["conversa_id"])
+            return "feito" if cv and cv["estado"] != "precisa" else "pendente"
+        if t == "tarefa":
+            at = self.reg.um("atividades", a["atividade_id"])
+            return "feito" if at and at["feito"] else "pendente"
+        if t == "cobranca":
+            k = self.reg.um("combinados", a["combinado_id"])
+            return "feito" if k and (k["cumprido"] or k["cobrado_em"][:10] == hoje) else "pendente"
+        if t == "contato":
+            ult = self.ultimo_contato(a["contato_id"])
+            return "feito" if ult and ult[:10] == hoje else "pendente"
+        return "pendente"
+
+    def mudar_plano(self, corpo):
+        hoje = self.hoje()
+        plano = self.plano_hoje()
+        itens = {it["id"]: it for b in plano["blocos"] for it in b["itens"]}
+        rotulo = str(corpo.get("rotulo") or "Mudança no dia")[:80]
+        if corpo.get("inicial"):  # primeiro encaixe do dia: guarda a hora, fora do Desfazer
+            if self.reg.plano(hoje, "ref") is None:
+                with self.reg.sem_diario():
+                    self.reg.definir_plano(hoje, "ref", int(corpo.get("ref") or 0))
+            return {"ok": True}
+        with self.reg.grupo(rotulo):
+            ests = corpo.get("estados") or {}
+            if ests:
+                atual = self.reg.plano(hoje, "estados", {})
+                for iid, est in ests.items():
+                    if est not in ("pendente", "feito", "sem_resposta", "amanha") or iid not in itens:
+                        raise Erro("Ação desconhecida.")
+                    atual[iid] = est
+                    self._efeito_do_estado(itens[iid], est)
+                self.reg.definir_plano(hoje, "estados", atual)
+            for chave in ("pede", "mov"):
+                if corpo.get(chave):
+                    atual = self.reg.plano(hoje, chave, {})
+                    for bid, v in corpo[chave].items():
+                        atual[str(bid)] = int(v)
+                    self.reg.definir_plano(hoje, chave, atual)
+            if "ref" in corpo:
+                self.reg.definir_plano(hoje, "ref", int(corpo["ref"]) if corpo["ref"] is not None else None)
+            if "fechado" in corpo:
+                self.reg.definir_plano(hoje, "fechado", corpo["fechado"])
+        return {"ok": True, "mensagem": rotulo, "desfazer": True}
+
+    def _efeito_do_estado(self, it, est):
+        """Resultado dado no Hoje vira registro: contato vira atividade, tarefa vira feita."""
+        a = it["acao"]
+        if a["tipo"] == "contato" and est in ("feito", "sem_resposta"):
+            self.nova_atividade("anotacao", "Respondeu" if est == "feito" else "Sem resposta",
+                                "Marcado no Hoje: " + it["motivo"], a["contato_id"], a.get("negocio_id"),
+                                resultado="respondeu" if est == "feito" else "sem_resposta")
+        if a["tipo"] == "tarefa":
+            self.reg.atualizar("atividades", a["atividade_id"], {"feito": 1 if est == "feito" else 0})
+            self.tarefa_mudou(a["atividade_id"], est == "feito")
+        if a["tipo"] == "cobranca":
+            self.reg.atualizar("combinados", a["combinado_id"], {"cobrado_em": self.agora() if est == "feito" else ""})
+
+    # ================================================================ contadores da navegação
+    def contadores(self):
+        plano = self.plano_hoje()
+        pend = sum(1 for b in plano["blocos"] if b["tipo"] == "sugestao" for it in b["itens"]
+                   if it["estado"] == "pendente" and it["prioridade"] in ("urgente", "hoje"))
+        caixa = len(self.reg.todos("conversas", "estado='precisa'"))
+        agora = self.agora()
+        registrar = sum(1 for ev in self.reg.todos("eventos", "registrado=0 AND fim<=? AND tipo<>'bloco'", (agora,))
+                        if self._evento_cliente(ev) and u.dias_entre(ev["fim"], agora) <= 7)
+        hoje = self.hoje()
+        atrasados = sum(1 for c in self.reg.todos("contatos", "proximo_data<>'' AND proximo_data<? AND nao_chamar=0", (hoje,)))
+        parados = sum(1 for n in self.reg.todos("negocios", "etapa NOT IN ('Ativo','Comprou','Encerrado')")
+                      if u.dias_entre(n["etapa_desde"], hoje) >= self.regras["dias_sem_movimento"])
+        return {"hoje": pend, "caixa": caixa, "agenda": registrar, "clientes": atrasados, "funil": parados}
+
+    def inicio(self):
+        return {"empresa": self.empresa, "vendedor": self.vendedor, "data": self.hoje(), "agora": self.agora()[11:16],
+                "dia_rotulo": u.rotulo_dia(self.hoje()), "demo": self.demo, "relogio_simulado": self.relogio_simulado,
+                "desloc": self.desloc_dias,
+                "simulado": any(getattr(c, "estado", "") == "simulado" for c in self.con.values()),
+                "prefs": {"dicas": self.reg.pref("dicas", 0), "tema": self.reg.pref("tema", "auto")},
+                "contadores": self.contadores()}
+
+    def preferencias(self, corpo):
+        if "dicas" in corpo:
+            self.reg.definir_pref("dicas", max(0, min(3, int(corpo["dicas"]))))
+        if "tema" in corpo:
+            if corpo["tema"] not in ("auto", "claro", "escuro"):
+                raise Erro("Tema inválido.")
+            self.reg.definir_pref("tema", corpo["tema"])
+        return {"ok": True}
+
+    # ================================================================ Caixa de entrada
+    def _resumo_conversa(self, cv):
+        hoje = self.hoje()
+        cid = self.reg.primeiro("conversa", cv["id"], "contato")
+        cli = self.resumo_cliente(cid)
+        msgs = self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id")
+        ult = msgs[-1] if msgs else None
+        trecho = (ult["corpo"] if ult else "").replace("\n", " ")
+        return {"id": cv["id"], "assunto": cv["assunto"], "de": cli["nome"] if cli else (cv["outro_nome"] or cv["outro_email"]),
+                "cliente": cli, "trecho": (("Você: " if ult and ult["minha"] else "") + trecho)[:110],
+                "quando": cv["ultima_em"], "quando_rotulo": u.rotulo_quando(cv["ultima_em"], hoje),
+                "rascunho": bool(cv["rascunho"]), "estado": cv["estado"]}
+
+    def caixa(self):
+        grupos = []
+        for chave, titulo in GRUPOS_CAIXA:
+            cvs = self.reg.todos("conversas", "estado=?", (chave,), "ultima_em DESC, id")
+            grupos.append({"chave": chave, "titulo": titulo, "conversas": [self._resumo_conversa(c) for c in cvs]})
+        return {"grupos": grupos}
+
+    def conversa(self, cid_):
+        cv = self.reg.um("conversas", cid_)
+        if not cv:
+            raise Erro("Conversa não encontrada.", 404)
+        hoje = self.hoje()
+        r = self._resumo_conversa(cv)
+        msgs = self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id")
+        r["mensagens"] = [{"id": m["id"], "minha": bool(m["minha"]), "nome": "Você" if m["minha"] else (m["nome"] or m["de"]),
+                           "quando_rotulo": u.rotulo_quando(m["quando"], hoje) if m["quando"] else "Agora", "corpo": m["corpo"]}
+                          for m in msgs]
+        r["para"] = cv["outro_email"]
+        s = self.sugestao("resposta_email", "conversa", cv["id"])
+        r["sugestao"] = s if s and s["estado"] == "nova" and cv["estado"] == "precisa" else None
+        r["rascunho_texto"] = cv["rascunho"]
+        return r
+
+    def enviar_resposta(self, cid_, corpo):
+        cv = self.reg.um("conversas", cid_)
+        if not cv:
+            raise Erro("Conversa não encontrada.", 404)
+        texto = u.limpo(corpo.get("corpo"), 5000, True, "texto do e-mail")
+        cli = self.reg.primeiro("conversa", cv["id"], "contato")
+        with self.reg.grupo("E-mail enviado"):
+            env = self.con["email"].enviar(cv["gmail_thread_id"], cv["outro_email"], "Re: " + cv["assunto"], texto, self.agora())
+            self.reg.compensar("email", "desfazer_envio", {"mensagem_id": env["id"]})
+            self.reg.inserir("mensagens", {"conversa_id": cv["id"], "externo_id": env["id"], "de": self.eu, "nome": self.vendedor,
+                                           "quando": self.agora(), "corpo": texto, "minha": 1})
+            self.reg.atualizar("conversas", cv["id"], {"estado": "aguardando", "ultima_em": self.agora(), "rascunho": "",
+                                                        "gmail_thread_id": cv["gmail_thread_id"] or env["thread_id"]})
+            self.nova_atividade("email", "E-mail: " + cv["assunto"], texto, cli, origem="gmail", gmail_thread_id=env["thread_id"])
+            s = self.reg.achar("sugestoes", chave="resposta_email:conversa:%d" % cv["id"])
+            if s:
+                self.reg.atualizar("sugestoes", s["id"], {"estado": "confirmada"})
+        return {"ok": True, "mensagem": "E-mail enviado (simulação)" if self.con["email"].estado == "simulado" else "E-mail enviado",
+                "desfazer": True}
+
+    def ligar_conversa(self, cid_, corpo):
+        cv = self.reg.um("conversas", cid_)
+        if not cv:
+            raise Erro("Conversa não encontrada.", 404)
+        c = self.contato(int(corpo.get("contato_id") or 0))
+        with self.reg.grupo("Conversa ligada ao cliente"):
+            self.reg.desassociar("conversa", cv["id"], "contato")
+            self.reg.associar("conversa", cv["id"], "contato", c["id"])
+        return {"ok": True, "mensagem": "Ligada a " + self.nome_cliente(c), "desfazer": True}
+
+    def tarefa_da_conversa(self, cid_, corpo):
+        cv = self.reg.um("conversas", cid_)
+        if not cv:
+            raise Erro("Conversa não encontrada.", 404)
+        cli = self.reg.primeiro("conversa", cv["id"], "contato")
+        return self._criar_tarefa(cli, corpo, "Tarefa criada")
+
+    def _criar_tarefa(self, cid, corpo, rotulo):
+        titulo = u.limpo(corpo.get("titulo"), 140, True, "nome da tarefa")
+        vence = u.data_valida(corpo.get("vence"), True)
+        with self.reg.grupo(rotulo):
+            neg = self.negocio_aberto(cid) if cid else None
+            self.nova_atividade("tarefa", titulo, "", cid, neg["id"] if neg else None, vence=vence, feito=0)
+        return {"ok": True, "mensagem": rotulo + " para " + u.rotulo_data(vence, self.hoje()).lower(), "desfazer": True}
+
+    # ================================================================ Agenda
+    def agenda(self, inicio, dias):
+        inicio = u.data_valida(inicio) or self.hoje()
+        dias = max(1, min(7, int(dias or 1)))
+        agora = self.agora()
+        saida = []
+        for k in range(dias):
+            d = u.mais_dias(inicio, k)
+            evs = []
+            for ev in self.eventos_do_dia(d):
+                cid = self._evento_cliente(ev)
+                nid = self.reg.primeiro("evento", ev["id"], "negocio")
+                n = self.reg.um("negocios", nid) if nid else None
+                passado = ev["fim"] <= agora
+                evs.append({"id": ev["id"], "titulo": ev["titulo"], "data": d, "inicio": ev["inicio"][11:16], "fim": ev["fim"][11:16],
+                            "local": ev["local"], "cliente": self.resumo_cliente(cid),
+                            "negocio": {"id": n["id"], "titulo": n["titulo"]} if n else None,
+                            "passado": passado, "agora": ev["inicio"] <= agora < ev["fim"],
+                            "registrar": bool(cid and passado and not ev["registrado"]), "registrado": bool(ev["registrado"]),
+                            "tipo": ev["tipo"], "convite": ev["convite"]})
+            saida.append({"data": d, "rotulo": u.rotulo_dia(d), "hoje": d == self.hoje(), "eventos": evs})
+        return {"inicio": inicio, "hoje": self.hoje(), "agora": agora[11:16], "dias": saida}
+
+    def _campos_evento(self, corpo, exigir_titulo):
+        data = u.data_valida(corpo.get("data"), True)
+        a, b = u.hora_valida(corpo.get("inicio")), u.hora_valida(corpo.get("fim"))
+        if u.minutos(b) <= u.minutos(a):
+            raise Erro("O fim precisa ser depois do início.")
+        campos = {"inicio": data + "T" + a, "fim": data + "T" + b}
+        if exigir_titulo or "titulo" in corpo:
+            campos["titulo"] = u.limpo(corpo.get("titulo"), 120, True, "título")
+        if "local" in corpo:
+            campos["local"] = u.limpo(corpo.get("local"), 120)
+        return campos
+
+    def criar_evento(self, corpo):
+        campos = self._campos_evento(corpo, True)
+        cid = int(corpo["contato_id"]) if corpo.get("contato_id") else None
+        nid = int(corpo["negocio_id"]) if corpo.get("negocio_id") else None
+        if cid:
+            self.contato(cid)
+        with self.reg.grupo("Evento criado"):
+            c = self.reg.um("contatos", cid) if cid else None
+            gid = self.con["agenda"].criar_evento(dict(campos, participantes=[c["email"]] if c and c["email"] else []))
+            self.reg.compensar("agenda", "apagar_evento", {"event_id": gid})
+            eid = self.reg.inserir("eventos", dict(campos, google_event_id=gid, registrado=0, local=campos.get("local", "")))
+            self.reg.associar("evento", eid, "contato", cid)
+            self.reg.associar("evento", eid, "negocio", nid)
+        return {"ok": True, "mensagem": "Evento salvo" + self._sufixo("agenda"), "desfazer": True, "id": eid}
+
+    def mudar_evento(self, eid, corpo):
+        ev = self.reg.um("eventos", eid)
+        if not ev:
+            raise Erro("Evento não encontrado.", 404)
+        campos = self._campos_evento(corpo, False)
+        with self.reg.grupo("Evento remarcado"):
+            antes = {k: ev[k] for k in campos}
+            self.con["agenda"].mudar_evento(ev["google_event_id"], campos)
+            self.reg.compensar("agenda", "mudar_evento", {"event_id": ev["google_event_id"], "campos": antes})
+            self.reg.atualizar("eventos", eid, campos)
+            if "contato_id" in corpo:
+                self.reg.desassociar("evento", eid, "contato")
+                if corpo["contato_id"]:
+                    self.reg.associar("evento", eid, "contato", self.contato(int(corpo["contato_id"]))["id"])
+            if "negocio_id" in corpo:
+                self.reg.desassociar("evento", eid, "negocio")
+                if corpo["negocio_id"] and self.reg.um("negocios", int(corpo["negocio_id"])):
+                    self.reg.associar("evento", eid, "negocio", int(corpo["negocio_id"]))
+        return {"ok": True, "mensagem": "Evento salvo" + self._sufixo("agenda"), "desfazer": True}
+
+    def _sufixo(self, tipo):
+        return " (simulação)" if getattr(self.con[tipo], "estado", "") == "simulado" else ""
+
+    # ================================================================ Clientes
+    def _linha_cliente(self, c):
+        hoje = self.hoje()
+        ult = self.ultimo_contato(c["id"])
+        atrasado = bool(c["proximo_data"] and c["proximo_data"] < hoje)
+        if atrasado:
+            prox = "Atrasado " + u.plural(u.dias_entre(c["proximo_data"], hoje), "dia", "dias")
+        else:
+            prox = u.rotulo_data(c["proximo_data"], hoje)
+        return {"id": c["id"], "nome": self.nome_cliente(c), "pessoa": c["nome"], "roteiro": c["roteiro"], "etapa": c["etapa"],
+                "proximo_passo": c["proximo_passo"], "proximo_data": c["proximo_data"], "proximo_rotulo": prox,
+                "atrasado": atrasado, "ultimo_contato": ult, "ultimo_rotulo": u.rotulo_ha(ult, hoje),
+                "encerrado": c["etapa"] == "Encerrado" or bool(c["nao_chamar"])}
+
+    def clientes(self, q=""):
+        q = u.sem_acento(q).strip()
+        linhas = []
+        for c in self.reg.todos("contatos"):
+            l = self._linha_cliente(c)
+            if q and q not in u.sem_acento(l["nome"] + " " + l["pessoa"] + " " + c["email"]):
+                continue
+            linhas.append(l)
+        linhas.sort(key=lambda l: (l["encerrado"], 0 if l["atrasado"] else 1, l["proximo_data"] or "9999", u.sem_acento(l["nome"])))
+        return {"clientes": linhas, "total": len(linhas)}
+
+    def ficha(self, cid):
+        c = self.contato(cid)
+        hoje = self.hoje()
+        l = self._linha_cliente(c)
+        e = self.empresa_de(cid)
+        negs = []
+        for nid in self.reg.associados("contato", cid, "negocio"):
+            n = self.reg.um("negocios", nid)
+            if n and n["etapa"] not in ("Encerrado",):
+                dias = u.dias_entre(n["etapa_desde"], hoje)
+                negs.append({"id": n["id"], "titulo": n["titulo"], "valor": n["valor"], "valor_rotulo": u.dinheiro(n["valor"]),
+                             "etapa": n["etapa"], "funil": n["funil"], "dias_na_etapa": dias})
+        ps = self.pedidos_de(cid)
+        ano = [p for p in ps if u.dias_entre(p["data"], hoje) <= 365]
+        total = sum(p["valor"] for p in ano)
+        linha = []
+        for a in reversed(self.atividades_de(cid)):
+            linha.append({"id": a["id"], "tipo": a["tipo"], "tipo_rotulo": NOME_TIPO.get(a["tipo"], a["tipo"]), "titulo": a["titulo"],
+                          "corpo": a["corpo"], "quando": a["quando"], "quando_rotulo": u.ddmm(a["quando"]) if a["quando"] else "",
+                          "origem": a["origem"], "origem_rotulo": NOME_ORIGEM.get(a["origem"], a["origem"]),
+                          "feito": bool(a["feito"]), "vence": a["vence"], "vence_rotulo": u.rotulo_data(a["vence"], hoje)})
+        for p in reversed(ps[-3:]):
+            linha.append({"id": "p%d" % p["id"], "tipo": "pedido", "tipo_rotulo": "Pedido", "titulo": "Pedido " + p["numero"],
+                          "corpo": u.dinheiro(p["valor"]), "quando": p["data"] + "T00:00", "quando_rotulo": u.ddmm(p["data"]),
+                          "origem": "bling", "origem_rotulo": "Bling", "feito": True, "vence": "", "vence_rotulo": ""})
+        linha.sort(key=lambda x: x["quando"], reverse=True)
+        de_combinado = self.tarefas_de_combinado()
+        tarefas = [x for x in linha if x["tipo"] == "tarefa" and not x["feito"] and x["id"] not in de_combinado]
+        convs = [{"id": i, "assunto": self.reg.um("conversas", i)["assunto"]} for i in self.reg.associados("contato", cid, "conversa")]
+        return dict(l, cargo=c["cargo"], email=c["email"], telefone=c["telefone"], cidade=c["cidade"],
+                    empresa={"id": e["id"], "nome": e["nome"]} if e else None, negocios=negs,
+                    pedidos={"total_12m": total, "total_rotulo": u.dinheiro(total), "quantidade": len(ano),
+                             "ultimo": ({"data": ps[-1]["data"], "data_rotulo": u.ddmmaaaa(ps[-1]["data"]),
+                                         "valor_rotulo": u.dinheiro(ps[-1]["valor"]),
+                                         "dias": u.dias_entre(ps[-1]["data"], hoje)} if ps else None),
+                             "lista": [{"numero": p["numero"], "data_rotulo": u.ddmmaaaa(p["data"]), "valor_rotulo": u.dinheiro(p["valor"]),
+                                        "situacao": p["situacao"], "itens": json.loads(p["itens"])} for p in reversed(ps)]},
+                    linha=[x for x in linha if not (x["tipo"] == "tarefa" and not x["feito"])], tarefas=tarefas, conversas=convs,
+                    combinados=self.combinados_do_cliente(cid), proxima_reuniao=self.proxima_reuniao(cid),
+                    whatsapp=bool(c["telefone"]) and not c["nao_chamar"])
+
+    def registrar_contato(self, cid, corpo):
+        c = self.contato(cid)
+        tipo = corpo.get("tipo")
+        if tipo not in ("ligacao", "whatsapp", "email", "reuniao", "anotacao"):
+            raise Erro("Escolha como foi o contato.")
+        texto = u.limpo(corpo.get("texto"), 2000, False, "texto")
+        passo = u.limpo(corpo.get("proximo_passo"), 140, False, "próximo passo")
+        data = u.data_valida(corpo.get("proximo_data"))
+        resultado = corpo.get("resultado") if corpo.get("resultado") in ("respondeu", "sem_resposta") else ""
+        with self.reg.grupo("Contato registrado"):
+            neg = self.negocio_aberto(cid)
+            self.nova_atividade(tipo, NOME_TIPO[tipo], texto, cid, neg["id"] if neg else None, resultado=resultado)
+            if passo or data:
+                self.reg.atualizar("contatos", cid, {"proximo_passo": passo or c["proximo_passo"], "proximo_data": data})
+        return {"ok": True, "mensagem": "Contato registrado", "desfazer": True}
+
+    def tarefa_do_cliente(self, cid, corpo):
+        self.contato(cid)
+        return self._criar_tarefa(cid, corpo, "Tarefa criada")
+
+    def concluir_tarefa(self, aid, corpo):
+        a = self.reg.um("atividades", aid)
+        if not a or a["tipo"] != "tarefa":
+            raise Erro("Tarefa não encontrada.", 404)
+        with self.reg.grupo("Tarefa feita"):
+            self.reg.atualizar("atividades", aid, {"feito": 0 if corpo.get("feito") is False else 1})
+            self.tarefa_mudou(aid, corpo.get("feito") is not False)
+        return {"ok": True, "mensagem": "Tarefa feita", "desfazer": True}
+
+    def email_novo(self, cid, corpo):
+        c = self.contato(cid)
+        if not c["email"]:
+            raise Erro("Este cliente não tem e-mail no registro.")
+        assunto = u.limpo(corpo.get("assunto"), 160, True, "assunto")
+        texto = u.limpo(corpo.get("corpo"), 5000, True, "texto do e-mail")
+        with self.reg.grupo("E-mail enviado"):
+            env = self.con["email"].enviar("", c["email"], assunto, texto, self.agora())
+            self.reg.compensar("email", "desfazer_envio", {"mensagem_id": env["id"]})
+            cvid = self.reg.inserir("conversas", {"gmail_thread_id": env["thread_id"], "assunto": assunto, "categoria": "principal",
+                                                  "estado": "aguardando", "ultima_em": self.agora(), "outro_nome": c["nome"],
+                                                  "outro_email": c["email"], "rascunho": ""})
+            self.reg.associar("conversa", cvid, "contato", cid)
+            self.reg.inserir("mensagens", {"conversa_id": cvid, "externo_id": env["id"], "de": self.eu, "nome": self.vendedor,
+                                           "quando": self.agora(), "corpo": texto, "minha": 1})
+            self.nova_atividade("email", "E-mail: " + assunto, texto, cid, origem="gmail", gmail_thread_id=env["thread_id"])
+            self.marcar_cobrado(corpo.get("combinado_id"))
+        return {"ok": True, "mensagem": "E-mail enviado" + self._sufixo("email"), "desfazer": True}
+
+    def mudar_proximo(self, cid, corpo):
+        self.contato(cid)
+        passo = u.limpo(corpo.get("proximo_passo"), 140, False, "próximo passo")
+        data = u.data_valida(corpo.get("proximo_data"))
+        with self.reg.grupo("Próximo passo salvo"):
+            self.reg.atualizar("contatos", cid, {"proximo_passo": passo, "proximo_data": data})
+        return {"ok": True, "mensagem": "Próximo passo salvo", "desfazer": True}
+
+    def whatsapp(self, cid):
+        c = self.contato(cid)
+        s = self.sugestao("rascunho_whatsapp", "contato", cid)
+        if s:
+            return {"telefone": c["telefone"], "texto": s["conteudo"]["texto"], "origem": s["origem"], "fontes": s["fontes"],
+                    "hora": s["hora"]}
+        primeiro = c["nome"].split()[0]
+        e = self.empresa_de(cid)
+        if e:
+            texto = "Oi, %s! %s, da %s. Faz um tempo que a gente não se fala e lembrei de vocês. Posso te mandar a tabela atual?" % (
+                primeiro, self.vendedor, self.empresa)
+            modelo = "Modelo L1, variação B"
+        else:
+            texto = "Oi, %s! Aqui é a %s, da %s. Passando para saber se posso te ajudar com alguma coisa. Quer ver o que chegou de novo?" % (
+                primeiro, self.vendedor, self.empresa)
+            modelo = "Modelo C4"
+        return {"telefone": c["telefone"], "texto": texto, "origem": "Modelo de mensagem", "fontes": [modelo], "hora": ""}
+
+    def whatsapp_abrir(self, cid, corpo):
+        c = self.contato(cid)
+        if c["nao_chamar"]:
+            raise Erro("Este cliente pediu para não ser chamado.")
+        texto = u.limpo(corpo.get("texto"), 1500, True, "texto da mensagem")
+        return self.con["mensageria"].preparar(c["telefone"], texto)
+
+    def whatsapp_mandei(self, cid, corpo):
+        c = self.contato(cid)
+        texto = u.limpo(corpo.get("texto"), 1500, True, "texto da mensagem")
+        with self.reg.grupo("WhatsApp registrado"):
+            neg = self.negocio_aberto(cid)
+            self.nova_atividade("whatsapp", "Mensagem no WhatsApp", texto, cid, neg["id"] if neg else None, origem="whatsapp",
+                                resultado="enviada")
+            if c["etapa"] == "Parado":
+                self.reg.atualizar("contatos", cid, {"etapa": "Em retomada" if c["roteiro"] == "lojistas" else "Em reativação"})
+            s = self.reg.achar("sugestoes", chave="rascunho_whatsapp:contato:%d" % cid)
+            if s:
+                self.reg.atualizar("sugestoes", s["id"], {"estado": "confirmada"})
+            self.marcar_cobrado(corpo.get("combinado_id"))
+        return {"ok": True, "mensagem": "Mensagem registrada", "desfazer": True}
+
+    # ================================================================ Funil
+    def funil(self, nome):
+        if nome not in self.funis:
+            nome = "lojistas"
+        hoje = self.hoje()
+        etapas = []
+        for et in self.funis[nome]:
+            negs = []
+            for n in self.reg.todos("negocios", "funil=? AND etapa=?", (nome, et), "etapa_desde, id"):
+                cid = self.reg.primeiro("negocio", n["id"], "contato")
+                dias = u.dias_entre(n["etapa_desde"], hoje)
+                parado = et not in ("Ativo", "Comprou", "Encerrado") and dias >= self.regras["dias_sem_movimento"]
+                negs.append({"id": n["id"], "titulo": n["titulo"], "valor": n["valor"], "valor_rotulo": u.dinheiro(n["valor"]),
+                             "cliente": self.resumo_cliente(cid), "dias_na_etapa": dias, "parado": parado,
+                             "proximo": self.proximo_combinado(n["id"])})
+            valor = sum(n["valor"] for n in negs)
+            etapas.append({"nome": et, "valor": valor, "valor_rotulo": u.dinheiro(valor), "quantidade": len(negs), "negocios": negs})
+        aberto = sum(e["valor"] for e in etapas if e["nome"] not in ("Ativo", "Comprou", "Encerrado"))
+        return {"funil": nome, "funis": list(self.funis), "etapas": etapas, "aberto_rotulo": u.dinheiro(aberto)}
+
+    def mover_negocio(self, nid, corpo):
+        n = self.reg.um("negocios", nid)
+        if not n:
+            raise Erro("Negócio não encontrado.", 404)
+        etapa = corpo.get("etapa")
+        if etapa not in self.funis[n["funil"]]:
+            raise Erro("Etapa desconhecida.")
+        if etapa == n["etapa"]:
+            return {"ok": True, "mensagem": "Já está em " + etapa, "desfazer": False}
+        with self.reg.grupo("Negócio movido"):
+            self._mudar_etapa(n, etapa)
+        return {"ok": True, "mensagem": "Movido para " + etapa, "desfazer": True}
+
+    def _mudar_etapa(self, n, etapa):
+        antes = n["etapa"]
+        self.reg.atualizar("negocios", n["id"], {"etapa": etapa, "etapa_desde": self.hoje()})
+        cid = self.reg.primeiro("negocio", n["id"], "contato")
+        aid = self.reg.inserir("atividades", {"tipo": "anotacao", "titulo": "Etapa: " + etapa, "corpo": "%s: de %s para %s." % (n["titulo"], antes, etapa),
+                                              "quando": self.agora(), "vence": "", "feito": 1, "origem": "painel", "resultado": ""})
+        self._associar_atividade(aid, cid, n["id"])
+
+    # ================================================================ Pós-reunião
+    def pos(self, eid):
+        self.receber_analises()
+        ev = self.reg.um("eventos", eid)
+        if not ev:
+            raise Erro("Reunião não encontrada.", 404)
+        cid = self._evento_cliente(ev)
+        nid = self.reg.primeiro("evento", eid, "negocio")
+        n = self.reg.um("negocios", nid) if nid else (self.negocio_aberto(cid) if cid else None)
+        s = self.sugestao("pos_reuniao", "evento", eid)
+        if s and s["estado"] == "descartada":
+            s = None
+        t = self.transcricao_de(eid)
+        falas = json.loads(t["falas"]) if t else []
+        if s:
+            c = s["conteudo"]
+            c["combinados"] = self.preparar_combinados(c, falas)
+            itens = {i["chave"]: i["falas"] for i in self.itens_com_trecho(c, falas)}
+            for campo in ("quer", "objecoes"):
+                if isinstance(c.get(campo + "_itens"), list):
+                    c[campo + "_itens"] = [{"texto": str(x.get("texto", "")), "falas": itens.get("%s:%d" % (campo, i), [])}
+                                           for i, x in enumerate(c[campo + "_itens"]) if isinstance(x, dict)]
+            if isinstance(c.get("tarefa"), dict):
+                c["tarefa"] = {"titulo": str(c["tarefa"].get("titulo", "")), "data": str(c["tarefa"].get("data", "") or ""),
+                               "falas": itens.get("tarefa:0", [])}
+        criados = [self._comb(k) for k in self.reg.todos("combinados", "evento_id=?", (eid,), "id")]
+        return {"evento": {"id": ev["id"], "titulo": ev["titulo"], "data_rotulo": u.rotulo_dia(ev["inicio"]),
+                           "inicio": ev["inicio"][11:16], "fim": ev["fim"][11:16], "local": ev["local"],
+                           "registrado": bool(ev["registrado"]), "passado": ev["fim"] <= self.agora()},
+                "cliente": self.resumo_cliente(cid),
+                "negocio": {"id": n["id"], "titulo": n["titulo"], "etapa": n["etapa"], "funil": n["funil"]} if n else None,
+                "etapas": self.funis[n["funil"]] if n else [], "campos": CAMPOS_POS, "sugestao": s,
+                "transcricao": bool(t), "proposta_livre": self.primeiro_livre(u.mais_dias(self.hoje(), 7), 45),
+                "criados": criados}
+
+    def pos_confirmar(self, eid, corpo):
+        dados = self.pos(eid)
+        ev = self.reg.um("eventos", eid)
+        cid = dados["cliente"]["id"] if dados["cliente"] else None
+        n = dados["negocio"]
+        campos = corpo.get("campos") or {}
+        quais = [q for q in (corpo.get("quais") or []) if q in CAMPOS_POS]
+        if not quais:
+            raise Erro("Nada para confirmar.")
+        s = dados["sugestao"]
+        ja = set(s["gravados"]) if s else set()
+        quais = [q for q in quais if q not in ja]
+        if not quais:
+            return {"ok": True, "mensagem": "Já estava gravado", "desfazer": False}
+        hoje = self.hoje()
+        criado = {"tarefas": 0, "eventos": 0, "cobrancas": []}
+        with self.reg.grupo("Reunião registrada"):
+            for q in quais:
+                v = campos.get(q)
+                if q in ("resumo", "quer", "objecoes"):
+                    texto = u.limpo(v, 3000, True, {"resumo": "resumo", "quer": "o que o cliente quer", "objecoes": "objeções"}[q])
+                    titulo = {"resumo": ev["titulo"], "quer": "O que o cliente quer", "objecoes": "Objeções"}[q]
+                    self.nova_atividade("reuniao" if q == "resumo" else "anotacao", titulo, texto, cid, n["id"] if n else None,
+                                        origem="ia" if s else "painel", google_event_id=ev["google_event_id"])
+                elif q == "combinados":
+                    if not isinstance(v, list):
+                        raise Erro("Combinados inválidos.")
+                    c2 = self.criar_combinados(ev, cid, n["id"] if n else None, v, bool(s))
+                    for x in ("tarefas", "eventos"):
+                        criado[x] += c2[x]
+                    criado["cobrancas"] += c2["cobrancas"]
+                elif q == "etapa":
+                    if not n:
+                        raise Erro("Esta reunião não tem negócio ligado.")
+                    if v not in self.funis[n["funil"]]:
+                        raise Erro("Etapa desconhecida.")
+                    neg = self.reg.um("negocios", n["id"])
+                    if neg["etapa"] != v:
+                        self._mudar_etapa(neg, v)
+                elif q == "tarefa":
+                    v = v or {}
+                    titulo = u.limpo(v.get("titulo"), 140, True, "próxima tarefa")
+                    data = u.data_valida(v.get("data"), True)
+                    self.nova_atividade("tarefa", titulo, "", cid, n["id"] if n else None, vence=data, feito=0, origem="ia" if s else "painel",
+                                        google_event_id=ev["google_event_id"])
+                    criado["tarefas"] += 1
+                    if cid:
+                        self.reg.atualizar("contatos", cid, {"proximo_passo": titulo, "proximo_data": data})
+                elif q == "email":
+                    v = v or {}
+                    assunto = u.limpo(v.get("assunto"), 160, True, "assunto")
+                    texto = u.limpo(v.get("corpo"), 5000, True, "texto do e-mail")
+                    self._guardar_rascunho(cid, assunto, texto)
+                ja.add(q)
+            if s:
+                self.reg.atualizar("sugestoes", s["id"], {"gravados": json.dumps(sorted(ja)),
+                                                         "estado": "confirmada" if ja >= set(CAMPOS_POS) else "nova"})
+            if ja >= set(CAMPOS_POS) or corpo.get("encerrar"):
+                self.reg.atualizar("eventos", eid, {"registrado": 1})
+        frase = self.frase_criado(criado)
+        msg = "Reunião registrada" if len(quais) > 1 else "Campo gravado"
+        return {"ok": True, "mensagem": msg + (": " + frase if frase else ""), "desfazer": True,
+                "gravados": sorted(ja), "criado": dict(criado, frase=frase)}
+
+    def _guardar_rascunho(self, cid, assunto, texto):
+        conv = None
+        for i in self.reg.associados("contato", cid, "conversa") if cid else []:
+            c = self.reg.um("conversas", i)
+            if c and c["categoria"] == "principal" and (conv is None or c["ultima_em"] > conv["ultima_em"]):
+                conv = c
+        if conv:
+            self.reg.atualizar("conversas", conv["id"], {"rascunho": texto, "estado": "precisa"})
+            return conv["id"]
+        c = self.reg.um("contatos", cid) if cid else None
+        cvid = self.reg.inserir("conversas", {"gmail_thread_id": "", "assunto": assunto, "categoria": "principal", "estado": "precisa",
+                                              "ultima_em": self.agora(), "outro_nome": c["nome"] if c else "",
+                                              "outro_email": c["email"] if c else "", "rascunho": texto})
+        if cid:
+            self.reg.associar("conversa", cvid, "contato", cid)
+        return cvid
+
+    def pos_descartar(self, eid):
+        dados = self.pos(eid)
+        s = dados["sugestao"]
+        if not s:
+            raise Erro("Não há sugestão para descartar.")
+        with self.reg.grupo("Sugestão descartada"):
+            self.reg.atualizar("sugestoes", s["id"], {"estado": "descartada"})
+        return {"ok": True, "mensagem": "Sugestão descartada. Nada foi gravado", "desfazer": True}
+
+    def pos_concluir(self, eid):
+        ev = self.reg.um("eventos", eid)
+        if not ev:
+            raise Erro("Reunião não encontrada.", 404)
+        with self.reg.grupo("Reunião marcada como registrada"):
+            self.reg.atualizar("eventos", eid, {"registrado": 1})
+        return {"ok": True, "mensagem": "Reunião marcada como registrada", "desfazer": True}
+
+    # ================================================================ Números
+    def numeros(self):
+        hoje = self.hoje()
+        mes_ini = hoje[:8] + "01"
+        ant_fim = u.mais_dias(mes_ini, -1)
+        ant_ini = ant_fim[:8] + "01"
+        mes = u.MESES_LONGOS[int(hoje[5:7]) - 1]
+        mes_ant = u.MESES_LONGOS[int(ant_fim[5:7]) - 1]
+        pedidos = self.reg.todos("pedidos")
+        dono = {}
+        for p in pedidos:
+            dono[p["id"]] = self.reg.primeiro("pedido", p["id"], "contato")
+
+        def ativos_em(d):
+            return len({dono[p["id"]] for p in pedidos if dono[p["id"]] and 0 <= u.dias_entre(p["data"], d) <= self.regras["dias_parado"]})
+
+        def compraram(a, b):
+            return len({dono[p["id"]] for p in pedidos if dono[p["id"]] and a <= p["data"] <= b})
+
+        def contatos(a, b):
+            return sum(1 for x in self.reg.todos("atividades", "tipo IN ('ligacao','whatsapp','email','reuniao','anotacao') AND feito=1")
+                       if a <= x["quando"][:10] <= b and x["titulo"][:6] != "Etapa:" and x["origem"] != "bling")
+
+        def vendido(a, b):
+            return sum(p["valor"] for p in pedidos if a <= p["data"] <= b)
+
+        ativos, ativos_ant = ativos_em(hoje), ativos_em(ant_fim)
+        comp, comp_ant = compraram(mes_ini, hoje), compraram(ant_ini, ant_fim)
+        cont, cont_ant = contatos(mes_ini, hoje), contatos(ant_ini, ant_fim)
+        numeros = [
+            {"nome": "Clientes ativos", "valor": ativos, "unidade": "clientes",
+             "comparacao": "Em %s: %d" % (u.ddmm(ant_fim), ativos_ant),
+             "definicao": "Clientes diferentes com pelo menos um pedido nos últimos %d dias, contados até hoje." % self.regras["dias_parado"]},
+            {"nome": "Compraram no mês", "valor": comp, "unidade": "clientes",
+             "comparacao": "%s inteiro: %d" % (mes_ant.capitalize(), comp_ant),
+             "definicao": "Clientes diferentes com pelo menos um pedido de 01/%s até hoje." % hoje[5:7]},
+            {"nome": "Contatos registrados", "valor": cont, "unidade": "contatos",
+             "comparacao": "%s inteiro: %d" % (mes_ant.capitalize(), cont_ant),
+             "definicao": "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês."}]
+        funis = []
+        for nome in self.funis:
+            f = self.funil(nome)
+            funis.append({"funil": nome, "aberto_rotulo": f["aberto_rotulo"],
+                          "etapas": [{"nome": e["nome"], "valor": e["valor"], "valor_rotulo": e["valor_rotulo"], "quantidade": e["quantidade"]}
+                                     for e in f["etapas"]]})
+        return {"titulo": "Números de " + mes, "periodo": "De %s a %s" % (u.ddmmaaaa(mes_ini), u.ddmmaaaa(hoje)),
+                "numeros": numeros, "vendido_rotulo": u.dinheiro(vendido(mes_ini, hoje)),
+                "vendido_ant_rotulo": u.dinheiro(vendido(ant_ini, ant_fim)), "funis": funis}
+
+    # ================================================================ Conexões
+    def conexoes(self):
+        from conectores._base import DESCRICOES
+        sistemas = []
+        for chave in ("pedidos", "email", "agenda", "mensageria", "crm_externo"):
+            d = DESCRICOES[chave]
+            sistemas.append({"chave": chave, "sistema": d["sistema"], "estado": getattr(self.con[chave], "estado", "desligado"),
+                             "le": d["le"], "grava": d["grava"], "ia": d["ia"], "passos": d["passos"]})
+        d = DESCRICOES["sugestoes"]
+        sistemas.append({"chave": "sugestoes", "sistema": d["sistema"], "estado": getattr(self.sug, "estado", "desligado"),
+                         "le": d["le"], "grava": d["grava"], "ia": d["ia"], "passos": d["passos"]})
+        return {"sistemas": sistemas, "sincronizado_em": self.sincronizado_em[11:16], "docs": "docs/conexoes.md"}
+
+    # ================================================================ Busca
+    def busca(self, q):
+        q = u.sem_acento(q).strip()
+        if len(q) < 2:
+            return {"clientes": [], "empresas": [], "emails": []}
+        cl, em, ml = [], [], []
+        for c in self.reg.todos("contatos"):
+            if q in u.sem_acento(c["nome"] + " " + c["email"]):
+                cl.append({"id": c["id"], "nome": c["nome"], "detalhe": self.nome_cliente(c) if self.empresa_de(c["id"]) else c["email"]})
+        for e in self.reg.todos("empresas"):
+            if q in u.sem_acento(e["nome"]):
+                cid = self.reg.primeiro("empresa", e["id"], "contato")
+                em.append({"id": e["id"], "nome": e["nome"], "contato_id": cid, "detalhe": e["cidade"]})
+        for cv in self.reg.todos("conversas", ordem="ultima_em DESC, id"):
+            if q in u.sem_acento(cv["assunto"] + " " + cv["outro_nome"] + " " + cv["outro_email"]):
+                ml.append({"id": cv["id"], "nome": cv["assunto"], "detalhe": cv["outro_nome"] or cv["outro_email"]})
+        return {"clientes": cl[:6], "empresas": em[:6], "emails": ml[:6]}
+
+    # ================================================================ Desfazer
+    def desfazer(self):
+        rotulo, comp = self.reg.desfazer()
+        if not rotulo:
+            return {"ok": False, "mensagem": "Nada para desfazer"}
+        for c in comp:
+            alvo = self.sug if c["conector"] == "sugestoes" else self.con.get(c["conector"])
+            try:
+                getattr(alvo, c["acao"])(**c["dados"])
+            except Exception:  # sistema externo indisponível: o registro já voltou; avisa
+                return {"ok": True, "mensagem": "Desfeito no painel. Confira em " + getattr(alvo, "sistema", "o sistema")}
+        return {"ok": True, "mensagem": "Desfeito: " + rotulo}

@@ -1,0 +1,3496 @@
+{
+ "versao": 1,
+ "aviso": "Dados fictícios. Nenhuma pessoa, loja ou número é real.",
+ "empresa": "Serra Clara",
+ "vendedor": "Bia",
+ "vendedor_email": "bia@serraclara.example",
+ "relogio": "2026-12-07T10:40",
+ "jornada": {
+  "inicio": "08:00",
+  "fim": "18:00",
+  "almoco": {
+   "inicio": "12:00",
+   "fim": "13:00"
+  }
+ },
+ "regras": {
+  "dias_parado": 60,
+  "dias_proposta_aberta": 7,
+  "dias_sem_movimento": 10,
+  "intervalo_contatos": 15
+ },
+ "funis": {
+  "lojistas": [
+   "Novo contato",
+   "Em conversa",
+   "Proposta enviada",
+   "Ativo",
+   "Parado",
+   "Em retomada",
+   "Encerrado"
+  ],
+  "consumidor": [
+   "Novo contato",
+   "Em atendimento",
+   "Oferta enviada",
+   "Comprou",
+   "Parado",
+   "Em reativação",
+   "Encerrado"
+  ]
+ },
+ "registro": {
+  "empresas": [
+   {
+    "id": 1,
+    "nome": "Empório Aurora",
+    "cidade": "Cidade A",
+    "segmento": "Loja",
+    "bling_id": "",
+    "hubspot_id": ""
+   },
+   {
+    "id": 2,
+    "nome": "Bela Casa Presentes",
+    "cidade": "Cidade B",
+    "segmento": "Loja",
+    "bling_id": "",
+    "hubspot_id": ""
+   },
+   {
+    "id": 3,
+    "nome": "Bistrô do Vale",
+    "cidade": "Cidade B",
+    "segmento": "Loja",
+    "bling_id": "",
+    "hubspot_id": ""
+   },
+   {
+    "id": 4,
+    "nome": "Casa Pimenta",
+    "cidade": "Cidade B",
+    "segmento": "Loja",
+    "bling_id": "",
+    "hubspot_id": ""
+   },
+   {
+    "id": 5,
+    "nome": "Mercado Sol",
+    "cidade": "Cidade A",
+    "segmento": "Loja",
+    "bling_id": "",
+    "hubspot_id": ""
+   },
+   {
+    "id": 6,
+    "nome": "Quitanda do Ipê",
+    "cidade": "Cidade A",
+    "segmento": "Loja",
+    "bling_id": "",
+    "hubspot_id": ""
+   },
+   {
+    "id": 7,
+    "nome": "Armazém Dona Rita",
+    "cidade": "Cidade C",
+    "segmento": "Loja",
+    "bling_id": "",
+    "hubspot_id": ""
+   },
+   {
+    "id": 8,
+    "nome": "Padaria Trigal",
+    "cidade": "Cidade A",
+    "segmento": "Loja",
+    "bling_id": "",
+    "hubspot_id": ""
+   },
+   {
+    "id": 9,
+    "nome": "Café da Estação",
+    "cidade": "Cidade B",
+    "segmento": "Loja",
+    "bling_id": "",
+    "hubspot_id": ""
+   },
+   {
+    "id": 10,
+    "nome": "Empório Figueira",
+    "cidade": "Cidade D",
+    "segmento": "Loja",
+    "bling_id": "",
+    "hubspot_id": ""
+   },
+   {
+    "id": 11,
+    "nome": "Mercearia da Ponte",
+    "cidade": "Cidade A",
+    "segmento": "Loja",
+    "bling_id": "",
+    "hubspot_id": ""
+   },
+   {
+    "id": 12,
+    "nome": "Sabor do Campo",
+    "cidade": "Cidade C",
+    "segmento": "Loja",
+    "bling_id": "",
+    "hubspot_id": ""
+   },
+   {
+    "id": 13,
+    "nome": "Cantina da Nonna",
+    "cidade": "Cidade D",
+    "segmento": "Loja",
+    "bling_id": "",
+    "hubspot_id": ""
+   },
+   {
+    "id": 14,
+    "nome": "Doceria Lume",
+    "cidade": "Cidade A",
+    "segmento": "Loja",
+    "bling_id": "",
+    "hubspot_id": ""
+   },
+   {
+    "id": 15,
+    "nome": "Venda do Zé",
+    "cidade": "Cidade C",
+    "segmento": "Loja",
+    "bling_id": "",
+    "hubspot_id": ""
+   },
+   {
+    "id": 16,
+    "nome": "Loja Ninho",
+    "cidade": "Cidade A",
+    "segmento": "Loja",
+    "bling_id": "",
+    "hubspot_id": ""
+   },
+   {
+    "id": 17,
+    "nome": "Floricultura Jasmim",
+    "cidade": "Cidade B",
+    "segmento": "Loja",
+    "bling_id": "",
+    "hubspot_id": ""
+   },
+   {
+    "id": 18,
+    "nome": "Papelaria Traço",
+    "cidade": "Cidade A",
+    "segmento": "Loja",
+    "bling_id": "",
+    "hubspot_id": ""
+   },
+   {
+    "id": 19,
+    "nome": "Casa do Chá Serena",
+    "cidade": "Cidade D",
+    "segmento": "Loja",
+    "bling_id": "",
+    "hubspot_id": ""
+   },
+   {
+    "id": 20,
+    "nome": "Feira Fina",
+    "cidade": "Cidade C",
+    "segmento": "Loja",
+    "bling_id": "",
+    "hubspot_id": ""
+   }
+  ],
+  "contatos": [
+   {
+    "id": 1,
+    "nome": "Marta Lins",
+    "cargo": "Compradora",
+    "email": "marta@emporioaurora.example",
+    "telefone": "(00) 90000-0101",
+    "cidade": "Cidade A",
+    "roteiro": "lojistas",
+    "etapa": "Ativo",
+    "proximo_passo": "Reunião de dezembro",
+    "proximo_data": "2026-12-07",
+    "nao_chamar": 0,
+    "bling_id": "B0201",
+    "hubspot_id": ""
+   },
+   {
+    "id": 2,
+    "nome": "Renata Prado",
+    "cargo": "Sócia",
+    "email": "renata@belacasapresentes.example",
+    "telefone": "(00) 90000-0102",
+    "cidade": "Cidade B",
+    "roteiro": "lojistas",
+    "etapa": "Ativo",
+    "proximo_passo": "Reunião sobre a linha de presentes",
+    "proximo_data": "2026-12-08",
+    "nao_chamar": 0,
+    "bling_id": "B0202",
+    "hubspot_id": ""
+   },
+   {
+    "id": 3,
+    "nome": "Caio Rezende",
+    "cargo": "Gerente",
+    "email": "caio@bistrodovale.example",
+    "telefone": "(00) 90000-0103",
+    "cidade": "Cidade B",
+    "roteiro": "lojistas",
+    "etapa": "Proposta enviada",
+    "proximo_passo": "Cobrar resposta da proposta",
+    "proximo_data": "2026-12-09",
+    "nao_chamar": 0,
+    "bling_id": "",
+    "hubspot_id": ""
+   },
+   {
+    "id": 4,
+    "nome": "Joana Pimentel",
+    "cargo": "Dona",
+    "email": "joana@casapimenta.example",
+    "telefone": "(00) 90000-0104",
+    "cidade": "Cidade B",
+    "roteiro": "lojistas",
+    "etapa": "Em retomada",
+    "proximo_passo": "Chamar no começo de dezembro",
+    "proximo_data": "2026-12-01",
+    "nao_chamar": 0,
+    "bling_id": "B0204",
+    "hubspot_id": ""
+   },
+   {
+    "id": 5,
+    "nome": "Sérgio Alves",
+    "cargo": "Comprador",
+    "email": "sergio@mercadosol.example",
+    "telefone": "(00) 90000-0105",
+    "cidade": "Cidade A",
+    "roteiro": "lojistas",
+    "etapa": "Ativo",
+    "proximo_passo": "Confirmar reposição de dezembro",
+    "proximo_data": "2026-12-15",
+    "nao_chamar": 0,
+    "bling_id": "B0205",
+    "hubspot_id": ""
+   },
+   {
+    "id": 6,
+    "nome": "Lúcia Moraes",
+    "cargo": "Dona",
+    "email": "lucia@quitandadoipe.example",
+    "telefone": "(00) 90000-0106",
+    "cidade": "Cidade A",
+    "roteiro": "lojistas",
+    "etapa": "Ativo",
+    "proximo_passo": "Confirmar a data da entrega",
+    "proximo_data": "2026-12-04",
+    "nao_chamar": 0,
+    "bling_id": "B0206",
+    "hubspot_id": ""
+   },
+   {
+    "id": 7,
+    "nome": "Rita Campos",
+    "cargo": "Dona",
+    "email": "rita@armazemdonarita.example",
+    "telefone": "(00) 90000-0107",
+    "cidade": "Cidade C",
+    "roteiro": "lojistas",
+    "etapa": "Em retomada",
+    "proximo_passo": "Mandar a tabela nova",
+    "proximo_data": "2026-12-07",
+    "nao_chamar": 0,
+    "bling_id": "B0207",
+    "hubspot_id": ""
+   },
+   {
+    "id": 8,
+    "nome": "André Matos",
+    "cargo": "Sócio",
+    "email": "andre@padariatrigal.example",
+    "telefone": "(00) 90000-0108",
+    "cidade": "Cidade A",
+    "roteiro": "lojistas",
+    "etapa": "Parado",
+    "proximo_passo": "",
+    "proximo_data": "",
+    "nao_chamar": 0,
+    "bling_id": "B0208",
+    "hubspot_id": ""
+   },
+   {
+    "id": 9,
+    "nome": "Paula Neves",
+    "cargo": "Gerente",
+    "email": "paula@cafedaestacao.example",
+    "telefone": "(00) 90000-0109",
+    "cidade": "Cidade B",
+    "roteiro": "lojistas",
+    "etapa": "Parado",
+    "proximo_passo": "",
+    "proximo_data": "",
+    "nao_chamar": 0,
+    "bling_id": "B0209",
+    "hubspot_id": ""
+   },
+   {
+    "id": 10,
+    "nome": "Hélio Rocha",
+    "cargo": "Comprador",
+    "email": "helio@emporiofigueira.example",
+    "telefone": "(00) 90000-0110",
+    "cidade": "Cidade D",
+    "roteiro": "lojistas",
+    "etapa": "Parado",
+    "proximo_passo": "",
+    "proximo_data": "",
+    "nao_chamar": 0,
+    "bling_id": "B0210",
+    "hubspot_id": ""
+   },
+   {
+    "id": 11,
+    "nome": "Tânia Souza",
+    "cargo": "Dona",
+    "email": "tania@merceariadaponte.example",
+    "telefone": "(00) 90000-0111",
+    "cidade": "Cidade A",
+    "roteiro": "lojistas",
+    "etapa": "Parado",
+    "proximo_passo": "",
+    "proximo_data": "",
+    "nao_chamar": 0,
+    "bling_id": "B0211",
+    "hubspot_id": ""
+   },
+   {
+    "id": 12,
+    "nome": "Davi Lopes",
+    "cargo": "Sócio",
+    "email": "davi@sabordocampo.example",
+    "telefone": "(00) 90000-0112",
+    "cidade": "Cidade C",
+    "roteiro": "lojistas",
+    "etapa": "Parado",
+    "proximo_passo": "",
+    "proximo_data": "",
+    "nao_chamar": 0,
+    "bling_id": "B0212",
+    "hubspot_id": ""
+   },
+   {
+    "id": 13,
+    "nome": "Giovana Bellini",
+    "cargo": "Dona",
+    "email": "giovana@cantinadanonna.example",
+    "telefone": "(00) 90000-0113",
+    "cidade": "Cidade D",
+    "roteiro": "lojistas",
+    "etapa": "Parado",
+    "proximo_passo": "",
+    "proximo_data": "",
+    "nao_chamar": 0,
+    "bling_id": "B0213",
+    "hubspot_id": ""
+   },
+   {
+    "id": 14,
+    "nome": "Clara Teles",
+    "cargo": "Dona",
+    "email": "clara@docerialume.example",
+    "telefone": "(00) 90000-0114",
+    "cidade": "Cidade A",
+    "roteiro": "lojistas",
+    "etapa": "Parado",
+    "proximo_passo": "",
+    "proximo_data": "",
+    "nao_chamar": 0,
+    "bling_id": "B0214",
+    "hubspot_id": ""
+   },
+   {
+    "id": 15,
+    "nome": "José Barros",
+    "cargo": "Dono",
+    "email": "jose@vendadoze.example",
+    "telefone": "(00) 90000-0115",
+    "cidade": "Cidade C",
+    "roteiro": "lojistas",
+    "etapa": "Parado",
+    "proximo_passo": "",
+    "proximo_data": "",
+    "nao_chamar": 0,
+    "bling_id": "B0215",
+    "hubspot_id": ""
+   },
+   {
+    "id": 16,
+    "nome": "Fernanda Reis",
+    "cargo": "Sócia",
+    "email": "fernanda@lojaninho.example",
+    "telefone": "(00) 90000-0116",
+    "cidade": "Cidade A",
+    "roteiro": "lojistas",
+    "etapa": "Novo contato",
+    "proximo_passo": "Responder pedido de informação",
+    "proximo_data": "2026-12-07",
+    "nao_chamar": 0,
+    "bling_id": "",
+    "hubspot_id": ""
+   },
+   {
+    "id": 17,
+    "nome": "Beatriz Kato",
+    "cargo": "Dona",
+    "email": "beatriz@floriculturajasmim.example",
+    "telefone": "(00) 90000-0117",
+    "cidade": "Cidade B",
+    "roteiro": "lojistas",
+    "etapa": "Ativo",
+    "proximo_passo": "",
+    "proximo_data": "",
+    "nao_chamar": 0,
+    "bling_id": "B0217",
+    "hubspot_id": ""
+   },
+   {
+    "id": 18,
+    "nome": "Otávio Lima",
+    "cargo": "Comprador",
+    "email": "otavio@papelariatraco.example",
+    "telefone": "(00) 90000-0118",
+    "cidade": "Cidade A",
+    "roteiro": "lojistas",
+    "etapa": "Ativo",
+    "proximo_passo": "",
+    "proximo_data": "",
+    "nao_chamar": 0,
+    "bling_id": "B0218",
+    "hubspot_id": ""
+   },
+   {
+    "id": 19,
+    "nome": "Yara Mendes",
+    "cargo": "Dona",
+    "email": "yara@casadochaserena.example",
+    "telefone": "(00) 90000-0119",
+    "cidade": "Cidade D",
+    "roteiro": "lojistas",
+    "etapa": "Ativo",
+    "proximo_passo": "",
+    "proximo_data": "",
+    "nao_chamar": 0,
+    "bling_id": "B0219",
+    "hubspot_id": ""
+   },
+   {
+    "id": 20,
+    "nome": "Rogério Paiva",
+    "cargo": "Gerente",
+    "email": "rogerio@feirafina.example",
+    "telefone": "(00) 90000-0120",
+    "cidade": "Cidade C",
+    "roteiro": "lojistas",
+    "etapa": "Encerrado",
+    "proximo_passo": "",
+    "proximo_data": "",
+    "nao_chamar": 1,
+    "bling_id": "B0220",
+    "hubspot_id": ""
+   },
+   {
+    "id": 21,
+    "nome": "Camila Duarte",
+    "cargo": "",
+    "email": "camila.duarte@correio.example",
+    "telefone": "(00) 90000-0121",
+    "cidade": "Cidade A",
+    "roteiro": "consumidor",
+    "etapa": "Oferta enviada",
+    "proximo_passo": "Confirmar o kit de Natal",
+    "proximo_data": "2026-12-10",
+    "nao_chamar": 0,
+    "bling_id": "",
+    "hubspot_id": ""
+   },
+   {
+    "id": 22,
+    "nome": "Rafael Tavares",
+    "cargo": "",
+    "email": "rafael.tavares@correio.example",
+    "telefone": "(00) 90000-0122",
+    "cidade": "Cidade B",
+    "roteiro": "consumidor",
+    "etapa": "Comprou",
+    "proximo_passo": "",
+    "proximo_data": "",
+    "nao_chamar": 0,
+    "bling_id": "B0302",
+    "hubspot_id": ""
+   },
+   {
+    "id": 23,
+    "nome": "Helena Prates",
+    "cargo": "",
+    "email": "helena.prates@correio.example",
+    "telefone": "(00) 90000-0123",
+    "cidade": "Cidade A",
+    "roteiro": "consumidor",
+    "etapa": "Parado",
+    "proximo_passo": "",
+    "proximo_data": "",
+    "nao_chamar": 0,
+    "bling_id": "B0303",
+    "hubspot_id": ""
+   },
+   {
+    "id": 24,
+    "nome": "Marcos Vieira",
+    "cargo": "",
+    "email": "marcos.vieira@correio.example",
+    "telefone": "(00) 90000-0124",
+    "cidade": "Cidade C",
+    "roteiro": "consumidor",
+    "etapa": "Comprou",
+    "proximo_passo": "",
+    "proximo_data": "",
+    "nao_chamar": 0,
+    "bling_id": "B0304",
+    "hubspot_id": ""
+   },
+   {
+    "id": 25,
+    "nome": "Lívia Arantes",
+    "cargo": "",
+    "email": "livia.arantes@correio.example",
+    "telefone": "(00) 90000-0125",
+    "cidade": "Cidade B",
+    "roteiro": "consumidor",
+    "etapa": "Parado",
+    "proximo_passo": "",
+    "proximo_data": "",
+    "nao_chamar": 0,
+    "bling_id": "B0305",
+    "hubspot_id": ""
+   }
+  ],
+  "negocios": [
+   {
+    "id": 1,
+    "titulo": "Pedido de dezembro",
+    "valor": 4800.0,
+    "funil": "lojistas",
+    "etapa": "Em conversa",
+    "etapa_desde": "2026-11-26",
+    "criado_em": "2026-11-26",
+    "hubspot_id": ""
+   },
+   {
+    "id": 2,
+    "titulo": "Linha de presentes",
+    "valor": 3200.0,
+    "funil": "lojistas",
+    "etapa": "Em conversa",
+    "etapa_desde": "2026-12-02",
+    "criado_em": "2026-12-02",
+    "hubspot_id": ""
+   },
+   {
+    "id": 3,
+    "titulo": "Embalagens para delivery",
+    "valor": 3120.0,
+    "funil": "lojistas",
+    "etapa": "Proposta enviada",
+    "etapa_desde": "2026-11-24",
+    "criado_em": "2026-11-24",
+    "hubspot_id": ""
+   },
+   {
+    "id": 4,
+    "titulo": "Retomada",
+    "valor": 2000.0,
+    "funil": "lojistas",
+    "etapa": "Em retomada",
+    "etapa_desde": "2026-11-20",
+    "criado_em": "2026-11-20",
+    "hubspot_id": ""
+   },
+   {
+    "id": 5,
+    "titulo": "Retomada",
+    "valor": 900.0,
+    "funil": "lojistas",
+    "etapa": "Parado",
+    "etapa_desde": "2026-11-30",
+    "criado_em": "2026-11-30",
+    "hubspot_id": ""
+   },
+   {
+    "id": 6,
+    "titulo": "Reposição mensal",
+    "valor": 1840.0,
+    "funil": "lojistas",
+    "etapa": "Ativo",
+    "etapa_desde": "2026-11-17",
+    "criado_em": "2026-11-17",
+    "hubspot_id": ""
+   },
+   {
+    "id": 7,
+    "titulo": "Embalagens para presente",
+    "valor": 1500.0,
+    "funil": "lojistas",
+    "etapa": "Novo contato",
+    "etapa_desde": "2026-12-04",
+    "criado_em": "2026-12-04",
+    "hubspot_id": ""
+   },
+   {
+    "id": 8,
+    "titulo": "Kit presente de Natal",
+    "valor": 380.0,
+    "funil": "consumidor",
+    "etapa": "Oferta enviada",
+    "etapa_desde": "2026-12-03",
+    "criado_em": "2026-12-03",
+    "hubspot_id": ""
+   }
+  ],
+  "atividades": [
+   {
+    "id": 1,
+    "tipo": "whatsapp",
+    "titulo": "Mensagem de retomada",
+    "corpo": "Perguntei como estão as vendas de fim de ano.",
+    "quando": "2026-11-20T10:05",
+    "vence": "",
+    "feito": 1,
+    "origem": "painel",
+    "resultado": "respondeu",
+    "hubspot_id": "",
+    "gmail_thread_id": "",
+    "google_event_id": "",
+    "whatsapp_id": ""
+   },
+   {
+    "id": 2,
+    "tipo": "anotacao",
+    "titulo": "Resposta",
+    "corpo": "Pediu para chamar no começo de dezembro.",
+    "quando": "2026-11-20T15:30",
+    "vence": "",
+    "feito": 1,
+    "origem": "painel",
+    "resultado": "",
+    "hubspot_id": "",
+    "gmail_thread_id": "",
+    "google_event_id": "",
+    "whatsapp_id": ""
+   },
+   {
+    "id": 3,
+    "tipo": "ligacao",
+    "titulo": "Ligação",
+    "corpo": "Combinamos a entrega da próxima semana. Ficou de confirmar a data.",
+    "quando": "2026-11-27T11:10",
+    "vence": "",
+    "feito": 1,
+    "origem": "painel",
+    "resultado": "respondeu",
+    "hubspot_id": "",
+    "gmail_thread_id": "",
+    "google_event_id": "",
+    "whatsapp_id": ""
+   },
+   {
+    "id": 4,
+    "tipo": "reuniao",
+    "titulo": "Reunião de novembro",
+    "corpo": "Gostou da linha de geleias. Quer tabela nova em dezembro.",
+    "quando": "2026-11-26T10:00",
+    "vence": "",
+    "feito": 1,
+    "origem": "painel",
+    "resultado": "",
+    "hubspot_id": "",
+    "gmail_thread_id": "",
+    "google_event_id": "",
+    "whatsapp_id": ""
+   },
+   {
+    "id": 5,
+    "tipo": "email",
+    "titulo": "Proposta enviada",
+    "corpo": "Proposta de embalagens para delivery, R$ 3.120,00.",
+    "quando": "2026-11-24T16:20",
+    "vence": "",
+    "feito": 1,
+    "origem": "gmail",
+    "resultado": "",
+    "hubspot_id": "",
+    "gmail_thread_id": "",
+    "google_event_id": "",
+    "whatsapp_id": ""
+   },
+   {
+    "id": 6,
+    "tipo": "whatsapp",
+    "titulo": "Mensagem de retomada",
+    "corpo": "Ofereci a tabela atual.",
+    "quando": "2026-11-23T09:40",
+    "vence": "",
+    "feito": 1,
+    "origem": "painel",
+    "resultado": "respondeu",
+    "hubspot_id": "",
+    "gmail_thread_id": "",
+    "google_event_id": "",
+    "whatsapp_id": ""
+   },
+   {
+    "id": 7,
+    "tipo": "anotacao",
+    "titulo": "Resposta",
+    "corpo": "Pediu para mandar a tabela nova no dia 7.",
+    "quando": "2026-11-23T14:00",
+    "vence": "",
+    "feito": 1,
+    "origem": "painel",
+    "resultado": "",
+    "hubspot_id": "",
+    "gmail_thread_id": "",
+    "google_event_id": "",
+    "whatsapp_id": ""
+   },
+   {
+    "id": 8,
+    "tipo": "ligacao",
+    "titulo": "Ligação",
+    "corpo": "Pedido de reposição combinado.",
+    "quando": "2026-11-17T09:30",
+    "vence": "",
+    "feito": 1,
+    "origem": "painel",
+    "resultado": "respondeu",
+    "hubspot_id": "",
+    "gmail_thread_id": "",
+    "google_event_id": "",
+    "whatsapp_id": ""
+   },
+   {
+    "id": 9,
+    "tipo": "whatsapp",
+    "titulo": "Mensagem de retomada",
+    "corpo": "Sem resposta.",
+    "quando": "2026-11-30T10:20",
+    "vence": "",
+    "feito": 1,
+    "origem": "painel",
+    "resultado": "sem_resposta",
+    "hubspot_id": "",
+    "gmail_thread_id": "",
+    "google_event_id": "",
+    "whatsapp_id": ""
+   },
+   {
+    "id": 10,
+    "tipo": "email",
+    "titulo": "Pedido de informação",
+    "corpo": "Fernanda pediu informação sobre caixas para presente.",
+    "quando": "2026-12-04T17:45",
+    "vence": "",
+    "feito": 1,
+    "origem": "gmail",
+    "resultado": "",
+    "hubspot_id": "",
+    "gmail_thread_id": "",
+    "google_event_id": "",
+    "whatsapp_id": ""
+   },
+   {
+    "id": 11,
+    "tipo": "anotacao",
+    "titulo": "Pediu para não ser chamado",
+    "corpo": "Fechou a loja de Cidade C. Pediu para não receber mais mensagens.",
+    "quando": "2026-10-02T11:00",
+    "vence": "",
+    "feito": 1,
+    "origem": "painel",
+    "resultado": "",
+    "hubspot_id": "",
+    "gmail_thread_id": "",
+    "google_event_id": "",
+    "whatsapp_id": ""
+   },
+   {
+    "id": 12,
+    "tipo": "tarefa",
+    "titulo": "Conferir prazo de entrega com o dono",
+    "corpo": "",
+    "quando": "2026-12-03T09:00",
+    "vence": "2026-12-07",
+    "feito": 0,
+    "origem": "painel",
+    "resultado": "",
+    "hubspot_id": "",
+    "gmail_thread_id": "",
+    "google_event_id": "",
+    "whatsapp_id": ""
+   },
+   {
+    "id": 13,
+    "tipo": "tarefa",
+    "titulo": "Separar amostras de papel kraft",
+    "corpo": "",
+    "quando": "2026-12-02T09:00",
+    "vence": "2026-12-04",
+    "feito": 0,
+    "origem": "painel",
+    "resultado": "",
+    "hubspot_id": "",
+    "gmail_thread_id": "",
+    "google_event_id": "",
+    "whatsapp_id": ""
+   },
+   {
+    "id": 14,
+    "tipo": "whatsapp",
+    "titulo": "Oferta do kit",
+    "corpo": "Mandei fotos do kit presente de Natal.",
+    "quando": "2026-12-03T18:10",
+    "vence": "",
+    "feito": 1,
+    "origem": "painel",
+    "resultado": "",
+    "hubspot_id": "",
+    "gmail_thread_id": "",
+    "google_event_id": "",
+    "whatsapp_id": ""
+   }
+  ],
+  "associacoes": [
+   [
+    "contato",
+    1,
+    "empresa",
+    1
+   ],
+   [
+    "contato",
+    2,
+    "empresa",
+    2
+   ],
+   [
+    "contato",
+    3,
+    "empresa",
+    3
+   ],
+   [
+    "contato",
+    4,
+    "empresa",
+    4
+   ],
+   [
+    "contato",
+    5,
+    "empresa",
+    5
+   ],
+   [
+    "contato",
+    6,
+    "empresa",
+    6
+   ],
+   [
+    "contato",
+    7,
+    "empresa",
+    7
+   ],
+   [
+    "contato",
+    8,
+    "empresa",
+    8
+   ],
+   [
+    "contato",
+    9,
+    "empresa",
+    9
+   ],
+   [
+    "contato",
+    10,
+    "empresa",
+    10
+   ],
+   [
+    "contato",
+    11,
+    "empresa",
+    11
+   ],
+   [
+    "contato",
+    12,
+    "empresa",
+    12
+   ],
+   [
+    "contato",
+    13,
+    "empresa",
+    13
+   ],
+   [
+    "contato",
+    14,
+    "empresa",
+    14
+   ],
+   [
+    "contato",
+    15,
+    "empresa",
+    15
+   ],
+   [
+    "contato",
+    16,
+    "empresa",
+    16
+   ],
+   [
+    "contato",
+    17,
+    "empresa",
+    17
+   ],
+   [
+    "contato",
+    18,
+    "empresa",
+    18
+   ],
+   [
+    "contato",
+    19,
+    "empresa",
+    19
+   ],
+   [
+    "contato",
+    20,
+    "empresa",
+    20
+   ],
+   [
+    "negocio",
+    1,
+    "contato",
+    1
+   ],
+   [
+    "negocio",
+    1,
+    "empresa",
+    1
+   ],
+   [
+    "negocio",
+    2,
+    "contato",
+    2
+   ],
+   [
+    "negocio",
+    2,
+    "empresa",
+    2
+   ],
+   [
+    "negocio",
+    3,
+    "contato",
+    3
+   ],
+   [
+    "negocio",
+    3,
+    "empresa",
+    3
+   ],
+   [
+    "negocio",
+    4,
+    "contato",
+    4
+   ],
+   [
+    "negocio",
+    4,
+    "empresa",
+    4
+   ],
+   [
+    "negocio",
+    5,
+    "contato",
+    8
+   ],
+   [
+    "negocio",
+    5,
+    "empresa",
+    8
+   ],
+   [
+    "negocio",
+    6,
+    "contato",
+    5
+   ],
+   [
+    "negocio",
+    6,
+    "empresa",
+    5
+   ],
+   [
+    "negocio",
+    7,
+    "contato",
+    16
+   ],
+   [
+    "negocio",
+    7,
+    "empresa",
+    16
+   ],
+   [
+    "negocio",
+    8,
+    "contato",
+    21
+   ],
+   [
+    "atividade",
+    1,
+    "contato",
+    4
+   ],
+   [
+    "atividade",
+    1,
+    "empresa",
+    4
+   ],
+   [
+    "atividade",
+    1,
+    "negocio",
+    4
+   ],
+   [
+    "atividade",
+    2,
+    "contato",
+    4
+   ],
+   [
+    "atividade",
+    2,
+    "empresa",
+    4
+   ],
+   [
+    "atividade",
+    2,
+    "negocio",
+    4
+   ],
+   [
+    "atividade",
+    3,
+    "contato",
+    6
+   ],
+   [
+    "atividade",
+    3,
+    "empresa",
+    6
+   ],
+   [
+    "atividade",
+    4,
+    "contato",
+    1
+   ],
+   [
+    "atividade",
+    4,
+    "empresa",
+    1
+   ],
+   [
+    "atividade",
+    4,
+    "negocio",
+    1
+   ],
+   [
+    "atividade",
+    5,
+    "contato",
+    3
+   ],
+   [
+    "atividade",
+    5,
+    "empresa",
+    3
+   ],
+   [
+    "atividade",
+    5,
+    "negocio",
+    3
+   ],
+   [
+    "atividade",
+    6,
+    "contato",
+    7
+   ],
+   [
+    "atividade",
+    6,
+    "empresa",
+    7
+   ],
+   [
+    "atividade",
+    7,
+    "contato",
+    7
+   ],
+   [
+    "atividade",
+    7,
+    "empresa",
+    7
+   ],
+   [
+    "atividade",
+    8,
+    "contato",
+    5
+   ],
+   [
+    "atividade",
+    8,
+    "empresa",
+    5
+   ],
+   [
+    "atividade",
+    8,
+    "negocio",
+    6
+   ],
+   [
+    "atividade",
+    9,
+    "contato",
+    8
+   ],
+   [
+    "atividade",
+    9,
+    "empresa",
+    8
+   ],
+   [
+    "atividade",
+    9,
+    "negocio",
+    5
+   ],
+   [
+    "atividade",
+    10,
+    "contato",
+    16
+   ],
+   [
+    "atividade",
+    10,
+    "empresa",
+    16
+   ],
+   [
+    "atividade",
+    10,
+    "negocio",
+    7
+   ],
+   [
+    "atividade",
+    11,
+    "contato",
+    20
+   ],
+   [
+    "atividade",
+    11,
+    "empresa",
+    20
+   ],
+   [
+    "atividade",
+    12,
+    "contato",
+    1
+   ],
+   [
+    "atividade",
+    12,
+    "empresa",
+    1
+   ],
+   [
+    "atividade",
+    12,
+    "negocio",
+    1
+   ],
+   [
+    "atividade",
+    13,
+    "contato",
+    2
+   ],
+   [
+    "atividade",
+    13,
+    "empresa",
+    2
+   ],
+   [
+    "atividade",
+    13,
+    "negocio",
+    2
+   ],
+   [
+    "atividade",
+    14,
+    "contato",
+    21
+   ],
+   [
+    "atividade",
+    14,
+    "negocio",
+    8
+   ]
+  ]
+ },
+ "bling": {
+  "pedidos": [
+   {
+    "bling_id": "P1042",
+    "numero": "1042",
+    "cliente_bling_id": "B0207",
+    "data": "2025-12-14",
+    "valor": 1365.27,
+    "situacao": "Atendido",
+    "itens": [
+     "Caixa para presente",
+     "Saco de papel para pão"
+    ]
+   },
+   {
+    "bling_id": "P1073",
+    "numero": "1073",
+    "cliente_bling_id": "B0212",
+    "data": "2025-12-21",
+    "valor": 327.93,
+    "situacao": "Atendido",
+    "itens": [
+     "Sacola de papel com alça",
+     "Saco de papel para pão"
+    ]
+   },
+   {
+    "bling_id": "P1083",
+    "numero": "1083",
+    "cliente_bling_id": "B0214",
+    "data": "2025-12-28",
+    "valor": 431.28,
+    "situacao": "Atendido",
+    "itens": [
+     "Caixa para presente",
+     "Caixa para doces"
+    ]
+   },
+   {
+    "bling_id": "P1021",
+    "numero": "1021",
+    "cliente_bling_id": "B0205",
+    "data": "2025-12-30",
+    "valor": 1363.91,
+    "situacao": "Atendido",
+    "itens": [
+     "Sacola de papel com alça",
+     "Pote de vidro 250 ml"
+    ]
+   },
+   {
+    "bling_id": "P1049",
+    "numero": "1049",
+    "cliente_bling_id": "B0208",
+    "data": "2026-01-06",
+    "valor": 1097.94,
+    "situacao": "Atendido",
+    "itens": [
+     "Caixa para presente",
+     "Saco de papel para pão"
+    ]
+   },
+   {
+    "bling_id": "P1063",
+    "numero": "1063",
+    "cliente_bling_id": "B0210",
+    "data": "2026-01-07",
+    "valor": 2321.58,
+    "situacao": "Atendido",
+    "itens": [
+     "Embalagem para delivery",
+     "Caixa kraft média"
+    ]
+   },
+   {
+    "bling_id": "P1068",
+    "numero": "1068",
+    "cliente_bling_id": "B0211",
+    "data": "2026-01-10",
+    "valor": 1455.11,
+    "situacao": "Atendido",
+    "itens": [
+     "Sacola de papel com alça",
+     "Caixa para presente"
+    ]
+   },
+   {
+    "bling_id": "P1078",
+    "numero": "1078",
+    "cliente_bling_id": "B0213",
+    "data": "2026-01-16",
+    "valor": 995.07,
+    "situacao": "Atendido",
+    "itens": [
+     "Fita de cetim",
+     "Caixa para doces"
+    ]
+   },
+   {
+    "bling_id": "P1056",
+    "numero": "1056",
+    "cliente_bling_id": "B0209",
+    "data": "2026-01-19",
+    "valor": 437.54,
+    "situacao": "Atendido",
+    "itens": [
+     "Papel de seda",
+     "Embalagem para delivery"
+    ]
+   },
+   {
+    "bling_id": "P1091",
+    "numero": "1091",
+    "cliente_bling_id": "B0217",
+    "data": "2026-01-21",
+    "valor": 1037.22,
+    "situacao": "Atendido",
+    "itens": [
+     "Saco de papel para pão",
+     "Pote de vidro 250 ml"
+    ]
+   },
+   {
+    "bling_id": "P1109",
+    "numero": "1109",
+    "cliente_bling_id": "B0219",
+    "data": "2026-01-22",
+    "valor": 772.97,
+    "situacao": "Atendido",
+    "itens": [
+     "Sacola de papel com alça",
+     "Pote de vidro 250 ml"
+    ]
+   },
+   {
+    "bling_id": "P1043",
+    "numero": "1043",
+    "cliente_bling_id": "B0207",
+    "data": "2026-01-25",
+    "valor": 1483.71,
+    "situacao": "Atendido",
+    "itens": [
+     "Fita de cetim",
+     "Caixa kraft média"
+    ]
+   },
+   {
+    "bling_id": "P1012",
+    "numero": "1012",
+    "cliente_bling_id": "B0202",
+    "data": "2026-01-26",
+    "valor": 1103.64,
+    "situacao": "Atendido",
+    "itens": [
+     "Papel de seda",
+     "Caixa para doces"
+    ]
+   },
+   {
+    "bling_id": "P1022",
+    "numero": "1022",
+    "cliente_bling_id": "B0205",
+    "data": "2026-01-27",
+    "valor": 1811.4,
+    "situacao": "Atendido",
+    "itens": [
+     "Sacola de papel com alça",
+     "Caixa kraft média"
+    ]
+   },
+   {
+    "bling_id": "P1116",
+    "numero": "1116",
+    "cliente_bling_id": "B0220",
+    "data": "2026-02-02",
+    "valor": 1866.08,
+    "situacao": "Atendido",
+    "itens": [
+     "Saco de papel para pão",
+     "Papel de seda"
+    ]
+   },
+   {
+    "bling_id": "P1018",
+    "numero": "1018",
+    "cliente_bling_id": "B0204",
+    "data": "2026-02-03",
+    "valor": 1587.93,
+    "situacao": "Atendido",
+    "itens": [
+     "Etiqueta adesiva",
+     "Caixa para presente"
+    ]
+   },
+   {
+    "bling_id": "P1074",
+    "numero": "1074",
+    "cliente_bling_id": "B0212",
+    "data": "2026-02-08",
+    "valor": 319.62,
+    "situacao": "Atendido",
+    "itens": [
+     "Caixa para presente",
+     "Etiqueta adesiva"
+    ]
+   },
+   {
+    "bling_id": "P1101",
+    "numero": "1101",
+    "cliente_bling_id": "B0218",
+    "data": "2026-02-08",
+    "valor": 1371.28,
+    "situacao": "Atendido",
+    "itens": [
+     "Caixa kraft média",
+     "Fita de cetim"
+    ]
+   },
+   {
+    "bling_id": "P1001",
+    "numero": "1001",
+    "cliente_bling_id": "B0201",
+    "data": "2026-02-11",
+    "valor": 1396.12,
+    "situacao": "Atendido",
+    "itens": [
+     "Saco de papel para pão",
+     "Papel de seda"
+    ]
+   },
+   {
+    "bling_id": "P1050",
+    "numero": "1050",
+    "cliente_bling_id": "B0208",
+    "data": "2026-02-14",
+    "valor": 654.61,
+    "situacao": "Atendido",
+    "itens": [
+     "Saco de papel para pão",
+     "Fita de cetim"
+    ]
+   },
+   {
+    "bling_id": "P1033",
+    "numero": "1033",
+    "cliente_bling_id": "B0206",
+    "data": "2026-02-22",
+    "valor": 537.07,
+    "situacao": "Atendido",
+    "itens": [
+     "Papel de seda",
+     "Caixa kraft média"
+    ]
+   },
+   {
+    "bling_id": "P1088",
+    "numero": "1088",
+    "cliente_bling_id": "B0215",
+    "data": "2026-02-25",
+    "valor": 1008.65,
+    "situacao": "Atendido",
+    "itens": [
+     "Saco de papel para pão",
+     "Caixa kraft média"
+    ]
+   },
+   {
+    "bling_id": "P1092",
+    "numero": "1092",
+    "cliente_bling_id": "B0217",
+    "data": "2026-02-25",
+    "valor": 1028.01,
+    "situacao": "Atendido",
+    "itens": [
+     "Papel de seda",
+     "Caixa para doces"
+    ]
+   },
+   {
+    "bling_id": "P1057",
+    "numero": "1057",
+    "cliente_bling_id": "B0209",
+    "data": "2026-02-27",
+    "valor": 444.24,
+    "situacao": "Atendido",
+    "itens": [
+     "Papel de seda",
+     "Embalagem para delivery"
+    ]
+   },
+   {
+    "bling_id": "P1023",
+    "numero": "1023",
+    "cliente_bling_id": "B0205",
+    "data": "2026-03-01",
+    "valor": 2095.2,
+    "situacao": "Atendido",
+    "itens": [
+     "Pote de vidro 250 ml",
+     "Caixa para doces"
+    ]
+   },
+   {
+    "bling_id": "P1044",
+    "numero": "1044",
+    "cliente_bling_id": "B0207",
+    "data": "2026-03-07",
+    "valor": 1447.27,
+    "situacao": "Atendido",
+    "itens": [
+     "Papel de seda",
+     "Etiqueta adesiva"
+    ]
+   },
+   {
+    "bling_id": "P1084",
+    "numero": "1084",
+    "cliente_bling_id": "B0214",
+    "data": "2026-03-10",
+    "valor": 585.02,
+    "situacao": "Atendido",
+    "itens": [
+     "Sacola de papel com alça",
+     "Saco de papel para pão"
+    ]
+   },
+   {
+    "bling_id": "P1064",
+    "numero": "1064",
+    "cliente_bling_id": "B0210",
+    "data": "2026-03-11",
+    "valor": 2317.11,
+    "situacao": "Atendido",
+    "itens": [
+     "Fita de cetim",
+     "Sacola de papel com alça"
+    ]
+   },
+   {
+    "bling_id": "P1110",
+    "numero": "1110",
+    "cliente_bling_id": "B0219",
+    "data": "2026-03-11",
+    "valor": 506.82,
+    "situacao": "Atendido",
+    "itens": [
+     "Caixa para presente",
+     "Etiqueta adesiva"
+    ]
+   },
+   {
+    "bling_id": "P1002",
+    "numero": "1002",
+    "cliente_bling_id": "B0201",
+    "data": "2026-03-16",
+    "valor": 1372.75,
+    "situacao": "Atendido",
+    "itens": [
+     "Etiqueta adesiva",
+     "Embalagem para delivery"
+    ]
+   },
+   {
+    "bling_id": "P1102",
+    "numero": "1102",
+    "cliente_bling_id": "B0218",
+    "data": "2026-03-16",
+    "valor": 1249.24,
+    "situacao": "Atendido",
+    "itens": [
+     "Caixa para doces",
+     "Caixa kraft média"
+    ]
+   },
+   {
+    "bling_id": "P1069",
+    "numero": "1069",
+    "cliente_bling_id": "B0211",
+    "data": "2026-03-17",
+    "valor": 1193.38,
+    "situacao": "Atendido",
+    "itens": [
+     "Caixa para presente",
+     "Caixa kraft média"
+    ]
+   },
+   {
+    "bling_id": "P1079",
+    "numero": "1079",
+    "cliente_bling_id": "B0213",
+    "data": "2026-03-19",
+    "valor": 1482.7,
+    "situacao": "Atendido",
+    "itens": [
+     "Saco de papel para pão",
+     "Etiqueta adesiva"
+    ]
+   },
+   {
+    "bling_id": "P1013",
+    "numero": "1013",
+    "cliente_bling_id": "B0202",
+    "data": "2026-03-25",
+    "valor": 1662.36,
+    "situacao": "Atendido",
+    "itens": [
+     "Etiqueta adesiva",
+     "Fita de cetim"
+    ]
+   },
+   {
+    "bling_id": "P1034",
+    "numero": "1034",
+    "cliente_bling_id": "B0206",
+    "data": "2026-03-26",
+    "valor": 634.23,
+    "situacao": "Atendido",
+    "itens": [
+     "Embalagem para delivery",
+     "Caixa para presente"
+    ]
+   },
+   {
+    "bling_id": "P1024",
+    "numero": "1024",
+    "cliente_bling_id": "B0205",
+    "data": "2026-03-31",
+    "valor": 1602.19,
+    "situacao": "Atendido",
+    "itens": [
+     "Etiqueta adesiva",
+     "Fita de cetim"
+    ]
+   },
+   {
+    "bling_id": "P1075",
+    "numero": "1075",
+    "cliente_bling_id": "B0212",
+    "data": "2026-03-31",
+    "valor": 359.16,
+    "situacao": "Atendido",
+    "itens": [
+     "Papel de seda",
+     "Embalagem para delivery"
+    ]
+   },
+   {
+    "bling_id": "P1093",
+    "numero": "1093",
+    "cliente_bling_id": "B0217",
+    "data": "2026-03-31",
+    "valor": 641.47,
+    "situacao": "Atendido",
+    "itens": [
+     "Sacola de papel com alça",
+     "Etiqueta adesiva"
+    ]
+   },
+   {
+    "bling_id": "P1051",
+    "numero": "1051",
+    "cliente_bling_id": "B0208",
+    "data": "2026-04-01",
+    "valor": 722.56,
+    "situacao": "Atendido",
+    "itens": [
+     "Saco de papel para pão",
+     "Caixa kraft média"
+    ]
+   },
+   {
+    "bling_id": "P1058",
+    "numero": "1058",
+    "cliente_bling_id": "B0209",
+    "data": "2026-04-01",
+    "valor": 376.95,
+    "situacao": "Atendido",
+    "itens": [
+     "Fita de cetim",
+     "Caixa kraft média"
+    ]
+   },
+   {
+    "bling_id": "P1019",
+    "numero": "1019",
+    "cliente_bling_id": "B0204",
+    "data": "2026-04-13",
+    "valor": 2377.83,
+    "situacao": "Atendido",
+    "itens": [
+     "Caixa para presente",
+     "Caixa para doces"
+    ]
+   },
+   {
+    "bling_id": "P1003",
+    "numero": "1003",
+    "cliente_bling_id": "B0201",
+    "data": "2026-04-14",
+    "valor": 1409.64,
+    "situacao": "Atendido",
+    "itens": [
+     "Sacola de papel com alça",
+     "Saco de papel para pão"
+    ]
+   },
+   {
+    "bling_id": "P1103",
+    "numero": "1103",
+    "cliente_bling_id": "B0218",
+    "data": "2026-04-25",
+    "valor": 1126.03,
+    "situacao": "Atendido",
+    "itens": [
+     "Saco de papel para pão",
+     "Pote de vidro 250 ml"
+    ]
+   },
+   {
+    "bling_id": "P1045",
+    "numero": "1045",
+    "cliente_bling_id": "B0207",
+    "data": "2026-04-26",
+    "valor": 1538.8,
+    "situacao": "Atendido",
+    "itens": [
+     "Pote de vidro 250 ml",
+     "Fita de cetim"
+    ]
+   },
+   {
+    "bling_id": "P1035",
+    "numero": "1035",
+    "cliente_bling_id": "B0206",
+    "data": "2026-04-27",
+    "valor": 548.89,
+    "situacao": "Atendido",
+    "itens": [
+     "Caixa kraft média",
+     "Caixa para presente"
+    ]
+   },
+   {
+    "bling_id": "P1025",
+    "numero": "1025",
+    "cliente_bling_id": "B0205",
+    "data": "2026-04-28",
+    "valor": 1312.91,
+    "situacao": "Atendido",
+    "itens": [
+     "Caixa para doces",
+     "Fita de cetim"
+    ]
+   },
+   {
+    "bling_id": "P1111",
+    "numero": "1111",
+    "cliente_bling_id": "B0219",
+    "data": "2026-04-30",
+    "valor": 853.65,
+    "situacao": "Atendido",
+    "itens": [
+     "Pote de vidro 250 ml",
+     "Caixa kraft média"
+    ]
+   },
+   {
+    "bling_id": "P1004",
+    "numero": "1004",
+    "cliente_bling_id": "B0201",
+    "data": "2026-05-09",
+    "valor": 1813.95,
+    "situacao": "Atendido",
+    "itens": [
+     "Embalagem para delivery",
+     "Sacola de papel com alça"
+    ]
+   },
+   {
+    "bling_id": "P1094",
+    "numero": "1094",
+    "cliente_bling_id": "B0217",
+    "data": "2026-05-09",
+    "valor": 791.52,
+    "situacao": "Atendido",
+    "itens": [
+     "Sacola de papel com alça",
+     "Papel de seda"
+    ]
+   },
+   {
+    "bling_id": "P1052",
+    "numero": "1052",
+    "cliente_bling_id": "B0208",
+    "data": "2026-05-11",
+    "valor": 1059.03,
+    "situacao": "Atendido",
+    "itens": [
+     "Pote de vidro 250 ml",
+     "Sacola de papel com alça"
+    ]
+   },
+   {
+    "bling_id": "P1059",
+    "numero": "1059",
+    "cliente_bling_id": "B0209",
+    "data": "2026-05-11",
+    "valor": 482.57,
+    "situacao": "Atendido",
+    "itens": [
+     "Pote de vidro 250 ml",
+     "Caixa para doces"
+    ]
+   },
+   {
+    "bling_id": "P1125",
+    "numero": "1125",
+    "cliente_bling_id": "B0305",
+    "data": "2026-05-11",
+    "valor": 193.47,
+    "situacao": "Atendido",
+    "itens": [
+     "Saco de papel para pão"
+    ]
+   },
+   {
+    "bling_id": "P1014",
+    "numero": "1014",
+    "cliente_bling_id": "B0202",
+    "data": "2026-05-14",
+    "valor": 1469.04,
+    "situacao": "Atendido",
+    "itens": [
+     "Caixa para doces",
+     "Fita de cetim"
+    ]
+   },
+   {
+    "bling_id": "P1065",
+    "numero": "1065",
+    "cliente_bling_id": "B0210",
+    "data": "2026-05-15",
+    "valor": 2817.05,
+    "situacao": "Atendido",
+    "itens": [
+     "Sacola de papel com alça",
+     "Etiqueta adesiva"
+    ]
+   },
+   {
+    "bling_id": "P1122",
+    "numero": "1122",
+    "cliente_bling_id": "B0303",
+    "data": "2026-05-16",
+    "valor": 171.02,
+    "situacao": "Atendido",
+    "itens": [
+     "Pote de vidro 250 ml"
+    ]
+   },
+   {
+    "bling_id": "P1085",
+    "numero": "1085",
+    "cliente_bling_id": "B0214",
+    "data": "2026-05-21",
+    "valor": 402.43,
+    "situacao": "Atendido",
+    "itens": [
+     "Saco de papel para pão",
+     "Embalagem para delivery"
+    ]
+   },
+   {
+    "bling_id": "P1117",
+    "numero": "1117",
+    "cliente_bling_id": "B0220",
+    "data": "2026-05-21",
+    "valor": 3030.9,
+    "situacao": "Atendido",
+    "itens": [
+     "Caixa para presente",
+     "Pote de vidro 250 ml"
+    ]
+   },
+   {
+    "bling_id": "P1080",
+    "numero": "1080",
+    "cliente_bling_id": "B0213",
+    "data": "2026-05-24",
+    "valor": 1616.18,
+    "situacao": "Atendido",
+    "itens": [
+     "Saco de papel para pão",
+     "Caixa para presente"
+    ]
+   },
+   {
+    "bling_id": "P1089",
+    "numero": "1089",
+    "cliente_bling_id": "B0215",
+    "data": "2026-05-24",
+    "valor": 1160.62,
+    "situacao": "Atendido",
+    "itens": [
+     "Sacola de papel com alça",
+     "Caixa para doces"
+    ]
+   },
+   {
+    "bling_id": "P1070",
+    "numero": "1070",
+    "cliente_bling_id": "B0211",
+    "data": "2026-05-27",
+    "valor": 1176.55,
+    "situacao": "Atendido",
+    "itens": [
+     "Caixa para doces",
+     "Caixa para presente"
+    ]
+   },
+   {
+    "bling_id": "P1076",
+    "numero": "1076",
+    "cliente_bling_id": "B0212",
+    "data": "2026-05-27",
+    "valor": 199.27,
+    "situacao": "Atendido",
+    "itens": [
+     "Papel de seda",
+     "Pote de vidro 250 ml"
+    ]
+   },
+   {
+    "bling_id": "P1026",
+    "numero": "1026",
+    "cliente_bling_id": "B0205",
+    "data": "2026-05-28",
+    "valor": 1473.53,
+    "situacao": "Atendido",
+    "itens": [
+     "Sacola de papel com alça",
+     "Caixa para doces"
+    ]
+   },
+   {
+    "bling_id": "P1036",
+    "numero": "1036",
+    "cliente_bling_id": "B0206",
+    "data": "2026-05-28",
+    "valor": 608.88,
+    "situacao": "Atendido",
+    "itens": [
+     "Fita de cetim",
+     "Embalagem para delivery"
+    ]
+   },
+   {
+    "bling_id": "P1104",
+    "numero": "1104",
+    "cliente_bling_id": "B0218",
+    "data": "2026-06-04",
+    "valor": 1218.9,
+    "situacao": "Atendido",
+    "itens": [
+     "Sacola de papel com alça",
+     "Embalagem para delivery"
+    ]
+   },
+   {
+    "bling_id": "P1005",
+    "numero": "1005",
+    "cliente_bling_id": "B0201",
+    "data": "2026-06-10",
+    "valor": 2410.09,
+    "situacao": "Atendido",
+    "itens": [
+     "Embalagem para delivery",
+     "Caixa kraft média"
+    ]
+   },
+   {
+    "bling_id": "P1046",
+    "numero": "1046",
+    "cliente_bling_id": "B0207",
+    "data": "2026-06-11",
+    "valor": 2069.67,
+    "situacao": "Atendido",
+    "itens": [
+     "Caixa para doces",
+     "Sacola de papel com alça"
+    ]
+   },
+   {
+    "bling_id": "P1095",
+    "numero": "1095",
+    "cliente_bling_id": "B0217",
+    "data": "2026-06-13",
+    "valor": 784.74,
+    "situacao": "Atendido",
+    "itens": [
+     "Papel de seda",
+     "Pote de vidro 250 ml"
+    ]
+   },
+   {
+    "bling_id": "P1060",
+    "numero": "1060",
+    "cliente_bling_id": "B0209",
+    "data": "2026-06-15",
+    "valor": 319.1,
+    "situacao": "Atendido",
+    "itens": [
+     "Embalagem para delivery",
+     "Fita de cetim"
+    ]
+   },
+   {
+    "bling_id": "P1020",
+    "numero": "1020",
+    "cliente_bling_id": "B0204",
+    "data": "2026-06-16",
+    "valor": 1963.22,
+    "situacao": "Atendido",
+    "itens": [
+     "Sacola de papel com alça",
+     "Saco de papel para pão"
+    ]
+   },
+   {
+    "bling_id": "P1112",
+    "numero": "1112",
+    "cliente_bling_id": "B0219",
+    "data": "2026-06-18",
+    "valor": 745.66,
+    "situacao": "Atendido",
+    "itens": [
+     "Pote de vidro 250 ml",
+     "Sacola de papel com alça"
+    ]
+   },
+   {
+    "bling_id": "P1027",
+    "numero": "1027",
+    "cliente_bling_id": "B0205",
+    "data": "2026-06-23",
+    "valor": 1353.09,
+    "situacao": "Atendido",
+    "itens": [
+     "Pote de vidro 250 ml",
+     "Caixa para presente"
+    ]
+   },
+   {
+    "bling_id": "P1053",
+    "numero": "1053",
+    "cliente_bling_id": "B0208",
+    "data": "2026-06-26",
+    "valor": 1024.95,
+    "situacao": "Atendido",
+    "itens": [
+     "Pote de vidro 250 ml",
+     "Saco de papel para pão"
+    ]
+   },
+   {
+    "bling_id": "P1037",
+    "numero": "1037",
+    "cliente_bling_id": "B0206",
+    "data": "2026-06-29",
+    "valor": 813.99,
+    "situacao": "Atendido",
+    "itens": [
+     "Saco de papel para pão",
+     "Caixa kraft média"
+    ]
+   },
+   {
+    "bling_id": "P1006",
+    "numero": "1006",
+    "cliente_bling_id": "B0201",
+    "data": "2026-07-05",
+    "valor": 1987.9,
+    "situacao": "Atendido",
+    "itens": [
+     "Etiqueta adesiva",
+     "Caixa kraft média"
+    ]
+   },
+   {
+    "bling_id": "P1124",
+    "numero": "1124",
+    "cliente_bling_id": "B0305",
+    "data": "2026-07-10",
+    "valor": 287.47,
+    "situacao": "Atendido",
+    "itens": [
+     "Caixa kraft média"
+    ]
+   },
+   {
+    "bling_id": "P1105",
+    "numero": "1105",
+    "cliente_bling_id": "B0218",
+    "data": "2026-07-12",
+    "valor": 1562.17,
+    "situacao": "Atendido",
+    "itens": [
+     "Papel de seda",
+     "Sacola de papel com alça"
+    ]
+   },
+   {
+    "bling_id": "P1015",
+    "numero": "1015",
+    "cliente_bling_id": "B0202",
+    "data": "2026-07-13",
+    "valor": 1319.79,
+    "situacao": "Atendido",
+    "itens": [
+     "Caixa para presente",
+     "Papel de seda"
+    ]
+   },
+   {
+    "bling_id": "P1121",
+    "numero": "1121",
+    "cliente_bling_id": "B0303",
+    "data": "2026-07-15",
+    "valor": 146.56,
+    "situacao": "Atendido",
+    "itens": [
+     "Saco de papel para pão"
+    ]
+   },
+   {
+    "bling_id": "P1066",
+    "numero": "1066",
+    "cliente_bling_id": "B0210",
+    "data": "2026-07-17",
+    "valor": 2743.37,
+    "situacao": "Atendido",
+    "itens": [
+     "Papel de seda",
+     "Caixa para doces"
+    ]
+   },
+   {
+    "bling_id": "P1096",
+    "numero": "1096",
+    "cliente_bling_id": "B0217",
+    "data": "2026-07-18",
+    "valor": 959.7,
+    "situacao": "Atendido",
+    "itens": [
+     "Caixa para presente",
+     "Fita de cetim"
+    ]
+   },
+   {
+    "bling_id": "P1086",
+    "numero": "1086",
+    "cliente_bling_id": "B0214",
+    "data": "2026-07-20",
+    "valor": 564.16,
+    "situacao": "Atendido",
+    "itens": [
+     "Sacola de papel com alça",
+     "Saco de papel para pão"
+    ]
+   },
+   {
+    "bling_id": "P1047",
+    "numero": "1047",
+    "cliente_bling_id": "B0207",
+    "data": "2026-07-23",
+    "valor": 1499.96,
+    "situacao": "Atendido",
+    "itens": [
+     "Caixa para doces",
+     "Embalagem para delivery"
+    ]
+   },
+   {
+    "bling_id": "P1061",
+    "numero": "1061",
+    "cliente_bling_id": "B0209",
+    "data": "2026-07-23",
+    "valor": 361.19,
+    "situacao": "Atendido",
+    "itens": [
+     "Fita de cetim",
+     "Embalagem para delivery"
+    ]
+   },
+   {
+    "bling_id": "P1077",
+    "numero": "1077",
+    "cliente_bling_id": "B0212",
+    "data": "2026-07-23",
+    "valor": 278.19,
+    "situacao": "Atendido",
+    "itens": [
+     "Embalagem para delivery",
+     "Fita de cetim"
+    ]
+   },
+   {
+    "bling_id": "P1028",
+    "numero": "1028",
+    "cliente_bling_id": "B0205",
+    "data": "2026-07-25",
+    "valor": 2103.15,
+    "situacao": "Atendido",
+    "itens": [
+     "Etiqueta adesiva",
+     "Embalagem para delivery"
+    ]
+   },
+   {
+    "bling_id": "P1007",
+    "numero": "1007",
+    "cliente_bling_id": "B0201",
+    "data": "2026-07-29",
+    "valor": 2442.93,
+    "situacao": "Atendido",
+    "itens": [
+     "Caixa kraft média",
+     "Saco de papel para pão"
+    ]
+   },
+   {
+    "bling_id": "P1081",
+    "numero": "1081",
+    "cliente_bling_id": "B0213",
+    "data": "2026-07-31",
+    "valor": 1376.8,
+    "situacao": "Atendido",
+    "itens": [
+     "Saco de papel para pão",
+     "Embalagem para delivery"
+    ]
+   },
+   {
+    "bling_id": "P1038",
+    "numero": "1038",
+    "cliente_bling_id": "B0206",
+    "data": "2026-08-01",
+    "valor": 623.35,
+    "situacao": "Atendido",
+    "itens": [
+     "Saco de papel para pão",
+     "Etiqueta adesiva"
+    ]
+   },
+   {
+    "bling_id": "P1054",
+    "numero": "1054",
+    "cliente_bling_id": "B0208",
+    "data": "2026-08-01",
+    "valor": 843.66,
+    "situacao": "Atendido",
+    "itens": [
+     "Caixa para presente",
+     "Fita de cetim"
+    ]
+   },
+   {
+    "bling_id": "P1113",
+    "numero": "1113",
+    "cliente_bling_id": "B0219",
+    "data": "2026-08-06",
+    "valor": 734.79,
+    "situacao": "Atendido",
+    "itens": [
+     "Papel de seda",
+     "Sacola de papel com alça"
+    ]
+   },
+   {
+    "bling_id": "P1071",
+    "numero": "1071",
+    "cliente_bling_id": "B0211",
+    "data": "2026-08-07",
+    "valor": 1587.61,
+    "situacao": "Atendido",
+    "itens": [
+     "Embalagem para delivery",
+     "Caixa para doces"
+    ]
+   },
+   {
+    "bling_id": "P1090",
+    "numero": "1090",
+    "cliente_bling_id": "B0215",
+    "data": "2026-08-08",
+    "valor": 898.95,
+    "situacao": "Atendido",
+    "itens": [
+     "Saco de papel para pão",
+     "Embalagem para delivery"
+    ]
+   },
+   {
+    "bling_id": "P1029",
+    "numero": "1029",
+    "cliente_bling_id": "B0205",
+    "data": "2026-08-20",
+    "valor": 2300.17,
+    "situacao": "Atendido",
+    "itens": [
+     "Caixa para doces",
+     "Sacola de papel com alça"
+    ]
+   },
+   {
+    "bling_id": "P1097",
+    "numero": "1097",
+    "cliente_bling_id": "B0217",
+    "data": "2026-08-21",
+    "valor": 644.35,
+    "situacao": "Atendido",
+    "itens": [
+     "Caixa para presente",
+     "Caixa para doces"
+    ]
+   },
+   {
+    "bling_id": "P1106",
+    "numero": "1106",
+    "cliente_bling_id": "B0218",
+    "data": "2026-08-22",
+    "valor": 908.03,
+    "situacao": "Atendido",
+    "itens": [
+     "Pote de vidro 250 ml",
+     "Caixa kraft média"
+    ]
+   },
+   {
+    "bling_id": "P1008",
+    "numero": "1008",
+    "cliente_bling_id": "B0201",
+    "data": "2026-09-01",
+    "valor": 2308.65,
+    "situacao": "Atendido",
+    "itens": [
+     "Pote de vidro 250 ml",
+     "Etiqueta adesiva"
+    ]
+   },
+   {
+    "bling_id": "P1062",
+    "numero": "1062",
+    "cliente_bling_id": "B0209",
+    "data": "2026-09-03",
+    "valor": 279.12,
+    "situacao": "Atendido",
+    "itens": [
+     "Sacola de papel com alça",
+     "Papel de seda"
+    ]
+   },
+   {
+    "bling_id": "P1048",
+    "numero": "1048",
+    "cliente_bling_id": "B0207",
+    "data": "2026-09-04",
+    "valor": 1927.06,
+    "situacao": "Atendido",
+    "itens": [
+     "Pote de vidro 250 ml",
+     "Sacola de papel com alça"
+    ]
+   },
+   {
+    "bling_id": "P1039",
+    "numero": "1039",
+    "cliente_bling_id": "B0206",
+    "data": "2026-09-06",
+    "valor": 600.86,
+    "situacao": "Atendido",
+    "itens": [
+     "Etiqueta adesiva",
+     "Sacola de papel com alça"
+    ]
+   },
+   {
+    "bling_id": "P1055",
+    "numero": "1055",
+    "cliente_bling_id": "B0208",
+    "data": "2026-09-07",
+    "valor": 1066.62,
+    "situacao": "Atendido",
+    "itens": [
+     "Saco de papel para pão",
+     "Embalagem para delivery"
+    ]
+   },
+   {
+    "bling_id": "P1016",
+    "numero": "1016",
+    "cliente_bling_id": "B0202",
+    "data": "2026-09-08",
+    "valor": 1123.67,
+    "situacao": "Atendido",
+    "itens": [
+     "Pote de vidro 250 ml",
+     "Saco de papel para pão"
+    ]
+   },
+   {
+    "bling_id": "P1120",
+    "numero": "1120",
+    "cliente_bling_id": "B0303",
+    "data": "2026-09-13",
+    "valor": 161.99,
+    "situacao": "Atendido",
+    "itens": [
+     "Papel de seda"
+    ]
+   },
+   {
+    "bling_id": "P1030",
+    "numero": "1030",
+    "cliente_bling_id": "B0205",
+    "data": "2026-09-15",
+    "valor": 1471.67,
+    "situacao": "Atendido",
+    "itens": [
+     "Etiqueta adesiva",
+     "Saco de papel para pão"
+    ]
+   },
+   {
+    "bling_id": "P1114",
+    "numero": "1114",
+    "cliente_bling_id": "B0219",
+    "data": "2026-09-18",
+    "valor": 592.48,
+    "situacao": "Atendido",
+    "itens": [
+     "Sacola de papel com alça",
+     "Caixa para doces"
+    ]
+   },
+   {
+    "bling_id": "P1119",
+    "numero": "1119",
+    "cliente_bling_id": "B0302",
+    "data": "2026-09-20",
+    "valor": 246.31,
+    "situacao": "Atendido",
+    "itens": [
+     "Pote de vidro 250 ml"
+    ]
+   },
+   {
+    "bling_id": "P1098",
+    "numero": "1098",
+    "cliente_bling_id": "B0217",
+    "data": "2026-09-21",
+    "valor": 682.04,
+    "situacao": "Atendido",
+    "itens": [
+     "Sacola de papel com alça",
+     "Etiqueta adesiva"
+    ]
+   },
+   {
+    "bling_id": "P1067",
+    "numero": "1067",
+    "cliente_bling_id": "B0210",
+    "data": "2026-09-22",
+    "valor": 2893.57,
+    "situacao": "Atendido",
+    "itens": [
+     "Etiqueta adesiva",
+     "Fita de cetim"
+    ]
+   },
+   {
+    "bling_id": "P1087",
+    "numero": "1087",
+    "cliente_bling_id": "B0214",
+    "data": "2026-09-27",
+    "valor": 400.82,
+    "situacao": "Atendido",
+    "itens": [
+     "Papel de seda",
+     "Pote de vidro 250 ml"
+    ]
+   },
+   {
+    "bling_id": "P1009",
+    "numero": "1009",
+    "cliente_bling_id": "B0201",
+    "data": "2026-10-01",
+    "valor": 1494.45,
+    "situacao": "Atendido",
+    "itens": [
+     "Sacola de papel com alça",
+     "Pote de vidro 250 ml"
+    ]
+   },
+   {
+    "bling_id": "P1107",
+    "numero": "1107",
+    "cliente_bling_id": "B0218",
+    "data": "2026-10-01",
+    "valor": 1504.68,
+    "situacao": "Atendido",
+    "itens": [
+     "Caixa para presente",
+     "Pote de vidro 250 ml"
+    ]
+   },
+   {
+    "bling_id": "P1082",
+    "numero": "1082",
+    "cliente_bling_id": "B0213",
+    "data": "2026-10-03",
+    "valor": 960.86,
+    "situacao": "Atendido",
+    "itens": [
+     "Caixa para doces",
+     "Caixa para presente"
+    ]
+   },
+   {
+    "bling_id": "P1072",
+    "numero": "1072",
+    "cliente_bling_id": "B0211",
+    "data": "2026-10-07",
+    "valor": 1628.41,
+    "situacao": "Atendido",
+    "itens": [
+     "Fita de cetim",
+     "Caixa para presente"
+    ]
+   },
+   {
+    "bling_id": "P1040",
+    "numero": "1040",
+    "cliente_bling_id": "B0206",
+    "data": "2026-10-16",
+    "valor": 632.9,
+    "situacao": "Atendido",
+    "itens": [
+     "Etiqueta adesiva",
+     "Caixa kraft média"
+    ]
+   },
+   {
+    "bling_id": "P1031",
+    "numero": "1031",
+    "cliente_bling_id": "B0205",
+    "data": "2026-10-18",
+    "valor": 1594.73,
+    "situacao": "Atendido",
+    "itens": [
+     "Caixa para presente",
+     "Etiqueta adesiva"
+    ]
+   },
+   {
+    "bling_id": "P1010",
+    "numero": "1010",
+    "cliente_bling_id": "B0201",
+    "data": "2026-10-27",
+    "valor": 1968.69,
+    "situacao": "Atendido",
+    "itens": [
+     "Caixa para presente",
+     "Sacola de papel com alça"
+    ]
+   },
+   {
+    "bling_id": "P1017",
+    "numero": "1017",
+    "cliente_bling_id": "B0202",
+    "data": "2026-10-28",
+    "valor": 1495.6,
+    "situacao": "Atendido",
+    "itens": [
+     "Fita de cetim",
+     "Caixa para doces"
+    ]
+   },
+   {
+    "bling_id": "P1099",
+    "numero": "1099",
+    "cliente_bling_id": "B0217",
+    "data": "2026-10-29",
+    "valor": 1009.39,
+    "situacao": "Atendido",
+    "itens": [
+     "Caixa para presente",
+     "Papel de seda"
+    ]
+   },
+   {
+    "bling_id": "P1115",
+    "numero": "1115",
+    "cliente_bling_id": "B0219",
+    "data": "2026-11-04",
+    "valor": 487.78,
+    "situacao": "Atendido",
+    "itens": [
+     "Saco de papel para pão",
+     "Etiqueta adesiva"
+    ]
+   },
+   {
+    "bling_id": "P1108",
+    "numero": "1108",
+    "cliente_bling_id": "B0218",
+    "data": "2026-11-11",
+    "valor": 1395.69,
+    "situacao": "Atendido",
+    "itens": [
+     "Etiqueta adesiva",
+     "Pote de vidro 250 ml"
+    ]
+   },
+   {
+    "bling_id": "P1032",
+    "numero": "1032",
+    "cliente_bling_id": "B0205",
+    "data": "2026-11-17",
+    "valor": 2241.84,
+    "situacao": "Atendido",
+    "itens": [
+     "Pote de vidro 250 ml",
+     "Etiqueta adesiva"
+    ]
+   },
+   {
+    "bling_id": "P1118",
+    "numero": "1118",
+    "cliente_bling_id": "B0302",
+    "data": "2026-11-19",
+    "valor": 172.23,
+    "situacao": "Atendido",
+    "itens": [
+     "Papel de seda"
+    ]
+   },
+   {
+    "bling_id": "P1041",
+    "numero": "1041",
+    "cliente_bling_id": "B0206",
+    "data": "2026-11-20",
+    "valor": 521.19,
+    "situacao": "Atendido",
+    "itens": [
+     "Papel de seda",
+     "Caixa para doces"
+    ]
+   },
+   {
+    "bling_id": "P1011",
+    "numero": "1011",
+    "cliente_bling_id": "B0201",
+    "data": "2026-11-25",
+    "valor": 1993.02,
+    "situacao": "Atendido",
+    "itens": [
+     "Papel de seda",
+     "Fita de cetim"
+    ]
+   },
+   {
+    "bling_id": "P1100",
+    "numero": "1100",
+    "cliente_bling_id": "B0217",
+    "data": "2026-11-28",
+    "valor": 653.44,
+    "situacao": "Atendido",
+    "itens": [
+     "Etiqueta adesiva",
+     "Saco de papel para pão"
+    ]
+   },
+   {
+    "bling_id": "P1123",
+    "numero": "1123",
+    "cliente_bling_id": "B0304",
+    "data": "2026-12-02",
+    "valor": 356.74,
+    "situacao": "Atendido",
+    "itens": [
+     "Caixa kraft média"
+    ]
+   }
+  ]
+ },
+ "gmail": {
+  "conversas": [
+   {
+    "thread_id": "g-bistro",
+    "assunto": "Dúvida sobre a proposta",
+    "categoria": "principal",
+    "mensagens": [
+     {
+      "id": "g-bistro-1",
+      "de": "bia@serraclara.example",
+      "nome": "Bia",
+      "para": "caio@bistrodovale.example",
+      "quando": "2026-11-24T16:20",
+      "corpo": "Oi, Caio. Segue a proposta das embalagens para delivery, como conversamos. Qualquer dúvida, estou por aqui.\n\nBia, Serra Clara"
+     },
+     {
+      "id": "g-bistro-2",
+      "de": "caio@bistrodovale.example",
+      "nome": "Caio Rezende",
+      "para": "bia@serraclara.example",
+      "quando": "2026-12-06T19:02",
+      "corpo": "Oi, Bia. Olhei a proposta. Dá para começar com metade da quantidade no primeiro pedido? Queremos testar com os clientes antes.\n\nCaio"
+     }
+    ]
+   },
+   {
+    "thread_id": "g-rita",
+    "assunto": "Tabela nova?",
+    "categoria": "principal",
+    "mensagens": [
+     {
+      "id": "g-rita-1",
+      "de": "rita@armazemdonarita.example",
+      "nome": "Rita Campos",
+      "para": "bia@serraclara.example",
+      "quando": "2026-12-07T07:48",
+      "corpo": "Bom dia, Bia! Você ficou de me mandar a tabela nova hoje. Consegue mandar por aqui?\n\nRita"
+     }
+    ]
+   },
+   {
+    "thread_id": "g-ipe",
+    "assunto": "Data da entrega",
+    "categoria": "principal",
+    "mensagens": [
+     {
+      "id": "g-ipe-1",
+      "de": "bia@serraclara.example",
+      "nome": "Bia",
+      "para": "lucia@quitandadoipe.example",
+      "quando": "2026-11-27T11:30",
+      "corpo": "Oi, Lúcia. Combinado, confirmo a data da entrega até o dia 4."
+     },
+     {
+      "id": "g-ipe-2",
+      "de": "lucia@quitandadoipe.example",
+      "nome": "Lúcia Moraes",
+      "para": "bia@serraclara.example",
+      "quando": "2026-12-05T09:15",
+      "corpo": "Oi, Bia. Ainda não recebi a confirmação da entrega. Vai ser nesta semana?"
+     }
+    ]
+   },
+   {
+    "thread_id": "g-ninho",
+    "assunto": "Embalagens para presente",
+    "categoria": "principal",
+    "mensagens": [
+     {
+      "id": "g-ninho-1",
+      "de": "fernanda@lojaninho.example",
+      "nome": "Fernanda Reis",
+      "para": "bia@serraclara.example",
+      "quando": "2026-12-04T17:45",
+      "corpo": "Olá! Vi o trabalho de vocês numa feira. Vocês fazem caixas para presente em quantidade pequena? Abrimos a loja há pouco.\n\nFernanda, Loja Ninho"
+     }
+    ]
+   },
+   {
+    "thread_id": "g-camila",
+    "assunto": "Kit presente de Natal",
+    "categoria": "principal",
+    "mensagens": [
+     {
+      "id": "g-camila-1",
+      "de": "bia@serraclara.example",
+      "nome": "Bia",
+      "para": "camila.duarte@correio.example",
+      "quando": "2026-12-03T18:15",
+      "corpo": "Oi, Camila! Mandei as fotos do kit pelo WhatsApp também. Qualquer coisa, me chama."
+     },
+     {
+      "id": "g-camila-2",
+      "de": "camila.duarte@correio.example",
+      "nome": "Camila Duarte",
+      "para": "bia@serraclara.example",
+      "quando": "2026-12-06T21:30",
+      "corpo": "Oi, Bia! Gostei do kit. Dá para entregar até o dia 20?"
+     }
+    ]
+   },
+   {
+    "thread_id": "g-flor",
+    "assunto": "Orçamento de sacolas",
+    "categoria": "principal",
+    "mensagens": [
+     {
+      "id": "g-flor-1",
+      "de": "compras@lojaflor.example",
+      "nome": "Compras Loja Flor",
+      "para": "bia@serraclara.example",
+      "quando": "2026-12-07T08:05",
+      "corpo": "Bom dia. Gostaria de um orçamento de 300 sacolas de papel com alça, tamanho médio. Obrigado."
+     }
+    ]
+   },
+   {
+    "thread_id": "g-aurora",
+    "assunto": "Reunião de segunda",
+    "categoria": "principal",
+    "mensagens": [
+     {
+      "id": "g-aurora-1",
+      "de": "bia@serraclara.example",
+      "nome": "Bia",
+      "para": "marta@emporioaurora.example",
+      "quando": "2026-12-04T15:00",
+      "corpo": "Oi, Marta! Confirmando nossa conversa de segunda, às 9h, por videochamada. Levo a tabela nova."
+     }
+    ]
+   },
+   {
+    "thread_id": "g-belacasa",
+    "assunto": "Linha de presentes",
+    "categoria": "principal",
+    "mensagens": [
+     {
+      "id": "g-belacasa-1",
+      "de": "renata@belacasapresentes.example",
+      "nome": "Renata Prado",
+      "para": "bia@serraclara.example",
+      "quando": "2026-12-01T10:00",
+      "corpo": "Bia, quero ver a linha de presentes para o fim do ano."
+     },
+     {
+      "id": "g-belacasa-2",
+      "de": "bia@serraclara.example",
+      "nome": "Bia",
+      "para": "renata@belacasapresentes.example",
+      "quando": "2026-12-02T09:20",
+      "corpo": "Oi, Renata! Separei as opções. Podemos conversar na terça, dia 8, às 10h?"
+     }
+    ]
+   },
+   {
+    "thread_id": "g-sol",
+    "assunto": "Reposição de dezembro",
+    "categoria": "principal",
+    "mensagens": [
+     {
+      "id": "g-sol-1",
+      "de": "bia@serraclara.example",
+      "nome": "Bia",
+      "para": "sergio@mercadosol.example",
+      "quando": "2026-12-03T14:10",
+      "corpo": "Oi, Sérgio. Segue a lista da reposição de dezembro para você conferir."
+     }
+    ]
+   },
+   {
+    "thread_id": "g-bling",
+    "assunto": "Resumo de vendas da semana",
+    "categoria": "atualizacoes",
+    "mensagens": [
+     {
+      "id": "g-bling-1",
+      "de": "avisos@erp.example",
+      "nome": "Avisos do ERP",
+      "para": "bia@serraclara.example",
+      "quando": "2026-12-07T06:00",
+      "corpo": "Resumo automático: 14 pedidos na semana passada."
+     }
+    ]
+   },
+   {
+    "thread_id": "g-fornecedor",
+    "assunto": "Novos papéis kraft",
+    "categoria": "promocoes",
+    "mensagens": [
+     {
+      "id": "g-fornecedor-1",
+      "de": "vendas@papeis.example",
+      "nome": "Papéis Bom Corte",
+      "para": "bia@serraclara.example",
+      "quando": "2026-12-05T11:00",
+      "corpo": "Chegaram papéis kraft em novas gramaturas. Veja o catálogo."
+     }
+    ]
+   },
+   {
+    "thread_id": "g-feira",
+    "assunto": "Promoção de fim de ano",
+    "categoria": "promocoes",
+    "mensagens": [
+     {
+      "id": "g-feira-1",
+      "de": "rogerio@feirafina.example",
+      "nome": "Feira Fina",
+      "para": "bia@serraclara.example",
+      "quando": "2026-12-02T08:00",
+      "corpo": "Ofertas de fim de ano para clientes cadastrados."
+     }
+    ]
+   }
+  ]
+ },
+ "google_agenda": {
+  "eventos": [
+   {
+    "event_id": "e-aurora",
+    "titulo": "Reunião Empório Aurora",
+    "inicio": "2026-12-07T09:00",
+    "fim": "2026-12-07T09:45",
+    "local": "Videochamada",
+    "participantes": [
+     "marta@emporioaurora.example"
+    ],
+    "descricao": "Pedido de dezembro"
+   },
+   {
+    "event_id": "e-dono",
+    "titulo": "Alinhamento com o dono",
+    "inicio": "2026-12-07T16:00",
+    "fim": "2026-12-07T16:30",
+    "local": "Escritório",
+    "participantes": [],
+    "descricao": ""
+   },
+   {
+    "event_id": "e-belacasa",
+    "titulo": "Reunião Bela Casa",
+    "inicio": "2026-12-08T10:00",
+    "fim": "2026-12-08T10:45",
+    "local": "Na loja",
+    "participantes": [
+     "renata@belacasapresentes.example"
+    ],
+    "descricao": "Linha de presentes"
+   },
+   {
+    "event_id": "e-estoque",
+    "titulo": "Conferir estoque de caixas",
+    "inicio": "2026-12-09T08:30",
+    "fim": "2026-12-09T09:00",
+    "local": "Depósito",
+    "participantes": [],
+    "descricao": ""
+   },
+   {
+    "event_id": "e-equipe",
+    "titulo": "Reunião da equipe",
+    "inicio": "2026-12-11T15:00",
+    "fim": "2026-12-11T15:45",
+    "local": "Escritório",
+    "participantes": [],
+    "descricao": ""
+   },
+   {
+    "event_id": "e-sol",
+    "titulo": "Reunião Mercado Sol",
+    "inicio": "2026-12-04T14:00",
+    "fim": "2026-12-04T14:40",
+    "local": "Videochamada",
+    "participantes": [
+     "sergio@mercadosol.example"
+    ],
+    "descricao": "Reposição de dezembro"
+   }
+  ]
+ },
+ "sugestoes": [
+  {
+   "tipo": "prioridades",
+   "alvo": {
+    "tipo": "dia",
+    "data": "2026-12-07"
+   },
+   "origem": "Assistente (simulado)",
+   "fontes": [
+    "Retornos combinados",
+    "Agenda",
+    "Caixa de entrada"
+   ],
+   "criado_em": "2026-12-07T08:40",
+   "conteudo": {
+    "itens": [
+     {
+      "titulo": "Registrar a reunião da Aurora",
+      "porque": "A Marta fecha as compras na segunda e a tabela vence na quarta."
+     },
+     {
+      "titulo": "Retorno da Casa Pimenta",
+      "porque": "Combinado para 01/12, está 6 dias atrasado."
+     },
+     {
+      "titulo": "Responder o Bistrô do Vale",
+      "porque": "Proposta de R$ 3.120,00 com dúvida em aberto."
+     }
+    ]
+   }
+  },
+  {
+   "tipo": "resposta_email",
+   "alvo": {
+    "tipo": "conversa",
+    "gmail_thread_id": "g-bistro"
+   },
+   "origem": "Assistente (simulado)",
+   "fontes": [
+    "Conversa do e-mail",
+    "Proposta de 24/11"
+   ],
+   "criado_em": "2026-12-07T08:40",
+   "conteudo": {
+    "corpo": "Oi, Caio, tudo bem?\n\nDá sim para começar com metade da quantidade no primeiro pedido. Quer que eu ajuste a proposta e te mande hoje?\n\nBia, Serra Clara"
+   }
+  },
+  {
+   "tipo": "resposta_email",
+   "alvo": {
+    "tipo": "conversa",
+    "gmail_thread_id": "g-rita"
+   },
+   "origem": "Assistente (simulado)",
+   "fontes": [
+    "Conversa do e-mail",
+    "Combinado de 23/11"
+   ],
+   "criado_em": "2026-12-07T08:40",
+   "conteudo": {
+    "corpo": "Oi, Rita, bom dia!\n\nSegue a tabela nova em anexo, como combinamos. Quer que eu separe os itens que mais combinam com o Armazém?\n\nBia, Serra Clara"
+   }
+  },
+  {
+   "tipo": "resposta_email",
+   "alvo": {
+    "tipo": "conversa",
+    "gmail_thread_id": "g-ipe"
+   },
+   "origem": "Assistente (simulado)",
+   "fontes": [
+    "Conversa do e-mail",
+    "Ligação de 27/11"
+   ],
+   "criado_em": "2026-12-07T08:40",
+   "conteudo": {
+    "corpo": "Oi, Lúcia!\n\nDesculpe a demora. Confirmo a data com a expedição ainda hoje e te aviso por aqui. Pode ser?\n\nBia, Serra Clara"
+   }
+  },
+  {
+   "tipo": "resposta_email",
+   "alvo": {
+    "tipo": "conversa",
+    "gmail_thread_id": "g-ninho"
+   },
+   "origem": "Assistente (simulado)",
+   "fontes": [
+    "Conversa do e-mail",
+    "Modelo C1"
+   ],
+   "criado_em": "2026-12-07T08:40",
+   "conteudo": {
+    "corpo": "Oi, Fernanda, tudo bem?\n\nObrigada pela mensagem. Fazemos caixas para presente em quantidade pequena, sim. Quer que eu mande a tabela com as opções?\n\nBia, Serra Clara"
+   }
+  },
+  {
+   "tipo": "resposta_email",
+   "alvo": {
+    "tipo": "conversa",
+    "gmail_thread_id": "g-camila"
+   },
+   "origem": "Assistente (simulado)",
+   "fontes": [
+    "Conversa do e-mail",
+    "Modelo C1"
+   ],
+   "criado_em": "2026-12-07T08:40",
+   "conteudo": {
+    "corpo": "Oi, Camila!\n\nQue bom que gostou. Vou confirmar a entrega até o dia 20 e te respondo hoje. Prefere receber em casa ou retirar?\n\nBia, Serra Clara"
+   }
+  },
+  {
+   "tipo": "resposta_email",
+   "alvo": {
+    "tipo": "conversa",
+    "gmail_thread_id": "g-flor"
+   },
+   "origem": "Assistente (simulado)",
+   "fontes": [
+    "Conversa do e-mail"
+   ],
+   "criado_em": "2026-12-07T08:40",
+   "conteudo": {
+    "corpo": "Bom dia!\n\nObrigada pelo contato. Para montar o orçamento das 300 sacolas, você prefere com ou sem impressão do logo?\n\nBia, Serra Clara"
+   }
+  },
+  {
+   "tipo": "rascunho_whatsapp",
+   "alvo": {
+    "tipo": "contato",
+    "email": "joana@casapimenta.example"
+   },
+   "origem": "Assistente (simulado)",
+   "fontes": [
+    "Modelos de mensagem",
+    "Histórico do cliente"
+   ],
+   "criado_em": "2026-12-07T08:40",
+   "conteudo": {
+    "texto": "Oi, Joana, tudo bem? Aqui é a Bia, da Serra Clara. Você pediu para eu chamar no começo de dezembro, então passei para saber como estão as coisas por aí. Quer que eu mande a lista do que temos para este mês?"
+   }
+  },
+  {
+   "tipo": "rascunho_whatsapp",
+   "alvo": {
+    "tipo": "contato",
+    "email": "lucia@quitandadoipe.example"
+   },
+   "origem": "Assistente (simulado)",
+   "fontes": [
+    "Modelos de mensagem",
+    "Histórico do cliente"
+   ],
+   "criado_em": "2026-12-07T08:40",
+   "conteudo": {
+    "texto": "Oi, Lúcia! Bia, da Serra Clara. Fiquei de confirmar a data da entrega com você. Posso te passar agora?"
+   }
+  },
+  {
+   "tipo": "rascunho_whatsapp",
+   "alvo": {
+    "tipo": "contato",
+    "email": "rita@armazemdonarita.example"
+   },
+   "origem": "Assistente (simulado)",
+   "fontes": [
+    "Modelos de mensagem",
+    "Histórico do cliente"
+   ],
+   "criado_em": "2026-12-07T08:40",
+   "conteudo": {
+    "texto": "Oi, Rita! Bia, da Serra Clara. Como combinamos, segue hoje a tabela nova. Prefere receber por aqui mesmo?"
+   }
+  },
+  {
+   "tipo": "rascunho_whatsapp",
+   "alvo": {
+    "tipo": "contato",
+    "email": "andre@padariatrigal.example"
+   },
+   "origem": "Assistente (simulado)",
+   "fontes": [
+    "Modelos de mensagem",
+    "Histórico do cliente"
+   ],
+   "criado_em": "2026-12-07T08:40",
+   "conteudo": {
+    "texto": "Oi, André, tudo bem? Aqui é a Bia, da Serra Clara. Faz um tempo que a gente não se fala e lembrei da Padaria Trigal. Posso te mandar a tabela atual?"
+   }
+  },
+  {
+   "tipo": "rascunho_whatsapp",
+   "alvo": {
+    "tipo": "contato",
+    "email": "caio@bistrodovale.example"
+   },
+   "origem": "Assistente (simulado)",
+   "fontes": [
+    "Modelos de mensagem",
+    "Histórico do cliente"
+   ],
+   "criado_em": "2026-12-07T08:40",
+   "conteudo": {
+    "texto": "Oi, Caio! Bia aqui. Passando para saber se você conseguiu olhar a proposta das embalagens para delivery. Quer ajustar algum item?"
+   }
+  }
+ ],
+ "analises": [
+  {
+   "tipo": "pos_reuniao",
+   "alvo": {
+    "tipo": "evento",
+    "google_event_id": "e-aurora"
+   },
+   "origem": "Assistente (simulado)",
+   "fontes": [
+    "Transcrição da reunião (Marta concordou em gravar)"
+   ],
+   "criado_em": "2026-12-07T09:52",
+   "conteudo": {
+    "resumo": "A linha de geleias saiu bem em novembro.\nA Marta quer fechar dezembro sem sobrar estoque em janeiro.\nAchou o pedido mínimo alto.\nPrecisa da tabela nova até quarta e fecha as compras na segunda, dia 14.\nCitou um fornecedor que entrega em três dias.",
+    "quer": "Fechar dezembro sem sobrar estoque em janeiro.\nTabela nova até quarta.",
+    "quer_itens": [
+     {
+      "texto": "Fechar dezembro sem sobrar estoque em janeiro",
+      "trecho": {
+       "inicio": "00:02:40",
+       "fim": "00:02:53"
+      }
+     },
+     {
+      "texto": "Tabela nova até quarta",
+      "trecho": {
+       "inicio": "00:04:53",
+       "fim": "00:05:05"
+      }
+     }
+    ],
+    "objecoes": "Pedido mínimo alto.\nPrazo de entrega comparado com outro fornecedor.",
+    "objecoes_itens": [
+     {
+      "texto": "Pedido mínimo alto",
+      "trecho": {
+       "inicio": "00:03:08",
+       "fim": "00:03:29"
+      }
+     },
+     {
+      "texto": "Prazo de entrega comparado com outro fornecedor",
+      "trecho": {
+       "inicio": "00:06:34",
+       "fim": "00:06:47"
+      }
+     }
+    ],
+    "combinados": [
+     {
+      "quem": "Nós",
+      "tipo": "bloco",
+      "texto": "Montar a tabela nova com a sugestão de itens",
+      "data": "2026-12-09",
+      "duracao": 45,
+      "trecho": {
+       "inicio": "00:05:07",
+       "fim": "00:05:24"
+      }
+     },
+     {
+      "quem": "Nós",
+      "tipo": "tarefa",
+      "texto": "Mandar fotos dos potes com tampa dourada",
+      "data": "2026-12-08",
+      "trecho": {
+       "inicio": "00:08:15",
+       "fim": "00:08:25"
+      }
+     },
+     {
+      "quem": "Cliente",
+      "tipo": "aguardando",
+      "texto": "Mandar a lista do estoque atual",
+      "data": "2026-12-09",
+      "trecho": {
+       "inicio": "00:05:53",
+       "fim": "00:06:03"
+      }
+     },
+     {
+      "quem": "Nós",
+      "tipo": "reuniao",
+      "texto": "Reunião para fechar o pedido de dezembro",
+      "data": "2026-12-14",
+      "hora": "10:00",
+      "duracao": 30,
+      "trecho": {
+       "inicio": "00:12:00",
+       "fim": "00:12:13"
+      }
+     }
+    ],
+    "etapa": "Proposta enviada",
+    "tarefa": {
+     "titulo": "Enviar tabela e sugestão de pedido",
+     "data": "2026-12-09",
+     "trecho": {
+      "inicio": "00:05:07",
+      "fim": "00:05:24"
+     }
+    },
+    "email": {
+     "assunto": "Tabela nova e sugestão de pedido",
+     "corpo": "Oi, Marta, tudo bem?\n\nObrigada pela conversa de hoje. Como combinamos, te mando a tabela nova até quarta, com uma sugestão de itens que fecha o pedido mínimo, e as fotos dos potes com tampa dourada até amanhã.\n\nNa segunda, dia 14, às 10h, a gente fecha o pedido.\n\nBia, Serra Clara"
+    }
+   }
+  },
+  {
+   "tipo": "pos_reuniao",
+   "alvo": {
+    "tipo": "evento",
+    "google_event_id": "e-sol"
+   },
+   "origem": "Assistente (simulado)",
+   "fontes": [
+    "Transcrição da reunião (Sérgio concordou em gravar)"
+   ],
+   "criado_em": "2026-12-04T14:50",
+   "conteudo": {
+    "resumo": "O Sérgio aprovou a lista da reposição de dezembro.\nQuer incluir 200 caixas para presente.\nReclamou do aumento da sacola com alça.\nPediu a entrega em duas vezes, dias 10 e 17.",
+    "quer": "Incluir 200 caixas para presente.\nEntrega dividida nos dias 10 e 17.",
+    "quer_itens": [
+     {
+      "texto": "Incluir 200 caixas para presente",
+      "trecho": {
+       "inicio": "00:03:37",
+       "fim": "00:03:52"
+      }
+     },
+     {
+      "texto": "Entrega dividida nos dias 10 e 17",
+      "trecho": {
+       "inicio": "00:06:13",
+       "fim": "00:06:28"
+      }
+     }
+    ],
+    "objecoes": "Aumento de oito por cento na sacola com alça.",
+    "objecoes_itens": [
+     {
+      "texto": "Aumento de oito por cento na sacola com alça",
+      "trecho": {
+       "inicio": "00:04:49",
+       "fim": "00:05:06"
+      }
+     }
+    ],
+    "combinados": [
+     {
+      "quem": "Nós",
+      "tipo": "tarefa",
+      "texto": "Mandar o orçamento de 200 caixas para presente",
+      "data": "2026-12-08",
+      "trecho": {
+       "inicio": "00:04:22",
+       "fim": "00:04:34"
+      }
+     },
+     {
+      "quem": "Nós",
+      "tipo": "tarefa",
+      "texto": "Confirmar com a expedição a entrega em duas vezes",
+      "data": "2026-12-09",
+      "trecho": {
+       "inicio": "00:07:02",
+       "fim": "00:07:14"
+      }
+     },
+     {
+      "quem": "Cliente",
+      "tipo": "aguardando",
+      "texto": "Mandar a contagem de sacolas do depósito",
+      "data": "2026-12-08",
+      "trecho": {
+       "inicio": "00:07:41",
+       "fim": "00:07:53"
+      }
+     }
+    ],
+    "etapa": "Ativo",
+    "tarefa": {
+     "titulo": "Confirmar reposição de dezembro",
+     "data": "2026-12-15"
+    },
+    "email": {
+     "assunto": "Reposição de dezembro",
+     "corpo": "Oi, Sérgio, tudo bem?\n\nObrigada pela conversa. Até terça te mando o orçamento das caixas para presente, e até quarta confirmo a entrega em duas vezes. O preço da sacola fica o antigo para a lista.\n\nBia, Serra Clara"
+    }
+   }
+  }
+ ],
+ "reunioes_entrada": [
+  {
+   "nome": "aurora-2026-12-07.vtt",
+   "conteudo": "WEBVTT\n\n00:00:04.000 --> 00:00:08.000\n<v Bia>Oi, Marta, bom dia! Está me ouvindo bem?</v>\n\n00:00:11.000 --> 00:00:20.000\n<v Marta Lins>Bom dia, Bia! Ouvindo sim. A imagem travou um pouco, mas o som está ótimo.</v>\n\n00:00:22.000 --> 00:00:38.000\n<v Bia>Que bom. Antes de começar, posso gravar a nossa conversa? Uso a gravação só para não perder nenhum combinado, e ela fica guardada aqui no meu computador.</v>\n\n00:00:41.000 --> 00:00:44.000\n<v Marta Lins>Pode gravar, sim. Sem problema nenhum.</v>\n\n00:00:47.000 --> 00:00:56.000\n<v Bia>Obrigada. Então vamos lá. Eu queria começar ouvindo você: como foi novembro aí no Empório?</v>\n\n00:00:58.000 --> 00:01:19.000\n<v Marta Lins>Foi um mês bom, melhor do que eu esperava. A linha de geleias saiu muito bem. Os potes pequenos acabaram na segunda semana e eu tive que segurar a vitrine com o que sobrou dos médios.</v>\n\n00:01:22.000 --> 00:01:33.000\n<v Bia>Que notícia boa. Os potes de 250 ml, né? Foram os que mais giraram nas outras lojas também.</v>\n\n00:01:35.000 --> 00:01:49.000\n<v Marta Lins>Esses mesmos. As clientes compram para dar de presente, então a embalagem faz muita diferença. Quem leva um pote bonito volta para levar outro.</v>\n\n00:01:52.000 --> 00:02:02.000\n<v Bia>Faz sentido. E as caixas kraft que vocês usam para montar os kits, como estão de estoque?</v>\n\n00:02:05.000 --> 00:02:21.000\n<v Marta Lins>Ainda tenho algumas, mas não muitas. Eu preciso olhar com calma, porque a menina do depósito fez uma contagem na sexta e eu ainda não vi a planilha.</v>\n\n00:02:24.000 --> 00:02:37.000\n<v Bia>Tranquilo. Isso me ajuda bastante a montar a sugestão de pedido, porque aí eu não te mando coisa que você já tem parada.</v>\n\n00:02:40.000 --> 00:02:53.000\n<v Marta Lins>Exatamente. Esse é o meu ponto principal hoje, Bia. Eu quero fechar dezembro sem sobrar estoque em janeiro. Janeiro aqui é muito parado.</v>\n\n00:02:56.000 --> 00:03:06.000\n<v Bia>Entendi. Então a ideia é um pedido mais enxuto, focado no que gira no fim do ano.</v>\n\n00:03:08.000 --> 00:03:29.000\n<v Marta Lins>Isso. Agora, tem uma coisa que me incomoda. O pedido mínimo de vocês está alto para mim. Em dezembro eu até consigo, mas fica apertado se eu tiver que completar com item que não sai.</v>\n\n00:03:32.000 --> 00:03:48.000\n<v Bia>Hoje o mínimo é de mil e quinhentos reais por pedido, certo? Eu sei que para uma loja do tamanho do Empório isso pesa em alguns meses.</v>\n\n00:03:50.000 --> 00:04:00.000\n<v Marta Lins>Pesa. Em novembro eu completei com papel de seda que ainda está aqui. Não quero repetir isso.</v>\n\n00:04:03.000 --> 00:04:27.000\n<v Bia>Então deixa eu te propor uma coisa: eu monto a sugestão de itens de um jeito que feche o mínimo só com o que você realmente vende. Geleia, pote pequeno, caixa kraft e a fita de cetim, que também girou bem.</v>\n\n00:04:29.000 --> 00:04:39.000\n<v Marta Lins>Se fechar assim, para mim funciona. Mas eu preciso ver os números antes, com a tabela nova.</v>\n\n00:04:42.000 --> 00:04:50.000\n<v Bia>Claro. A tabela nova de dezembro sai esta semana. Para quando você precisa dela?</v>\n\n00:04:53.000 --> 00:05:05.000\n<v Marta Lins>Até quarta, no máximo. Quarta à tarde eu sento com o meu sócio para olhar as compras do mês todo.</v>\n\n00:05:07.000 --> 00:05:24.000\n<v Bia>Combinado. Até quarta, dia 9, eu te mando a tabela nova com a sugestão de itens montada. Vou reservar um tempo na agenda para fazer isso com calma.</v>\n\n00:05:26.000 --> 00:05:32.000\n<v Marta Lins>Perfeito. Se vier até quarta de manhã, melhor ainda.</v>\n\n00:05:34.000 --> 00:05:51.000\n<v Bia>Vou tentar mandar de manhã. E para eu acertar a sugestão, você consegue me mandar a lista do estoque atual? Aquela contagem que a menina fez na sexta.</v>\n\n00:05:53.000 --> 00:06:03.000\n<v Marta Lins>Consigo, sim. Eu te mando a lista até quarta também, assim você já cruza com a tabela.</v>\n\n00:06:06.000 --> 00:06:11.000\n<v Bia>Ótimo. Se chegar antes, eu já começo por ela.</v>\n\n00:06:14.000 --> 00:06:26.000\n<v Marta Lins>Vou pedir para ela me mandar hoje. Mas deixa eu te falar de outra coisa que me deixou em dúvida.</v>\n\n00:06:28.000 --> 00:06:31.000\n<v Bia>Pode falar.</v>\n\n00:06:34.000 --> 00:06:47.000\n<v Marta Lins>Apareceu aqui um fornecedor novo, da região, oferecendo caixa kraft com entrega em três dias. Vocês estão entregando em cinco, às vezes seis.</v>\n\n00:06:50.000 --> 00:07:08.000\n<v Bia>Entendo. O nosso prazo padrão é de cinco dias úteis para a Cidade A. Em dezembro a expedição costuma ficar mais cheia, então eu não quero te prometer menos sem confirmar.</v>\n\n00:07:11.000 --> 00:07:20.000\n<v Marta Lins>Eu prefiro que você confirme mesmo. Eu não quero ficar sem caixa no meio do Natal.</v>\n\n00:07:23.000 --> 00:07:38.000\n<v Bia>Faz todo sentido. Eu já tenho uma tarefa aberta para conferir o prazo com o dono, e vou te dar uma resposta junto com a tabela.</v>\n\n00:07:41.000 --> 00:07:49.000\n<v Marta Lins>Combinado. E sobre os potes de 250 ml, vocês têm a versão com tampa dourada?</v>\n\n00:07:52.000 --> 00:08:01.000\n<v Bia>Temos, chegou na semana passada. É um pouco mais cara, mas fica muito bonita na vitrine.</v>\n\n00:08:04.000 --> 00:08:12.000\n<v Marta Lins>Me manda umas fotos? Eu quero mostrar para o meu sócio antes de decidir.</v>\n\n00:08:15.000 --> 00:08:25.000\n<v Bia>Mando, sim. Até amanhã, dia 8, te mando as fotos dos potes com tampa dourada pelo WhatsApp.</v>\n\n00:08:27.000 --> 00:08:33.000\n<v Marta Lins>Pode ser pelo WhatsApp, é mais fácil para mim.</v>\n\n00:08:35.000 --> 00:08:44.000\n<v Bia>Combinado. Deixa eu anotar aqui. Mais alguma coisa que você quer ver na tabela?</v>\n\n00:08:46.000 --> 00:08:57.000\n<v Marta Lins>Quero ver o preço da sacola de papel com alça também. Eu uso pouco, mas no Natal aumenta.</v>\n\n00:08:59.000 --> 00:09:05.000\n<v Bia>Vou incluir. E a quantidade, você tem uma ideia?</v>\n\n00:09:07.000 --> 00:09:11.000\n<v Marta Lins>Umas duzentas, talvez trezentas. Depende do preço.</v>\n\n00:09:14.000 --> 00:09:22.000\n<v Bia>Tá bom. Eu coloco as duas faixas de quantidade na tabela, aí você compara.</v>\n\n00:09:25.000 --> 00:09:28.000\n<v Marta Lins>Ótimo. Isso ajuda.</v>\n\n00:09:30.000 --> 00:09:41.000\n<v Bia>Aproveitando, Marta: no ano passado vocês montaram aquele kit de Natal com geleia, pote e fita. Vão repetir?</v>\n\n00:09:44.000 --> 00:10:00.000\n<v Marta Lins>Vamos, sim. Foi o que mais vendeu na última semana antes do Natal. Este ano eu quero fazer dois tamanhos, um menor para quem quer só uma lembrança.</v>\n\n00:10:03.000 --> 00:10:15.000\n<v Bia>Boa ideia. Para o kit menor, a caixa para doces pequena fica bem, e é mais barata que a kraft média.</v>\n\n00:10:18.000 --> 00:10:30.000\n<v Marta Lins>Eu não conhecia essa caixa. Ela fecha bem? Às vezes o cliente leva de moto e a caixa abre no caminho.</v>\n\n00:10:33.000 --> 00:10:46.000\n<v Bia>Fecha bem, tem uma aba de encaixe. Eu coloco uma foto dela junto com as fotos dos potes, aí você vê o tamanho.</v>\n\n00:10:49.000 --> 00:10:55.000\n<v Marta Lins>Coloca, sim. Se for boa, eu já incluo no pedido.</v>\n\n00:10:57.000 --> 00:11:02.000\n<v Bia>E a vitrine, vocês vão mudar em dezembro?</v>\n\n00:11:05.000 --> 00:11:19.000\n<v Marta Lins>A minha sócia quer fazer uma vitrine toda em kraft e verde, bem natural. Por isso eu estou de olho nas caixas e na fita.</v>\n\n00:11:22.000 --> 00:11:34.000\n<v Bia>Vai ficar linda. A fita de cetim verde musgo combina muito com o kraft. Eu deixo ela em destaque na tabela.</v>\n\n00:11:37.000 --> 00:11:44.000\n<v Bia>Marta, e o fechamento das compras de dezembro, quando você bate o martelo?</v>\n\n00:11:47.000 --> 00:11:58.000\n<v Marta Lins>Na segunda que vem, dia 14. Depois disso eu não consigo mais receber a tempo para o Natal.</v>\n\n00:12:00.000 --> 00:12:13.000\n<v Bia>Então que tal a gente marcar uma conversa rápida na segunda, dia 14, às dez da manhã, para fechar o pedido juntas?</v>\n\n00:12:16.000 --> 00:12:20.000\n<v Marta Lins>Pode ser às dez. Por videochamada, igual hoje.</v>\n\n00:12:23.000 --> 00:12:35.000\n<v Bia>Perfeito. Eu te mando o convite. Até lá você já viu a tabela e a sugestão com o seu sócio.</v>\n\n00:12:37.000 --> 00:12:43.000\n<v Marta Lins>Isso. Aí na segunda a gente só ajusta as quantidades.</v>\n\n00:12:46.000 --> 00:13:16.000\n<v Bia>Combinado. Deixa eu repetir para ver se peguei tudo: eu te mando a tabela nova com a sugestão até quarta, as fotos dos potes até amanhã e confirmo o prazo de entrega. Você me manda a lista do estoque até quarta. E na segunda, dia 14, às dez, a gente fecha.</v>\n\n00:13:19.000 --> 00:13:30.000\n<v Marta Lins>É isso mesmo. Ah, e se der, manda a tabela por e-mail, porque o meu sócio só olha e-mail.</v>\n\n00:13:32.000 --> 00:13:41.000\n<v Bia>Mando por e-mail, então, com você em cópia no WhatsApp para não se perder.</v>\n\n00:13:43.000 --> 00:13:46.000\n<v Marta Lins>Melhor assim.</v>\n\n00:13:49.000 --> 00:13:52.000\n<v Bia>Mais alguma dúvida, Marta?</v>\n\n00:13:54.000 --> 00:13:58.000\n<v Marta Lins>Por enquanto não. Foi bem produtivo, obrigada.</v>\n\n00:14:01.000 --> 00:14:06.000\n<v Bia>Eu que agradeço. Bom dia de vendas aí!</v>\n\n00:14:08.000 --> 00:14:12.000\n<v Marta Lins>Para você também, Bia. Até segunda.</v>\n"
+  },
+  {
+   "nome": "mercado-sol-2026-12-04.txt",
+   "conteudo": "Transcrição: Reunião Mercado Sol, 04/12/2026\n\n[00:00:04] Bia: Boa tarde, Sérgio! Tudo certo por aí?\n[00:00:12] Sérgio Alves: Boa tarde, Bia. Tudo, correria de fim de ano, mas tudo certo.\n[00:00:23] Bia: Imagino. Sérgio, posso gravar a conversa? É só para eu não esquecer nenhum combinado.\n[00:00:37] Sérgio Alves: Pode, pode gravar.\n[00:00:43] Bia: Obrigada. Você chegou a ver a lista da reposição de dezembro que eu te mandei ontem?\n[00:00:58] Sérgio Alves: Vi sim. Abri aqui agora, deixa eu compartilhar a tela para a gente olhar junto.\n[00:01:11] Bia: Pode compartilhar. Estou vendo a planilha.\n[00:01:19] Sérgio Alves: Então, a primeira linha é o saco de papel para pão. Quinhentos, igual a novembro. Esse está certo, a padaria do mercado usa sempre a mesma quantidade.\n[00:01:41] Bia: Certo. E o papel de seda, você manteve as duas cores?\n[00:01:52] Sérgio Alves: Mantive o branco e tirei o colorido. O colorido quase não saiu em novembro, ficou um pacote inteiro parado.\n[00:02:09] Bia: Faz sentido. Eu tiro da lista, então. A etiqueta adesiva continua com o logo novo?\n[00:02:23] Sérgio Alves: Continua. Aliás, ficou muito boa a etiqueta nova, o pessoal do caixa elogiou.\n[00:02:36] Bia: Que bom ouvir isso, vou contar para a equipe da gráfica. E a fita de cetim?\n[00:02:50] Sérgio Alves: A fita eu quero o dobro. Em dezembro a gente embrulha muita coisa no balcão.\n[00:03:04] Bia: Anotado, o dobro da fita. Mais alguma linha da planilha?\n[00:03:15] Sérgio Alves: Da planilha é isso. Está quase tudo certo. Só quero mexer em duas coisas que não estão na lista.\n[00:03:31] Bia: Pode falar.\n[00:03:37] Sérgio Alves: Primeiro, eu quero incluir caixas para presente. Umas duzentas. O pessoal tem pedido muito para embrulhar a cesta de Natal.\n[00:03:55] Bia: Ótimo. Temos a caixa para presente em dois tamanhos. Você prefere a média ou a grande?\n[00:04:10] Sérgio Alves: Acho que a média. Mas eu queria ver o preço das duas antes.\n[00:04:22] Bia: Combinado. Eu te mando o orçamento das duzentas caixas, nos dois tamanhos, até terça, dia 8.\n[00:04:37] Sérgio Alves: Até terça está ótimo.\n[00:04:43] Bia: E a segunda coisa?\n[00:04:49] Sérgio Alves: A segunda é a sacola. Eu vi que a sacola de papel com alça subiu uns oito por cento desde outubro. Isso pesou aqui.\n[00:05:09] Bia: Subiu, sim. O papel ficou mais caro para todo mundo neste semestre. Eu consigo segurar o preço antigo para a quantidade que já estava na lista.\n[00:05:31] Sérgio Alves: Se você segurar para a lista, eu fico tranquilo. O que eu não quero é surpresa na nota.\n[00:05:47] Bia: Sem surpresa. Eu deixo isso escrito no orçamento.\n[00:05:56] Sérgio Alves: Perfeito. Agora, me fala da entrega. Dá para dividir em duas?\n[00:06:07] Bia: Como você pensou?\n[00:06:13] Sérgio Alves: Uma parte no dia 10 e o resto no dia 17. O meu depósito é pequeno e em dezembro fica lotado.\n[00:06:32] Bia: Acho que dá. Eu preciso confirmar com a expedição, porque em dezembro eles fecham a rota da semana com antecedência.\n[00:06:49] Sérgio Alves: Confirma, por favor. Se não der, eu dou um jeito, mas prefiro dividido.\n[00:07:02] Bia: Até quarta, dia 9, eu confirmo com a expedição a entrega em duas vezes e te aviso.\n[00:07:17] Sérgio Alves: Combinado.\n[00:07:23] Bia: Para eu dividir certinho, eu preciso saber quantas sacolas você ainda tem no depósito. Você consegue me mandar essa contagem?\n[00:07:41] Sérgio Alves: Consigo. O rapaz do depósito conta na segunda de manhã. Eu te mando a contagem até terça.\n[00:07:56] Bia: Ótimo, assim eu já monto as duas entregas com a quantidade certa.\n[00:08:08] Sérgio Alves: Bia, e aquela embalagem para delivery que vocês lançaram? Vale para mercado?\n[00:08:20] Bia: Vale para o setor de comida pronta. Se você quiser, eu levo uma amostra na próxima visita.\n[00:08:35] Sérgio Alves: Pode trazer, mas sem pressa. Isso é coisa para janeiro. Agora em dezembro eu não consigo nem pensar em produto novo.\n[00:08:53] Bia: Entendo perfeitamente. Dezembro é o mês de vender o que já está na prateleira.\n[00:09:06] Sérgio Alves: Exato. E o setor de comida pronta muda de responsável em janeiro, então é melhor falar com a pessoa nova.\n[00:09:24] Bia: Então em janeiro eu te pergunto quem é a pessoa e marco uma visita com ela.\n[00:09:38] Bia: Combinado, eu deixo anotado para janeiro.\n[00:09:46] Sérgio Alves: E o pagamento, continua igual? Trinta dias no boleto?\n[00:09:55] Bia: Continua igual, trinta dias. Se dividir a entrega, eu divido o boleto também, cada um com trinta dias da entrega.\n[00:10:13] Sérgio Alves: Assim é melhor ainda. O financeiro aqui agradece, porque dezembro é pesado de contas.\n[00:10:26] Bia: Imagino. E as vendas da semana passada, como foram? Vi que vocês fizeram aquela ação de cestas no fim de semana.\n[00:10:44] Sérgio Alves: Foi bem, vendemos umas oitenta cestas. Por isso eu quero as caixas para presente, a cesta montada na caixa vende mais do que na sacola.\n[00:11:05] Bia: Faz sentido, fica com cara de presente pronto. Se quiser, eu mando também uma sugestão de etiqueta para a cesta.\n[00:11:23] Sérgio Alves: Pode mandar, mas sem compromisso. Primeiro eu quero ver o preço das caixas.\n[00:11:35] Bia: Deixa eu repetir: eu te mando o orçamento das caixas até terça e confirmo a entrega em duas vezes até quarta. Você me manda a contagem das sacolas até terça. O preço da sacola fica o antigo para a lista.\n[00:12:07] Sérgio Alves: Isso. Fechado.\n[00:12:13] Bia: Obrigada, Sérgio. Bom fim de semana!\n[00:12:21] Sérgio Alves: Para você também, Bia. Abraço.\n"
+  }
+ ]
+}

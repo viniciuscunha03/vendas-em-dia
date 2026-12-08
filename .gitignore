@@ -1,0 +1,9 @@
+__pycache__/
+*.db
+painel/privado/*
+!painel/privado/LEIA-ME.md
+agente-de-vendas/privado/
+painel/capturas/
+agente-de-vendas/saidas/*
+!agente-de-vendas/saidas/.gitkeep
+.env

@@ -1,0 +1,158 @@
+/* ===================================================================== CLIENTES E FICHA */
+var CL = { q: "" };
+function linhaCliente(x) {
+  return el("li", null, el("a", { "class": "lin", href: "#/clientes/" + x.id, k: "cli:" + x.id }, [
+    el("div", { "class": "tx" }, [
+      el("div", { "class": "t1" }, [el("span", { "class": "nome", text: x.nome }), el("span", { "class": "q", text: x.ultimo_rotulo })]),
+      x.nome !== x.pessoa ? el("div", { "class": "b", text: x.pessoa }) : null,
+      el("div", { "class": "b" + (x.atrasado ? " atrasado" : "") }, x.encerrado ? "Não chamar" : (x.proximo_passo || x.proximo_rotulo ? [x.atrasado ? icone("alerta", 14) : null, (x.proximo_rotulo ? x.proximo_rotulo + ": " : "") + (x.proximo_passo || "próximo contato")] : "Sem próximo passo"))
+    ]), icone("seta", 18)]));
+}
+TELAS.clientes = function (args) {
+  if (args[0]) return telaFicha(parseInt(args[0], 10));
+  return api("GET", "/api/clientes" + qs({ q: CL.q })).then(function (r) {
+    var busca = el("input", { type: "search", id: "cl-q", value: CL.q, placeholder: "Nome, loja ou e-mail", autocomplete: "off", k: "cl-q" });
+    var lista = el("ul", { "class": "lista", "aria-label": "Clientes", id: "cl-lista" }, r.clientes.map(linhaCliente));
+    var t = null;
+    busca.addEventListener("input", function () {
+      clearTimeout(t);
+      t = setTimeout(function () {
+        CL.q = busca.value;
+        api("GET", "/api/clientes" + qs({ q: CL.q })).then(function (r2) {
+          limpar(lista); junta(lista, r2.clientes.map(linhaCliente));
+          document.getElementById("cl-total").textContent = plural(r2.total, "cliente", "clientes");
+          if (!r2.total) lista.appendChild(el("li", { "class": "vazio", text: "Ninguém com esse nome. Confira a grafia ou busque pela loja." }));
+        });
+      }, 120);
+    });
+    var atrasados = r.clientes.filter(function (x) { return x.atrasado; }).length;
+    return [topo("Clientes", el("p", { "class": "sub-topo", id: "cl-total", text: plural(r.total, "cliente", "clientes") + (atrasados ? ", " + plural(atrasados, "retorno atrasado", "retornos atrasados") : "") })),
+      el("main", null, [el("div", { "class": "busca-caixa" }, [el("label", { "for": "cl-q", "class": "so-leitor", text: "Buscar cliente" }), icone("busca", 20), busca]),
+        r.clientes.length ? lista : el("div", { "class": "papel vazio" }, [el("b", { text: "Nenhum cliente ainda" }), "Os clientes chegam pelos pedidos do Bling."])])];
+  });
+};
+
+var ICONE_TIPO = { anotacao: "nota", reuniao: "reuniao", ligacao: "tel", email: "email", whatsapp: "whats", tarefa: "tarefa", pedido: "pedido" };
+function telaFicha(id) {
+  return api("GET", "/api/clientes/" + id).then(function (f) {
+    var cab = topo(f.nome, null, { href: "#/clientes", rot: "Clientes" });
+    var acoes = el("div", { "class": "acoes-ficha" }, [
+      botao([icone("registrar", 20), "Registrar contato"], { "class": "bt cheio", k: "f-registrar" }, function () { folhaRegistrar(f); }),
+      botao([icone("whats", 20), "WhatsApp"], { "class": "bt quieto", k: "f-whats", disabled: f.whatsapp ? null : true }, function () { folhaWhatsApp(f.id); }),
+      botao([icone("email", 20), "E-mail"], { "class": "bt quieto", k: "f-email", disabled: f.email ? null : true }, function () { folhaEmail(f); }),
+      botao([icone("tarefa", 20), "Tarefa"], { "class": "bt quieto", k: "f-tarefa" }, function () { folhaTarefa("/api/clientes/" + f.id + "/tarefa", ""); })
+    ]);
+    var proximo = el("section", { "class": "bloco-f proximo-f", "aria-label": "Próximo passo" }, [
+      el("h2", { text: "Próximo passo" }),
+      el("div", { "class": "proximo" }, [el("div", { "class": "tx" }, [
+        el("div", { text: f.proximo_passo || "Nenhum combinado" }),
+        f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, f.proximo_rotulo]) : null]),
+        botao("Mudar", { "class": "bt quieto pequeno", k: "f-proximo" }, function () { folhaProximo(f); })])
+    ]);
+    var tarefas = f.tarefas.length ? el("section", { "class": "bloco-f", "aria-label": "Tarefas" }, [el("h2", null, ["Tarefas", el("span", { "class": "dir", text: String(f.tarefas.length) })])].concat(f.tarefas.map(function (t) {
+      return el("div", { "class": "tarefa-l" }, [el("div", { "class": "tx" }, [el("b", { text: t.titulo }), el("div", { "class": "nota", text: t.vence ? "Para " + t.vence_rotulo.toLowerCase() : "" })]),
+        el("button", { type: "button", "class": "marca", role: "checkbox", "aria-checked": "false", "aria-label": "Feito: " + t.titulo, k: "tarefa:" + t.id,
+          on: { click: function () { agir("POST", "/api/tarefas/" + t.id, { feito: true }); } } }, el("i", null, icone("check", 20)))]);
+    }))) : null;
+    var linha = el("section", { "class": "bloco-f", "aria-label": "Linha do tempo" }, [el("h2", null, ["Linha do tempo", el("span", { "class": "dir", text: "todas as fontes" })]),
+      f.linha.length ? el("ol", { "class": "tempo" }, f.linha.map(function (a) {
+        return el("li", { "class": "ev-t" }, [el("span", { "class": "ic" }, icone(ICONE_TIPO[a.tipo] || "nota", 18)),
+          el("div", { "class": "l1" }, [el("b", { text: a.titulo }), el("span", { "class": "q", text: a.quando_rotulo })]),
+          a.corpo ? el("div", { "class": "c", text: a.corpo }) : null,
+          el("div", { "class": "o", text: a.tipo_rotulo + ", " + a.origem_rotulo })]);
+      })) : el("p", { "class": "nota", text: "Nada registrado ainda." })]);
+    var dados = el("section", { "class": "bloco-f", "aria-label": "Contato" }, [el("h2", { text: "Contato" }), el("dl", { "class": "dl" }, [
+      el("dt", { text: "Pessoa" }), el("dd", { text: f.pessoa + (f.cargo ? ", " + f.cargo.toLowerCase() : "") }),
+      f.empresa ? el("dt", { text: "Empresa" }) : null, f.empresa ? el("dd", { text: f.empresa.nome }) : null,
+      el("dt", { text: "Telefone" }), el("dd", null, f.telefone ? [f.telefone, " ", el("button", { type: "button", "class": "ligacao", k: "f-copiar", on: { click: function () { copiar(f.telefone); } } }, "Copiar")] : "Sem telefone"),
+      el("dt", { text: "E-mail" }), el("dd", { text: f.email || "Sem e-mail" }),
+      el("dt", { text: "Cidade" }), el("dd", { text: f.cidade || "" }),
+      el("dt", { text: "Etapa" }), el("dd", { text: f.etapa + (f.encerrado ? ". Não chamar" : "") })
+    ])]);
+    var negocios = el("section", { "class": "bloco-f", "aria-label": "Negócios abertos" }, [el("h2", null, ["Negócios abertos", el("span", { "class": "dir", text: String(f.negocios.length) })]),
+      f.negocios.length ? el("ul", null, f.negocios.map(function (n) {
+        return el("li", { "class": "tarefa-l" }, [el("div", { "class": "tx" }, [el("b", { text: n.titulo }), el("div", { "class": "nota", text: n.etapa + ", há " + plural(n.dias_na_etapa, "dia", "dias") })]), el("b", { text: n.valor_rotulo })]);
+      })) : el("p", { "class": "nota", text: "Nenhum negócio aberto." }),
+      f.negocios.length ? link("Ver no funil", "#/funil", { "class": "ligacao" }) : null]);
+    var pd = f.pedidos;
+    var pedidos = el("section", { "class": "bloco-f", "aria-label": "Pedidos do Bling" }, [el("h2", null, ["Pedidos", el("span", { "class": "dir", text: "do Bling" })]),
+      pd.ultimo ? el("dl", { "class": "dl" }, [el("dt", { text: "12 meses" }), el("dd", null, [el("b", { text: pd.total_rotulo }), " em " + plural(pd.quantidade, "pedido", "pedidos")]),
+        el("dt", { text: "Último" }), el("dd", { text: pd.ultimo.data_rotulo + ", " + pd.ultimo.valor_rotulo + " (há " + plural(pd.ultimo.dias, "dia", "dias") + ")" })]) : el("p", { "class": "nota", text: "Nenhum pedido no Bling." }),
+      pd.lista.length ? el("details", { "class": "dobra" }, [el("summary", { k: "f-pedidos" }, "Ver os " + plural(pd.lista.length, "pedido", "pedidos")),
+        el("ul", { "class": "pedidos-l" }, pd.lista.map(function (p) { return el("li", null, [el("span", { text: p.data_rotulo + ", nº " + p.numero }), el("b", { text: p.valor_rotulo })]); }))]) : null]);
+    var sub = f.nome !== f.pessoa ? f.pessoa : (f.roteiro === "consumidor" ? "Consumidor" : "");
+    var pr = f.proxima_reuniao;
+    var combs = blocoCombinados(f.combinados, pr ? "Combinados abertos antes da reunião de " + pr.data_rotulo : "Combinados", !!pr);
+    var reu = pr ? link([icone("reuniao", 18), "Preparar a reunião de " + pr.data_rotulo + ", " + pr.inicio], "#/reunioes/" + pr.id, { "class": "bt quieto pequeno", k: "f-preparar" }) : null;
+    var esq = el("div", { "class": "sec" }, [sub ? el("div", { "class": "ficha-cab" }, el("p", { "class": "p", text: sub })) : null, proximo, acoes, combs, reu, tarefas, linha]);
+    var dir = el("div", { "class": "sec" }, [dados, negocios, pedidos]);
+    return [cab, el("main", null, el("div", { "class": "ficha-grade" }, [esq, dir]))];
+  });
+}
+
+function folhaRegistrar(f) {
+  var tipos = [["whatsapp", "WhatsApp"], ["ligacao", "Ligação"], ["email", "E-mail"], ["reuniao", "Reunião"], ["anotacao", "Anotação"]];
+  var grupo = el("div", { "class": "radios", role: "radiogroup", "aria-label": "Como foi" }, tipos.map(function (t, i) {
+    return el("label", null, [el("input", { type: "radio", name: "reg-tipo", value: t[0], checked: i === 0 ? true : null, k: "reg-" + t[0] }), t[1]]);
+  }));
+  var res = el("div", { "class": "radios", role: "radiogroup", "aria-label": "Resultado" }, [["respondeu", "Respondeu"], ["sem_resposta", "Sem resposta"], ["", "Só anotar"]].map(function (t, i) {
+    return el("label", null, [el("input", { type: "radio", name: "reg-res", value: t[0], checked: i === 0 ? true : null }), t[1]]);
+  }));
+  var texto = el("textarea", { id: "reg-texto", rows: "3", maxlength: "2000", placeholder: "O que conversaram", k: "reg-texto" });
+  var passo = el("input", { type: "text", id: "reg-passo", maxlength: "140", value: f.proximo_passo || "", k: "reg-passo" });
+  var data = el("input", { type: "date", id: "reg-data", value: f.proximo_data || "", k: "reg-data" });
+  var erro = erroCampo();
+  var salvar = botao("Salvar", { "class": "bt cheio", k: "reg-salvar" }, function () {
+    var tp = FOLHA.querySelector("input[name=reg-tipo]:checked"), rs = FOLHA.querySelector("input[name=reg-res]:checked");
+    enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/registrar", { tipo: tp ? tp.value : "", resultado: rs ? rs.value : "", texto: texto.value, proximo_passo: passo.value, proximo_data: data.value });
+  });
+  abrirFolha("Registrar contato", [el("p", { "class": "nota", text: f.nome }), el("fieldset", { "class": "campo", style: null }, [el("legend", { "class": "rot", text: "Como foi" }), grupo]),
+    el("fieldset", { "class": "campo" }, [el("legend", { "class": "rot", text: "Resultado" }), res]),
+    campo("Anotação", texto), campo("Próximo passo", passo), campo("Data do próximo passo", data), erro, salvar]);
+}
+function folhaProximo(f) {
+  var passo = el("input", { type: "text", id: "px-passo", maxlength: "140", value: f.proximo_passo || "", k: "px-passo" });
+  var data = el("input", { type: "date", id: "px-data", value: f.proximo_data || "", k: "px-data" });
+  var erro = erroCampo();
+  var salvar = botao("Salvar", { "class": "bt cheio", k: "px-salvar" }, function () { enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/proximo", { proximo_passo: passo.value, proximo_data: data.value }); });
+  abrirFolha("Próximo passo", [campo("O que fazer", passo), campo("Quando", data), erro, salvar]);
+}
+function folhaEmail(f) {
+  var assunto = el("input", { type: "text", id: "em-assunto", maxlength: "160", k: "em-assunto" });
+  var corpo = el("textarea", { id: "em-corpo", rows: "7", k: "em-corpo", value: "Oi, " + f.pessoa.split(" ")[0] + ", tudo bem?\n\n\n\n" + ESTADO.inicio.vendedor + ", " + ESTADO.inicio.empresa });
+  var erro = erroCampo();
+  var enviar = botao("Enviar", { "class": "bt cheio", k: "em-enviar" }, function () { enviarFolha(enviar, erro, "POST", "/api/clientes/" + f.id + "/email", { assunto: assunto.value, corpo: corpo.value }); });
+  abrirFolha("E-mail para " + f.pessoa, [el("p", { "class": "nota", text: "Para: " + f.email }), campo("Assunto", assunto), campo("Texto", corpo), erro, enviar,
+    el("p", { "class": "nota sim", text: DEMO || (ESTADO.inicio && ESTADO.inicio.simulado) ? "Simulação: o e-mail não sai do computador." : "Só envia quando você toca em Enviar." })]);
+}
+
+/* WhatsApp: o painel prepara a mensagem; o vendedor envia no aplicativo e volta para marcar Mandei */
+function folhaWhatsApp(cid) {
+  api("GET", "/api/clientes/" + cid + "/whatsapp").then(function (w) {
+    var texto = el("textarea", { id: "wa-texto", rows: "6", k: "wa-texto", value: w.texto });
+    var erro = erroCampo();
+    var passo2 = el("div", { "class": "sec", hidden: true });
+    var abrir = botao([icone("whats", 20), "Abrir no WhatsApp"], { "class": "bt cheio", k: "wa-abrir" }, function () {
+      erro.textContent = "";
+      api("POST", "/api/clientes/" + cid + "/whatsapp/abrir", { texto: texto.value }).then(function (r) {
+        limpar(passo2);
+        junta(passo2, [
+          r.simulado ? el("div", { "class": "simulacao", role: "status" }, [el("b", { text: "Simulação: nada foi aberto." }),
+            el("span", { text: "No aparelho, este botão abriria a conversa com " + r.telefone + " no WhatsApp, com o texto acima já escrito. Você confere e envia por lá." }),
+            el("code", { text: r.endereco.split("?")[0].replace(/^[a-z]+:\/\//, "") }),
+            el("details", { "class": "dobra" }, [el("summary", null, "Ver o endereço completo"), el("code", { text: r.endereco })])]) : null,
+          el("p", { text: "Enviou a mensagem para o cliente?" }),
+          el("div", { "class": "grade-2" }, [
+            botao("Mandei", { "class": "bt cheio", k: "wa-mandei" }, function (ev) { enviarFolha(ev.currentTarget, erro, "POST", "/api/clientes/" + cid + "/whatsapp", { texto: texto.value }); }),
+            botao("Ainda não", { k: "wa-ainda" }, fecharFolha)])
+        ]);
+        passo2.hidden = false; abrir.hidden = true;
+        var m = passo2.querySelector("[data-k=wa-mandei]"); if (m) m.focus();
+      }, function (e) { erro.textContent = e.message; });
+    });
+    abrirFolha("Mensagem pronta", [
+      el("p", { "class": "origem" }, [el("span", null, [w.hora ? "Sugestão do " : "", el("b", { text: w.origem }), w.hora ? ", às " + w.hora : "", ". De: " + w.fontes.join(", ") + ". Edite à vontade."])]),
+      el("label", { "for": "wa-texto", "class": "so-leitor", text: "Texto da mensagem" }), texto, erro, abrir, passo2
+    ]);
+  }, function (e) { avisar(e.message, false); });
+}

@@ -1,0 +1,357 @@
+/* ===================================================================== REUNIÕES E COMBINADOS
+   Lista de reuniões, a reunião (transcrição, análise, o que foi decidido ou o preparo), a leitura da conversa com a
+   ligação de mão dupla para a sugestão, e os combinados (linha com marca de cumprido, usada em toda parte).
+   Nada grava sem o toque da vendedora; a transcrição só entra com a confirmação do consentimento. */
+var EST_ICONE = { sem: "transcricao", recebida: "transcricao", analisando: "relogio", sugestao: "sugestao", registrada: "check" };
+function seloEstado(est, rotulo) {
+  return el("span", { "class": "est est-" + est }, [icone(EST_ICONE[est] || "nota", 16), el("span", { text: rotulo })]);
+}
+var RE = { leitura: null, volta: null };
+
+/* ---------------------------------------------------------------- combinados (linha comum) */
+function linhaCombinado(c, comOrigem) {
+  var quando = c.tipo === "reuniao" && c.agenda ? "Reunião " + c.agenda.data_rotulo + " às " + c.agenda.inicio + (c.agenda.convite === "rascunho" ? ", convite não enviado" : "")
+    : [c.data ? "Até " + c.data_rotulo : "Sem data", c.agenda ? "na agenda " + c.agenda.data_rotulo + " às " + c.agenda.inicio : null].filter(Boolean).join(", ");
+  var meta = [quando, comOrigem && c.origem ? c.origem : null].filter(Boolean).join(". ");
+  var marca = el("button", { type: "button", "class": "marca" + (c.cumprido ? " sim" : ""), role: "checkbox", "aria-checked": c.cumprido ? "true" : "false",
+    "aria-label": (c.cumprido ? "Cumprido: " : "Marcar como cumprido: ") + c.texto, k: "comb:" + c.id,
+    on: { click: function () { agir("POST", "/api/combinados/" + c.id, { cumprido: !c.cumprido }); } } }, el("i", null, icone("check", 20)));
+  return el("li", { "class": "comb" + (c.cumprido ? " pronto" : "") + (c.atrasado ? " atrasado" : "") }, [
+    el("div", { "class": "tx" }, [el("span", { "class": "t", text: c.texto }),
+      el("span", { "class": "m" }, [c.atrasado ? el("span", { "class": "atr" }, [icone("alerta", 14), "Atrasado. "]) : null, meta])]),
+    marca]);
+}
+function blocoCombinados(g, titulo, destaque) {
+  var nos = g.nos, cli = g.cliente;
+  var abertos = nos.abertos.length + cli.abertos.length, feitos = nos.cumpridos.length + cli.cumpridos.length;
+  if (!abertos && !feitos) return null;
+  function lado(nome, x) {
+    if (!x.abertos.length && !x.cumpridos.length) return null;
+    return el("div", { "class": "lado-comb" }, [el("h3", { text: nome }),
+      x.abertos.length ? el("ul", { "class": "combs" }, x.abertos.map(function (c) { return linhaCombinado(c, true); })) : el("p", { "class": "nota", text: "Nada em aberto." }),
+      x.cumpridos.length ? el("details", { "class": "dobra" }, [el("summary", null, "Cumpridos (" + x.cumpridos.length + ")"),
+        el("ul", { "class": "combs" }, x.cumpridos.map(function (c) { return linhaCombinado(c, true); }))]) : null]);
+  }
+  return el("section", { "class": "bloco-f combinados" + (destaque ? " destaque" : ""), "aria-label": titulo }, [
+    el("h2", null, [titulo, el("span", { "class": "dir", text: abertos ? plural(abertos, "aberto", "abertos") : "tudo cumprido" })]),
+    lado("Nós", nos), lado("Cliente", cli)]);
+}
+
+/* ---------------------------------------------------------------- lista */
+function linhaReuniaoL(x) {
+  return el("li", null, el("a", { "class": "lin", href: "#/reunioes/" + x.id, k: "reu:" + x.id }, [
+    el("div", { "class": "tx" }, [
+      el("div", { "class": "t1" }, [el("span", { "class": "nome", text: x.cliente ? x.cliente.nome : x.titulo }), el("span", { "class": "q", text: x.data_rotulo + ", " + x.inicio })]),
+      el("div", { "class": "b", text: x.titulo }),
+      el("div", { "class": "chips" }, [x.passado ? seloEstado(x.estado, x.estado_rotulo) : (x.abertos ? el("span", { "class": "est est-sem" }, [icone("tarefa", 16), el("span", { text: plural(x.abertos, "combinado aberto", "combinados abertos") })]) : el("span", { "class": "est est-sem" }, [icone("agenda", 16), el("span", { text: "Preparar" })]))])
+    ]), icone("seta", 18)]));
+}
+function telaListaReunioes() {
+  return api("GET", "/api/reunioes").then(function (r) {
+    var pend = r.passadas.filter(function (x) { return x.estado !== "registrada"; }).length;
+    var cab = topo("Reuniões", el("p", { "class": "sub-topo", text: pend ? plural(pend, "reunião para registrar", "reuniões para registrar") : "Tudo registrado" }));
+    return [cab, el("main", { "class": "estreita" }, [
+      r.pasta_novos ? el("p", { "class": "aviso-pasta" }, [icone("pasta", 18), el("span", { text: plural(r.pasta_novos, "transcrição nova", "transcrições novas") + " na pasta de reuniões. Abra a reunião e use Adicionar transcrição." })]) : null,
+      el("section", { "class": "sec", "aria-labelledby": "t-passadas" }, [el("h2", { "class": "sec-t", id: "t-passadas", text: "Passadas, últimos 7 dias" }),
+        r.passadas.length ? el("ul", { "class": "lista" }, r.passadas.map(linhaReuniaoL)) : el("div", { "class": "papel vazio" }, [el("b", { text: "Nenhuma reunião" }), "As reuniões com cliente da agenda aparecem aqui."])]),
+      el("section", { "class": "sec", "aria-labelledby": "t-proximas" }, [el("h2", { "class": "sec-t", id: "t-proximas", text: "Próximas" }),
+        r.proximas.length ? el("ul", { "class": "lista" }, r.proximas.map(linhaReuniaoL)) : el("div", { "class": "papel vazio" }, [el("b", { text: "Nada marcado" }), "Reuniões novas aparecem aqui."])])
+    ])];
+  });
+}
+
+/* ---------------------------------------------------------------- trazer a transcrição */
+function paraBase64(buf) {
+  var b = new Uint8Array(buf), s = "", passo = 0x8000;
+  for (var i = 0; i < b.length; i += passo) s += String.fromCharCode.apply(null, b.subarray(i, i + passo));
+  return btoa(s);
+}
+function folhaAdicionar(r) {
+  var corpo = el("div", { "class": "sec" });
+  var entrada = el("input", { type: "file", accept: ".vtt,.srt,.txt,.md,.docx", "class": "so-leitor", tabindex: "-1", "aria-hidden": "true", k: "tx-arquivo" });
+  function passo2(descricao, montar) {
+    limpar(corpo);
+    var ok = el("input", { type: "checkbox", id: "tx-ok", k: "tx-ok" });
+    var erro = erroCampo();
+    var guardar = botao("Guardar transcrição", { "class": "bt cheio", k: "tx-guardar", disabled: true }, function () {
+      if (!ok.checked) return;
+      var c = montar(); if (!c) return;
+      c.consentimento = true;
+      enviarFolha(guardar, erro, "POST", "/api/reunioes/" + r.evento.id + "/transcricao", c);
+    });
+    ok.addEventListener("change", function () { guardar.disabled = !ok.checked; });
+    junta(corpo, [descricao,
+      el("label", { "class": "consente", "for": "tx-ok" }, [ok, el("span", { text: "Os participantes concordaram com a gravação" })]),
+      el("p", { "class": "nota", text: "Sem essa confirmação, nada é guardado. A transcrição fica só neste computador." }),
+      erro, guardar]);
+  }
+  entrada.addEventListener("change", function () {
+    var f = entrada.files && entrada.files[0];
+    if (!f) return;
+    if (f.size > 1024 * 1024) { avisar("O arquivo passou de 1 MB.", false); return; }
+    var leitor = new FileReader();
+    leitor.onload = function () {
+      var b64 = paraBase64(leitor.result);
+      passo2(el("p", { "class": "arq-escolhido" }, [icone("arquivo", 18), el("span", { text: f.name + ", " + Math.max(1, Math.round(f.size / 1024)) + " KB" })]),
+        function () { return { origem: "arquivo", nome: f.name, conteudo: b64 }; });
+    };
+    leitor.onerror = function () { avisar("Não deu para ler o arquivo.", false); };
+    leitor.readAsArrayBuffer(f);
+  });
+  function colar() {
+    var area = el("textarea", { id: "tx-texto", rows: "8", k: "tx-texto", placeholder: "Bia: Bom dia, Marta!\nMarta: Bom dia!" });
+    passo2(campo("Texto da transcrição", area), function () { return { origem: "colado", texto: area.value }; });
+    area.focus();
+  }
+  function pasta() {
+    api("GET", "/api/reunioes/pasta").then(function (p) {
+      limpar(corpo);
+      if (!p.arquivos.length) { junta(corpo, [el("div", { "class": "vazio" }, [el("b", { text: "Nenhum arquivo novo" }), "Salve a transcrição em " + p.pasta + " e volte aqui."])]); return; }
+      junta(corpo, [el("p", { "class": "nota", text: "Arquivos novos em " + p.pasta + "." }), el("div", { "class": "opcoes" }, p.arquivos.map(function (a) {
+        return opcao(a.nome, a.formato + ", " + a.tamanho_rotulo, function () {
+          passo2(el("p", { "class": "arq-escolhido" }, [icone("pasta", 18), el("span", { text: a.nome })]), function () { return { origem: "pasta", nome: a.nome }; });
+        }, { k: "pasta:" + a.nome });
+      }))]);
+      var b = corpo.querySelector("button"); if (b) b.focus();
+    }, function (e) { avisar(e.message, false); });
+  }
+  junta(corpo, [el("div", { "class": "opcoes" }, [
+    opcao("Escolher arquivo", "vtt, srt, txt, md ou docx", function () { entrada.click(); }, { k: "tx-de-arquivo" }),
+    opcao("Colar o texto", "", colar, { k: "tx-de-colar" }),
+    opcao("Já está na pasta", "reunioes/entrada", pasta, { k: "tx-de-pasta" })
+  ])]);
+  abrirFolha("Adicionar transcrição", [el("p", { "class": "nota", text: r.evento.titulo + ", " + r.evento.data_rotulo }), corpo, entrada]);
+}
+function folhaApagar(r) {
+  abrirFolha("Apagar a transcrição", [
+    el("p", { text: "Apaga de vez o texto desta reunião neste computador. Não dá para desfazer. O que já foi registrado na ficha continua." }),
+    botao("Apagar de vez", { "class": "bt perigo", k: "tx-apagar-sim" }, function () {
+      fecharFolha(); agir("POST", "/api/reunioes/" + r.evento.id + "/transcricao/apagar", {});
+    })]);
+}
+
+/* ---------------------------------------------------------------- a reunião */
+function cartaoTranscricao(r, acoes) {
+  var t = r.transcricao;
+  return el("section", { "class": "bloco-f tx-cartao", "aria-label": "Transcrição" }, [
+    el("h2", null, ["Transcrição", el("span", { "class": "dir", text: t.origem_rotulo })]),
+    el("div", { "class": "tx-l1" }, [icone("transcricao", 20), el("b", { text: t.nome })]),
+    el("p", { "class": "nota", text: [t.duracao_rotulo, plural(t.falantes.length, "falante", "falantes") + (t.falantes.length ? ": " + t.falantes.join(", ") : ""), plural(t.falas, "fala", "falas")].filter(Boolean).join(". ") }),
+    el("p", { "class": "consentiu" }, [icone("check", 16), el("span", { text: t.consentimento })]),
+    acoes ? el("div", { "class": "fila" }, acoes) : null
+  ]);
+}
+function lerLink(r) { return link([icone("transcricao", 18), "Ler a conversa"], "#/reunioes/" + r.evento.id + "/leitura", { "class": "bt quieto pequeno", k: "ler", on: { click: function () { RE.volta = null; } } }); }
+function apagarBotao(r) { return botao([icone("lixo", 18), "Apagar transcrição"], { "class": "bt quieto pequeno", k: "tx-apagar" }, function () { folhaApagar(r); }); }
+var ESPERA = null;
+function telaReuniao(id) {
+  clearTimeout(ESPERA);
+  return api("GET", "/api/reunioes/" + id).then(function (r) {
+    var ev = r.evento, est = r.estado;
+    var cab = topo(r.cliente ? r.cliente.nome : ev.titulo, el("p", { "class": "sub-topo", text: ev.titulo + ", " + ev.data_rotulo + ", " + ev.inicio }), { href: "#/reunioes", rot: "Reuniões" });
+    var corpo = [];
+    if (!ev.passado) {
+      /* preparo: o que ficou combinado dos dois lados, em destaque */
+      if (ev.convite === "rascunho") corpo.push(el("div", { "class": "papel convite" }, [el("p", null, [el("b", { text: "Convite ainda não enviado. " }), "O evento está na sua agenda; o cliente ainda não recebeu."]),
+        botao("Enviar convite para " + (r.cliente ? r.cliente.pessoa.split(" ")[0] : "o cliente"), { "class": "bt cheio", k: "convite" }, function () { agir("POST", "/api/agenda/" + ev.id + "/convite", {}); }),
+        el("p", { "class": "nota sim", text: DEMO || (ESTADO.inicio && ESTADO.inicio.simulado) ? "Simulação: nada sai do computador." : "Só envia quando você toca em Enviar." })]));
+      var bc = r.abertos ? blocoCombinados(r.abertos, "Combinados com " + (r.cliente ? r.cliente.nome : "o cliente"), true) : null;
+      corpo.push(bc || el("div", { "class": "papel vazio" }, [el("b", { text: "Nenhum combinado em aberto" }), "Os combinados das reuniões registradas aparecem aqui."]));
+      if (r.cliente) corpo.push(link("Abrir ficha de " + r.cliente.nome, "#/clientes/" + r.cliente.id, { "class": "ligacao", k: "reu-ficha" }));
+    } else if (est === "sem") {
+      corpo.push(el("div", { "class": "papel vazio passo" }, [seloEstado(est, r.estado_rotulo), el("b", { text: "Traga a transcrição" }),
+        "Com ela, o assistente sugere o registro e os combinados. Você confere antes de gravar.",
+        el("div", { "class": "fila" }, [botao("Adicionar transcrição", { "class": "bt cheio", k: "tx-adicionar" }, function () { folhaAdicionar(r); }),
+          link("Registrar sem transcrição", "#/pos/" + ev.id, { "class": "bt quieto", k: "sem-tx" })])]));
+    } else if (est === "recebida") {
+      corpo.push(el("div", { "class": "papel vazio passo" }, [seloEstado(est, r.estado_rotulo), el("b", { text: "Pronta para analisar" }),
+        el("p", { "class": "privacidade" }, [icone("sugestao", 16), el("span", { text: r.privacidade })]),
+        el("div", { "class": "fila" }, [botao("Analisar", { "class": "bt cheio", k: "analisar" }, function () { agir("POST", "/api/reunioes/" + ev.id + "/analisar", {}); }),
+          link("Registrar sem análise", "#/pos/" + ev.id, { "class": "bt quieto", k: "sem-analise" })])]));
+      corpo.push(cartaoTranscricao(r, [lerLink(r), apagarBotao(r)]));
+    } else if (est === "analisando") {
+      corpo.push(el("div", { "class": "papel vazio passo", role: "status" }, [seloEstado(est, r.estado_rotulo), el("b", { text: "O assistente está lendo a conversa" }),
+        el("p", { "class": "privacidade" }, [icone("sugestao", 16), el("span", { text: r.privacidade })]),
+        el("span", { "class": "nota", text: "Pedido às " + (r.analise ? r.analise.hora : "") + ". A sugestão aparece aqui quando chegar" + (r.assistente === "simulado" ? " (no simulado, em alguns segundos)." : ".") })]));
+      corpo.push(cartaoTranscricao(r, [lerLink(r)]));
+      ESPERA = setTimeout(function () { if (ESTADO.rota === "reunioes/" + id && !(FOLHA && FOLHA.open)) atualizar(); }, 1500);
+    } else if (est === "sugestao") {
+      corpo.push(el("div", { "class": "papel vazio passo" }, [seloEstado(est, r.estado_rotulo), el("b", { text: "A sugestão chegou" }),
+        "Confira o resumo, os combinados e as datas. Cada item mostra de onde veio na conversa.",
+        el("div", { "class": "fila" }, [link("Revisar e registrar", "#/pos/" + ev.id, { "class": "bt cheio", k: "revisar" }), r.transcricao ? lerLink(r) : null])]));
+      if (r.transcricao) corpo.push(cartaoTranscricao(r, [apagarBotao(r)]));
+    } else {
+      corpo.push(el("div", { "class": "papel vazio passo" }, [seloEstado(est, r.estado_rotulo), el("b", { text: "Reunião registrada" }),
+        r.decididos.length ? "Abaixo, o que foi decidido. Marque o que já foi cumprido." : "Ficou tudo na ficha do cliente."]));
+      if (r.decididos.length) {
+        var g = { nos: { abertos: [], cumpridos: [] }, cliente: { abertos: [], cumpridos: [] } };
+        r.decididos.forEach(function (c) { g[c.quem === "Cliente" ? "cliente" : "nos"][c.cumprido ? "cumpridos" : "abertos"].push(c); });
+        corpo.push(blocoCombinados(g, "O que foi decidido", false));
+      }
+      if (r.transcricao) corpo.push(cartaoTranscricao(r, [lerLink(r), apagarBotao(r)]));
+    }
+    return [cab, el("main", { "class": "estreita" }, corpo)];
+  });
+}
+
+/* ---------------------------------------------------------------- leitura da conversa */
+function semAcentoCar(c) { var x = c.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); return x.length === 1 ? x : c.toLowerCase(); }
+function normalizado(t) { var s = ""; for (var i = 0; i < t.length; i++) s += semAcentoCar(t.charAt(i)); return s; }
+function textoComBusca(no, texto, q) {
+  limpar(no);
+  if (!q) { no.textContent = texto; return 0; }
+  var n = normalizado(texto), i = 0, achou = 0, j;
+  while ((j = n.indexOf(q, i)) >= 0) {
+    if (j > i) no.appendChild(document.createTextNode(texto.slice(i, j)));
+    no.appendChild(el("mark", { text: texto.slice(j, j + q.length) }));
+    i = j + q.length; achou++;
+  }
+  if (i < texto.length) no.appendChild(document.createTextNode(texto.slice(i)));
+  return achou;
+}
+function telaLeitura(id, alvo) {
+  return api("GET", "/api/reunioes/" + id + "/transcricao").then(function (r) {
+    var largo = window.matchMedia("(min-width:900px)").matches;
+    var porFala = {};
+    r.itens.forEach(function (it) { it.falas.forEach(function (f) { (porFala[f] = porFala[f] || []).push(it); }); });
+    var volta = RE.volta && RE.volta.id === id ? RE.volta : null;
+    function irItem(it) {
+      var no = document.getElementById("item-" + it.id);
+      if (no) { no.scrollIntoView({ block: "center", behavior: semMovimento() ? "auto" : "smooth" }); no.focus({ preventScroll: true }); }
+    }
+    function irFala(fid) {
+      document.querySelectorAll(".fala.alvo").forEach(function (x) { x.classList.remove("alvo"); });
+      var no = document.getElementById("fala-" + fid);
+      if (!no) return;
+      no.classList.add("alvo");
+      no.scrollIntoView({ block: "center", behavior: semMovimento() ? "auto" : "smooth" });
+      no.focus({ preventScroll: true });
+    }
+    var textos = [];
+    var falas = el("ol", { "class": "falas", "aria-label": "Transcrição" }, r.falas.map(function (f) {
+      var its = porFala[f.id] || [];
+      var tx = el("p", { "class": "fala-tx", text: f.texto });
+      textos.push([tx, f.texto]);
+      return el("li", { "class": "fala" + (its.length ? " marcada" : "") + (f.lado ? " " + f.lado : ""), id: "fala-" + f.id, tabindex: "-1", "data-fala": f.id }, [
+        el("span", { "class": "hora-f", text: f.inicio ? f.inicio.replace(/^00:/, "") : "" }),
+        el("div", { "class": "fala-c" }, [
+          f.falante ? el("span", { "class": "quem-f cor" + f.cor, text: f.falante }) : null, tx,
+          its.length ? el("div", { "class": "gerou" }, its.map(function (it) {
+            var rot = [el("span", { "class": "so-leitor", text: "Gerou: " }), el("b", { text: it.rotulo + ": " }), it.texto];
+            return largo ? el("button", { type: "button", "class": "gerou-it", k: "gerou:" + it.id, on: { click: function () { irItem(it); } } }, [icone("sugestao", 14), el("span", null, rot)])
+              : el("span", { "class": "gerou-it" }, [icone("sugestao", 14), el("span", null, rot)]);
+          })) : null
+        ])
+      ]);
+    }));
+    /* busca dentro da transcrição */
+    var q = el("input", { type: "search", id: "busca-tx", autocomplete: "off", placeholder: "Buscar na conversa", k: "busca-tx" });
+    var conta = el("span", { "class": "conta-busca", "aria-live": "polite" });
+    var marcas = [], atual = -1;
+    function mostrar(i) {
+      if (!marcas.length) { conta.textContent = q.value.trim() ? "Nada encontrado" : ""; return; }
+      atual = (i + marcas.length) % marcas.length;
+      marcas.forEach(function (m, k) { m.classList.toggle("atual", k === atual); });
+      conta.textContent = (atual + 1) + " de " + marcas.length;
+      marcas[atual].scrollIntoView({ block: "center", behavior: semMovimento() ? "auto" : "smooth" });
+    }
+    function buscar() {
+      var termo = normalizado(q.value.trim());
+      textos.forEach(function (x) { textoComBusca(x[0], x[1], termo.length >= 2 ? termo : ""); });
+      marcas = Array.prototype.slice.call(falas.querySelectorAll("mark"));
+      atual = -1;
+      if (termo.length >= 2) mostrar(0); else conta.textContent = "";
+    }
+    var tq = null;
+    q.addEventListener("input", function () { clearTimeout(tq); tq = setTimeout(buscar, 150); });
+    q.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); clearTimeout(tq); if (!marcas.length) buscar(); else mostrar(atual + (ev.shiftKey ? -1 : 1)); } });
+    var barra = el("div", { "class": "barra-busca" }, [
+      el("div", { "class": "busca-caixa" }, [el("label", { "for": "busca-tx", "class": "so-leitor", text: "Buscar na conversa" }), icone("busca", 20), q]),
+      conta,
+      el("button", { type: "button", "class": "icb", "aria-label": "Anterior", k: "busca-ant", on: { click: function () { mostrar(atual - 1); } } }, icone("cima")),
+      el("button", { type: "button", "class": "icb", "aria-label": "Próximo", k: "busca-prox", on: { click: function () { mostrar(atual + 1); } } }, icone("baixo")),
+      !largo && r.itens.length ? el("button", { type: "button", "class": "bt quieto pequeno", k: "marcados", on: { click: function () {
+        abrirFolha("Pontos marcados", [el("div", { "class": "opcoes" }, r.itens.map(function (it) {
+          return opcao(it.texto, it.rotulo, function () { fecharFolha(); if (it.falas[0]) irFala(it.falas[0]); }, { k: "salto:" + it.id, disabled: it.falas.length ? null : true });
+        }))]);
+      } } }, [icone("sugestao", 18), "Marcados"]) : null
+    ]);
+    /* a busca mora no topo fixo: fica sempre à mão enquanto se lê */
+    var cab = topo("Conversa", [el("p", { "class": "sub-topo", text: (r.cliente ? r.cliente.nome + ", " : "") + r.evento.data_rotulo + ", " + r.evento.inicio }), barra],
+      volta ? { href: volta.href, rot: volta.rot } : { href: "#/reunioes/" + id, rot: "Reunião" });
+    var esq = el("section", { "class": "leitura", "aria-label": "Conversa" }, [
+      el("p", { "class": "nota falantes" }, r.falantes.map(function (f, i) { return el("span", null, [i ? ", " : "", el("span", { "class": "quem-f cor" + f.cor, text: f.nome }), f.lado === "nos" ? " (empresa)" : ""]); })),
+      falas]);
+    var conteudo;
+    if (largo) {
+      var lista = r.itens.length ? el("ul", { "class": "itens-sug" }, r.itens.map(function (it) {
+        return el("li", { id: "item-" + it.id, tabindex: "-1", "class": "item-sug" }, [el("span", { "class": "rot-it", text: it.rotulo }), el("span", { "class": "tx-it", text: it.texto }),
+          it.falas.length ? botao([icone("citar", 16), "Ver na conversa"], { "class": "bt quieto pequeno", k: "ver:" + it.id }, function () { irFala(it.falas[0]); })
+            : el("span", { "class": "nota", text: "Sem trecho de origem" })]);
+      })) : el("div", { "class": "vazio" }, [el("b", { text: "Sem sugestão" }), r.estado === "analisando" ? "A análise ainda não chegou." : "Analise a reunião para ver os itens aqui."]);
+      conteudo = el("div", { "class": "leitura-grade" }, [esq, el("aside", { "class": "lado-sug", "aria-label": "Sugestão" }, [el("h2", { text: "Sugestão" }),
+        el("p", { "class": "nota", text: "Cada item leva ao trecho da conversa de onde veio." }), lista,
+        r.estado === "sugestao" ? link("Revisar e registrar", "#/pos/" + id, { "class": "bt cheio", k: "revisar" }) : null])]);
+    } else conteudo = esq;
+    if (alvo) setTimeout(function () { irFala(alvo); }, 60);
+    return [cab, el("main", { "class": largo ? "" : "estreita" }, conteudo)];
+  });
+}
+
+TELAS.reunioes = function (args) {
+  if (!args[0]) return telaListaReunioes();
+  var id = parseInt(args[0], 10);
+  if (args[1] === "leitura") return telaLeitura(id, args[2] || null);
+  return telaReuniao(id);
+};
+
+/* ---------------------------------------------------------------- cobrança: mensagem pronta para o cliente */
+function folhaCobranca(kid) {
+  api("GET", "/api/combinados/" + kid + "/cobranca").then(function (c) {
+    var modo = c.whatsapp ? "whatsapp" : "email";
+    var corpo = el("div", { "class": "sec" });
+    var segs = el("div", { "class": "segs", role: "group", "aria-label": "Por onde" }, [["whatsapp", "WhatsApp"], ["email", "E-mail"]].map(function (m) {
+      return el("button", { type: "button", "class": "seg", "aria-pressed": modo === m[0] ? "true" : "false", k: "cob-" + m[0], disabled: (m[0] === "whatsapp" ? c.whatsapp : !!c.email) ? null : true,
+        on: { click: function () { modo = m[0]; segs.querySelectorAll(".seg").forEach(function (b, i) { b.setAttribute("aria-pressed", i === (modo === "whatsapp" ? 0 : 1) ? "true" : "false"); }); desenhar(); } } }, m[1]);
+    }));
+    function desenhar() {
+      limpar(corpo);
+      var erro = erroCampo();
+      if (modo === "whatsapp") {
+        var texto = el("textarea", { id: "cob-texto", rows: "5", k: "cob-texto", value: c.texto });
+        var passo2 = el("div", { "class": "sec", hidden: true });
+        var abrir = botao([icone("whats", 20), "Abrir no WhatsApp"], { "class": "bt cheio", k: "cob-abrir" }, function () {
+          api("POST", "/api/clientes/" + c.cliente.id + "/whatsapp/abrir", { texto: texto.value }).then(function (w) {
+            junta(limpar(passo2), [w.simulado ? el("div", { "class": "simulacao", role: "status" }, [el("b", { text: "Simulação: nada foi aberto." }), el("span", { text: "No aparelho, abriria a conversa com " + w.telefone + " com o texto pronto." })]) : null,
+              el("p", { text: "Enviou a mensagem?" }),
+              el("div", { "class": "grade-2" }, [botao("Mandei", { "class": "bt cheio", k: "cob-mandei" }, function (ev) { enviarFolha(ev.currentTarget, erro, "POST", "/api/clientes/" + c.cliente.id + "/whatsapp", { texto: texto.value, combinado_id: kid }); }),
+                botao("Ainda não", { k: "cob-ainda" }, fecharFolha)])]);
+            passo2.hidden = false; abrir.hidden = true;
+            var m = passo2.querySelector("[data-k=cob-mandei]"); if (m) m.focus();
+          }, function (e) { erro.textContent = e.message; });
+        });
+        junta(corpo, [el("label", { "for": "cob-texto", "class": "so-leitor", text: "Mensagem" }), texto, erro, abrir, passo2]);
+      } else {
+        var assunto = el("input", { type: "text", id: "cob-assunto", maxlength: "160", value: c.assunto, k: "cob-assunto" });
+        var texto2 = el("textarea", { id: "cob-corpo", rows: "7", value: c.corpo, k: "cob-corpo" });
+        var enviar = botao("Enviar", { "class": "bt cheio", k: "cob-enviar" }, function () { enviarFolha(enviar, erro, "POST", "/api/clientes/" + c.cliente.id + "/email", { assunto: assunto.value, corpo: texto2.value, combinado_id: kid }); });
+        junta(corpo, [el("p", { "class": "nota", text: "Para: " + c.email }), campo("Assunto", assunto), campo("Texto", texto2), erro, enviar]);
+      }
+    }
+    desenhar();
+    abrirFolha("Cobrar " + c.cliente.nome, [el("p", { "class": "origem" }, [icone("sugestao", 16), el("span", { text: "Mensagem pronta a partir do combinado. Edite à vontade." })]), segs, corpo,
+      botao("Chegou: marcar como cumprido", { "class": "bt quieto", k: "cob-chegou" }, function () { fecharFolha(); agir("POST", "/api/combinados/" + kid, { cumprido: true }); })]);
+  }, function (e) { avisar(e.message, false); });
+}
+
+/* ---------------------------------------------------------------- relógio da demonstração */
+function folhaRelogio() {
+  var d = (ESTADO.inicio && ESTADO.inicio.desloc) || 0;
+  function mudar(n, rot) { fecharFolha(); api("POST", "/api/relogio", { dias: n }).then(function (r) { avisar(r.mensagem, false); return iniciar(); }, function (e) { avisar(e.message, false); }); }
+  abrirFolha("Relógio da demonstração", [el("p", { "class": "nota", text: "Hoje é " + ESTADO.inicio.dia_rotulo + ". Avance o relógio para ver o que aparece nos próximos dias, como as cobranças." }),
+    el("div", { "class": "opcoes" }, [
+      opcao("Avançar um dia", rotuloDia(dataMais(ESTADO.inicio.data, 1)), function () { mudar(d + 1); }, { k: "relogio-mais" }),
+      opcao("Avançar três dias", rotuloDia(dataMais(ESTADO.inicio.data, 3)), function () { mudar(d + 3); }, { k: "relogio-tres" }),
+      d ? opcao("Voltar ao começo", "", function () { mudar(0); }, { k: "relogio-zero" }) : null
+    ])]);
+}

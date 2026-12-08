@@ -1,0 +1,208 @@
+/* ===================================================================== CAIXA DE ENTRADA */
+var CX = { grupo: "precisa" };
+function linhaConversa(c, ativa) {
+  return el("li", null, el("a", { "class": "lin" + (ativa ? " ativa" : ""), href: "#/caixa/" + c.id, "aria-current": ativa ? "true" : null, k: "conv:" + c.id }, [
+    el("div", { "class": "tx" }, [
+      el("div", { "class": "t1" }, [el("span", { "class": "nome", text: c.de }), el("span", { "class": "q", text: c.quando_rotulo })]),
+      el("div", { "class": "a", text: c.assunto }),
+      el("div", { "class": "b", text: c.trecho }),
+      (c.rascunho || !c.cliente) ? el("div", { "class": "chips" }, [c.rascunho ? selo("sim", "Rascunho") : null, !c.cliente ? selo("neutro", "Sem cliente") : null]) : null
+    ]), icone("seta", 18)]));
+}
+function listaCaixa(r, ativa) {
+  var g = r.grupos.filter(function (x) { return x.chave === CX.grupo; })[0] || r.grupos[0];
+  return el("div", { "class": "sec" }, [
+    el("div", { "class": "segs", role: "group", "aria-label": "Separar conversas" }, r.grupos.map(function (x) {
+      return el("button", { type: "button", "class": "seg", "aria-pressed": x.chave === g.chave ? "true" : "false", k: "grupo-" + x.chave, "aria-label": x.titulo + ", " + x.conversas.length,
+        on: { click: function () { CX.grupo = x.chave; if (ESTADO.rota !== "caixa") location.hash = "#/caixa"; else pintar(); } } }, [{ precisa: "Responder", aguardando: "Aguardando", outros: "Outros" }[x.chave] || x.titulo, el("span", { "class": "n", text: x.conversas.length })]);
+    })),
+    g.conversas.length ? el("ul", { "class": "lista", "aria-label": g.titulo }, g.conversas.map(function (c) { return linhaConversa(c, c.id === ativa); }))
+      : el("div", { "class": "papel vazio", role: "status" }, [el("b", { text: g.chave === "precisa" ? "Nada esperando resposta" : "Nenhuma conversa aqui" }),
+        g.chave === "precisa" ? "As conversas respondidas estão em Aguardando cliente." : ""])
+  ]);
+}
+function telaConversa(c) {
+  var texto = el("textarea", { id: "resposta", k: "resposta", rows: "8", value: c.rascunho_texto || (c.sugestao ? c.sugestao.conteudo.corpo : "") });
+  var erro = erroCampo();
+  var enviar = botao("Enviar", { "class": "bt cheio", k: "enviar" }, function () {
+    enviar.disabled = true; erro.textContent = "";
+    api("POST", "/api/caixa/" + c.id + "/enviar", { corpo: texto.value }).then(function (r) {
+      avisar(r.mensagem, true); CX.grupo = "precisa";
+      /* no computador, segue para a próxima conversa que precisa de resposta */
+      if (window.matchMedia("(min-width:900px)").matches && ESTADO.rota !== "caixa") return api("GET", "/api/contadores").then(function (n) { ESTADO.contadores = n; location.hash = "#/caixa"; });
+      return atualizar();
+    }, function (e) { enviar.disabled = false; erro.textContent = e.message; });
+  });
+  var cliente = c.cliente
+    ? link([icone("clientes", 18), c.cliente.nome], "#/clientes/" + c.cliente.id, { "class": "bt quieto pequeno", k: "conv-ficha" })
+    : botao("Ligar ao cliente", { "class": "bt quieto pequeno", k: "ligar-cliente" }, function () { folhaLigarCliente(c); });
+  var simul = DEMO || (ESTADO.inicio && ESTADO.inicio.simulado);
+  return el("section", { "class": "sec", "aria-label": "Conversa" }, [
+    el("div", { "class": "conv-cab" }, [el("b", { text: c.assunto }), el("span", { text: c.para })]),
+    el("div", { "class": "msgs" }, c.mensagens.map(function (m) {
+      return el("article", { "class": "msg" + (m.minha ? " minha" : "") }, [el("div", { "class": "quem" }, [el("span", { text: m.nome }), el("span", { text: m.quando_rotulo })]), el("div", { "class": "corpo", text: m.corpo })]);
+    })),
+    el("div", { "class": "compor" }, [
+      el("h2", null, el("label", { "for": "resposta", text: "Resposta" })),
+      c.sugestao ? el("p", { "class": "origem", title: "De: " + c.sugestao.fontes.join(", ") }, [icone("sugestao", 16), el("span", null, ["Sugestão do ", el("b", { text: c.sugestao.origem }), ", às " + c.sugestao.hora + ". De: " + c.sugestao.fontes.join(", ") + "."])])
+        : (c.rascunho_texto ? el("p", { "class": "origem" }, [icone("sugestao", 16), el("span", { text: "Rascunho do pós-reunião." })]) : null),
+      texto, erro,
+      el("div", { "class": "compor-acoes" }, [enviar, el("div", { "class": "quietos" }, [
+        botao("Criar tarefa", { "class": "bt quieto pequeno", k: "conv-tarefa" }, function () { folhaTarefa("/api/caixa/" + c.id + "/tarefa", c.assunto); }), cliente])]),
+      el("p", { "class": "nota sim", text: simul ? "Simulação: o e-mail não sai do computador. Fica gravado na conversa e na ficha." : "Só envia quando você toca em Enviar." })
+    ])
+  ]);
+}
+function folhaLigarCliente(c) {
+  var q = el("input", { type: "search", id: "ligar-q", placeholder: "Nome ou loja", autocomplete: "off" });
+  var res = el("ul", { "class": "lista" });
+  function buscar() {
+    api("GET", "/api/clientes" + qs({ q: q.value })).then(function (r) {
+      limpar(res);
+      r.clientes.slice(0, 8).forEach(function (x) {
+        res.appendChild(el("li", null, el("button", { type: "button", "class": "lin", on: { click: function () {
+          fecharFolha(); agir("POST", "/api/caixa/" + c.id + "/ligar", { contato_id: x.id });
+        } } }, [el("div", { "class": "tx" }, [el("div", { "class": "nome", text: x.nome }), el("div", { "class": "b", text: x.pessoa })])])));
+      });
+    });
+  }
+  q.addEventListener("input", buscar);
+  abrirFolha("Ligar ao cliente", [el("p", { "class": "nota", text: "De: " + (c.para || c.de) }), campo("Buscar cliente", q, "ligar-q"), res]);
+  buscar();
+}
+function folhaTarefa(caminho, sugestao) {
+  var titulo = el("input", { type: "text", id: "tarefa-t", maxlength: "140", value: sugestao ? "Responder: " + sugestao : "", k: "tarefa-t" });
+  var vence = el("input", { type: "date", id: "tarefa-d", value: dataMais(ESTADO.inicio.data, 1), k: "tarefa-d" });
+  var erro = erroCampo();
+  var salvar = botao("Salvar tarefa", { "class": "bt cheio", k: "tarefa-salvar" }, function () { enviarFolha(salvar, erro, "POST", caminho, { titulo: titulo.value, vence: vence.value }); });
+  abrirFolha("Criar tarefa", [campo("O que fazer", titulo), campo("Para quando", vence), erro, salvar]);
+}
+TELAS.caixa = function (args) {
+  var id = args[0] ? parseInt(args[0], 10) : null;
+  var largo = window.matchMedia("(min-width:900px)").matches;
+  return api("GET", "/api/caixa").then(function (lista) {
+    /* no computador, sem conversa escolhida, a primeira do grupo já vem aberta com a resposta pronta */
+    if (!id && largo) {
+      var g = lista.grupos.filter(function (x) { return x.chave === CX.grupo; })[0] || lista.grupos[0];
+      if (g.conversas.length) id = g.conversas[0].id;
+    }
+    return Promise.all([lista, id ? api("GET", "/api/caixa/" + id) : null]);
+  }).then(function (r) {
+    var lista = r[0], conv = r[1];
+    if (conv && largo) CX.grupo = conv.estado || CX.grupo;
+    var n = lista.grupos[0].conversas.length;
+    if (conv && !largo) {
+      return [topo(conv.de, null, { href: "#/caixa", rot: "Caixa" }), el("main", null, telaConversa(conv))];
+    }
+    var cab = topo("Caixa de entrada", el("p", { "class": "sub-topo", text: n ? plural(n, "conversa precisa", "conversas precisam") + " de resposta" : "Nada esperando resposta" }));
+    if (!largo) return [cab, el("main", null, listaCaixa(lista, null))];
+    return [cab, el("main", null, el("div", { "class": "dois-paineis" }, [
+      el("div", { "class": "lado-lista" }, listaCaixa(lista, conv ? conv.id : null)),
+      conv ? telaConversa(conv) : el("div", { "class": "papel vazio", role: "status" }, [el("b", { text: "Nenhuma conversa aqui" }), "Escolha outro grupo à esquerda."])
+    ]))];
+  });
+};
+
+/* ===================================================================== AGENDA */
+var AG = { modo: "dia", inicio: null };
+function semanaDe(d) { var x = new Date(d + "T12:00:00"); var dow = (x.getDay() + 6) % 7; return dataMais(d, -dow); }
+function linhaEvento(e) {
+  var bloco = e.tipo === "bloco";
+  var abre = el("button", { type: "button", "class": "abre-ev", k: "ev:" + e.id, on: { click: function () { folhaEvento(e); } } }, [
+    el("span", { "class": "tx" }, [el("span", { "class": "t" }, [bloco ? el("span", { "class": "ic-fixo" }, icone("tarefa", 16)) : null, e.titulo]),
+      el("span", { "class": "m", text: bloco ? "Tempo reservado" + (e.cliente ? ", " + e.cliente.nome : "") : ([e.cliente ? e.cliente.pessoa : null, e.local].filter(Boolean).join(", ") || "Sem local") })]), icone("seta", 18)]);
+  return el("li", { "class": "ev" + (e.cliente ? " cliente" : "") + (bloco ? " bloco" : "") + (e.passado ? " passado" : "") }, [
+    el("div", { "class": "h" }, [e.inicio, el("small", { text: e.fim })]),
+    el("div", { "class": "cx" }, el("div", { "class": "corpo-ev" }, [abre,
+      e.registrar ? link("Registrar reunião", "#/reunioes/" + e.id, { "class": "bt cheio pequeno reg", k: "registrar:" + e.id }) : null,
+      e.registrado ? selo("ok", "Reunião registrada") : null,
+      e.convite === "rascunho" ? selo("sim", "Convite não enviado") : null,
+      e.agora ? selo("neutro", "Agora") : null]))
+  ]);
+}
+function folhaEvento(e) {
+  var data = el("input", { type: "date", id: "ev-data", value: e.data, k: "ev-data" });
+  var ini = el("input", { type: "time", id: "ev-ini", value: e.inicio, step: "300", k: "ev-ini" });
+  var fim = el("input", { type: "time", id: "ev-fim", value: e.fim, step: "300", k: "ev-fim" });
+  var erro = erroCampo();
+  var seletores = seletoresCliente(e.cliente ? e.cliente.id : "", e.negocio ? e.negocio.id : "");
+  var salvar = botao("Salvar", { "class": "bt cheio", k: "ev-salvar" }, function () {
+    enviarFolha(salvar, erro, "POST", "/api/agenda/" + e.id, { data: data.value, inicio: ini.value, fim: fim.value, contato_id: seletores.cliente.value || null, negocio_id: seletores.negocio.value || null });
+  });
+  abrirFolha(e.titulo, [
+    e.passado ? el("p", { "class": "nota", text: "Já passou." }) : null,
+    e.registrar ? link("Registrar reunião", "#/reunioes/" + e.id, { "class": "bt cheio", on: { click: fecharFolha } }) : null,
+    e.cliente && !e.registrar && e.tipo !== "bloco" ? link(e.passado ? "Abrir a reunião" : "Preparar a reunião", "#/reunioes/" + e.id, { "class": "ligacao", k: "ev-reuniao", on: { click: fecharFolha } }) : null,
+    e.cliente ? link("Abrir ficha de " + e.cliente.nome, "#/clientes/" + e.cliente.id, { "class": "ligacao", on: { click: fecharFolha } }) : null,
+    el("h3", { "class": "sec-t", text: "Remarcar" }),
+    campo("Dia", data), el("div", { "class": "grade-2" }, [campo("Início", ini), campo("Fim", fim)]),
+    seletores.no, erro, salvar,
+    el("p", { "class": "nota sim", text: notaSimulacao("agenda") })
+  ]);
+}
+function notaSimulacao(tipo) {
+  if (DEMO || (ESTADO.inicio && ESTADO.inicio.simulado)) return "Simulação: nada vai para o Google Agenda. Só grava quando você toca em Salvar.";
+  return "Só grava quando você toca em Salvar.";
+}
+/* cliente e negócio para ligar a um evento: listas carregadas do registro */
+function seletoresCliente(cid, nid) {
+  var cliente = el("select", { id: "sel-cliente", k: "sel-cliente" }, el("option", { value: "", text: "Sem cliente" }));
+  var negocio = el("select", { id: "sel-negocio", k: "sel-negocio" }, el("option", { value: "", text: "Sem negócio" }));
+  function negocios() {
+    limpar(negocio).appendChild(el("option", { value: "", text: "Sem negócio" }));
+    if (!cliente.value) return;
+    api("GET", "/api/clientes/" + cliente.value).then(function (f) {
+      f.negocios.forEach(function (n) { negocio.appendChild(el("option", { value: n.id, text: n.titulo + ", " + n.etapa, selected: String(n.id) === String(nid) ? true : null })); });
+    });
+  }
+  api("GET", "/api/clientes").then(function (r) {
+    r.clientes.forEach(function (x) { cliente.appendChild(el("option", { value: x.id, text: x.nome + (x.nome !== x.pessoa ? " (" + x.pessoa + ")" : ""), selected: String(x.id) === String(cid) ? true : null })); });
+    negocios();
+  });
+  cliente.addEventListener("change", function () { nid = ""; negocios(); });
+  return { cliente: cliente, negocio: negocio, no: el("div", { "class": "grade-2" }, [campo("Cliente", cliente), campo("Negócio", negocio)]) };
+}
+function folhaNovoEvento(dia) {
+  var titulo = el("input", { type: "text", id: "nv-titulo", maxlength: "120", k: "nv-titulo" });
+  var data = el("input", { type: "date", id: "nv-data", value: dia, k: "nv-data" });
+  var ini = el("input", { type: "time", id: "nv-ini", value: "10:00", step: "300", k: "nv-ini" });
+  var fim = el("input", { type: "time", id: "nv-fim", value: "10:30", step: "300", k: "nv-fim" });
+  var local = el("input", { type: "text", id: "nv-local", maxlength: "120", k: "nv-local" });
+  var sel = seletoresCliente("", "");
+  var erro = erroCampo();
+  var salvar = botao("Salvar", { "class": "bt cheio", k: "nv-salvar" }, function () {
+    enviarFolha(salvar, erro, "POST", "/api/agenda", { titulo: titulo.value, data: data.value, inicio: ini.value, fim: fim.value, local: local.value, contato_id: sel.cliente.value || null, negocio_id: sel.negocio.value || null });
+  });
+  abrirFolha("Novo evento", [campo("Título", titulo), campo("Dia", data), el("div", { "class": "grade-2" }, [campo("Início", ini), campo("Fim", fim)]), campo("Local", local), sel.no, erro, salvar,
+    el("p", { "class": "nota sim", text: notaSimulacao("agenda") })]);
+}
+TELAS.agenda = function () {
+  var hoje = ESTADO.inicio.data;
+  if (!AG.inicio) AG.inicio = hoje;
+  var semana = AG.modo === "semana";
+  var inicio = semana ? semanaDe(AG.inicio) : AG.inicio;
+  return api("GET", "/api/agenda" + qs({ inicio: inicio, dias: semana ? 5 : 1 })).then(function (r) {
+    var passo = semana ? 7 : 1;
+    var nav = el("div", { "class": "nav-dias" }, [
+      el("div", { "class": "segs", role: "group", "aria-label": "Ver" }, [["dia", "Dia"], ["semana", "Semana"]].map(function (m) {
+        return el("button", { type: "button", "class": "seg", "aria-pressed": AG.modo === m[0] ? "true" : "false", k: "ag-" + m[0], on: { click: function () { AG.modo = m[0]; pintar(); } } }, m[1]);
+      })),
+      el("button", { type: "button", "class": "icb", "aria-label": semana ? "Semana anterior" : "Dia anterior", k: "ag-ant", on: { click: function () { AG.inicio = dataMais(AG.inicio, -passo); pintar(); } } }, icone("voltar")),
+      el("button", { type: "button", "class": "icb", "aria-label": semana ? "Próxima semana" : "Próximo dia", k: "ag-prox", on: { click: function () { AG.inicio = dataMais(AG.inicio, passo); pintar(); } } }, icone("seta")),
+      AG.inicio !== hoje ? el("button", { type: "button", "class": "bt pequeno", k: "ag-hoje", on: { click: function () { AG.inicio = hoje; pintar(); } } }, "Hoje") : null
+    ]);
+    var dias = r.dias.map(function (d) {
+      return el("section", { "class": "dia-ag", "aria-label": d.rotulo }, [
+        el("h2", null, [d.rotulo, d.hoje ? selo("neutro", "Hoje") : null]),
+        d.eventos.length ? el("ol", { "class": "dia-ag" }, d.eventos.map(linhaEvento)) : el("p", { "class": "nota", text: "Nada marcado" })
+      ]);
+    });
+    var cab = topo("Agenda", el("div", { "class": "fila" }, [el("p", { "class": "sub-topo", text: semana ? "Semana de " + rotuloDia(inicio) : rotuloDia(inicio) })]));
+    var nr = ESTADO.contadores.agenda || 0;
+    return [cab, el("main", null, [
+      el("div", { "class": "fila" }, [nav, botao("Novo evento", { "class": "bt cheio pequeno", k: "novo-evento" }, function () { folhaNovoEvento(semana ? hoje : AG.inicio); }),
+        link([icone("reuniao", 18), "Reuniões", nr ? el("span", { "class": "q-reu", text: String(nr), "aria-label": plural(nr, "para registrar", "para registrar") }) : null], "#/reunioes", { "class": "bt quieto pequeno", k: "ag-reunioes" })]),
+      el("div", { "class": semana ? "semana" : "sec" }, dias)
+    ])];
+  });
+};

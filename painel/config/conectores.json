@@ -1,0 +1,11 @@
+{
+  "_leia": "Escolhe o adaptador ativo de cada conexão. Valores: o simulado, o real (quando existir) ou desligado.",
+  "pedidos": "simulado_bling",
+  "agenda": "simulado_google_agenda",
+  "email": "simulado_gmail",
+  "mensageria": "simulado_whatsapp",
+  "crm_externo": "simulado_hubspot",
+  "sugestoes": "simulado",
+  "relogio": "2026-12-07T10:40",
+  "dados_ficticios": "dados/ficticios.json"
+}

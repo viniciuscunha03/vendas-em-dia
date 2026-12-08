@@ -1,0 +1,96 @@
+{
+ "pedidos": {
+  "sistema": "Bling",
+  "le": [
+   "Pedidos de venda: data, valor, situação e itens",
+   "Contato de cada pedido, sem CPF ou CNPJ"
+  ],
+  "grava": [
+   "Nada. Só leitura"
+  ],
+  "ia": "Nada. Os pedidos são lidos pelo computador.",
+  "passos": [
+   "O dono cria um aplicativo no Bling, só com leitura de pedidos e contatos.",
+   "No computador, a própria pessoa roda o comando de conectar e digita o código. Fica em privado/.",
+   "O painel passa a ler os pedidos a cada abertura e no botão Atualizar."
+  ]
+ },
+ "email": {
+  "sistema": "Gmail",
+  "le": [
+   "Conversas recentes: remetente, assunto e texto"
+  ],
+  "grava": [
+   "Resposta ou e-mail novo, só quando você toca em Enviar"
+  ],
+  "ia": "O texto das conversas com clientes, para sugerir a resposta.",
+  "passos": [
+   "A pessoa entra com a conta Google dela e autoriza ler e enviar e-mail.",
+   "A autorização fica em privado/, só neste computador.",
+   "Enviar segura o e-mail alguns segundos, para o Desfazer funcionar."
+  ]
+ },
+ "agenda": {
+  "sistema": "Google Agenda",
+  "le": [
+   "Eventos da semana: horário, local e participantes"
+  ],
+  "grava": [
+   "Evento novo ou remarcado, só quando você toca em Salvar",
+   "Tempo reservado e reunião combinada, só quando você confirma a reunião",
+   "Convite ao cliente, só quando você toca em Enviar convite"
+  ],
+  "ia": "Título e participantes da reunião, para sugerir o pós-reunião.",
+  "passos": [
+   "Mesma entrada da conta Google do Gmail, com permissão da agenda principal.",
+   "Eventos com e-mail de cliente ficam ligados à ficha dele.",
+   "Criar e remarcar só com Salvar."
+  ]
+ },
+ "mensageria": {
+  "sistema": "WhatsApp Business",
+  "le": [
+   "Nada"
+  ],
+  "grava": [
+   "Nada. O painel abre a conversa com o texto pronto e você envia no aplicativo"
+  ],
+  "ia": "O histórico do cliente, para redigir a mensagem.",
+  "passos": [
+   "Nenhuma senha: o botão abre a conversa no WhatsApp do aparelho.",
+   "Você confere, envia no aplicativo e volta para marcar Mandei.",
+   "Envio automático ou em massa não faz parte do produto."
+  ]
+ },
+ "crm_externo": {
+  "sistema": "HubSpot",
+  "le": [
+   "Contatos, empresas, negócios e atividades alterados lá"
+  ],
+  "grava": [
+   "O que mudou no painel: contatos, empresas, negócios e atividades"
+  ],
+  "ia": "Nada.",
+  "passos": [
+   "O registro do painel já usa o formato do HubSpot: só falta ligar.",
+   "O dono cria um aplicativo privado no HubSpot e a pessoa guarda o código em privado/.",
+   "Cada registro ganha o número dele no HubSpot e passa a sincronizar."
+  ]
+ },
+ "sugestoes": {
+  "sistema": "Assistente de IA",
+  "le": [
+   "Sugestões que o agente grava na pasta do painel",
+   "Transcrição de reunião, só quando você toca em Analisar"
+  ],
+  "grava": [
+   "Nada sem a sua confirmação"
+  ],
+  "ia": "Ao analisar uma reunião, o texto da transcrição: os nomes e os trechos da conversa passam pelo assistente. Nas outras sugestões, o que as outras conexões mandam.",
+  "passos": [
+   "O agente do Claude Code grava cada sugestão em sugestoes/entrada/.",
+   "Para analisar uma reunião, o painel grava o pedido em sugestoes/pedidos/ e a transcrição em reunioes/analise/. O agente responde em sugestoes/entrada/.",
+   "O painel mostra com origem e hora. Você confirma, edita ou descarta."
+  ]
+ }
+}

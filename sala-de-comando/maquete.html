@@ -1,0 +1,1450 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Sala de comando | Vendas em Dia</title>
+<style>
+/* Tokens. Cinco tamanhos de texto: 12, 14, 16, 20, 28. Uma cor de destaque: anil. */
+:root{
+  color-scheme: light;
+  --plano:#EBEEF2; --superficie:#FFFFFF; --fundo-2:#F4F6F9; --fundo-3:#E1E5EB;
+  --tinta:#191C23; --tinta-2:#565D6B; --tinta-3:#6B7280;
+  --destaque:#3438A8; --destaque-tinta:#FFFFFF; --destaque-suave:#E7E8F8;
+  --ok:#0B6B2A; --ok-fundo:#E2F2E6;
+  --espera:#8A4B00; --espera-fundo:#FCEFD9;
+  --trava:#B0261C; --trava-fundo:#FBE5E2;
+  --parado:#4E5563; --parado-fundo:#E6E9EE;
+  --s-construtor:#257de0; --s-designer:#f47230; --s-integracoes:#00b894; --s-revisor:#f2a600;
+  --grade:#E4E7EC; --eixo:#C2C6CE;
+  --sombra:0 1px 2px rgba(20,24,40,.06), 0 8px 24px rgba(20,24,40,.06);
+  --t1:12px; --t2:14px; --t3:16px; --t4:20px; --t5:28px;
+  --serifa:"Iowan Old Style","Charter","Palatino Linotype","Book Antiqua",Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --raio:14px; --raio-p:10px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme: dark;
+    --plano:#111318; --superficie:#1B1E25; --fundo-2:#22262F; --fundo-3:#2C313B;
+    --tinta:#ECEEF2; --tinta-2:#A7AEBB; --tinta-3:#959CAA;
+    --destaque:#A9ACFF; --destaque-tinta:#14163A; --destaque-suave:#2B2E5A;
+    --ok:#6FD58A; --ok-fundo:#183424;
+    --espera:#F4B65A; --espera-fundo:#3A2A12;
+    --trava:#FF8A7E; --trava-fundo:#3E1D1A;
+    --parado:#B4BAC6; --parado-fundo:#2A2F38;
+    --s-construtor:#338ced; --s-designer:#e76624; --s-integracoes:#00a888; --s-revisor:#d28e05;
+    --grade:#2C313A; --eixo:#474D58;
+    --sombra:none;
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--plano);color:var(--tinta);font:var(--t3)/1.5 var(--sans)}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{margin:0;font-weight:600}
+p{margin:0}
+.oculto{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:3px solid var(--destaque);outline-offset:2px;border-radius:6px}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.pular{position:absolute;left:8px;top:-60px;background:var(--destaque);color:var(--destaque-tinta);padding:10px 14px;border-radius:8px;z-index:50}
+.pular:focus{top:8px}
+
+/* Faixa */
+.faixa{position:sticky;top:0;z-index:30;background:var(--espera-fundo);color:var(--espera);font-size:var(--t1);line-height:1.4;padding:8px 16px;display:flex;gap:8px;align-items:center;justify-content:center;text-align:center}
+.faixa svg{flex:none}
+
+/* Estrutura */
+.app{display:flex;min-height:calc(100vh - 34px)}
+.lateral{display:none}
+.conteudo{flex:1;min-width:0;padding:20px 16px 112px}
+.vista{max-width:1040px;margin:0 auto}
+.vista[hidden]{display:none}
+.cabeca{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.cabeca h1{font-family:var(--serifa);font-size:var(--t5);line-height:1.15;letter-spacing:-.01em;font-weight:600}
+.cabeca .sub{color:var(--tinta-2);font-size:var(--t2);margin-top:4px}
+
+/* Barra inferior (celular) */
+.barra{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--superficie);box-shadow:0 -1px 0 var(--grade);display:grid;grid-template-columns:repeat(6,1fr);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
+.nav-item{appearance:none;border:0;background:none;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:var(--t1);color:var(--tinta-2);border-radius:10px;cursor:pointer;position:relative;padding:4px 0}
+.nav-item[aria-current="page"]{color:var(--destaque);font-weight:600}
+.nav-item[aria-current="page"]::before{content:"";position:absolute;top:2px;width:28px;height:3px;border-radius:3px;background:var(--destaque)}
+.nav-item .selo{position:absolute;top:6px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--espera);color:var(--superficie);font-size:var(--t1);line-height:18px;font-weight:700;text-align:center}
+
+@media (min-width: 900px){
+  .barra{display:none}
+  .lateral{display:flex;flex-direction:column;gap:4px;width:232px;flex:none;padding:24px 14px;position:sticky;top:34px;height:calc(100vh - 34px)}
+  .marca{padding:0 10px 20px}
+  .marca strong{display:block;font-family:var(--serifa);font-size:var(--t4)}
+  .marca span{font-size:var(--t1);color:var(--tinta-2)}
+  .lateral .nav-item{flex-direction:row;justify-content:flex-start;gap:12px;font-size:var(--t2);min-height:44px;padding:0 12px}
+  .lateral .nav-item[aria-current="page"]{background:var(--superficie);box-shadow:var(--sombra)}
+  .lateral .nav-item[aria-current="page"]::before{display:none}
+  .lateral .nav-item .selo{position:static;margin-left:auto}
+  .lateral .rodape{margin-top:auto;font-size:var(--t1);color:var(--tinta-2);padding:0 12px;line-height:1.5}
+  .lateral .rodape kbd{font:inherit;font-weight:600;background:var(--fundo-3);border-radius:4px;padding:0 5px}
+  .conteudo{padding:32px 40px 64px}
+}
+
+/* Blocos */
+.bloco{background:var(--superficie);border-radius:var(--raio);padding:20px;box-shadow:var(--sombra)}
+.bloco + .bloco,.secao + .secao{margin-top:16px}
+.secao{margin-top:28px}
+.secao > h2,.bloco > h2{font-size:var(--t3);margin-bottom:12px}
+.titulo-linha{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.titulo-linha h2{font-size:var(--t3);margin:0}
+.discreto{color:var(--tinta-2);font-size:var(--t2)}
+.miudo{font-size:var(--t1);color:var(--tinta-2)}
+.num{font-variant-numeric:tabular-nums}
+
+/* Botões */
+.btn{appearance:none;border:0;min-height:44px;padding:0 16px;border-radius:10px;background:var(--fundo-3);color:var(--tinta);font-size:var(--t2);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{filter:brightness(.97)}
+.btn.primario{background:var(--destaque);color:var(--destaque-tinta)}
+.btn.fantasma{background:transparent;color:var(--destaque)}
+.btn.fantasma:hover{background:var(--destaque-suave)}
+.btn.perigo{background:var(--trava-fundo);color:var(--trava)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.btn-icone{appearance:none;border:0;width:44px;height:44px;border-radius:10px;background:transparent;color:var(--tinta-2);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.btn-icone:hover{background:var(--fundo-3);color:var(--tinta)}
+svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.ic.p{width:16px;height:16px}
+
+/* Estados */
+.estado{display:inline-flex;align-items:center;gap:6px;font-size:var(--t1);font-weight:600;padding:4px 10px 4px 8px;border-radius:999px;line-height:1.3}
+.estado svg.ic{width:14px;height:14px;stroke-width:2.2}
+.estado.trabalhando{background:var(--ok-fundo);color:var(--ok)}
+.estado.parado{background:var(--parado-fundo);color:var(--parado)}
+.estado.esperando{background:var(--espera-fundo);color:var(--espera)}
+.estado.travado{background:var(--trava-fundo);color:var(--trava)}
+.estado.sem-pulso svg.ic{width:14px;height:14px}
+.estado.trabalhando .pulso{width:8px;height:8px;border-radius:50%;background:currentColor;animation:pulso 1.6s ease-in-out infinite}
+@keyframes pulso{50%{opacity:.25}}
+.testes{display:inline-flex;align-items:center;gap:6px;font-size:var(--t1);font-weight:600}
+.testes.passando{color:var(--ok)}.testes.falhando{color:var(--trava)}.testes.semrodar{color:var(--tinta-2)}
+.testes svg.ic{width:16px;height:16px;stroke-width:2.2}
+
+/* Andamento */
+.andamento{display:grid;gap:6px}
+.andamento .rot{display:flex;justify-content:space-between;font-size:var(--t1);color:var(--tinta-2)}
+.trilho{height:6px;border-radius:6px;background:var(--fundo-3);overflow:hidden}
+.trilho > i{display:block;height:100%;border-radius:6px;background:var(--destaque)}
+.trilho.alerta > i{background:var(--espera)}
+
+/* Topo da visão geral */
+.hero{background:var(--superficie);border-radius:var(--raio);padding:18px 20px;box-shadow:var(--sombra)}
+.hero .data{font-size:var(--t2);color:var(--tinta-2)}
+.hero h1{font-family:var(--serifa);font-size:var(--t5);line-height:1.15;margin-top:2px;font-weight:600}
+.hero .linha2{font-size:var(--t2);color:var(--tinta-2);margin-top:2px}
+.regua{position:relative;margin-top:12px;height:50px}
+.regua .eixo{position:absolute;left:0;right:0;top:18px;height:6px;border-radius:3px;background:var(--fundo-3);overflow:hidden}
+.regua .passado{position:absolute;left:0;top:0;bottom:0;background:var(--destaque-suave)}
+.regua .marco{position:absolute;top:14px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--destaque);box-shadow:0 0 0 3px var(--superficie)}
+.regua .rot-m{position:absolute;top:32px;transform:translateX(-50%);font-size:var(--t1);color:var(--tinta-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.regua .rot-m.agora-r{top:-2px;transform:translateX(-100%);margin-left:-6px;color:var(--tinta);font-weight:700}
+.regua .agora{position:absolute;top:2px;height:28px;width:2px;margin-left:-1px;background:var(--tinta)}
+.tres{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:4px 28px;margin-top:10px;padding-top:12px;box-shadow:0 -1px 0 var(--grade);font-size:var(--t2);color:var(--tinta-2)}
+.tres strong{color:var(--tinta);font-weight:700;font-variant-numeric:tabular-nums}
+@media (max-width:600px){.tres{grid-template-columns:repeat(3,1fr);gap:4px 12px;font-size:var(--t1);line-height:1.35}.tres strong{display:block;font-size:var(--t3)}}
+
+/* Esperando você */
+.espera-lista{display:grid;gap:8px}
+.espera-item{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--espera-fundo);border-radius:var(--raio-p);padding:12px 12px 12px 14px}
+.espera-item .ic-wrap{color:var(--espera);flex:none;display:flex}
+.espera-item .txt{flex:1;min-width:160px}
+.espera-item .txt strong{display:block;font-size:var(--t2)}
+.espera-item .txt span{font-size:var(--t1);color:var(--tinta-2);display:block}
+.vazio{background:var(--fundo-2);border-radius:var(--raio-p);padding:16px;color:var(--tinta-2);font-size:var(--t2)}
+
+/* Cartões de agente */
+.agentes{display:grid;gap:12px}
+@media (min-width:700px){.agentes{grid-template-columns:1fr 1fr}}
+.agente{position:relative;background:var(--superficie);border-radius:var(--raio);padding:16px 18px;box-shadow:var(--sombra);display:grid;gap:10px;align-content:start}
+.agente:hover{box-shadow:0 0 0 2px var(--destaque-suave),var(--sombra)}
+.agente .topo{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:28px}
+.agente h3{font-size:var(--t3);display:flex;align-items:center;gap:8px}
+.agente .abrir-ag{appearance:none;border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;display:flex;align-items:center;gap:8px;text-align:left}
+.agente .abrir-ag::after{content:"";position:absolute;inset:0;border-radius:var(--raio)}
+.agente .abrir-ag:focus-visible{outline:none}
+.agente .abrir-ag:focus-visible::after{outline:3px solid var(--destaque);outline-offset:2px}
+.ponto{width:10px;height:10px;border-radius:3px;flex:none;display:inline-block}
+.agente .tarefa-atual{font-size:var(--t2);font-weight:600;margin-bottom:6px}
+.agente .ultima{font-size:var(--t1);color:var(--tinta-2);display:flex;gap:6px;align-items:flex-start;justify-content:space-between}
+.agente .ultima span:first-child{min-width:0}
+.agente .seta{color:var(--tinta-3);flex:none}
+.alerta-uso{display:inline-flex;align-items:center;gap:6px;font-size:var(--t1);font-weight:600;color:var(--espera)}
+.alerta-uso svg.ic{width:14px;height:14px}
+.ficha{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:var(--t2);margin:0}
+.ficha dt{color:var(--tinta-2)}
+.ficha dd{margin:0}
+dl{margin:0}
+
+/* Quadro */
+.quadro{display:grid;grid-auto-flow:column;grid-auto-columns:86%;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;margin:0 -16px;padding-left:16px;padding-right:16px;scroll-padding:16px}
+@media (min-width:600px){.quadro{grid-auto-columns:300px}}
+@media (min-width:1200px){.quadro{grid-auto-columns:1fr;grid-template-columns:repeat(5,minmax(180px,1fr));margin:0;padding:0}}
+.coluna{background:var(--fundo-2);border-radius:var(--raio);padding:12px;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px;min-height:200px}
+.coluna h2{font-size:var(--t2);display:flex;justify-content:space-between;align-items:center;padding:4px 4px 6px}
+.coluna h2 span{color:var(--tinta-2);font-weight:600}
+.coluna.destacada{background:var(--espera-fundo)}
+.ct{position:relative;background:var(--superficie);border-radius:var(--raio-p);padding:14px;display:grid;gap:10px;box-shadow:var(--sombra)}
+.ct:hover{box-shadow:0 0 0 2px var(--destaque-suave),var(--sombra)}
+.ct .abrir{appearance:none;border:0;background:none;padding:0;text-align:left;font-size:var(--t2);font-weight:600;line-height:1.35;cursor:pointer;color:var(--tinta)}
+.ct .abrir::after{content:"";position:absolute;inset:0;border-radius:var(--raio-p)}
+.ct .abrir:focus-visible{outline:none}
+.ct .abrir:focus-visible::after{outline:3px solid var(--destaque);outline-offset:2px}
+.ct .quem{display:flex;align-items:center;gap:6px;font-size:var(--t1);color:var(--tinta-2)}
+.ct .rodape-ct{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.lista-tarefas-mob{display:none}
+.atencao{display:flex;gap:6px;flex-wrap:wrap;margin:-12px 0 12px}
+@media (max-width:899px){.atencao{flex-wrap:nowrap;overflow-x:auto;margin:-8px -16px 12px;padding:0 16px 4px}.atencao button{flex:none;max-width:86%}}
+.atencao button{appearance:none;border:0;min-height:44px;padding:0 14px 0 10px;border-radius:999px;font-size:var(--t2);font-weight:600;display:inline-flex;align-items:center;gap:6px;cursor:pointer;max-width:100%;text-align:left}
+.atencao button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.atencao .travado{background:var(--trava-fundo);color:var(--trava)}
+.atencao .esperando{background:var(--espera-fundo);color:var(--espera)}
+.atencao .falhando{background:var(--trava-fundo);color:var(--trava)}
+.atencao svg.ic{width:16px;height:16px}
+
+/* Diálogo de tarefa */
+dialog{border:0;padding:0;background:var(--superficie);color:var(--tinta);width:100%;max-width:100%;height:100%;max-height:100%;margin:0}
+dialog::backdrop{background:rgba(10,12,20,.45)}
+@media (min-width:900px){
+  dialog{width:min(720px,92vw);height:auto;max-height:90vh;margin:auto;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+}
+.dlg-cabeca{position:sticky;top:0;background:var(--superficie);z-index:2;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px;padding:8px 12px 12px 8px;box-shadow:0 1px 0 var(--grade)}
+.dlg-cabeca h2{font-family:var(--serifa);font-size:var(--t4);line-height:1.25;grid-column:1/-1;padding:0 8px 0 12px}
+.voltar{appearance:none;border:0;background:none;min-height:44px;padding:0 12px 0 6px;border-radius:10px;display:inline-flex;align-items:center;gap:4px;font-size:var(--t2);font-weight:600;color:var(--destaque);cursor:pointer}
+.voltar:hover{background:var(--destaque-suave)}
+.dlg-corpo{padding:16px 20px 24px;display:grid;gap:20px}
+.dlg-corpo h3{font-size:var(--t2);margin-bottom:10px;color:var(--tinta-2);font-weight:600}
+.meta-linha{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.etapas{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.etapas li{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:6px 0;align-items:start}
+.etapas li.pendente strong{color:var(--tinta-2);font-weight:500}
+.etapas .marca-e{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:var(--t1);font-weight:700;background:var(--fundo-3);color:var(--tinta-2)}
+.etapas .feita .marca-e{background:var(--ok-fundo);color:var(--ok)}
+.etapas .atual .marca-e{background:var(--destaque);color:var(--destaque-tinta)}
+.etapas .travada .marca-e{background:var(--trava-fundo);color:var(--trava)}
+.etapas strong{display:block;font-size:var(--t2);font-weight:600}
+.etapas span{display:block;font-size:var(--t1);color:var(--tinta-2)}
+.antes-depois{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.antes-depois figure{margin:0;background:var(--fundo-2);border-radius:var(--raio-p);padding:14px;display:grid;justify-items:center;gap:8px}
+.antes-depois figcaption{font-size:var(--t1);color:var(--tinta-2);font-weight:600}
+.antes-depois svg{width:100%;max-width:150px;height:auto}
+.tela-f{fill:var(--superficie)} .tela-m{fill:var(--tinta-3)} .tela-s{fill:var(--fundo-3)} .tela-a{fill:var(--destaque)} .tela-o{fill:none;stroke:var(--eixo);stroke-width:2}
+.decisao{background:var(--espera-fundo);border-radius:var(--raio);padding:16px;display:grid;gap:12px}
+.decisao p{font-size:var(--t2)}
+.botoes{display:flex;gap:8px;flex-wrap:wrap}
+textarea,input[type=text],input[type=time],input[type=number],select{background:var(--fundo-2);border:0;border-radius:10px;padding:10px 12px;min-height:44px;width:100%;font-size:var(--t3);box-shadow:inset 0 0 0 1px var(--grade)}
+textarea{min-height:64px;resize:vertical;line-height:1.45}
+textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--destaque);outline-offset:0}
+label.rot{display:block;font-size:var(--t2);font-weight:600;margin-bottom:6px}
+.erro-campo{color:var(--trava);font-size:var(--t1);margin-top:6px}
+
+/* Mensagens */
+.msgs{display:flex;flex-direction:column;gap:10px}
+.msg{max-width:min(560px,88%);padding:10px 14px;border-radius:14px;font-size:var(--t2);line-height:1.45}
+.msg .de{display:flex;gap:8px;align-items:center;font-size:var(--t1);color:var(--tinta-2);margin-bottom:4px;flex-wrap:wrap}
+.msg.agente-m{background:var(--fundo-2);align-self:flex-start;border-bottom-left-radius:4px}
+.msg.voce-m{background:var(--destaque-suave);align-self:flex-end;border-bottom-right-radius:4px}
+.msg.sistema-m{align-self:center;background:transparent;color:var(--tinta-2);font-size:var(--t1);text-align:center;display:flex;gap:6px;align-items:center;max-width:100%}
+.etiqueta-modo{display:inline-flex;align-items:center;gap:4px;font-size:var(--t1);font-weight:600;color:var(--tinta-2)}
+.etiqueta-modo svg.ic{width:12px;height:12px}
+.digitando{display:inline-flex;gap:4px}
+.digitando i{width:6px;height:6px;border-radius:50%;background:var(--tinta-3);animation:pulso 1.2s infinite}
+.digitando i:nth-child(2){animation-delay:.2s}.digitando i:nth-child(3){animation-delay:.4s}
+
+/* Conversa */
+.seletor{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+@media (min-width:700px){.seletor{display:flex}}
+.seletor button{appearance:none;border:0;background:var(--superficie);min-height:44px;padding:0 14px;border-radius:999px;font-size:var(--t2);font-weight:600;color:var(--tinta-2);display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap;box-shadow:var(--sombra)}
+.seletor button[aria-pressed="true"]{background:var(--tinta);color:var(--superficie)}
+.conversa-caixa{background:var(--superficie);border-radius:var(--raio);box-shadow:var(--sombra);margin-top:12px;display:flex;flex-direction:column}
+.conversa-msgs{padding:18px;flex:1;overflow-y:auto;min-height:150px;max-height:48vh}
+.compositor{padding:14px;background:var(--fundo-2);border-radius:0 0 var(--raio) var(--raio);display:grid;gap:10px}
+.modos{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--fundo-3);padding:4px;border-radius:12px}
+.modos button{appearance:none;border:0;background:transparent;min-height:44px;border-radius:9px;font-size:var(--t2);font-weight:600;color:var(--tinta-2);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.modos button[aria-checked="true"]{background:var(--superficie);color:var(--tinta);box-shadow:var(--sombra)}
+.modo-explica{font-size:var(--t1);color:var(--tinta-2);display:flex;gap:6px;align-items:flex-start}
+.modo-explica svg{margin-top:1px}
+.compositor .linha{display:flex;gap:8px;align-items:flex-end}
+.compositor textarea{min-height:48px;height:48px;background:var(--superficie)}
+.compositor.pedido textarea{box-shadow:inset 0 0 0 2px var(--destaque)}
+.sugestoes{display:flex;gap:6px;flex-wrap:wrap}
+.sugestoes button{appearance:none;border:0;background:var(--superficie);min-height:36px;padding:0 12px;border-radius:999px;font-size:var(--t1);color:var(--tinta-2);cursor:pointer;box-shadow:inset 0 0 0 1px var(--grade)}
+.sugestoes button:hover{color:var(--tinta)}
+
+/* Diário */
+.filtros{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:20px}
+.filtros button{appearance:none;border:0;background:var(--superficie);min-height:44px;padding:0 14px;border-radius:999px;font-size:var(--t2);font-weight:600;color:var(--tinta-2);display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap}
+.filtros button[aria-pressed="true"]{background:var(--tinta);color:var(--superficie)}
+.dia{background:var(--superficie);border-radius:var(--raio);box-shadow:var(--sombra);margin-bottom:12px;overflow:hidden}
+.dia-cabeca{appearance:none;border:0;background:none;width:100%;text-align:left;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:14px 16px;min-height:44px;color:var(--tinta)}
+.dia-cabeca:hover{background:var(--fundo-2)}
+.dia-cabeca .dia-t{font-family:var(--serifa);font-size:var(--t4);font-weight:600}
+.dia-cabeca .dia-n{font-size:var(--t1);color:var(--tinta-2);font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:4px}
+.dia-cabeca .dia-n svg{transition:transform .15s}
+.dia-cabeca[aria-expanded="true"] .dia-n svg{transform:rotate(180deg)}
+.dia-cabeca .dia-r{grid-column:1/-1;font-size:var(--t2);color:var(--tinta-2);line-height:1.45}
+.dia .vazio{margin:0 16px 16px}
+.linha-tempo{list-style:none;margin:0;padding:0;box-shadow:0 -1px 0 var(--grade)}
+.entrada{display:grid;grid-template-columns:52px 1fr;gap:12px;padding:14px 16px}
+.entrada + .entrada{box-shadow:0 -1px 0 var(--grade)}
+.entrada time{font-size:var(--t2);font-weight:600;font-variant-numeric:tabular-nums;color:var(--tinta-2);padding-top:1px}
+.entrada .quem{display:block;font-size:var(--t1);color:var(--tinta-2);margin-bottom:2px}
+.entrada .quem .ponto{margin-right:6px;vertical-align:0}
+.entrada p{font-size:var(--t2)}
+.entrada .sinais{display:flex;gap:12px;flex-wrap:wrap;margin-top:4px;align-items:center}
+.entrada .sinais:empty{display:none}
+.entregou{display:inline-flex;align-items:center;gap:6px;font-size:var(--t1);font-weight:600;color:var(--destaque)}
+
+/* Consumo */
+.aviso{display:flex;gap:12px;align-items:flex-start;background:var(--espera-fundo);color:var(--tinta);border-radius:var(--raio-p);padding:12px 14px;font-size:var(--t2)}
+.aviso .ic-wrap{color:var(--espera);display:flex}
+.nota{font-size:var(--t1);color:var(--tinta-2);margin-top:16px}
+.resumo-c{font-size:var(--t2);color:var(--tinta-2);margin-top:4px}
+.resumo-c strong{color:var(--tinta);font-variant-numeric:tabular-nums}
+.legenda{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:var(--t1);color:var(--tinta-2);margin-bottom:8px}
+.legenda span{display:inline-flex;align-items:center;gap:6px}
+.grafico-wrap{position:relative}
+.grafico{width:100%;height:auto;display:block;overflow:visible}
+.grafico text{font-family:var(--sans);font-size:12px;fill:var(--tinta-2)}
+.grafico .total{fill:var(--tinta);font-weight:600}
+.grafico .grade{stroke:var(--grade);stroke-width:1}
+.grafico .base{stroke:var(--eixo);stroke-width:1}
+.grafico .limite{stroke:var(--tinta-2);stroke-width:1;stroke-dasharray:4 4}
+.grafico .col{cursor:default;outline:none}
+.grafico .col .alvo{fill:transparent}
+.grafico .col:hover .alvo,.grafico .col:focus .alvo{fill:var(--fundo-2)}
+.grafico .col:focus-visible .alvo{stroke:var(--destaque);stroke-width:2}
+.dica{position:absolute;pointer-events:none;background:var(--tinta);color:var(--superficie);border-radius:10px;padding:10px 12px;font-size:var(--t1);line-height:1.5;min-width:170px;z-index:5;transform:translate(-50%,-100%)}
+.dica[hidden]{display:none}
+.dica b{display:block;font-size:var(--t2);margin-bottom:2px}
+.dica .l{display:flex;justify-content:space-between;gap:16px}
+.dica .l i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+table{border-collapse:collapse;width:100%;font-size:var(--t2)}
+th,td{text-align:left;padding:10px 8px;vertical-align:middle}
+th{font-size:var(--t1);color:var(--tinta-2);font-weight:600}
+tbody tr + tr td,tbody tr + tr th{box-shadow:0 -1px 0 var(--grade)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.rolagem{overflow-x:auto}
+.rolagem table{min-width:520px}
+.rolagem th[scope=row]{min-width:120px}
+.tab-ag th[scope=col]{white-space:nowrap}
+.tab-ag th.n{width:88px}.tab-ag th[scope=col]:last-child{width:112px}
+@media (max-width:480px){.tab-ag th.n{width:auto}.tab-ag th[scope=col]:last-child{width:auto}}
+.tab-ag td,.tab-ag th{padding:6px 6px}
+.tab-ag .linha-ag th{padding:0}
+.tab-ag .abre{appearance:none;border:0;background:none;width:100%;min-height:48px;padding:0 6px;display:flex;align-items:center;gap:8px;font:inherit;font-weight:600;color:var(--tinta);cursor:pointer;text-align:left;border-radius:8px}
+.tab-ag .abre:hover{background:var(--fundo-2)}
+.tab-ag .abre svg.seta{color:var(--tinta-3);transition:transform .15s;margin-left:auto}
+.tab-ag .abre[aria-expanded="true"] svg.seta{transform:rotate(180deg)}
+.tab-ag .estado{white-space:nowrap}
+.tab-ag tr.aberta td{box-shadow:none!important;padding:0 6px 14px}
+.painel-ag{background:var(--fundo-2);border-radius:var(--raio-p);padding:14px;display:grid;gap:12px}
+.painel-ag .miudo{font-variant-numeric:tabular-nums}
+.controles{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.passo{display:inline-flex;align-items:center;background:var(--superficie);border-radius:10px}
+.passo output{min-width:84px;text-align:center;font-size:var(--t2);font-weight:600}
+.limite-campo{display:flex;align-items:center;gap:8px;font-size:var(--t2)}
+.limite-campo input{width:76px;background:var(--superficie)}
+details.bloco > summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;margin:-10px -8px;padding:0 8px;border-radius:10px}
+details.bloco > summary::-webkit-details-marker{display:none}
+details.bloco > summary:hover{background:var(--fundo-2)}
+details.bloco > summary svg{color:var(--tinta-3);transition:transform .15s}
+details.bloco[open] > summary svg{transform:rotate(180deg)}
+details.bloco[open] > summary{margin-bottom:6px}
+details.bloco{padding:16px 20px}
+@media (max-width:480px){.bloco{padding:16px}.tab-ag td,.tab-ag th{padding:6px 2px}.tab-ag .abre{padding:0 2px;gap:6px}.tab-ag .estado{padding:4px 8px 4px 6px}.rolagem-ag{margin:0 -6px}}
+
+/* Configurações */
+.campos{display:grid;gap:14px}
+@media (min-width:700px){.campos.dois{grid-template-columns:1fr 1fr}}
+.opcao{display:flex;gap:12px;align-items:center;justify-content:space-between;min-height:56px;padding:8px 0}
+.opcao + .opcao{box-shadow:0 -1px 0 var(--grade)}
+.opcao .txt strong{display:block;font-size:var(--t2)}
+.opcao .txt span{display:block;font-size:var(--t1);color:var(--tinta-2)}
+.chave{appearance:none;border:0;width:52px;height:32px;border-radius:16px;background:var(--fundo-3);position:relative;cursor:pointer;flex:none;box-shadow:inset 0 0 0 1px var(--eixo)}
+.chave::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:var(--superficie);box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+.chave[aria-checked="true"]{background:var(--destaque);box-shadow:none}
+.chave[aria-checked="true"]::after{transform:translateX(20px)}
+.chave-wrap{display:flex;align-items:center;gap:8px;font-size:var(--t1);color:var(--tinta-2);font-weight:600}
+.backlog{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.backlog li{display:flex;align-items:center;gap:4px;background:var(--fundo-2);border-radius:10px;padding:4px 4px 4px 2px;font-size:var(--t2);touch-action:none}
+.backlog li .pos{width:24px;text-align:center;font-size:var(--t1);color:var(--tinta-2);font-variant-numeric:tabular-nums;flex:none}
+.backlog li .t{flex:1;min-width:0}
+.backlog li.arrastando{background:var(--destaque-suave);box-shadow:var(--sombra);position:relative;z-index:2}
+.alca{cursor:grab}
+.alca:active{cursor:grabbing}
+.add-linha{display:flex;gap:8px;margin-top:12px}
+
+/* Avisos rápidos */
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--tinta);color:var(--superficie);padding:12px 16px;border-radius:12px;font-size:var(--t2);z-index:60;max-width:calc(100vw - 32px);box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.toast[hidden]{display:none}
+@media (min-width:900px){.toast{bottom:28px}}
+@media (forced-colors: active){.trilho > i,.ponto{forced-color-adjust:none}}
+</style>
+</head>
+<body>
+<a class="pular" href="#principal">Pular para o conteúdo</a>
+<div class="faixa" role="note">
+  <svg class="ic p" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 8v5M12 16v.5"/></svg>
+  <span>Primeira versão com dados fictícios. Ainda não ligada aos agentes reais.</span>
+</div>
+<div class="app">
+  <nav class="lateral" aria-label="Seções">
+    <div class="marca"><strong>Sala de comando</strong><span>Vendas em Dia</span></div>
+    <div id="navLateral" style="display:contents"></div>
+    <p class="rodape">Teclas <kbd>1</kbd> a <kbd>6</kbd> trocam de tela.</p>
+  </nav>
+  <main class="conteudo" id="principal" tabindex="-1">
+    <section class="vista" id="vista-geral" aria-labelledby="h-geral"></section>
+    <section class="vista" id="vista-tarefas" aria-labelledby="h-tarefas" hidden></section>
+    <section class="vista" id="vista-conversa" aria-labelledby="h-conversa" hidden></section>
+    <section class="vista" id="vista-diario" aria-labelledby="h-diario" hidden></section>
+    <section class="vista" id="vista-consumo" aria-labelledby="h-consumo" hidden></section>
+    <section class="vista" id="vista-ajustes" aria-labelledby="h-ajustes" hidden></section>
+  </main>
+</div>
+<nav class="barra" id="navBarra" aria-label="Seções"></nav>
+<dialog id="dlgTarefa" aria-labelledby="dlgTitulo"></dialog>
+<dialog id="dlgAgente" aria-labelledby="dlgAgTitulo"></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+"use strict";
+/* ===================== DADOS FICTÍCIOS DA MAQUETE ===================== */
+const DADOS = {
+  "agora": "2026-12-08T12:10",
+  "horarios": ["13:00", "22:00"],
+  "agentes": [
+    {"id":"construtor","nome":"Construtor","papel":"Pega o próximo item da lista e constrói.","estado":"trabalhando","detalheEstado":"Execução extra desde 12:02","tarefa":"t1","ultima":"Escreveu os testes da trava do modo protegido.","limite":28,"rodadasDia":2},
+    {"id":"designer","nome":"Designer","papel":"Cuida da experiência de uso e das telas.","estado":"esperando","detalheEstado":"Esperando sua aprovação","tarefa":"t2","ultima":"Terminou as reuniões na barra do celular.","limite":20,"rodadasDia":2},
+    {"id":"integracoes","nome":"Integrações","papel":"Liga Google, WhatsApp, HubSpot e Bling.","estado":"travado","detalheEstado":"Sem a conta Google de teste","tarefa":"t3","ultima":"Parou: precisa de uma conta Google de teste.","limite":25,"rodadasDia":2},
+    {"id":"revisor","nome":"Revisor","papel":"Testa e aprova ou devolve o trabalho dos outros.","estado":"parado","detalheEstado":"Volta na próxima rodada","tarefa":"t7","ultima":"Aprovou as reuniões na barra e mandou para você.","limite":20,"rodadasDia":2}
+  ],
+  "colunas": [
+    {"id":"afazer","nome":"A fazer"},
+    {"id":"construcao","nome":"Em construção"},
+    {"id":"revisao","nome":"Em revisão"},
+    {"id":"esperando","nome":"Esperando você"},
+    {"id":"entregue","nome":"Entregue"}
+  ],
+  "tarefas": [
+    {"id":"t1","titulo":"Juntar o painel ao projeto com a trava do modo protegido","agente":"construtor","coluna":"construcao","testes":{"estado":"passando","ok":38,"total":38,"detalhe":["Trava liga com a chave de homologação","Login leva ao painel certo","Painel abre sem dados reais"]},"demo":"homologacao.vendasemdia.app/painel","visual":"trava",
+     "etapas":[["Ler o pedido e o código atual","construtor","04/12 13:05"],["Criar a ramificação de trabalho","construtor","04/12 13:12"],["Copiar as telas do painel para o projeto","construtor","04/12 22:20"],["Ligar o painel ao login","construtor","05/12 13:30"],["Criar a trava do modo protegido","construtor","07/12 13:18"],["Escrever os testes da trava","construtor","07/12 22:25"],["Esconder dados reais no modo protegido","construtor","agora"],["Rodar todos os testes","",""],["Pedir revisão ao Revisor","",""]],"feitas":6},
+    {"id":"t2","titulo":"Reuniões na barra do celular","agente":"designer","coluna":"esperando","aprovacao":true,"testes":{"estado":"passando","ok":12,"total":12,"detalhe":["Barra mostra cinco itens em 390 px","Reuniões abre a lista do dia","Leitor de tela anuncia cada item"]},"demo":"homologacao.vendasemdia.app/reunioes","visual":"barra",
+     "etapas":[["Desenhar duas opções da barra","designer","07/12 13:30"],["Escolher a opção com menos toques","designer","07/12 13:52"],["Montar a tela de reuniões do dia","designer","07/12 22:12"],["Testar no celular de 390 px","designer","07/12 22:30"],["Revisão aprovada","revisor","07/12 22:40"]],"feitas":5,"desde":"07/12 22:40"},
+    {"id":"t3","titulo":"Conectar o Google em conta de teste","agente":"integracoes","coluna":"esperando","travada":true,"testes":{"estado":"semrodar","ok":0,"total":0,"detalhe":[]},"demo":"","visual":"",
+     "etapas":[["Preparar a tela de conexão","integracoes","06/12 13:20"],["Pedir a conta de teste ao Vini","integracoes","06/12 22:30"],["Receber a conta de teste","voce","esperando você"],["Ligar o Gmail em modo leitura","",""],["Ligar a Agenda em modo leitura","",""],["Testar com e-mails fictícios","",""],["Pedir revisão ao Revisor","",""]],"feitas":2},
+    {"id":"t4","titulo":"Revisar a trava do modo protegido","agente":"revisor","coluna":"afazer","testes":{"estado":"semrodar","ok":0,"total":0,"detalhe":[]},"demo":"","visual":"",
+     "etapas":[["Ler o que o Construtor entregou","",""],["Tentar abrir dados reais com a trava ligada","",""],["Rodar todos os testes","",""],["Aprovar ou devolver","",""]],"feitas":0},
+    {"id":"t5","titulo":"Ler transcrições do Meet","agente":"integracoes","coluna":"afazer","testes":{"estado":"semrodar","ok":0,"total":0,"detalhe":[]},"demo":"","visual":"",
+     "etapas":[["Combinar onde ficam as transcrições","",""],["Ler uma transcrição fictícia","",""],["Separar combinados e próximos passos","",""],["Ligar à reunião certa da Agenda","",""],["Mostrar no painel","",""],["Pedir revisão ao Revisor","",""]],"feitas":0},
+    {"id":"t6","titulo":"Sincronização com HubSpot","agente":"integracoes","coluna":"afazer","testes":{"estado":"semrodar","ok":0,"total":0,"detalhe":[]},"demo":"","visual":"",
+     "etapas":[["Criar conta de teste no HubSpot","",""],["Ler contatos fictícios","",""],["Ler negócios fictícios","",""],["Casar contatos com clientes do Bling","",""],["Tratar duplicados","",""],["Atualizar a cada rodada","",""],["Mostrar no painel","",""],["Pedir revisão ao Revisor","",""]],"feitas":0},
+    {"id":"t7","titulo":"Resumo de vendas por vendedor","agente":"construtor","coluna":"revisao","testes":{"estado":"falhando","ok":23,"total":24,"detalhe":["Total de março soma as devoluções duas vezes"]},"demo":"homologacao.vendasemdia.app/vendedores","visual":"resumo",
+     "etapas":[["Ler vendas por vendedor do Bling","construtor","05/12 22:30"],["Somar por mês","construtor","05/12 22:48"],["Tirar devoluções do total","construtor","06/12 13:15"],["Montar a tabela","construtor","06/12 13:30"],["Montar o gráfico","construtor","06/12 13:38"],["Escrever os testes","construtor","06/12 13:40"],["Pedir revisão","construtor","06/12 13:41"],["Revisão do Revisor","revisor","agora"]],"feitas":7},
+    {"id":"t8","titulo":"Tela de entrada com senha","agente":"construtor","coluna":"entregue","entregueEm":"03/12 22:48","testes":{"estado":"passando","ok":14,"total":14,"detalhe":["Senha errada mostra aviso claro","Sessão expira em 12 horas"]},"demo":"homologacao.vendasemdia.app/entrar","visual":"entrada","custo":{"uso":31,"rodadas":5,"minutos":78},
+     "etapas":[["Desenhar a tela","designer","02/12 13:05"],["Validar o e-mail","construtor","02/12 13:20"],["Validar a senha","construtor","02/12 22:30"],["Escrever os testes","construtor","03/12 13:10"],["Revisão aprovada","revisor","03/12 22:05"],["Aprovado por você","voce","03/12 22:48"]],"feitas":6},
+    {"id":"t9","titulo":"Importar vendas do Bling na homologação","agente":"integracoes","coluna":"entregue","entregueEm":"05/12 22:50","testes":{"estado":"passando","ok":19,"total":19,"detalhe":["Vendas canceladas ficam de fora","Sem duplicadas"]},"demo":"homologacao.vendasemdia.app/vendas","visual":"","custo":{"uso":44,"rodadas":7,"minutos":109},
+     "etapas":[["Ler pedidos de teste","integracoes","02/12 13:20"],["Importar 120 vendas fictícias","integracoes","03/12 13:25"],["Tratar canceladas","integracoes","04/12 13:30"],["Corrigir duplicadas","integracoes","05/12 13:15"],["Escrever os testes","integracoes","05/12 13:20"],["Revisão aprovada","revisor","05/12 22:10"],["Aprovado por você","voce","05/12 22:50"]],"feitas":7},
+    {"id":"t10","titulo":"Gráfico de vendas da semana","agente":"designer","coluna":"entregue","entregueEm":"07/12 09:12","testes":{"estado":"passando","ok":9,"total":9,"detalhe":["Cores passam no teste de daltonismo","Funciona no modo escuro"]},"demo":"homologacao.vendasemdia.app/semana","visual":"grafico","custo":{"uso":22,"rodadas":4,"minutos":52},
+     "etapas":[["Desenhar duas versões","designer","02/12 13:40"],["Ajustar cores do modo escuro","designer","04/12 13:50"],["Terminar o gráfico","designer","06/12 13:05"],["Revisão aprovada","revisor","06/12 22:15"],["Aprovado por você","voce","07/12 09:12"]],"feitas":5}
+  ],
+  "comentarios": {
+    "t1":[["construtor","07/12 22:26","Trava pronta e testada. Falta esconder os dados reais quando ela estiver ligada."],["voce","08/12 08:50","Pode adiantar a parte de esconder os dados reais hoje de manhã?"],["construtor","08/12 09:05","Comecei agora numa execução extra. Termino até a rodada das 13:00."]],
+    "t2":[["designer","07/12 22:12","Fiz duas opções. Escolhi a que deixa Reuniões a um toque, no lugar de Mais."],["revisor","07/12 22:40","Testei em 390 px e com leitor de tela. Aprovado da minha parte."],["voce","08/12 10:15","A barra continua com Vendas no primeiro lugar?"],["designer","08/12 10:20","Sim. Vendas segue em primeiro; Reuniões entrou em quarto."]],
+    "t3":[["integracoes","06/12 22:30","Preciso de uma conta Google só de teste, sem e-mails reais. Qual uso?"]],
+    "t7":[["revisor","07/12 13:45","Um teste falha: o total de março soma as devoluções duas vezes. Confiro de novo às 13:00."]],
+    "t8":[["revisor","03/12 22:05","Aprovado. Mensagem de erro ficou clara."]],
+    "t9":[["revisor","04/12 22:35","Vendas duplicadas na importação. Devolvido."],["integracoes","05/12 13:15","Corrigido. Pedi nova revisão."]],
+    "t10":[["revisor","06/12 22:15","Aprovado. Cores conferidas no modo escuro."]]
+  },
+  "conversas": {
+    "construtor":[["agente","08/12 09:06","rapida","Comecei a esconder os dados reais no modo protegido. Sigo até as 13:00."]],
+    "designer":[["voce","08/12 10:15","pedido","A barra continua com Vendas no primeiro lugar?"],["agente","08/12 10:20","pedido","Sim. Vendas segue em primeiro e Reuniões entrou em quarto. Está esperando sua aprovação."]],
+    "integracoes":[["agente","06/12 22:30","pedido","Qual conta Google uso para os testes? Preciso de uma conta só de teste, sem e-mails reais. Pode ser uma nova, criada só para isso."]],
+    "revisor":[["agente","07/12 22:41","rapida","Aprovei as reuniões na barra do celular. Agora depende de você."]]
+  },
+  "diario": [
+    ["2026-12-02","13:05","construtor","Começou a tela de entrada com senha.",["passando",8,8],false,"t8"],
+    ["2026-12-02","13:20","integracoes","Começou a importar vendas do Bling: leitura dos pedidos de teste.",["semrodar",0,0],false,"t9"],
+    ["2026-12-02","13:40","designer","Desenhou o gráfico de vendas da semana em duas versões.",["semrodar",0,0],false,"t10"],
+    ["2026-12-02","22:10","revisor","Revisou a tela de entrada e pediu mensagem de erro mais clara.",["passando",8,8],false,"t8"],
+    ["2026-12-02","22:30","construtor","Ajustou a mensagem de erro da senha.",["passando",10,10],false,"t8"],
+    ["2026-12-03","13:10","construtor","Terminou a tela de entrada e pediu revisão.",["passando",14,14],false,"t8"],
+    ["2026-12-03","13:25","integracoes","Importou 120 vendas fictícias do Bling.",["passando",11,11],false,"t9"],
+    ["2026-12-03","22:05","revisor","Aprovou a tela de entrada e mandou para você.",["passando",14,14],false,"t8"],
+    ["2026-12-03","22:48","voce","Você aprovou a tela de entrada com senha.",["passando",14,14],true,"t8"],
+    ["2026-12-04","13:05","construtor","Começou a juntar o painel ao projeto e criou a ramificação.",["passando",14,14],false,"t1"],
+    ["2026-12-04","13:30","integracoes","Tirou as vendas canceladas da importação.",["passando",16,16],false,"t9"],
+    ["2026-12-04","13:50","designer","Ajustou as cores do gráfico para o modo escuro.",["semrodar",0,0],false,"t10"],
+    ["2026-12-04","22:20","construtor","Copiou as telas do painel para o projeto.",["passando",20,20],false,"t1"],
+    ["2026-12-04","22:35","revisor","Achou vendas duplicadas na importação e devolveu.",["falhando",15,16],false,"t9"],
+    ["2026-12-05","13:15","integracoes","Corrigiu as duplicadas e pediu nova revisão.",["passando",19,19],false,"t9"],
+    ["2026-12-05","13:30","construtor","Ligou o painel ao login.",["passando",24,24],false,"t1"],
+    ["2026-12-05","22:10","revisor","Aprovou a importação do Bling e mandou para você.",["passando",19,19],false,"t9"],
+    ["2026-12-05","22:30","construtor","Começou o resumo de vendas por vendedor.",["semrodar",0,0],false,"t7"],
+    ["2026-12-05","22:50","voce","Você aprovou a importação de vendas do Bling.",["passando",19,19],true,"t9"],
+    ["2026-12-06","13:05","designer","Terminou o gráfico de vendas da semana.",["passando",9,9],false,"t10"],
+    ["2026-12-06","13:20","integracoes","Começou a conexão com o Google e preparou a tela.",["semrodar",0,0],false,"t3"],
+    ["2026-12-06","13:41","construtor","Terminou o resumo por vendedor e pediu revisão.",["passando",24,24],false,"t7"],
+    ["2026-12-06","22:15","revisor","Aprovou o gráfico da semana e mandou para você.",["passando",9,9],false,"t10"],
+    ["2026-12-06","22:30","integracoes","Parou: precisa de uma conta Google de teste. Perguntou a você.",["semrodar",0,0],false,"t3"],
+    ["2026-12-07","09:12","voce","Você aprovou o gráfico de vendas da semana.",["passando",9,9],true,"t10"],
+    ["2026-12-07","13:18","construtor","Criou a trava do modo protegido.",["passando",30,30],false,"t1"],
+    ["2026-12-07","13:30","designer","Desenhou as reuniões na barra do celular.",["semrodar",0,0],false,"t2"],
+    ["2026-12-07","13:45","revisor","Testou o resumo por vendedor: o total de março soma devoluções duas vezes.",["falhando",23,24],false,"t7"],
+    ["2026-12-07","22:10","integracoes","Continua parado: ainda sem a conta de teste.",["semrodar",0,0],false,"t3"],
+    ["2026-12-07","22:25","construtor","Escreveu os testes da trava.",["passando",38,38],false,"t1"],
+    ["2026-12-07","22:40","revisor","Aprovou as reuniões na barra e mandou para você.",["passando",12,12],false,"t2"],
+    ["2026-12-08","08:00","integracoes","Conferiu se a conta de teste chegou: ainda não.",["semrodar",0,0],false,"t3"],
+    ["2026-12-08","09:05","construtor","Execução extra a seu pedido: começou a esconder dados reais no modo protegido.",["passando",38,38],false,"t1"],
+    ["2026-12-08","10:20","designer","Respondeu sua pergunta sobre a ordem da barra.",["semrodar",0,0],false,"t2"],
+    ["2026-12-08","12:02","construtor","Execução extra em andamento: etapa 7 de 9.",["semrodar",0,0],false,"t1"]
+  ],
+  "boletins": {
+    "2026-12-02":"Dia de largada. Tela de entrada quase pronta, importação do Bling começou e o gráfico da semana tem duas versões. Nada esperando você.",
+    "2026-12-03":"A tela de entrada com senha foi entregue com 14 testes passando. A importação do Bling já traz 120 vendas fictícias.",
+    "2026-12-04":"O painel começou a entrar no projeto. O Revisor achou vendas duplicadas na importação e devolveu. Uso do plano um pouco acima da média.",
+    "2026-12-05":"Importação do Bling entregue depois da correção das duplicadas. O painel já abre com login.",
+    "2026-12-06":"Dia mais leve. Gráfico da semana pronto para você. Integrações parou: falta a conta Google de teste.",
+    "2026-12-07":"Você aprovou o gráfico. A trava do modo protegido está pronta e testada. Reuniões na barra esperam sua aprovação. Resumo por vendedor com 1 teste falhando.",
+    "2026-12-08":"Até agora: o Construtor está numa execução extra para esconder dados reais. Duas coisas esperam você: aprovar as reuniões na barra e dizer qual conta Google usar."
+  },
+  "consumo": {
+    "unidade":"% do limite diário do plano",
+    "rodadas":[["2026-12-02","13:00","construtor",12,30],["2026-12-02","13:00","designer",6,16],["2026-12-02","13:00","integracoes",8,19],["2026-12-02","13:00","revisor",4,11],["2026-12-02","22:00","construtor",10,26],["2026-12-02","22:00","designer",5,12],["2026-12-02","22:00","integracoes",9,23],["2026-12-02","22:00","revisor",6,16],["2026-12-03","13:00","construtor",14,34],["2026-12-03","13:00","designer",5,13],["2026-12-03","13:00","integracoes",9,24],["2026-12-03","13:00","revisor",7,17],["2026-12-03","22:00","construtor",11,27],["2026-12-03","22:00","designer",4,12],["2026-12-03","22:00","integracoes",8,19],["2026-12-03","22:00","revisor",8,20],["2026-12-04","13:00","construtor",13,33],["2026-12-04","13:00","designer",7,17],["2026-12-04","13:00","integracoes",10,25],["2026-12-04","13:00","revisor",5,14],["2026-12-04","22:00","construtor",12,29],["2026-12-04","22:00","designer",6,15],["2026-12-04","22:00","integracoes",12,31],["2026-12-04","22:00","revisor",6,14],["2026-12-05","13:00","construtor",11,27],["2026-12-05","13:00","designer",4,12],["2026-12-05","13:00","integracoes",12,29],["2026-12-05","13:00","revisor",6,15],["2026-12-05","22:00","construtor",9,24],["2026-12-05","22:00","designer",3,7],["2026-12-05","22:00","integracoes",10,25],["2026-12-05","22:00","revisor",7,19],["2026-12-06","13:00","construtor",8,19],["2026-12-06","13:00","designer",3,8],["2026-12-06","13:00","integracoes",4,12],["2026-12-06","13:00","revisor",3,7],["2026-12-06","22:00","construtor",7,18],["2026-12-06","22:00","designer",3,9],["2026-12-06","22:00","integracoes",3,7],["2026-12-06","22:00","revisor",4,11],["2026-12-07","13:00","construtor",13,33],["2026-12-07","13:00","designer",8,19],["2026-12-07","13:00","integracoes",3,8],["2026-12-07","13:00","revisor",7,19],["2026-12-07","22:00","construtor",14,34],["2026-12-07","22:00","designer",9,23],["2026-12-07","22:00","integracoes",2,7],["2026-12-07","22:00","revisor",8,19],["2026-12-08","08:00","integracoes",2,4],["2026-12-08","09:05","construtor",11,27],["2026-12-08","10:20","designer",3,6],["2026-12-08","12:02","construtor",13,8]]
+  },
+  "boletimEnvio": {"celular":true,"email":true,"hora":"22:45"},
+  "regras": {"soFicticios":true,"aprovacaoObrigatoria":true},
+  "backlog": ["Revisar a trava do modo protegido","Ler transcrições do Meet","Sincronização com HubSpot","Avisos de vendas paradas pelo WhatsApp","Meta do mês por vendedor","Exportar relatório em PDF"]
+};
+
+/* ===================== ESTADO ===================== */
+const CHAVE = "sala-de-comando-maquete-v1";
+const DIAS_SEMANA = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+const DIAS_CURTOS = ["dom","seg","ter","qua","qui","sex","sáb"];
+const MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+const HOJE = "2026-12-08";
+const AGORA_MIN = 12*60+10;
+
+function estadoInicial(){
+  const d = JSON.parse(JSON.stringify(DADOS));
+  const ag = {};
+  d.agentes.forEach(a => { ag[a.id] = {pausado:false, rodadasDia:a.rodadasDia, limite:a.limite}; });
+  return {
+    tarefas: d.tarefas.map(t => ({id:t.id, coluna:t.coluna, feitas:t.feitas, travada:!!t.travada, aprovacao:!!t.aprovacao, entregueEm:t.entregueEm||"", devolvida:false})),
+    comentarios: d.comentarios, conversas: d.conversas, extraDiario: [],
+    agentes: ag, horarios: d.horarios.slice(), boletimEnvio: d.boletimEnvio, regras: d.regras,
+    backlog: d.backlog.slice(), perguntaGoogleRespondida:false,
+    ui: {vista:"geral", agenteConversa:"construtor", modo:"rapida", filtroDiario:"todos", diasAbertos:["2026-12-08"], tabelaGrafico:false, consumoAberto:null}
+  };
+}
+let estado = estadoInicial();
+function carregar(){
+  try{
+    const s = localStorage.getItem(CHAVE);
+    if(s){ const o = JSON.parse(s); if(o && o.tarefas && o.agentes) estado = Object.assign(estadoInicial(), o); }
+  }catch(e){ /* sem localStorage: segue só em memória */ }
+}
+function salvar(){ try{ localStorage.setItem(CHAVE, JSON.stringify(estado)); }catch(e){ /* sem localStorage */ } }
+
+/* ===================== AUXILIARES ===================== */
+function el(tag, props, filhos){
+  const n = document.createElement(tag);
+  if(props) for(const k in props){
+    const v = props[k];
+    if(v === undefined || v === null || v === false) continue;
+    if(k === "class") n.className = v;
+    else if(k === "text") n.textContent = v;
+    else if(k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if(k === "style") n.setAttribute("style", v);
+    else n.setAttribute(k, v === true ? "" : String(v));
+  }
+  (filhos||[]).forEach(f => { if(f === null || f === undefined || f === false) return; n.appendChild(typeof f === "string" ? document.createTextNode(f) : f); });
+  return n;
+}
+const NS = "http://www.w3.org/2000/svg";
+function svgEl(tag, attrs, filhos){
+  const n = document.createElementNS(NS, tag);
+  for(const k in (attrs||{})) n.setAttribute(k, String(attrs[k]));
+  (filhos||[]).forEach(f => f && n.appendChild(f));
+  return n;
+}
+const ICONES = {
+  geral:"M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  tarefas:"M4 4h4v16H4zM10 4h4v11h-4zM16 4h4v7h-4z",
+  conversa:"M4 5h16v11H10l-6 4z",
+  diario:"M6 3h12v18H6zM9 7h6M9 11h6M9 15h3",
+  consumo:"M4 18a8 8 0 1 1 16 0M12 18l4-6",
+  ajustes:"M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4",
+  trabalhando:"M8 5l11 7-11 7z",
+  parado:"M9 6v12M15 6v12",
+  esperando:"M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5l3 2",
+  travado:"M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
+  check:"M5 12.5l4.5 4.5L19 7.5",
+  x:"M6 6l12 12M18 6L6 18",
+  semrodar:"M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM8 12h8",
+  falhando:"M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM9 9l6 6M15 9l-6 6",
+  passando:"M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM8 12.5l3 3 5-6",
+  alerta:"M12 4l9 16H3zM12 10v4M12 17v.5",
+  alca:"M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01",
+  cima:"M6 15l6-6 6 6", baixo:"M6 9l6 6 6-6",
+  mais:"M12 5v14M5 12h14", menos:"M5 12h14",
+  enviar:"M4 12l16-8-6 16-2.5-6.5z",
+  raio:"M13 3L5 14h6l-1 7 8-11h-6z",
+  pedido:"M4 6h16v12H4zM4 6l8 7 8-7",
+  entregue:"M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8",
+  link:"M10 14l4-4M8.5 11.5l-2 2a3 3 0 0 0 4 4l2-2M15.5 12.5l2-2a3 3 0 0 0-4-4l-2 2",
+  info:"M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 11v5M12 8v.5",
+  voltar:"M15 6l-6 6 6 6", avancar:"M9 6l6 6-6 6"
+};
+function icone(nome, cls){
+  const s = svgEl("svg", {viewBox:"0 0 24 24", class:"ic" + (cls ? " " + cls : ""), "aria-hidden":"true", focusable:"false"});
+  const p = svgEl("path", {d:ICONES[nome]});
+  if(nome === "alca"){ p.setAttribute("stroke-width","3"); }
+  s.appendChild(p);
+  return s;
+}
+function agente(id){ return DADOS.agentes.find(a => a.id === id); }
+function nomeDe(id){ if(id === "voce") return "Você"; const a = agente(id); return a ? a.nome : ""; }
+function tarefaDados(id){ return DADOS.tarefas.find(t => t.id === id); }
+function tarefaEstado(id){ return estado.tarefas.find(t => t.id === id); }
+function corAgente(id){ return "var(--s-" + id + ")"; }
+function ponto(id){ return el("span", {class:"ponto", style:"background:" + corAgente(id), "aria-hidden":"true"}); }
+function dataLonga(iso){ const d = new Date(iso + "T12:00"); return DIAS_SEMANA[d.getDay()] + ", " + d.getDate() + " de " + MESES[d.getMonth()]; }
+function capital(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+function minutos(h){ const [a,b] = h.split(":").map(Number); return a*60+b; }
+function agoraTexto(){ return "08/12 12:10"; }
+let toastTimer = null;
+function avisar(txt){
+  const t = document.getElementById("toast");
+  t.textContent = txt; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3600);
+}
+
+/* ===================== CÁLCULOS ===================== */
+function horariosAgente(id){
+  const n = estado.agentes[id].rodadasDia;
+  const base = estado.horarios.slice().sort();
+  if(n === 1) return [base[base.length-1]];
+  if(n === 2) return base.slice(0,2);
+  return ["08:00"].concat(base.slice(0,2));
+}
+function proximaRodada(id){
+  if(id && estado.agentes[id].pausado) return null;
+  const hs = id ? horariosAgente(id) : estado.horarios.slice().sort();
+  const futura = hs.find(h => minutos(h) > AGORA_MIN);
+  return futura ? {hora:futura, hoje:true, faltam:minutos(futura)-AGORA_MIN} : {hora:hs[0], hoje:false, faltam:24*60-AGORA_MIN+minutos(hs[0])};
+}
+function faltamTexto(m){ if(m < 60) return "em " + m + " min"; const h = Math.floor(m/60), r = m%60; return "em " + h + " h" + (r ? " " + r + " min" : ""); }
+function usoDia(dia, id){ return DADOS.consumo.rodadas.filter(r => r[0] === dia && (!id || r[2] === id)).reduce((s,r) => s + r[3], 0); }
+function minDia(dia, id){ return DADOS.consumo.rodadas.filter(r => r[0] === dia && (!id || r[2] === id)).reduce((s,r) => s + r[4], 0); }
+function rodadasDia(dia, id){ return DADOS.consumo.rodadas.filter(r => r[0] === dia && (!id || r[2] === id)).length; }
+function ultimos7(){ const out = []; for(let i = 6; i >= 0; i--){ const d = new Date(2026, 11, 8 - i); out.push(d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0")); } return out; }
+function estadoAgente(a){
+  const ea = estado.agentes[a.id];
+  if(ea.pausado) return {id:"parado", texto:"Parado", detalhe:"Pausado por você"};
+  if(a.id === "designer" && tarefaEstado("t2").coluna !== "esperando") return {id:"parado", texto:"Parado", detalhe:"Volta na próxima rodada"};
+  if(a.id === "integracoes" && estado.perguntaGoogleRespondida) return {id:"parado", texto:"Parado", detalhe:"Conta recebida; volta na próxima rodada"};
+  const nomes = {trabalhando:"Trabalhando", parado:"Parado", esperando:"Esperando você", travado:"Travado"};
+  return {id:a.estado, texto:nomes[a.estado], detalhe:a.detalheEstado};
+}
+function seloEstado(e){
+  const s = el("span", {class:"estado " + e.id});
+  if(e.id === "trabalhando") s.appendChild(el("span", {class:"pulso", "aria-hidden":"true"}));
+  else s.appendChild(icone(e.id));
+  s.appendChild(document.createTextNode(e.texto));
+  return s;
+}
+function seloTestes(t){
+  const nomes = {passando:"Testes passando", falhando:"Testes falhando", semrodar:"Testes sem rodar"};
+  const txt = t.estado === "semrodar" ? nomes.semrodar : (t.estado === "passando" ? "Passando " : "Falhando ") + (t.estado === "falhando" ? (t.total - t.ok) + " de " + t.total : t.ok + " de " + t.total);
+  return el("span", {class:"testes " + t.estado}, [icone(t.estado), txt]);
+}
+function barraAndamento(feitas, total, rotulo){
+  const pct = total ? Math.round(feitas/total*100) : 0;
+  return el("div", {class:"andamento"}, [
+    el("div", {class:"rot"}, [el("span", {text: rotulo || (feitas + " de " + total + " etapas")}), el("span", {class:"num", text: pct + "%"})]),
+    el("div", {class:"trilho", role:"progressbar", "aria-valuemin":"0", "aria-valuemax":String(total), "aria-valuenow":String(feitas), "aria-valuetext":feitas + " de " + total + " etapas", "aria-label":"Andamento"}, [el("i", {style:"width:" + pct + "%"})])
+  ]);
+}
+function pendencias(){
+  const p = [];
+  estado.tarefas.forEach(t => {
+    if(t.coluna === "esperando" && t.aprovacao) { const d = tarefaDados(t.id); p.push({tipo:"aprovar", tarefa:t.id, titulo:"Aprovar: " + d.titulo, sub:"Revisor aprovou em " + (d.desde || "hoje") + ".", acao:"Ver e aprovar"}); }
+  });
+  if(!estado.perguntaGoogleRespondida) p.push({tipo:"pergunta", agente:"integracoes", tarefa:"t3", titulo:"Integrações pergunta qual conta Google usar", sub:"Travada desde 06/12 22:30.", acao:"Responder"});
+  return p;
+}
+function testesHoje(){
+  let ok = 0, total = 0;
+  estado.tarefas.forEach(t => { if(t.coluna === "afazer") return; const d = tarefaDados(t.id); if(d.testes.total){ ok += d.testes.ok; total += d.testes.total; } });
+  return {ok, total};
+}
+
+/* ===================== NAVEGAÇÃO ===================== */
+const VISTAS = [["geral","Visão geral","Geral"],["tarefas","Tarefas","Tarefas"],["conversa","Conversa","Conversa"],["diario","Diário","Diário"],["consumo","Consumo do plano","Consumo"],["ajustes","Configurações","Ajustes"]];
+function montarNav(){
+  const lat = document.getElementById("navLateral"), bar = document.getElementById("navBarra");
+  lat.textContent = ""; bar.textContent = "";
+  const n = pendencias().length;
+  VISTAS.forEach(([id, longo, curto], i) => {
+    [[lat, longo], [bar, curto]].forEach(([alvo, rot]) => {
+      const b = el("button", {class:"nav-item", type:"button", "data-vista":id, "aria-keyshortcuts": alvo === lat ? String(i+1) : false, "aria-current": estado.ui.vista === id ? "page" : false, onclick:() => irPara(id)}, [icone(id), el("span", {text:rot})]);
+      if(id === "geral" && n) b.appendChild(el("span", {class:"selo", "aria-label": n + " esperando você", text:String(n)}));
+      alvo.appendChild(b);
+    });
+  });
+}
+function irPara(id, opts){
+  estado.ui.vista = id; salvar();
+  if(location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
+  VISTAS.forEach(([v]) => { document.getElementById("vista-" + v).hidden = v !== id; });
+  renderizar(id);
+  montarNav();
+  if(!opts || !opts.semFoco){ const h = document.getElementById("h-" + id); if(h){ h.setAttribute("tabindex","-1"); h.focus({preventScroll:true}); } window.scrollTo(0,0); }
+}
+function renderizar(id){
+  ({geral:vGeral, tarefas:vTarefas, conversa:vConversa, diario:vDiario, consumo:vConsumo, ajustes:vAjustes})[id]();
+}
+function cabeca(id, titulo, sub, acao){
+  return el("div", {class:"cabeca"}, [el("div", {}, [el("h1", {id:"h-" + id, text:titulo}), sub ? el("p", {class:"sub", text:sub}) : null]), acao || null]);
+}
+
+/* ===================== 1. VISÃO GERAL ===================== */
+function vGeral(){
+  const v = document.getElementById("vista-geral"); v.textContent = "";
+  const prox = proximaRodada();
+  const hs = estado.horarios.slice().sort();
+  const hero = el("div", {class:"hero"}, [
+    el("p", {class:"data", text: capital(dataLonga(HOJE)) + ", 12:10"}),
+    el("h1", {id:"h-geral", text:"Próxima rodada às " + prox.hora}),
+    el("p", {class:"linha2", text: capital(faltamTexto(prox.faltam)) + "."})
+  ]);
+  // Régua do dia: só agora e as rodadas
+  const pos = m => (m/1440*100).toFixed(2) + "%";
+  const regua = el("div", {class:"regua", role:"img", "aria-label":"Hoje: agora 12:10, rodadas às " + juntarE(hs) + "."});
+  regua.appendChild(el("div", {class:"eixo"}, [el("div", {class:"passado", style:"width:" + pos(AGORA_MIN)})]));
+  hs.forEach(h => { regua.appendChild(el("span", {class:"marco", style:"left:" + pos(minutos(h))})); regua.appendChild(el("span", {class:"rot-m", "aria-hidden":"true", style:"left:" + pos(minutos(h)), text:h})); });
+  regua.appendChild(el("span", {class:"agora", style:"left:" + pos(AGORA_MIN)}));
+  regua.appendChild(el("span", {class:"rot-m agora-r", "aria-hidden":"true", style:"left:" + pos(AGORA_MIN), text:"agora"}));
+  hero.appendChild(regua);
+  const andaram = new Set(DADOS.diario.concat(estado.extraDiario).filter(e => e[0] === HOJE).map(e => e[6])).size;
+  const tt = testesHoje();
+  hero.appendChild(el("p", {class:"tres"}, [
+    el("span", {}, [el("strong", {text:String(andaram)}), " tarefas andaram"]),
+    el("span", {}, [el("strong", {text:tt.ok + " de " + tt.total}), " testes passando"]),
+    el("span", {}, [el("strong", {text:usoDia(HOJE) + "%"}), " do plano hoje"])
+  ]));
+
+  // Esperando você
+  const p = pendencias();
+  const sec = el("div", {class:"secao"}, [el("div", {class:"titulo-linha"}, [el("h2", {text:"Esperando você"}), p.length ? el("span", {class:"discreto num", text:String(p.length)}) : null])]);
+  if(!p.length) sec.appendChild(el("p", {class:"vazio", text:"Nada esperando você."}));
+  else {
+    const l = el("div", {class:"espera-lista"});
+    p.forEach((it, i) => {
+      l.appendChild(el("div", {class:"espera-item"}, [
+        el("span", {class:"ic-wrap"}, [icone(it.tipo === "aprovar" ? "esperando" : "conversa")]),
+        el("div", {class:"txt"}, [el("strong", {text:it.titulo}), el("span", {text:it.sub})]),
+        el("button", {class:"btn" + (i === 0 ? " primario" : ""), type:"button", onclick:() => {
+          if(it.tipo === "aprovar") abrirTarefa(it.tarefa);
+          else { estado.ui.agenteConversa = it.agente; estado.ui.modo = "pedido"; estado.ui.tarefaPedido = it.tarefa; irPara("conversa"); }
+        }, text:it.acao})
+      ]));
+    });
+    sec.appendChild(l);
+  }
+
+  // Agentes: cartão baixo; o resto abre ao tocar
+  const s2 = el("div", {class:"secao"}, [el("div", {class:"titulo-linha"}, [el("h2", {text:"Agentes"})])]);
+  const g = el("div", {class:"agentes"});
+  DADOS.agentes.forEach(a => {
+    const e = estadoAgente(a), ea = estado.agentes[a.id];
+    const t = tarefaDados(a.tarefa), ts = tarefaEstado(a.tarefa);
+    const pct = Math.round(usoDia(HOJE, a.id)/ea.limite*100);
+    g.appendChild(el("article", {class:"agente", "aria-labelledby":"ag-" + a.id}, [
+      el("div", {class:"topo"}, [
+        el("h3", {id:"ag-" + a.id}, [el("button", {class:"abrir-ag", type:"button", "aria-haspopup":"dialog", "data-agente":a.id, onclick:() => abrirAgente(a.id)}, [ponto(a.id), a.nome])]),
+        seloEstado(e)
+      ]),
+      el("div", {}, [el("p", {class:"tarefa-atual", text:t.titulo}), barraAndamento(ts.feitas, t.etapas.length)]),
+      el("p", {class:"ultima"}, [el("span", {text:a.ultima}), icone("avancar", "p seta")]),
+      pct >= 80 ? el("p", {class:"alerta-uso"}, [icone("alerta"), "Uso em " + pct + "% do limite"]) : null
+    ]));
+  });
+  s2.appendChild(g);
+  v.append(hero, sec, s2);
+}
+
+/* Ficha do agente: o que sai do cartão aparece aqui */
+let agUltimoFoco = null;
+function abrirAgente(id){
+  const at = document.activeElement;
+  if(at && at !== document.body && !at.closest("dialog")) agUltimoFoco = at;
+  const d = document.getElementById("dlgAgente"); d.textContent = "";
+  const a = agente(id), e = estadoAgente(a), ea = estado.agentes[id];
+  const t = tarefaDados(a.tarefa), ts = tarefaEstado(a.tarefa);
+  const pr = proximaRodada(id), hoje = usoDia(HOJE, id), pct = Math.round(hoje/ea.limite*100);
+  d.appendChild(el("div", {class:"dlg-cabeca"}, [
+    el("button", {class:"voltar", type:"button", id:"dlgAgFechar", "aria-label":"Voltar para " + nomeVista(estado.ui.vista), onclick:() => d.close()}, [icone("voltar"), nomeVista(estado.ui.vista)]),
+    el("span"),
+    el("h2", {id:"dlgAgTitulo"}, [a.nome])
+  ]));
+  const ult = DADOS.diario.filter(x => x[2] === id).slice(-1)[0];
+  d.appendChild(el("div", {class:"dlg-corpo"}, [
+    el("div", {class:"meta-linha"}, [seloEstado(e), el("span", {class:"discreto", text:e.detalhe})]),
+    el("p", {class:"discreto", text:a.papel}),
+    el("div", {}, [el("p", {style:"font-size:var(--t2);font-weight:600;margin-bottom:6px", text:t.titulo}), barraAndamento(ts.feitas, t.etapas.length)]),
+    el("dl", {class:"ficha"}, [
+      el("dt", {text:"Por último"}), el("dd", {text:a.ultima + (ult ? " " + fmtData(ult[0]) + " " + ult[1] + "." : "")}),
+      el("dt", {text:"Próxima rodada"}), el("dd", {class:"num", text: pr ? (pr.hoje ? "Hoje às " : "Amanhã às ") + pr.hora : "Pausado"}),
+      el("dt", {text:"Uso hoje"}), el("dd", {}, [el("span", {class:"num", text: hoje + "% do plano, " + pct + "% do limite dele (" + ea.limite + "%)"}), pct >= 80 ? el("span", {class:"alerta-uso", style:"display:flex;margin-top:2px"}, [icone("alerta"), "Passou de 80% do limite"]) : null])
+    ]),
+    el("div", {class:"botoes"}, [
+      el("button", {class:"btn primario", type:"button", onclick:() => { d.close(); abrirTarefa(a.tarefa, id); }, text:"Abrir tarefa"}),
+      el("button", {class:"btn", type:"button", onclick:() => { d.close(); estado.ui.agenteConversa = id; irPara("conversa"); }, text:"Conversar"}),
+      el("button", {class:"btn fantasma", type:"button", onclick:() => { d.close(); estado.ui.consumoAberto = id; irPara("consumo"); const b = document.querySelector('.abre[data-agente="' + id + '"]'); if(b){ b.focus(); b.scrollIntoView({block:"center"}); } }, text:"Pausar ou mudar limite"})
+    ])
+  ]));
+  if(!d.open) d.showModal();
+  document.getElementById("dlgAgFechar").focus();
+}
+function nomeVista(id){ return VISTAS.find(v => v[0] === id)[1]; }
+function fmtData(iso){ return iso.slice(8,10) + "/" + iso.slice(5,7); }
+
+/* ===================== 2. TAREFAS ===================== */
+function vTarefas(){
+  const v = document.getElementById("vista-tarefas"); v.textContent = "";
+  v.appendChild(cabeca("tarefas", "Tarefas"));
+  // O que travou ou pede atenção, a um toque
+  const at = el("div", {class:"atencao", role:"group", "aria-label":"Pede atenção"});
+  estado.tarefas.forEach(ts => {
+    const t = tarefaDados(ts.id);
+    let tipo = null, rot = "";
+    if(ts.travada){ tipo = "travado"; rot = "Travada"; }
+    else if(ts.coluna === "esperando"){ tipo = "esperando"; rot = "Aprovar"; }
+    else if(ts.coluna !== "entregue" && t.testes.estado === "falhando"){ tipo = "falhando"; rot = "Teste falhando"; }
+    if(tipo) at.appendChild(el("button", {type:"button", class:tipo, onclick:() => abrirTarefa(ts.id)}, [icone(tipo === "esperando" ? "esperando" : tipo), el("span", {text:rot + ": " + t.titulo})]));
+  });
+  if(at.children.length) v.appendChild(at);
+  const q = el("div", {class:"quadro"});
+  DADOS.colunas.forEach(c => {
+    const lista = estado.tarefas.filter(t => t.coluna === c.id);
+    const col = el("section", {class:"coluna" + (c.id === "esperando" && lista.length ? " destacada" : ""), "aria-labelledby":"col-" + c.id}, [
+      el("h2", {id:"col-" + c.id}, [c.nome, el("span", {class:"num", text:String(lista.length)})])
+    ]);
+    if(!lista.length) col.appendChild(el("p", {class:"miudo", style:"padding:4px", text:"Vazia."}));
+    lista.forEach(ts => {
+      const t = tarefaDados(ts.id);
+      const sinais = [];
+      if(ts.travada) sinais.push(seloEstado({id:"travado", texto:"Travada"}));
+      else if(ts.coluna === "esperando") sinais.push(seloEstado({id:"esperando", texto:"Aprovar"}));
+      if(ts.devolvida) sinais.push(el("span", {class:"estado parado"}, [icone("voltar"), "Devolvida"]));
+      col.appendChild(el("article", {class:"ct"}, [
+        el("button", {class:"abrir", type:"button", onclick:() => abrirTarefa(ts.id), text:t.titulo}),
+        el("div", {class:"quem"}, [ponto(t.agente), nomeDe(t.agente), ts.feitas ? null : el("span", {class:"num", text:"· " + t.etapas.length + " etapas"})]),
+        ts.feitas ? barraAndamento(ts.feitas, t.etapas.length) : null,
+        (t.testes.estado !== "semrodar" || sinais.length) ? el("div", {class:"rodape-ct"}, [t.testes.estado !== "semrodar" ? seloTestes(t.testes) : null].concat(sinais)) : null
+      ]));
+    });
+    q.appendChild(col);
+  });
+  v.appendChild(q);
+}
+
+function desenhoTela(variante, depois){
+  const s = svgEl("svg", {viewBox:"0 0 120 220", role:"img", "aria-label": (depois ? "Depois: " : "Antes: ") + ({barra:"barra do celular", trava:"painel e projeto", resumo:"resumo por vendedor", entrada:"tela de entrada", grafico:"gráfico da semana"})[variante]});
+  const r = (x,y,w,h,c,rx) => s.appendChild(svgEl("rect", {x,y,width:w,height:h,rx:rx||3,class:c}));
+  r(2,2,116,216,"tela-f",14); s.appendChild(svgEl("rect", {x:2,y:2,width:116,height:216,rx:14,class:"tela-o"}));
+  r(44,8,32,4,"tela-s",2);
+  if(variante === "barra"){
+    r(12,24,60,8,"tela-m"); r(12,40,96,26,"tela-s",6);
+    if(depois){ for(let i=0;i<3;i++){ r(12,74+i*24,20,18,"tela-a",4); r(38,76+i*24,62,5,"tela-m"); r(38,85+i*24,40,4,"tela-s"); } }
+    else { r(12,74,96,60,"tela-s",6); }
+    r(4,182,112,30,"tela-s",4);
+    const n = depois ? 5 : 4;
+    for(let i=0;i<n;i++){ const cx = 4 + (112/n)*(i+0.5); r(cx-6,187,12,12,(depois && i === 3) ? "tela-a" : "tela-m",3); r(cx-7,203,14,3,"tela-m",1); }
+  } else if(variante === "trava"){
+    if(!depois){ r(10,24,100,80,"tela-s",6); r(18,32,40,6,"tela-m"); r(18,46,84,40,"tela-f",4); r(10,116,100,80,"tela-s",6); r(18,124,40,6,"tela-m"); r(18,138,84,40,"tela-f",4); }
+    else { r(10,24,100,172,"tela-s",6); r(18,32,46,6,"tela-m"); r(84,28,18,14,"tela-a",4); for(let i=0;i<5;i++){ r(18,54+i*24,84,14,"tela-f",3); r(22,58+i*24,30,6,"tela-s"); } }
+  } else if(variante === "resumo"){
+    r(12,24,60,8,"tela-m");
+    for(let i=0;i<4;i++){ r(12,44+i*20,40,6,"tela-m"); r(70,44+i*20,38,6,"tela-s"); }
+    if(depois){ [70,52,40,28].forEach((w,i) => r(12,134+i*16,w,10,"tela-a",3)); }
+  } else if(variante === "entrada"){
+    if(depois){ r(30,40,60,10,"tela-m"); r(14,74,92,22,"tela-s",6); r(14,104,92,22,"tela-s",6); r(14,140,92,24,"tela-a",8); }
+    else { r(14,90,92,20,"tela-s",6); }
+  } else if(variante === "grafico"){
+    r(12,24,60,8,"tela-m");
+    if(depois){ [40,70,55,90,62,30,48].forEach((h,i) => r(14+i*13,170-h,9,h,"tela-a",2)); r(12,172,96,2,"tela-m",0); }
+    else { for(let i=0;i<6;i++){ r(12,44+i*18,96,10,"tela-s"); } }
+  }
+  return s;
+}
+
+let dlgUltimoFoco = null, dlgOrigem = null;
+function abrirTarefa(id, deAgente){
+  if(!deAgente) dlgUltimoFoco = document.activeElement;
+  else dlgUltimoFoco = agUltimoFoco;
+  dlgOrigem = deAgente || null;
+  montarDialogo(id);
+  const d = document.getElementById("dlgTarefa");
+  if(!d.open) d.showModal();
+  document.getElementById("dlgFechar").focus();
+}
+function fecharTarefa(){
+  const d = document.getElementById("dlgTarefa");
+  if(d.open) d.close();
+}
+function montarDialogo(id, focoComentario){
+  const d = document.getElementById("dlgTarefa"); d.textContent = "";
+  const t = tarefaDados(id), ts = tarefaEstado(id);
+  const nomeCol = DADOS.colunas.find(c => c.id === ts.coluna).nome;
+  const origem = dlgOrigem ? nomeDe(dlgOrigem) : nomeVista(estado.ui.vista);
+  d.appendChild(el("div", {class:"dlg-cabeca"}, [
+    el("button", {class:"voltar", id:"dlgFechar", type:"button", "aria-label":"Voltar para " + origem, onclick:() => { const o = dlgOrigem; if(o) dlgUltimoFoco = null; fecharTarefa(); if(o) abrirAgente(o); }}, [icone("voltar"), origem]),
+    el("span"),
+    el("h2", {id:"dlgTitulo", text:t.titulo})
+  ]));
+  const corpo = el("div", {class:"dlg-corpo"});
+  const meta = el("div", {class:"meta-linha"}, [el("span", {class:"quem", style:"display:inline-flex;gap:6px;align-items:center;font-size:var(--t2)"}, [ponto(t.agente), nomeDe(t.agente)]),
+    seloEstado(ts.travada ? {id:"travado", texto:"Travada"} : ts.coluna === "esperando" ? {id:"esperando", texto:nomeCol} : ts.coluna === "entregue" ? {id:"trabalhando", texto:"Entregue em " + ts.entregueEm} : {id:"parado", texto:nomeCol}),
+    seloTestes(t.testes)]);
+  if(ts.coluna === "entregue"){ meta.children[1].replaceWith(el("span", {class:"entregou"}, [icone("entregue"), "Entregue em " + ts.entregueEm])); }
+  corpo.appendChild(el("div", {style:"display:grid;gap:14px"}, [meta, barraAndamento(ts.feitas, t.etapas.length)]));
+
+  // Decisão
+  if(ts.coluna === "esperando" && ts.aprovacao){
+    const erro = el("p", {class:"erro-campo", id:"erroDevolver", hidden:true, text:"Escreva o que precisa mudar para devolver."});
+    const area = el("textarea", {id:"comentDevolver", "aria-describedby":"erroDevolver", placeholder:"Ex.: troque a ordem dos itens da barra"});
+    const caixa = el("div", {class:"decisao", role:"region", "aria-label":"Sua decisão"}, [
+      el("p", {}, [el("strong", {text:"Sua decisão. "}), "Aprovar coloca a entrega no principal."]),
+      el("div", {}, [el("label", {class:"rot", for:"comentDevolver", text:"Para devolver, diga o que muda"}), area, erro]),
+      el("div", {class:"botoes"}, [
+        el("button", {class:"btn primario", type:"button", id:"btnAprovar", onclick:() => aprovar(id)}, [icone("check"), "Aprovar"]),
+        el("button", {class:"btn", type:"button", id:"btnDevolver", onclick:() => devolver(id, area, erro)}, [icone("voltar"), "Devolver com comentário"])
+      ])
+    ]);
+    corpo.appendChild(caixa);
+  } else if(ts.travada && !estado.perguntaGoogleRespondida){
+    corpo.appendChild(el("div", {class:"decisao"}, [
+      el("p", {}, [el("strong", {text:"Travada. "}), "Falta dizer qual conta Google de teste usar."]),
+      el("div", {class:"botoes"}, [el("button", {class:"btn primario", type:"button", onclick:() => { fecharTarefa(); estado.ui.agenteConversa = "integracoes"; estado.ui.modo = "pedido"; estado.ui.tarefaPedido = "t3"; irPara("conversa"); }, text:"Responder ao Integrações"})])
+    ]));
+  }
+
+  // Etapas
+  const ol = el("ol", {class:"etapas"});
+  t.etapas.forEach((e, i) => {
+    let cls = "", marca = String(i+1), quando = "";
+    if(i < ts.feitas){ cls = "feita"; marca = null; quando = nomeDe(e[1]) + ", " + e[2]; }
+    else if(i === ts.feitas && ts.travada){ cls = "travada"; quando = "Esperando você"; }
+    else if(i === ts.feitas && (ts.coluna === "construcao" || ts.coluna === "revisao")){ cls = "atual"; quando = (e[1] ? nomeDe(e[1]) : nomeDe(t.agente)) + ", em andamento"; }
+    else { cls = "pendente"; quando = ""; }
+    const m = el("span", {class:"marca-e", "aria-hidden":"true"}); if(marca) m.textContent = marca; else m.appendChild(icone("check","p"));
+    ol.appendChild(el("li", {class:cls}, [m, el("div", {}, [el("strong", {text:e[0]}), quando ? el("span", {text:quando}) : null])]));
+  });
+  corpo.appendChild(el("div", {}, [el("h3", {text:"Etapas"}), ol]));
+
+  // Testes
+  const tb = el("div", {}, [el("h3", {text:"Testes"})]);
+  if(t.testes.estado === "semrodar") tb.appendChild(el("p", {class:"discreto", text:"Ainda não rodaram."}));
+  else {
+    tb.appendChild(el("p", {style:"margin-bottom:8px"}, [seloTestes(t.testes)]));
+    const ul = el("ul", {style:"margin:0;padding-left:20px;font-size:var(--t2);display:grid;gap:4px"});
+    t.testes.detalhe.forEach(x => ul.appendChild(el("li", {text:x})));
+    tb.appendChild(ul);
+  }
+  corpo.appendChild(tb);
+
+  // Demonstração e antes/depois
+  const dm = el("div", {}, [el("h3", {text:"Demonstração"})]);
+  if(t.demo){
+    dm.appendChild(el("a", {href:"#demo", class:"btn fantasma", style:"padding-left:0", onclick:(ev) => { ev.preventDefault(); avisar("Na maquete a demonstração não abre. No produto, abre a homologação."); }}, [icone("link"), t.demo]));
+  }   if(t.demo) corpo.appendChild(dm);
+  if(t.visual){
+    corpo.appendChild(el("div", {}, [el("h3", {text:"Antes e depois"}), el("div", {class:"antes-depois"}, [
+      el("figure", {}, [desenhoTela(t.visual, false), el("figcaption", {text:"Antes"})]),
+      el("figure", {}, [desenhoTela(t.visual, true), el("figcaption", {text:"Depois"})])
+    ])]));
+  }
+
+  // Conversa da tarefa
+  const cv = el("div", {}, [el("h3", {text:"Conversa"})]);
+  const msgs = el("div", {class:"msgs"});
+  (estado.comentarios[id] || []).forEach(c => msgs.appendChild(mensagem(c[0], c[1], c[2])));
+  if(!(estado.comentarios[id] || []).length) msgs.appendChild(el("p", {class:"discreto", text:"Nenhum comentário."}));
+  cv.appendChild(msgs);
+  const inp = el("textarea", {id:"novoComent", placeholder:"Pedido para " + nomeDe(t.agente), style:"margin-top:12px;min-height:56px"});
+  cv.appendChild(el("label", {class:"oculto", for:"novoComent", text:"Novo comentário"}));
+  cv.appendChild(inp);
+  cv.appendChild(el("div", {class:"botoes", style:"margin-top:8px"}, [el("button", {class:"btn", type:"button", onclick:() => {
+    const txt = inp.value.trim(); if(!txt){ inp.focus(); return; }
+    (estado.comentarios[id] = estado.comentarios[id] || []).push(["voce", agoraTexto(), txt]);
+    salvar(); montarDialogo(id); avisar("Enviado. " + nomeDe(t.agente) + " responde na próxima execução.");
+    document.getElementById("novoComent").focus();
+  }}, [icone("enviar"), "Enviar comentário"])]));
+  corpo.appendChild(cv);
+  d.appendChild(corpo);
+}
+function mensagem(de, quando, texto, modo){
+  const cls = de === "voce" ? "voce-m" : de === "sistema" ? "sistema-m" : "agente-m";
+  if(de === "sistema") return el("div", {class:"msg sistema-m"}, [icone("info","p"), el("span", {text:texto})]);
+  const cab = el("div", {class:"de"}, [de !== "voce" ? ponto(de) : null, el("strong", {text:nomeDe(de)}), el("span", {text:quando})]);
+  if(modo) cab.appendChild(el("span", {class:"etiqueta-modo"}, [icone(modo === "rapida" ? "raio" : "pedido"), modo === "rapida" ? "Pergunta rápida" : "Pedido"]));
+  return el("div", {class:"msg " + cls}, [cab, el("p", {text:texto})]);
+}
+function aprovar(id){
+  const ts = tarefaEstado(id), t = tarefaDados(id);
+  ts.coluna = "entregue"; ts.aprovacao = false; ts.entregueEm = agoraTexto(); ts.feitas = t.etapas.length;
+  estado.extraDiario.push([HOJE, "12:10", "voce", "Você aprovou " + t.titulo.charAt(0).toLowerCase() + t.titulo.slice(1) + ".", [t.testes.estado, t.testes.ok, t.testes.total], true, id]);
+  salvar(); fecharTarefa(); renderizar(estado.ui.vista); montarNav();
+  avisar("Aprovada e no principal.");
+}
+function devolver(id, area, erro){
+  const txt = area.value.trim();
+  if(!txt){ erro.hidden = false; area.setAttribute("aria-invalid","true"); area.focus(); return; }
+  const ts = tarefaEstado(id), t = tarefaDados(id);
+  ts.coluna = "construcao"; ts.aprovacao = false; ts.devolvida = true; ts.feitas = Math.max(0, t.etapas.length - 2);
+  (estado.comentarios[id] = estado.comentarios[id] || []).push(["voce", agoraTexto(), "Devolvido: " + txt]);
+  estado.extraDiario.push([HOJE, "12:10", "voce", "Você devolveu " + t.titulo.charAt(0).toLowerCase() + t.titulo.slice(1) + " com comentário.", [t.testes.estado, t.testes.ok, t.testes.total], false, id]);
+  salvar(); fecharTarefa(); renderizar(estado.ui.vista); montarNav();
+  avisar("Devolvida para " + nomeDe(t.agente) + ". Volta na próxima rodada.");
+}
+
+/* ===================== 3. CONVERSA ===================== */
+function respostaRapida(ag, txt){
+  const q = txt.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const a = agente(ag), t = tarefaDados(a.tarefa), ts = tarefaEstado(a.tarefa);
+  const doAgente = DADOS.diario.filter(e => e[2] === ag);
+  const tem = (...ps) => ps.some(p => q.includes(p));
+  if(tem("ontem")){ const l = doAgente.filter(e => e[0] === "2026-12-07"); return l.length ? "Ontem: " + l.map(e => e[1] + ", " + e[3].charAt(0).toLowerCase() + e[3].slice(1)).join(" ") : "Ontem não registrei trabalho no diário."; }
+  if(tem("hoje","agora","fazendo","trabalhando")){ const l = doAgente.filter(e => e[0] === HOJE); return "Estou em " + t.titulo.charAt(0).toLowerCase() + t.titulo.slice(1) + ", " + ts.feitas + " de " + t.etapas.length + " etapas. " + (l.length ? "Hoje: " + l.map(e => e[1] + ", " + e[3].charAt(0).toLowerCase() + e[3].slice(1)).join(" ") : "Hoje ainda não rodei."); }
+  if(tem("teste")){ return t.testes.estado === "semrodar" ? "Os testes de " + t.titulo.charAt(0).toLowerCase() + t.titulo.slice(1) + " ainda não rodaram." : "Testes: " + t.testes.ok + " de " + t.testes.total + " passando em " + t.titulo.charAt(0).toLowerCase() + t.titulo.slice(1) + "." + (t.testes.estado === "falhando" ? " Falha: " + t.testes.detalhe[0] + "." : ""); }
+  if(tem("consumo","uso","gast","limite","plano")){ const h = usoDia(HOJE, ag), l = estado.agentes[ag].limite; const s = ultimos7().reduce((x,d) => x + usoDia(d, ag), 0); return "Hoje usei " + h + "% do limite diário do plano; meu limite é " + l + "%. Nos últimos 7 dias somei " + s + "%."; }
+  if(tem("trav","bloque","parad","problema","esperando")){ if(ag === "integracoes" && !estado.perguntaGoogleRespondida) return "Estou travado desde 06/12 22:30: preciso de uma conta Google só de teste. Mande como pedido qual conta usar."; if(ag === "revisor") return "Nada me trava. O resumo por vendedor tem 1 teste falhando; confiro de novo na próxima rodada."; return "Nada me trava agora."; }
+  if(tem("rodada","quando","proxim","horario")){ const p = proximaRodada(ag); return p ? "Minha próxima rodada é " + (p.hoje ? "hoje" : "amanhã") + " às " + p.hora + ", " + faltamTexto(p.faltam) + "." : "Estou pausado. Retome em Consumo do plano."; }
+  if(tem("entreg","pront","termin")){ const e = DADOS.tarefas.filter(x => x.agente === ag && tarefaEstado(x.id).coluna === "entregue"); return e.length ? "Já entreguei: " + e.map(x => x.titulo).join("; ") + "." : "Ainda não tenho entrega aprovada."; }
+  return "Não sei responder isso só com o diário e o histórico. Mande como pedido e eu respondo na próxima execução.";
+}
+const SUGESTOES = ["O que você fez ontem?", "Como estão os testes?", "Quanto você usou hoje?", "Quando é sua próxima rodada?"];
+let respostaTimer = null;
+function vConversa(){
+  const v = document.getElementById("vista-conversa"); v.textContent = "";
+  const ag = estado.ui.agenteConversa, modo = estado.ui.modo;
+  v.appendChild(cabeca("conversa", "Conversa"));
+  const sel = el("div", {class:"seletor", role:"group", "aria-label":"Escolha o agente"});
+  DADOS.agentes.forEach(a => sel.appendChild(el("button", {type:"button", "aria-pressed": a.id === ag ? "true" : "false", onclick:() => { estado.ui.agenteConversa = a.id; salvar(); vConversa(); document.querySelector('.seletor button[aria-pressed="true"]').focus(); }}, [ponto(a.id), a.nome])));
+  v.appendChild(sel);
+
+  const caixa = el("div", {class:"conversa-caixa"});
+  const lista = el("div", {class:"conversa-msgs", id:"listaMsgs", role:"log", "aria-live":"polite", "aria-label":"Mensagens com " + nomeDe(ag), tabindex:"0"});
+  const msgs = el("div", {class:"msgs"});
+  (estado.conversas[ag] || []).forEach(m => msgs.appendChild(mensagem(m[0] === "agente" ? ag : m[0], m[1], m[3], m[0] === "sistema" ? null : m[2])));
+  if(estado.ui.digitando === ag) msgs.appendChild(el("div", {class:"msg agente-m", "aria-label":nomeDe(ag) + " está respondendo"}, [el("span", {class:"digitando"}, [el("i"), el("i"), el("i")])]));
+  lista.appendChild(msgs);
+  caixa.appendChild(lista);
+
+  const comp = el("form", {class:"compositor" + (modo === "pedido" ? " pedido" : ""), onsubmit:(ev) => { ev.preventDefault(); enviarConversa(); }});
+  const modos = el("div", {class:"modos", role:"radiogroup", "aria-label":"Modo da mensagem"});
+  [["rapida","Pergunta rápida","raio"],["pedido","Pedido ao agente","pedido"]].forEach(([id, rot, ic]) => {
+    modos.appendChild(el("button", {type:"button", role:"radio", "aria-checked": modo === id ? "true" : "false", tabindex: modo === id ? "0" : "-1", "data-modo":id, onclick:() => trocarModo(id), onkeydown:(e) => { if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)){ e.preventDefault(); trocarModo(id === "rapida" ? "pedido" : "rapida"); } }}, [icone(ic), rot]));
+  });
+  comp.appendChild(modos);
+  comp.appendChild(el("p", {class:"modo-explica", id:"modoExplica"}, [icone("info","p"), el("span", {text: modo === "rapida" ? "Responde na hora, pelo diário. Não muda nada." : "Vira comentário na tarefa. Resposta na próxima execução."})]));
+  if(modo === "rapida"){
+    const sg = el("div", {class:"sugestoes", "aria-label":"Sugestões"});
+    SUGESTOES.forEach(s => sg.appendChild(el("button", {type:"button", onclick:() => { document.getElementById("campoMsg").value = s; enviarConversa(); }, text:s})));
+    comp.appendChild(sg);
+  } else {
+    const tarefasAg = DADOS.tarefas.filter(t => t.agente === ag && tarefaEstado(t.id).coluna !== "entregue");
+    const escolhida = estado.ui.tarefaPedido && tarefasAg.some(t => t.id === estado.ui.tarefaPedido) ? estado.ui.tarefaPedido : agente(ag).tarefa;
+    const s = el("select", {id:"tarefaPedido"});
+    tarefasAg.forEach(t => s.appendChild(el("option", {value:t.id, selected: t.id === escolhida ? true : false, text:t.titulo})));
+    comp.appendChild(el("div", {}, [el("label", {class:"rot", for:"tarefaPedido", text:"Tarefa"}), s]));
+  }
+  const campo = el("textarea", {id:"campoMsg", rows:"1", placeholder: modo === "rapida" ? "Sua pergunta" : "Seu pedido", "aria-describedby":"modoExplica", onkeydown:(e) => { if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); enviarConversa(); } }});
+  comp.appendChild(el("label", {class:"oculto", for:"campoMsg", text:"Mensagem"}));
+  comp.appendChild(el("div", {class:"linha"}, [campo, el("button", {class:"btn primario", type:"submit", id:"btnEnviarMsg"}, [icone(modo === "rapida" ? "raio" : "enviar"), modo === "rapida" ? "Perguntar" : "Enviar pedido"])]));
+  caixa.appendChild(comp);
+  v.appendChild(caixa);
+  requestAnimationFrame(() => { lista.scrollTop = lista.scrollHeight; });
+}
+function trocarModo(m){ estado.ui.modo = m; salvar(); vConversa(); document.querySelector('.modos button[data-modo="' + m + '"]').focus(); }
+function enviarConversa(){
+  const campo = document.getElementById("campoMsg"); const txt = campo.value.trim();
+  if(!txt){ campo.focus(); return; }
+  const ag = estado.ui.agenteConversa, modo = estado.ui.modo;
+  const c = estado.conversas[ag] = estado.conversas[ag] || [];
+  c.push(["voce", agoraTexto(), modo, txt]);
+  if(modo === "rapida"){
+    c.push(["agente", agoraTexto(), "rapida", respostaRapida(ag, txt)]);
+    salvar(); vConversa();
+  } else {
+    const tid = document.getElementById("tarefaPedido").value;
+    const t = tarefaDados(tid);
+    (estado.comentarios[tid] = estado.comentarios[tid] || []).push(["voce", agoraTexto(), txt]);
+    c.push(["sistema", agoraTexto(), "", "Enviado para " + t.titulo + ". Resposta na próxima execução."]);
+    estado.ui.digitando = ag;
+    salvar(); vConversa();
+    clearTimeout(respostaTimer);
+    respostaTimer = setTimeout(() => {
+      let r;
+      const q = txt.toLowerCase();
+      if(ag === "integracoes" && !estado.perguntaGoogleRespondida && (q.includes("conta") || q.includes("@") || q.includes("google") || q.includes("use") || q.includes("usar"))){
+        estado.perguntaGoogleRespondida = true;
+        const ts = tarefaEstado("t3"); ts.travada = false; ts.coluna = "construcao"; ts.feitas = 3;
+        r = "Recebi a conta. Destravei a tarefa e ligo o Gmail em modo leitura na próxima rodada, às " + proximaRodada("integracoes").hora + ".";
+      } else {
+        r = "Recebi seu pedido em " + t.titulo.charAt(0).toLowerCase() + t.titulo.slice(1) + ". Entra na minha próxima rodada e aviso aqui quando terminar.";
+      }
+      estado.ui.digitando = null;
+      c.push(["agente", agoraTexto(), "pedido", r]);
+      (estado.comentarios[tid] = estado.comentarios[tid] || []).push([ag, agoraTexto(), r]);
+      salvar(); montarNav();
+      if(estado.ui.vista === "conversa" && estado.ui.agenteConversa === ag) vConversa();
+      else if(estado.ui.vista === "geral") vGeral();
+    }, 3500);
+  }
+  const novo = document.getElementById("campoMsg"); if(novo) novo.focus();
+}
+
+/* ===================== 4. DIÁRIO ===================== */
+function vDiario(){
+  const v = document.getElementById("vista-diario"); v.textContent = "";
+  v.appendChild(cabeca("diario", "Diário"));
+  const f = estado.ui.filtroDiario;
+  const fil = el("div", {class:"filtros", role:"group", "aria-label":"Filtrar por agente"});
+  [["todos","Todos"]].concat(DADOS.agentes.map(a => [a.id, a.nome])).concat([["voce","Você"]]).forEach(([id, n]) => {
+    fil.appendChild(el("button", {type:"button", "aria-pressed": f === id ? "true" : "false", "data-filtro":id, onclick:() => { estado.ui.filtroDiario = id; salvar(); vDiario(); document.querySelector('.filtros button[data-filtro="' + id + '"]').focus(); }}, [id !== "todos" && id !== "voce" ? ponto(id) : null, n]));
+  });
+  v.appendChild(fil);
+  const todas = DADOS.diario.concat(estado.extraDiario);
+  if(!Array.isArray(estado.ui.diasAbertos)) estado.ui.diasAbertos = [HOJE];
+  ultimos7().reverse().forEach(dia => {
+    const ent = todas.filter(e => e[0] === dia && (f === "todos" || e[2] === f)).sort((a,b) => b[1].localeCompare(a[1]));
+    const aberto = estado.ui.diasAbertos.includes(dia);
+    const idB = "bol-" + dia;
+    const titulo = dia === HOJE ? "Hoje, " + dataLonga(dia).split(", ")[1] : capital(dataLonga(dia));
+    const sec = el("section", {class:"dia", "aria-labelledby":"d-" + dia}, [
+      el("h2", {}, [el("button", {class:"dia-cabeca", type:"button", id:"d-" + dia, "aria-expanded": aberto ? "true" : "false", "aria-controls":idB, "data-dia":dia, onclick:() => {
+        const i = estado.ui.diasAbertos.indexOf(dia); if(i >= 0) estado.ui.diasAbertos.splice(i,1); else estado.ui.diasAbertos.push(dia);
+        salvar(); vDiario(); document.querySelector('button[data-dia="' + dia + '"]').focus();
+      }}, [
+        el("span", {class:"dia-t", text:titulo}),
+        el("span", {class:"dia-n"}, [el("span", {text: ent.length + (ent.length === 1 ? " registro" : " registros")}), icone("baixo","p")]),
+        el("span", {class:"dia-r", text:DADOS.boletins[dia]})
+      ])])
+    ]);
+    const corpo = el("div", {id:idB, hidden: !aberto});
+    if(aberto){
+      if(!ent.length) corpo.appendChild(el("p", {class:"vazio", text:"Nada deste filtro."}));
+      else {
+        const ol = el("ol", {class:"linha-tempo"});
+        ent.forEach(e => {
+          const sinais = el("div", {class:"sinais"});
+          if(e[4][0] !== "semrodar") sinais.appendChild(seloTestes({estado:e[4][0], ok:e[4][1], total:e[4][2]}));
+          if(e[5]) sinais.appendChild(el("span", {class:"entregou"}, [icone("entregue"), "Entregou"]));
+          ol.appendChild(el("li", {class:"entrada"}, [
+            el("time", {datetime: e[0] + "T" + e[1], text:e[1]}),
+            el("div", {}, [el("div", {class:"quem"}, [e[2] !== "voce" ? ponto(e[2]) : null, el("strong", {style:"font-weight:600", text:nomeDe(e[2])}), " em " + tarefaDados(e[6]).titulo]), el("p", {text:e[3]}), sinais])
+          ]));
+        });
+        corpo.appendChild(ol);
+      }
+    }
+    sec.appendChild(corpo);
+    v.appendChild(sec);
+  });
+}
+
+/* ===================== 5. CONSUMO DO PLANO ===================== */
+function vConsumo(){
+  const v = document.getElementById("vista-consumo"); v.textContent = "";
+  const dias = ultimos7();
+  const tot7 = dias.reduce((s,d) => s + usoDia(d), 0);
+  v.appendChild(el("div", {class:"cabeca"}, [el("div", {}, [
+    el("h1", {id:"h-consumo", text:"Consumo do plano"}),
+    el("p", {class:"resumo-c"}, ["Hoje ", el("strong", {text:usoDia(HOJE) + "%"}), " do limite diário até 12:10, em " + rodadasDia(HOJE) + " execuções (" + minDia(HOJE) + " min). Média de 7 dias: ", el("strong", {text:Math.round(tot7/7) + "%"}), "."])
+  ])]));
+  DADOS.agentes.forEach(a => {
+    const h = usoDia(HOJE, a.id), l = estado.agentes[a.id].limite;
+    if(h/l >= 0.8) v.appendChild(el("div", {class:"aviso", role:"alert", style:"margin-bottom:12px"}, [el("span", {class:"ic-wrap"}, [icone("alerta")]), el("div", {}, [el("strong", {text:a.nome + " passou de 80% do limite. "}), h + "% de " + l + "% hoje."])]));
+  });
+
+  // Gráfico
+  const gsec = el("div", {class:"bloco"});
+  const tabela = estado.ui.tabelaGrafico;
+  gsec.appendChild(el("div", {class:"titulo-linha"}, [el("h2", {id:"tit-graf", text:"Uso por dia"}), el("button", {class:"btn fantasma", type:"button", "aria-pressed": tabela ? "true" : "false", id:"btnTabela", onclick:() => { estado.ui.tabelaGrafico = !estado.ui.tabelaGrafico; salvar(); vConsumo(); document.getElementById("btnTabela").focus(); }, text: tabela ? "Ver gráfico" : "Ver tabela"})]));
+  if(!tabela){
+    const leg = el("div", {class:"legenda", "aria-hidden":"true"});
+    DADOS.agentes.forEach(a => leg.appendChild(el("span", {}, [ponto(a.id), a.nome])));
+    gsec.appendChild(leg);
+    gsec.appendChild(grafico(dias));
+  } else {
+    const tb = el("table", {"aria-labelledby":"tit-graf"});
+    const hr = el("tr", {}, [el("th", {scope:"col", text:"Dia"})].concat(DADOS.agentes.map(a => el("th", {scope:"col", class:"n", text:a.nome}))).concat([el("th", {scope:"col", class:"n", text:"Total"})]));
+    tb.appendChild(el("thead", {}, [hr]));
+    const bd = el("tbody");
+    dias.forEach(d => bd.appendChild(el("tr", {}, [el("th", {scope:"row", text: fmtData(d)})].concat(DADOS.agentes.map(a => el("td", {class:"n", text: usoDia(d, a.id) + "%"}))).concat([el("td", {class:"n", text: usoDia(d) + "%"})]))));
+    tb.appendChild(bd);
+    gsec.appendChild(el("div", {class:"rolagem"}, [tb]));
+  }
+  v.appendChild(gsec);
+
+  // Uma linha por agente; os controles abrem ao tocar
+  const as = el("div", {class:"bloco"}, [el("h2", {id:"tit-ag", text:"Por agente"})]);
+  const tb = el("table", {class:"tab-ag", "aria-labelledby":"tit-ag"});
+  tb.appendChild(el("thead", {}, [el("tr", {}, [el("th", {scope:"col", text:"Agente"}), el("th", {scope:"col", class:"n", text:"Hoje"}), el("th", {scope:"col", class:"n", text:"Média 7d"}), el("th", {scope:"col", class:"n", text:"Limite"}), el("th", {scope:"col", text:"Estado"})])]));
+  const bd = el("tbody");
+  DADOS.agentes.forEach(a => {
+    const ea = estado.agentes[a.id];
+    const h = usoDia(HOJE, a.id), s7 = dias.reduce((x,d) => x + usoDia(d, a.id), 0), r7 = dias.reduce((x,d) => x + rodadasDia(d, a.id), 0), m7 = dias.reduce((x,d) => x + minDia(d, a.id), 0);
+    const pct = Math.round(h/ea.limite*100);
+    const aberto = estado.ui.consumoAberto === a.id;
+    const est = ea.pausado ? {id:"parado", texto:"Pausado"} : pct >= 80 ? {id:"esperando", texto:"Alto"} : {id:"trabalhando", texto:"Normal"};
+    const selo = el("span", {class:"estado " + (est.id === "trabalhando" ? "trabalhando sem-pulso" : est.id)}, [icone(est.id === "esperando" ? "alerta" : est.id === "parado" ? "parado" : "check"), est.texto]);
+    bd.appendChild(el("tr", {class:"linha-ag"}, [
+      el("th", {scope:"row"}, [el("button", {class:"abre", type:"button", "data-agente":a.id, "aria-expanded": aberto ? "true" : "false", "aria-controls":"pag-" + a.id, onclick:() => { estado.ui.consumoAberto = aberto ? null : a.id; salvar(); vConsumo(); document.querySelector('.abre[data-agente="' + a.id + '"]').focus(); }}, [ponto(a.id), el("span", {id:"agc-" + a.id, text:a.nome}), icone("baixo","p seta")])]),
+      el("td", {class:"n", text: h + "%"}),
+      el("td", {class:"n", text: Math.round(s7/7) + "%"}),
+      el("td", {class:"n", text: ea.limite + "%"}),
+      el("td", {}, [selo])
+    ]));
+    if(!aberto) return;
+    const lim = el("input", {type:"number", id:"lim-" + a.id, min:"5", max:"60", step:"1", value:String(ea.limite), inputmode:"numeric", onchange:(ev) => {
+      let n = parseInt(ev.target.value, 10); if(isNaN(n)) n = ea.limite; n = Math.min(60, Math.max(5, n)); ea.limite = n; salvar(); vConsumo(); document.getElementById("lim-" + a.id).focus(); avisar("Limite do " + a.nome + ": " + n + "% por dia.");
+    }});
+    bd.appendChild(el("tr", {class:"aberta"}, [el("td", {colspan:"5"}, [el("div", {class:"painel-ag", id:"pag-" + a.id, role:"region", "aria-labelledby":"agc-" + a.id}, [
+      el("div", {class:"andamento"}, [
+        el("div", {class:"rot"}, [el("span", {text:"Hoje contra o limite"}), el("span", {class:"num", text: pct + "%"})]),
+        el("div", {class:"trilho" + (pct >= 80 ? " alerta" : ""), role:"progressbar", "aria-valuemin":"0", "aria-valuemax":"100", "aria-valuenow":String(Math.min(pct,100)), "aria-label":"Uso de " + a.nome + " contra o limite"}, [el("i", {style:"width:" + Math.min(pct,100) + "%"})])
+      ]),
+      el("div", {class:"controles"}, [
+        el("button", {class:"btn" + (ea.pausado ? " primario" : ""), type:"button", id:"pausa-" + a.id, onclick:() => { ea.pausado = !ea.pausado; salvar(); vConsumo(); montarNav(); document.getElementById("pausa-" + a.id).focus(); avisar(a.nome + (ea.pausado ? " pausado." : " retomado.")); }}, [icone(ea.pausado ? "trabalhando" : "parado"), ea.pausado ? "Retomar" : "Pausar"]),
+        el("div", {class:"passo", role:"group", "aria-label":"Rodadas por dia de " + a.nome}, [
+          el("button", {class:"btn-icone", type:"button", id:"menos-" + a.id, "aria-label":"Menos uma rodada", disabled: ea.rodadasDia <= 1, onclick:() => mudarRodadas(a, -1)}, [icone("menos")]),
+          el("output", {"aria-live":"polite", text: ea.rodadasDia + (ea.rodadasDia === 1 ? " rodada" : " rodadas")}),
+          el("button", {class:"btn-icone", type:"button", id:"mais-" + a.id, "aria-label":"Mais uma rodada", disabled: ea.rodadasDia >= 3, onclick:() => mudarRodadas(a, 1)}, [icone("mais")])
+        ]),
+        el("div", {class:"limite-campo"}, [el("label", {for:"lim-" + a.id, text:"Limite"}), lim, el("span", {class:"miudo", text:"% por dia"})])
+      ]),
+      el("p", {class:"miudo", text: (ea.pausado ? "Pausado até você retomar." : "Roda às " + juntarE(horariosAgente(a.id)) + ".") + " Em 7 dias: " + r7 + " execuções, " + m7 + " min."})
+    ])])]));
+  });
+  tb.appendChild(bd);
+  as.appendChild(el("div", {class:"rolagem-ag"}, [tb]));
+  v.appendChild(as);
+
+  // Detalhes recolhidos
+  const seta = () => icone("baixo","p");
+  const rs = el("details", {class:"bloco", id:"detExec"}, [el("summary", {}, [el("span", {id:"tit-rod", text:"Por execução, mais recentes"}), seta()])]);
+  const chaves = [];
+  DADOS.consumo.rodadas.forEach(r => { const k = r[0] + " " + r[1]; if(!chaves.includes(k)) chaves.push(k); });
+  const tr = el("table", {"aria-labelledby":"tit-rod"});
+  tr.appendChild(el("thead", {}, [el("tr", {}, [el("th", {scope:"col", text:"Quando"})].concat(DADOS.agentes.map(a => el("th", {scope:"col", class:"n", text:a.nome}))).concat([el("th", {scope:"col", class:"n", text:"Total"}), el("th", {scope:"col", class:"n", text:"Min"})]))]));
+  const bdr = el("tbody");
+  chaves.reverse().slice(0, 8).forEach(k => {
+    const [d, h] = k.split(" ");
+    const rr = DADOS.consumo.rodadas.filter(r => r[0] === d && r[1] === h);
+    const extra = !estado.horarios.includes(h);
+    bdr.appendChild(el("tr", {}, [el("th", {scope:"row", style:"font-weight:500;white-space:nowrap"}, [fmtData(d) + " " + h, extra ? el("span", {class:"miudo", style:"display:block", text:"Extra"}) : null])]
+      .concat(DADOS.agentes.map(a => { const x = rr.find(r => r[2] === a.id); return el("td", {class:"n", text: x ? x[3] + "%" : "0%"}); }))
+      .concat([el("td", {class:"n", text: rr.reduce((s,r) => s + r[3], 0) + "%"}), el("td", {class:"n", text: String(rr.reduce((s,r) => s + r[4], 0))})])));
+  });
+  tr.appendChild(bdr);
+  rs.appendChild(el("div", {class:"rolagem"}, [tr]));
+  v.appendChild(rs);
+
+  const es = el("details", {class:"bloco", id:"detEntregas"}, [el("summary", {}, [el("span", {id:"tit-ent", text:"Quanto custou cada entrega"}), seta()])]);
+  const tb2 = el("table", {"aria-labelledby":"tit-ent"});
+  tb2.appendChild(el("thead", {}, [el("tr", {}, [el("th", {scope:"col", text:"Entrega"}), el("th", {scope:"col", class:"n", text:"Uso"}), el("th", {scope:"col", class:"n", text:"Execuções"}), el("th", {scope:"col", class:"n", text:"Min"})])]));
+  const bd2 = el("tbody");
+  DADOS.tarefas.filter(t => t.custo).forEach(t => bd2.appendChild(el("tr", {}, [el("th", {scope:"row", style:"font-weight:500"}, [t.titulo, el("span", {class:"miudo", style:"display:block", text:nomeDe(t.agente) + ", " + t.entregueEm})]), el("td", {class:"n", text:t.custo.uso + "%"}), el("td", {class:"n", text:String(t.custo.rodadas)}), el("td", {class:"n", text:String(t.custo.minutos)})])));
+  tb2.appendChild(bd2);
+  es.appendChild(el("div", {class:"rolagem"}, [tb2]));
+  es.appendChild(el("p", {class:"miudo", style:"margin-top:8px", text:"Soma de todos os agentes da entrega, com revisão."}));
+  v.appendChild(es);
+  v.appendChild(el("p", {class:"nota", text:"Uso em % do limite diário do plano. A fonte real será confirmada na implantação."}));
+}
+function mudarRodadas(a, d){
+  const ea = estado.agentes[a.id]; ea.rodadasDia = Math.min(3, Math.max(1, ea.rodadasDia + d)); salvar(); vConsumo();
+  const b = document.getElementById((d > 0 ? "mais-" : "menos-") + a.id); (b.disabled ? document.getElementById((d > 0 ? "menos-" : "mais-") + a.id) : b).focus();
+  avisar(a.nome + ": " + ea.rodadasDia + (ea.rodadasDia === 1 ? " rodada" : " rodadas") + " por dia.");
+}
+function juntarE(l){ return l.length < 2 ? l.join("") : l.slice(0,-1).join(", ") + " e " + l[l.length-1]; }
+function rotuloDia(d){ const x = new Date(d + "T12:00"); return DIAS_CURTOS[x.getDay()] + " " + x.getDate(); }
+function svgLinha(){ const s = svgEl("svg", {width:"18", height:"8", "aria-hidden":"true"}); s.appendChild(svgEl("line", {x1:"0", y1:"4", x2:"18", y2:"4", class:"limite", stroke:"currentColor", "stroke-dasharray":"4 3"})); return s; }
+function grafico(dias){
+  const W = Math.max(300, Math.round((document.getElementById("vista-consumo").clientWidth || 640) - 40)), H = W < 500 ? 240 : 280, ml = 40, mr = 8, mt = 16, mb = 32;
+  const pw = W - ml - mr, ph = H - mt - mb, max = 100;
+  const y = v => mt + ph - v/max*ph;
+  const wrap = el("div", {class:"grafico-wrap"});
+  const s = svgEl("svg", {viewBox:"0 0 " + W + " " + H, width:W, height:H, class:"grafico", role:"group", "aria-label":"Gráfico de barras empilhadas: uso do plano por dia nos últimos 7 dias, por agente. Use Tab para ler cada dia, ou Ver tabela."});
+  [0,25,50,75,100].forEach(t => {
+    s.appendChild(svgEl("line", {x1:ml, x2:W-mr, y1:y(t), y2:y(t), class: t === 0 ? "base" : (t === 100 ? "limite" : "grade")}));
+    const tx = svgEl("text", {x:ml-8, y:y(t)+4, "text-anchor":"end", "aria-hidden":"true"}); tx.textContent = t + "%"; s.appendChild(tx);
+  });
+  const bw = Math.min(48, pw/dias.length*0.56), passo = pw/dias.length;
+  const dica = el("div", {class:"dica", hidden:true, "aria-hidden":"true"});
+  dias.forEach((d, i) => {
+    const cx = ml + passo*(i+0.5), x0 = cx - bw/2;
+    const tot = usoDia(d);
+    const partes = DADOS.agentes.map(a => a.nome + " " + usoDia(d, a.id) + "%").join(", ");
+    const g = svgEl("g", {class:"col", tabindex:"0", role:"img", "aria-label": rotuloDia(d) + (d === HOJE ? ", até 12:10" : "") + ": total " + tot + "%. " + partes + "."});
+    g.appendChild(svgEl("rect", {class:"alvo", x:ml + passo*i + 2, y:mt, width:passo-4, height:ph, rx:6}));
+    let acc = 0;
+    const segs = DADOS.agentes.map(a => ({a, v:usoDia(d, a.id)})).filter(sg => sg.v > 0);
+    segs.forEach((sg, k) => {
+      const y1 = y(acc + sg.v), y2 = y(acc);
+      const topo = k === segs.length - 1;
+      const hgt = Math.max(0, y2 - y1 - (k > 0 ? 2 : 0));
+      const yy = y1;
+      if(topo){
+        const r = Math.min(4, hgt);
+        const p = "M" + x0 + " " + (yy + hgt) + "V" + (yy + r) + "Q" + x0 + " " + yy + " " + (x0 + r) + " " + yy + "H" + (x0 + bw - r) + "Q" + (x0 + bw) + " " + yy + " " + (x0 + bw) + " " + (yy + r) + "V" + (yy + hgt) + "Z";
+        g.appendChild(svgEl("path", {d:p, style:"fill:" + corAgente(sg.a.id)}));
+      } else g.appendChild(svgEl("rect", {x:x0, y:yy, width:bw, height:hgt, style:"fill:" + corAgente(sg.a.id)}));
+      acc += sg.v;
+    });
+    const tt = svgEl("text", {x:cx, y:y(tot) - 6, "text-anchor":"middle", class:"total", "aria-hidden":"true"}); tt.textContent = tot + "%"; g.appendChild(tt);
+    const lx = svgEl("text", {x:cx, y:H - 10, "text-anchor":"middle", "aria-hidden":"true", style: d === HOJE ? "font-weight:700;fill:var(--tinta)" : ""}); lx.textContent = d === HOJE ? "hoje" : rotuloDia(d); g.appendChild(lx);
+    const mostrar = () => {
+      dica.textContent = "";
+      dica.appendChild(el("b", {text: rotuloDia(d) + (d === HOJE ? ", até 12:10" : "") + ": " + tot + "%"}));
+      DADOS.agentes.slice().reverse().forEach(a => dica.appendChild(el("div", {class:"l"}, [el("span", {}, [el("i", {style:"background:" + corAgente(a.id)}), a.nome]), el("span", {class:"num", text: usoDia(d, a.id) + "%"})])));
+      dica.appendChild(el("div", {class:"l", style:"margin-top:4px;opacity:.8"}, [el("span", {text:"Execuções"}), el("span", {class:"num", text: rodadasDia(d) + ", " + minDia(d) + " min"})]));
+      const box = wrap.getBoundingClientRect(), sb = s.getBoundingClientRect();
+      const px = (cx / W) * sb.width + (sb.left - box.left), py = (y(tot) / H) * sb.height + (sb.top - box.top) - 14;
+      dica.style.left = Math.min(Math.max(px, 95), box.width - 95) + "px"; dica.style.top = Math.max(py, 110) + "px";
+      dica.hidden = false;
+    };
+    g.addEventListener("mouseenter", mostrar); g.addEventListener("focus", mostrar);
+    g.addEventListener("mouseleave", () => { dica.hidden = true; }); g.addEventListener("blur", () => { dica.hidden = true; });
+    s.appendChild(g);
+  });
+  const lt = svgEl("text", {x:W - mr, y:y(100) - 6, "text-anchor":"end", "aria-hidden":"true"}); lt.textContent = "limite do plano"; s.appendChild(lt);
+  wrap.appendChild(s); wrap.appendChild(dica);
+  return wrap;
+}
+
+/* ===================== 6. CONFIGURAÇÕES ===================== */
+function vAjustes(){
+  const v = document.getElementById("vista-ajustes"); v.textContent = "";
+  v.appendChild(cabeca("ajustes", "Configurações"));
+  // Horários
+  const h = el("div", {class:"bloco"}, [el("h2", {text:"Horários das rodadas"}), el("p", {class:"discreto", style:"margin:-8px 0 12px", text:"Horário de Brasília, para todos os agentes."})]);
+  const campos = el("div", {class:"campos dois"});
+  estado.horarios.forEach((hr, i) => {
+    campos.appendChild(el("div", {}, [el("label", {class:"rot", for:"hora-" + i, text: i === 0 ? "Primeira rodada" : "Segunda rodada"}), seletorHora("hora-" + i, hr, (val) => { estado.horarios[i] = val; salvar(); montarNav(); avisar("Rodada mudada para " + val + "."); })]));
+  });
+  h.appendChild(campos);
+  v.appendChild(h);
+  // Boletim
+  const b = el("div", {class:"bloco"}, [el("h2", {text:"Como receber o boletim"})]);
+  [["celular","Celular","Notificação curta"],["email","E-mail","Completo, com links"]].forEach(([k, n, d]) => b.appendChild(opcaoChave("bol-" + k, n, d, estado.boletimEnvio[k], (val) => { estado.boletimEnvio[k] = val; salvar(); avisar(n + (val ? " ligado." : " desligado.")); })));
+  b.appendChild(el("div", {style:"margin-top:12px;max-width:240px"}, [el("label", {class:"rot", for:"horaBoletim", text:"Horário do boletim"}), seletorHora("horaBoletim", estado.boletimEnvio.hora, (val) => { estado.boletimEnvio.hora = val; salvar(); avisar("Boletim às " + val + "."); })]));
+  v.appendChild(b);
+  // Regras
+  const r = el("div", {class:"bloco"}, [el("h2", {text:"Regras"})]);
+  r.appendChild(opcaoChave("reg-ficticios", "Só dados fictícios na homologação", "Nenhum dado real de cliente entra nos testes.", estado.regras.soFicticios, (val) => { estado.regras.soFicticios = val; salvar(); avisar(val ? "Regra ligada." : "Regra desligada. Dados reais poderão entrar na homologação."); }));
+  r.appendChild(opcaoChave("reg-aprov", "Nada entra no principal sem sua aprovação", "A última palavra é sua, mesmo com o Revisor aprovando.", estado.regras.aprovacaoObrigatoria, (val) => { estado.regras.aprovacaoObrigatoria = val; salvar(); avisar(val ? "Regra ligada." : "Regra desligada. O Revisor poderá colocar entregas no principal."); }));
+  v.appendChild(r);
+  // Backlog
+  const bl = el("div", {class:"bloco"}, [el("div", {class:"titulo-linha"}, [el("h2", {id:"tit-backlog", text:"Lista de melhorias"}), el("span", {class:"discreto", text:"O Construtor pega a primeira"})])]);
+  bl.appendChild(el("p", {class:"oculto", id:"ajudaBacklog", text:"Arraste pela alça ou use as setas para mudar a ordem."}));
+  const ul = el("ol", {class:"backlog", id:"listaBacklog", "aria-labelledby":"tit-backlog", "aria-describedby":"ajudaBacklog"});
+  estado.backlog.forEach((it, i) => {
+    const li = el("li", {"data-i":String(i)}, [
+      el("button", {class:"btn-icone alca", type:"button", "aria-label":"Arrastar " + it, tabindex:"-1"}, [icone("alca")]),
+      el("span", {class:"pos num", "aria-hidden":"true", text:String(i+1)}),
+      el("span", {class:"t", text:it}),
+      el("button", {class:"btn-icone", type:"button", "aria-label":"Subir " + it, disabled: i === 0, onclick:() => moverBacklog(i, i-1, "cima")}, [icone("cima")]),
+      el("button", {class:"btn-icone", type:"button", "aria-label":"Descer " + it, disabled: i === estado.backlog.length-1, onclick:() => moverBacklog(i, i+1, "baixo")}, [icone("baixo")])
+    ]);
+    ul.appendChild(li);
+  });
+  bl.appendChild(ul);
+  ativarArraste(ul);
+  const novo = el("input", {type:"text", id:"novoItem", placeholder:"Nova melhoria", maxlength:"120", onkeydown:(e) => { if(e.key === "Enter"){ e.preventDefault(); adicionarItem(); } }});
+  bl.appendChild(el("label", {class:"oculto", for:"novoItem", text:"Nova melhoria"}));
+  bl.appendChild(el("div", {class:"add-linha"}, [novo, el("button", {class:"btn primario", type:"button", id:"btnAdicionar", onclick:adicionarItem}, [icone("mais"), "Adicionar"])]));
+  v.appendChild(bl);
+  // Restaurar
+  v.appendChild(el("div", {class:"secao", style:"text-align:right"}, [el("button", {class:"btn fantasma", type:"button", onclick:() => { estado = estadoInicial(); estado.ui.vista = "ajustes"; salvar(); irPara("ajustes"); avisar("Maquete restaurada aos dados iniciais."); }, text:"Restaurar dados da maquete"})]));
+}
+function seletorHora(id, atual, cb){
+  const s = el("select", {id, onchange:(ev) => cb(ev.target.value)});
+  const ops = []; for(let h = 0; h < 24; h++) for(const m of ["00","15","30","45"]) ops.push(String(h).padStart(2,"0") + ":" + m);
+  if(!ops.includes(atual)) ops.push(atual);
+  ops.sort().forEach(o => s.appendChild(el("option", {value:o, selected: o === atual ? true : false, text:o})));
+  return s;
+}
+function opcaoChave(id, nome, desc, val, cb){
+  const ch = el("button", {class:"chave", type:"button", role:"switch", id, "aria-checked": val ? "true" : "false", "aria-labelledby":id + "-n", "aria-describedby":id + "-d", onclick:() => { const nv = ch.getAttribute("aria-checked") !== "true"; ch.setAttribute("aria-checked", nv ? "true" : "false"); cb(nv); }});
+  return el("div", {class:"opcao"}, [el("div", {class:"txt"}, [el("strong", {id:id + "-n", text:nome}), el("span", {id:id + "-d", text:desc})]), ch]);
+}
+function moverBacklog(de, para, dir){
+  if(para < 0 || para >= estado.backlog.length) return;
+  const [it] = estado.backlog.splice(de, 1); estado.backlog.splice(para, 0, it); salvar(); vAjustes();
+  const btn = document.querySelector('#listaBacklog li[data-i="' + para + '"] button[aria-label^="' + (dir === "cima" ? "Subir" : "Descer") + '"]');
+  const alt = document.querySelector('#listaBacklog li[data-i="' + para + '"] button[aria-label^="' + (dir === "cima" ? "Descer" : "Subir") + '"]');
+  (btn && !btn.disabled ? btn : alt).focus();
+  avisar(it + ": posição " + (para + 1) + ".");
+}
+function adicionarItem(){
+  const i = document.getElementById("novoItem"); const t = i.value.trim();
+  if(!t){ i.focus(); return; }
+  estado.backlog.push(t); salvar(); vAjustes(); document.getElementById("novoItem").focus(); avisar("Adicionado ao fim da lista: " + t + ".");
+}
+function ativarArraste(ul){
+  let arr = null;
+  ul.addEventListener("pointerdown", (e) => {
+    const alca = e.target.closest(".alca"); if(!alca) return;
+    const li = alca.closest("li"); e.preventDefault();
+    arr = {li, de:Number(li.dataset.i), id:e.pointerId};
+    li.classList.add("arrastando"); alca.setPointerCapture(e.pointerId);
+  });
+  ul.addEventListener("pointermove", (e) => {
+    if(!arr || e.pointerId !== arr.id) return;
+    const itens = [...ul.children].filter(x => x !== arr.li);
+    let antes = null;
+    for(const x of itens){ const r = x.getBoundingClientRect(); if(e.clientY < r.top + r.height/2){ antes = x; break; } }
+    if(antes) ul.insertBefore(arr.li, antes); else ul.appendChild(arr.li);
+  });
+  const fim = (e) => {
+    if(!arr || e.pointerId !== arr.id) return;
+    const para = [...ul.children].indexOf(arr.li), de = arr.de; arr = null;
+    if(para !== de){ const [it] = estado.backlog.splice(de, 1); estado.backlog.splice(para, 0, it); salvar(); avisar(it + ": posição " + (para + 1) + "."); }
+    vAjustes();
+  };
+  ul.addEventListener("pointerup", fim); ul.addEventListener("pointercancel", fim);
+}
+
+/* ===================== INÍCIO ===================== */
+carregar();
+estado.ui.digitando = null;
+const algumAberto = () => document.querySelector("dialog[open]");
+document.getElementById("dlgTarefa").addEventListener("close", () => { if(!algumAberto() && dlgUltimoFoco && document.contains(dlgUltimoFoco)) dlgUltimoFoco.focus(); });
+document.getElementById("dlgAgente").addEventListener("close", () => { if(!algumAberto() && agUltimoFoco && document.contains(agUltimoFoco)) agUltimoFoco.focus(); });
+document.addEventListener("keydown", (e) => {
+  if(e.ctrlKey || e.metaKey || e.altKey || algumAberto()) return;
+  const alvo = e.target; if(alvo && (alvo.closest("input,textarea,select,[contenteditable]"))) return;
+  const n = Number(e.key); if(n >= 1 && n <= VISTAS.length){ e.preventDefault(); irPara(VISTAS[n-1][0]); }
+});
+const inicial = (location.hash || "").slice(1);
+irPara(VISTAS.some(v => v[0] === inicial) ? inicial : estado.ui.vista || "geral", {semFoco:true});
+let redim = null;
+window.addEventListener("resize", () => { clearTimeout(redim); redim = setTimeout(() => { if(estado.ui.vista === "consumo") vConsumo(); }, 200); });
+window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if(VISTAS.some(v => v[0] === h) && h !== estado.ui.vista) irPara(h); });
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+1
+00:00:02,000 --> 00:00:05,000
+Bia: Bom dia, Renata! Posso gravar a conversa?
+
+2
+00:00:06,000 --> 00:00:08,000
+Renata Prado: Pode, sim.
+
+3
+00:00:09,000 --> 00:00:14,000
+Bia: Mando o catálogo da linha de presentes até sexta.

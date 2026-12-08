@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Meu dia</title>
+<style>
+:root{
+  --fundo:#eef1f0; --papel:#ffffff; --tinta:#14201f; --suave:#50605d; --traco:#d3dbd9; --traco-forte:#aab7b4;
+  --destaque:#0a5c66; --destaque-fundo:#dcedee; --sobre-destaque:#ffffff;
+  --urgente:#a3301a; --urgente-fundo:#fbe7e1; --feito:#1f6b3a;
+  --firme:#14201f; --sobre-firme:#ffffff;
+  --sombra:0 1px 0 rgba(20,32,31,.06), 0 8px 24px -12px rgba(20,32,31,.25);
+  --raio:10px;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --fundo:#0e1514; --papel:#172120; --tinta:#e9efed; --suave:#a3b2af; --traco:#2a3735; --traco-forte:#4a5b58;
+    --destaque:#7ed0d8; --destaque-fundo:#16343a; --sobre-destaque:#06282d;
+    --urgente:#ffa48c; --urgente-fundo:#3b1c14; --feito:#86d19c;
+    --firme:#dfe8e6; --sobre-firme:#0e1514;
+    --sombra:0 1px 0 rgba(0,0,0,.4), 0 10px 26px -12px rgba(0,0,0,.8);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding:190px 0 96px}
+body{margin:0;background:var(--fundo);color:var(--tinta);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;padding-bottom:84px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent}
+button:disabled{opacity:.4;cursor:default}
+:focus{outline:none}
+:focus-visible{outline:3px solid var(--destaque);outline-offset:2px;border-radius:6px}
+h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}
+ol,ul{list-style:none}
+.so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+svg{display:block;flex:none}
+
+.faixa{font-size:11.5px;white-space:nowrap;color:var(--suave);padding:5px 14px;border-bottom:1px solid var(--traco);display:flex;gap:10px;justify-content:space-between}
+
+/* Topo fixo */
+.topo{position:sticky;top:0;z-index:20;background:var(--fundo);border-bottom:2px solid var(--tinta);padding:8px 14px 8px}
+.topo-dentro{max-width:1180px;margin:0 auto}
+.quando{display:flex;justify-content:space-between;align-items:baseline;font-size:14px}
+.quando h1{font-size:14px;font-weight:600}
+.quando .relogio{font-weight:800;font-size:17px;letter-spacing:-.01em}
+.contas{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:8px;margin-top:4px}
+.conta{min-height:48px;display:flex;flex-direction:column;justify-content:center;padding:2px 0 2px 10px;border-left:4px solid var(--traco-forte)}
+.conta .n{font-size:30px;line-height:1;font-weight:800;letter-spacing:-.03em}
+.conta .n small{font-size:14px;font-weight:600;color:var(--suave);letter-spacing:0}
+.conta .r{font-size:12.5px;color:var(--suave);font-weight:600;margin-top:2px}
+.conta.urg.tem{border-left-color:var(--urgente)}
+.conta.urg.tem .n,.conta.urg.tem .r{color:var(--urgente)}
+.conta.hoje{border-left-color:var(--destaque)}
+.conta.feito{border-left-style:double}
+.barra-dia{height:6px;border-radius:3px;background:var(--traco);overflow:hidden;margin-top:6px}
+.barra-dia i{display:block;height:100%;background:var(--feito);border-radius:3px}
+.falta{font-size:13.5px;margin-top:5px;display:flex;justify-content:space-between;gap:8px}
+.falta b{font-weight:800}
+.falta .nao-cabe{color:var(--urgente);font-weight:700}
+
+main{max-width:1180px;margin:0 auto;padding:10px 12px 0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+
+/* Avisos em uma linha */
+.avisos-linha{width:100%;min-height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1.5px dashed var(--traco-forte);border-radius:var(--raio);font-size:14px;font-weight:600}
+.avisos-linha .q{min-width:24px;height:24px;border-radius:12px;background:var(--tinta);color:var(--fundo);display:grid;place-items:center;font-size:13px;font-weight:800;padding:0 6px}
+.avisos-linha .ic{margin-left:auto;margin-right:-8px;color:var(--suave)}
+
+/* Agora */
+.agora{background:var(--papel);border-radius:14px;box-shadow:var(--sombra);border-top:6px solid var(--destaque);padding:12px 14px 14px}
+.agora.urgente{border-top-color:var(--urgente)}
+.agora-topo{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700}
+.agora-topo .rot{color:var(--destaque)}
+.agora.urgente .agora-topo .rot{color:var(--urgente)}
+.agora-topo .hora{margin-left:auto;font-size:20px;font-weight:800;letter-spacing:-.02em}
+.agora .de{font-size:13.5px;color:var(--suave);margin-top:6px}
+.agora h2{font-size:25px;line-height:1.12;font-weight:800;letter-spacing:-.02em;margin-top:1px}
+.agora .motivo{font-size:15px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agora-botoes{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px;margin-top:12px}
+.bt{min-height:48px;border-radius:10px;border:1.5px solid var(--traco-forte);background:var(--papel);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;text-align:center}
+.bt.cheio{background:var(--destaque);border-color:var(--destaque);color:var(--sobre-destaque)}
+.bt.largo{width:100%;justify-content:flex-start;padding:0 14px}
+.bt.largo span.sub{margin-left:auto;font-weight:500;color:var(--suave);font-size:13.5px}
+.agora.vazio h2{font-size:20px}
+
+.selo{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:800;border-radius:5px;padding:2px 7px;white-space:nowrap}
+.selo.urgente{background:var(--urgente);color:var(--papel)}
+.selo.urgente::before{content:"";width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:8px solid currentColor}
+.selo.se_der_tempo{border:1.5px dashed var(--traco-forte);color:var(--suave);font-weight:600}
+.selo.neutro{border:1.5px solid var(--traco-forte);color:var(--suave);font-weight:600}
+
+/* Linha do tempo */
+.sec-t{font-size:13.5px;font-weight:700;color:var(--suave);margin:2px 2px 6px;display:none;justify-content:space-between}
+.linha{position:relative}
+.linha::before{content:"";position:absolute;left:57px;top:0;bottom:0;width:2px;background:var(--traco)}
+.l{position:relative;display:grid;grid-template-columns:52px 1fr;column-gap:12px;align-items:stretch;margin-bottom:6px}
+.l .h{min-height:44px;display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-start;padding-top:11px;font-weight:800;font-size:15px;letter-spacing:-.01em}
+.l .h small{font-weight:500;font-size:12px;color:var(--suave)}
+button.h.pega{touch-action:none;cursor:grab;border-radius:8px;padding-right:4px;align-items:flex-end;user-select:none;-webkit-user-select:none}
+button.h.pega::after{content:"";width:16px;height:9px;margin-top:4px;background:radial-gradient(circle,var(--traco-forte) 1.4px,transparent 1.7px) 0 0/5.33px 4.5px}
+.cx{position:relative;background:var(--papel);border-radius:var(--raio);border:1.5px solid var(--traco);border-left:6px solid var(--destaque);min-width:0}
+.l.urgente .cx{border-left-color:var(--urgente)}
+.l.se_der_tempo .cx{border-left:6px dotted var(--traco-forte);border-style:dashed;border-left-style:dotted}
+.l.fixo .cx{background:var(--firme);color:var(--sobre-firme);border-color:var(--firme)}
+.l.fixo .cx .m,.l.fixo .cx .ic{color:inherit;opacity:.85}
+.l.pronto .cx{background:transparent;border-color:var(--traco);border-left:6px solid var(--traco-forte);color:var(--suave)}
+.l.pronto.fixo .cx{background:transparent;color:var(--suave)}
+.l.pronto .t{text-decoration:line-through;font-weight:600}
+.l.pronto .h{color:var(--suave);font-weight:600}
+.cab{display:flex;align-items:center;gap:6px;width:100%;min-height:52px;padding:6px 6px 6px 12px}
+button.cab{border-radius:var(--raio)}
+.cab .tx{min-width:0;flex:1}
+.t{font-weight:750;font-weight:700;font-size:16px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.m{font-size:13.5px;color:var(--suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.m .selo{margin-right:6px;vertical-align:1px}
+.m:has(.selo){overflow:visible}
+.m .mot{display:none}
+.ic{width:44px;height:44px;display:grid;place-items:center;border-radius:10px;flex:none;color:var(--suave)}
+.ic.marca{border:2px solid var(--traco-forte);color:transparent;width:36px;height:36px;margin:4px;border-radius:9px;position:relative}
+.ic.marca::after{content:"";position:absolute;inset:-6px}
+.ic.marca.sim{background:var(--feito);border-color:var(--feito);color:var(--papel)}
+.l.fixo .ic.marca{border-color:currentColor;opacity:1}
+.l.fixo .cx .ic.marca:not(.sim){color:transparent;border-color:var(--sobre-firme);opacity:1}
+.l.fixo.pronto .ic.marca.sim{border-color:var(--feito);color:var(--papel)}
+.l.antes-oculto{display:none}
+.l.antes .vago{width:100%;min-height:44px;display:flex;align-items:center;gap:8px;padding:0 6px 0 12px;border-radius:var(--raio);border:1.5px solid var(--traco);color:var(--suave);font-size:14px;font-weight:600}
+.l.antes .vago .ic{margin-left:auto}
+.l.antes .h{padding-top:0;justify-content:center;color:var(--feito)}
+.seta{transition:transform .15s}
+[aria-expanded="true"] .seta{transform:rotate(180deg)}
+.l.sel .cx{outline:3px solid var(--destaque);outline-offset:1px}
+
+.itens{border-top:1.5px solid var(--traco);padding:2px 0}
+.it{display:flex;align-items:center;gap:2px;min-height:52px;padding:2px 2px 2px 4px;position:relative}
+.it + .it{border-top:1px solid var(--traco)}
+.it .num{width:40px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:var(--suave);border-radius:8px;flex:none}
+button.num.pega{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+button.num.pega::after{content:"";width:11px;height:9px;margin-top:2px;background:radial-gradient(circle,var(--traco-forte) 1.4px,transparent 1.7px) 0 0/5.5px 4.5px}
+.it .tx{flex:1;min-width:0}
+.it .t{font-size:15.5px;-webkit-line-clamp:1}
+.it.urgente .t::before{content:"";display:inline-block;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:8px solid var(--urgente);margin-right:6px}
+.it.urgente .m{color:var(--urgente);font-weight:600}
+.it.se_der_tempo .t{font-weight:500}
+.it.pronto .t{text-decoration:line-through;font-weight:500;color:var(--suave)}
+.acoes-bloco{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px;border-top:1.5px solid var(--traco)}
+.acoes-bloco .bt{min-height:44px;font-size:13.5px;padding:0 4px;font-weight:600}
+
+.l.marca-agora{margin:8px 0;align-items:center}
+.l.marca-agora .h{color:var(--urgente);min-height:0;padding:0;font-size:13px}
+.l.marca-agora .fio{height:0;border-top:2.5px solid var(--urgente);position:relative}
+.l.marca-agora .fio::before{content:"";position:absolute;left:-12px;top:-6.5px;width:10px;height:10px;border-radius:50%;background:var(--urgente)}
+.l.livre .h,.l.almoco .h{font-weight:500;color:var(--suave);font-size:13.5px;padding-top:9px;min-height:36px}
+.l.livre .vago,.l.almoco .vago{min-height:36px;display:flex;align-items:center;padding:0 12px;border-radius:var(--raio);border:1.5px dashed var(--traco);color:var(--suave);font-size:13.5px}
+.l.almoco .vago{border-style:solid;background:repeating-linear-gradient(135deg,transparent 0 6px,var(--traco) 6px 7px)}
+.l.almoco .vago span{background:var(--fundo);padding:0 6px;border-radius:4px}
+.alvo .cx,.alvo .vago{outline:3px solid var(--destaque);outline-offset:1px;background:var(--destaque-fundo);color:var(--tinta)}
+.alvo.fixo .cx{background:var(--firme);color:var(--sobre-firme);outline-style:dashed}
+.arrastando{opacity:.35}
+.fantasma{position:fixed;z-index:60;pointer-events:none;left:0;top:0;padding:10px 14px;border-radius:10px;background:var(--tinta);color:var(--fundo);font-weight:700;font-size:15px;box-shadow:var(--sombra);max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.arrasto{user-select:none;-webkit-user-select:none;cursor:grabbing}
+body.arrasto .l.livre .vago{min-height:48px}
+
+.dobra{background:var(--papel);border:1.5px solid var(--traco);border-radius:var(--raio)}
+.dobra > summary{min-height:48px;display:flex;align-items:center;gap:8px;padding:0 14px;font-weight:700;cursor:pointer;list-style:none}
+.dobra > summary::-webkit-details-marker{display:none}
+.dobra > summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--suave);border-bottom:2px solid var(--suave);transform:rotate(45deg)}
+.dobra[open] > summary::after{transform:rotate(-135deg)}
+.dobra .dentro{padding:0 14px 12px}
+.numeros{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.numeros .nm{border-left:4px solid var(--traco-forte);padding-left:10px}
+.numeros .v{font-size:24px;font-weight:800;letter-spacing:-.02em}
+.numeros .q{font-size:13.5px;color:var(--suave)}
+.numeros button{min-height:44px;font-size:13.5px;text-decoration:underline;color:var(--destaque);font-weight:600}
+.amanha-item{display:flex;align-items:center;gap:8px;min-height:48px;border-top:1px solid var(--traco)}
+.amanha-item .t{flex:1;font-size:15px;font-weight:600}
+.amanha-item button{min-height:44px;padding:0 10px;font-weight:700;color:var(--destaque);font-size:14px}
+
+.ferramentas{display:grid;gap:8px}
+.ferramentas h2{font-size:13.5px;color:var(--suave);font-weight:700}
+.ferramentas .bt{min-height:48px}
+.ferramentas .par{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ponte{font-size:13.5px;color:var(--suave)}
+.detalhe{display:none}
+
+/* Barra de baixo (celular) */
+.barra{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--papel);border-top:1.5px solid var(--traco-forte);display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+.barra .bt{min-height:48px;font-size:14.5px}
+
+/* Folha (diálogo) */
+dialog{border:0;padding:0;background:var(--papel);color:var(--tinta);width:100%;max-width:100%;margin:auto 0 0;border-radius:16px 16px 0 0;max-height:86vh;box-shadow:0 -10px 40px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,18,17,.55)}
+.folha-cab{display:flex;align-items:center;gap:8px;padding:10px 8px 6px 16px;position:sticky;top:0;background:var(--papel)}
+.folha-cab h2{font-size:18px;font-weight:800;flex:1;letter-spacing:-.01em}
+.folha-corpo{padding:4px 16px 18px;display:grid;gap:8px}
+.folha-corpo p{font-size:14.5px}
+.folha-corpo .nota{color:var(--suave);font-size:13.5px}
+.msg{white-space:pre-wrap;background:var(--fundo);border-radius:10px;padding:12px;font:inherit;font-size:15.5px;margin:0;border:1.5px solid var(--traco);user-select:text;-webkit-user-select:text}
+.ficha{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14.5px}
+.ficha dt{color:var(--suave)}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.sep{height:1px;background:var(--traco);margin:4px 0}
+
+.torrada{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:70;background:var(--tinta);color:var(--fundo);border-radius:12px;display:flex;align-items:center;gap:8px;padding:4px 6px 4px 14px;min-height:48px;font-weight:600;font-size:14.5px;box-shadow:var(--sombra)}
+.torrada[hidden]{display:none}
+.torrada span{flex:1}
+.torrada button{min-height:44px;padding:0 12px;font-weight:800;text-decoration:underline;color:inherit}
+
+/* ===== v3: experiência de uso ===== */
+[hidden]{display:none !important}
+/* contadores do topo são filtros de um toque */
+.conta{background:var(--papel);border:1.5px solid var(--traco);border-left:5px solid var(--traco-forte);border-radius:9px;padding:4px 8px 5px 9px;min-height:50px;align-items:stretch;text-align:left}
+.conta .n{font-size:26px}
+.conta .r{margin-top:1px}
+.conta .barra-dia{margin-top:4px;height:5px}
+.conta.ativo{background:var(--tinta);border-color:var(--tinta);color:var(--fundo)}
+.conta.ativo .n,.conta.ativo .r,.conta.ativo .n small{color:inherit}
+.conta.urg.tem.ativo{background:var(--urgente);border-color:var(--urgente);color:var(--papel)}
+.conta.urg.tem.ativo .n,.conta.urg.tem.ativo .r{color:inherit}
+.conta.ativo .barra-dia{background:var(--suave)}
+.falta button.nao-cabe{min-height:44px;margin:-12px 0;padding:0 2px;text-decoration:underline}
+
+/* cartão Agora: nome abre a ficha, resultado em um toque */
+.agora.entra{animation:sobe .28s ease-out}
+@keyframes sobe{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.agora h2{margin-top:2px}
+.agora-nome{display:flex;align-items:center;gap:6px;width:100%;min-height:44px;border-radius:8px;font:inherit;letter-spacing:inherit}
+.agora-nome .txt{flex:1;min-width:0}
+.agora-nome svg{color:var(--suave)}
+.agora .motivo{margin-top:0}
+.agora-msg{width:100%;margin-top:12px;justify-content:space-between;padding:0 12px 0 14px}
+.agora-msg svg{color:var(--suave);margin-left:auto}
+.agora-botoes{grid-template-columns:1.2fr 1.25fr .9fr;margin-top:8px}
+.agora-botoes.dois{grid-template-columns:1.7fr 1fr}
+.agora-botoes .bt{min-height:54px;font-size:15.5px;padding:0 6px}
+.agora-msg + .agora-botoes{margin-top:8px}
+.agora.vazio .bt{margin-top:12px;width:100%;min-height:52px}
+.agora.vazio .motivo{white-space:normal;margin-top:4px;color:var(--suave)}
+.atraso{display:flex;align-items:center;gap:8px;background:var(--urgente-fundo);color:var(--urgente);border-radius:10px;padding:2px 4px 2px 12px;font-weight:800;font-size:15px;min-height:48px;margin-bottom:10px}
+.atraso span{flex:1}
+.atraso .bt{min-height:44px;border-color:var(--urgente);color:var(--urgente);background:transparent;padding:0 14px}
+.l.atrasado .h{color:var(--urgente)}
+
+/* linhas da agenda: tocar no nome abre a ficha; a caixa dá baixa */
+.toca{display:flex;align-items:center;gap:4px;flex:1;min-width:0;min-height:44px;border-radius:8px;touch-action:pan-y}
+.toca .txt{flex:1;min-width:0}
+.toca .m{display:block}
+.faixa span:first-child{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.toca > svg{color:var(--traco-forte)}
+.l.fixo .toca > svg{color:inherit;opacity:.7}
+.cab{padding-right:4px}
+.it{padding-right:2px}
+.it .num{width:44px}
+.it.sel,.l.sel-item .cx{box-shadow:inset 0 0 0 2.5px var(--destaque)}
+button.h.pega{border:1.5px solid var(--traco-forte);background:var(--papel);border-radius:9px;align-items:center;justify-content:center;padding:6px 0 5px;align-self:start;min-height:46px}
+button.h.pega::after{margin-top:3px}
+.mudar-h{border:0;background:none;min-height:44px;font-size:14px;font-weight:700;color:var(--destaque);text-decoration:underline;justify-content:flex-start;padding:0 14px;width:100%;border-top:1px solid var(--traco);border-radius:0}
+.itens{position:relative;overflow:hidden}
+.cx{overflow:hidden}
+.des-fundo{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-weight:800;font-size:14.5px;color:var(--suave);background:var(--fundo);list-style:none}
+.des-fundo.feito{background:var(--feito);color:var(--papel)}
+.des-fundo.amanha{background:var(--tinta);color:var(--fundo)}
+.deslizando{position:relative;z-index:1;background:var(--papel)}
+.fantasma{white-space:normal;line-height:1.25}
+.fantasma small{display:block;font-weight:600;font-size:13px;opacity:.85}
+
+/* lista filtrada */
+.filtro{background:var(--papel);border:1.5px solid var(--traco);border-radius:var(--raio)}
+.filtro-cab{display:flex;align-items:center;gap:8px;padding:2px 4px 2px 12px;font-weight:800;min-height:48px}
+.filtro-cab span{flex:1}
+.filtro-cab button{min-height:44px;padding:0 10px;font-weight:700;color:var(--destaque);text-decoration:underline}
+.filtro .vazio{padding:0 12px 14px;color:var(--suave);font-size:14.5px}
+.filtro .num{font-size:12.5px;width:46px}
+@media screen{.sec-linha.filtrada .linha,.sec-linha.filtrada .sec-t,.sec-linha.filtrada .dobra{display:none}}
+
+/* folha que sobe de baixo, com as ações perto do polegar */
+dialog[open]{animation:folha-sobe .22s ease-out}
+@keyframes folha-sobe{from{transform:translateY(48px);opacity:.3}to{transform:none;opacity:1}}
+.puxador{width:40px;height:4px;border-radius:2px;background:var(--traco-forte);margin:8px auto 0}
+.resultados{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.resultados .bt{min-height:52px}
+.resultados .bt:only-child{grid-column:1 / -1}
+.tel-linha{display:flex;align-items:center;gap:10px}
+.tel{font-size:20px;font-weight:800;flex:1;letter-spacing:-.01em;user-select:text;-webkit-user-select:text}
+.fx-motivo{font-size:15px}
+.fx-motivo .selo{margin-right:6px}
+.bom{font-weight:700;color:var(--feito)}
+.contagem{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.contagem b{display:block;font-size:22px;font-weight:800;letter-spacing:-.02em}
+.contagem span{font-size:12.5px;color:var(--suave)}
+.teclas{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14.5px;align-items:center}
+.teclas kbd,.tecla{font:inherit;font-size:12px;font-weight:700;border:1px solid currentColor;border-radius:4px;padding:0 5px;opacity:.75}
+
+/* dicas da primeira vez */
+.dica{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:65;background:var(--destaque-fundo);color:var(--tinta);border:1.5px solid var(--destaque);border-radius:12px;padding:8px 4px 2px 14px;font-size:15px;font-weight:600;box-shadow:var(--sombra)}
+.dica[hidden]{display:none}
+.dica .q{font-size:12.5px;font-weight:700;color:var(--suave)}
+.dica .ac{display:flex;justify-content:flex-end;gap:2px}
+.dica button{min-height:44px;padding:0 12px;font-weight:800;text-decoration:underline}
+.ponte{padding:0 2px}
+
+.so-impressao{display:none}
+
+@media (min-width:900px){
+  html{scroll-padding:120px 0 24px}
+  body{padding-bottom:24px}
+  .barra{display:none}
+  .topo{padding:10px 24px}
+  .topo-dentro{display:grid;grid-template-columns:200px 1fr 250px;gap:28px;align-items:center}
+  .quando{flex-direction:column;align-items:flex-start}
+  .quando .relogio{font-size:32px;line-height:1}
+  .contas{margin:0;grid-template-columns:1fr 1fr 1.4fr;gap:20px}
+  .conta .n{font-size:30px}
+  .conta{min-height:58px}
+  .falta{flex-direction:column;margin:0;font-size:15px}
+  main{grid-template-columns:minmax(0,1fr) 440px;gap:16px 28px;padding:16px 24px 0;align-items:start}
+  .col-esq{grid-column:1;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+  .col-dir{grid-column:2;grid-row:1 / span 3;position:sticky;top:108px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;max-height:calc(100vh - 120px);overflow:auto;padding:2px 4px 8px 2px}
+  .detalhe{display:block;background:var(--papel);border:1.5px solid var(--traco);border-radius:var(--raio)}
+  .detalhe .dt{padding:10px 14px 8px;font-weight:800;font-size:17px;display:flex;gap:8px;align-items:baseline}
+  .detalhe .dt small{font-weight:500;color:var(--suave);font-size:13.5px;margin-left:auto}
+  dialog{margin:auto;width:440px;border-radius:16px}
+  .torrada{left:auto;right:28px;bottom:24px;width:400px}
+  .agora h2{font-size:28px}
+  .sec-t{display:flex}
+  .dica{left:24px;right:auto;bottom:24px;width:380px}
+  .puxador{display:none}
+  .agora-botoes .bt{min-height:48px}
+  .detalhe .folha-corpo{padding:0 14px 14px}
+  body:not(.sem-atalhos) [data-tecla]::after{content:attr(data-tecla);font-size:11px;font-weight:700;line-height:1.3;border:1px solid currentColor;border-radius:4px;padding:0 4px;opacity:.6;margin-left:4px}
+  .m .mot{display:inline}
+}
+@media (max-width:899px){
+  .col-esq,.col-dir{display:contents}
+}
+@media (prefers-reduced-motion: reduce){ *{transition:none !important;animation:none !important;scroll-behavior:auto !important} }
+
+@media print{
+  @page{size:A4;margin:12mm}
+  :root{--fundo:#fff;--papel:#fff;--tinta:#000;--suave:#333;--traco:#999;--traco-forte:#555;--destaque:#000;--urgente:#000;--feito:#000;--firme:#fff;--sobre-firme:#000;--destaque-fundo:#fff;--urgente-fundo:#fff}
+  body{padding:0;font-size:10pt;background:#fff}
+  .barra,.torrada,.dica,dialog,.ferramentas,.avisos-linha,.agora-botoes,.agora-msg,.atraso,.filtro,.mudar-h,.fim,.detalhe,.ic:not(.marca),.toca > svg,.agora-nome svg,.l.livre,.seta,.faixa{display:none !important}
+  .conta,.conta.ativo,.conta.urg.tem.ativo,button.h.pega{border:0;background:none;color:#000;min-height:0;padding:0 0 0 6pt}
+  .conta{border-left:2pt solid #000}
+  .conta .n{font-size:16pt}
+  button.h.pega{align-items:flex-end;padding:4pt 4pt 0 0}
+  .contas{gap:4pt}
+  .toca,.agora-nome{min-height:0}
+  .topo{position:static;border-bottom:1.5pt solid #000;padding:0 0 4pt}
+  .topo-dentro{display:block}
+  .conta .n{font-size:16pt}
+  .barra-dia{display:none}
+  main{display:block;padding:6pt 0 0}
+  .col-esq,.col-dir{display:block;position:static;max-height:none;overflow:visible}
+  .agora{box-shadow:none;border:1pt solid #000;padding:5pt 8pt;margin-bottom:6pt}
+  .agora h2{font-size:13pt}
+  .l{margin-bottom:2pt;break-inside:avoid;min-height:0 !important}
+  .l.marca-agora{margin:3pt 0}
+  .l.almoco .h,.l.almoco .vago{min-height:0;padding-top:1pt;padding-bottom:1pt}
+  .itens{padding:0}
+  .cab .ic:not(.marca){display:none !important}
+  .conta{min-height:0}
+  .topo{font-size:9.5pt}
+  .l.antes-oculto{display:grid}
+  .l.antes{display:none}
+  .l .h{min-height:0;padding-top:4pt;font-size:10.5pt}
+  button.pega::after{display:none !important}
+  .cx{border:1pt solid #555;border-left-width:3pt}
+  .l.fixo .cx{border:1.6pt solid #000}
+  .cab{min-height:0;padding:1.5pt 6pt}
+  .t{font-size:10pt}.m{font-size:8.5pt}
+  .l .itens-dentro{display:block !important}
+  .it{min-height:0;padding:1pt 0}
+  .it .num{min-height:0;width:24pt;font-size:9pt}
+  .it .m{display:none}
+  .ic.marca{width:9pt;height:9pt;margin:1pt 6pt;border:1pt solid #000;border-radius:2pt}
+  .ic.marca.sim{background:none !important;color:#000 !important}
+  .ic.marca svg{width:100%;height:100%}
+  .selo{border:1pt solid #000 !important;background:#fff !important;color:#000 !important;font-size:8pt}
+  .so-impressao{display:block;font-size:9pt;margin-top:6pt}
+}
+</style>
+</head>
+<body>
+<div class="faixa" id="faixa"></div>
+<header class="topo"><div class="topo-dentro" id="topo"></div></header>
+<main id="main"></main>
+<nav class="barra" id="barra" aria-label="Ações do dia"></nav>
+<div class="torrada" id="torrada" role="status" aria-live="polite" hidden></div>
+<div class="dica" id="dica" role="region" aria-label="Dica de uso" hidden></div>
+<dialog id="folha" aria-labelledby="folha-titulo"></dialog>
+
+<script>
+"use strict";
+/* =====================================================================================
+   DADOS DO DIA. Este é o único objeto que a integração troca (scripts/meu_dia.py troca o que fica entre
+   as duas marcas pelo plano do dia). Formato em implantacao/meu-dia.md. O exemplo daqui é fictício.
+   ===================================================================================== */
+var PLANO = /*PLANO*/{
+  "versao": 1,
+  "empresa": "Serra Clara",
+  "vendedor": "Bia",
+  "data": "2026-12-03",
+  "gerado_em": "08:40",
+  "agora": { "modo": "fixo", "hora": "10:40" },
+  "jornada": { "inicio": "08:00", "fim": "18:00", "almoco": { "inicio": "12:00", "fim": "13:00" } },
+  "blocos": [
+    { "id": "b-atrasados", "tipo": "sugestao", "categoria": "retorno_vencido", "titulo": "Retornos atrasados", "inicio": "09:00",
+      "itens": [
+        { "id": "c-mercado-sol", "n": 1, "titulo": "Mercado Sol", "motivo": "Retorno combinado para 30/11", "selo": "3 dias de atraso", "prioridade": "urgente", "duracao_min": 5, "estado": "feito",
+          "detalhe": { "combinado": "Ligar depois do inventário", "historico": "Último pedido em 14/10, R$ 1.840,00. Comprou 6 vezes em 12 meses.", "telefone": "(00) 90000-0101", "cidade": "Cidade A" } },
+        { "id": "c-casa-pimenta", "n": 2, "titulo": "Casa Pimenta", "motivo": "Retorno combinado para 01/12", "selo": "2 dias de atraso", "prioridade": "urgente", "duracao_min": 5,
+          "detalhe": { "combinado": "Chamar no começo de dezembro", "historico": "Último pedido em 16/06, R$ 2.061,85. Comprou 5 vezes em 12 meses.", "telefone": "(00) 90000-0102", "cidade": "Cidade B" },
+          "mensagem": { "texto": "Oi, tudo bem? Aqui é a Bia, da Serra Clara. Você pediu para eu chamar no começo de dezembro, então passei para saber como estão as coisas por aí.\n\nQuer que eu mande a lista do que temos para este mês?" } },
+        { "id": "c-quitanda-ipe", "n": 3, "titulo": "Quitanda do Ipê", "motivo": "Retorno combinado para 02/12", "selo": "1 dia de atraso", "prioridade": "urgente", "duracao_min": 5,
+          "detalhe": { "combinado": "Confirmar a data da entrega", "historico": "Último pedido em 20/11, R$ 640,30. Comprou 9 vezes em 12 meses.", "telefone": "(00) 90000-0103", "cidade": "Cidade A" },
+          "mensagem": { "texto": "Oi! Bia, da Serra Clara. Fiquei de confirmar a data da entrega com você. Posso te passar agora?" } }
+      ] },
+    { "id": "b-prep-aurora", "tipo": "sugestao", "categoria": "preparar_reuniao", "titulo": "Preparar reunião das 10:00", "inicio": "09:30", "n": 4, "duracao_min": 15, "prioridade": "hoje", "estado": "feito",
+      "motivo": "Marta fecha as compras na segunda", "ate": "10:00" },
+    { "id": "f-aurora", "tipo": "fixo", "categoria": "reuniao", "titulo": "Reunião Empório Aurora", "inicio": "10:00", "fim": "10:30", "n": 5, "prioridade": "hoje", "estado": "feito",
+      "motivo": "Marta, por videochamada",
+      "detalhe": { "local": "Videochamada", "para_saber": "Objeção que apareceu: o pedido mínimo ficou alto. O que funcionou: sugerir uma combinação de itens que feche o mínimo." } },
+    { "id": "b-pos-aurora", "tipo": "sugestao", "categoria": "pos_reuniao", "titulo": "Enviar o que prometeu", "inicio": "10:30", "n": 6, "duracao_min": 10, "prioridade": "hoje",
+      "motivo": "Tabela nova para a Empório Aurora",
+      "mensagem": { "texto": "Oi, Marta! Bia, da Serra Clara. Como combinamos na reunião, segue a tabela nova e uma sugestão de combinação que fecha o pedido mínimo.\n\nQualquer dúvida, me chama por aqui." } },
+    { "id": "b-retorno-hoje", "tipo": "sugestao", "categoria": "retorno_hoje", "titulo": "Retorno de hoje", "inicio": "11:00",
+      "itens": [
+        { "id": "c-dona-rita", "n": 7, "titulo": "Armazém Dona Rita", "motivo": "Mandar a tabela nova", "prioridade": "hoje", "duracao_min": 10,
+          "detalhe": { "combinado": "Mandar a tabela nova", "historico": "Último pedido em 04/09, R$ 1.950,02. Comprou 7 vezes em 12 meses.", "telefone": "(00) 90000-0104", "cidade": "Cidade C" },
+          "mensagem": { "texto": "Oi! Bia, da Serra Clara. Como combinamos, segue hoje a tabela nova. Prefere receber por aqui mesmo?" } }
+      ] },
+    { "id": "b-parados-1", "tipo": "sugestao", "categoria": "cliente_parado", "titulo": "Clientes parados", "inicio": "11:15",
+      "itens": [
+        { "id": "c-padaria-trigal", "n": 8, "titulo": "Padaria Trigal", "motivo": "Sem pedido há 91 dias", "prioridade": "hoje", "duracao_min": 6,
+          "detalhe": { "historico": "Último pedido em 03/09, R$ 917,06. Comprou 8 vezes em 12 meses.", "telefone": "(00) 90000-0105", "cidade": "Cidade A" } },
+        { "id": "c-cafe-estacao", "n": 9, "titulo": "Café da Estação", "motivo": "Sem pedido há 95 dias", "prioridade": "hoje", "duracao_min": 6,
+          "detalhe": { "historico": "Último pedido em 30/08, R$ 372,97. Comprou 9 vezes em 12 meses.", "telefone": "(00) 90000-0106", "cidade": "Cidade B" } },
+        { "id": "c-emporio-figueira", "n": 10, "titulo": "Empório Figueira", "motivo": "Sem pedido há 76 dias", "prioridade": "hoje", "duracao_min": 6,
+          "detalhe": { "historico": "Último pedido em 18/09, R$ 2.345,85. Comprou 5 vezes em 12 meses.", "telefone": "(00) 90000-0107", "cidade": "Cidade D" } },
+        { "id": "c-mercearia-ponte", "n": 11, "titulo": "Mercearia da Ponte", "motivo": "Sem pedido há 61 dias", "prioridade": "hoje", "duracao_min": 6,
+          "detalhe": { "historico": "Último pedido em 03/10, R$ 1.488,11. Comprou 5 vezes em 12 meses.", "telefone": "(00) 90000-0108", "cidade": "Cidade A" } },
+        { "id": "c-sabor-campo", "n": 12, "titulo": "Sabor do Campo", "motivo": "Sem pedido há 137 dias", "prioridade": "hoje", "duracao_min": 6,
+          "detalhe": { "historico": "Último pedido em 19/07, R$ 277,52. Comprou 6 vezes em 12 meses.", "telefone": "(00) 90000-0109", "cidade": "Cidade C" } }
+      ] },
+    { "id": "b-prep-bela", "tipo": "sugestao", "categoria": "preparar_reuniao", "titulo": "Preparar ligação das 14:30", "inicio": "14:00", "n": 13, "duracao_min": 10, "prioridade": "hoje",
+      "motivo": "Bela Casa pediu prazo maior", "ate": "14:30" },
+    { "id": "f-bela", "tipo": "fixo", "categoria": "ligacao", "titulo": "Ligação Bela Casa", "inicio": "14:30", "fim": "15:00", "n": 14, "prioridade": "hoje",
+      "motivo": "Renata, por telefone", "detalhe": { "local": "Telefone" } },
+    { "id": "b-proposta", "tipo": "sugestao", "categoria": "proposta_aberta", "titulo": "Proposta em aberto", "inicio": "15:00",
+      "itens": [
+        { "id": "c-bistro-vale", "n": 15, "titulo": "Bistrô do Vale", "motivo": "Proposta enviada há 9 dias, sem resposta", "prioridade": "hoje", "duracao_min": 10,
+          "detalhe": { "historico": "Proposta de 24/11, R$ 3.120,00.", "telefone": "(00) 90000-0110", "cidade": "Cidade B" },
+          "mensagem": { "texto": "Oi! Bia, da Serra Clara. Passando para saber se conseguiu olhar a proposta que mandei no dia 24. Posso ajustar alguma coisa?" } }
+      ] },
+    { "id": "b-parados-2", "tipo": "sugestao", "categoria": "cliente_parado", "titulo": "Clientes parados, segunda rodada", "inicio": "15:30",
+      "itens": [
+        { "id": "c-cantina-nonna", "n": 16, "titulo": "Cantina da Nonna", "motivo": "Sem pedido há 60 dias", "prioridade": "se_der_tempo", "duracao_min": 5,
+          "detalhe": { "historico": "Último pedido em 04/10, R$ 1.351,21. Comprou 5 vezes em 12 meses.", "telefone": "(00) 90000-0111", "cidade": "Cidade D" } },
+        { "id": "c-doceria-lume", "n": 17, "titulo": "Doceria Lume", "motivo": "Sem pedido há 71 dias", "prioridade": "se_der_tempo", "duracao_min": 5,
+          "detalhe": { "historico": "Último pedido em 23/09, R$ 545,61. Comprou 5 vezes em 12 meses.", "telefone": "(00) 90000-0112", "cidade": "Cidade A" } },
+        { "id": "c-venda-ze", "n": 18, "titulo": "Venda do Zé", "motivo": "Sem pedido há 121 dias", "prioridade": "se_der_tempo", "duracao_min": 5,
+          "detalhe": { "historico": "Último pedido em 04/08, R$ 1.003,83. Comprou 4 vezes em 12 meses.", "telefone": "(00) 90000-0113", "cidade": "Cidade C" } }
+      ] },
+    { "id": "b-fechar", "tipo": "sugestao", "categoria": "fechar_dia", "titulo": "Fechar o dia", "inicio": "17:30", "n": 19, "duracao_min": 15, "prioridade": "hoje",
+      "motivo": "Colar o resumo na conversa" }
+  ],
+  "avisos": [
+    { "titulo": "Pedidos do Bling são de 02/12", "detalhe": "A lista de clientes parados usa os pedidos atualizados ontem. Peça ao agente para atualizar os pedidos se precisar." },
+    { "titulo": "6 contatos ficaram para os próximos dias", "detalhe": "O limite de contatos do dia deixou 6 clientes parados de fora. A lista inteira está com o agente." }
+  ],
+  "numeros_do_mes": {
+    "titulo": "Números de novembro",
+    "periodo": "De 01/11/2026 a 30/11/2026",
+    "numeros": [
+      { "nome": "Clientes ativos", "valor": "80", "unidade": "clientes", "comparacao": "Partida em 30/09: 70. Diferença: +10.", "definicao": "Clientes diferentes com pelo menos um pedido válido nos últimos 60 dias, contados até o último dia do mês." },
+      { "nome": "Compraram no mês", "valor": "65", "unidade": "clientes", "comparacao": "Partida em setembro: 58. Diferença: +7.", "definicao": "Clientes diferentes com pelo menos um pedido válido dentro do mês." },
+      { "nome": "Contatos registrados", "valor": "142", "unidade": "contatos", "comparacao": "Partida em setembro: 96. Diferença: +46.", "definicao": "Linhas de contato gravadas na base de acompanhamento dentro do mês." }
+    ]
+  }
+}/*FIM-PLANO*/;
+
+/* =====================================================================================
+   Utilidades
+   ===================================================================================== */
+var CONTATO = { retorno_vencido: 1, retorno_hoje: 1, cliente_parado: 1, proposta_aberta: 1, contato: 1 };
+var ORDEM_PRIO = { urgente: 0, hoje: 1, se_der_tempo: 2 };
+var NOME_PRIO = { urgente: "Urgente", hoje: "Hoje", se_der_tempo: "Se der tempo" };
+var PASSO = 5;
+var DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+var MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+
+function min(h) { var p = String(h || "").split(":"); return (parseInt(p[0], 10) || 0) * 60 + (parseInt(p[1], 10) || 0); }
+function hh(m) { m = Math.max(0, Math.round(m)); var a = Math.floor(m / 60), b = m % 60; return (a < 10 ? "0" : "") + a + ":" + (b < 10 ? "0" : "") + b; }
+function dur(m) { if (m < 60) return m + " min"; var a = Math.floor(m / 60), b = m % 60; return a + " h" + (b ? " " + (b < 10 ? "0" : "") + b : ""); }
+function teto(m) { return Math.ceil(m / PASSO) * PASSO; }
+function plural(n, um, muitos) { return n + " " + (n === 1 ? um : muitos); }
+
+/* Monta elemento sem nunca interpretar texto como HTML: texto entra só por textContent. */
+function el(tag, attrs, filhos) {
+  var e = document.createElement(tag), k;
+  if (attrs) for (k in attrs) {
+    if (!Object.prototype.hasOwnProperty.call(attrs, k) || attrs[k] == null || attrs[k] === false) continue;
+    if (k === "class") e.className = attrs[k];
+    else if (k === "text") e.textContent = String(attrs[k]);
+    else if (k === "on") { for (var ev in attrs.on) e.addEventListener(ev, attrs.on[ev]); }
+    else if (k === "k") e.dataset.k = attrs[k];
+    else e.setAttribute(k, attrs[k] === true ? "" : String(attrs[k]));
+  }
+  junta(e, filhos);
+  return e;
+}
+function junta(e, filhos) {
+  if (filhos == null) return;
+  if (!Array.isArray(filhos)) filhos = [filhos];
+  filhos.forEach(function (f) {
+    if (f == null || f === false) return;
+    if (Array.isArray(f)) junta(e, f);
+    else e.appendChild(typeof f === "object" ? f : document.createTextNode(String(f)));
+  });
+}
+var DESENHOS = {
+  certo: "M5 12.5l4.5 4.5L19 7.5",
+  mais: "M5 12h.01M12 12h.01M19 12h.01",
+  seta: "M6 9l6 6 6-6",
+  direita: "M9 6l6 6-6 6",
+  fecha: "M6 6l12 12M18 6L6 18",
+  cadeado: "M7 11V8a5 5 0 0110 0v3M6 11h12v9H6z"
+};
+function icone(nome, tam) {
+  var ns = "http://www.w3.org/2000/svg";
+  var s = document.createElementNS(ns, "svg");
+  s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("width", tam || 22); s.setAttribute("height", tam || 22);
+  s.setAttribute("fill", "none"); s.setAttribute("stroke", "currentColor"); s.setAttribute("stroke-width", nome === "mais" ? 3.4 : 2.6);
+  s.setAttribute("stroke-linecap", "round"); s.setAttribute("stroke-linejoin", "round"); s.setAttribute("aria-hidden", "true");
+  if (nome === "seta") s.setAttribute("class", "seta");
+  var p = document.createElementNS(ns, "path"); p.setAttribute("d", DESENHOS[nome]); s.appendChild(p);
+  return s;
+}
+function botao(texto, attrs, aoClicar) {
+  attrs = attrs || {}; attrs.type = "button";
+  if (!attrs["class"]) attrs["class"] = "bt";
+  var b = el("button", attrs, texto);
+  if (aoClicar) b.addEventListener("click", aoClicar);
+  return b;
+}
+
+/* =====================================================================================
+   Plano normalizado: todo bloco tem itens. Bloco sem "itens" é uma ação só.
+   ===================================================================================== */
+var BLOCO = {}, ITEM = {}, J = null;
+function normalizar() {
+  var j = PLANO.jornada || {};
+  J = { ini: min(j.inicio || "08:00"), fim: min(j.fim || "18:00"), alm: j.almoco ? [min(j.almoco.inicio), min(j.almoco.fim)] : null };
+  (PLANO.blocos || []).forEach(function (b) {
+    var itens = b.itens;
+    if (!itens || !itens.length) {
+      itens = [{ id: b.id + ":a", n: b.n, titulo: b.titulo, motivo: b.motivo, selo: b.selo, prioridade: b.prioridade, estado: b.estado,
+        duracao_min: b.tipo === "fixo" ? Math.max(PASSO, min(b.fim) - min(b.inicio)) : (b.duracao_min || 10), detalhe: b.detalhe, mensagem: b.mensagem, proprio: true }];
+    }
+    BLOCO[b.id] = { id: b.id, fixo: b.tipo === "fixo", categoria: b.categoria || "", titulo: b.titulo || "", ini: min(b.inicio), fim: b.fim ? min(b.fim) : null,
+      ate: b.ate ? min(b.ate) : null, itens: itens.map(function (i) { return i.id; }) };
+    itens.forEach(function (i) {
+      ITEM[i.id] = { id: i.id, n: i.n, titulo: i.titulo || "", motivo: i.motivo || "", selo: i.selo || "", prioridade: ORDEM_PRIO[i.prioridade] != null ? i.prioridade : "hoje",
+        dur: Math.max(1, parseInt(i.duracao_min, 10) || 5), estado: i.estado || "pendente", detalhe: i.detalhe || null, mensagem: i.mensagem || null, origem: b.id, proprio: i.proprio === true };
+    });
+  });
+}
+
+/* =====================================================================================
+   Estado do dia. Fica só no navegador (localStorage) e só guarda ordem, horários e marcações.
+   Cliente entra só pela referência (id do item, que no modo protegido é o código C0042): nenhum nome,
+   telefone ou texto de cliente vai para o armazenamento.
+   "ref" é a hora do último encaixe: enquanto a pessoa não pede, os horários não andam sozinhos,
+   e é assim que a tela consegue mostrar o atraso. "fechado" é a hora em que o resumo foi copiado.
+   Uma terceira chave guarda duas preferências da tela (dicas já vistas, atalhos ligados).
+   ===================================================================================== */
+var CHAVE = "vendas-em-dia:meu-dia:" + PLANO.empresa + ":" + PLANO.vendedor + ":" + PLANO.data;
+var PREF_CHAVE = "vendas-em-dia:meu-dia:preferencias", PREF = { v: 1, dicas: 0, atalhos: true };
+var S = null, HIST = [], GUARDA = true, UI = { abertos: {}, sel: null, filtro: null, dica: true };
+
+function estadoNovo() {
+  var s = { v: 1, gerado: PLANO.gerado_em, seq: 0, blocos: [], est: {}, pos: {}, ref: agoraMin(), fechado: null };
+  (PLANO.blocos || []).forEach(function (b) {
+    var B = BLOCO[b.id];
+    s.blocos.push({ id: B.id, ini: B.ini, mov: 0, itens: B.itens.slice(), novo: null });
+    B.itens.forEach(function (id) { if (ITEM[id].estado !== "pendente") s.est[id] = ITEM[id].estado; });
+  });
+  return s;
+}
+function armazem() { try { var a = window.localStorage; var t = "vendas-em-dia:meu-dia:teste"; a.setItem(t, "1"); a.removeItem(t); return a; } catch (e) { return null; } }
+function carregar() {
+  var a = armazem();
+  GUARDA = !!a;
+  S = estadoNovo();
+  if (!a) return;
+  try {
+    var bruto = a.getItem(CHAVE), g = bruto ? JSON.parse(bruto) : null;
+    if (g && g.v === 1 && Array.isArray(g.blocos)) {
+      if (g.gerado === PLANO.gerado_em && estadoVale(g)) { S = g; }
+      else if (g.est) { for (var id in g.est) if (ITEM[id] && ["feito", "sem_resposta", "amanha", "pendente"].indexOf(g.est[id]) >= 0) S.est[id] = g.est[id]; }
+      var h = JSON.parse(a.getItem(CHAVE + ":desfazer") || "[]");
+      if (Array.isArray(h) && S === g) HIST = h.filter(function (x) { return typeof x === "string"; }).slice(-20);
+    }
+  } catch (e) { S = estadoNovo(); HIST = []; }
+  if (typeof S.ref !== "number" || S.ref > agoraMin()) S.ref = agoraMin();
+  if (typeof S.fechado !== "string" || !/^\d\d:\d\d$/.test(S.fechado)) S.fechado = null;
+  salvar(); /* guarda a hora do primeiro encaixe do dia, para o atraso valer depois de recarregar */
+}
+function carregarPref() {
+  var a = armazem(); if (!a) return;
+  try { var p = JSON.parse(a.getItem(PREF_CHAVE) || "null"); if (p && p.v === 1) { PREF.dicas = Math.max(0, Math.min(3, parseInt(p.dicas, 10) || 0)); PREF.atalhos = p.atalhos !== false; } } catch (e) {}
+}
+function salvarPref() { var a = armazem(); if (!a) return; try { a.setItem(PREF_CHAVE, JSON.stringify(PREF)); } catch (e) {} }
+/* Estado guardado só vale se cada item do plano aparece uma vez e nada é desconhecido. */
+function estadoVale(g) {
+  var vistos = {}, total = 0, ok = true;
+  g.blocos.forEach(function (b) {
+    if (!b || typeof b.id !== "string" || !Array.isArray(b.itens) || typeof b.ini !== "number") { ok = false; return; }
+    if (!BLOCO[b.id] && !b.novo) ok = false;
+    if (b.novo && (typeof b.novo !== "object" || !ITEM[b.novo.item] || typeof b.novo.categoria !== "string")) ok = false;
+    b.itens.forEach(function (id) { if (!ITEM[id] || vistos[id]) ok = false; vistos[id] = 1; total++; });
+  });
+  return ok && total === Object.keys(ITEM).length && g.est && typeof g.est === "object";
+}
+function salvar() {
+  var a = armazem(); GUARDA = !!a; if (!a) return;
+  try { a.setItem(CHAVE, JSON.stringify(S)); a.setItem(CHAVE + ":desfazer", JSON.stringify(HIST)); } catch (e) { GUARDA = false; }
+}
+function mudar(fn, recado) {
+  var antes = JSON.stringify(S);
+  fn();
+  if (JSON.stringify(S) === antes) return;
+  S.fechado = null; UI.sel = null; UI.dica = true;
+  HIST.push(antes); if (HIST.length > 20) HIST.shift();
+  salvar(); desenhar(); avisar(recado, true, UI.agoraTitulo ? "Agora: " + UI.agoraTitulo : "");
+}
+function desfazer() {
+  if (!HIST.length) return;
+  S = JSON.parse(HIST.pop()); salvar(); desenhar(); avisar("Desfeito", false);
+}
+function recomecar() {
+  var a = armazem();
+  try { if (a) { a.removeItem(CHAVE); a.removeItem(CHAVE + ":desfazer"); } } catch (e) {}
+  HIST = []; S = estadoNovo(); UI.abertos = {}; UI.sel = null; UI.filtro = null; desenhar(); avisar("Dia recomeçado", false);
+}
+
+function agoraMin() {
+  var a = PLANO.agora || {};
+  if (a.modo === "relogio") { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+  return min(a.hora || "08:00");
+}
+function est(id) { return S.est[id] || "pendente"; }
+function bl(id) { for (var i = 0; i < S.blocos.length; i++) if (S.blocos[i].id === id) return S.blocos[i]; return null; }
+function blocoDoItem(id) { for (var i = 0; i < S.blocos.length; i++) if (S.blocos[i].itens.indexOf(id) >= 0) return S.blocos[i]; return null; }
+function ehFixo(b) { return !!(BLOCO[b.id] && BLOCO[b.id].fixo); }
+function tituloDe(b) { return b.novo ? (ITEM[b.novo.item] ? ITEM[b.novo.item].titulo : "Contato") : BLOCO[b.id].titulo; }
+function categoriaDe(b) { return b.novo ? b.novo.categoria : BLOCO[b.id].categoria; }
+function pendentes(b) { return b.itens.filter(function (id) { return est(id) === "pendente"; }); }
+function doDia(b) { return b.itens.filter(function (id) { return est(id) !== "amanha"; }); }
+function duracao(b) { if (ehFixo(b)) return BLOCO[b.id].fim - BLOCO[b.id].ini; var s = 0; pendentes(b).forEach(function (id) { s += ITEM[id].dur; }); return teto(s); }
+function prio(b) { var p = 2; pendentes(b).forEach(function (id) { p = Math.min(p, ORDEM_PRIO[ITEM[id].prioridade]); }); return ["urgente", "hoje", "se_der_tempo"][p]; }
+/* base: de onde o encaixe parte (a hora do último encaixe). agoraBase: o primeiro horário que ainda existe. */
+function base() { return Math.max(J.ini, teto(S.ref != null ? S.ref : agoraMin())); }
+function agoraBase() { return Math.max(J.ini, teto(agoraMin())); }
+
+/* =====================================================================================
+   Encaixe: fixo e almoço não se mexem. Cada sugestão pendente vai para o primeiro horário
+   livre a partir do horário pedido (nunca antes da hora do último encaixe). Quem foi movido por último
+   escolhe primeiro. O que não cabe até o fim da jornada fica em "Não coube hoje".
+   ===================================================================================== */
+function encaixar() {
+  var ag = agoraMin(), b0 = base(), ocup = [], linhas = [], fora = [], postos = {};
+  if (J.alm) { ocup.push([J.alm[0], J.alm[1]]); linhas.push({ tipo: "almoco", ini: J.alm[0], fim: J.alm[1] }); }
+  S.blocos.forEach(function (b) {
+    if (!ehFixo(b)) return;
+    var B = BLOCO[b.id], pend = pendentes(b).length > 0;
+    if (!doDia(b).length) return;
+    if (pend) ocup.push([B.ini, B.fim]);
+    linhas.push({ tipo: "bloco", b: b, ini: B.ini, fim: B.fim, fixo: true, pronto: !pend });
+    postos[b.id] = B.ini;
+  });
+  var fila = S.blocos.filter(function (b) { return !ehFixo(b) && pendentes(b).length; }).map(function (b, i) { return { b: b, i: i, quer: Math.max(b.ini, b0), p: ORDEM_PRIO[prio(b)] }; });
+  fila.sort(function (x, y) { return (y.b.mov - x.b.mov) || (x.quer - y.quer) || (x.p - y.p) || (x.b.ini - y.b.ini) || (x.i - y.i); });
+  fila.forEach(function (f) {
+    var d = duracao(f.b), t = f.quer, bate = true;
+    while (bate) {
+      bate = false;
+      for (var i = 0; i < ocup.length; i++) if (t < ocup[i][1] && t + d > ocup[i][0]) { t = ocup[i][1]; bate = true; }
+    }
+    if (t + d > J.fim) { fora.push(f.b); delete S.pos[f.b.id]; return; }
+    ocup.push([t, t + d]); postos[f.b.id] = t;
+    linhas.push({ tipo: "bloco", b: f.b, ini: t, fim: t + d, fixo: false, pronto: false });
+  });
+  S.blocos.forEach(function (b) {
+    if (ehFixo(b) || pendentes(b).length || !doDia(b).length) return;
+    var t = S.pos[b.id] != null ? S.pos[b.id] : b.ini;
+    linhas.push({ tipo: "bloco", b: b, ini: t, fim: t, fixo: false, pronto: true });
+  });
+  for (var id in postos) S.pos[id] = postos[id];
+  /* horários livres daqui para a frente */
+  var c = Math.max(b0, agoraBase()), oc = ocup.filter(function (o) { return o[1] > c; }).sort(function (a, b) { return a[0] - b[0]; });
+  oc.forEach(function (o) { if (o[0] - c >= 30) linhas.push({ tipo: "livre", ini: c, fim: o[0] }); c = Math.max(c, o[1]); });
+  if (J.fim - c >= 30) linhas.push({ tipo: "livre", ini: c, fim: J.fim });
+  if (ag >= J.ini && ag <= J.fim) linhas.push({ tipo: "agora", ini: ag, fim: ag });
+  var peso = { agora: 1, bloco: 2, almoco: 2, livre: 3 };
+  linhas.sort(function (a, b) {
+    var pa = a.pronto ? 0 : peso[a.tipo], pb = b.pronto ? 0 : peso[b.tipo];
+    return (a.ini - b.ini) || (pa - pb) || (a.fim - b.fim);
+  });
+  return { linhas: linhas, fora: fora, ocup: ocup, base: b0, agora: ag };
+}
+/* Conferência interna: nenhuma sugestão pendente pode cruzar fixo, almoço ou outra sugestão. */
+function conferir(L) {
+  var erros = [], ps = L.linhas.filter(function (l) { return l.tipo === "bloco" && !l.pronto; });
+  var muros = ps.filter(function (l) { return l.fixo; }).map(function (l) { return [l.ini, l.fim, tituloDe(l.b)]; });
+  if (J.alm) muros.push([J.alm[0], J.alm[1], "Almoço"]);
+  ps.forEach(function (l, i) {
+    if (l.fixo) return;
+    if (l.ini < L.base || l.fim > J.fim) erros.push(tituloDe(l.b) + " fora da jornada");
+    muros.forEach(function (m) { if (l.ini < m[1] && l.fim > m[0]) erros.push(tituloDe(l.b) + " sobre " + m[2]); });
+    ps.forEach(function (o, k) { if (k > i && !o.fixo && l.ini < o.fim && l.fim > o.ini) erros.push(tituloDe(l.b) + " sobre " + tituloDe(o.b)); });
+  });
+  return erros;
+}
+
+/* =====================================================================================
+   Ações
+   ===================================================================================== */
+function ehContato(id) { var b = blocoDoItem(id); return !!(b && CONTATO[categoriaDe(b)]); }
+function rotuloFeito(id) { return ehContato(id) ? "Respondeu" : "Feito"; }
+function marcar(id, novo, recado) {
+  var it = ITEM[id], nomes = { feito: rotuloFeito(id), sem_resposta: "Sem resposta", amanha: "Ficou para amanhã", pendente: "Voltou para a lista" };
+  mudar(function () { if (novo === "pendente") delete S.est[id]; else S.est[id] = novo; }, (recado || nomes[novo]) + ": " + it.titulo);
+}
+function alternarFeito(id) { marcar(id, est(id) === "pendente" ? "feito" : "pendente"); }
+function novoId() { S.seq++; return "x" + S.seq; }
+function proximaMov() { S.seq++; return S.seq; }
+/* Tira o item do bloco em que está e cria um bloco só dele no horário pedido. */
+function soltarItem(id, quando) {
+  var de = blocoDoItem(id);
+  if (!de || ehFixo(de)) return;
+  if (de.itens.length === 1) { de.ini = quando; de.mov = proximaMov(); return; }
+  de.itens.splice(de.itens.indexOf(id), 1);
+  S.blocos.push({ id: novoId(), ini: quando, mov: proximaMov(), itens: [id], novo: { item: id, categoria: categoriaDe(de) } });
+}
+function levarItemPara(id, alvoId) {
+  var de = blocoDoItem(id), para = bl(alvoId);
+  if (!de || !para || de === para || ehFixo(de) || ehFixo(para)) return;
+  de.itens.splice(de.itens.indexOf(id), 1);
+  para.itens.push(id);
+  if (!de.itens.length) S.blocos.splice(S.blocos.indexOf(de), 1);
+}
+function moverBloco(id, quando) { var b = bl(id); if (!b || ehFixo(b)) return; b.ini = Math.max(J.ini, quando); b.mov = proximaMov(); }
+function passoBloco(id, sinal) {
+  var b = bl(id), atual = S.pos[id] != null ? S.pos[id] : b.ini;
+  mudar(function () { moverBloco(id, Math.max(agoraBase(), atual + sinal * 30)); }, tituloDe(b) + (sinal > 0 ? ": 30 min mais tarde" : ": 30 min mais cedo"));
+}
+function blocoParaAmanha(id) {
+  var b = bl(id);
+  mudar(function () { pendentes(b).forEach(function (i) { S.est[i] = "amanha"; }); }, tituloDe(b) + ": ficou para amanhã");
+}
+function foraParaAmanha() {
+  var L = encaixar();
+  mudar(function () { L.fora.forEach(function (b) { pendentes(b).forEach(function (i) { S.est[i] = "amanha"; }); }); }, "O que não cabia ficou para amanhã");
+}
+/* A hora passou do plano: refaz os horários a partir de agora, em um toque. */
+function reencaixar() {
+  var a = agoraMin();
+  mudar(function () { S.ref = a; }, "Horários refeitos a partir de " + hh(agoraBase()));
+}
+function empurrarTudo() {
+  mudar(function () {
+    var b0 = agoraBase();
+    S.ref = agoraMin();
+    S.blocos.forEach(function (b) {
+      if (ehFixo(b) || !pendentes(b).length) return;
+      var atual = S.pos[b.id] != null ? S.pos[b.id] : b.ini;
+      b.ini = Math.max(atual, b0) + 30; b.mov = 0;
+    });
+  }, "Tudo empurrado 30 min");
+}
+function contatosParaTarde() {
+  var tarde = J.alm ? J.alm[1] : 13 * 60;
+  mudar(function () {
+    S.blocos.forEach(function (b) {
+      if (ehFixo(b) || !pendentes(b).length || !CONTATO[categoriaDe(b)]) return;
+      if (b.ini < tarde || (S.pos[b.id] != null && S.pos[b.id] < tarde)) { b.ini = tarde; }
+      b.mov = 0;
+    });
+  }, "Contatos passados para a tarde");
+}
+function idsSeDerTempo() { return Object.keys(ITEM).filter(function (id) { return est(id) === "pendente" && ITEM[id].prioridade === "se_der_tempo"; }); }
+function soEssencial() {
+  var ids = idsSeDerTempo();
+  if (!ids.length) { avisar("Nada para cortar: só há o essencial", false); return; }
+  mudar(function () { ids.forEach(function (id) { S.est[id] = "amanha"; }); }, "Só o essencial: " + plural(ids.length, "contato ficou", "contatos ficaram") + " para amanhã");
+}
+function pendentesParaAmanha() {
+  var ids = Object.keys(ITEM).filter(function (id) { return est(id) === "pendente"; });
+  mudar(function () { ids.forEach(function (id) { S.est[id] = "amanha"; }); }, plural(ids.length, "ação ficou", "ações ficaram") + " para amanhã");
+}
+
+/* =====================================================================================
+   Resumo do dia para colar na conversa com o agente
+   ===================================================================================== */
+function grupos() {
+  var g = { feito: [], sem_resposta: [], amanha: [], pendente: [] };
+  Object.keys(ITEM).map(function (id) { return ITEM[id]; }).sort(function (a, b) { return a.n - b.n; }).forEach(function (i) { g[est(i.id)].push(i.n); });
+  return g;
+}
+function resumoDoDia() {
+  var g = grupos();
+  function lista(a) { return a.length ? a.join(", ") : "nenhum"; }
+  var d = PLANO.data.split("-");
+  return "Resumo do meu dia, " + d[2] + "/" + d[1] + ", plano das " + PLANO.gerado_em + ", " + PLANO.vendedor + ".\n" +
+    "Feitos: " + lista(g.feito) + ".\n" +
+    "Sem resposta: " + lista(g.sem_resposta) + ".\n" +
+    "Adiados para amanhã: " + lista(g.amanha) + ".\n" +
+    "Ainda pendentes: " + lista(g.pendente) + ".";
+}
+/* Copiar é a única saída de dado da tela. aoCopiar(true ou false) diz se deu certo. */
+function copiar(texto, no, aoCopiar) {
+  function deu() { avisar("Copiado", false); if (aoCopiar) aoCopiar(true); }
+  function alt() {
+    var ok = false, s = window.getSelection();
+    try { var r = document.createRange(); r.selectNodeContents(no); s.removeAllRanges(); s.addRange(r); ok = document.execCommand("copy"); s.removeAllRanges(); } catch (e) {}
+    if (ok) deu(); else { avisar("Não deu para copiar. Selecione o texto e copie.", false); if (aoCopiar) aoCopiar(false); }
+  }
+  try {
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(texto).then(deu, alt); else alt();
+  } catch (e) { alt(); }
+}
+
+/* =====================================================================================
+   Avisos rápidos (com Desfazer) e dicas da primeira vez
+   ===================================================================================== */
+var relogioTorrada = null;
+function avisar(texto, comDesfazer, paraLeitor) {
+  var t = document.getElementById("torrada");
+  while (t.firstChild) t.removeChild(t.firstChild);
+  t.appendChild(el("span", null, [texto, paraLeitor ? el("span", { "class": "so-leitor", text: ". " + paraLeitor }) : null]));
+  if (comDesfazer && HIST.length) t.appendChild(el("button", { type: "button", text: "Desfazer", k: "torrada-desfazer", on: { click: desfazer } }));
+  t.hidden = false;
+  document.getElementById("dica").hidden = true;
+  clearTimeout(relogioTorrada);
+  relogioTorrada = setTimeout(function () { t.hidden = true; mostrarDica(); }, 6000);
+}
+var DICAS = [
+  "Toque no que aconteceu. A próxima ação sobe sozinha.",
+  "Mudou o plano? Toque na hora do bloco, ou arraste.",
+  "No fim, toque em Fechar o dia e cole o resumo na conversa."
+];
+function mostrarDica() {
+  var d = document.getElementById("dica");
+  while (d.firstChild) d.removeChild(d.firstChild);
+  if (PREF.dicas >= DICAS.length || !UI.dica || !document.getElementById("torrada").hidden) { d.hidden = true; return; }
+  function guardar(n) { PREF.dicas = n; salvarPref(); UI.dica = false; d.hidden = true; }
+  junta(d, [
+    el("div", { "class": "q", text: "Dica " + (PREF.dicas + 1) + " de " + DICAS.length }),
+    el("div", { text: DICAS[PREF.dicas] }),
+    el("div", { "class": "ac" }, [
+      el("button", { type: "button", k: "dica-pular", text: "Pular dicas", on: { click: function () { guardar(DICAS.length); } } }),
+      el("button", { type: "button", k: "dica-ok", text: "Entendi", on: { click: function () { guardar(PREF.dicas + 1); } } })
+    ])
+  ]);
+  d.hidden = false;
+}
+
+/* =====================================================================================
+   Folha (diálogo único, sobe de baixo no celular)
+   ===================================================================================== */
+var FOLHA = document.getElementById("folha"), voltaFoco = null;
+function abrirFolha(titulo, corpo) {
+  if (!FOLHA.open) voltaFoco = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null;
+  while (FOLHA.firstChild) FOLHA.removeChild(FOLHA.firstChild);
+  FOLHA.appendChild(el("div", { "class": "puxador", "aria-hidden": "true" }));
+  FOLHA.appendChild(el("div", { "class": "folha-cab" }, [
+    el("h2", { id: "folha-titulo", text: titulo, tabindex: "-1" }),
+    el("button", { type: "button", "class": "ic", k: "folha-fechar", "aria-label": "Fechar", on: { click: fecharFolha } }, icone("fecha"))
+  ]));
+  FOLHA.appendChild(el("div", { "class": "folha-corpo" }, corpo));
+  if (!FOLHA.open) { if (FOLHA.showModal) FOLHA.showModal(); else FOLHA.setAttribute("open", ""); }
+  var h = document.getElementById("folha-titulo"); if (h) h.focus();
+}
+function fecharFolha() { if (FOLHA.open) { if (FOLHA.close) FOLHA.close(); else FOLHA.removeAttribute("open"); } }
+FOLHA.addEventListener("close", function () { focar(voltaFoco); });
+FOLHA.addEventListener("click", function (ev) { if (ev.target === FOLHA) fecharFolha(); });
+function focar(k) { if (!k) return; var alvo = document.querySelector("[data-k='" + String(k).replace(/['\\]/g, "") + "']"); if (alvo) alvo.focus({ preventScroll: true }); }
+function opcao(texto, sub, fn, attrs) {
+  attrs = attrs || {}; attrs["class"] = "bt largo";
+  return botao([texto, sub ? el("span", { "class": "sub", text: sub }) : null], attrs, function () { fecharFolha(); fn(); });
+}
+
+/* Mensagem pronta: abrir, copiar e, depois de copiar, dar baixa em um toque. */
+function folhaMensagem(id) {
+  var it = ITEM[id];
+  var pre = el("pre", { "class": "msg", text: it.mensagem.texto, tabindex: "0", "aria-label": "Mensagem pronta" });
+  var depois = el("div", { "class": "resultados", hidden: true }, [
+    botao("Mandei", { "class": "bt cheio", k: "msg-mandei" }, function () { fecharFolha(); marcar(id, "feito", "Mensagem mandada"); }),
+    botao("Ainda não", { "class": "bt", k: "msg-ainda" }, fecharFolha)
+  ]);
+  var nota = el("p", { "class": "nota", text: "A tela não envia. Cole na conversa com o cliente." });
+  var bt = botao("Copiar", { "class": "bt cheio", k: "copiar" }, function () {
+    copiar(it.mensagem.texto, pre, function (ok) {
+      if (!ok) return;
+      bt.textContent = "Copiado"; bt.className = "bt";
+      if (est(id) === "pendente") { nota.textContent = "Colou e mandou para o cliente?"; depois.hidden = false; }
+    });
+  });
+  abrirFolha("Mensagem para " + it.titulo, [pre, bt, nota, depois]);
+}
+/* Fechar o dia: copia o resumo e mostra o que vai para o agente. */
+function folhaFechar() {
+  var texto = resumoDoDia(), g = grupos();
+  var pre = el("pre", { "class": "msg", text: texto, tabindex: "0", "aria-label": "Resumo do dia" });
+  var estado = el("p", { "class": "bom", role: "status", text: "Copiando o resumo..." });
+  function aoCopiar(ok) {
+    if (!ok) { estado.textContent = "Não deu para copiar sozinho. Toque em Copiar."; estado.className = "nota"; return; }
+    estado.textContent = "Resumo copiado. Cole na conversa com o agente."; estado.className = "bom";
+    S.fechado = hh(agoraMin()); salvar();
+    if (!g.pendente.length) desenhar();
+  }
+  var corpo = [estado,
+    el("div", { "class": "contagem" }, [["Feitos", g.feito], ["Sem resposta", g.sem_resposta], ["Amanhã", g.amanha], ["Faltam", g.pendente]].map(function (p) {
+      return el("div", null, [el("b", { text: p[1].length }), el("span", { text: p[0] })]);
+    })),
+    pre,
+    botao("Copiar de novo", { "class": "bt", k: "copiar" }, function () { copiar(texto, pre, aoCopiar); })];
+  if (g.pendente.length) corpo.push(opcao("Passar o que falta para amanhã", String(g.pendente.length), function () { pendentesParaAmanha(); folhaFechar(); }, { k: "fd-amanha" }));
+  corpo.push(el("p", { "class": "nota", text: "O agente prepara os registros e pede o seu sim." }));
+  abrirFolha("Fechar o dia", corpo);
+  copiar(texto, pre, aoCopiar);
+}
+/* Depois: para quando empurrar uma ação. */
+function folhaDepois(id) {
+  var it = ITEM[id], b = blocoDoItem(id), ops = [], b0 = agoraBase(), tarde = J.alm ? J.alm[1] : 13 * 60;
+  if (!ehFixo(b)) {
+    ops.push(opcao("Daqui a 30 min", hh(b0 + 30), function () { mudar(function () { soltarItem(id, b0 + 30); }, it.titulo + ": adiado 30 min"); }, { k: "dp-30" }));
+    if (b0 < tarde) ops.push(opcao("Hoje à tarde", hh(tarde), function () { mudar(function () { soltarItem(id, tarde); }, it.titulo + ": passou para a tarde"); }, { k: "dp-tarde" }));
+  }
+  ops.push(opcao("Amanhã", "", function () { marcar(id, "amanha"); }, { k: "dp-amanha" }));
+  if (!ehFixo(b)) ops.push(opcao("Outro horário", "", function () { folhaMover("item", id); }, { k: "dp-outro" }));
+  else ops.push(el("p", { "class": "nota", text: "Compromisso fixo. Para mudar a hora, mude na agenda e peça um plano novo ao agente." }));
+  abrirFolha("Depois: " + it.titulo, ops);
+}
+/* Ficha do cliente: telefone com botão de copiar, pedidos, combinado e as ações, sem sair da agenda. */
+function dadosFicha(it) {
+  var d = it.detalhe || {}, cx = [];
+  if (d.telefone) {
+    var tel = el("span", { "class": "tel", text: d.telefone });
+    var bt = botao("Copiar número", { "class": "bt", k: "fx-tel" }, function () { copiar(d.telefone, tel, function (ok) { if (ok) bt.textContent = "Número copiado"; }); });
+    cx.push(el("div", { "class": "tel-linha" }, [el("span", { "class": "so-leitor", text: "Telefone: " }), tel, bt]));
+  }
+  var pares = [["Combinado", d.combinado], ["Pedidos", d.historico], ["Onde", d.local], ["Cidade", d.cidade], ["Para saber", d.para_saber]];
+  var dl = el("dl", { "class": "ficha" });
+  pares.forEach(function (p) { if (p[1]) { dl.appendChild(el("dt", { text: p[0] })); dl.appendChild(el("dd", { text: p[1] })); } });
+  if (dl.firstChild) cx.push(dl);
+  return cx;
+}
+function corpoFicha(id, modo) {
+  var it = ITEM[id], b = blocoDoItem(id), fixo = ehFixo(b), e = est(id), cx = [];
+  /* ao lado da agenda (computador) não repete o motivo, que já está na linha e no cartão */
+  if (it.motivo && !modo) cx.push(el("p", { "class": "fx-motivo" }, [it.selo && e === "pendente" && it.prioridade === "urgente" ? seloDe("urgente", it.selo) : null, it.motivo]));
+  cx = cx.concat(dadosFicha(it));
+  if (modo === "sem-acoes") return cx;
+  if (it.mensagem) cx.push(botao(["Mensagem pronta", icone("direita", 18)], { "class": "bt largo agora-msg", k: "fx-msg", style: "margin-top:0" }, function () { folhaMensagem(id); }));
+  if (e !== "pendente") {
+    var ja = e === "feito" ? (ehContato(id) ? "Marcado como respondeu." : "Marcado como feito.") : (e === "sem_resposta" ? "Marcado como sem resposta." : "Ficou para amanhã.");
+    cx.push(el("p", { "class": "nota", text: ja }));
+    cx.push(botao(e === "amanha" ? "Trazer para hoje" : "Voltar para a lista", { "class": "bt", k: "fx-voltar" }, function () { fecharFolha(); marcar(id, "pendente"); }));
+  } else {
+    cx.push(el("div", { "class": "resultados" }, [
+      botao(rotuloFeito(id), { "class": modo ? "bt" : "bt cheio", k: "fx-feito" }, function () { fecharFolha(); marcar(id, "feito"); }),
+      ehContato(id) ? botao("Sem resposta", { "class": "bt", k: "fx-sem" }, function () { fecharFolha(); marcar(id, "sem_resposta"); }) : null,
+      !fixo ? botao("Depois", { "class": "bt", k: "fx-depois" }, function () { folhaDepois(id); }) : null,
+      botao("Amanhã", { "class": "bt", k: "fx-amanha" }, function () { fecharFolha(); marcar(id, "amanha"); })
+    ]));
+  }
+  if (fixo) cx.push(el("p", { "class": "nota", text: "Compromisso fixo. Para mudar a hora, mude na agenda e peça um plano novo ao agente." }));
+  return cx;
+}
+function folhaFicha(id) { var it = ITEM[id]; abrirFolha((it.n != null ? it.n + ". " : "") + it.titulo, corpoFicha(id)); }
+function abrirFicha(id) { if (ehLargo()) { UI.sel = id; desenhar(); focar("ficha:" + id); } else folhaFicha(id); }
+function horariosLivres(L) {
+  var hs = [], vistos = {};
+  L.linhas.forEach(function (l) {
+    if (l.tipo !== "livre") return;
+    var t = l.ini; if (!vistos[t]) { vistos[t] = 1; hs.push(t); }
+    for (t = Math.ceil((l.ini + 1) / 60) * 60; t + 10 <= l.fim; t += 60) if (!vistos[t]) { vistos[t] = 1; hs.push(t); }
+  });
+  return hs.sort(function (a, b) { return a - b; });
+}
+/* Mudar horário: a alternativa de um toque para quem não arrasta. */
+function folhaMover(tipo, id) {
+  var L = encaixar(), corpo = [], nome = tipo === "item" ? ITEM[id].titulo : tituloDe(bl(id)), tarde = J.alm ? J.alm[1] : 13 * 60, b0 = agoraBase();
+  if (tipo === "bloco") {
+    var atual = S.pos[id] != null ? S.pos[id] : bl(id).ini;
+    corpo.push(opcao("30 min mais tarde", "", function () { passoBloco(id, 1); }, { k: "mv-30" }));
+    if (atual > b0) corpo.push(opcao("30 min mais cedo", "", function () { passoBloco(id, -1); }, { k: "mv-cedo" }));
+    if (atual < tarde && b0 <= tarde) corpo.push(opcao("Depois do almoço", hh(tarde), function () { mudar(function () { moverBloco(id, tarde); }, nome + ": movido para " + hh(tarde)); }, { k: "mv-tarde" }));
+    corpo.push(opcao("Amanhã", "", function () { blocoParaAmanha(id); }, { k: "mv-amanha" }));
+  } else {
+    var meu = blocoDoItem(id);
+    L.linhas.forEach(function (l) {
+      if (l.tipo !== "bloco" || l.fixo || l.pronto || l.b === meu || !CONTATO[categoriaDe(l.b)]) return;
+      corpo.push(opcao("Junto de " + tituloDe(l.b), hh(l.ini), function () { mudar(function () { levarItemPara(id, l.b.id); }, nome + ": foi para " + tituloDe(l.b)); }));
+    });
+  }
+  var grade = el("div", { "class": "grade" });
+  horariosLivres(L).forEach(function (t) {
+    grade.appendChild(botao(hh(t), { "class": "bt", "aria-label": "Mover para " + hh(t) }, function () {
+      fecharFolha();
+      mudar(function () { if (tipo === "item") soltarItem(id, t); else moverBloco(id, t); }, nome + ": movido para " + hh(t));
+    }));
+  });
+  if (grade.firstChild) { corpo.push(el("p", { "class": "nota", text: "Ou em um horário livre:" })); corpo.push(grade); }
+  else corpo.push(el("p", { "class": "nota", text: "Não há horário livre hoje." }));
+  abrirFolha("Mudar " + nome, corpo);
+}
+function folhaReplanejar() {
+  var n = idsSeDerTempo().length;
+  abrirFolha("Reorganizar o dia", [
+    opcao("Empurrar tudo 30 min", "", empurrarTudo, { k: "rp-empurrar" }),
+    opcao("Contatos só à tarde", "", contatosParaTarde, { k: "rp-tarde" }),
+    opcao("Só o essencial hoje", n ? plural(n, "fica", "ficam") + " para amanhã" : "", soEssencial, { k: "rp-essencial" }),
+    el("p", { "class": "nota", text: "Os horários se ajeitam sozinhos. Compromisso fixo não muda." }),
+    el("div", { "class": "sep" }),
+    botao("Recomeçar o dia", { "class": "bt largo", k: "rp-recomecar" }, folhaRecomecar)
+  ]);
+}
+function folhaAvisos(avisos) {
+  var corpo = [];
+  avisos.forEach(function (a) { corpo.push(el("div", null, [el("p", null, el("b", { text: a.titulo })), el("p", { "class": "nota", text: a.detalhe || "" })])); });
+  abrirFolha(plural(avisos.length, "aviso do sistema", "avisos do sistema"), corpo);
+}
+function folhaRecomecar() {
+  abrirFolha("Recomeçar o dia?", [
+    el("p", { text: "Apaga as marcações e os horários que você mudou nesta tela. Não mexe na base da empresa." }),
+    botao("Recomeçar", { "class": "bt cheio", k: "confirma-recomecar" }, function () { fecharFolha(); recomecar(); }),
+    botao("Cancelar", { "class": "bt" }, fecharFolha)
+  ]);
+}
+var TECLAS = [["R", "Respondeu ou Feito", "ag-feito"], ["S", "Sem resposta", "ag-sem"], ["D", "Depois", "ag-depois"], ["M", "Mensagem pronta", "ag-msg"], ["U", "Só os urgentes", "conta-urgente"], ["Z", "Desfazer", null]];
+function folhaAtalhos() {
+  var dl = el("div", { "class": "teclas" });
+  TECLAS.forEach(function (t) { dl.appendChild(el("kbd", { text: t[0] })); dl.appendChild(el("span", { text: t[1] })); });
+  abrirFolha("Atalhos do teclado", [
+    el("p", { "class": "nota", text: PREF.atalhos ? "Ligados. Valem para a ação do cartão Agora." : "Desligados." }), dl,
+    botao(PREF.atalhos ? "Desligar atalhos" : "Ligar atalhos", { "class": "bt", k: "atalhos-troca" }, function () { PREF.atalhos = !PREF.atalhos; salvarPref(); fecharFolha(); desenhar(); avisar(PREF.atalhos ? "Atalhos ligados" : "Atalhos desligados", false); })
+  ]);
+}
+
+/* =====================================================================================
+   Desenho
+   ===================================================================================== */
+function ehLargo() { return window.matchMedia && window.matchMedia("(min-width:900px)").matches; }
+function seloDe(p, texto) { return el("span", { "class": "selo " + p }, [el("span", { "class": "so-leitor", text: NOME_PRIO[p] + ": " }), texto || NOME_PRIO[p]]); }
+
+function caixaMarca(id) {
+  var it = ITEM[id], sim = est(id) === "feito";
+  return el("button", { type: "button", "class": "ic marca" + (sim ? " sim" : ""), k: "chk:" + id, "aria-pressed": sim ? "true" : "false",
+    "aria-label": (sim ? "Desmarcar " : rotuloFeito(id) + ": ") + it.titulo, on: { click: function () { alternarFeito(id); } } }, icone("certo", 20));
+}
+/* O nome é um botão: abre a ficha. Deslizar nele é atalho (direita dá baixa, esquerda manda para amanhã). */
+function botaoFicha(id, dentro, linha, desliza) {
+  var b = el("button", { type: "button", "class": "toca", k: "ficha:" + id, on: { click: function () { if (b.dataset.deslizou) return; abrirFicha(id); } } },
+    [el("span", { "class": "txt" }, dentro), el("span", { "class": "so-leitor", text: ". Abrir ficha" }), icone("direita", 16)]);
+  if (desliza) armarDeslize(b, linha, id);
+  return b;
+}
+function linhaItem(id, fixo, hora) {
+  var it = ITEM[id], e = est(id), pronto = e !== "pendente";
+  var num = fixo || pronto || hora != null
+    ? el("span", { "class": "num", text: hora != null ? hh(hora) : (it.n != null ? it.n : "") })
+    : el("button", { type: "button", "class": "num pega", k: "pega-i:" + id, "aria-label": "Mudar o horário de " + it.titulo + ". Toque ou arraste" }, it.n != null ? String(it.n) : "");
+  if (num.tagName === "BUTTON") armarArrasto(num, "item", id);
+  var sub = e === "sem_resposta" ? "Sem resposta" : (it.selo && !pronto ? it.selo : it.motivo);
+  var li = el("li", { "class": "it " + (pronto ? "pronto" : it.prioridade) + (UI.sel === id && ehLargo() ? " sel" : ""), "data-item": id });
+  junta(li, [num,
+    botaoFicha(id, [
+      el("span", { "class": "t" }, [!pronto && it.prioridade !== "hoje" ? el("span", { "class": "so-leitor", text: NOME_PRIO[it.prioridade] + ": " }) : null, it.titulo]),
+      sub ? el("span", { "class": "m", text: sub }) : null
+    ], li, !pronto && !fixo),
+    caixaMarca(id)]);
+  return li;
+}
+function listaDeItens(l) {
+  var b = l.b, ul = el("ul", { "class": "itens", "aria-label": "Itens de " + tituloDe(b) });
+  doDia(b).forEach(function (id) { ul.appendChild(linhaItem(id, l.fixo, null)); });
+  var cx = [ul];
+  if (!l.fixo && !l.pronto) cx.push(botao("Mudar horário do bloco", { "class": "bt mudar-h", k: "bm:" + b.id, "aria-label": "Mudar o horário de " + tituloDe(b) }, function () { folhaMover("bloco", b.id); }));
+  return cx;
+}
+function linhaBloco(l, L) {
+  var b = l.b, dia = doDia(b), pend = pendentes(b), unico = dia.length === 1, p = l.pronto ? "hoje" : prio(b), titulo = tituloDe(b);
+  var largo = ehLargo(), aberto = UI.abertos[b.id] != null ? !!UI.abertos[b.id] : largo;
+  var atrasado = !l.pronto && !l.fixo && l.ini + 10 <= L.agora;
+  var hora;
+  if (l.fixo) hora = el("div", { "class": "h" }, [hh(l.ini), el("small", { text: hh(l.fim) })]);
+  else if (l.pronto) hora = el("div", { "class": "h", text: hh(l.ini) });
+  else { hora = el("button", { type: "button", "class": "h pega", k: "pega-b:" + b.id, "aria-label": titulo + ", " + hh(l.ini) + (atrasado ? ", atrasado" : "") + ". Mudar o horário: toque ou arraste" }, hh(l.ini)); armarArrasto(hora, "bloco", b.id); }
+
+  var cx = el("div", { "class": "cx" }), cab, selItem = false;
+  if (unico) {
+    var id = dia[0], it = ITEM[id], e = est(id);
+    var doBloco = !b.novo && !it.proprio;
+    var sub = l.fixo ? it.motivo : (e === "sem_resposta" ? "Sem resposta" : (doBloco ? titulo : ""));
+    var seloU = !l.pronto && p !== "hoje" ? seloDe(p, p === "urgente" && it.selo ? it.selo : null) : null;
+    var mot = !l.fixo && e !== "sem_resposta" && it.motivo ? it.motivo : "";
+    cab = el("div", { "class": "cab" });
+    junta(cab, [
+      l.fixo ? el("span", { "class": "ic", style: "width:24px;height:44px" }, [icone("cadeado", 18), el("span", { "class": "so-leitor", text: "Compromisso fixo" })]) : null,
+      botaoFicha(id, [
+        el("span", { "class": "t" }, [it.n != null ? el("span", { "class": "so-leitor", text: "Ação " + it.n + ". " }) : null, !l.pronto && p !== "hoje" ? el("span", { "class": "so-leitor", text: NOME_PRIO[p] + ": " }) : null, it.titulo]),
+        sub || seloU || mot ? el("span", { "class": "m" }, [seloU, sub, mot ? el("span", { "class": "mot", text: (sub ? ". " : "") + mot }) : null]) : null
+      ], cab, !l.pronto && !l.fixo),
+      caixaMarca(id)
+    ]);
+    cx.appendChild(cab);
+    selItem = largo && UI.sel === id;
+  } else {
+    var meta = l.pronto ? plural(dia.length, "contato", "contatos") + ", tudo visto" : plural(pend.length, "contato", "contatos");
+    cab = el("button", { type: "button", "class": "cab", k: "abre:" + b.id, "aria-expanded": aberto ? "true" : "false",
+      on: { click: function () { UI.abertos[b.id] = !aberto; desenhar(); focar("abre:" + b.id); } } }, [
+      el("div", { "class": "tx" }, [el("div", { "class": "t" }, [!l.pronto && p !== "hoje" ? el("span", { "class": "so-leitor", text: NOME_PRIO[p] + ": " }) : null, titulo]), el("div", { "class": "m" }, [!l.pronto && p !== "hoje" ? seloDe(p) : null, meta])]),
+      el("span", { "class": "ic" }, icone("seta"))
+    ]);
+    cx.appendChild(cab);
+    /* os itens abrem dentro do bloco; na impressão aparecem sempre */
+    var dentro = el("div", { "class": "itens-dentro" }, listaDeItens(l));
+    if (!aberto) dentro.classList.add("so-impressao");
+    cx.appendChild(dentro);
+  }
+  var li = el("li", { "class": "l bloco " + (l.fixo ? "fixo " : "") + (l.pronto ? "pronto " : p + " ") + (atrasado ? "atrasado " : "") + (selItem ? "sel-item" : ""), "data-solta": "1", "data-t": l.ini, "data-b": b.id, "data-fixo": l.fixo ? "1" : null, "data-fim": l.fim, "data-pronto": l.pronto ? "1" : null }, [hora, cx]);
+  li.style.minHeight = l.pronto ? "" : Math.min(110, 52 + Math.max(0, (l.fim - l.ini) - 10) * 0.6) + "px";
+  return li;
+}
+function trocarFiltro(tipo) {
+  UI.filtro = UI.filtro === tipo ? null : tipo;
+  desenhar(); focar("conta-" + tipo);
+  var ag = document.getElementById("agenda"); if (UI.filtro && ag && ag.scrollIntoView) ag.scrollIntoView({ block: "nearest" });
+}
+function contador(tipo, classe, dentro) {
+  var on = UI.filtro === tipo;
+  return el("button", { type: "button", "class": "conta " + classe + (on ? " ativo" : ""), k: "conta-" + tipo, "aria-pressed": on ? "true" : "false", on: { click: function () { trocarFiltro(tipo); } } },
+    [dentro, el("span", { "class": "so-leitor", text: on ? ". Mostrando só estes. Toque para ver tudo" : ". Toque para ver só estes" })]);
+}
+function desenharTopo(L, c) {
+  var d = PLANO.data.split("-"), dt = new Date(+d[0], +d[1] - 1, +d[2]);
+  var topo = document.getElementById("topo"); while (topo.firstChild) topo.removeChild(topo.firstChild);
+  topo.appendChild(el("div", { "class": "quando" }, [
+    el("h1", null, [el("span", { "class": "so-leitor", text: "Meu dia, " + PLANO.vendedor + ", " + PLANO.empresa + ". " }), DIAS[dt.getDay()] + ", " + (+d[2]) + " " + MESES[+d[1] - 1]]),
+    el("div", { "class": "relogio" }, [el("span", { "class": "so-leitor", text: "Agora são " }), hh(L.agora)])
+  ]));
+  var pct = c.total ? Math.round(100 * c.feitos / c.total) : 0;
+  topo.appendChild(el("div", { "class": "contas", role: "group", "aria-label": "Situação do dia. Cada número filtra a agenda" }, [
+    contador("urgente", "urg" + (c.urgente ? " tem" : ""), [el("span", { "class": "n", style: "display:block", text: c.urgente }), el("span", { "class": "r", style: "display:block", text: "Urgente" })]),
+    contador("hoje", "hoje", [el("span", { "class": "n", style: "display:block", text: c.hoje }), el("span", { "class": "r", style: "display:block" }, [el("span", { "class": "so-leitor", text: "Para " }), "Hoje"])]),
+    contador("feito", "feito", [el("span", { "class": "n", style: "display:block" }, [String(c.feitos), el("small", { text: " de " + c.total })]), el("span", { "class": "r", style: "display:block", text: "Feito" }),
+      el("span", { "class": "barra-dia", style: "display:block", role: "progressbar", "aria-label": "Progresso do dia", "aria-valuemin": "0", "aria-valuemax": c.total, "aria-valuenow": c.feitos }, el("i", { style: "width:" + pct + "%" }))])
+  ]));
+  var falta = el("div", { "class": "falta" }, [el("span", null, c.minutos ? ["Faltam ", el("b", { text: dur(c.minutos) }), el("span", { "class": "so-leitor", text: " de trabalho" })] : "Nada pendente")]);
+  if (L.fora.length) falta.appendChild(el("button", { type: "button", "class": "nao-cabe", k: "nao-cabe", text: "Não cabe: " + plural(L.fora.length, "bloco", "blocos"),
+    on: { click: function () { UI.filtro = null; desenhar(); var f = document.getElementById("fora"); if (f) { f.scrollIntoView({ block: "center" }); var s = f.querySelector("summary"); if (s) s.focus({ preventScroll: true }); } } } }));
+  topo.appendChild(falta);
+}
+function contar() {
+  var c = { urgente: 0, hoje: 0, depois: 0, feitos: 0, total: 0, minutos: 0, amanha: [] };
+  S.blocos.forEach(function (b) {
+    b.itens.forEach(function (id) {
+      var e = est(id), it = ITEM[id];
+      if (e === "amanha") { c.amanha.push(id); return; }
+      c.total++;
+      if (e !== "pendente") { c.feitos++; return; }
+      if (it.prioridade === "urgente") c.urgente++; else if (it.prioridade === "hoje") c.hoje++; else c.depois++;
+      c.minutos += ehFixo(b) ? (BLOCO[b.id].fim - BLOCO[b.id].ini) : it.dur;
+    });
+  });
+  return c;
+}
+/* A ação do momento: compromisso fixo em andamento; senão a primeira pendente, e a atrasada vem antes. */
+function proximaAcao(L) {
+  var ps = L.linhas.filter(function (l) { return l.tipo === "bloco" && !l.pronto; });
+  var emCurso = ps.filter(function (l) { return l.fixo && l.ini <= L.agora && l.fim > L.agora; })[0];
+  var l = emCurso || ps.filter(function (l) { return !l.fixo || l.fim > L.agora; })[0] || ps[0];
+  if (!l) return null;
+  return { l: l, id: pendentes(l.b)[0] };
+}
+function atrasoDe(L) {
+  var flex = L.linhas.filter(function (l) { return l.tipo === "bloco" && !l.pronto && !l.fixo; });
+  var a = flex.length ? L.agora - flex[0].ini : 0;
+  return a >= 10 ? a : 0;
+}
+function cartaoAgora(L, px) {
+  function vazio(titulo, texto, bt) {
+    return el("section", { "class": "agora vazio", "aria-label": "Agora" }, [
+      el("div", { "class": "agora-topo" }, el("span", { "class": "rot", text: "Agora" })),
+      el("h2", { text: titulo, k: "ag-titulo", tabindex: "-1" }), el("p", { "class": "motivo", text: texto }), bt
+    ]);
+  }
+  if (!px) {
+    if (!Object.keys(ITEM).length) return vazio("Nada no plano de hoje", "Peça um plano novo na conversa com o agente.", null);
+    if (L.fora.length) return vazio("O que falta não cabe hoje", "Passe para amanhã ou reorganize o dia.", botao("Passar para amanhã", { "class": "bt cheio", k: "ag-fora" }, foraParaAmanha));
+    if (S.fechado) return vazio("Dia fechado", "Resumo copiado às " + S.fechado + ". Cole na conversa com o agente.", botao("Copiar de novo", { "class": "bt", k: "ag-fechar" }, folhaFechar));
+    return vazio("Tudo visto por hoje", "Falta só levar o resumo para o agente.", botao("Fechar o dia", { "class": "bt cheio", k: "ag-fechar" }, folhaFechar));
+  }
+  var it = ITEM[px.id], b = px.l.b, fixo = px.l.fixo, urg = it.prioridade === "urgente", contato = ehContato(px.id);
+  var noAr = px.l.ini <= L.agora, atraso = atrasoDe(L);
+  var varios = !it.proprio && !b.novo;
+  var botoes = [botao(rotuloFeito(px.id), { "class": "bt cheio", k: "ag-feito", "data-tecla": "R", "aria-keyshortcuts": "R" }, function () { marcar(px.id, "feito"); })];
+  if (contato) botoes.push(botao("Sem resposta", { "class": "bt", k: "ag-sem", "data-tecla": "S", "aria-keyshortcuts": "S" }, function () { marcar(px.id, "sem_resposta"); }));
+  botoes.push(botao("Depois", { "class": "bt", k: "ag-depois", "data-tecla": "D", "aria-keyshortcuts": "D" }, function () { folhaDepois(px.id); }));
+  return el("section", { "class": "agora" + (urg ? " urgente" : "") + (UI.agoraId !== undefined && UI.agoraId !== px.id ? " entra" : ""), "aria-label": "Agora" }, [
+    atraso ? el("div", { "class": "atraso" }, [el("span", { text: "Atrasou " + dur(atraso) }), botao("Reencaixar", { "class": "bt", k: "reencaixar", "aria-label": "Reencaixar: refazer os horários a partir de agora" }, reencaixar)]) : null,
+    el("div", { "class": "agora-topo" }, [
+      el("span", { "class": "rot", text: noAr ? "Agora" : "A seguir" }),
+      urg ? seloDe("urgente", it.selo || "Urgente") : (it.prioridade === "se_der_tempo" ? seloDe("se_der_tempo") : null),
+      !noAr || fixo ? el("span", { "class": "hora", text: fixo ? hh(px.l.ini) + " a " + hh(px.l.fim) : hh(px.l.ini) }) : null
+    ]),
+    varios && !urg ? el("div", { "class": "de", text: tituloDe(b) }) : null,
+    el("h2", null, el("button", { type: "button", "class": "agora-nome", k: "ag-ficha", "aria-label": it.titulo + ". Abrir ficha", on: { click: function () { abrirFicha(px.id); } } },
+      [el("span", { "class": "txt", text: it.titulo }), icone("direita", 20)])),
+    it.motivo ? el("p", { "class": "motivo", text: it.motivo }) : null,
+    it.mensagem ? botao(["Mensagem pronta", icone("direita", 18)], { "class": "bt agora-msg", k: "ag-msg", "data-tecla": "M", "aria-keyshortcuts": "M" }, function () { folhaMensagem(px.id); }) : null,
+    el("div", { "class": "agora-botoes" + (botoes.length === 2 ? " dois" : "") }, botoes)
+  ]);
+}
+function listaFiltrada(L) {
+  var f = UI.filtro, nomes = { urgente: ["Só urgentes", "Nenhum urgente pendente."], hoje: ["Só os de hoje", "Nada pendente para hoje."], feito: ["Já vistos hoje", "Nada marcado ainda."] }[f];
+  var ul = el("ul", { "class": "itens", "aria-label": nomes[0] }), n = 0;
+  function entra(id) { var e = est(id); return f === "feito" ? e !== "pendente" : (e === "pendente" && ITEM[id].prioridade === f); }
+  L.linhas.forEach(function (l) { if (l.tipo === "bloco") doDia(l.b).forEach(function (id) { if (entra(id)) { ul.appendChild(linhaItem(id, l.fixo, l.ini)); n++; } }); });
+  L.fora.forEach(function (b) { doDia(b).forEach(function (id) { if (entra(id)) { ul.appendChild(linhaItem(id, false, null)); n++; } }); });
+  return el("div", { "class": "filtro" }, [
+    el("div", { "class": "filtro-cab" }, [el("span", { text: nomes[0] + ": " + n }), el("button", { type: "button", k: "filtro-limpar", text: "Ver tudo", on: { click: function () { var t = UI.filtro; UI.filtro = null; desenhar(); focar("conta-" + t); } } })]),
+    n ? ul : el("p", { "class": "vazio", text: nomes[1] })
+  ]);
+}
+function desenhar() {
+  var foco = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null;
+  var L = encaixar(), c = contar(), largo = ehLargo();
+  var erros = conferir(L);
+  if (erros.length && window.console) console.error("Encaixe com sobreposição: " + erros.join("; "));
+  var px = proximaAcao(L);
+  window.__meuDia = { linhas: L.linhas.map(function (l) { return { tipo: l.tipo, ini: l.ini, fim: l.fim, fixo: !!l.fixo, pronto: !!l.pronto, id: l.b ? l.b.id : null, titulo: l.b ? tituloDe(l.b) : null }; }), fora: L.fora.map(function (b) { return b.id; }), erros: erros, contas: c, guarda: GUARDA,
+    atraso: atrasoDe(L), filtro: UI.filtro, fechado: S.fechado || null, agora: px ? px.id : null };
+  document.body.classList.toggle("sem-atalhos", !PREF.atalhos);
+
+  var faixa = document.getElementById("faixa"); while (faixa.firstChild) faixa.removeChild(faixa.firstChild);
+  faixa.appendChild(el("span", { text: "Protótipo em teste, acompanhado pela Lumina" }));
+  faixa.appendChild(el("span", null, ["Plano ", el("span", { "class": "so-leitor", text: "gerado às " }), PLANO.gerado_em]));
+  desenharTopo(L, c);
+
+  var main = document.getElementById("main"); while (main.firstChild) main.removeChild(main.firstChild);
+  var esq = el("div", { "class": "col-esq" }), dir = el("div", { "class": "col-dir" });
+
+  /* avisos do sistema, sempre visíveis, em uma linha, logo depois da ação */
+  var avisos = (PLANO.avisos || []).slice();
+  if (!GUARDA) avisos.unshift({ titulo: "Este navegador não guarda o dia", detalhe: "Se fechar ou recarregar a página, as marcações e os horários mudados se perdem. Copie o resumo do dia antes de sair." });
+  var linhaAvisos = avisos.length ? el("button", { type: "button", "class": "avisos-linha", k: "avisos", on: { click: function () { folhaAvisos(avisos); } } }, [
+    el("span", { "class": "q", text: avisos.length }), el("span", { text: avisos.length === 1 ? "aviso" : "avisos" }), el("span", { "class": "so-leitor", text: " do sistema. Abrir" }), el("span", { "class": "ic" }, icone("direita", 18))
+  ]) : null;
+
+  /* agenda */
+  var sec = el("section", { "class": "sec-linha" + (UI.filtro ? " filtrada" : ""), id: "agenda", "aria-label": "Agenda do dia" });
+  if (UI.filtro) sec.appendChild(listaFiltrada(L));
+  sec.appendChild(el("h2", { "class": "sec-t" }, [el("span", { text: "Agenda de " + hh(J.ini) + " a " + hh(J.fim) }), el("span", { text: "toque na hora ou arraste para mudar" })]));
+  var ol = el("ol", { "class": "linha" }), antesDoAgora = 0;
+  L.linhas.forEach(function (l) {
+    if (l.tipo === "bloco") {
+      var lb = linhaBloco(l, L);
+      /* bloco já resolvido no passado sai da tela (fica no filtro Feito e na impressão) */
+      if (l.pronto && l.ini <= L.agora) lb.classList.add("antes-oculto"); else antesDoAgora++;
+      ol.appendChild(lb);
+    }
+    else if (l.tipo === "agora") { if (antesDoAgora) ol.appendChild(el("li", { "class": "l marca-agora", "data-agora": "1" }, [el("div", { "class": "h", text: "agora" }), el("div", { "class": "fio" }, el("span", { "class": "so-leitor", text: "Agora, " + hh(l.ini) }))])); antesDoAgora++; }
+    else if (l.tipo === "almoco") { ol.appendChild(el("li", { "class": "l almoco", "data-solta": "1", "data-t": l.fim, "data-fim": l.fim, "data-fixo": "1" }, [el("div", { "class": "h", text: hh(l.ini) }), el("div", { "class": "vago" }, el("span", { text: "Almoço" }))])); antesDoAgora++; }
+    else { ol.appendChild(el("li", { "class": "l livre", "data-solta": "1", "data-t": l.ini, "data-fim": l.fim, "data-livre": "1" }, [el("div", { "class": "h", text: hh(l.ini) }), el("div", { "class": "vago", text: "Livre, " + dur(l.fim - l.ini) })])); antesDoAgora++; }
+  });
+  sec.appendChild(ol);
+  if (L.fora.length) {
+    var foraBox = el("details", { "class": "dobra", id: "fora", open: true }, [el("summary", null, [el("span", { "class": "selo urgente", text: "Não coube hoje" }), plural(L.fora.length, "bloco", "blocos")])]);
+    var fd = el("div", { "class": "dentro" });
+    L.fora.forEach(function (b) {
+      fd.appendChild(el("div", { "class": "amanha-item" }, [el("span", { "class": "t", text: tituloDe(b) + ", " + dur(duracao(b)) }),
+        el("button", { type: "button", k: "fora:" + b.id, text: "Passar para amanhã", "aria-label": "Passar " + tituloDe(b) + " para amanhã", on: { click: function () { blocoParaAmanha(b.id); } } })]));
+    });
+    foraBox.appendChild(fd); sec.appendChild(foraBox);
+  }
+  sec.appendChild(el("p", { "class": "so-impressao", text: "Meu dia, " + PLANO.vendedor + ", " + PLANO.empresa + ". Plano das " + PLANO.gerado_em + ". Folha de apoio: o registro continua sendo pela conversa com o agente." }));
+
+  /* ficha ao lado (só no computador): o que a agenda não mostra, do item escolhido ou da ação do momento */
+  var det = el("section", { "class": "detalhe", "aria-label": "Ficha" });
+  if (UI.sel && !ITEM[UI.sel]) UI.sel = null;
+  var fichaDe = UI.sel || (px ? px.id : null), doAgora = !!px && fichaDe === px.id;
+  var cf = largo && fichaDe ? corpoFicha(fichaDe, doAgora ? "sem-acoes" : "painel") : [];
+  if (cf.length) {
+    if (!doAgora) det.appendChild(el("div", { "class": "dt" }, [el("span", { text: ITEM[fichaDe].titulo }), el("button", { type: "button", "class": "ic", k: "ficha-fechar", "aria-label": "Fechar ficha", style: "margin-left:auto", on: { click: function () { UI.sel = null; desenhar(); } } }, icone("fecha", 18))]));
+    det.appendChild(el("div", { "class": "folha-corpo", style: doAgora ? "padding-top:14px" : null }, cf));
+  } else det.hidden = true;
+
+  /* ferramentas (só no computador; no celular ficam na barra de baixo) */
+  var fer = largo ? el("section", { "class": "ferramentas", "aria-label": "Reorganizar e fechar o dia" }, [
+    el("div", { "class": "par", style: "grid-template-columns:1fr 1fr 1fr" }, [
+      botao("Reorganizar", { "class": "bt", k: "f-replanejar" }, folhaReplanejar),
+      botao("Desfazer", { "class": "bt", k: "f-desfazer", "data-tecla": "Z", disabled: HIST.length ? null : true }, desfazer),
+      botao("Fechar o dia", { "class": "bt", k: "f-fechar" }, folhaFechar)
+    ]),
+    botao("Atalhos do teclado", { "class": "bt", k: "f-atalhos", style: "min-height:44px;font-weight:600;font-size:13.5px;border-style:dashed" }, folhaAtalhos)
+  ]) : null;
+
+  /* fim: amanhã e números do mês, recolhidos */
+  var fim = el("div", { "class": "fim", style: "display:grid;gap:8px" });
+  if (c.amanha.length) {
+    var am = el("details", { "class": "dobra" }, el("summary", { text: "Ficou para amanhã: " + c.amanha.length }));
+    var ad = el("div", { "class": "dentro" });
+    c.amanha.forEach(function (id) {
+      ad.appendChild(el("div", { "class": "amanha-item" }, [el("span", { "class": "t", text: (ITEM[id].n != null ? ITEM[id].n + ". " : "") + ITEM[id].titulo }),
+        el("button", { type: "button", k: "volta:" + id, text: "Trazer para hoje", "aria-label": "Trazer " + ITEM[id].titulo + " para hoje", on: { click: function () { marcar(id, "pendente"); } } })]));
+    });
+    am.appendChild(ad); fim.appendChild(am);
+  }
+  var nm = PLANO.numeros_do_mes;
+  if (nm && nm.numeros && nm.numeros.length) {
+    var nd = el("details", { "class": "dobra" }, el("summary", { text: "Números do mês" }));
+    var grade = el("div", { "class": "numeros" });
+    nm.numeros.forEach(function (n, i) {
+      grade.appendChild(el("div", { "class": "nm" }, [el("div", { "class": "v", text: n.valor }), el("div", { "class": "q", text: n.nome }),
+        el("button", { type: "button", k: "num:" + i, text: "Como se conta", on: { click: function () { abrirFolha(n.nome, [el("p", { text: n.definicao || "" }), n.comparacao ? el("p", { "class": "nota", text: n.comparacao }) : null, nm.periodo ? el("p", { "class": "nota", text: nm.periodo }) : null]); } } })]));
+    });
+    nd.appendChild(el("div", { "class": "dentro" }, [el("p", { "class": "nota", style: "margin-bottom:8px", text: nm.titulo || "" }), grade]));
+    fim.appendChild(nd);
+  }
+  fim.appendChild(el("p", { "class": "ponte", text: "Esta tela não grava nem envia nada. O registro é pela conversa com o agente." }));
+
+  var agoraCx = cartaoAgora(L, px);
+  UI.agoraId = px ? px.id : null;
+  UI.agoraTitulo = px ? ITEM[px.id].titulo : "";
+  /* a ação vem primeiro; os avisos logo depois dela */
+  if (largo) { junta(esq, [sec, fim]); junta(dir, [agoraCx, det, linhaAvisos, fer]); }
+  else { junta(esq, [agoraCx, linhaAvisos, sec]); junta(dir, [fim]); }
+  main.appendChild(esq); main.appendChild(dir);
+
+  /* barra de baixo (celular), ao alcance do polegar */
+  var barra = document.getElementById("barra"); while (barra.firstChild) barra.removeChild(barra.firstChild);
+  junta(barra, [
+    botao("Reorganizar", { "class": "bt", k: "b-replanejar" }, folhaReplanejar),
+    botao("Desfazer", { "class": "bt", k: "b-desfazer", disabled: HIST.length ? null : true }, desfazer),
+    botao("Fechar o dia", { "class": "bt", k: "b-fechar", "aria-label": "Fechar o dia: copiar o resumo" }, folhaFechar)
+  ]);
+  if (foco && !FOLHA.open) focar(foco);
+  mostrarDica();
+}
+
+/* =====================================================================================
+   Arrastar com eventos de ponteiro (mouse, toque e caneta). O rótulo diz onde vai cair.
+   ===================================================================================== */
+var ARR = null;
+function armarArrasto(alca, tipo, id) {
+  alca.addEventListener("pointerdown", function (ev) {
+    if (ev.button != null && ev.button > 0) return;
+    if (ARR) return;
+    ARR = { tipo: tipo, id: id, x: ev.clientX, y: ev.clientY, ativo: false, alvo: null, fantasma: null, origem: alca.closest(tipo === "item" ? ".it" : ".l"), py: ev.clientY, quadro: 0 };
+    window.addEventListener("pointermove", aoMover);
+    window.addEventListener("pointerup", aoSoltar);
+    window.addEventListener("pointercancel", aoCancelar);
+  });
+  alca.addEventListener("click", function (ev) {
+    if (alca.dataset.arrastou) { delete alca.dataset.arrastou; ev.preventDefault(); return; }
+    folhaMover(tipo, id);
+  });
+  alca.addEventListener("dragstart", function (ev) { ev.preventDefault(); });
+}
+function alvoEm(x, y) {
+  var e = document.elementFromPoint(x, y);
+  var li = e && e.closest ? e.closest("[data-solta]") : null;
+  if (!li || !ARR) return null;
+  if (ARR.tipo === "bloco" && li.dataset.b === ARR.id) return null;
+  return li;
+}
+/* Onde a peça cai se for solta sobre esta linha. Usado para o rótulo do arrasto e para soltar. */
+function destino(a, li) {
+  if (!li) return null;
+  var t = parseInt(li.dataset.t, 10), alvoB = li.dataset.b, fixo = li.dataset.fixo === "1", pronto = li.dataset.pronto === "1";
+  if (fixo) t = parseInt(li.dataset.fim, 10);
+  t = Math.max(agoraBase(), t);
+  if (a.tipo === "item") {
+    var meu = blocoDoItem(a.id), alvo = alvoB ? bl(alvoB) : null;
+    if (alvo && alvo === meu) return null;
+    if (alvo && !fixo && !pronto && CONTATO[categoriaDe(alvo)]) return { junto: alvoB, texto: "Entra em " + tituloDe(alvo) };
+  }
+  return { t: t, texto: (fixo ? "Logo depois, às " : "Vai para ") + hh(t) };
+}
+function aoMover(ev) {
+  if (!ARR) return;
+  var dx = ev.clientX - ARR.x, dy = ev.clientY - ARR.y;
+  if (!ARR.ativo) {
+    if (dx * dx + dy * dy < 49) return;
+    ARR.ativo = true;
+    document.body.classList.add("arrasto");
+    if (ARR.origem) ARR.origem.classList.add("arrastando");
+    ARR.rotulo = el("small", { text: "Solte em um horário" });
+    ARR.fantasma = el("div", { "class": "fantasma", "aria-hidden": "true" }, [ARR.tipo === "item" ? ITEM[ARR.id].titulo : tituloDe(bl(ARR.id)), ARR.rotulo]);
+    document.body.appendChild(ARR.fantasma);
+    rolar();
+  }
+  ev.preventDefault();
+  ARR.py = ev.clientY;
+  ARR.fantasma.style.transform = "translate(" + Math.round(Math.min(ev.clientX + 12, window.innerWidth - 230)) + "px," + Math.round(ev.clientY - 58) + "px)";
+  var li = alvoEm(ev.clientX, ev.clientY), d = destino(ARR, li);
+  if (!d) li = null;
+  if (li !== ARR.alvo) { if (ARR.alvo) ARR.alvo.classList.remove("alvo"); ARR.alvo = li; if (li) li.classList.add("alvo"); ARR.rotulo.textContent = d ? d.texto : "Solte em um horário"; }
+}
+function rolar() {
+  if (!ARR || !ARR.ativo) return;
+  var borda = 90, y = ARR.py, h = window.innerHeight;
+  if (y < borda + 110) window.scrollBy(0, -10); else if (y > h - borda) window.scrollBy(0, 10);
+  ARR.quadro = window.requestAnimationFrame(rolar);
+}
+function limparArrasto() {
+  window.removeEventListener("pointermove", aoMover); window.removeEventListener("pointerup", aoSoltar); window.removeEventListener("pointercancel", aoCancelar);
+  if (!ARR) return;
+  if (ARR.quadro) window.cancelAnimationFrame(ARR.quadro);
+  if (ARR.fantasma && ARR.fantasma.parentNode) ARR.fantasma.parentNode.removeChild(ARR.fantasma);
+  if (ARR.alvo) ARR.alvo.classList.remove("alvo");
+  if (ARR.origem) ARR.origem.classList.remove("arrastando");
+  document.body.classList.remove("arrasto");
+  ARR = null;
+}
+function aoCancelar() { limparArrasto(); }
+function aoSoltar(ev) {
+  if (!ARR) return;
+  var a = ARR, li = a.ativo ? (alvoEm(ev.clientX, ev.clientY) || a.alvo) : null;
+  if (a.ativo) { var alca = a.origem && a.origem.querySelector(".pega"); if (alca) { alca.dataset.arrastou = "1"; setTimeout(function () { delete alca.dataset.arrastou; }, 50); } }
+  var d = destino(a, li);
+  limparArrasto();
+  if (!d) return;
+  if (a.tipo === "bloco") mudar(function () { moverBloco(a.id, d.t); }, tituloDe(bl(a.id)) + ": movido para " + hh(d.t));
+  else if (d.junto) mudar(function () { levarItemPara(a.id, d.junto); }, ITEM[a.id].titulo + ": foi para " + tituloDe(bl(d.junto)));
+  else mudar(function () { soltarItem(a.id, d.t); }, ITEM[a.id].titulo + ": movido para " + hh(d.t));
+}
+
+/* =====================================================================================
+   Deslizar no item (só toque; atalho opcional): para a direita dá baixa, para a esquerda manda
+   para amanhã. O mesmo se faz pela caixa de marcar e pela ficha.
+   ===================================================================================== */
+var DES = null, LIMITE_DESLIZE = 90;
+function armarDeslize(alvo, linha, id) {
+  alvo.addEventListener("pointerdown", function (ev) {
+    if (ev.pointerType !== "touch" || DES || ARR) return;
+    DES = { id: id, alvo: alvo, linha: linha, x: ev.clientX, y: ev.clientY, dx: 0, ativo: false, fundo: null };
+    window.addEventListener("pointermove", desMover);
+    window.addEventListener("pointerup", desSoltar);
+    window.addEventListener("pointercancel", desLimpar);
+  });
+}
+function desMover(ev) {
+  if (!DES) return;
+  var dx = ev.clientX - DES.x, dy = ev.clientY - DES.y;
+  if (!DES.ativo) {
+    if (Math.abs(dx) < 12) { if (Math.abs(dy) > 12) desLimpar(); return; }
+    if (Math.abs(dy) > Math.abs(dx)) { desLimpar(); return; }
+    DES.ativo = true;
+    var pai = DES.linha.parentNode;
+    DES.fundo = el(pai.tagName === "UL" ? "li" : "div", { "class": "des-fundo", "aria-hidden": "true" }, [el("span", { text: rotuloFeito(DES.id) }), el("span", { text: "Amanhã" })]);
+    DES.fundo.style.top = DES.linha.offsetTop + "px"; DES.fundo.style.height = DES.linha.offsetHeight + "px";
+    pai.insertBefore(DES.fundo, DES.linha);
+    DES.linha.classList.add("deslizando");
+  }
+  DES.dx = Math.max(-170, Math.min(170, dx));
+  DES.linha.style.transform = "translateX(" + Math.round(DES.dx) + "px)";
+  DES.fundo.className = "des-fundo" + (DES.dx >= LIMITE_DESLIZE ? " feito" : DES.dx <= -LIMITE_DESLIZE ? " amanha" : "");
+}
+function desLimpar() {
+  window.removeEventListener("pointermove", desMover); window.removeEventListener("pointerup", desSoltar); window.removeEventListener("pointercancel", desLimpar);
+  if (!DES) return;
+  if (DES.fundo && DES.fundo.parentNode) DES.fundo.parentNode.removeChild(DES.fundo);
+  DES.linha.classList.remove("deslizando"); DES.linha.style.transform = "";
+  DES = null;
+}
+function desSoltar() {
+  if (!DES) return;
+  var d = DES, foi = d.ativo ? (d.dx >= LIMITE_DESLIZE ? "feito" : d.dx <= -LIMITE_DESLIZE ? "amanha" : null) : null;
+  if (d.ativo) { d.alvo.dataset.deslizou = "1"; setTimeout(function () { delete d.alvo.dataset.deslizou; }, 80); }
+  desLimpar();
+  if (foi) marcar(d.id, foi);
+}
+
+/* =====================================================================================
+   Início
+   ===================================================================================== */
+normalizar();
+carregarPref();
+carregar();
+desenhar();
+if (window.matchMedia) { var mq = window.matchMedia("(min-width:900px)"); (mq.addEventListener ? mq.addEventListener.bind(mq, "change") : mq.addListener.bind(mq))(function () { if (!ARR) desenhar(); }); }
+if ((PLANO.agora || {}).modo === "relogio") {
+  var ultimo = agoraMin();
+  setInterval(function () { var a = agoraMin(); if (a !== ultimo && !ARR && !DES && !FOLHA.open) { ultimo = a; desenhar(); } }, 20000);
+}
+/* Teclado: Ctrl+Z desfaz sempre. As letras são atalhos discretos, que se desligam em "Atalhos do teclado". */
+document.addEventListener("keydown", function (ev) {
+  if (FOLHA.open) return;
+  if ((ev.ctrlKey || ev.metaKey) && ev.key === "z") { ev.preventDefault(); desfazer(); return; }
+  if (!PREF.atalhos || ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat) return;
+  var k = String(ev.key || "").toUpperCase();
+  if (k === "?") { ev.preventDefault(); folhaAtalhos(); return; }
+  if (k === "Z") { ev.preventDefault(); desfazer(); return; }
+  for (var i = 0; i < TECLAS.length; i++) if (TECLAS[i][0] === k && TECLAS[i][2]) {
+    var alvo = document.querySelector("[data-k='" + TECLAS[i][2] + "']");
+    if (alvo && !alvo.disabled) { ev.preventDefault(); alvo.focus({ preventScroll: true }); alvo.click(); }
+    return;
+  }
+});
+</script>
+</body>
+</html>

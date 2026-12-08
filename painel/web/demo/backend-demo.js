@@ -1,0 +1,1354 @@
+/* Backend da demonstração: o mesmo painel de servidor/nucleo.py, em JavaScript, dentro do navegador.
+   Registro em memória (com cópia no localStorage, quando o navegador deixa), conectores simulados, mesmas rotas
+   e mesmo formato de resposta do servidor Python. Não faz nenhuma requisição de rede. */
+(function () {
+  "use strict";
+  var CHAVE = "vendas-em-dia:demo:v2";
+  var F = window.DADOS_FICTICIOS;
+  var CAMPOS_POS = ["resumo", "quer", "objecoes", "combinados", "etapa", "tarefa", "email"];
+  var TIPOS_CONTATO = { ligacao: 1, whatsapp: 1, email: 1, reuniao: 1, anotacao: 1 };
+  var NOME_TIPO = { anotacao: "Anotação", reuniao: "Reunião", ligacao: "Ligação", email: "E-mail", whatsapp: "WhatsApp", tarefa: "Tarefa" };
+  var NOME_ORIGEM = { painel: "Painel", gmail: "Gmail", agenda: "Google Agenda", whatsapp: "WhatsApp", bling: "Bling", ia: "Assistente", hubspot: "HubSpot" };
+  var GRUPOS_CAIXA = [["precisa", "Precisa de resposta"], ["aguardando", "Aguardando cliente"], ["outros", "Outros"]];
+  var DIAS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+  var MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  var MESES_L = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  var DOC = /(^|[^\d])(\d{3}\.?\d{3}\.?\d{3}-?\d{2}|\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2})(?!\d)/;
+  var DESC = window.DESCRICOES_CONEXOES;
+
+  /* ------------------------------------------------------------ utilidades (iguais a servidor/util.py) */
+  function Erro(m, s) { this.mensagem = m; this.status = s || 400; }
+  function limpo(t, max, obrig, nome) {
+    t = String(t == null ? "" : t).replace(/\r\n/g, "\n").trim();
+    if (obrig && !t) throw new Erro("Preencha o " + nome + ".");
+    if (t.length > max) throw new Erro("O " + nome + " passou de " + max + " letras.");
+    if (DOC.test(t)) throw new Erro("Tire o CPF ou CNPJ do texto. O painel não guarda documento.");
+    return t;
+  }
+  function dataValida(d, obrig) {
+    d = String(d || "").trim();
+    if (!d) { if (obrig) throw new Erro("Escolha a data."); return ""; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || isNaN(utc(d))) throw new Erro("Data inválida.");
+    var x = new Date(utc(d)); if (x.toISOString().slice(0, 10) !== d) throw new Erro("Data inválida.");
+    return d;
+  }
+  function horaValida(h) { h = String(h || "").trim(); if (!/^([01]\d|2[0-3]):([0-5]\d)$/.test(h)) throw new Erro("Horário inválido."); return h; }
+  function minutos(h) { var p = h.split(":"); return parseInt(p[0], 10) * 60 + parseInt(p[1], 10); }
+  function utc(d) { return Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)); }
+  function diasEntre(a, b) { return Math.round((utc(b.slice(0, 10)) - utc(a.slice(0, 10))) / 86400000); }
+  function maisDias(d, n) { return new Date(utc(d.slice(0, 10)) + n * 86400000).toISOString().slice(0, 10); }
+  function ddmm(d) { return d.slice(8, 10) + "/" + d.slice(5, 7); }
+  function ddmmaaaa(d) { return d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4); }
+  function rotuloDia(d) { var x = new Date(utc(d.slice(0, 10))); return DIAS[(x.getUTCDay() + 6) % 7] + ", " + x.getUTCDate() + " " + MESES[x.getUTCMonth()]; }
+  function rotuloData(d, hoje) { if (!d) return ""; var n = diasEntre(hoje, d); return n === 0 ? "Hoje" : n === 1 ? "Amanhã" : n === -1 ? "Ontem" : ddmm(d); }
+  function rotuloQuando(q, hoje) { if (!q) return ""; var n = diasEntre(q.slice(0, 10), hoje); if (n === 0 && q.length >= 16) return q.slice(11, 16); if (n === 1) return "Ontem"; return ddmm(q); }
+  function rotuloHa(q, hoje) { if (!q) return "Nunca"; var n = diasEntre(q.slice(0, 10), hoje); return n <= 0 ? "Hoje" : n === 1 ? "Ontem" : "Há " + n + " dias"; }
+  function plural(n, um, muitos) { return n + " " + (n === 1 ? um : muitos); }
+  function dinheiro(v) {
+    v = Math.round((+v || 0) * 100); var neg = v < 0; v = Math.abs(v);
+    var int = String(Math.floor(v / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, "."), c = v % 100;
+    return (neg ? "-" : "") + "R$ " + int + "," + (c < 10 ? "0" : "") + c;
+  }
+  function semAcento(t) { return String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
+  function copia(o) { return JSON.parse(JSON.stringify(o)); }
+  function cmp(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
+  function porChaves() { var ks = arguments; return function (x, y) { for (var i = 0; i < ks.length; i++) { var k = ks[i], d = k[0] === "-" ? -cmp(x[k.slice(1)], y[k.slice(1)]) : cmp(x[k], y[k]); if (d) return d; } return 0; }; }
+
+  /* ------------------------------------------------------------ registro em memória, com diário do Desfazer */
+  var TABELAS = ["empresas", "contatos", "negocios", "atividades", "associacoes", "pedidos", "conversas", "mensagens", "eventos", "sugestoes", "plano", "transcricoes", "analises", "combinados"];
+  var PADROES = {
+    empresas: { cidade: "", segmento: "", bling_id: "", hubspot_id: "", criado_em: "" },
+    contatos: { cargo: "", email: "", telefone: "", cidade: "", roteiro: "lojistas", etapa: "", proximo_passo: "", proximo_data: "", nao_chamar: 0, bling_id: "", hubspot_id: "", criado_em: "" },
+    negocios: { valor: 0, etapa_desde: "", criado_em: "", hubspot_id: "" },
+    atividades: { titulo: "", corpo: "", quando: "", vence: "", feito: 1, origem: "painel", resultado: "", hubspot_id: "", gmail_thread_id: "", google_event_id: "", whatsapp_id: "" },
+    associacoes: {}, pedidos: { numero: "", situacao: "", itens: "[]" },
+    conversas: { gmail_thread_id: "", assunto: "", categoria: "principal", estado: "precisa", ultima_em: "", outro_nome: "", outro_email: "", rascunho: "" },
+    mensagens: { externo_id: "", de: "", nome: "", quando: "", corpo: "", minha: 0 },
+    eventos: { google_event_id: "", titulo: "", local: "", registrado: 0, tipo: "", convite: "" },
+    sugestoes: { estado: "nova", gravados: "[]" }, plano: {},
+    transcricoes: { nome: "", formato: "", origem: "", recebida_em: "", consentimento: "", falas: "[]", palavras: 0, arquivo: "" },
+    analises: { codigo: "", pedido_em: "", estado: "analisando" },
+    combinados: { negocio_id: null, quem: "Nós", tipo: "tarefa", texto: "", data: "", atividade_id: null, agenda_id: null, cumprido: 0, cumprido_em: "", cobrado_em: "", criado_em: "" }
+  };
+  var S;  // estado inteiro: {t: {tabela: [linhas]}, seq: {tabela: n}, grupos: [], prefs: {}, sim: {...}}
+  var GRUPO = null;
+
+  function novoEstado() {
+    S = { t: {}, seq: {}, grupos: [], gseq: 0, prefs: {}, desloc: 0, sincronizado_em: "",
+      sim: { gmail: copia(F.gmail.conversas), agenda: copia(F.google_agenda.eventos), seqMsg: 0, seqEv: 0, pasta: copia(F.reunioes_entrada || []), processadas: [], pedidos: {} } };
+    TABELAS.forEach(function (t) { S.t[t] = []; S.seq[t] = 0; });
+    semDiario(function () {
+      var r = F.registro;
+      r.empresas.forEach(function (e) { inserir("empresas", e); });
+      r.contatos.forEach(function (c) { inserir("contatos", c); });
+      r.negocios.forEach(function (n) { inserir("negocios", n); });
+      r.atividades.forEach(function (a) { inserir("atividades", a); });
+      r.associacoes.forEach(function (a) { inserir("associacoes", { a_tipo: a[0], a_id: a[1], b_tipo: a[2], b_id: a[3] }); });
+    });
+  }
+  function um(t, id) { var l = S.t[t]; for (var i = 0; i < l.length; i++) if (l[i].id === id) return copia(l[i]); return null; }
+  function todos(t, filtro, ordem) { var l = S.t[t].filter(filtro || function () { return true; }).map(copia); l.sort(ordem || porChaves("id")); return l; }
+  function achar(t, campos) { var l = S.t[t]; for (var i = 0; i < l.length; i++) { var ok = true; for (var k in campos) if (l[i][k] !== campos[k]) { ok = false; break; } if (ok) return copia(l[i]); } return null; }
+  function anotar(t, chave, antes) {
+    if (GRUPO === null) throw new Error("Gravação fora de um grupo do diário");
+    if (GRUPO === -1) return;
+    GRUPO.diario.push({ tabela: t, chave: chave, antes: antes });
+  }
+  function inserir(t, campos) {
+    var o = Object.assign({}, PADROES[t], copia(campos));
+    if (o.id == null) { var m = 0; S.t[t].forEach(function (x) { if (x.id > m) m = x.id; }); o.id = m + 1; }  /* como o SQLite: maior id + 1 */
+    S.t[t].push(o); anotar(t, o.id, null); return o.id;
+  }
+  function atualizar(t, id, campos) {
+    var l = S.t[t], i, o = null;
+    for (i = 0; i < l.length; i++) if (l[i].id === id) { o = l[i]; break; }
+    if (!o) throw new Error("não existe " + t + " " + id);
+    var mudou = false; for (var k in campos) if (o[k] !== campos[k]) mudou = true;
+    if (!mudou) return;
+    anotar(t, id, copia(o)); Object.assign(o, copia(campos));
+  }
+  function apagar(t, id) {
+    var l = S.t[t];
+    for (var i = 0; i < l.length; i++) if (l[i].id === id) { anotar(t, id, copia(l[i])); l.splice(i, 1); return; }
+  }
+  function associados(tipo, id, outro) {
+    var rows = S.t.associacoes.filter(function (a) { return (a.a_tipo === tipo && a.a_id === id && a.b_tipo === outro) || (a.b_tipo === tipo && a.b_id === id && a.a_tipo === outro); })
+      .map(function (a) { return { i: a.a_tipo === tipo && a.a_id === id && a.b_tipo === outro ? a.b_id : a.a_id, id: a.id }; });
+    rows.sort(function (x, y) { return x.id - y.id; });
+    var vistos = {}, s = [];
+    rows.forEach(function (r) { if (!vistos[r.i]) { vistos[r.i] = 1; s.push(r.i); } });
+    return s;
+  }
+  function primeiro(tipo, id, outro) { var x = associados(tipo, id, outro); return x.length ? x[0] : null; }
+  function associar(at, ai, bt, bi) { if (ai == null || bi == null) return; if (associados(at, ai, bt).indexOf(bi) >= 0) return; inserir("associacoes", { a_tipo: at, a_id: ai, b_tipo: bt, b_id: bi }); }
+  function desassociar(at, ai, bt) {
+    S.t.associacoes.filter(function (a) { return (a.a_tipo === at && a.a_id === ai && a.b_tipo === bt) || (a.b_tipo === at && a.b_id === ai && a.a_tipo === bt); })
+      .map(function (a) { return a.id; }).forEach(function (id) { apagar("associacoes", id); });
+  }
+  function grupo(rotulo, fn) {
+    if (GRUPO !== null) return fn();
+    var antes = JSON.stringify(S);
+    GRUPO = { rotulo: rotulo, diario: [], desfeito: false };
+    try { var r = fn(); S.grupos.push(GRUPO); if (S.grupos.length > 20) S.grupos.shift(); GRUPO = null; guardar(); return r; }
+    catch (e) { GRUPO = null; S = JSON.parse(antes); throw e; }
+  }
+  function semDiario(fn) { var a = GRUPO; GRUPO = -1; try { return fn(); } finally { GRUPO = a; } }
+  function compensar(conector, acao, dados) { if (GRUPO && GRUPO !== -1) GRUPO.diario.push({ tabela: "__conector__", dados: { conector: conector, acao: acao, dados: dados } }); }
+  function desfazerRegistro() {
+    for (var g = S.grupos.length - 1; g >= 0; g--) {
+      var gr = S.grupos[g];
+      if (gr.desfeito || !gr.diario.length) continue;
+      var comp = [];
+      for (var i = gr.diario.length - 1; i >= 0; i--) {
+        var d = gr.diario[i];
+        if (d.tabela === "__conector__") { comp.push(d.dados); continue; }
+        var l = S.t[d.tabela];
+        for (var j = 0; j < l.length; j++) if (l[j].id === d.chave) { l.splice(j, 1); break; }
+        if (d.antes) l.push(copia(d.antes));
+      }
+      gr.desfeito = true; gr.diario = [];
+      guardar();
+      return [gr.rotulo, comp];
+    }
+    return [null, []];
+  }
+  function pref(k, p) { return S.prefs[k] != null ? S.prefs[k] : p; }
+  function plano(data, chave, p) { var r = achar("plano", { data: data, chave: chave }); return r ? JSON.parse(r.valor) : p; }
+  function definirPlano(data, chave, valor) {
+    var r = achar("plano", { data: data, chave: chave }), v = JSON.stringify(valor);
+    if (r) atualizar("plano", r.id, { valor: v }); else inserir("plano", { data: data, chave: chave, valor: v });
+  }
+
+  /* armazenamento: cópia no localStorage, protegida para quando o navegador não deixa */
+  var ARM = (function () { try { var a = window.localStorage, t = "__teste__"; a.setItem(t, "1"); a.removeItem(t); return a; } catch (e) { return null; } })();
+  function guardar() { if (!ARM) return; try { ARM.setItem(CHAVE, JSON.stringify(S)); } catch (e) {} }
+  function carregar() {
+    if (ARM) { try { var x = JSON.parse(ARM.getItem(CHAVE) || "null"); if (x && x.t && x.sim && x.t.contatos.length) { S = x; return true; } } catch (e) {} }
+    return false;
+  }
+
+  /* ------------------------------------------------------------ conectores simulados (iguais aos de conectores/) */
+  var EU = F.vendedor_email;
+  var CON = {
+    pedidos: { estado: "simulado", sistema: "Bling", listar_pedidos: function (desde) { return copia(F.bling.pedidos.filter(function (p) { return p.data >= desde; })); } },
+    email: { estado: "simulado", sistema: "Gmail",
+      listar_conversas: function (desde) { return copia(S.sim.gmail.filter(function (c) { return c.mensagens.length && c.mensagens[c.mensagens.length - 1].quando >= desde; })); },
+      enviar: function (tid, para, assunto, corpo, quando) {
+        var mid = "sim-msg-" + (++S.sim.seqMsg), c = null;
+        S.sim.gmail.forEach(function (x) { if (x.thread_id === tid) c = x; });
+        if (!c) { tid = tid || "sim-th-" + (++S.sim.seqMsg); c = { thread_id: tid, assunto: assunto, categoria: "principal", mensagens: [] }; S.sim.gmail.push(c); }
+        c.mensagens.push({ id: mid, de: EU, nome: "", para: para, quando: quando, corpo: corpo });
+        return { id: mid, thread_id: tid };
+      },
+      desfazer_envio: function (o) { S.sim.gmail.forEach(function (c) { c.mensagens = c.mensagens.filter(function (m) { return m.id !== o.mensagem_id; }); }); } },
+    agenda: { estado: "simulado", sistema: "Google Agenda",
+      listar_eventos: function (ini, fim) { return copia(S.sim.agenda.filter(function (e) { return e.inicio < fim && e.fim > ini; })); },
+      criar_evento: function (ev) { var id = "sim-ev-" + (++S.sim.seqEv); S.sim.agenda.push(Object.assign(copia(ev), { event_id: id })); return id; },
+      mudar_evento: function (id, campos) { S.sim.agenda.forEach(function (e) { if (e.event_id === id) Object.assign(e, campos); }); },
+      apagar_evento: function (o) { S.sim.agenda = S.sim.agenda.filter(function (e) { return e.event_id !== o.event_id; }); } },
+    mensageria: { estado: "simulado", sistema: "WhatsApp Business",
+      preparar: function (tel, texto) { return { acao: "abrir_conversa", telefone: tel, texto: texto, simulado: true, endereco: "https://wa.me/55" + String(tel || "").replace(/\D/g, "") + "?text=" + encodeURIComponent(texto || "").replace(/[!'()*]/g, function (c) { return "%" + c.charCodeAt(0).toString(16).toUpperCase(); }) }; } },
+    crm_externo: { estado: "simulado", sistema: "HubSpot" },
+    /* a pasta reunioes/ do computador, simulada: entrada (transcrições novas) e processadas */
+    reunioes: { estado: "local", sistema: "Pasta de reuniões",
+      listar: function () { return S.sim.pasta.map(function (a) { return { nome: a.nome, tamanho: bytesUtf8(a.conteudo) }; }).sort(porChaves("nome")); },
+      ler: function (nome) { var a = S.sim.pasta.filter(function (x) { return x.nome === nome; })[0]; if (!a) throw new Erro("Arquivo não encontrado na pasta.", 404); return new TextEncoder().encode(a.conteudo); },
+      arquivar: function (nome, codigo) { var a = S.sim.pasta.filter(function (x) { return x.nome === nome; })[0]; S.sim.pasta = S.sim.pasta.filter(function (x) { return x !== a; }); var arq = codigo + "-" + nome; S.sim.processadas.push({ nome: arq, conteudo: a.conteudo }); return arq; },
+      devolver: function (o) { var a = S.sim.processadas.filter(function (x) { return x.nome === o.arquivo; })[0]; if (!a) return; S.sim.processadas = S.sim.processadas.filter(function (x) { return x !== a; }); S.sim.pasta.push({ nome: o.nome, conteudo: a.conteudo }); },
+      apagar: function (arq) { S.sim.processadas = S.sim.processadas.filter(function (x) { return x.nome !== arq; }); } }
+  };
+  /* sugestões simuladas: a análise de reunião chega alguns segundos depois do pedido (window.ATRASO_ANALISE, em segundos) */
+  var ANALISES = {}; (F.analises || []).forEach(function (s) { ANALISES[s.alvo.google_event_id] = s; });
+  var SUG = { estado: "simulado", listar: function () { return copia(F.sugestoes); },
+    pedir_analise: function (pedido) { S.sim.pedidos[pedido.codigo] = { pedido: copia(pedido), t0: Date.now() }; },
+    cancelar_pedido: function (o) { delete S.sim.pedidos[o.codigo]; },
+    respostas: function () {
+      var atraso = (window.ATRASO_ANALISE == null ? 3 : window.ATRASO_ANALISE) * 1000, saida = [];
+      Object.keys(S.sim.pedidos).forEach(function (codigo) {
+        var x = S.sim.pedidos[codigo]; if (Date.now() - x.t0 < atraso) return;
+        var base = ANALISES[x.pedido.reuniao.google_event_id], s;
+        if (base) s = copia(base);
+        else { var neg = x.pedido.reuniao.negocio || {}; s = { tipo: "pos_reuniao", alvo: { tipo: "evento", google_event_id: x.pedido.reuniao.google_event_id }, origem: "Assistente (simulado)", fontes: ["Transcrição da reunião"],
+          conteudo: { resumo: "No simulado, só as reuniões de exemplo têm análise. Escreva aqui o resumo.", quer: "", objecoes: "", combinados: [], etapa: neg.etapa || "", tarefa: { titulo: "", data: "" }, email: { assunto: "", corpo: "" } } }; }
+        s.criado_em = x.pedido.pedido_em; s.pedido = codigo; saida.push(s);
+      });
+      return saida;
+    } };
+
+  /* ------------------------------------------------------------ relógio: fixo no dia fictício, andando desde que a página abriu */
+  var BASE = new Date(F.relogio + ":00Z").getTime(), INICIO = Date.now();
+  function agora() { return new Date(BASE + (S && S.desloc ? S.desloc * 86400000 : 0) + Math.floor((Date.now() - INICIO) / 60000) * 60000).toISOString().slice(0, 16); }
+  function hoje() { return agora().slice(0, 10); }
+  var REGRAS = F.regras, FUNIS = F.funis, J = F.jornada;
+
+  /* ------------------------------------------------------------ básicos */
+  function contato(cid) { var c = um("contatos", cid); if (!c) throw new Erro("Cliente não encontrado.", 404); return c; }
+  function empresaDe(cid) { var e = primeiro("contato", cid, "empresa"); return e ? um("empresas", e) : null; }
+  function nomeCliente(c) { var e = empresaDe(c.id); return e ? e.nome : c.nome; }
+  function resumoCliente(cid) { if (!cid) return null; var c = um("contatos", cid); return c ? { id: c.id, nome: nomeCliente(c), pessoa: c.nome } : null; }
+  function pedidosDe(cid) { return associados("contato", cid, "pedido").map(function (i) { return um("pedidos", i); }).filter(Boolean).sort(porChaves("data")); }
+  function ultimoPedido(cid) { var p = pedidosDe(cid); return p.length ? p[p.length - 1] : null; }
+  function atividadesDe(cid) { return associados("contato", cid, "atividade").map(function (i) { return um("atividades", i); }).filter(Boolean).sort(porChaves("quando", "id")); }
+  function ultimoContato(cid) { var a = atividadesDe(cid); for (var i = a.length - 1; i >= 0; i--) if (TIPOS_CONTATO[a[i].tipo] && a[i].feito) return a[i].quando; return ""; }
+  function contatoPorEmail(email) { email = String(email || "").trim().toLowerCase(); if (!email) return null; var l = todos("contatos"); for (var i = 0; i < l.length; i++) if (l[i].email.toLowerCase() === email) return l[i]; return null; }
+  function associarAtividade(aid, cid, neg) {
+    if (cid) { associar("atividade", aid, "contato", cid); var e = empresaDe(cid); if (e) associar("atividade", aid, "empresa", e.id); }
+    if (neg) associar("atividade", aid, "negocio", neg);
+  }
+  function novaAtividade(tipo, titulo, corpo, cid, neg, o) {
+    o = o || {};
+    var aid = inserir("atividades", Object.assign({ tipo: tipo, titulo: titulo, corpo: corpo || "", quando: agora(), vence: o.vence || "", feito: o.feito == null ? 1 : o.feito, origem: o.origem || "painel", resultado: o.resultado || "" }, o.externos || {}));
+    associarAtividade(aid, cid, neg); return aid;
+  }
+  function negocioAberto(cid) { var ids = associados("contato", cid, "negocio"); for (var i = 0; i < ids.length; i++) { var n = um("negocios", ids[i]); if (n && n.etapa !== "Encerrado") return n; } return null; }
+  function sufixo(tipo) { return CON[tipo].estado === "simulado" ? " (simulação)" : ""; }
+
+  /* ------------------------------------------------------------ sincronização */
+  function sincronizar() {
+    var h = hoje();
+    semDiario(function () {
+      CON.pedidos.listar_pedidos(maisDias(h, -400)).forEach(function (p) {
+        var c = p.cliente_bling_id ? achar("contatos", { bling_id: p.cliente_bling_id }) : null;
+        var at = achar("pedidos", { bling_id: p.bling_id });
+        var campos = { bling_id: p.bling_id, numero: p.numero || "", data: p.data, valor: p.valor, situacao: p.situacao || "", itens: JSON.stringify(p.itens || []) };
+        var pid; if (at) { atualizar("pedidos", at.id, campos); pid = at.id; } else pid = inserir("pedidos", campos);
+        if (c) associar("pedido", pid, "contato", c.id);
+      });
+      CON.email.listar_conversas(maisDias(h, -60)).forEach(sincConversa);
+      CON.agenda.listar_eventos(maisDias(h, -14) + "T00:00", maisDias(h, 28) + "T00:00").forEach(sincEvento);
+      SUG.listar().forEach(guardarSugestao);
+    });
+    S.sincronizado_em = agora();
+    guardar();
+  }
+  function sincConversa(t) {
+    var conv = achar("conversas", { gmail_thread_id: t.thread_id }), msgs = t.mensagens;
+    var outro = null; msgs.forEach(function (m) { if (!outro && m.de.toLowerCase() !== EU) outro = m; });
+    var outroEmail = outro ? outro.de : (msgs.length ? msgs[0].para : "");
+    if (!conv) {
+      var id = inserir("conversas", { gmail_thread_id: t.thread_id, assunto: t.assunto, categoria: t.categoria || "principal", estado: "", outro_nome: outro ? outro.nome : "", outro_email: outroEmail });
+      conv = um("conversas", id);
+      var c = contatoPorEmail(outroEmail); if (c) associar("conversa", id, "contato", c.id);
+    }
+    var novas = 0;
+    msgs.forEach(function (m) {
+      if (achar("mensagens", { externo_id: m.id })) return;
+      novas++;
+      inserir("mensagens", { conversa_id: conv.id, externo_id: m.id, de: m.de, nome: m.nome || "", quando: m.quando, corpo: m.corpo, minha: m.de.toLowerCase() === EU ? 1 : 0 });
+    });
+    if (novas) {
+      var ult = msgs[msgs.length - 1];
+      var estado = conv.categoria !== "principal" ? "outros" : (ult.de.toLowerCase() === EU ? "aguardando" : "precisa");
+      atualizar("conversas", conv.id, { estado: estado, ultima_em: ult.quando });
+    }
+  }
+  function sincEvento(e) {
+    var ev = achar("eventos", { google_event_id: e.event_id });
+    var campos = { google_event_id: e.event_id, titulo: e.titulo, inicio: e.inicio, fim: e.fim, local: e.local || "" };
+    if (ev) { atualizar("eventos", ev.id, campos); return; }
+    var id = inserir("eventos", campos);
+    var ps = e.participantes || [];
+    for (var i = 0; i < ps.length; i++) {
+      var c = contatoPorEmail(ps[i]);
+      if (c) { associar("evento", id, "contato", c.id); var n = negocioAberto(c.id); if (n) associar("evento", id, "negocio", n.id); break; }
+    }
+  }
+  function guardarSugestao(s) {
+    var a = s.alvo, ta = a.tipo || "", aid = null, x;
+    if (ta === "evento") { x = achar("eventos", { google_event_id: a.google_event_id || "" }); aid = x ? x.id : null; }
+    else if (ta === "conversa") { x = achar("conversas", { gmail_thread_id: a.gmail_thread_id || "" }); aid = x ? x.id : null; }
+    else if (ta === "contato") { x = contatoPorEmail(a.email || ""); aid = x ? x.id : null; }
+    else if (ta === "dia") aid = parseInt(String(a.data || "0").replace(/-/g, ""), 10) || 0;
+    if (aid == null) return;
+    var chave = s.tipo + ":" + ta + ":" + aid;
+    if (achar("sugestoes", { chave: chave })) return;
+    inserir("sugestoes", { chave: chave, tipo: s.tipo, alvo_tipo: ta, alvo_id: aid, origem: s.origem || "Assistente", fontes: JSON.stringify(s.fontes || []), criado_em: s.criado_em || "", conteudo: JSON.stringify(s.conteudo), estado: "nova", gravados: "[]" });
+  }
+  function sugestao(tipo, ta, aid) {
+    var s = achar("sugestoes", { chave: tipo + ":" + ta + ":" + aid });
+    if (!s) return null;
+    return { id: s.id, estado: s.estado, origem: s.origem, fontes: JSON.parse(s.fontes), criado_em: s.criado_em, hora: s.criado_em.slice(11, 16), conteudo: JSON.parse(s.conteudo), gravados: JSON.parse(s.gravados) };
+  }
+
+  /* ------------------------------------------------------------ Hoje */
+  function eventoCliente(ev) { return primeiro("evento", ev.id, "contato"); }
+  function eventosDoDia(d) { return todos("eventos", function (e) { return e.inicio.slice(0, 10) === d; }, porChaves("inicio", "id")); }
+  function eventosHojeCom(cid, d) { return eventosDoDia(d).filter(function (e) { return associados("evento", e.id, "contato").indexOf(cid) >= 0; }); }
+  function planoHoje() {
+    var h = hoje(), ag = agora(), ini = minutos(J.inicio), fim = minutos(J.fim), blocos = [], usados = {}, avisos = [];
+    var marcados = plano(h, "estados", {});
+    function item(id, titulo, motivo, prio, dur, acao, selo, msg) { return { id: id, titulo: titulo, motivo: motivo, prioridade: prio, duracao: dur, acao: acao, selo: selo || "", mensagem: !!msg, estado: "pendente" }; }
+    function bloco(id, cat, titulo, pede, itens, tipo, fim_, unico) { if (itens.length) blocos.push({ id: id, tipo: tipo || "sugestao", categoria: cat, titulo: titulo, pede: pede, fim: fim_ == null ? null : fim_, unico: !!unico, itens: itens }); }
+    eventosDoDia(h).forEach(function (ev) {
+      var cid = eventoCliente(ev), a = minutos(ev.inicio.slice(11, 16)), b = minutos(ev.fim.slice(11, 16)), cli = resumoCliente(cid);
+      var motivo = ((cli ? cli.pessoa + ", " : "") + (ev.local || "")).trim().replace(/^[, ]+|[, ]+$/g, "");
+      bloco("ev-" + ev.id, cid ? "reuniao" : "interno", ev.titulo, a, [item("ev-" + ev.id, ev.titulo, motivo, "hoje", b - a, { tipo: "evento", evento_id: ev.id, contato_id: cid })], "fixo", b, true);
+      if (cid && ev.fim <= ag)
+        bloco("pos-" + ev.id, "pos_reuniao", "Registrar reunião", b, [item("pos-" + ev.id, "Registrar reunião", cli.nome, "hoje", 10, { tipo: "pos", evento_id: ev.id, contato_id: cid })], null, null, true);
+      else if (cid && ev.inicio > ag)
+        bloco("prep-" + ev.id, "preparar_reuniao", "Preparar reunião das " + ev.inicio.slice(11, 16), a - 30, [item("prep-" + ev.id, "Preparar reunião das " + ev.inicio.slice(11, 16), cli.nome, "hoje", 15, { tipo: "preparar", evento_id: ev.id, contato_id: cid })], null, null, true);
+    });
+    todos("eventos", function (e) { return !e.registrado && e.fim < h + "T00:00" && e.tipo !== "bloco"; }, porChaves("inicio", "id")).forEach(function (ev) {
+      var cid = eventoCliente(ev);
+      if (cid && diasEntre(ev.inicio, h) <= 7) {
+        var cli = resumoCliente(cid);
+        bloco("pos-" + ev.id, "pos_reuniao", "Registrar reunião", ini, [item("pos-" + ev.id, "Registrar reunião", cli.nome + ", " + dm(ev.inicio), "hoje", 10, { tipo: "pos", evento_id: ev.id, contato_id: cid })], null, null, true);
+      }
+    });
+    var its = [], deComb = tarefasDeCombinado();
+    todos("atividades", function (t) { return t.tipo === "tarefa" && t.vence !== "" && t.vence <= h && (!t.feito || marcados["t-" + t.id]); }, porChaves("vence", "id")).forEach(function (t) {
+      var cid = primeiro("atividade", t.id, "contato"), atraso = diasEntre(t.vence, h), cli = resumoCliente(cid), k = deComb[t.id];
+      var evk = k && k.evento_id ? um("eventos", k.evento_id) : (t.google_event_id ? achar("eventos", { google_event_id: t.google_event_id }) : null);
+      its.push(item("t-" + t.id, t.titulo, evk ? origemReuniao(evk) : (cli ? cli.nome : "Tarefa"), atraso > 0 ? "urgente" : "hoje", 10, { tipo: "tarefa", atividade_id: t.id, contato_id: cid }, atraso > 0 ? plural(atraso, "dia de atraso", "dias de atraso") : ""));
+    });
+    bloco("b-tarefas", "tarefa", "Tarefas", ini, its);
+    its = [];
+    todos("combinados", function (k) { return k.quem === "Cliente" && !k.cumprido && k.data !== "" && k.data < h; }, porChaves("data", "id")).forEach(function (k) {
+      var c = k.contato_id ? um("contatos", k.contato_id) : null; if (!c) return;
+      var evk = k.evento_id ? um("eventos", k.evento_id) : null, atraso = diasEntre(k.data, h);
+      its.push(item("k-" + k.id, "Cobrar " + nomeCliente(c) + ": " + k.texto.charAt(0).toLowerCase() + k.texto.slice(1), "Era até " + dm(k.data) + ". " + (evk ? origemReuniao(evk) : ""), "hoje", 5,
+        { tipo: "cobranca", combinado_id: k.id, contato_id: c.id }, plural(atraso, "dia de atraso", "dias de atraso"), true));
+      usados[c.id] = 1;
+    });
+    bloco("b-cobrar", "cobranca", "Cobrar clientes", ini + 15, its);
+    var contatos = todos("contatos", function (c) { return !c.nao_chamar && c.etapa !== "Encerrado"; }, porChaves("proximo_data", "id"));
+    its = [];
+    todos("conversas", function (c) { return c.estado === "precisa" || (c.estado === "aguardando" && c.ultima_em.slice(0, 10) === h); }, porChaves("-ultima_em", "id")).forEach(function (cv) {
+      var cid = primeiro("conversa", cv.id, "contato"), cli = resumoCliente(cid), c = cid ? um("contatos", cid) : null;
+      var atraso = c && c.proximo_data && c.proximo_data < h ? diasEntre(c.proximo_data, h) : 0;
+      its.push(item("m-" + cv.id, cli ? cli.nome : (cv.outro_nome || cv.outro_email), cv.assunto, atraso ? "urgente" : "hoje", 5, { tipo: "email", conversa_id: cv.id, contato_id: cid }, atraso ? plural(atraso, "dia de atraso", "dias de atraso") : ""));
+      if (cid) usados[cid] = 1;
+    });
+    its = its.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return ((a[0].prioridade === "urgente" ? 0 : 1) - (b[0].prioridade === "urgente" ? 0 : 1)) || (a[1] - b[1]); }).map(function (x) { return x[0]; });
+    bloco("b-emails", "email", "Responder e-mails", ini + 30, its);
+    its = [];
+    contatos.forEach(function (c) {
+      if (c.proximo_data && c.proximo_data < h && !usados[c.id]) {
+        var atraso = diasEntre(c.proximo_data, h); usados[c.id] = 1;
+        its.push(item("c-" + c.id, nomeCliente(c), "Retorno combinado para " + ddmm(c.proximo_data), "urgente", 5, { tipo: "contato", contato_id: c.id }, plural(atraso, "dia de atraso", "dias de atraso"), true));
+      }
+    });
+    bloco("b-atrasados", "retorno_vencido", "Retornos atrasados", ini, its);
+    its = [];
+    contatos.forEach(function (c) {
+      if (c.proximo_data === h && !usados[c.id]) {
+        if (eventosHojeCom(c.id, h).length) return;
+        usados[c.id] = 1;
+        its.push(item("c-" + c.id, nomeCliente(c), c.proximo_passo || "Retorno de hoje", "hoje", 10, { tipo: "contato", contato_id: c.id }, "", true));
+      }
+    });
+    bloco("b-retorno-hoje", "retorno_hoje", "Retornos de hoje", ini + 60, its);
+    its = [];
+    todos("negocios", function (n) { return n.etapa === "Proposta enviada" || n.etapa === "Oferta enviada"; }, porChaves("etapa_desde", "id")).forEach(function (n) {
+      var dias = diasEntre(n.etapa_desde, h), cid = primeiro("negocio", n.id, "contato");
+      if (dias >= REGRAS.dias_proposta_aberta && cid && !usados[cid]) {
+        usados[cid] = 1; var c = um("contatos", cid);
+        its.push(item("c-" + cid, nomeCliente(c), "Proposta enviada há " + dias + " dias", "hoje", 10, { tipo: "contato", contato_id: cid, negocio_id: n.id }, "", true));
+      }
+    });
+    bloco("b-propostas", "proposta_aberta", "Propostas em aberto", minutos("15:00"), its);
+    var parados = [];
+    contatos.forEach(function (c) {
+      if (usados[c.id] || (c.proximo_data && c.proximo_data >= h)) return;
+      var p = ultimoPedido(c.id); if (!p) return;
+      var dias = diasEntre(p.data, h), ult = ultimoContato(c.id);
+      if (dias > REGRAS.dias_parado && (!ult || diasEntre(ult, h) >= REGRAS.intervalo_contatos)) {
+        var total = 0; pedidosDe(c.id).forEach(function (x) { if (diasEntre(x.data, h) <= 365) total += x.valor; });
+        parados.push([-total, c.id, c, dias]);
+      }
+    });
+    parados.sort(function (a, b) { return (a[0] - b[0]) || (a[1] - b[1]); });
+    function par(prio) { return function (x) { return item("c-" + x[2].id, nomeCliente(x[2]), "Sem pedido há " + x[3] + " dias", prio, 6, { tipo: "contato", contato_id: x[2].id }, "", true); }; }
+    bloco("b-parados-1", "cliente_parado", "Clientes parados", minutos("11:15"), parados.slice(0, 5).map(par("hoje")));
+    bloco("b-parados-2", "cliente_parado", "Clientes parados, segunda rodada", minutos("15:30"), parados.slice(5, 8).map(par("se_der_tempo")));
+    if (parados.length > 8) avisos.push({ titulo: plural(parados.length - 8, "cliente parado ficou", "clientes parados ficaram") + " para outro dia", detalhe: "O limite do dia é de 8 clientes parados. Os outros aparecem nos próximos dias." });
+    bloco("b-fechar", "fechar_dia", "Fechar o dia", fim - 30, [item("fechar", "Fechar o dia", "Conferir o que ficou para amanhã", "hoje", 15, { tipo: "fechar" })], null, null, true);
+    blocos.forEach(function (b) { b.itens.forEach(function (it) { it.estado = marcados[it.id] || estadoDerivado(it, h, ag); }); });
+    var pri = sugestao("prioridades", "dia", parseInt(h.replace(/-/g, ""), 10));
+    return { data: h, agora: ag.slice(11, 16), dia_rotulo: rotuloDia(h), jornada: J, blocos: blocos,
+      estado: { ref: plano(h, "ref", null), pede: plano(h, "pede", {}), mov: plano(h, "mov", {}), fechado: plano(h, "fechado", null) },
+      avisos: avisos, prioridades: pri ? { itens: pri.conteudo.itens, origem: pri.origem, hora: pri.hora } : null };
+  }
+  function estadoDerivado(it, h, ag) {
+    var a = it.acao, t = a.tipo, x;
+    if (t === "evento") { x = um("eventos", a.evento_id); return x && x.fim <= ag ? "feito" : "pendente"; }
+    if (t === "pos") { x = um("eventos", a.evento_id); return x && x.registrado ? "feito" : "pendente"; }
+    if (t === "email") { x = um("conversas", a.conversa_id); return x && x.estado !== "precisa" ? "feito" : "pendente"; }
+    if (t === "tarefa") { x = um("atividades", a.atividade_id); return x && x.feito ? "feito" : "pendente"; }
+    if (t === "cobranca") { x = um("combinados", a.combinado_id); return x && (x.cumprido || x.cobrado_em.slice(0, 10) === h) ? "feito" : "pendente"; }
+    if (t === "contato") { x = ultimoContato(a.contato_id); return x && x.slice(0, 10) === h ? "feito" : "pendente"; }
+    return "pendente";
+  }
+  function mudarPlano(c) {
+    var h = hoje(), p = planoHoje(), itens = {};
+    p.blocos.forEach(function (b) { b.itens.forEach(function (it) { itens[it.id] = it; }); });
+    var rotulo = String(c.rotulo || "Mudança no dia").slice(0, 80);
+    if (c.inicial) { if (plano(h, "ref", null) == null) semDiario(function () { definirPlano(h, "ref", parseInt(c.ref, 10) || 0); }); guardar(); return { ok: true }; }
+    grupo(rotulo, function () {
+      var ests = c.estados || {};
+      if (Object.keys(ests).length) {
+        var atual = plano(h, "estados", {});
+        Object.keys(ests).forEach(function (iid) {
+          var e = ests[iid];
+          if (["pendente", "feito", "sem_resposta", "amanha"].indexOf(e) < 0 || !itens[iid]) throw new Erro("Ação desconhecida.");
+          atual[iid] = e; efeitoDoEstado(itens[iid], e);
+        });
+        definirPlano(h, "estados", atual);
+      }
+      ["pede", "mov"].forEach(function (k) {
+        if (c[k] && Object.keys(c[k]).length) { var at = plano(h, k, {}); Object.keys(c[k]).forEach(function (b) { at[String(b)] = parseInt(c[k][b], 10); }); definirPlano(h, k, at); }
+      });
+      if ("ref" in c) definirPlano(h, "ref", c.ref != null ? parseInt(c.ref, 10) : null);
+      if ("fechado" in c) definirPlano(h, "fechado", c.fechado);
+    });
+    return { ok: true, mensagem: rotulo, desfazer: true };
+  }
+  function efeitoDoEstado(it, e) {
+    var a = it.acao;
+    if (a.tipo === "contato" && (e === "feito" || e === "sem_resposta"))
+      novaAtividade("anotacao", e === "feito" ? "Respondeu" : "Sem resposta", "Marcado no Hoje: " + it.motivo, a.contato_id, a.negocio_id, { resultado: e === "feito" ? "respondeu" : "sem_resposta" });
+    if (a.tipo === "tarefa") { atualizar("atividades", a.atividade_id, { feito: e === "feito" ? 1 : 0 }); tarefaMudou(a.atividade_id, e === "feito"); }
+    if (a.tipo === "cobranca") atualizar("combinados", a.combinado_id, { cobrado_em: e === "feito" ? agora() : "" });
+  }
+  function contadores() {
+    var p = planoHoje(), pend = 0, ag = agora(), h = hoje();
+    p.blocos.forEach(function (b) { if (b.tipo === "sugestao") b.itens.forEach(function (it) { if (it.estado === "pendente" && (it.prioridade === "urgente" || it.prioridade === "hoje")) pend++; }); });
+    return {
+      hoje: pend,
+      caixa: todos("conversas", function (c) { return c.estado === "precisa"; }).length,
+      agenda: todos("eventos", function (e) { return !e.registrado && e.fim <= ag && e.tipo !== "bloco"; }).filter(function (e) { return eventoCliente(e) && diasEntre(e.fim, ag) <= 7; }).length,
+      clientes: todos("contatos", function (c) { return c.proximo_data !== "" && c.proximo_data < h && !c.nao_chamar; }).length,
+      funil: todos("negocios", function (n) { return ["Ativo", "Comprou", "Encerrado"].indexOf(n.etapa) < 0; }).filter(function (n) { return diasEntre(n.etapa_desde, h) >= REGRAS.dias_sem_movimento; }).length
+    };
+  }
+  function inicio() {
+    return { empresa: F.empresa, vendedor: F.vendedor, data: hoje(), agora: agora().slice(11, 16), dia_rotulo: rotuloDia(hoje()), demo: true, simulado: true,
+      relogio_simulado: true, desloc: S.desloc || 0,
+      prefs: { dicas: pref("dicas", 0), tema: pref("tema", "auto") }, contadores: contadores(), armazena: !!ARM };
+  }
+  function preferencias(c) {
+    if ("dicas" in c) S.prefs.dicas = Math.max(0, Math.min(3, parseInt(c.dicas, 10) || 0));
+    if ("tema" in c) { if (["auto", "claro", "escuro"].indexOf(c.tema) < 0) throw new Erro("Tema inválido."); S.prefs.tema = c.tema; }
+    guardar(); return { ok: true };
+  }
+
+  /* ------------------------------------------------------------ Caixa */
+  function resumoConversa(cv) {
+    var h = hoje(), cid = primeiro("conversa", cv.id, "contato"), cli = resumoCliente(cid);
+    var msgs = todos("mensagens", function (m) { return m.conversa_id === cv.id; }, porChaves("quando", "id"));
+    var ult = msgs.length ? msgs[msgs.length - 1] : null;
+    var trecho = (ult ? ult.corpo : "").replace(/\n/g, " ");
+    return { id: cv.id, assunto: cv.assunto, de: cli ? cli.nome : (cv.outro_nome || cv.outro_email), cliente: cli, trecho: ((ult && ult.minha ? "Você: " : "") + trecho).slice(0, 110),
+      quando: cv.ultima_em, quando_rotulo: rotuloQuando(cv.ultima_em, h), rascunho: !!cv.rascunho, estado: cv.estado };
+  }
+  function caixa() {
+    return { grupos: GRUPOS_CAIXA.map(function (g) { return { chave: g[0], titulo: g[1], conversas: todos("conversas", function (c) { return c.estado === g[0]; }, porChaves("-ultima_em", "id")).map(resumoConversa) }; }) };
+  }
+  function conversa(id) {
+    var cv = um("conversas", id); if (!cv) throw new Erro("Conversa não encontrada.", 404);
+    var h = hoje(), r = resumoConversa(cv);
+    r.mensagens = todos("mensagens", function (m) { return m.conversa_id === cv.id; }, porChaves("quando", "id")).map(function (m) {
+      return { id: m.id, minha: !!m.minha, nome: m.minha ? "Você" : (m.nome || m.de), quando_rotulo: m.quando ? rotuloQuando(m.quando, h) : "Agora", corpo: m.corpo };
+    });
+    r.para = cv.outro_email;
+    var s = sugestao("resposta_email", "conversa", cv.id);
+    r.sugestao = s && s.estado === "nova" && cv.estado === "precisa" ? s : null;
+    r.rascunho_texto = cv.rascunho;
+    return r;
+  }
+  function enviarResposta(id, c) {
+    var cv = um("conversas", id); if (!cv) throw new Erro("Conversa não encontrada.", 404);
+    var texto = limpo(c.corpo, 5000, true, "texto do e-mail"), cli = primeiro("conversa", cv.id, "contato");
+    grupo("E-mail enviado", function () {
+      var env = CON.email.enviar(cv.gmail_thread_id, cv.outro_email, "Re: " + cv.assunto, texto, agora());
+      compensar("email", "desfazer_envio", { mensagem_id: env.id });
+      inserir("mensagens", { conversa_id: cv.id, externo_id: env.id, de: EU, nome: F.vendedor, quando: agora(), corpo: texto, minha: 1 });
+      atualizar("conversas", cv.id, { estado: "aguardando", ultima_em: agora(), rascunho: "", gmail_thread_id: cv.gmail_thread_id || env.thread_id });
+      novaAtividade("email", "E-mail: " + cv.assunto, texto, cli, null, { origem: "gmail", externos: { gmail_thread_id: env.thread_id } });
+      var s = achar("sugestoes", { chave: "resposta_email:conversa:" + cv.id }); if (s) atualizar("sugestoes", s.id, { estado: "confirmada" });
+    });
+    return { ok: true, mensagem: "E-mail enviado (simulação)", desfazer: true };
+  }
+  function ligarConversa(id, c) {
+    var cv = um("conversas", id); if (!cv) throw new Erro("Conversa não encontrada.", 404);
+    var ct = contato(parseInt(c.contato_id || 0, 10));
+    grupo("Conversa ligada ao cliente", function () { desassociar("conversa", cv.id, "contato"); associar("conversa", cv.id, "contato", ct.id); });
+    return { ok: true, mensagem: "Ligada a " + nomeCliente(ct), desfazer: true };
+  }
+  function criarTarefa(cid, c, rotulo) {
+    var titulo = limpo(c.titulo, 140, true, "nome da tarefa"), vence = dataValida(c.vence, true);
+    grupo(rotulo, function () { var n = cid ? negocioAberto(cid) : null; novaAtividade("tarefa", titulo, "", cid, n ? n.id : null, { vence: vence, feito: 0 }); });
+    return { ok: true, mensagem: rotulo + " para " + rotuloData(vence, hoje()).toLowerCase(), desfazer: true };
+  }
+
+  /* ------------------------------------------------------------ Agenda */
+  function agenda(ini, dias) {
+    ini = dataValida(ini) || hoje(); dias = Math.max(1, Math.min(7, parseInt(dias || 1, 10) || 1));
+    var ag = agora(), saida = [];
+    for (var k = 0; k < dias; k++) {
+      var d = maisDias(ini, k);
+      saida.push({ data: d, rotulo: rotuloDia(d), hoje: d === hoje(), eventos: eventosDoDia(d).map(function (ev) {
+        var cid = eventoCliente(ev), nid = primeiro("evento", ev.id, "negocio"), n = nid ? um("negocios", nid) : null, passado = ev.fim <= ag;
+        return { id: ev.id, titulo: ev.titulo, data: d, inicio: ev.inicio.slice(11, 16), fim: ev.fim.slice(11, 16), local: ev.local, cliente: resumoCliente(cid),
+          negocio: n ? { id: n.id, titulo: n.titulo } : null, passado: passado, agora: ev.inicio <= ag && ag < ev.fim, registrar: !!(cid && passado && !ev.registrado), registrado: !!ev.registrado,
+          tipo: ev.tipo, convite: ev.convite };
+      }) });
+    }
+    return { inicio: ini, hoje: hoje(), agora: ag.slice(11, 16), dias: saida };
+  }
+  function camposEvento(c, exigir) {
+    var data = dataValida(c.data, true), a = horaValida(c.inicio), b = horaValida(c.fim);
+    if (minutos(b) <= minutos(a)) throw new Erro("O fim precisa ser depois do início.");
+    var o = { inicio: data + "T" + a, fim: data + "T" + b };
+    if (exigir || "titulo" in c) o.titulo = limpo(c.titulo, 120, true, "título");
+    if ("local" in c) o.local = limpo(c.local, 120, false, "local");
+    return o;
+  }
+  function criarEvento(c) {
+    var campos = camposEvento(c, true), cid = c.contato_id ? parseInt(c.contato_id, 10) : null, nid = c.negocio_id ? parseInt(c.negocio_id, 10) : null, eid;
+    if (cid) contato(cid);
+    grupo("Evento criado", function () {
+      var ct = cid ? um("contatos", cid) : null;
+      var gid = CON.agenda.criar_evento(Object.assign({}, campos, { participantes: ct && ct.email ? [ct.email] : [] }));
+      compensar("agenda", "apagar_evento", { event_id: gid });
+      eid = inserir("eventos", Object.assign({}, campos, { google_event_id: gid, registrado: 0, local: campos.local || "" }));
+      associar("evento", eid, "contato", cid); associar("evento", eid, "negocio", nid);
+    });
+    return { ok: true, mensagem: "Evento salvo" + sufixo("agenda"), desfazer: true, id: eid };
+  }
+  function mudarEvento(id, c) {
+    var ev = um("eventos", id); if (!ev) throw new Erro("Evento não encontrado.", 404);
+    var campos = camposEvento(c, false);
+    grupo("Evento remarcado", function () {
+      var antes = {}; Object.keys(campos).forEach(function (k) { antes[k] = ev[k]; });
+      CON.agenda.mudar_evento(ev.google_event_id, campos);
+      compensar("agenda", "mudar_evento", { event_id: ev.google_event_id, campos: antes });
+      atualizar("eventos", id, campos);
+      if ("contato_id" in c) { desassociar("evento", id, "contato"); if (c.contato_id) associar("evento", id, "contato", contato(parseInt(c.contato_id, 10)).id); }
+      if ("negocio_id" in c) { desassociar("evento", id, "negocio"); if (c.negocio_id && um("negocios", parseInt(c.negocio_id, 10))) associar("evento", id, "negocio", parseInt(c.negocio_id, 10)); }
+    });
+    return { ok: true, mensagem: "Evento salvo" + sufixo("agenda"), desfazer: true };
+  }
+
+  /* ------------------------------------------------------------ Clientes */
+  function linhaCliente(c) {
+    var h = hoje(), ult = ultimoContato(c.id), atrasado = !!(c.proximo_data && c.proximo_data < h);
+    var prox = atrasado ? "Atrasado " + plural(diasEntre(c.proximo_data, h), "dia", "dias") : rotuloData(c.proximo_data, h);
+    return { id: c.id, nome: nomeCliente(c), pessoa: c.nome, roteiro: c.roteiro, etapa: c.etapa, proximo_passo: c.proximo_passo, proximo_data: c.proximo_data, proximo_rotulo: prox,
+      atrasado: atrasado, ultimo_contato: ult, ultimo_rotulo: rotuloHa(ult, h), encerrado: c.etapa === "Encerrado" || !!c.nao_chamar };
+  }
+  function clientes(q) {
+    q = semAcento(q).trim();
+    var l = [];
+    todos("contatos").forEach(function (c) { var x = linhaCliente(c); if (q && semAcento(x.nome + " " + x.pessoa + " " + c.email).indexOf(q) < 0) return; l.push(x); });
+    l.sort(function (a, b) { return (a.encerrado - b.encerrado) || ((a.atrasado ? 0 : 1) - (b.atrasado ? 0 : 1)) || cmp(a.proximo_data || "9999", b.proximo_data || "9999") || cmp(semAcento(a.nome), semAcento(b.nome)); });
+    return { clientes: l, total: l.length };
+  }
+  function ficha(cid) {
+    var c = contato(cid), h = hoje(), l = linhaCliente(c), e = empresaDe(cid);
+    var negs = [];
+    associados("contato", cid, "negocio").forEach(function (nid) { var n = um("negocios", nid); if (n && n.etapa !== "Encerrado") negs.push({ id: n.id, titulo: n.titulo, valor: n.valor, valor_rotulo: dinheiro(n.valor), etapa: n.etapa, funil: n.funil, dias_na_etapa: diasEntre(n.etapa_desde, h) }); });
+    var ps = pedidosDe(cid), ano = ps.filter(function (p) { return diasEntre(p.data, h) <= 365; }), total = 0;
+    ano.forEach(function (p) { total += p.valor; });
+    var linha = atividadesDe(cid).reverse().map(function (a) {
+      return { id: a.id, tipo: a.tipo, tipo_rotulo: NOME_TIPO[a.tipo] || a.tipo, titulo: a.titulo, corpo: a.corpo, quando: a.quando, quando_rotulo: a.quando ? ddmm(a.quando) : "",
+        origem: a.origem, origem_rotulo: NOME_ORIGEM[a.origem] || a.origem, feito: !!a.feito, vence: a.vence, vence_rotulo: rotuloData(a.vence, h) };
+    });
+    ps.slice(-3).reverse().forEach(function (p) {
+      linha.push({ id: "p" + p.id, tipo: "pedido", tipo_rotulo: "Pedido", titulo: "Pedido " + p.numero, corpo: dinheiro(p.valor), quando: p.data + "T00:00", quando_rotulo: ddmm(p.data), origem: "bling", origem_rotulo: "Bling", feito: true, vence: "", vence_rotulo: "" });
+    });
+    linha = linha.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return -cmp(a[0].quando, b[0].quando) || (a[1] - b[1]); }).map(function (x) { return x[0]; });
+    var deComb = tarefasDeCombinado();
+    var tarefas = linha.filter(function (x) { return x.tipo === "tarefa" && !x.feito && !deComb[x.id]; });
+    var ult = ps.length ? ps[ps.length - 1] : null;
+    return Object.assign(l, { cargo: c.cargo, email: c.email, telefone: c.telefone, cidade: c.cidade, empresa: e ? { id: e.id, nome: e.nome } : null, negocios: negs,
+      pedidos: { total_12m: total, total_rotulo: dinheiro(total), quantidade: ano.length,
+        ultimo: ult ? { data: ult.data, data_rotulo: ddmmaaaa(ult.data), valor_rotulo: dinheiro(ult.valor), dias: diasEntre(ult.data, h) } : null,
+        lista: ps.slice().reverse().map(function (p) { return { numero: p.numero, data_rotulo: ddmmaaaa(p.data), valor_rotulo: dinheiro(p.valor), situacao: p.situacao, itens: JSON.parse(p.itens) }; }) },
+      linha: linha.filter(function (x) { return !(x.tipo === "tarefa" && !x.feito); }), tarefas: tarefas, combinados: combinadosDoCliente(cid), proxima_reuniao: proximaReuniao(cid),
+      conversas: associados("contato", cid, "conversa").map(function (i) { return { id: i, assunto: um("conversas", i).assunto }; }),
+      whatsapp: !!c.telefone && !c.nao_chamar });
+  }
+  function registrarContato(cid, b) {
+    var c = contato(cid);
+    if (["ligacao", "whatsapp", "email", "reuniao", "anotacao"].indexOf(b.tipo) < 0) throw new Erro("Escolha como foi o contato.");
+    var texto = limpo(b.texto, 2000, false, "texto"), passo = limpo(b.proximo_passo, 140, false, "próximo passo"), data = dataValida(b.proximo_data);
+    var res = b.resultado === "respondeu" || b.resultado === "sem_resposta" ? b.resultado : "";
+    grupo("Contato registrado", function () {
+      var n = negocioAberto(cid);
+      novaAtividade(b.tipo, NOME_TIPO[b.tipo], texto, cid, n ? n.id : null, { resultado: res });
+      if (passo || data) atualizar("contatos", cid, { proximo_passo: passo || c.proximo_passo, proximo_data: data });
+    });
+    return { ok: true, mensagem: "Contato registrado", desfazer: true };
+  }
+  function concluirTarefa(id, b) {
+    var a = um("atividades", id); if (!a || a.tipo !== "tarefa") throw new Erro("Tarefa não encontrada.", 404);
+    grupo("Tarefa feita", function () { atualizar("atividades", id, { feito: b.feito === false ? 0 : 1 }); tarefaMudou(id, b.feito !== false); });
+    return { ok: true, mensagem: "Tarefa feita", desfazer: true };
+  }
+  function emailNovo(cid, b) {
+    var c = contato(cid); if (!c.email) throw new Erro("Este cliente não tem e-mail no registro.");
+    var assunto = limpo(b.assunto, 160, true, "assunto"), texto = limpo(b.corpo, 5000, true, "texto do e-mail");
+    grupo("E-mail enviado", function () {
+      var env = CON.email.enviar("", c.email, assunto, texto, agora());
+      compensar("email", "desfazer_envio", { mensagem_id: env.id });
+      var cv = inserir("conversas", { gmail_thread_id: env.thread_id, assunto: assunto, categoria: "principal", estado: "aguardando", ultima_em: agora(), outro_nome: c.nome, outro_email: c.email, rascunho: "" });
+      associar("conversa", cv, "contato", cid);
+      inserir("mensagens", { conversa_id: cv, externo_id: env.id, de: EU, nome: F.vendedor, quando: agora(), corpo: texto, minha: 1 });
+      novaAtividade("email", "E-mail: " + assunto, texto, cid, null, { origem: "gmail", externos: { gmail_thread_id: env.thread_id } });
+      marcarCobrado(b.combinado_id);
+    });
+    return { ok: true, mensagem: "E-mail enviado" + sufixo("email"), desfazer: true };
+  }
+  function mudarProximo(cid, b) {
+    contato(cid);
+    var passo = limpo(b.proximo_passo, 140, false, "próximo passo"), data = dataValida(b.proximo_data);
+    grupo("Próximo passo salvo", function () { atualizar("contatos", cid, { proximo_passo: passo, proximo_data: data }); });
+    return { ok: true, mensagem: "Próximo passo salvo", desfazer: true };
+  }
+  function whatsapp(cid) {
+    var c = contato(cid), s = sugestao("rascunho_whatsapp", "contato", cid);
+    if (s) return { telefone: c.telefone, texto: s.conteudo.texto, origem: s.origem, fontes: s.fontes, hora: s.hora };
+    var p = c.nome.split(" ")[0], e = empresaDe(cid);
+    if (e) return { telefone: c.telefone, texto: "Oi, " + p + "! " + F.vendedor + ", da " + F.empresa + ". Faz um tempo que a gente não se fala e lembrei de vocês. Posso te mandar a tabela atual?", origem: "Modelo de mensagem", fontes: ["Modelo L1, variação B"], hora: "" };
+    return { telefone: c.telefone, texto: "Oi, " + p + "! Aqui é a " + F.vendedor + ", da " + F.empresa + ". Passando para saber se posso te ajudar com alguma coisa. Quer ver o que chegou de novo?", origem: "Modelo de mensagem", fontes: ["Modelo C4"], hora: "" };
+  }
+  function whatsappAbrir(cid, b) {
+    var c = contato(cid); if (c.nao_chamar) throw new Erro("Este cliente pediu para não ser chamado.");
+    return CON.mensageria.preparar(c.telefone, limpo(b.texto, 1500, true, "texto da mensagem"));
+  }
+  function whatsappMandei(cid, b) {
+    var c = contato(cid), texto = limpo(b.texto, 1500, true, "texto da mensagem");
+    grupo("WhatsApp registrado", function () {
+      var n = negocioAberto(cid);
+      novaAtividade("whatsapp", "Mensagem no WhatsApp", texto, cid, n ? n.id : null, { origem: "whatsapp", resultado: "enviada" });
+      if (c.etapa === "Parado") atualizar("contatos", cid, { etapa: c.roteiro === "lojistas" ? "Em retomada" : "Em reativação" });
+      var s = achar("sugestoes", { chave: "rascunho_whatsapp:contato:" + cid }); if (s) atualizar("sugestoes", s.id, { estado: "confirmada" });
+      marcarCobrado(b.combinado_id);
+    });
+    return { ok: true, mensagem: "Mensagem registrada", desfazer: true };
+  }
+
+  /* ------------------------------------------------------------ Funil */
+  function funil(nome) {
+    if (!FUNIS[nome]) nome = "lojistas";
+    var h = hoje(), aberto = 0;
+    var etapas = FUNIS[nome].map(function (et) {
+      var negs = todos("negocios", function (n) { return n.funil === nome && n.etapa === et; }, porChaves("etapa_desde", "id")).map(function (n) {
+        var cid = primeiro("negocio", n.id, "contato"), dias = diasEntre(n.etapa_desde, h);
+        return { id: n.id, titulo: n.titulo, valor: n.valor, valor_rotulo: dinheiro(n.valor), cliente: resumoCliente(cid), dias_na_etapa: dias,
+          parado: ["Ativo", "Comprou", "Encerrado"].indexOf(et) < 0 && dias >= REGRAS.dias_sem_movimento, proximo: proximoCombinado(n.id) };
+      });
+      var v = 0; negs.forEach(function (n) { v += n.valor; });
+      if (["Ativo", "Comprou", "Encerrado"].indexOf(et) < 0) aberto += v;
+      return { nome: et, valor: v, valor_rotulo: dinheiro(v), quantidade: negs.length, negocios: negs };
+    });
+    return { funil: nome, funis: Object.keys(FUNIS), etapas: etapas, aberto_rotulo: dinheiro(aberto) };
+  }
+  function mudarEtapa(n, etapa) {
+    var antes = n.etapa;
+    atualizar("negocios", n.id, { etapa: etapa, etapa_desde: hoje() });
+    var cid = primeiro("negocio", n.id, "contato");
+    var aid = inserir("atividades", { tipo: "anotacao", titulo: "Etapa: " + etapa, corpo: n.titulo + ": de " + antes + " para " + etapa + ".", quando: agora(), vence: "", feito: 1, origem: "painel", resultado: "" });
+    associarAtividade(aid, cid, n.id);
+  }
+  function moverNegocio(id, b) {
+    var n = um("negocios", id); if (!n) throw new Erro("Negócio não encontrado.", 404);
+    if (FUNIS[n.funil].indexOf(b.etapa) < 0) throw new Erro("Etapa desconhecida.");
+    if (b.etapa === n.etapa) return { ok: true, mensagem: "Já está em " + b.etapa, desfazer: false };
+    grupo("Negócio movido", function () { mudarEtapa(n, b.etapa); });
+    return { ok: true, mensagem: "Movido para " + b.etapa, desfazer: true };
+  }
+
+  /* ------------------------------------------------------------ Pós-reunião */
+  function pos(id) {
+    receberAnalises();
+    var ev = um("eventos", id); if (!ev) throw new Erro("Reunião não encontrada.", 404);
+    var cid = eventoCliente(ev), nid = primeiro("evento", id, "negocio"), n = nid ? um("negocios", nid) : (cid ? negocioAberto(cid) : null);
+    var s = sugestao("pos_reuniao", "evento", id); if (s && s.estado === "descartada") s = null;
+    var t = transcricaoDe(id), falas = t ? JSON.parse(t.falas) : [];
+    if (s) {
+      var c = s.conteudo;
+      c.combinados = prepararCombinados(c, falas);
+      var it = {}; itensComTrecho(c, falas).forEach(function (x) { it[x.chave] = x.falas; });
+      ["quer", "objecoes"].forEach(function (campo) {
+        if (Array.isArray(c[campo + "_itens"])) c[campo + "_itens"] = c[campo + "_itens"].map(function (x, i) { return [x, i]; }).filter(function (p) { return p[0] && typeof p[0] === "object"; })
+          .map(function (p) { return { texto: String(p[0].texto == null ? "" : p[0].texto), falas: it[campo + ":" + p[1]] || [] }; });
+      });
+      if (c.tarefa && typeof c.tarefa === "object" && !Array.isArray(c.tarefa)) c.tarefa = { titulo: String(c.tarefa.titulo == null ? "" : c.tarefa.titulo), data: String(c.tarefa.data || ""), falas: it["tarefa:0"] || [] };
+    }
+    return { evento: { id: ev.id, titulo: ev.titulo, data_rotulo: rotuloDia(ev.inicio), inicio: ev.inicio.slice(11, 16), fim: ev.fim.slice(11, 16), local: ev.local, registrado: !!ev.registrado, passado: ev.fim <= agora() },
+      cliente: resumoCliente(cid), negocio: n ? { id: n.id, titulo: n.titulo, etapa: n.etapa, funil: n.funil } : null, etapas: n ? FUNIS[n.funil] : [], campos: CAMPOS_POS, sugestao: s,
+      transcricao: !!t, proposta_livre: primeiroLivre(maisDias(hoje(), 7), 45), criados: todos("combinados", function (k) { return k.evento_id === id; }, porChaves("id")).map(combT) };
+  }
+  function posConfirmar(id, b) {
+    var d = pos(id), ev = um("eventos", id), cid = d.cliente ? d.cliente.id : null, n = d.negocio, campos = b.campos || {};
+    var quais = (b.quais || []).filter(function (q) { return CAMPOS_POS.indexOf(q) >= 0; });
+    if (!quais.length) throw new Erro("Nada para confirmar.");
+    var s = d.sugestao, ja = {}; (s ? s.gravados : []).forEach(function (q) { ja[q] = 1; });
+    quais = quais.filter(function (q) { return !ja[q]; });
+    if (!quais.length) return { ok: true, mensagem: "Já estava gravado", desfazer: false };
+    var h = hoje(), origem = s ? "ia" : "painel", nid = n ? n.id : null, cr = { tarefas: 0, eventos: 0, cobrancas: [] };
+    grupo("Reunião registrada", function () {
+      quais.forEach(function (q) {
+        var v = campos[q];
+        if (q === "resumo" || q === "quer" || q === "objecoes") {
+          var texto = limpo(v, 3000, true, { resumo: "resumo", quer: "o que o cliente quer", objecoes: "objeções" }[q]);
+          novaAtividade(q === "resumo" ? "reuniao" : "anotacao", { resumo: ev.titulo, quer: "O que o cliente quer", objecoes: "Objeções" }[q], texto, cid, nid, { origem: origem, externos: { google_event_id: ev.google_event_id } });
+        } else if (q === "combinados") {
+          if (!Array.isArray(v)) throw new Erro("Combinados inválidos.");
+          var c2 = criarCombinados(ev, cid, nid, v, !!s);
+          cr.tarefas += c2.tarefas; cr.eventos += c2.eventos; cr.cobrancas = cr.cobrancas.concat(c2.cobrancas);
+        } else if (q === "etapa") {
+          if (!n) throw new Erro("Esta reunião não tem negócio ligado.");
+          if (FUNIS[n.funil].indexOf(v) < 0) throw new Erro("Etapa desconhecida.");
+          var neg = um("negocios", n.id); if (neg.etapa !== v) mudarEtapa(neg, v);
+        } else if (q === "tarefa") {
+          v = v || {};
+          var tt = limpo(v.titulo, 140, true, "próxima tarefa"), td = dataValida(v.data, true);
+          novaAtividade("tarefa", tt, "", cid, nid, { vence: td, feito: 0, origem: origem, externos: { google_event_id: ev.google_event_id } });
+          cr.tarefas++;
+          if (cid) atualizar("contatos", cid, { proximo_passo: tt, proximo_data: td });
+        } else if (q === "email") {
+          v = v || {};
+          var as = limpo(v.assunto, 160, true, "assunto"), co = limpo(v.corpo, 5000, true, "texto do e-mail");
+          guardarRascunho(cid, as, co);
+        }
+        ja[q] = 1;
+      });
+      var todosG = CAMPOS_POS.every(function (q) { return ja[q]; });
+      if (s) atualizar("sugestoes", s.id, { gravados: JSON.stringify(Object.keys(ja).sort()), estado: todosG ? "confirmada" : "nova" });
+      if (todosG || b.encerrar) atualizar("eventos", id, { registrado: 1 });
+    });
+    var frase = fraseCriado(cr);
+    return { ok: true, mensagem: (quais.length > 1 ? "Reunião registrada" : "Campo gravado") + (frase ? ": " + frase : ""), desfazer: true, gravados: Object.keys(ja).sort(),
+      criado: { tarefas: cr.tarefas, eventos: cr.eventos, cobrancas: cr.cobrancas, frase: frase } };
+  }
+  function guardarRascunho(cid, assunto, texto) {
+    var conv = null;
+    (cid ? associados("contato", cid, "conversa") : []).forEach(function (i) { var c = um("conversas", i); if (c && c.categoria === "principal" && (!conv || c.ultima_em > conv.ultima_em)) conv = c; });
+    if (conv) { atualizar("conversas", conv.id, { rascunho: texto, estado: "precisa" }); return conv.id; }
+    var c = cid ? um("contatos", cid) : null;
+    var id = inserir("conversas", { gmail_thread_id: "", assunto: assunto, categoria: "principal", estado: "precisa", ultima_em: agora(), outro_nome: c ? c.nome : "", outro_email: c ? c.email : "", rascunho: texto });
+    if (cid) associar("conversa", id, "contato", cid);
+    return id;
+  }
+  function posDescartar(id) {
+    var s = pos(id).sugestao; if (!s) throw new Erro("Não há sugestão para descartar.");
+    grupo("Sugestão descartada", function () { atualizar("sugestoes", s.id, { estado: "descartada" }); });
+    return { ok: true, mensagem: "Sugestão descartada. Nada foi gravado", desfazer: true };
+  }
+  function posConcluir(id) {
+    if (!um("eventos", id)) throw new Erro("Reunião não encontrada.", 404);
+    grupo("Reunião marcada como registrada", function () { atualizar("eventos", id, { registrado: 1 }); });
+    return { ok: true, mensagem: "Reunião marcada como registrada", desfazer: true };
+  }
+
+  /* ------------------------------------------------------------ Números */
+  function numeros() {
+    var h = hoje(), mi = h.slice(0, 8) + "01", af = maisDias(mi, -1), ai = af.slice(0, 8) + "01";
+    var mes = MESES_L[+h.slice(5, 7) - 1], ma = MESES_L[+af.slice(5, 7) - 1], Ma = ma.charAt(0).toUpperCase() + ma.slice(1);
+    var peds = todos("pedidos"), dono = {};
+    peds.forEach(function (p) { dono[p.id] = primeiro("pedido", p.id, "contato"); });
+    function conjunto(f) { var s = {}; peds.forEach(function (p) { if (dono[p.id] && f(p)) s[dono[p.id]] = 1; }); return Object.keys(s).length; }
+    function ativos(d) { return conjunto(function (p) { var x = diasEntre(p.data, d); return x >= 0 && x <= REGRAS.dias_parado; }); }
+    function compraram(a, b) { return conjunto(function (p) { return a <= p.data && p.data <= b; }); }
+    function contatosN(a, b) { return todos("atividades", function (x) { return TIPOS_CONTATO[x.tipo] && x.feito; }).filter(function (x) { var d = x.quando.slice(0, 10); return a <= d && d <= b && x.titulo.slice(0, 6) !== "Etapa:" && x.origem !== "bling"; }).length; }
+    function vendido(a, b) { var s = 0; peds.forEach(function (p) { if (a <= p.data && p.data <= b) s += p.valor; }); return s; }
+    var nums = [
+      { nome: "Clientes ativos", valor: ativos(h), unidade: "clientes", comparacao: "Em " + ddmm(af) + ": " + ativos(af), definicao: "Clientes diferentes com pelo menos um pedido nos últimos " + REGRAS.dias_parado + " dias, contados até hoje." },
+      { nome: "Compraram no mês", valor: compraram(mi, h), unidade: "clientes", comparacao: Ma + " inteiro: " + compraram(ai, af), definicao: "Clientes diferentes com pelo menos um pedido de 01/" + h.slice(5, 7) + " até hoje." },
+      { nome: "Contatos registrados", valor: contatosN(mi, h), unidade: "contatos", comparacao: Ma + " inteiro: " + contatosN(ai, af), definicao: "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês." }];
+    return { titulo: "Números de " + mes, periodo: "De " + ddmmaaaa(mi) + " a " + ddmmaaaa(h), numeros: nums, vendido_rotulo: dinheiro(vendido(mi, h)), vendido_ant_rotulo: dinheiro(vendido(ai, af)),
+      funis: Object.keys(FUNIS).map(function (nome) { var f = funil(nome); return { funil: nome, aberto_rotulo: f.aberto_rotulo, etapas: f.etapas.map(function (e) { return { nome: e.nome, valor: e.valor, valor_rotulo: e.valor_rotulo, quantidade: e.quantidade }; }) }; }) };
+  }
+  function conexoes() {
+    var s = ["pedidos", "email", "agenda", "mensageria", "crm_externo"].map(function (k) { var d = DESC[k]; return { chave: k, sistema: d.sistema, estado: CON[k].estado, le: d.le, grava: d.grava, ia: d.ia, passos: d.passos }; });
+    var d = DESC.sugestoes; s.push({ chave: "sugestoes", sistema: d.sistema, estado: SUG.estado, le: d.le, grava: d.grava, ia: d.ia, passos: d.passos });
+    return { sistemas: s, sincronizado_em: (S.sincronizado_em || "").slice(11, 16), docs: "docs/conexoes.md" };
+  }
+  function busca(q) {
+    q = semAcento(q).trim();
+    if (q.length < 2) return { clientes: [], empresas: [], emails: [] };
+    var cl = [], em = [], ml = [];
+    todos("contatos").forEach(function (c) { if (semAcento(c.nome + " " + c.email).indexOf(q) >= 0) cl.push({ id: c.id, nome: c.nome, detalhe: empresaDe(c.id) ? nomeCliente(c) : c.email }); });
+    todos("empresas").forEach(function (e) { if (semAcento(e.nome).indexOf(q) >= 0) em.push({ id: e.id, nome: e.nome, contato_id: primeiro("empresa", e.id, "contato"), detalhe: e.cidade }); });
+    todos("conversas", null, porChaves("-ultima_em", "id")).forEach(function (cv) { if (semAcento(cv.assunto + " " + cv.outro_nome + " " + cv.outro_email).indexOf(q) >= 0) ml.push({ id: cv.id, nome: cv.assunto, detalhe: cv.outro_nome || cv.outro_email }); });
+    return { clientes: cl.slice(0, 6), empresas: em.slice(0, 6), emails: ml.slice(0, 6) };
+  }
+  function desfazer() {
+    var r = desfazerRegistro();
+    if (!r[0]) return { ok: false, mensagem: "Nada para desfazer" };
+    r[1].forEach(function (c) { var alvo = c.conector === "sugestoes" ? SUG : CON[c.conector]; if (alvo && alvo[c.acao]) { if (c.acao === "mudar_evento") alvo.mudar_evento(c.dados.event_id, c.dados.campos); else alvo[c.acao](c.dados); } });
+    guardar();
+    return { ok: true, mensagem: "Desfeito: " + r[0] };
+  }
+
+  /* ------------------------------------------------------------ transcrição (igual a servidor/transcricao.py) */
+  var TR = (function () {
+    var EXT = ["vtt", "srt", "txt", "md", "docx"], LIMITE = 1024 * 1024, LIMITE_FALAS = 4000;
+    var R_LEG = /^\s*((?:\d{1,2}:)?\d{1,2}:\d{2}(?:[.,]\d{1,3})?)\s*-->\s*((?:\d{1,2}:)?\d{1,2}:\d{2}(?:[.,]\d{1,3})?)/;
+    var R_TAG = /<[^>]+>/g, R_VOZ = /<v(?:\.[^\s>]+)*\s+([^>]+)>/;
+    var NOME = "[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9 .'()\\-_/&]{0,39}?", HORA = "(?:\\d{1,2}:)?\\d{1,2}:\\d{2}";
+    var R_FAL = new RegExp("^(" + NOME + ")\\s*:\\s+(\\S.*)$"), R_FAL_SO = new RegExp("^(" + NOME + ")\\s*:\\s*$");
+    var R_HF = new RegExp("^[\\[(]?(" + HORA + ")[\\])]?\\s*[-]?\\s*(" + NOME + ")\\s*:\\s*(.*)$");
+    var R_FH = new RegExp("^(" + NOME + ")\\s+[\\[(]?(" + HORA + ")[\\])]?\\s*$");
+    var R_HT = new RegExp("^[\\[(](" + HORA + ")[\\])]\\s*(\\S.*)$");
+    var NAO = { http: 1, https: 1, obs: 1, nota: 1, atencao: 1, "atenção": 1, ps: 1, assunto: 1, data: 1, local: 1, "transcrição": 1, transcricao: 1 };
+    var DOCG = /(^|[^\d])(\d{3}\.?\d{3}\.?\d{3}-?\d{2}|\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2})(?!\d)/g;
+    function segundos(t) { var p = String(t).trim().split(/[.,]/)[0].split(":").map(function (x) { return parseInt(x, 10); }); while (p.length < 3) p.unshift(0); p = p.slice(-3); return p[0] * 3600 + p[1] * 60 + p[2]; }
+    function fmt(s) { if (s == null) return ""; s = Math.floor(s); function d(n) { return (n < 10 ? "0" : "") + n; } return d(Math.floor(s / 3600)) + ":" + d(Math.floor((s % 3600) / 60)) + ":" + d(s % 60); }
+    function pareceFalante(n) { n = n.trim(); if (!n || n.split(/\s+/).length > 5) return false; if (NAO[n.toLowerCase()]) return false; return ".!?,;".indexOf(n.charAt(n.length - 1)) < 0; }
+    function limpar(t) { return t.replace(R_TAG, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim(); }
+    function separar(t) { var m = R_FAL.exec(t); if (m && pareceFalante(m[1])) return [m[1].trim(), m[2].trim()]; return [null, t]; }
+    function juntar(tr) {
+      var s = [];
+      tr.forEach(function (t) {
+        if (!t.texto) return;
+        if (s.length && s[s.length - 1].falante === t.falante && (t.falante !== null || s[s.length - 1].texto.split(/\s+/).length < 60)) { s[s.length - 1].texto = (s[s.length - 1].texto + " " + t.texto).trim(); return; }
+        s.push({ inicio: t.inicio, falante: t.falante, texto: t.texto });
+      });
+      return s;
+    }
+    function legenda(texto) {
+      var L = texto.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n"), tr = [], i = 0, n = L.length, ultimo = null;
+      while (i < n) {
+        var m = R_LEG.exec(L[i]);
+        if (!m) { i++; continue; }
+        var inicio = segundos(m[1]); i++;
+        var corpo = [];
+        while (i < n && L[i].trim() && !R_LEG.test(L[i])) { corpo.push(L[i]); i++; }
+        if (corpo.length && i < n && R_LEG.test(L[i]) && /^\d+$/.test(corpo[corpo.length - 1].trim())) corpo.pop();
+        var bruto = corpo.map(function (c) { return c.trim(); }).join(" "), falante = null, voz = R_VOZ.exec(bruto);
+        if (voz) falante = voz[1].trim();
+        var lp = limpar(bruto);
+        if (lp.indexOf(">>") === 0) { lp = lp.replace(/^[> ]+/, "").trim(); ultimo = null; }
+        if (falante === null) { var sp = separar(lp); falante = sp[0]; lp = sp[1]; }
+        if (lp.indexOf("- ") === 0) lp = lp.slice(2).trim();
+        if (falante === null) falante = ultimo; else ultimo = falante;
+        if (lp) tr.push({ inicio: inicio, falante: falante, texto: lp });
+      }
+      var sr = [];
+      tr.forEach(function (t) { if (sr.length && sr[sr.length - 1].texto === t.texto && sr[sr.length - 1].falante === t.falante) return; sr.push(t); });
+      return juntar(sr);
+    }
+    function tirarMd(l) {
+      return l.replace(/^\s{0,3}#{1,6}\s+/, "").replace(/^\s{0,3}>\s?/, "").replace(/^\s{0,3}[-*+]\s+/, "").replace(/(\*\*|__)(.+?)\1/g, "$2")
+        .replace(/(?<![\p{L}\p{N}_])[*_](.+?)[*_](?![\p{L}\p{N}_])/gu, "$1").replace(/`/g, "");
+    }
+    function texto(t, md) {
+      var L = t.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n"), tr = [], atual = null, m;
+      function fechar() { if (atual && atual.texto) tr.push(atual); atual = null; }
+      L.forEach(function (bruta) {
+        var l = limpar(md ? tirarMd(bruta) : bruta);
+        if (!l) { if (atual && atual.falante === null && atual.inicio === null) fechar(); return; }
+        if (md && /^[-=*_]{3,}$/.test(l)) return;
+        m = R_HF.exec(l); if (m && pareceFalante(m[2])) { fechar(); atual = { inicio: segundos(m[1]), falante: m[2].trim(), texto: m[3].trim() }; return; }
+        m = R_FH.exec(l); if (m && pareceFalante(m[1])) { fechar(); atual = { inicio: segundos(m[2]), falante: m[1].trim(), texto: "" }; return; }
+        m = R_HT.exec(l); if (m) { fechar(); var sp = separar(m[2].trim()); atual = { inicio: segundos(m[1]), falante: sp[0], texto: sp[1] }; return; }
+        m = R_FAL.exec(l); if (m && pareceFalante(m[1])) { fechar(); atual = { inicio: null, falante: m[1].trim(), texto: m[2].trim() }; return; }
+        m = R_FAL_SO.exec(l); if (m && pareceFalante(m[1])) { fechar(); atual = { inicio: null, falante: m[1].trim(), texto: "" }; return; }
+        if (atual === null) atual = { inicio: null, falante: null, texto: l }; else atual.texto = (atual.texto + " " + l).trim();
+      });
+      fechar();
+      var s = [];
+      tr.forEach(function (t) { if (s.length && t.falante && s[s.length - 1].falante === t.falante) s[s.length - 1].texto += " " + t.texto; else s.push(t); });
+      return s;
+    }
+    function formatoDe(nome) {
+      var ext = nome.indexOf(".") >= 0 ? nome.split(".").pop().toLowerCase() : "";
+      if (EXT.indexOf(ext) < 0) {
+        var dica = ["mp3", "mp4", "m4a", "wav", "ogg", "webm", "mov"].indexOf(ext) >= 0 ? " Este arquivo é áudio ou vídeo: o painel lê só o texto da transcrição." : (ext === "pdf" ? " Para PDF, copie o texto e use Colar o texto." : "");
+        throw new Erro("Este tipo de arquivo não dá para ler. Use vtt, srt, txt, md ou docx." + dica);
+      }
+      return ext;
+    }
+    function bruto(t, formato) {
+      if (!t.trim()) throw new Erro("A transcrição está vazia.");
+      t = t.replace(DOCG, "$1[documento omitido]");
+      var primeira = t.replace(/^[﻿ \t\r\n]+/, "").slice(0, 10).toUpperCase();
+      var blocos = t.split(/\r\n|\r|\n/).slice(0, 400).some(function (l) { return R_LEG.test(l); });
+      var tr = (formato === "vtt" || formato === "srt" || primeira.indexOf("WEBVTT") === 0 || (formato === "txt" && blocos)) ? legenda(t) : texto(t, formato === "md");
+      if (!tr.length) throw new Erro("Não achei nenhuma fala na transcrição.");
+      if (tr.length > LIMITE_FALAS) throw new Erro("A transcrição é longa demais para o painel.");
+      return tr.map(function (x, i) { return { id: "f" + (i + 1), inicio: x.inicio != null ? fmt(x.inicio) : "", falante: x.falante || "", texto: x.texto }; });
+    }
+    function decodificar(b) {
+      if (b.length >= 2 && ((b[0] === 0xff && b[1] === 0xfe) || (b[0] === 0xfe && b[1] === 0xff))) return new TextDecoder(b[0] === 0xff ? "utf-16le" : "utf-16be").decode(b.subarray(2));
+      try { return new TextDecoder("utf-8", { fatal: true }).decode(b); } catch (e) { return new TextDecoder("windows-1252").decode(b); }
+    }
+    function deBase64(s) {
+      s = String(s || "");
+      if (!/^[A-Za-z0-9+/]*={0,2}$/.test(s) || s.length % 4) throw new Erro("Não deu para ler o arquivo.");
+      var bin = atob(s), b = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+      return b;
+    }
+    function arquivo(nome, b, textoDocx) {
+      if (b.length > LIMITE) throw new Erro("O arquivo passou de 1 MB.");
+      var f = formatoDe(nome);
+      if (f === "docx" && typeof textoDocx !== "string") throw new Erro("Não deu para ler este arquivo do Word. Abra no Word, salve como texto (.txt) e tente de novo.");
+      return [f, bruto(f === "docx" ? textoDocx : decodificar(b), f)];
+    }
+    /* .docx sem biblioteca: lê o zip, descompacta word/document.xml e tira os parágrafos */
+    function entidades(t) { return t.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, function (m, e) { var l = e.toLowerCase(); return l === "amp" ? "&" : l === "lt" ? "<" : l === "gt" ? ">" : l === "quot" ? "\"" : l === "apos" ? "'" : String.fromCodePoint(l.charAt(1) === "x" ? parseInt(l.slice(2), 16) : parseInt(l.slice(1), 10)); }); }
+    function paragrafos(xml) {
+      var linhas = [], rp = /<(?:\w+:)?p(?=[\s>\/])[^>]*?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?p>)/g, m;
+      while ((m = rp.exec(xml))) {
+        var dentro = m[1] || "", partes = [], rt = /<(?:\w+:)?(t|br|cr|tab)(?=[\s>\/])[^>]*?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?t>)/g, x;
+        while ((x = rt.exec(dentro))) { if (x[1] === "t") partes.push(entidades(x[2] || "")); else if (x[1] === "tab") partes.push(" "); else partes.push("\n"); }
+        linhas.push(partes.join(""));
+      }
+      return linhas.join("\n");
+    }
+    function lerDocx(b) {
+      var erro = new Erro("Não deu para ler este arquivo do Word. Abra no Word, salve como texto (.txt) e tente de novo.");
+      var v = new DataView(b.buffer, b.byteOffset, b.byteLength), fim = -1;
+      for (var i = b.length - 22; i >= Math.max(0, b.length - 66000); i--) if (v.getUint32(i, true) === 0x06054b50) { fim = i; break; }
+      if (fim < 0) return Promise.reject(erro);
+      var n = v.getUint16(fim + 10, true), p = v.getUint32(fim + 16, true);
+      for (var k = 0; k < n && p + 46 <= b.length; k++) {
+        if (v.getUint32(p, true) !== 0x02014b50) break;
+        var met = v.getUint16(p + 10, true), tam = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), el = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), loc = v.getUint32(p + 42, true);
+        var nome = new TextDecoder().decode(b.subarray(p + 46, p + 46 + nl));
+        if (nome === "word/document.xml") {
+          var ini = loc + 30 + v.getUint16(loc + 26, true) + v.getUint16(loc + 28, true), dados = b.subarray(ini, ini + tam);
+          if (met === 0) return Promise.resolve(paragrafos(new TextDecoder().decode(dados)));
+          if (met !== 8 || typeof DecompressionStream === "undefined") return Promise.reject(erro);
+          var ds = new Blob([dados]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+          return new Response(ds).arrayBuffer().then(function (ab) { if (ab.byteLength > 8 * LIMITE) throw erro; return paragrafos(new TextDecoder().decode(new Uint8Array(ab))); }, function () { throw erro; });
+        }
+        p += 46 + nl + el + cl;
+      }
+      return Promise.reject(erro);
+    }
+    function duracao(f) { var m = 0; f.forEach(function (x) { if (x.inicio) m = Math.max(m, segundos(x.inicio)); }); return m; }
+    function falantes(f) { var s = []; f.forEach(function (x) { if (x.falante && s.indexOf(x.falante) < 0) s.push(x.falante); }); return s; }
+    function resolver(falas, t) {
+      if (!t || typeof t !== "object" || Array.isArray(t)) return [];
+      var ids = {}; falas.forEach(function (f) { ids[f.id] = 1; });
+      if (typeof t.fala === "string") return ids[t.fala] ? [t.fala] : [];
+      if (Array.isArray(t.falas)) return t.falas.filter(function (x) { return typeof x === "string" && ids[x]; }).slice(0, 20);
+      var a, b;
+      try { a = segundos(String(t.inicio == null ? "" : t.inicio)); b = segundos(String(t.fim || (t.inicio == null ? "" : t.inicio))); } catch (e) { return []; }
+      if (isNaN(a) || isNaN(b)) return [];
+      var ch = falas.filter(function (f) { return f.inicio; }), s = [];
+      ch.forEach(function (f, i) { var ini = segundos(f.inicio), prox = i + 1 < ch.length ? segundos(ch[i + 1].inicio) : ini + 3600; if (ini <= b && prox > a) s.push(f.id); });
+      return s.slice(0, 20);
+    }
+    return { EXT: EXT, LIMITE: LIMITE, bruto: bruto, arquivo: arquivo, deBase64: deBase64, lerDocx: lerDocx, duracao: duracao, falantes: falantes, resolver: resolver, formatoDe: formatoDe };
+  })();
+
+  /* ------------------------------------------------------------ reuniões e combinados (igual a servidor/reunioes.py) */
+  var ESTADOS = { sem: "Sem transcrição", recebida: "Transcrição recebida", analisando: "Analisando", sugestao: "Sugestão pronta", registrada: "Registrada" };
+  var ORIGENS = { arquivo: "Arquivo escolhido", colado: "Texto colado", pasta: "Pasta de reuniões" };
+  var PRIVACIDADE = "Para analisar, o texto da transcrição é lido pelo assistente de IA. Nomes e trechos da conversa passam por ele.";
+  var TIPOS_NOS = ["tarefa", "bloco", "reuniao"];
+  var NOME_TIPO_COMB = { tarefa: "Tarefa", bloco: "Tarefa e tempo na agenda", reuniao: "Próxima reunião", aguardando: "Aguardando o cliente" };
+  function dm(d) { return parseInt(d.slice(8, 10), 10) + "/" + parseInt(d.slice(5, 7), 10); }
+  function hhm(m) { m = Math.max(0, Math.floor(m)); return (m < 600 ? "0" : "") + Math.floor(m / 60) + ":" + (m % 60 < 10 ? "0" : "") + (m % 60); }
+  function bytesUtf8(t) { return new TextEncoder().encode(t).length; }
+  function transcricaoDe(eid) { return achar("transcricoes", { evento_id: eid }); }
+  function analiseDe(eid) { var a = todos("analises", function (x) { return x.evento_id === eid; }, porChaves("-id")); return a.length ? a[0] : null; }
+  function eReuniao(ev) { return (ev.tipo || "") !== "bloco" && !!eventoCliente(ev); }
+  function origemReuniao(ev) { return ev.titulo + ", " + dm(ev.inicio); }
+  function estadoReuniao(ev) {
+    if (ev.registrado) return "registrada";
+    var a = analiseDe(ev.id); if (a && a.estado === "analisando") return "analisando";
+    var s = achar("sugestoes", { chave: "pos_reuniao:evento:" + ev.id }); if (s && s.estado === "nova") return "sugestao";
+    if (transcricaoDe(ev.id)) return "recebida";
+    return "sem";
+  }
+  function combT(c) {
+    var h = hoje(), cumprido = !!c.cumprido;
+    if (c.atividade_id) { var at = um("atividades", c.atividade_id); cumprido = !!(at && at.feito); }
+    var ev = c.evento_id ? um("eventos", c.evento_id) : null, ag = c.agenda_id ? um("eventos", c.agenda_id) : null;
+    if (c.tipo === "reuniao" && ag && ag.fim <= agora()) cumprido = true;
+    return { id: c.id, quem: c.quem, tipo: c.tipo, tipo_rotulo: NOME_TIPO_COMB[c.tipo] || "", texto: c.texto, data: c.data, data_rotulo: c.data ? dm(c.data) : "",
+      cumprido: cumprido, atrasado: !!(!cumprido && c.data && c.data < h), origem: ev ? origemReuniao(ev) : "", evento_id: c.evento_id,
+      agenda: ag ? { id: ag.id, data_rotulo: dm(ag.inicio), inicio: ag.inicio.slice(11, 16), convite: ag.convite } : null };
+  }
+  function combinadosDoCliente(cid) {
+    var l = todos("combinados", function (c) { return c.contato_id === cid; }, porChaves("data", "id")).map(combT), g = {};
+    ["Nós", "Cliente"].forEach(function (lado) {
+      var d = l.filter(function (c) { return c.quem === lado; });
+      g[lado === "Nós" ? "nos" : "cliente"] = { abertos: d.filter(function (c) { return !c.cumprido; }), cumpridos: d.filter(function (c) { return c.cumprido; }) };
+    });
+    return g;
+  }
+  function proximaReuniao(cid) {
+    var ag = agora(), l = todos("eventos", function (e) { return e.fim > ag && e.tipo !== "bloco"; }, porChaves("inicio", "id"));
+    for (var i = 0; i < l.length; i++) if (associados("evento", l[i].id, "contato").indexOf(cid) >= 0) return { id: l[i].id, titulo: l[i].titulo, data_rotulo: rotuloDia(l[i].inicio), inicio: l[i].inicio.slice(11, 16), convite: l[i].convite };
+    return null;
+  }
+  function proximoCombinado(nid) {
+    var l = todos("combinados", function (c) { return c.negocio_id === nid; }, porChaves("data", "id"));
+    for (var i = 0; i < l.length; i++) { var x = combT(l[i]); if (!x.cumprido) return (x.quem === "Cliente" ? "Aguardando: " : "") + x.texto + (x.data ? ", até " + x.data_rotulo : ""); }
+    return "";
+  }
+  function tarefasDeCombinado() { var o = {}; todos("combinados", function (c) { return c.atividade_id != null; }).forEach(function (c) { o[c.atividade_id] = c; }); return o; }
+  function receberAnalises() {
+    if (GRUPO !== null) return;
+    var abertos = {}; todos("analises", function (a) { return a.estado === "analisando"; }).forEach(function (a) { abertos[a.codigo] = a; });
+    if (!Object.keys(abertos).length) return;
+    SUG.respostas().forEach(function (s) {
+      var a = abertos[s.pedido]; if (!a) return;
+      semDiario(function () {
+        var chave = "pos_reuniao:evento:" + a.evento_id;
+        var campos = { origem: s.origem || "Assistente", fontes: JSON.stringify(s.fontes || []), criado_em: s.criado_em || "", conteudo: JSON.stringify(s.conteudo), estado: "nova" };
+        var at = achar("sugestoes", { chave: chave });
+        if (at) atualizar("sugestoes", at.id, campos);
+        else inserir("sugestoes", Object.assign({}, campos, { chave: chave, tipo: "pos_reuniao", alvo_tipo: "evento", alvo_id: a.evento_id, gravados: "[]" }));
+        atualizar("analises", a.id, { estado: "pronta" });
+      });
+      guardar();
+    });
+  }
+  function linhaReuniao(ev) {
+    var cid = eventoCliente(ev), est = estadoReuniao(ev);
+    var ab = cid ? todos("combinados", function (c) { return c.contato_id === cid; }).filter(function (c) { return !combT(c).cumprido; }).length : 0;
+    return { id: ev.id, titulo: ev.titulo, data: ev.inicio.slice(0, 10), data_rotulo: rotuloDia(ev.inicio), inicio: ev.inicio.slice(11, 16), fim: ev.fim.slice(11, 16),
+      cliente: resumoCliente(cid), passado: ev.fim <= agora(), estado: est, estado_rotulo: ESTADOS[est], abertos: ab };
+  }
+  function reunioes() {
+    receberAnalises();
+    var ag = agora(), h = hoje();
+    var evs = todos("eventos", null, porChaves("inicio", "id")).filter(eReuniao);
+    var passadas = evs.filter(function (e) { return e.fim <= ag && diasEntre(e.inicio, h) <= 7; }).map(linhaReuniao).reverse();
+    var proximas = evs.filter(function (e) { return e.fim > ag && diasEntre(h, e.inicio) <= 14; }).map(linhaReuniao);
+    return { passadas: passadas, proximas: proximas, pasta_novos: CON.reunioes.listar().length };
+  }
+  function resumoTranscricao(t) {
+    var f = JSON.parse(t.falas), d = TR.duracao(f);
+    return { id: t.id, nome: t.nome, formato: t.formato, origem: t.origem, origem_rotulo: ORIGENS[t.origem] || "", recebida_rotulo: rotuloQuando(t.recebida_em, hoje()),
+      falas: f.length, palavras: t.palavras, duracao_rotulo: d ? Math.max(1, Math.floor(d / 60 + 0.5)) + " min" : "", falantes: TR.falantes(f), consentimento: t.consentimento };
+  }
+  function reuniao(eid) {
+    receberAnalises();
+    var ev = um("eventos", eid); if (!ev || !eReuniao(ev)) throw new Erro("Reunião não encontrada.", 404);
+    var cid = eventoCliente(ev), nid = primeiro("evento", eid, "negocio"), n = nid ? um("negocios", nid) : null, t = transcricaoDe(eid), a = analiseDe(eid), est = estadoReuniao(ev);
+    var dec = todos("combinados", function (c) { return c.evento_id === eid; }, porChaves("-quem", "data", "id")).map(combT);
+    return { evento: { id: ev.id, titulo: ev.titulo, data_rotulo: rotuloDia(ev.inicio), inicio: ev.inicio.slice(11, 16), fim: ev.fim.slice(11, 16), local: ev.local, passado: ev.fim <= agora(), convite: ev.convite },
+      cliente: resumoCliente(cid), negocio: n ? { id: n.id, titulo: n.titulo, etapa: n.etapa } : null, estado: est, estado_rotulo: ESTADOS[est],
+      transcricao: t ? resumoTranscricao(t) : null, analise: a ? { hora: a.pedido_em.slice(11, 16), estado: a.estado } : null,
+      privacidade: PRIVACIDADE, assistente: SUG.estado, decididos: dec, abertos: cid ? combinadosDoCliente(cid) : null };
+  }
+  function pastaArquivos() {
+    return { pasta: "reunioes/entrada", arquivos: CON.reunioes.listar().map(function (a) { return { nome: a.nome, formato: a.nome.split(".").pop().toLowerCase(), tamanho_rotulo: Math.max(1, Math.floor(a.tamanho / 1024 + 0.5)) + " KB" }; }), hoje: hoje() };
+  }
+  function adicionarTranscricao(eid, c) {
+    var ev = um("eventos", eid); if (!ev || !eReuniao(ev)) throw new Erro("Reunião não encontrada.", 404);
+    if (ev.fim > agora()) throw new Erro("A reunião ainda não aconteceu.");
+    if (c.consentimento !== true) throw new Erro("Confirme que os participantes concordaram com a gravação. Sem isso, a transcrição não é guardada.");
+    if (transcricaoDe(eid)) throw new Erro("Esta reunião já tem transcrição. Apague a atual para trocar.");
+    var origem = c.origem, nome = limpo(c.nome || "", 120, false, "nome do arquivo"), r;
+    if (origem === "colado") { var tx = String(c.texto || ""); if (tx.length > TR.LIMITE) throw new Erro("O texto passou do tamanho que o painel guarda."); r = ["txt", TR.bruto(tx, "txt")]; nome = "Texto colado"; }
+    else if (origem === "arquivo") r = TR.arquivo(nome || "arquivo.txt", TR.deBase64(c.conteudo), c._texto_docx);
+    else if (origem === "pasta") r = TR.arquivo(nome, CON.reunioes.ler(nome));
+    else throw new Erro("Escolha de onde vem a transcrição.");
+    var falas = r[1], cid = eventoCliente(ev), q = agora(), palavras = 0;
+    falas.forEach(function (f) { palavras += f.texto.split(/\s+/).filter(Boolean).length; });
+    grupo("Transcrição adicionada", function () {
+      var tid = inserir("transcricoes", { evento_id: eid, contato_id: cid, nome: nome, formato: r[0], origem: origem, recebida_em: q,
+        consentimento: "Os participantes concordaram com a gravação. Confirmado por " + F.vendedor + " em " + ddmm(q) + " às " + q.slice(11, 16) + ".",
+        falas: JSON.stringify(falas), palavras: palavras, arquivo: "" });
+      if (origem === "pasta") { var arq = CON.reunioes.arquivar(nome, "T" + tid); atualizar("transcricoes", tid, { arquivo: arq }); compensar("reunioes", "devolver", { arquivo: arq, nome: nome }); }
+    });
+    return { ok: true, mensagem: "Transcrição guardada", desfazer: true };
+  }
+  function apagarDeVez(t, id) {
+    S.t[t] = S.t[t].filter(function (x) { return x.id !== id; });
+    S.grupos.forEach(function (g) { if (g.diario.some(function (d) { return d.tabela === t && d.chave === id; })) g.diario = []; });
+  }
+  function apagarTranscricao(eid) {
+    var t = transcricaoDe(eid); if (!t) throw new Erro("Esta reunião não tem transcrição.", 404);
+    todos("analises", function (a) { return a.evento_id === eid; }).forEach(function (a) { SUG.cancelar_pedido({ codigo: a.codigo }); });
+    var s = achar("sugestoes", { chave: "pos_reuniao:evento:" + eid });
+    if (s && s.estado === "nova" && JSON.parse(s.gravados).length === 0) apagarDeVez("sugestoes", s.id);
+    CON.reunioes.apagar(t.arquivo);
+    apagarDeVez("transcricoes", t.id);
+    S.t.analises.forEach(function (a) { if (a.evento_id === eid && a.estado === "analisando") a.estado = "apagada"; });
+    guardar();
+    return { ok: true, mensagem: "Transcrição apagada", desfazer: false };
+  }
+  function lado(f) { if (!f) return ""; return semAcento(f).split(/\s+/)[0] === semAcento(F.vendedor).split(/\s+/)[0] ? "nos" : "cliente"; }
+  function itensComTrecho(c, falas) {
+    var itens = [];
+    function junta(tipo, rot, texto, trecho, chave) { itens.push({ id: "i" + (itens.length + 1), tipo: tipo, rotulo: rot, texto: texto, falas: falas.length ? TR.resolver(falas, trecho) : [], chave: chave }); }
+    (Array.isArray(c.combinados) ? c.combinados : []).forEach(function (k, i) { if (k && typeof k === "object") junta("combinado", "Combinado, " + (k.quem === "Cliente" ? "Cliente" : "Nós"), String(k.texto == null ? "" : k.texto), k.trecho, "combinados:" + i); });
+    (Array.isArray(c.quer_itens) ? c.quer_itens : []).forEach(function (x, i) { if (x && typeof x === "object") junta("pedido", "Pedido do cliente", String(x.texto == null ? "" : x.texto), x.trecho, "quer:" + i); });
+    (Array.isArray(c.objecoes_itens) ? c.objecoes_itens : []).forEach(function (x, i) { if (x && typeof x === "object") junta("objecao", "Objeção", String(x.texto == null ? "" : x.texto), x.trecho, "objecoes:" + i); });
+    var tf = c.tarefa && typeof c.tarefa === "object" ? c.tarefa : {};
+    if (tf.trecho) junta("data", "Próxima tarefa, até " + (tf.data ? dm(tf.data) : "sem data"), String(tf.titulo == null ? "" : tf.titulo), tf.trecho, "tarefa:0");
+    return itens;
+  }
+  function leitura(eid) {
+    receberAnalises();
+    var ev = um("eventos", eid); if (!ev || !eReuniao(ev)) throw new Erro("Reunião não encontrada.", 404);
+    var t = transcricaoDe(eid); if (!t) throw new Erro("Esta reunião ainda não tem transcrição.", 404);
+    var falas = JSON.parse(t.falas), cores = {}, lista = [];
+    falas.forEach(function (f) {
+      if (f.falante && !(f.falante in cores)) {
+        var l = lado(f.falante), nc = Object.keys(cores).filter(function (k) { return lado(k) === "cliente"; }).length;
+        cores[f.falante] = l === "nos" ? 0 : Math.min(2, 1 + nc);
+        lista.push({ nome: f.falante, cor: cores[f.falante], lado: l });
+      }
+    });
+    var s = sugestao("pos_reuniao", "evento", eid);
+    return { evento: { id: ev.id, titulo: ev.titulo, data_rotulo: rotuloDia(ev.inicio), inicio: ev.inicio.slice(11, 16) }, cliente: resumoCliente(eventoCliente(ev)),
+      transcricao: resumoTranscricao(t), falas: falas.map(function (f) { return Object.assign({}, f, { cor: f.falante in cores ? cores[f.falante] : -1, lado: lado(f.falante) }); }),
+      falantes: lista, itens: s && s.estado !== "descartada" ? itensComTrecho(s.conteudo, falas) : [], estado: estadoReuniao(ev) };
+  }
+  function analisar(eid) {
+    var ev = um("eventos", eid); if (!ev || !eReuniao(ev)) throw new Erro("Reunião não encontrada.", 404);
+    var t = transcricaoDe(eid); if (!t) throw new Erro("Adicione a transcrição antes de analisar.");
+    if (estadoReuniao(ev) === "analisando") return { ok: true, mensagem: "Já está analisando", desfazer: false };
+    var q = agora(), codigo = "R" + eid + "-" + q.replace(/[-:]/g, "");
+    var n = todos("analises", function (a) { return a.codigo.indexOf(codigo) === 0; }).length; if (n) codigo += "-" + (n + 1);
+    var cid = eventoCliente(ev), c = um("contatos", cid), nid = primeiro("evento", eid, "negocio"), neg = nid ? um("negocios", nid) : null, falas = JSON.parse(t.falas);
+    var pedido = { formato: "vendas-em-dia/pedido-analise@1", tipo: "analise_reuniao", codigo: codigo, pedido_em: q,
+      reuniao: { evento_id: eid, google_event_id: ev.google_event_id, titulo: ev.titulo, inicio: ev.inicio, fim: ev.fim,
+        cliente: { codigo: "C" + ("000" + cid).slice(-4), nome: nomeCliente(c), pessoa: c.nome }, negocio: neg ? { titulo: neg.titulo, etapa: neg.etapa, etapas: FUNIS[neg.funil] } : null },
+      empresa: F.empresa, vendedor: F.vendedor, hoje: hoje(), transcricao: { caminho: "reunioes/analise/" + codigo + ".txt", formato: t.formato, falas: falas.length, consentimento: t.consentimento },
+      responder_em: "sugestoes/entrada/" + codigo + ".json" };
+    grupo("Análise pedida", function () {
+      inserir("analises", { evento_id: eid, codigo: codigo, pedido_em: q, estado: "analisando" });
+      SUG.pedir_analise(pedido);
+      compensar("sugestoes", "cancelar_pedido", { codigo: codigo });
+    });
+    return { ok: true, mensagem: "Análise pedida", desfazer: true, codigo: codigo };
+  }
+  function primeiroLivre(ate, dur) {
+    var ag = agora(), ini = minutos(J.inicio), fim = minutos(J.fim), alm = J.almoco ? [minutos(J.almoco.inicio), minutos(J.almoco.fim)] : null, d = hoje();
+    ate = ate && ate >= d ? ate : maisDias(d, 1);
+    while (d <= ate) {
+      var dia = rotuloDia(d).slice(0, 3);
+      if (dia !== "Sáb" && dia !== "Dom") {
+        var oc = eventosDoDia(d).map(function (e) { return [minutos(e.inicio.slice(11, 16)), minutos(e.fim.slice(11, 16))]; });
+        if (alm) oc.push(alm);
+        var t = ini;
+        if (d === ag.slice(0, 10)) t = Math.max(t, Math.floor((minutos(ag.slice(11, 16)) + 15 + 29) / 30) * 30);
+        for (; t + dur <= fim; t += 30) {
+          var tt = t;
+          if (oc.every(function (o) { return tt + dur <= o[0] || tt >= o[1]; })) return { data: d, inicio: hhm(t), fim: hhm(t + dur) };
+        }
+      }
+      d = maisDias(d, 1);
+    }
+    return { data: ate, inicio: J.inicio, fim: hhm(ini + dur) };
+  }
+  function prepararCombinados(c, falas) {
+    var s = [];
+    (Array.isArray(c.combinados) ? c.combinados : []).forEach(function (k) {
+      if (!k || typeof k !== "object") return;
+      var quem = k.quem === "Cliente" ? "Cliente" : "Nós";
+      var tipo = quem === "Nós" && TIPOS_NOS.indexOf(k.tipo) >= 0 ? k.tipo : (quem === "Cliente" ? "aguardando" : "tarefa");
+      var x = { quem: quem, tipo: tipo, texto: String(k.texto == null ? "" : k.texto), data: String(k.data || ""), falas: falas.length ? TR.resolver(falas, k.trecho) : [] };
+      var dur = parseInt(k.duracao, 10) || (tipo === "reuniao" ? 30 : 45);
+      if (tipo === "reuniao" && k.hora && x.data) x.agenda = { data: x.data, inicio: String(k.hora), fim: hhm(minutos(String(k.hora)) + dur) };
+      else if (tipo === "bloco" || tipo === "reuniao") x.agenda = primeiroLivre(x.data, dur);
+      s.push(x);
+    });
+    return s;
+  }
+  function criarCombinados(ev, cid, nid, lista, ia) {
+    var cr = { tarefas: 0, eventos: 0, cobrancas: [] }, origem = origemReuniao(ev);
+    lista.slice(0, 12).forEach(function (k) {
+      if (!k || typeof k !== "object" || Array.isArray(k)) throw new Erro("Combinados inválidos.");
+      var texto = limpo(k.texto, 200, true, "combinado"), quem = k.quem === "Cliente" ? "Cliente" : "Nós";
+      var tipo = quem === "Nós" && TIPOS_NOS.indexOf(k.tipo) >= 0 ? k.tipo : (quem === "Cliente" ? "aguardando" : "tarefa");
+      var data = dataValida(k.data) || maisDias(hoje(), 1);
+      var campos = { evento_id: ev.id, contato_id: cid, negocio_id: nid, quem: quem, tipo: tipo, texto: texto, data: data, cumprido: 0, criado_em: agora() };
+      if (tipo === "tarefa" || tipo === "bloco") { campos.atividade_id = novaAtividade("tarefa", texto, "Combinado na " + origem, cid, nid, { vence: data, feito: 0, origem: ia ? "ia" : "painel", externos: { google_event_id: ev.google_event_id } }); cr.tarefas++; }
+      if (tipo === "bloco" || tipo === "reuniao") {
+        var ag = k.agenda && typeof k.agenda === "object" ? k.agenda : {};
+        var dia = dataValida(ag.data, true), a = horaValida(ag.inicio), b = horaValida(ag.fim);
+        if (minutos(b) <= minutos(a)) throw new Erro("O fim precisa ser depois do início.");
+        var evc = { titulo: tipo === "bloco" ? ("Reservado: " + texto).slice(0, 120) : texto.slice(0, 120), inicio: dia + "T" + a, fim: dia + "T" + b, local: tipo === "reuniao" ? ev.local : "" };
+        var gid = CON.agenda.criar_evento(Object.assign({}, evc, { participantes: [] }));
+        compensar("agenda", "apagar_evento", { event_id: gid });
+        var agid = inserir("eventos", Object.assign({}, evc, { google_event_id: gid, registrado: 0, tipo: tipo === "bloco" ? "bloco" : "", convite: tipo === "reuniao" ? "rascunho" : "" }));
+        if (tipo === "reuniao") { associar("evento", agid, "contato", cid); associar("evento", agid, "negocio", nid); }
+        campos.agenda_id = agid; cr.eventos++;
+      }
+      if (quem === "Cliente") cr.cobrancas.push(maisDias(data, 1));
+      inserir("combinados", campos);
+    });
+    return cr;
+  }
+  function fraseCriado(cr) {
+    var p = [];
+    if (cr.tarefas) p.push(plural(cr.tarefas, "tarefa", "tarefas"));
+    if (cr.eventos) p.push(plural(cr.eventos, "evento na agenda", "eventos na agenda"));
+    var cob = cr.cobrancas.slice().sort();
+    if (cob.length) { var ds = []; cob.forEach(function (x) { var y = dm(x); if (ds.indexOf(y) < 0) ds.push(y); }); ds.sort(); p.push(plural(cob.length, "cobrança", "cobranças") + " em " + ds.join(", ")); }
+    return p.join(", ");
+  }
+  function marcarCombinado(kid, b) {
+    var k = um("combinados", kid); if (!k) throw new Erro("Combinado não encontrado.", 404);
+    var sim = b.cumprido !== false;
+    grupo(sim ? "Combinado cumprido" : "Combinado reaberto", function () {
+      atualizar("combinados", kid, { cumprido: sim ? 1 : 0, cumprido_em: sim ? agora() : "" });
+      if (k.atividade_id) atualizar("atividades", k.atividade_id, { feito: sim ? 1 : 0 });
+    });
+    return { ok: true, mensagem: (sim ? "Cumprido: " : "Reaberto: ") + k.texto, desfazer: true };
+  }
+  function tarefaMudou(aid, feito) { todos("combinados", function (c) { return c.atividade_id === aid; }).forEach(function (k) { atualizar("combinados", k.id, { cumprido: feito ? 1 : 0, cumprido_em: feito ? agora() : "" }); }); }
+  function marcarCobrado(kid) { if (!kid) return; var k = um("combinados", parseInt(kid, 10)); if (k && k.quem === "Cliente") atualizar("combinados", k.id, { cobrado_em: agora() }); }
+  function cobranca(kid) {
+    var k = um("combinados", kid); if (!k || k.quem !== "Cliente") throw new Erro("Combinado não encontrado.", 404);
+    var c = contato(k.contato_id), ev = k.evento_id ? um("eventos", k.evento_id) : null, p = c.nome.split(" ")[0], oque = k.texto.charAt(0).toLowerCase() + k.texto.slice(1);
+    var quando = ev ? "Na nossa reunião de " + dm(ev.inicio) : "Na nossa conversa";
+    return { combinado_id: kid, cliente: resumoCliente(c.id), telefone: c.telefone, email: c.email, whatsapp: !!c.telefone && !c.nao_chamar,
+      texto: "Oi, " + p + ", tudo bem? Aqui é a " + F.vendedor + ", da " + F.empresa + ". " + quando + " você ficou de " + oque + " até " + dm(k.data) + ". Consegue me mandar hoje?",
+      assunto: "Sobre o combinado de " + (ev ? dm(ev.inicio) : dm(k.data)),
+      corpo: "Oi, " + p + ", tudo bem?\n\n" + quando + " você ficou de " + oque + " até " + dm(k.data) + ". Consegue me mandar hoje?\n\nObrigada,\n" + F.vendedor + ", " + F.empresa };
+  }
+  function enviarConvite(eid) {
+    var ev = um("eventos", eid); if (!ev) throw new Erro("Evento não encontrado.", 404);
+    var cid = eventoCliente(ev), c = cid ? um("contatos", cid) : null;
+    if (!c || !c.email) throw new Erro("Este evento não tem cliente com e-mail.");
+    if (ev.convite === "enviado") return { ok: true, mensagem: "O convite já foi enviado", desfazer: false };
+    grupo("Convite enviado", function () {
+      CON.agenda.mudar_evento(ev.google_event_id, { participantes: [c.email] });
+      compensar("agenda", "mudar_evento", { event_id: ev.google_event_id, campos: { participantes: [] } });
+      atualizar("eventos", eid, { convite: "enviado" });
+    });
+    return { ok: true, mensagem: "Convite enviado" + sufixo("agenda"), desfazer: true };
+  }
+  function mudarRelogio(b) {
+    S.desloc = Math.max(0, Math.min(30, parseInt(b.dias, 10) || 0));
+    sincronizar();
+    return { ok: true, mensagem: "Relógio em " + rotuloDia(hoje()), desfazer: false };
+  }
+
+  /* ------------------------------------------------------------ rotas (iguais a servidor/api.py) */
+  var ROTAS = [
+    ["GET", /^\/api\/inicio$/, function (q) { return inicio(); }],
+    ["GET", /^\/api\/contadores$/, function () { return contadores(); }],
+    ["POST", /^\/api\/preferencias$/, function (q, c) { return preferencias(c); }],
+    ["POST", /^\/api\/sincronizar$/, function () { sincronizar(); return { ok: true, mensagem: "Atualizado" }; }],
+    ["GET", /^\/api\/hoje$/, function () { return planoHoje(); }],
+    ["POST", /^\/api\/hoje$/, function (q, c) { return mudarPlano(c); }],
+    ["GET", /^\/api\/caixa$/, function () { return caixa(); }],
+    ["GET", /^\/api\/caixa\/(\d+)$/, function (q, c, i) { return conversa(i); }],
+    ["POST", /^\/api\/caixa\/(\d+)\/enviar$/, function (q, c, i) { return enviarResposta(i, c); }],
+    ["POST", /^\/api\/caixa\/(\d+)\/ligar$/, function (q, c, i) { return ligarConversa(i, c); }],
+    ["POST", /^\/api\/caixa\/(\d+)\/tarefa$/, function (q, c, i) { var cv = um("conversas", i); if (!cv) throw new Erro("Conversa não encontrada.", 404); return criarTarefa(primeiro("conversa", i, "contato"), c, "Tarefa criada"); }],
+    ["GET", /^\/api\/agenda$/, function (q) { return agenda(q.inicio || "", q.dias || "1"); }],
+    ["POST", /^\/api\/agenda$/, function (q, c) { return criarEvento(c); }],
+    ["POST", /^\/api\/agenda\/(\d+)$/, function (q, c, i) { return mudarEvento(i, c); }],
+    ["GET", /^\/api\/clientes$/, function (q) { return clientes(q.q || ""); }],
+    ["GET", /^\/api\/clientes\/(\d+)$/, function (q, c, i) { return ficha(i); }],
+    ["POST", /^\/api\/clientes\/(\d+)\/registrar$/, function (q, c, i) { return registrarContato(i, c); }],
+    ["POST", /^\/api\/clientes\/(\d+)\/tarefa$/, function (q, c, i) { contato(i); return criarTarefa(i, c, "Tarefa criada"); }],
+    ["POST", /^\/api\/clientes\/(\d+)\/email$/, function (q, c, i) { return emailNovo(i, c); }],
+    ["POST", /^\/api\/clientes\/(\d+)\/proximo$/, function (q, c, i) { return mudarProximo(i, c); }],
+    ["GET", /^\/api\/clientes\/(\d+)\/whatsapp$/, function (q, c, i) { return whatsapp(i); }],
+    ["POST", /^\/api\/clientes\/(\d+)\/whatsapp\/abrir$/, function (q, c, i) { return whatsappAbrir(i, c); }],
+    ["POST", /^\/api\/clientes\/(\d+)\/whatsapp$/, function (q, c, i) { return whatsappMandei(i, c); }],
+    ["POST", /^\/api\/tarefas\/(\d+)$/, function (q, c, i) { return concluirTarefa(i, c); }],
+    ["GET", /^\/api\/funil$/, function (q) { return funil(q.funil || "lojistas"); }],
+    ["POST", /^\/api\/negocios\/(\d+)\/etapa$/, function (q, c, i) { return moverNegocio(i, c); }],
+    ["GET", /^\/api\/pos\/(\d+)$/, function (q, c, i) { return pos(i); }],
+    ["POST", /^\/api\/pos\/(\d+)\/confirmar$/, function (q, c, i) { return posConfirmar(i, c); }],
+    ["POST", /^\/api\/pos\/(\d+)\/descartar$/, function (q, c, i) { return posDescartar(i); }],
+    ["POST", /^\/api\/pos\/(\d+)\/concluir$/, function (q, c, i) { return posConcluir(i); }],
+    ["GET", /^\/api\/reunioes$/, function () { return reunioes(); }],
+    ["GET", /^\/api\/reunioes\/pasta$/, function () { return pastaArquivos(); }],
+    ["GET", /^\/api\/reunioes\/(\d+)$/, function (q, c, i) { return reuniao(i); }],
+    ["GET", /^\/api\/reunioes\/(\d+)\/transcricao$/, function (q, c, i) { return leitura(i); }],
+    ["POST", /^\/api\/reunioes\/(\d+)\/transcricao$/, function (q, c, i) { return adicionarTranscricao(i, c); }],
+    ["POST", /^\/api\/reunioes\/(\d+)\/transcricao\/apagar$/, function (q, c, i) { return apagarTranscricao(i); }],
+    ["POST", /^\/api\/reunioes\/(\d+)\/analisar$/, function (q, c, i) { return analisar(i); }],
+    ["POST", /^\/api\/combinados\/(\d+)$/, function (q, c, i) { return marcarCombinado(i, c); }],
+    ["GET", /^\/api\/combinados\/(\d+)\/cobranca$/, function (q, c, i) { return cobranca(i); }],
+    ["POST", /^\/api\/agenda\/(\d+)\/convite$/, function (q, c, i) { return enviarConvite(i); }],
+    ["POST", /^\/api\/relogio$/, function (q, c) { return mudarRelogio(c); }],
+    ["GET", /^\/api\/numeros$/, function () { return numeros(); }],
+    ["GET", /^\/api\/conexoes$/, function () { return conexoes(); }],
+    ["GET", /^\/api\/busca$/, function (q) { return busca(q.q || ""); }],
+    ["POST", /^\/api\/desfazer$/, function () { return desfazer(); }]
+  ];
+  function tratarSincrono(metodo, caminho, corpo) {
+    var partes = String(caminho).split("?"), consulta = {};
+    (partes[1] || "").split("&").forEach(function (kv) { if (!kv) return; var p = kv.split("="); consulta[decodeURIComponent(p[0])] = decodeURIComponent((p[1] || "").replace(/\+/g, " ")); });
+    corpo = corpo && typeof corpo === "object" && !Array.isArray(corpo) ? corpo : {};
+    if (partes[0] === "/api/sessao") return { status: 200, dados: { senha_definida: true, logado: true, csrf: "" } };
+    var achou = false;
+    for (var i = 0; i < ROTAS.length; i++) {
+      var m = ROTAS[i][1].exec(partes[0]);
+      if (!m) continue;
+      achou = true;
+      if (ROTAS[i][0] !== metodo) continue;
+      try { return { status: 200, dados: ROTAS[i][2](consulta, copia(corpo), m[1] ? parseInt(m[1], 10) : undefined) }; }
+      catch (e) {
+        if (e instanceof Erro) return { status: e.status, dados: { ok: false, erro: e.mensagem } };
+        if (window.console) console.warn("Pedido inválido", e);
+        return { status: 400, dados: { ok: false, erro: "Pedido inválido." } };
+      }
+    }
+    return achou ? { status: 405, dados: { ok: false, erro: "Método não permitido." } } : { status: 404, dados: { ok: false, erro: "Não encontrado." } };
+  }
+
+  /* começo: estado guardado ou dados fictícios do zero */
+  if (!carregar()) { novoEstado(); }
+  sincronizar();
+  window.BackendDemo = {
+    tratar: function (metodo, caminho, corpo) {
+      /* o .docx precisa ser descompactado antes (o navegador faz isso de forma assíncrona) */
+      if (metodo === "POST" && /^\/api\/reunioes\/\d+\/transcricao$/.test(caminho) && corpo && corpo.origem === "arquivo" && /\.docx$/i.test(String(corpo.nome || ""))) {
+        var b;
+        try { b = TR.deBase64(corpo.conteudo); if (b.length > TR.LIMITE) throw new Erro("O arquivo passou de 1 MB."); }
+        catch (e) { return Promise.resolve({ status: 400, dados: { ok: false, erro: e.mensagem || "Não deu para ler o arquivo." } }); }
+        return TR.lerDocx(b).then(function (texto) { return tratarSincrono(metodo, caminho, Object.assign({}, corpo, { _texto_docx: texto })); },
+          function (e) { return { status: 400, dados: { ok: false, erro: e.mensagem || "Não deu para ler o arquivo." } }; });
+      }
+      return Promise.resolve(tratarSincrono(metodo, caminho, corpo));
+    },
+    tratarSincrono: tratarSincrono,
+    recomecar: function () { if (ARM) { try { ARM.removeItem(CHAVE); } catch (e) {} } novoEstado(); sincronizar(); INICIO = Date.now(); },
+    armazena: !!ARM,
+    transcricao: TR  /* para o teste de paridade da leitura de arquivos */
+  };
+})();

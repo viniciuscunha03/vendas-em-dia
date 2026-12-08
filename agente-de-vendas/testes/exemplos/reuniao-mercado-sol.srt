@@ -1,0 +1,11 @@
+1
+00:00:01,000 --> 00:00:04,000
+Lia: Boa tarde, Paulo.
+
+2
+00:00:04,500 --> 00:00:08,000
+Paulo: Boa tarde. Quero saber do frete para o interior.
+
+3
+00:00:08,500 --> 00:00:12,000
+Lia: Vou confirmar a regra e te aviso amanhã.
