@@ -6,8 +6,16 @@ function linhaConversa(c, ativa) {
       el("div", { "class": "t1" }, [el("span", { "class": "nome", text: c.de }), el("span", { "class": "q", text: c.quando_rotulo })]),
       el("div", { "class": "a", text: c.assunto }),
       el("div", { "class": "b", text: c.trecho }),
-      (c.rascunho || !c.cliente) ? el("div", { "class": "chips" }, [c.rascunho ? selo("sim", "Rascunho") : null, !c.cliente ? selo("neutro", "Sem cliente") : null]) : null
+      chipsConversa(c)
     ]), icone("seta", 18)]));
+}
+/* tarefa 10: no "Precisa de resposta", quanto tempo o cliente espera (horas de expediente) e quantas mensagens mandou seguidas, escrito */
+function chipsConversa(c) {
+  var esp = c.espera && c.espera.rotulo ? c.espera.rotulo.charAt(0).toUpperCase() + c.espera.rotulo.slice(1) : null;
+  var seg = c.seguidas >= 2 ? c.seguidas + " mensagens seguidas" : null;
+  var itens = [esp ? selo("neutro espera", esp) : null, seg ? selo("neutro", seg) : null,
+    c.rascunho ? selo("sim", "Rascunho") : null, !c.cliente ? selo("neutro", "Sem cliente") : null].filter(Boolean);
+  return itens.length ? el("div", { "class": "chips" }, itens) : null;
 }
 function listaCaixa(r, ativa) {
   var g = r.grupos.filter(function (x) { return x.chave === CX.grupo; })[0] || r.grupos[0];

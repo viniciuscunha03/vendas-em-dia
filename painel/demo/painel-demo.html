@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dNCgWbmA3rc5G9xQlaPrOLUhK0xOJvSQ7Px5jDAe68Q='; style-src 'sha256-14qXpIWTqYiQX4UOMKvtVtXtXbjuXClmoSFUpWpIy50='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LcT6BDJx+U5u8k451jA/Z9zJH7wPryABFTwjD3HM20I='; style-src 'sha256-14qXpIWTqYiQX4UOMKvtVtXtXbjuXClmoSFUpWpIy50='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Fundamentos em web/css/LEIA-ME-design.md. */
@@ -3339,8 +3339,16 @@ function linhaConversa(c, ativa) {
       el("div", { "class": "t1" }, [el("span", { "class": "nome", text: c.de }), el("span", { "class": "q", text: c.quando_rotulo })]),
       el("div", { "class": "a", text: c.assunto }),
       el("div", { "class": "b", text: c.trecho }),
-      (c.rascunho || !c.cliente) ? el("div", { "class": "chips" }, [c.rascunho ? selo("sim", "Rascunho") : null, !c.cliente ? selo("neutro", "Sem cliente") : null]) : null
+      chipsConversa(c)
     ]), icone("seta", 18)]));
+}
+/* tarefa 10: no "Precisa de resposta", quanto tempo o cliente espera (horas de expediente) e quantas mensagens mandou seguidas, escrito */
+function chipsConversa(c) {
+  var esp = c.espera && c.espera.rotulo ? c.espera.rotulo.charAt(0).toUpperCase() + c.espera.rotulo.slice(1) : null;
+  var seg = c.seguidas >= 2 ? c.seguidas + " mensagens seguidas" : null;
+  var itens = [esp ? selo("neutro espera", esp) : null, seg ? selo("neutro", seg) : null,
+    c.rascunho ? selo("sim", "Rascunho") : null, !c.cliente ? selo("neutro", "Sem cliente") : null].filter(Boolean);
+  return itens.length ? el("div", { "class": "chips" }, itens) : null;
 }
 function listaCaixa(r, ativa) {
   var g = r.grupos.filter(function (x) { return x.chave === CX.grupo; })[0] || r.grupos[0];
