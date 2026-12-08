@@ -192,8 +192,7 @@ def ir_reunioes(r, largo):
     if largo:
         r.toque("[data-k=lat-reunioes]")
     else:
-        r.toque("[data-k=topo-mais]")
-        r.toque("[data-k=mais-reunioes]")
+        r.toque("[data-k=aba-reunioes]")  # um toque pela barra de baixo (tarefa 2)
     r.pg.wait_for_selector("#titulo-tela")
 
 
@@ -310,8 +309,7 @@ def reunioes(r, pg, largo):
     r.comeca("adicionar transcrição colando o texto")
     ir_reunioes(r, largo)
     r.toque("[data-k='reu:6']")
-    r.toque("[data-k=tx-adicionar]")
-    r.toque("[data-k=tx-de-colar]")
+    r.toque("[data-k=tx-adicionar]")  # o campo de colar já vem aberto (tarefa 7)
     hostil = "[00:12:40] Sérgio Alves: &lt;img src=x onerror=\"window.__xss=1\"&gt; fim"
     r.preenche("[data-k=tx-texto]", arquivos["mercado-sol-2026-12-04.txt"] + hostil + "\n")
     r.toque("label.consente")

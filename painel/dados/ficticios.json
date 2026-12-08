@@ -871,6 +871,21 @@
     "gmail_thread_id": "",
     "google_event_id": "",
     "whatsapp_id": ""
+   },
+   {
+    "id": 15,
+    "tipo": "anotacao",
+    "titulo": "Problema aberto",
+    "corpo": "Entrega atrasada em 27/11 e pedido incompleto em 02/12.",
+    "quando": "2026-11-27T18:45",
+    "vence": "",
+    "feito": 0,
+    "origem": "painel",
+    "resultado": "problema",
+    "hubspot_id": "",
+    "gmail_thread_id": "",
+    "google_event_id": "",
+    "whatsapp_id": ""
    }
   ],
   "associacoes": [
@@ -1305,6 +1320,24 @@
     14,
     "negocio",
     8
+   ],
+   [
+    "atividade",
+    15,
+    "contato",
+    1
+   ],
+   [
+    "atividade",
+    15,
+    "empresa",
+    1
+   ],
+   [
+    "atividade",
+    15,
+    "negocio",
+    1
    ]
   ]
  },
@@ -1318,8 +1351,51 @@
     "valor": 1365.27,
     "situacao": "Atendido",
     "itens": [
-     "Caixa para presente",
-     "Saco de papel para pão"
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 115,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     },
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 1463,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     }
+    ]
+   },
+   {
+    "bling_id": "P0901",
+    "numero": "901",
+    "cliente_bling_id": "B0201",
+    "data": "2025-12-15",
+    "valor": 2680.0,
+    "situacao": "Atendido",
+    "itens": [
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 350,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 250,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     },
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 600,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     }
     ]
    },
    {
@@ -1330,8 +1406,20 @@
     "valor": 327.93,
     "situacao": "Atendido",
     "itens": [
-     "Sacola de papel com alça",
-     "Saco de papel para pão"
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 59,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 310,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     }
     ]
    },
    {
@@ -1342,8 +1430,20 @@
     "valor": 431.28,
     "situacao": "Atendido",
     "itens": [
-     "Caixa para presente",
-     "Caixa para doces"
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 39,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     },
+     {
+      "codigo": "SC-08",
+      "produto": "Caixa para doces",
+      "quantidade": 99,
+      "unidade": "un",
+      "valor_unitario": 1.9
+     }
     ]
    },
    {
@@ -1354,8 +1454,20 @@
     "valor": 1363.91,
     "situacao": "Atendido",
     "itens": [
-     "Sacola de papel com alça",
-     "Pote de vidro 250 ml"
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 232,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-05",
+      "produto": "Pote de vidro 250 ml",
+      "quantidade": 152,
+      "unidade": "un",
+      "valor_unitario": 4.2
+     }
     ]
    },
    {
@@ -1366,8 +1478,20 @@
     "valor": 1097.94,
     "situacao": "Atendido",
     "itens": [
-     "Caixa para presente",
-     "Saco de papel para pão"
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 99,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     },
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 1131,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     }
     ]
    },
    {
@@ -1378,8 +1502,20 @@
     "valor": 2321.58,
     "situacao": "Atendido",
     "itens": [
-     "Embalagem para delivery",
-     "Caixa kraft média"
+     {
+      "codigo": "SC-10",
+      "produto": "Embalagem para delivery",
+      "quantidade": 627,
+      "unidade": "un",
+      "valor_unitario": 1.6
+     },
+     {
+      "codigo": "SC-01",
+      "produto": "Caixa kraft média",
+      "quantidade": 285,
+      "unidade": "un",
+      "valor_unitario": 3.9
+     }
     ]
    },
    {
@@ -1390,8 +1526,20 @@
     "valor": 1455.11,
     "situacao": "Atendido",
     "itens": [
-     "Sacola de papel com alça",
-     "Caixa para presente"
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 297,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 126,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     }
     ]
    },
    {
@@ -1402,8 +1550,20 @@
     "valor": 995.07,
     "situacao": "Atendido",
     "itens": [
-     "Fita de cetim",
-     "Caixa para doces"
+     {
+      "codigo": "SC-06",
+      "produto": "Fita de cetim",
+      "quantidade": 70,
+      "unidade": "un",
+      "valor_unitario": 6.5
+     },
+     {
+      "codigo": "SC-08",
+      "produto": "Caixa para doces",
+      "quantidade": 242,
+      "unidade": "un",
+      "valor_unitario": 1.9
+     }
     ]
    },
    {
@@ -1414,8 +1574,20 @@
     "valor": 437.54,
     "situacao": "Atendido",
     "itens": [
-     "Papel de seda",
-     "Embalagem para delivery"
+     {
+      "codigo": "SC-04",
+      "produto": "Papel de seda",
+      "quantidade": 594,
+      "unidade": "un",
+      "valor_unitario": 0.35
+     },
+     {
+      "codigo": "SC-10",
+      "produto": "Embalagem para delivery",
+      "quantidade": 134,
+      "unidade": "un",
+      "valor_unitario": 1.6
+     }
     ]
    },
    {
@@ -1426,8 +1598,20 @@
     "valor": 1037.22,
     "situacao": "Atendido",
     "itens": [
-     "Saco de papel para pão",
-     "Pote de vidro 250 ml"
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 1137,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     },
+     {
+      "codigo": "SC-05",
+      "produto": "Pote de vidro 250 ml",
+      "quantidade": 116,
+      "unidade": "un",
+      "valor_unitario": 4.2
+     }
     ]
    },
    {
@@ -1438,8 +1622,20 @@
     "valor": 772.97,
     "situacao": "Atendido",
     "itens": [
-     "Sacola de papel com alça",
-     "Pote de vidro 250 ml"
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 145,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-05",
+      "produto": "Pote de vidro 250 ml",
+      "quantidade": 86,
+      "unidade": "un",
+      "valor_unitario": 4.2
+     }
     ]
    },
    {
@@ -1450,8 +1646,20 @@
     "valor": 1483.71,
     "situacao": "Atendido",
     "itens": [
-     "Fita de cetim",
-     "Caixa kraft média"
+     {
+      "codigo": "SC-06",
+      "produto": "Fita de cetim",
+      "quantidade": 101,
+      "unidade": "un",
+      "valor_unitario": 6.5
+     },
+     {
+      "codigo": "SC-01",
+      "produto": "Caixa kraft média",
+      "quantidade": 172,
+      "unidade": "un",
+      "valor_unitario": 3.9
+     }
     ]
    },
    {
@@ -1462,8 +1670,20 @@
     "valor": 1103.64,
     "situacao": "Atendido",
     "itens": [
-     "Papel de seda",
-     "Caixa para doces"
+     {
+      "codigo": "SC-04",
+      "produto": "Papel de seda",
+      "quantidade": 1411,
+      "unidade": "un",
+      "valor_unitario": 0.35
+     },
+     {
+      "codigo": "SC-08",
+      "produto": "Caixa para doces",
+      "quantidade": 271,
+      "unidade": "un",
+      "valor_unitario": 1.9
+     }
     ]
    },
    {
@@ -1474,8 +1694,20 @@
     "valor": 1811.4,
     "situacao": "Atendido",
     "itens": [
-     "Sacola de papel com alça",
-     "Caixa kraft média"
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 327,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-01",
+      "produto": "Caixa kraft média",
+      "quantidade": 205,
+      "unidade": "un",
+      "valor_unitario": 3.9
+     }
     ]
    },
    {
@@ -1486,8 +1718,20 @@
     "valor": 1866.08,
     "situacao": "Atendido",
     "itens": [
-     "Saco de papel para pão",
-     "Papel de seda"
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 1938,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     },
+     {
+      "codigo": "SC-04",
+      "produto": "Papel de seda",
+      "quantidade": 2486,
+      "unidade": "un",
+      "valor_unitario": 0.35
+     }
     ]
    },
    {
@@ -1498,8 +1742,20 @@
     "valor": 1587.93,
     "situacao": "Atendido",
     "itens": [
-     "Etiqueta adesiva",
-     "Caixa para presente"
+     {
+      "codigo": "SC-07",
+      "produto": "Etiqueta adesiva",
+      "quantidade": 5485,
+      "unidade": "un",
+      "valor_unitario": 0.12
+     },
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 147,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     }
     ]
    },
    {
@@ -1510,8 +1766,20 @@
     "valor": 319.62,
     "situacao": "Atendido",
     "itens": [
-     "Caixa para presente",
-     "Etiqueta adesiva"
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 31,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     },
+     {
+      "codigo": "SC-07",
+      "produto": "Etiqueta adesiva",
+      "quantidade": 1250,
+      "unidade": "un",
+      "valor_unitario": 0.12
+     }
     ]
    },
    {
@@ -1522,8 +1790,20 @@
     "valor": 1371.28,
     "situacao": "Atendido",
     "itens": [
-     "Caixa kraft média",
-     "Fita de cetim"
+     {
+      "codigo": "SC-01",
+      "produto": "Caixa kraft média",
+      "quantidade": 142,
+      "unidade": "un",
+      "valor_unitario": 3.9
+     },
+     {
+      "codigo": "SC-06",
+      "produto": "Fita de cetim",
+      "quantidade": 95,
+      "unidade": "un",
+      "valor_unitario": 6.5
+     }
     ]
    },
    {
@@ -1534,8 +1814,27 @@
     "valor": 1396.12,
     "situacao": "Atendido",
     "itens": [
-     "Saco de papel para pão",
-     "Papel de seda"
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 300,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 50,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     },
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 500,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     }
     ]
    },
    {
@@ -1546,8 +1845,20 @@
     "valor": 654.61,
     "situacao": "Atendido",
     "itens": [
-     "Saco de papel para pão",
-     "Fita de cetim"
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 589,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     },
+     {
+      "codigo": "SC-06",
+      "produto": "Fita de cetim",
+      "quantidade": 45,
+      "unidade": "un",
+      "valor_unitario": 6.5
+     }
     ]
    },
    {
@@ -1558,8 +1869,20 @@
     "valor": 537.07,
     "situacao": "Atendido",
     "itens": [
-     "Papel de seda",
-     "Caixa kraft média"
+     {
+      "codigo": "SC-04",
+      "produto": "Papel de seda",
+      "quantidade": 705,
+      "unidade": "un",
+      "valor_unitario": 0.35
+     },
+     {
+      "codigo": "SC-01",
+      "produto": "Caixa kraft média",
+      "quantidade": 62,
+      "unidade": "un",
+      "valor_unitario": 3.9
+     }
     ]
    },
    {
@@ -1570,8 +1893,20 @@
     "valor": 1008.65,
     "situacao": "Atendido",
     "itens": [
-     "Saco de papel para pão",
-     "Caixa kraft média"
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 1016,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     },
+     {
+      "codigo": "SC-01",
+      "produto": "Caixa kraft média",
+      "quantidade": 124,
+      "unidade": "un",
+      "valor_unitario": 3.9
+     }
     ]
    },
    {
@@ -1582,8 +1917,20 @@
     "valor": 1028.01,
     "situacao": "Atendido",
     "itens": [
-     "Papel de seda",
-     "Caixa para doces"
+     {
+      "codigo": "SC-04",
+      "produto": "Papel de seda",
+      "quantidade": 1334,
+      "unidade": "un",
+      "valor_unitario": 0.35
+     },
+     {
+      "codigo": "SC-08",
+      "produto": "Caixa para doces",
+      "quantidade": 250,
+      "unidade": "un",
+      "valor_unitario": 1.9
+     }
     ]
    },
    {
@@ -1594,8 +1941,20 @@
     "valor": 444.24,
     "situacao": "Atendido",
     "itens": [
-     "Papel de seda",
-     "Embalagem para delivery"
+     {
+      "codigo": "SC-04",
+      "produto": "Papel de seda",
+      "quantidade": 509,
+      "unidade": "un",
+      "valor_unitario": 0.35
+     },
+     {
+      "codigo": "SC-10",
+      "produto": "Embalagem para delivery",
+      "quantidade": 119,
+      "unidade": "un",
+      "valor_unitario": 1.6
+     }
     ]
    },
    {
@@ -1606,8 +1965,20 @@
     "valor": 2095.2,
     "situacao": "Atendido",
     "itens": [
-     "Pote de vidro 250 ml",
-     "Caixa para doces"
+     {
+      "codigo": "SC-05",
+      "produto": "Pote de vidro 250 ml",
+      "quantidade": 242,
+      "unidade": "un",
+      "valor_unitario": 4.2
+     },
+     {
+      "codigo": "SC-08",
+      "produto": "Caixa para doces",
+      "quantidade": 443,
+      "unidade": "un",
+      "valor_unitario": 1.9
+     }
     ]
    },
    {
@@ -1618,8 +1989,20 @@
     "valor": 1447.27,
     "situacao": "Atendido",
     "itens": [
-     "Papel de seda",
-     "Etiqueta adesiva"
+     {
+      "codigo": "SC-04",
+      "produto": "Papel de seda",
+      "quantidade": 1746,
+      "unidade": "un",
+      "valor_unitario": 0.35
+     },
+     {
+      "codigo": "SC-07",
+      "produto": "Etiqueta adesiva",
+      "quantidade": 5340,
+      "unidade": "un",
+      "valor_unitario": 0.12
+     }
     ]
    },
    {
@@ -1630,8 +2013,20 @@
     "valor": 585.02,
     "situacao": "Atendido",
     "itens": [
-     "Sacola de papel com alça",
-     "Saco de papel para pão"
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 115,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 593,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     }
     ]
    },
    {
@@ -1642,8 +2037,20 @@
     "valor": 2317.11,
     "situacao": "Atendido",
     "itens": [
-     "Fita de cetim",
-     "Sacola de papel com alça"
+     {
+      "codigo": "SC-06",
+      "produto": "Fita de cetim",
+      "quantidade": 172,
+      "unidade": "un",
+      "valor_unitario": 6.5
+     },
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 448,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     }
     ]
    },
    {
@@ -1654,8 +2061,20 @@
     "valor": 506.82,
     "situacao": "Atendido",
     "itens": [
-     "Caixa para presente",
-     "Etiqueta adesiva"
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 44,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     },
+     {
+      "codigo": "SC-07",
+      "produto": "Etiqueta adesiva",
+      "quantidade": 1886,
+      "unidade": "un",
+      "valor_unitario": 0.12
+     }
     ]
    },
    {
@@ -1666,8 +2085,27 @@
     "valor": 1372.75,
     "situacao": "Atendido",
     "itens": [
-     "Etiqueta adesiva",
-     "Embalagem para delivery"
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 300,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 100,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     },
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 500,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     }
     ]
    },
    {
@@ -1678,8 +2116,20 @@
     "valor": 1249.24,
     "situacao": "Atendido",
     "itens": [
-     "Caixa para doces",
-     "Caixa kraft média"
+     {
+      "codigo": "SC-08",
+      "produto": "Caixa para doces",
+      "quantidade": 292,
+      "unidade": "un",
+      "valor_unitario": 1.9
+     },
+     {
+      "codigo": "SC-01",
+      "produto": "Caixa kraft média",
+      "quantidade": 134,
+      "unidade": "un",
+      "valor_unitario": 3.9
+     }
     ]
    },
    {
@@ -1690,8 +2140,20 @@
     "valor": 1193.38,
     "situacao": "Atendido",
     "itens": [
-     "Caixa para presente",
-     "Caixa kraft média"
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 107,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     },
+     {
+      "codigo": "SC-01",
+      "produto": "Caixa kraft média",
+      "quantidade": 149,
+      "unidade": "un",
+      "valor_unitario": 3.9
+     }
     ]
    },
    {
@@ -1702,8 +2164,20 @@
     "valor": 1482.7,
     "situacao": "Atendido",
     "itens": [
-     "Saco de papel para pão",
-     "Etiqueta adesiva"
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 1621,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     },
+     {
+      "codigo": "SC-07",
+      "produto": "Etiqueta adesiva",
+      "quantidade": 6131,
+      "unidade": "un",
+      "valor_unitario": 0.12
+     }
     ]
    },
    {
@@ -1714,8 +2188,20 @@
     "valor": 1662.36,
     "situacao": "Atendido",
     "itens": [
-     "Etiqueta adesiva",
-     "Fita de cetim"
+     {
+      "codigo": "SC-07",
+      "produto": "Etiqueta adesiva",
+      "quantidade": 6464,
+      "unidade": "un",
+      "valor_unitario": 0.12
+     },
+     {
+      "codigo": "SC-06",
+      "produto": "Fita de cetim",
+      "quantidade": 106,
+      "unidade": "un",
+      "valor_unitario": 6.5
+     }
     ]
    },
    {
@@ -1726,8 +2212,20 @@
     "valor": 634.23,
     "situacao": "Atendido",
     "itens": [
-     "Embalagem para delivery",
-     "Caixa para presente"
+     {
+      "codigo": "SC-10",
+      "produto": "Embalagem para delivery",
+      "quantidade": 174,
+      "unidade": "un",
+      "valor_unitario": 1.6
+     },
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 53,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     }
     ]
    },
    {
@@ -1738,8 +2236,20 @@
     "valor": 1602.19,
     "situacao": "Atendido",
     "itens": [
-     "Etiqueta adesiva",
-     "Fita de cetim"
+     {
+      "codigo": "SC-07",
+      "produto": "Etiqueta adesiva",
+      "quantidade": 5422,
+      "unidade": "un",
+      "valor_unitario": 0.12
+     },
+     {
+      "codigo": "SC-06",
+      "produto": "Fita de cetim",
+      "quantidade": 121,
+      "unidade": "un",
+      "valor_unitario": 6.5
+     }
     ]
    },
    {
@@ -1750,8 +2260,20 @@
     "valor": 359.16,
     "situacao": "Atendido",
     "itens": [
-     "Papel de seda",
-     "Embalagem para delivery"
+     {
+      "codigo": "SC-04",
+      "produto": "Papel de seda",
+      "quantidade": 424,
+      "unidade": "un",
+      "valor_unitario": 0.35
+     },
+     {
+      "codigo": "SC-10",
+      "produto": "Embalagem para delivery",
+      "quantidade": 110,
+      "unidade": "un",
+      "valor_unitario": 1.6
+     }
     ]
    },
    {
@@ -1762,8 +2284,20 @@
     "valor": 641.47,
     "situacao": "Atendido",
     "itens": [
-     "Sacola de papel com alça",
-     "Etiqueta adesiva"
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 110,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-07",
+      "produto": "Etiqueta adesiva",
+      "quantidade": 2424,
+      "unidade": "un",
+      "valor_unitario": 0.12
+     }
     ]
    },
    {
@@ -1774,8 +2308,20 @@
     "valor": 722.56,
     "situacao": "Atendido",
     "itens": [
-     "Saco de papel para pão",
-     "Caixa kraft média"
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 676,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     },
+     {
+      "codigo": "SC-01",
+      "produto": "Caixa kraft média",
+      "quantidade": 79,
+      "unidade": "un",
+      "valor_unitario": 3.9
+     }
     ]
    },
    {
@@ -1786,8 +2332,20 @@
     "valor": 376.95,
     "situacao": "Atendido",
     "itens": [
-     "Fita de cetim",
-     "Caixa kraft média"
+     {
+      "codigo": "SC-06",
+      "produto": "Fita de cetim",
+      "quantidade": 28,
+      "unidade": "un",
+      "valor_unitario": 6.5
+     },
+     {
+      "codigo": "SC-01",
+      "produto": "Caixa kraft média",
+      "quantidade": 42,
+      "unidade": "un",
+      "valor_unitario": 3.9
+     }
     ]
    },
    {
@@ -1798,8 +2356,20 @@
     "valor": 2377.83,
     "situacao": "Atendido",
     "itens": [
-     "Caixa para presente",
-     "Caixa para doces"
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 206,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     },
+     {
+      "codigo": "SC-08",
+      "produto": "Caixa para doces",
+      "quantidade": 614,
+      "unidade": "un",
+      "valor_unitario": 1.9
+     }
     ]
    },
    {
@@ -1810,8 +2380,27 @@
     "valor": 1409.64,
     "situacao": "Atendido",
     "itens": [
-     "Sacola de papel com alça",
-     "Saco de papel para pão"
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 300,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 100,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     },
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 500,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     }
     ]
    },
    {
@@ -1822,8 +2411,20 @@
     "valor": 1126.03,
     "situacao": "Atendido",
     "itens": [
-     "Saco de papel para pão",
-     "Pote de vidro 250 ml"
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 1168,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     },
+     {
+      "codigo": "SC-05",
+      "produto": "Pote de vidro 250 ml",
+      "quantidade": 116,
+      "unidade": "un",
+      "valor_unitario": 4.2
+     }
     ]
    },
    {
@@ -1834,8 +2435,20 @@
     "valor": 1538.8,
     "situacao": "Atendido",
     "itens": [
-     "Pote de vidro 250 ml",
-     "Fita de cetim"
+     {
+      "codigo": "SC-05",
+      "produto": "Pote de vidro 250 ml",
+      "quantidade": 161,
+      "unidade": "un",
+      "valor_unitario": 4.2
+     },
+     {
+      "codigo": "SC-06",
+      "produto": "Fita de cetim",
+      "quantidade": 113,
+      "unidade": "un",
+      "valor_unitario": 6.5
+     }
     ]
    },
    {
@@ -1846,8 +2459,20 @@
     "valor": 548.89,
     "situacao": "Atendido",
     "itens": [
-     "Caixa kraft média",
-     "Caixa para presente"
+     {
+      "codigo": "SC-01",
+      "produto": "Caixa kraft média",
+      "quantidade": 67,
+      "unidade": "un",
+      "valor_unitario": 3.9
+     },
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 57,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     }
     ]
    },
    {
@@ -1858,8 +2483,20 @@
     "valor": 1312.91,
     "situacao": "Atendido",
     "itens": [
-     "Caixa para doces",
-     "Fita de cetim"
+     {
+      "codigo": "SC-08",
+      "produto": "Caixa para doces",
+      "quantidade": 312,
+      "unidade": "un",
+      "valor_unitario": 1.9
+     },
+     {
+      "codigo": "SC-06",
+      "produto": "Fita de cetim",
+      "quantidade": 83,
+      "unidade": "un",
+      "valor_unitario": 6.5
+     }
     ]
    },
    {
@@ -1870,8 +2507,20 @@
     "valor": 853.65,
     "situacao": "Atendido",
     "itens": [
-     "Pote de vidro 250 ml",
-     "Caixa kraft média"
+     {
+      "codigo": "SC-05",
+      "produto": "Pote de vidro 250 ml",
+      "quantidade": 94,
+      "unidade": "un",
+      "valor_unitario": 4.2
+     },
+     {
+      "codigo": "SC-01",
+      "produto": "Caixa kraft média",
+      "quantidade": 106,
+      "unidade": "un",
+      "valor_unitario": 3.9
+     }
     ]
    },
    {
@@ -1882,8 +2531,27 @@
     "valor": 1813.95,
     "situacao": "Atendido",
     "itens": [
-     "Embalagem para delivery",
-     "Sacola de papel com alça"
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 300,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 100,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     },
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 500,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     }
     ]
    },
    {
@@ -1894,8 +2562,20 @@
     "valor": 791.52,
     "situacao": "Atendido",
     "itens": [
-     "Sacola de papel com alça",
-     "Papel de seda"
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 155,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-04",
+      "produto": "Papel de seda",
+      "quantidade": 994,
+      "unidade": "un",
+      "valor_unitario": 0.35
+     }
     ]
    },
    {
@@ -1906,8 +2586,20 @@
     "valor": 1059.03,
     "situacao": "Atendido",
     "itens": [
-     "Pote de vidro 250 ml",
-     "Sacola de papel com alça"
+     {
+      "codigo": "SC-05",
+      "produto": "Pote de vidro 250 ml",
+      "quantidade": 113,
+      "unidade": "un",
+      "valor_unitario": 4.2
+     },
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 219,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     }
     ]
    },
    {
@@ -1918,8 +2610,20 @@
     "valor": 482.57,
     "situacao": "Atendido",
     "itens": [
-     "Pote de vidro 250 ml",
-     "Caixa para doces"
+     {
+      "codigo": "SC-05",
+      "produto": "Pote de vidro 250 ml",
+      "quantidade": 49,
+      "unidade": "un",
+      "valor_unitario": 4.2
+     },
+     {
+      "codigo": "SC-08",
+      "produto": "Caixa para doces",
+      "quantidade": 102,
+      "unidade": "un",
+      "valor_unitario": 1.9
+     }
     ]
    },
    {
@@ -1930,7 +2634,13 @@
     "valor": 193.47,
     "situacao": "Atendido",
     "itens": [
-     "Saco de papel para pão"
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 356,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     }
     ]
    },
    {
@@ -1941,8 +2651,20 @@
     "valor": 1469.04,
     "situacao": "Atendido",
     "itens": [
-     "Caixa para doces",
-     "Fita de cetim"
+     {
+      "codigo": "SC-08",
+      "produto": "Caixa para doces",
+      "quantidade": 310,
+      "unidade": "un",
+      "valor_unitario": 1.9
+     },
+     {
+      "codigo": "SC-06",
+      "produto": "Fita de cetim",
+      "quantidade": 99,
+      "unidade": "un",
+      "valor_unitario": 6.5
+     }
     ]
    },
    {
@@ -1953,8 +2675,20 @@
     "valor": 2817.05,
     "situacao": "Atendido",
     "itens": [
-     "Sacola de papel com alça",
-     "Etiqueta adesiva"
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 496,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-07",
+      "produto": "Etiqueta adesiva",
+      "quantidade": 10628,
+      "unidade": "un",
+      "valor_unitario": 0.12
+     }
     ]
    },
    {
@@ -1965,7 +2699,13 @@
     "valor": 171.02,
     "situacao": "Atendido",
     "itens": [
-     "Pote de vidro 250 ml"
+     {
+      "codigo": "SC-05",
+      "produto": "Pote de vidro 250 ml",
+      "quantidade": 37,
+      "unidade": "un",
+      "valor_unitario": 4.2
+     }
     ]
    },
    {
@@ -1976,8 +2716,20 @@
     "valor": 402.43,
     "situacao": "Atendido",
     "itens": [
-     "Saco de papel para pão",
-     "Embalagem para delivery"
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 359,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     },
+     {
+      "codigo": "SC-10",
+      "produto": "Embalagem para delivery",
+      "quantidade": 118,
+      "unidade": "un",
+      "valor_unitario": 1.6
+     }
     ]
    },
    {
@@ -1988,8 +2740,20 @@
     "valor": 3030.9,
     "situacao": "Atendido",
     "itens": [
-     "Caixa para presente",
-     "Pote de vidro 250 ml"
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 314,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     },
+     {
+      "codigo": "SC-05",
+      "produto": "Pote de vidro 250 ml",
+      "quantidade": 329,
+      "unidade": "un",
+      "valor_unitario": 4.2
+     }
     ]
    },
    {
@@ -2000,8 +2764,20 @@
     "valor": 1616.18,
     "situacao": "Atendido",
     "itens": [
-     "Saco de papel para pão",
-     "Caixa para presente"
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 1710,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     },
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 149,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     }
     ]
    },
    {
@@ -2012,8 +2788,20 @@
     "valor": 1160.62,
     "situacao": "Atendido",
     "itens": [
-     "Sacola de papel com alça",
-     "Caixa para doces"
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 212,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-08",
+      "produto": "Caixa para doces",
+      "quantidade": 250,
+      "unidade": "un",
+      "valor_unitario": 1.9
+     }
     ]
    },
    {
@@ -2024,8 +2812,20 @@
     "valor": 1176.55,
     "situacao": "Atendido",
     "itens": [
-     "Caixa para doces",
-     "Caixa para presente"
+     {
+      "codigo": "SC-08",
+      "produto": "Caixa para doces",
+      "quantidade": 265,
+      "unidade": "un",
+      "valor_unitario": 1.9
+     },
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 121,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     }
     ]
    },
    {
@@ -2036,8 +2836,20 @@
     "valor": 199.27,
     "situacao": "Atendido",
     "itens": [
-     "Papel de seda",
-     "Pote de vidro 250 ml"
+     {
+      "codigo": "SC-04",
+      "produto": "Papel de seda",
+      "quantidade": 252,
+      "unidade": "un",
+      "valor_unitario": 0.35
+     },
+     {
+      "codigo": "SC-05",
+      "produto": "Pote de vidro 250 ml",
+      "quantidade": 20,
+      "unidade": "un",
+      "valor_unitario": 4.2
+     }
     ]
    },
    {
@@ -2048,8 +2860,20 @@
     "valor": 1473.53,
     "situacao": "Atendido",
     "itens": [
-     "Sacola de papel com alça",
-     "Caixa para doces"
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 306,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-08",
+      "produto": "Caixa para doces",
+      "quantidade": 384,
+      "unidade": "un",
+      "valor_unitario": 1.9
+     }
     ]
    },
    {
@@ -2060,8 +2884,20 @@
     "valor": 608.88,
     "situacao": "Atendido",
     "itens": [
-     "Fita de cetim",
-     "Embalagem para delivery"
+     {
+      "codigo": "SC-06",
+      "produto": "Fita de cetim",
+      "quantidade": 47,
+      "unidade": "un",
+      "valor_unitario": 6.5
+     },
+     {
+      "codigo": "SC-10",
+      "produto": "Embalagem para delivery",
+      "quantidade": 177,
+      "unidade": "un",
+      "valor_unitario": 1.6
+     }
     ]
    },
    {
@@ -2072,8 +2908,20 @@
     "valor": 1218.9,
     "situacao": "Atendido",
     "itens": [
-     "Sacola de papel com alça",
-     "Embalagem para delivery"
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 215,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-10",
+      "produto": "Embalagem para delivery",
+      "quantidade": 330,
+      "unidade": "un",
+      "valor_unitario": 1.6
+     }
     ]
    },
    {
@@ -2084,8 +2932,27 @@
     "valor": 2410.09,
     "situacao": "Atendido",
     "itens": [
-     "Embalagem para delivery",
-     "Caixa kraft média"
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 300,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 100,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     },
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 500,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     }
     ]
    },
    {
@@ -2096,8 +2963,20 @@
     "valor": 2069.67,
     "situacao": "Atendido",
     "itens": [
-     "Caixa para doces",
-     "Sacola de papel com alça"
+     {
+      "codigo": "SC-08",
+      "produto": "Caixa para doces",
+      "quantidade": 447,
+      "unidade": "un",
+      "valor_unitario": 1.9
+     },
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 392,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     }
     ]
    },
    {
@@ -2108,8 +2987,20 @@
     "valor": 784.74,
     "situacao": "Atendido",
     "itens": [
-     "Papel de seda",
-     "Pote de vidro 250 ml"
+     {
+      "codigo": "SC-04",
+      "produto": "Papel de seda",
+      "quantidade": 952,
+      "unidade": "un",
+      "valor_unitario": 0.35
+     },
+     {
+      "codigo": "SC-05",
+      "produto": "Pote de vidro 250 ml",
+      "quantidade": 82,
+      "unidade": "un",
+      "valor_unitario": 4.2
+     }
     ]
    },
    {
@@ -2120,8 +3011,20 @@
     "valor": 319.1,
     "situacao": "Atendido",
     "itens": [
-     "Embalagem para delivery",
-     "Fita de cetim"
+     {
+      "codigo": "SC-10",
+      "produto": "Embalagem para delivery",
+      "quantidade": 81,
+      "unidade": "un",
+      "valor_unitario": 1.6
+     },
+     {
+      "codigo": "SC-06",
+      "produto": "Fita de cetim",
+      "quantidade": 23,
+      "unidade": "un",
+      "valor_unitario": 6.5
+     }
     ]
    },
    {
@@ -2132,8 +3035,20 @@
     "valor": 1963.22,
     "situacao": "Atendido",
     "itens": [
-     "Sacola de papel com alça",
-     "Saco de papel para pão"
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 332,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 2102,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     }
     ]
    },
    {
@@ -2144,8 +3059,20 @@
     "valor": 745.66,
     "situacao": "Atendido",
     "itens": [
-     "Pote de vidro 250 ml",
-     "Sacola de papel com alça"
+     {
+      "codigo": "SC-05",
+      "produto": "Pote de vidro 250 ml",
+      "quantidade": 75,
+      "unidade": "un",
+      "valor_unitario": 4.2
+     },
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 139,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     }
     ]
    },
    {
@@ -2156,8 +3083,20 @@
     "valor": 1353.09,
     "situacao": "Atendido",
     "itens": [
-     "Pote de vidro 250 ml",
-     "Caixa para presente"
+     {
+      "codigo": "SC-05",
+      "produto": "Pote de vidro 250 ml",
+      "quantidade": 132,
+      "unidade": "un",
+      "valor_unitario": 4.2
+     },
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 125,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     }
     ]
    },
    {
@@ -2168,8 +3107,20 @@
     "valor": 1024.95,
     "situacao": "Atendido",
     "itens": [
-     "Pote de vidro 250 ml",
-     "Saco de papel para pão"
+     {
+      "codigo": "SC-05",
+      "produto": "Pote de vidro 250 ml",
+      "quantidade": 109,
+      "unidade": "un",
+      "valor_unitario": 4.2
+     },
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 1129,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     }
     ]
    },
    {
@@ -2180,8 +3131,20 @@
     "valor": 813.99,
     "situacao": "Atendido",
     "itens": [
-     "Saco de papel para pão",
-     "Caixa kraft média"
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 788,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     },
+     {
+      "codigo": "SC-01",
+      "produto": "Caixa kraft média",
+      "quantidade": 91,
+      "unidade": "un",
+      "valor_unitario": 3.9
+     }
     ]
    },
    {
@@ -2192,8 +3155,27 @@
     "valor": 1987.9,
     "situacao": "Atendido",
     "itens": [
-     "Etiqueta adesiva",
-     "Caixa kraft média"
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 300,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 50,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     },
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 500,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     }
     ]
    },
    {
@@ -2204,7 +3186,13 @@
     "valor": 287.47,
     "situacao": "Atendido",
     "itens": [
-     "Caixa kraft média"
+     {
+      "codigo": "SC-01",
+      "produto": "Caixa kraft média",
+      "quantidade": 63,
+      "unidade": "un",
+      "valor_unitario": 3.9
+     }
     ]
    },
    {
@@ -2215,8 +3203,20 @@
     "valor": 1562.17,
     "situacao": "Atendido",
     "itens": [
-     "Papel de seda",
-     "Sacola de papel com alça"
+     {
+      "codigo": "SC-04",
+      "produto": "Papel de seda",
+      "quantidade": 2207,
+      "unidade": "un",
+      "valor_unitario": 0.35
+     },
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 261,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     }
     ]
    },
    {
@@ -2227,8 +3227,20 @@
     "valor": 1319.79,
     "situacao": "Atendido",
     "itens": [
-     "Caixa para presente",
-     "Papel de seda"
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 118,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     },
+     {
+      "codigo": "SC-04",
+      "produto": "Papel de seda",
+      "quantidade": 1814,
+      "unidade": "un",
+      "valor_unitario": 0.35
+     }
     ]
    },
    {
@@ -2239,7 +3251,13 @@
     "valor": 146.56,
     "situacao": "Atendido",
     "itens": [
-     "Saco de papel para pão"
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 282,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     }
     ]
    },
    {
@@ -2250,8 +3268,20 @@
     "valor": 2743.37,
     "situacao": "Atendido",
     "itens": [
-     "Papel de seda",
-     "Caixa para doces"
+     {
+      "codigo": "SC-04",
+      "produto": "Papel de seda",
+      "quantidade": 3509,
+      "unidade": "un",
+      "valor_unitario": 0.35
+     },
+     {
+      "codigo": "SC-08",
+      "produto": "Caixa para doces",
+      "quantidade": 668,
+      "unidade": "un",
+      "valor_unitario": 1.9
+     }
     ]
    },
    {
@@ -2262,8 +3292,20 @@
     "valor": 959.7,
     "situacao": "Atendido",
     "itens": [
-     "Caixa para presente",
-     "Fita de cetim"
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 86,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     },
+     {
+      "codigo": "SC-06",
+      "produto": "Fita de cetim",
+      "quantidade": 69,
+      "unidade": "un",
+      "valor_unitario": 6.5
+     }
     ]
    },
    {
@@ -2274,8 +3316,20 @@
     "valor": 564.16,
     "situacao": "Atendido",
     "itens": [
-     "Sacola de papel com alça",
-     "Saco de papel para pão"
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 115,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 601,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     }
     ]
    },
    {
@@ -2286,8 +3340,20 @@
     "valor": 1499.96,
     "situacao": "Atendido",
     "itens": [
-     "Caixa para doces",
-     "Embalagem para delivery"
+     {
+      "codigo": "SC-08",
+      "produto": "Caixa para doces",
+      "quantidade": 330,
+      "unidade": "un",
+      "valor_unitario": 1.9
+     },
+     {
+      "codigo": "SC-10",
+      "produto": "Embalagem para delivery",
+      "quantidade": 440,
+      "unidade": "un",
+      "valor_unitario": 1.6
+     }
     ]
    },
    {
@@ -2298,8 +3364,20 @@
     "valor": 361.19,
     "situacao": "Atendido",
     "itens": [
-     "Fita de cetim",
-     "Embalagem para delivery"
+     {
+      "codigo": "SC-06",
+      "produto": "Fita de cetim",
+      "quantidade": 28,
+      "unidade": "un",
+      "valor_unitario": 6.5
+     },
+     {
+      "codigo": "SC-10",
+      "produto": "Embalagem para delivery",
+      "quantidade": 113,
+      "unidade": "un",
+      "valor_unitario": 1.6
+     }
     ]
    },
    {
@@ -2310,8 +3388,20 @@
     "valor": 278.19,
     "situacao": "Atendido",
     "itens": [
-     "Embalagem para delivery",
-     "Fita de cetim"
+     {
+      "codigo": "SC-10",
+      "produto": "Embalagem para delivery",
+      "quantidade": 77,
+      "unidade": "un",
+      "valor_unitario": 1.6
+     },
+     {
+      "codigo": "SC-06",
+      "produto": "Fita de cetim",
+      "quantidade": 21,
+      "unidade": "un",
+      "valor_unitario": 6.5
+     }
     ]
    },
    {
@@ -2322,8 +3412,20 @@
     "valor": 2103.15,
     "situacao": "Atendido",
     "itens": [
-     "Etiqueta adesiva",
-     "Embalagem para delivery"
+     {
+      "codigo": "SC-07",
+      "produto": "Etiqueta adesiva",
+      "quantidade": 7247,
+      "unidade": "un",
+      "valor_unitario": 0.12
+     },
+     {
+      "codigo": "SC-10",
+      "produto": "Embalagem para delivery",
+      "quantidade": 567,
+      "unidade": "un",
+      "valor_unitario": 1.6
+     }
     ]
    },
    {
@@ -2334,8 +3436,27 @@
     "valor": 2442.93,
     "situacao": "Atendido",
     "itens": [
-     "Caixa kraft média",
-     "Saco de papel para pão"
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 300,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 50,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     },
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 500,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     }
     ]
    },
    {
@@ -2346,8 +3467,20 @@
     "valor": 1376.8,
     "situacao": "Atendido",
     "itens": [
-     "Saco de papel para pão",
-     "Embalagem para delivery"
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 1404,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     },
+     {
+      "codigo": "SC-10",
+      "produto": "Embalagem para delivery",
+      "quantidade": 422,
+      "unidade": "un",
+      "valor_unitario": 1.6
+     }
     ]
    },
    {
@@ -2358,8 +3491,20 @@
     "valor": 623.35,
     "situacao": "Atendido",
     "itens": [
-     "Saco de papel para pão",
-     "Etiqueta adesiva"
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 650,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     },
+     {
+      "codigo": "SC-07",
+      "produto": "Etiqueta adesiva",
+      "quantidade": 2428,
+      "unidade": "un",
+      "valor_unitario": 0.12
+     }
     ]
    },
    {
@@ -2370,8 +3515,20 @@
     "valor": 843.66,
     "situacao": "Atendido",
     "itens": [
-     "Caixa para presente",
-     "Fita de cetim"
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 73,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     },
+     {
+      "codigo": "SC-06",
+      "produto": "Fita de cetim",
+      "quantidade": 64,
+      "unidade": "un",
+      "valor_unitario": 6.5
+     }
     ]
    },
    {
@@ -2382,8 +3539,20 @@
     "valor": 734.79,
     "situacao": "Atendido",
     "itens": [
-     "Papel de seda",
-     "Sacola de papel com alça"
+     {
+      "codigo": "SC-04",
+      "produto": "Papel de seda",
+      "quantidade": 1019,
+      "unidade": "un",
+      "valor_unitario": 0.35
+     },
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 148,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     }
     ]
    },
    {
@@ -2394,8 +3563,20 @@
     "valor": 1587.61,
     "situacao": "Atendido",
     "itens": [
-     "Embalagem para delivery",
-     "Caixa para doces"
+     {
+      "codigo": "SC-10",
+      "produto": "Embalagem para delivery",
+      "quantidade": 448,
+      "unidade": "un",
+      "valor_unitario": 1.6
+     },
+     {
+      "codigo": "SC-08",
+      "produto": "Caixa para doces",
+      "quantidade": 392,
+      "unidade": "un",
+      "valor_unitario": 1.9
+     }
     ]
    },
    {
@@ -2406,8 +3587,20 @@
     "valor": 898.95,
     "situacao": "Atendido",
     "itens": [
-     "Saco de papel para pão",
-     "Embalagem para delivery"
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 870,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     },
+     {
+      "codigo": "SC-10",
+      "produto": "Embalagem para delivery",
+      "quantidade": 242,
+      "unidade": "un",
+      "valor_unitario": 1.6
+     }
     ]
    },
    {
@@ -2418,8 +3611,20 @@
     "valor": 2300.17,
     "situacao": "Atendido",
     "itens": [
-     "Caixa para doces",
-     "Sacola de papel com alça"
+     {
+      "codigo": "SC-08",
+      "produto": "Caixa para doces",
+      "quantidade": 559,
+      "unidade": "un",
+      "valor_unitario": 1.9
+     },
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 399,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     }
     ]
    },
    {
@@ -2430,8 +3635,20 @@
     "valor": 644.35,
     "situacao": "Atendido",
     "itens": [
-     "Caixa para presente",
-     "Caixa para doces"
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 56,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     },
+     {
+      "codigo": "SC-08",
+      "produto": "Caixa para doces",
+      "quantidade": 139,
+      "unidade": "un",
+      "valor_unitario": 1.9
+     }
     ]
    },
    {
@@ -2442,8 +3659,20 @@
     "valor": 908.03,
     "situacao": "Atendido",
     "itens": [
-     "Pote de vidro 250 ml",
-     "Caixa kraft média"
+     {
+      "codigo": "SC-05",
+      "produto": "Pote de vidro 250 ml",
+      "quantidade": 94,
+      "unidade": "un",
+      "valor_unitario": 4.2
+     },
+     {
+      "codigo": "SC-01",
+      "produto": "Caixa kraft média",
+      "quantidade": 100,
+      "unidade": "un",
+      "valor_unitario": 3.9
+     }
     ]
    },
    {
@@ -2454,8 +3683,27 @@
     "valor": 2308.65,
     "situacao": "Atendido",
     "itens": [
-     "Pote de vidro 250 ml",
-     "Etiqueta adesiva"
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 300,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 100,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     },
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 500,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     }
     ]
    },
    {
@@ -2466,8 +3714,20 @@
     "valor": 279.12,
     "situacao": "Atendido",
     "itens": [
-     "Sacola de papel com alça",
-     "Papel de seda"
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 52,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-04",
+      "produto": "Papel de seda",
+      "quantidade": 321,
+      "unidade": "un",
+      "valor_unitario": 0.35
+     }
     ]
    },
    {
@@ -2478,8 +3738,20 @@
     "valor": 1927.06,
     "situacao": "Atendido",
     "itens": [
-     "Pote de vidro 250 ml",
-     "Sacola de papel com alça"
+     {
+      "codigo": "SC-05",
+      "produto": "Pote de vidro 250 ml",
+      "quantidade": 185,
+      "unidade": "un",
+      "valor_unitario": 4.2
+     },
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 343,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     }
     ]
    },
    {
@@ -2490,8 +3762,20 @@
     "valor": 600.86,
     "situacao": "Atendido",
     "itens": [
-     "Etiqueta adesiva",
-     "Sacola de papel com alça"
+     {
+      "codigo": "SC-07",
+      "produto": "Etiqueta adesiva",
+      "quantidade": 2060,
+      "unidade": "un",
+      "valor_unitario": 0.12
+     },
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 106,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     }
     ]
    },
    {
@@ -2502,8 +3786,20 @@
     "valor": 1066.62,
     "situacao": "Atendido",
     "itens": [
-     "Saco de papel para pão",
-     "Embalagem para delivery"
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 1034,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     },
+     {
+      "codigo": "SC-10",
+      "produto": "Embalagem para delivery",
+      "quantidade": 279,
+      "unidade": "un",
+      "valor_unitario": 1.6
+     }
     ]
    },
    {
@@ -2514,8 +3810,20 @@
     "valor": 1123.67,
     "situacao": "Atendido",
     "itens": [
-     "Pote de vidro 250 ml",
-     "Saco de papel para pão"
+     {
+      "codigo": "SC-05",
+      "produto": "Pote de vidro 250 ml",
+      "quantidade": 125,
+      "unidade": "un",
+      "valor_unitario": 4.2
+     },
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 1149,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     }
     ]
    },
    {
@@ -2526,7 +3834,13 @@
     "valor": 161.99,
     "situacao": "Atendido",
     "itens": [
-     "Papel de seda"
+     {
+      "codigo": "SC-04",
+      "produto": "Papel de seda",
+      "quantidade": 438,
+      "unidade": "un",
+      "valor_unitario": 0.35
+     }
     ]
    },
    {
@@ -2537,8 +3851,20 @@
     "valor": 1471.67,
     "situacao": "Atendido",
     "itens": [
-     "Etiqueta adesiva",
-     "Saco de papel para pão"
+     {
+      "codigo": "SC-07",
+      "produto": "Etiqueta adesiva",
+      "quantidade": 5760,
+      "unidade": "un",
+      "valor_unitario": 0.12
+     },
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 1325,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     }
     ]
    },
    {
@@ -2549,8 +3875,20 @@
     "valor": 592.48,
     "situacao": "Atendido",
     "itens": [
-     "Sacola de papel com alça",
-     "Caixa para doces"
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 104,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-08",
+      "produto": "Caixa para doces",
+      "quantidade": 142,
+      "unidade": "un",
+      "valor_unitario": 1.9
+     }
     ]
    },
    {
@@ -2561,7 +3899,13 @@
     "valor": 246.31,
     "situacao": "Atendido",
     "itens": [
-     "Pote de vidro 250 ml"
+     {
+      "codigo": "SC-05",
+      "produto": "Pote de vidro 250 ml",
+      "quantidade": 51,
+      "unidade": "un",
+      "valor_unitario": 4.2
+     }
     ]
    },
    {
@@ -2572,8 +3916,20 @@
     "valor": 682.04,
     "situacao": "Atendido",
     "itens": [
-     "Sacola de papel com alça",
-     "Etiqueta adesiva"
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 123,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-07",
+      "produto": "Etiqueta adesiva",
+      "quantidade": 2669,
+      "unidade": "un",
+      "valor_unitario": 0.12
+     }
     ]
    },
    {
@@ -2584,8 +3940,20 @@
     "valor": 2893.57,
     "situacao": "Atendido",
     "itens": [
-     "Etiqueta adesiva",
-     "Fita de cetim"
+     {
+      "codigo": "SC-07",
+      "produto": "Etiqueta adesiva",
+      "quantidade": 10279,
+      "unidade": "un",
+      "valor_unitario": 0.12
+     },
+     {
+      "codigo": "SC-06",
+      "produto": "Fita de cetim",
+      "quantidade": 220,
+      "unidade": "un",
+      "valor_unitario": 6.5
+     }
     ]
    },
    {
@@ -2596,8 +3964,20 @@
     "valor": 400.82,
     "situacao": "Atendido",
     "itens": [
-     "Papel de seda",
-     "Pote de vidro 250 ml"
+     {
+      "codigo": "SC-04",
+      "produto": "Papel de seda",
+      "quantidade": 561,
+      "unidade": "un",
+      "valor_unitario": 0.35
+     },
+     {
+      "codigo": "SC-05",
+      "produto": "Pote de vidro 250 ml",
+      "quantidade": 47,
+      "unidade": "un",
+      "valor_unitario": 4.2
+     }
     ]
    },
    {
@@ -2608,8 +3988,27 @@
     "valor": 1494.45,
     "situacao": "Atendido",
     "itens": [
-     "Sacola de papel com alça",
-     "Pote de vidro 250 ml"
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 300,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 100,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     },
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 500,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     }
     ]
    },
    {
@@ -2620,8 +4019,20 @@
     "valor": 1504.68,
     "situacao": "Atendido",
     "itens": [
-     "Caixa para presente",
-     "Pote de vidro 250 ml"
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 132,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     },
+     {
+      "codigo": "SC-05",
+      "produto": "Pote de vidro 250 ml",
+      "quantidade": 159,
+      "unidade": "un",
+      "valor_unitario": 4.2
+     }
     ]
    },
    {
@@ -2632,8 +4043,20 @@
     "valor": 960.86,
     "situacao": "Atendido",
     "itens": [
-     "Caixa para doces",
-     "Caixa para presente"
+     {
+      "codigo": "SC-08",
+      "produto": "Caixa para doces",
+      "quantidade": 242,
+      "unidade": "un",
+      "valor_unitario": 1.9
+     },
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 92,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     }
     ]
    },
    {
@@ -2644,8 +4067,20 @@
     "valor": 1628.41,
     "situacao": "Atendido",
     "itens": [
-     "Fita de cetim",
-     "Caixa para presente"
+     {
+      "codigo": "SC-06",
+      "produto": "Fita de cetim",
+      "quantidade": 118,
+      "unidade": "un",
+      "valor_unitario": 6.5
+     },
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 143,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     }
     ]
    },
    {
@@ -2656,8 +4091,20 @@
     "valor": 632.9,
     "situacao": "Atendido",
     "itens": [
-     "Etiqueta adesiva",
-     "Caixa kraft média"
+     {
+      "codigo": "SC-07",
+      "produto": "Etiqueta adesiva",
+      "quantidade": 2301,
+      "unidade": "un",
+      "valor_unitario": 0.12
+     },
+     {
+      "codigo": "SC-01",
+      "produto": "Caixa kraft média",
+      "quantidade": 73,
+      "unidade": "un",
+      "valor_unitario": 3.9
+     }
     ]
    },
    {
@@ -2668,8 +4115,20 @@
     "valor": 1594.73,
     "situacao": "Atendido",
     "itens": [
-     "Caixa para presente",
-     "Etiqueta adesiva"
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 139,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     },
+     {
+      "codigo": "SC-07",
+      "produto": "Etiqueta adesiva",
+      "quantidade": 6400,
+      "unidade": "un",
+      "valor_unitario": 0.12
+     }
     ]
    },
    {
@@ -2680,8 +4139,27 @@
     "valor": 1968.69,
     "situacao": "Atendido",
     "itens": [
-     "Caixa para presente",
-     "Sacola de papel com alça"
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 300,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 100,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     },
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 500,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     }
     ]
    },
    {
@@ -2692,8 +4170,20 @@
     "valor": 1495.6,
     "situacao": "Atendido",
     "itens": [
-     "Fita de cetim",
-     "Caixa para doces"
+     {
+      "codigo": "SC-06",
+      "produto": "Fita de cetim",
+      "quantidade": 105,
+      "unidade": "un",
+      "valor_unitario": 6.5
+     },
+     {
+      "codigo": "SC-08",
+      "produto": "Caixa para doces",
+      "quantidade": 367,
+      "unidade": "un",
+      "valor_unitario": 1.9
+     }
     ]
    },
    {
@@ -2704,8 +4194,20 @@
     "valor": 1009.39,
     "situacao": "Atendido",
     "itens": [
-     "Caixa para presente",
-     "Papel de seda"
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 100,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     },
+     {
+      "codigo": "SC-04",
+      "produto": "Papel de seda",
+      "quantidade": 1344,
+      "unidade": "un",
+      "valor_unitario": 0.35
+     }
     ]
    },
    {
@@ -2716,8 +4218,20 @@
     "valor": 487.78,
     "situacao": "Atendido",
     "itens": [
-     "Saco de papel para pão",
-     "Etiqueta adesiva"
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 516,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     },
+     {
+      "codigo": "SC-07",
+      "produto": "Etiqueta adesiva",
+      "quantidade": 1787,
+      "unidade": "un",
+      "valor_unitario": 0.12
+     }
     ]
    },
    {
@@ -2728,8 +4242,20 @@
     "valor": 1395.69,
     "situacao": "Atendido",
     "itens": [
-     "Etiqueta adesiva",
-     "Pote de vidro 250 ml"
+     {
+      "codigo": "SC-07",
+      "produto": "Etiqueta adesiva",
+      "quantidade": 4909,
+      "unidade": "un",
+      "valor_unitario": 0.12
+     },
+     {
+      "codigo": "SC-05",
+      "produto": "Pote de vidro 250 ml",
+      "quantidade": 163,
+      "unidade": "un",
+      "valor_unitario": 4.2
+     }
     ]
    },
    {
@@ -2740,8 +4266,20 @@
     "valor": 2241.84,
     "situacao": "Atendido",
     "itens": [
-     "Pote de vidro 250 ml",
-     "Etiqueta adesiva"
+     {
+      "codigo": "SC-05",
+      "produto": "Pote de vidro 250 ml",
+      "quantidade": 235,
+      "unidade": "un",
+      "valor_unitario": 4.2
+     },
+     {
+      "codigo": "SC-07",
+      "produto": "Etiqueta adesiva",
+      "quantidade": 8255,
+      "unidade": "un",
+      "valor_unitario": 0.12
+     }
     ]
    },
    {
@@ -2752,7 +4290,13 @@
     "valor": 172.23,
     "situacao": "Atendido",
     "itens": [
-     "Papel de seda"
+     {
+      "codigo": "SC-04",
+      "produto": "Papel de seda",
+      "quantidade": 461,
+      "unidade": "un",
+      "valor_unitario": 0.35
+     }
     ]
    },
    {
@@ -2763,8 +4307,20 @@
     "valor": 521.19,
     "situacao": "Atendido",
     "itens": [
-     "Papel de seda",
-     "Caixa para doces"
+     {
+      "codigo": "SC-04",
+      "produto": "Papel de seda",
+      "quantidade": 716,
+      "unidade": "un",
+      "valor_unitario": 0.35
+     },
+     {
+      "codigo": "SC-08",
+      "produto": "Caixa para doces",
+      "quantidade": 123,
+      "unidade": "un",
+      "valor_unitario": 1.9
+     }
     ]
    },
    {
@@ -2775,8 +4331,27 @@
     "valor": 1993.02,
     "situacao": "Atendido",
     "itens": [
-     "Papel de seda",
-     "Fita de cetim"
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 300,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 100,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     },
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 500,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     }
     ]
    },
    {
@@ -2787,8 +4362,20 @@
     "valor": 653.44,
     "situacao": "Atendido",
     "itens": [
-     "Etiqueta adesiva",
-     "Saco de papel para pão"
+     {
+      "codigo": "SC-07",
+      "produto": "Etiqueta adesiva",
+      "quantidade": 2687,
+      "unidade": "un",
+      "valor_unitario": 0.12
+     },
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 634,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     }
     ]
    },
    {
@@ -2799,7 +4386,13 @@
     "valor": 356.74,
     "situacao": "Atendido",
     "itens": [
-     "Caixa kraft média"
+     {
+      "codigo": "SC-01",
+      "produto": "Caixa kraft média",
+      "quantidade": 80,
+      "unidade": "un",
+      "valor_unitario": 3.9
+     }
     ]
    }
   ]

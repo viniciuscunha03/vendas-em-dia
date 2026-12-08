@@ -49,14 +49,14 @@ function montarDia(p) {
   cheias.forEach(function (c) { if (c[0] - cursor >= 30) livres.push([cursor, c[0]]); cursor = Math.max(cursor, c[1]); });
   if (J.fim - cursor >= 30) livres.push([cursor, J.fim]);
   var todos = Object.keys(ITEM).map(function (k) { return ITEM[k]; });
-  var sug = todos.filter(function (it) { var b = blocoDe(it); return b && b.tipo !== "fixo"; });
+  var sug = todos.filter(function (it) { var b = blocoDe(it); return b && b.tipo !== "fixo" && it.acao.tipo !== "fechar"; });
   function blocoDe(it) { for (var i = 0; i < B.length; i++) if (B[i].itens.indexOf(it) >= 0) return B[i]; return null; }
-  var c = { urgente: 0, hoje: 0, feito: 0, total: 0, falta: 0 };
+  var c = { urgente: 0, hoje: 0, extra: 0, feito: 0, total: 0, falta: 0 };
   sug.forEach(function (it) {
     if (it.estado === "amanha") return;
     c.total++;
     if (it.estado === "feito" || it.estado === "sem_resposta") c.feito++;
-    if (it.estado === "pendente") { if (it.prioridade === "urgente") c.urgente++; else if (it.prioridade === "hoje") c.hoje++; c.falta += it.duracao; }
+    if (it.estado === "pendente") { if (it.prioridade === "urgente") c.urgente++; else if (it.prioridade === "hoje") c.hoje++; else c.extra++; c.falta += it.duracao; }
   });
   return { J: J, B: B, ITEM: ITEM, linhas: linhas, livres: livres, naoCabe: naoCabe, base: base, agoraM: agoraM, conta: c, pend: pend, blocoDe: blocoDe, refNula: est.ref == null, todos: todos };
 }
@@ -133,21 +133,74 @@ function folhaReorganizar(D) {
     opcao("Só o essencial hoje", extras.length ? plural(extras.length, "vai", "vão") + " para amanhã" : "nada a tirar", function () {
       fecharFolha(); var e = {}; extras.forEach(function (it) { e[it.id] = "amanha"; });
       agir("POST", "/api/hoje", { estados: e, rotulo: "Só o essencial" });
-    }, { disabled: extras.length ? null : true, k: "reorg-essencial" })
+    }, { disabled: extras.length ? null : true, k: "reorg-essencial" }),
+    H.plano && H.plano.prioridades ? opcao("Ver prioridades sugeridas", plural(H.plano.prioridades.itens.length, "sugestão", "sugestões"), function () {
+      fecharFolha(); folhaPrioridades(H.plano.prioridades); }, { k: "reorg-prioridades" }) : null
   ])]);
 }
+/* o que a vendedora resolveu hoje: feitos e tentativas, sem o fechamento e sem compromisso fixo */
+function resolvidosDoDia(D) {
+  var r = { feitos: [], tentou: [], faltam: [], amanha: 0 };
+  D.todos.forEach(function (it) {
+    var b = D.blocoDe(it);
+    if (it.acao.tipo === "fechar" || !b || b.tipo === "fixo") return;
+    if (it.estado === "feito") r.feitos.push(it);
+    else if (it.estado === "sem_resposta") r.tentou.push(it);
+    else if (it.estado === "pendente") r.faltam.push(it);
+    else if (it.estado === "amanha") r.amanha++;
+  });
+  r.total = r.feitos.length + r.tentou.length;
+  return r;
+}
+function listaResolvidos(r, max) {
+  var its = r.feitos.map(function (it) { return [it, "ok", "Feito"]; }).concat(r.tentou.map(function (it) { return [it, "sim", "Tentou contato"]; }));
+  var mostra = max ? its.slice(0, max) : its;
+  var ul = el("ul", { "class": "resolvidos", "aria-label": "Resolvidos hoje" }, mostra.map(function (x) {
+    return el("li", null, [selo(x[1], x[2]), el("span", { text: x[0].titulo })]);
+  }));
+  if (its.length > mostra.length) ul.appendChild(el("li", { "class": "mais", text: "e mais " + (its.length - mostra.length) }));
+  return ul;
+}
+function frasePronto(r) {
+  if (!r.total) return "Nenhum item marcado hoje.";
+  return "Você resolveu " + plural(r.total, "item", "itens") + " hoje.";
+}
+/* há quanto tempo o cliente espera, sem culpa: "3 dias de atraso" vira "esperando há 3 dias" */
+function esperaDe(it) {
+  var m = /^(\d+) dias? de atraso$/.exec(it.selo || "");
+  return m ? "esperando há " + plural(+m[1], "dia", "dias") : (it.motivo || "");
+}
+/* em poucas palavras, o que o cliente espera (o nome sozinho não diz nada) */
+function oQueEspera(it) {
+  var t = it.acao.tipo;
+  if (t === "email") return "e-mail sem resposta";
+  if (t === "contato") return "retorno combinado";
+  if (t === "tarefa") return it.motivo || "";
+  return "";
+}
+/* os urgentes que vão ficar para amanhã, em destaque antes de confirmar (não bloqueia o fechamento) */
+function urgentesQueFicam(r) {
+  var urg = r.faltam.filter(function (it) { return it.prioridade === "urgente"; });
+  if (!urg.length) return null;
+  return el("section", { "class": "ficam-urg", "aria-label": "Urgentes que ficam para amanhã" }, [
+    el("p", { "class": "ficam-tit" }, [selo("urgente", plural(urg.length, "urgente fica", "urgentes ficam") + " para amanhã")]),
+    el("ul", null, urg.map(function (it) {
+      var o = oQueEspera(it);
+      return el("li", null, [el("b", { text: it.titulo }), el("span", { "class": "m", text: (o ? o + ", " : "") + esperaDe(it) })]);
+    }))
+  ]);
+}
 function folhaFecharDia() {
-  var D = H.D, c = { feito: 0, sem_resposta: 0, amanha: 0, pendente: 0 };
-  D.todos.forEach(function (it) { if (it.acao.tipo !== "fechar" && D.blocoDe(it).tipo !== "fixo") c[it.estado]++; });
-  var faltam = D.todos.filter(function (it) { return it.estado === "pendente" && it.acao.tipo !== "fechar" && D.blocoDe(it).tipo !== "fixo"; });
+  var D = H.D, r = resolvidosDoDia(D);
   abrirFolha("Fechar o dia", [
-    el("div", { "class": "contagem" }, [["Feitos", c.feito], ["Sem resposta", c.sem_resposta], ["Amanhã", c.amanha], ["Faltam", c.pendente]].map(function (x) { return el("div", null, [el("b", { text: x[1] }), el("span", { text: x[0] })]); })),
-    el("p", { "class": "nota", text: "Tudo o que você marcou já está gravado no painel. Não precisa copiar nada." }),
-    faltam.length ? botao("Passar o que falta para amanhã (" + faltam.length + ")", { "class": "bt largo", k: "fechar-amanha" }, function () {
-      fecharFolha(); var e = {}; faltam.forEach(function (it) { e[it.id] = "amanha"; }); e.fechar = "feito";
-      agir("POST", "/api/hoje", { estados: e, fechado: hh(D.agoraM), rotulo: "Dia fechado, o resto para amanhã" });
-    }) : null,
-    botao("Fechar o dia", { "class": "bt cheio", k: "fechar-sim" }, function () { fecharFolha(); agir("POST", "/api/hoje", { estados: { fechar: "feito" }, fechado: hh(D.agoraM), rotulo: "Dia fechado" }); })
+    el("p", { "class": "resolveu", text: frasePronto(r) }),
+    r.total ? listaResolvidos(r) : null,
+    urgentesQueFicam(r),
+    el("p", { "class": "nota", text: r.faltam.length ? plural(r.faltam.length, "item passa", "itens passam") + " para amanhã. Tudo já está gravado." : "Tudo já está gravado." }),
+    botao("Fechar o dia", { "class": "bt cheio largo", k: "fechar-sim" }, function () {
+      fecharFolha(); var e = {}; r.faltam.forEach(function (it) { e[it.id] = "amanha"; }); e.fechar = "feito";
+      agir("POST", "/api/hoje", { estados: e, fechado: hh(D.agoraM), rotulo: "Dia fechado" });
+    })
   ]);
 }
 function folhaPrioridades(p) {
@@ -165,12 +218,13 @@ function folhaAvisos(av) {
 function cartaoAgora(D, p) {
   var px = proximaAcao(D), c = D.conta;
   if (!px) {
-    var fechado = p.estado.fechado;
-    var titulo = fechado ? "Dia fechado" : (D.naoCabe.length ? "O que falta não cabe hoje" : "Tudo visto por hoje");
-    return el("section", { "class": "agora vazio", "aria-label": "Agora" }, [
-      el("div", { "class": "agora-topo" }, el("span", { "class": "rot", text: "Agora" })),
+    var fechado = p.estado.fechado, r = resolvidosDoDia(D);
+    var titulo = fechado ? frasePronto(r) : (D.naoCabe.length ? "O que falta não cabe hoje" : "Tudo visto por hoje");
+    return el("section", { "class": "agora vazio" + (fechado ? " fechado" : ""), "aria-label": fechado ? "Dia fechado" : "Agora" }, [
+      el("div", { "class": "agora-topo" }, el("span", { "class": "rot", text: fechado ? "Resumo do dia" : "Agora" })),
       el("h2", { text: titulo }),
-      el("p", { "class": "motivo", text: fechado ? "Fechado às " + fechado + "." : "Nada pendente na agenda." }),
+      fechado ? (r.total ? listaResolvidos(r, 5) : null) : el("p", { "class": "motivo", text: "Nada pendente na agenda." }),
+      fechado && r.amanha ? el("p", { "class": "motivo", text: plural(r.amanha, "item ficou", "itens ficaram") + " para amanhã." }) : null,
       fechado ? null : botao("Fechar o dia", { "class": "bt cheio", k: "ag-fechar" }, folhaFecharDia)
     ]);
   }
@@ -235,6 +289,7 @@ function linhaBloco(D, b) {
   var p = D.pend(b), fixo = b.tipo === "fixo", it0 = b.itens[0];
   var pr = fixo ? "hoje" : ["urgente", "hoje", "se_der_tempo"][Math.min.apply(null, p.map(function (x) { return ORDEM_PRIO[x.prioridade]; }).concat([2]))];
   var atrasado = !fixo && b.ini < D.agoraM;
+  var eAgora = !!(H.px && H.px.b === b); /* a agenda aponta a mesma primeira coisa do cartão Agora */
   var hora = fixo
     ? el("div", { "class": "h" }, [hh(b.ini), el("small", { text: hh(b.fim) })])
     : el("button", { type: "button", "class": "h", k: "hora:" + b.id, "aria-label": "Mudar horário: " + b.titulo + ", " + hh(b.ini) + (atrasado ? ", atrasado" : ""), on: { click: function () { folhaMover(D, b); } } }, hh(b.ini));
@@ -243,7 +298,7 @@ function linhaBloco(D, b) {
     cx = el("div", { "class": "cx" }, el("div", { "class": "cab" }, [
       el("button", { type: "button", "class": "toca", k: "abre:" + it0.id, on: { click: function () { abrirItem(it0); } } }, [
         el("span", { "class": "txt" }, [el("span", { "class": "t" }, [fixo ? el("span", { "class": "ic-fixo" }, icone("agenda", 16)) : null, b.titulo === it0.titulo ? it0.titulo : b.titulo]),
-          el("span", { "class": "m" }, [pr === "urgente" ? selo("urgente", it0.selo || "Urgente", "Urgente") : null, b.titulo === it0.titulo ? it0.motivo : it0.motivo])]), icone("seta", 18)]),
+          el("span", { "class": "m" }, [eAgora ? selo("sim", "Agora") : null, pr === "urgente" ? selo("urgente", it0.selo || "Urgente", "Urgente") : null, it0.motivo])]), icone("seta", 18)]),
       fixo && !it0.acao.contato_id ? null : (fixo ? null : caixaMarca(it0, fixo))
     ]));
   } else {
@@ -254,7 +309,8 @@ function linhaBloco(D, b) {
       el("button", { type: "button", "class": "cab", "aria-expanded": aberto ? "true" : "false", "aria-controls": dentro.id, k: "bloco:" + b.id,
         on: { click: function () { H.aberto[b.id] = !aberto; pintar(); } } }, [
         el("span", { "class": "tx" }, [el("span", { "class": "t", text: b.titulo }),
-          el("span", { "class": "m" }, [pr === "urgente" ? selo("urgente", "Urgente") : (pr === "se_der_tempo" ? selo("se_der_tempo", "Se der tempo") : null), plural(p.length, "pendente", "pendentes")])]),
+          el("span", { "class": "m" }, [eAgora ? selo("sim", "Agora") : null, pr === "urgente" ? selo("urgente", "Urgente") : (pr === "se_der_tempo" ? selo("se_der_tempo", "Se der tempo") : null),
+            eAgora ? H.px.it.titulo + ". " + plural(p.length, "pendente", "pendentes") : plural(p.length, "pendente", "pendentes")])]),
         el("span", { "class": "icb" }, icone("baixo", 20))]),
       dentro
     ]);
@@ -275,7 +331,7 @@ function listaFiltrada(D) {
     var b = D.blocoDe(it); if (!b || b.tipo === "fixo") return false;
     return f === "feito" ? (it.estado === "feito" || it.estado === "sem_resposta") : (it.estado === "pendente" && it.prioridade === f);
   });
-  var titulo = { urgente: "Só urgentes", hoje: "Só de hoje", feito: "Já feitos" }[f] + ": " + its.length;
+  var titulo = { urgente: "Só urgentes", hoje: "Só de hoje", se_der_tempo: "Só se der tempo", feito: "Já feitos" }[f] + ": " + its.length;
   return el("section", { "class": "filtro", "aria-label": titulo }, [
     el("div", { "class": "filtro-cab" }, [el("span", { text: titulo }), el("button", { type: "button", "class": "ligacao", k: "filtro-sair", on: { click: function () { H.filtro = null; pintar(); } } }, "Ver tudo")]),
     its.length ? el("ul", { "class": "itens" }, its.map(function (it) {
@@ -331,21 +387,25 @@ TELAS.hoje = function () {
       el("div", { "class": "contas", role: "group", "aria-label": "Filtrar a agenda" }, [
         contador(D, "urgente", "urg" + (c.urgente ? " tem" : ""), "Urgente", c.urgente),
         contador(D, "hoje", "hoje", "Hoje", c.hoje),
-        (function () { var b = contador(D, "feito", "feito", "Feito", c.feito, el("small", { text: " de " + c.total })); b.appendChild(el("span", { "class": "barra-dia", "aria-hidden": "true" }, barraI)); return b; })()
+        /* a soma precisa fechar: o que não é urgente nem de hoje aparece com nome, só quando existe */
+        !p.estado.fechado && c.extra ? contador(D, "se_der_tempo", "extra", "Se der tempo", c.extra) : null,
+        /* dia fechado: o que ficou foi para amanhã, então "1 de 1" confundia; mostra só quantos foram feitos hoje */
+        p.estado.fechado ? contador(D, "feito", "feito", "Feito hoje", c.feito)
+          : (function () { var b = contador(D, "feito", "feito", "Feito", c.feito, el("small", { text: " de " + c.total })); b.appendChild(el("span", { "class": "barra-dia", "aria-hidden": "true" }, barraI)); return b; })()
       ]),
-      el("div", { "class": "falta" }, [el("span", null, ["Faltam ", el("b", { text: dur(c.falta) })]),
-        D.naoCabe.length ? el("button", { type: "button", "class": "nao-cabe", k: "nao-cabe", on: { click: function () {
+      el("div", { "class": "falta" }, [p.estado.fechado ? el("span", null, ["Dia fechado às ", el("b", { text: p.estado.fechado })])
+          : el("span", null, ["Faltam ", el("b", { text: dur(c.falta) })]),
+        !p.estado.fechado && D.naoCabe.length ? el("button", { type: "button", "class": "nao-cabe", k: "nao-cabe", on: { click: function () {
           var e = {}; D.naoCabe.forEach(function (b) { D.pend(b).forEach(function (it) { e[it.id] = "amanha"; }); });
           agir("POST", "/api/hoje", { estados: e, rotulo: "O que não coube foi para amanhã" });
         } } }, plural(D.naoCabe.length, "bloco não cabe", "blocos não cabem") + ": para amanhã") : null])
     ]));
+    var px = proximaAcao(D); H.px = px;
     var agora = cartaoAgora(D, p);
-    var px = proximaAcao(D);
-    var linhasAux = (p.avisos.length || p.prioridades) ? el("div", { "class": "atalhos" }, [
-      p.avisos.length ? el("button", { type: "button", "class": "linha-aviso", k: "avisos", on: { click: function () { folhaAvisos(p.avisos); } } },
-        [el("span", { "class": "q", text: p.avisos.length }), p.avisos.length === 1 ? "aviso" : "avisos", icone("seta", 18)]) : null,
-      p.prioridades ? el("button", { type: "button", "class": "linha-aviso", k: "prioridades", on: { click: function () { folhaPrioridades(p.prioridades); } } },
-        [el("span", { "class": "q", text: p.prioridades.itens.length }), "prioridades sugeridas", icone("seta", 18)]) : null
+    /* uma primeira coisa só: o cartão Agora. As prioridades sugeridas ficam em Reorganizar. */
+    var linhasAux = p.avisos.length ? el("div", { "class": "atalhos" }, [
+      el("button", { type: "button", "class": "linha-aviso", k: "avisos", on: { click: function () { folhaAvisos(p.avisos); } } },
+        [el("span", { "class": "q", text: p.avisos.length }), p.avisos.length === 1 ? "aviso" : "avisos", icone("seta", 18)])
     ]) : null;
     var agenda = el("section", { "class": "sec", "aria-labelledby": "t-agenda" }, [
       el("div", { "class": "sec-t" }, [el("h2", { id: "t-agenda", text: "Agenda até " + hh(D.J.fim) }),

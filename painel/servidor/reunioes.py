@@ -8,8 +8,10 @@ import base64
 import binascii
 import json
 import os
+import re
 import shutil
 
+from . import sensivel
 from . import transcricao as tr
 from . import util as u
 from .util import Erro
@@ -19,6 +21,34 @@ ESTADOS = {"sem": "Sem transcrição", "recebida": "Transcrição recebida", "an
 ORIGENS = {"arquivo": "Arquivo escolhido", "colado": "Texto colado", "pasta": "Pasta de reuniões"}
 CONSENTIMENTO = "Os participantes concordaram com a gravação"
 PRIVACIDADE = "Para analisar, o texto da transcrição é lido pelo assistente de IA. Nomes e trechos da conversa passam por ele."
+RE_DATA = re.compile(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b|\b(\d{4}-\d{2}-\d{2})\b")
+# hora colada ao nome de quem fala, como em "Bia (10h05)": sai na conferência, que mostra só os nomes
+RE_HORA_NOME = re.compile(r"\s*[\[(]\s*\d{1,2}\s*[h:]\s*\d{0,2}(?::\d{2})?\s*[\])]\s*$", re.I)
+
+
+def texto_das_falas(falas):
+    """Falas de volta em texto, uma por linha: "[00:01:10] Marta: ...". É o formato que o painel lê de novo."""
+    return "".join("%s%s%s\n" % ("[%s] " % f["inicio"] if f.get("inicio") else "", f["falante"] + ": " if f.get("falante") else "",
+                                  f["texto"]) for f in falas)
+
+
+LIGA_NOME = {"da", "de", "do", "das", "dos", "e", "di", "du", "van", "von"}
+
+
+def parece_titulo(nome):
+    """ "Reunião de fim de ano" não é gente: começa com maiúscula e tem palavra minúscula que não liga nome."""
+    p = nome.split()
+    return len(p) > 1 and p[0][:1].isupper() and any(w[:1].islower() and w.lower() not in LIGA_NOME for w in p[1:])
+
+
+def nomes_falantes(falas):
+    """Nomes de quem fala, sem hora, sem repetir e sem título de cabeçalho."""
+    saida = []
+    for x in tr.falantes(falas):
+        n = RE_HORA_NOME.sub("", x).strip() or x
+        if n not in saida and not parece_titulo(n):
+            saida.append(n)
+    return saida
 TIPOS_NOS = ("tarefa", "bloco", "reuniao")
 NOME_TIPO_COMB = {"tarefa": "Tarefa", "bloco": "Tarefa e tempo na agenda", "reuniao": "Próxima reunião", "aguardando": "Aguardando o cliente"}
 
@@ -66,12 +96,20 @@ class PastaReunioes:
         with open(c, "rb") as f:
             return f.read()
 
-    def arquivar(self, nome, codigo):
-        """Tira o arquivo da entrada: passa a morar em processadas/, ligado à reunião."""
+    def arquivar(self, nome, codigo, conteudo=None, novo_nome=None):
+        """Tira o arquivo da entrada: passa a morar em processadas/, ligado à reunião.
+
+        Com conteudo, o que fica guardado é esse texto (a versão filtrada, sem frase sensível) e o original sai da entrada."""
         c = self._dentro(self.entrada, nome)
         os.makedirs(self.processadas, mode=0o700, exist_ok=True)
-        destino = "%s-%s" % (codigo, nome)
-        shutil.move(c, os.path.join(self.processadas, destino))
+        destino = "%s-%s" % (codigo, os.path.basename(novo_nome or nome))
+        if conteudo is None:
+            shutil.move(c, os.path.join(self.processadas, destino))
+            return destino
+        fd = os.open(os.path.join(self.processadas, destino), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(conteudo)
+        os.remove(c)
         return destino
 
     def devolver(self, arquivo, nome):
@@ -158,6 +196,25 @@ class Reunioes:
                 "abertos": [c for c in do_lado if not c["cumprido"]], "cumpridos": [c for c in do_lado if c["cumprido"]]}
         return grupos
 
+    def ultimo_combinado(self, cid):
+        """Tarefa 12: o último combinado ainda aberto do cliente (o mais recente), com quem deve e o prazo."""
+        abertos = [x for x in (self._comb(c) for c in self.reg.todos("combinados", "contato_id=?", (cid,), "id")) if not x["cumprido"]]
+        if not abertos:
+            return None
+        k = abertos[-1]
+        quem = "Você deve" if k["quem"] == "Nós" else "Cliente deve"
+        prazo = (", até " + k["data_rotulo"] + (", atrasado" if k["atrasado"] else "")) if k["data"] else ", sem prazo"
+        return {"id": k["id"], "texto": k["texto"], "quem": k["quem"], "prazo": k["data"], "atrasado": k["atrasado"],
+                "quando_rotulo": quem + prazo}
+
+    def problema_aberto(self, cid):
+        """Tarefa 12: o problema aberto mais recente do cliente (atividade com resultado "problema" ainda não resolvida)."""
+        for a in reversed(self.atividades_de(cid)):
+            if a["resultado"] == "problema" and not a["feito"]:
+                desde = a["quando"][:10]
+                return {"id": a["id"], "texto": a["corpo"] or a["titulo"], "desde": desde, "quando_rotulo": "desde " + u.ddmm(desde)}
+        return None
+
     def proxima_reuniao(self, cid):
         agora = self.agora()
         for e in self.reg.todos("eventos", "fim>? AND tipo<>'bloco'", (agora,), "inicio, id"):
@@ -188,10 +245,11 @@ class Reunioes:
             a = abertos.get(s.get("pedido"))
             if not a:
                 continue
+            conteudo, _ = sensivel.limpar_conteudo(s["conteudo"])  # segunda conferência: o que volta da IA
             with self.reg.sem_diario():
                 chave = "pos_reuniao:evento:%d" % a["evento_id"]
                 campos = {"origem": s.get("origem", "Assistente"), "fontes": json.dumps(s.get("fontes", []), ensure_ascii=False),
-                          "criado_em": s.get("criado_em", ""), "conteudo": json.dumps(s["conteudo"], ensure_ascii=False), "estado": "nova"}
+                          "criado_em": s.get("criado_em", ""), "conteudo": json.dumps(conteudo, ensure_ascii=False), "estado": "nova"}
                 atual = self.reg.achar("sugestoes", chave=chave)
                 if atual:
                     self.reg.atualizar("sugestoes", atual["id"], campos)
@@ -222,7 +280,7 @@ class Reunioes:
         falas = json.loads(t["falas"])
         d = tr.duracao(falas)
         return {"id": t["id"], "nome": t["nome"], "formato": t["formato"], "origem": t["origem"], "origem_rotulo": ORIGENS.get(t["origem"], ""),
-                "recebida_rotulo": u.rotulo_quando(t["recebida_em"], self.hoje()), "falas": len(falas), "palavras": t["palavras"],
+                "recebida_rotulo": u.rotulo_quando(t["recebida_em"], self.hoje()), "falas": len(falas), "palavras": t["palavras"], "descartados": sensivel.contar_marcas(falas),
                 "duracao_rotulo": ("%d min" % max(1, int(d / 60 + 0.5))) if d else "", "falantes": tr.falantes(falas),
                 "consentimento": t["consentimento"]}
 
@@ -282,6 +340,7 @@ class Reunioes:
             formato, falas = tr.converter_arquivo(nome, self.pasta().ler(nome))
         else:
             raise Erro("Escolha de onde vem a transcrição.")
+        falas, descartadas = sensivel.limpar_falas(falas)  # a frase sensível não é guardada
         cid = self._evento_cliente(ev)
         quando = self.agora()
         with self.reg.grupo("Transcrição adicionada"):
@@ -290,9 +349,11 @@ class Reunioes:
                 "consentimento": "%s. Confirmado por %s em %s às %s." % (CONSENTIMENTO, self.vendedor, u.ddmm(quando), quando[11:16]),
                 "falas": json.dumps(falas, ensure_ascii=False), "palavras": sum(len(f["texto"].split()) for f in falas), "arquivo": ""})
             if origem == "pasta":
-                arquivo = self.pasta().arquivar(nome, "T%d" % tid)
+                # com frase sensível, o arquivo guardado (e o que o Desfazer devolve) é só a versão filtrada, em texto
+                novo = (nome.rsplit(".", 1)[0] + ".txt") if descartadas else nome
+                arquivo = self.pasta().arquivar(nome, "T%d" % tid, texto_das_falas(falas) if descartadas else None, novo)
                 self.reg.atualizar("transcricoes", tid, {"arquivo": arquivo})
-                self.reg.compensar("reunioes", "devolver", {"arquivo": arquivo, "nome": nome})
+                self.reg.compensar("reunioes", "devolver", {"arquivo": arquivo, "nome": novo})
         return {"ok": True, "mensagem": "Transcrição guardada", "desfazer": True}
 
     def apagar_transcricao(self, eid):
@@ -347,6 +408,40 @@ class Reunioes:
                   tarefa.get("trecho"), "tarefa:0")
         return itens
 
+    def conferencia(self, ev, cid, s, falas):
+        """Confere se a análise é desta conversa: data, falantes e trechos. Se não bater, "Confirmar tudo" fica desligado."""
+        if not s or not falas:
+            return None
+        c = s["conteudo"]
+        dia = ev["inicio"][:10]
+        motivos = []
+        data_conversa = ""
+        for f in falas:  # só o cabeçalho: linhas sem falante ou com título, antes da primeira fala de gente
+            if f.get("falante") and not parece_titulo(RE_HORA_NOME.sub("", f["falante"]).strip() or f["falante"]):
+                break
+            m = RE_DATA.search(f["texto"])
+            if m:
+                d = "%s-%02d-%02d" % (m.group(3), int(m.group(2)), int(m.group(1))) if m.group(1) else m.group(4)
+                data_conversa = d[8:10] + "/" + d[5:7] + "/" + d[0:4]
+                if d != dia:
+                    motivos.append("A conversa colada é de %s e a reunião é de %s." % (data_conversa, dia[8:10] + "/" + dia[5:7] + "/" + dia[0:4]))
+                break
+        falantes = nomes_falantes(falas)
+        c_obj = self.reg.um("contatos", cid) if cid else None
+        pessoa = c_obj["nome"].split()[0] if c_obj and c_obj["nome"].split() else ""
+        if pessoa and falantes and not any(u.sem_acento(x).split()[0] == u.sem_acento(pessoa) for x in falantes if x.split()):
+            motivos.append("%s, cliente desta reunião, não fala na conversa colada." % pessoa)
+        itens = self.itens_com_trecho(c, falas)
+        achados = [i for i in itens if i["falas"]]
+        if itens and not achados:
+            motivos.append("Nenhum item da análise aparece na conversa colada.")
+        por_id = {f["id"]: f for f in falas}
+        trechos = [{"rotulo": i["rotulo"], "texto": i["texto"], "fala": i["falas"][0], "falante": por_id[i["falas"][0]]["falante"],
+                    "trecho": por_id[i["falas"][0]]["texto"][:160]} for i in achados[:3]]
+        return {"exemplo": "simulado" in str(s.get("origem", "")).lower(), "bate": not motivos, "motivos": motivos,
+                "data_reuniao": u.rotulo_dia(ev["inicio"]), "data_conversa": data_conversa, "falantes": falantes,
+                "itens": len(itens), "achados": len(achados), "trechos": trechos}
+
     def leitura(self, eid):
         self.receber_analises()
         ev = self.reg.um("eventos", eid)
@@ -388,10 +483,10 @@ class Reunioes:
         c = self.reg.um("contatos", cid)
         nid = self.reg.primeiro("evento", eid, "negocio")
         neg = self.reg.um("negocios", nid) if nid else None
-        falas = json.loads(t["falas"])
+        falas, _ = sensivel.limpar_falas(json.loads(t["falas"]))  # de novo antes da IA (vale para o que foi guardado antes do filtro); o título também passa
         pedido = {
             "formato": "vendas-em-dia/pedido-analise@1", "tipo": "analise_reuniao", "codigo": codigo, "pedido_em": quando,
-            "reuniao": {"evento_id": eid, "google_event_id": ev["google_event_id"], "titulo": ev["titulo"],
+            "reuniao": {"evento_id": eid, "google_event_id": ev["google_event_id"], "titulo": sensivel.limpar_texto(ev["titulo"])[0],
                         "inicio": ev["inicio"], "fim": ev["fim"],
                         "cliente": {"codigo": "C%04d" % cid, "nome": self.nome_cliente(c), "pessoa": c["nome"]},
                         "negocio": ({"titulo": neg["titulo"], "etapa": neg["etapa"], "etapas": self.funis[neg["funil"]]} if neg else None)},

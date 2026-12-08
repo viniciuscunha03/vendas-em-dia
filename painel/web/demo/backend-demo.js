@@ -8,7 +8,7 @@
   var CAMPOS_POS = ["resumo", "quer", "objecoes", "combinados", "etapa", "tarefa", "email"];
   var TIPOS_CONTATO = { ligacao: 1, whatsapp: 1, email: 1, reuniao: 1, anotacao: 1 };
   var NOME_TIPO = { anotacao: "Anotação", reuniao: "Reunião", ligacao: "Ligação", email: "E-mail", whatsapp: "WhatsApp", tarefa: "Tarefa" };
-  var NOME_ORIGEM = { painel: "Painel", gmail: "Gmail", agenda: "Google Agenda", whatsapp: "WhatsApp", bling: "Bling", ia: "Assistente", hubspot: "HubSpot" };
+  var NOME_ORIGEM = { painel: "Painel", gmail: "Gmail", agenda: "Google Agenda", whatsapp: "WhatsApp", bling: "Bling", ia: "Assistente", hubspot: "HubSpot", mao: "Marcado à mão" };
   var GRUPOS_CAIXA = [["precisa", "Precisa de resposta"], ["aguardando", "Aguardando cliente"], ["outros", "Outros"]];
   var DIAS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
   var MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -48,6 +48,41 @@
     v = Math.round((+v || 0) * 100); var neg = v < 0; v = Math.abs(v);
     var int = String(Math.floor(v / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, "."), c = v % 100;
     return (neg ? "-" : "") + "R$ " + int + "," + (c < 10 ? "0" : "") + c;
+  }
+  /* giro por produto: mesma regra de servidor/giro.py (meses sem compra contam como zero; janela de 365 dias;
+     meses de histórico do primeiro pedido na janela até hoje, para cima, entre 1 e 12; giro só com 2 pedidos ou mais) */
+  function numeroRotulo(n) { return n === Math.floor(n) ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".") : n.toFixed(1).replace(".", ","); }
+  /* texto no jeito brasileiro: "1.000" é mil, "1.000,5" e "2,5" com vírgula decimal; "2.5" sem milhar vale 2,5; o resto fica fora */
+  function textoBrasileiro(v) {
+    var t = String(v).trim();
+    if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, "").replace(",", ".");
+    else if (/^\d+(,\d+)?$/.test(t)) t = t.replace(",", ".");
+    else if (!/^\d+(\.\d+)?$/.test(t)) return 0;
+    return +t;
+  }
+  function giroPorProduto(pedidos, h) {
+    var jan = pedidos.filter(function (p) { var d = diasEntre(p.data, h); return d >= 0 && d <= 365; }).sort(function (a, b) { return cmp(a.data, b.data); });
+    if (!jan.length) return [];
+    var meses = Math.min(12, Math.max(1, Math.ceil(diasEntre(jan[0].data, h) / 30.4375))), por = {}, ordem = [];
+    jan.forEach(function (p) {
+      if (!Array.isArray(p.itens)) return;  /* pedido sem a lista de itens: fica fora, sem erro */
+      p.itens.forEach(function (it) {
+        /* item antigo só com o nome (texto), sem quantidade, vazia ou não numérica: fica fora da conta, sem erro */
+        var v = (typeof it === "object" && it) ? it.quantidade : null;
+        var q = typeof v === "number" ? v : typeof v === "string" ? textoBrasileiro(v) : 0;
+        if (!isFinite(q) || q <= 0 || !it.produto) return;
+        var g = por[it.produto];
+        if (!g) { g = por[it.produto] = { produto: it.produto, unidade: it.unidade || "", total: 0, pedidos: 0 }; ordem.push(g); }
+        g.total += q; g.pedidos += 1; g.ultima_quantidade = q; g.ultima_data = p.data;
+      });
+    });
+    var s = ordem.map(function (g) {
+      var m = g.pedidos >= 2 ? Math.floor(g.total / meses + 0.5) : null;
+      return { produto: g.produto, unidade: g.unidade, pedidos: g.pedidos, meses: meses, total_12m: g.total, total_rotulo: numeroRotulo(g.total),
+        por_mes: m, por_mes_rotulo: m !== null ? numeroRotulo(m) + " por mês" : "", ultima_quantidade: g.ultima_quantidade,
+        ultima_rotulo: numeroRotulo(g.ultima_quantidade), ultima_data: g.ultima_data };
+    });
+    return s.sort(function (a, b) { return -((a.por_mes !== null ? a.por_mes : -1) - (b.por_mes !== null ? b.por_mes : -1)) || cmp(a.produto, b.produto); });
   }
   function semAcento(t) { return String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
   function copia(o) { return JSON.parse(JSON.stringify(o)); }
@@ -193,7 +228,8 @@
     reunioes: { estado: "local", sistema: "Pasta de reuniões",
       listar: function () { return S.sim.pasta.map(function (a) { return { nome: a.nome, tamanho: bytesUtf8(a.conteudo) }; }).sort(porChaves("nome")); },
       ler: function (nome) { var a = S.sim.pasta.filter(function (x) { return x.nome === nome; })[0]; if (!a) throw new Erro("Arquivo não encontrado na pasta.", 404); return new TextEncoder().encode(a.conteudo); },
-      arquivar: function (nome, codigo) { var a = S.sim.pasta.filter(function (x) { return x.nome === nome; })[0]; S.sim.pasta = S.sim.pasta.filter(function (x) { return x !== a; }); var arq = codigo + "-" + nome; S.sim.processadas.push({ nome: arq, conteudo: a.conteudo }); return arq; },
+      /* com conteudo, fica guardada só a versão filtrada (sem frase sensível), igual a servidor/reunioes.py */
+      arquivar: function (nome, codigo, conteudo, novoNome) { var a = S.sim.pasta.filter(function (x) { return x.nome === nome; })[0]; S.sim.pasta = S.sim.pasta.filter(function (x) { return x !== a; }); var arq = codigo + "-" + (novoNome || nome); S.sim.processadas.push({ nome: arq, conteudo: conteudo == null ? a.conteudo : conteudo }); return arq; },
       devolver: function (o) { var a = S.sim.processadas.filter(function (x) { return x.nome === o.arquivo; })[0]; if (!a) return; S.sim.processadas = S.sim.processadas.filter(function (x) { return x !== a; }); S.sim.pasta.push({ nome: o.nome, conteudo: a.conteudo }); },
       apagar: function (arq) { S.sim.processadas = S.sim.processadas.filter(function (x) { return x.nome !== arq; }); } }
   };
@@ -402,7 +438,7 @@
     bloco("b-parados-1", "cliente_parado", "Clientes parados", minutos("11:15"), parados.slice(0, 5).map(par("hoje")));
     bloco("b-parados-2", "cliente_parado", "Clientes parados, segunda rodada", minutos("15:30"), parados.slice(5, 8).map(par("se_der_tempo")));
     if (parados.length > 8) avisos.push({ titulo: plural(parados.length - 8, "cliente parado ficou", "clientes parados ficaram") + " para outro dia", detalhe: "O limite do dia é de 8 clientes parados. Os outros aparecem nos próximos dias." });
-    bloco("b-fechar", "fechar_dia", "Fechar o dia", fim - 30, [item("fechar", "Fechar o dia", "Conferir o que ficou para amanhã", "hoje", 15, { tipo: "fechar" })], null, null, true);
+    bloco("b-fechar", "fechar_dia", "Fechar o dia", fim - 30, [item("fechar", "Fechar o dia", "Ver o que você resolveu hoje", "hoje", 15, { tipo: "fechar" })], null, null, true);
     blocos.forEach(function (b) { b.itens.forEach(function (it) { it.estado = marcados[it.id] || estadoDerivado(it, h, ag); }); });
     var pri = sugestao("prioridades", "dia", parseInt(h.replace(/-/g, ""), 10));
     return { data: h, agora: ag.slice(11, 16), dia_rotulo: rotuloDia(h), jornada: J, blocos: blocos,
@@ -599,15 +635,69 @@
     });
     linha = linha.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return -cmp(a[0].quando, b[0].quando) || (a[1] - b[1]); }).map(function (x) { return x[0]; });
     var deComb = tarefasDeCombinado();
-    var tarefas = linha.filter(function (x) { return x.tipo === "tarefa" && !x.feito && !deComb[x.id]; });
+    var esp = esperaDe(cid);
+    var tarefas = linha.filter(function (x) { return x.tipo === "tarefa" && !x.feito && !deComb[x.id] && !(esp && x.id === esp.tarefa_id); });
     var ult = ps.length ? ps[ps.length - 1] : null;
     return Object.assign(l, { cargo: c.cargo, email: c.email, telefone: c.telefone, cidade: c.cidade, empresa: e ? { id: e.id, nome: e.nome } : null, negocios: negs,
       pedidos: { total_12m: total, total_rotulo: dinheiro(total), quantidade: ano.length,
-        ultimo: ult ? { data: ult.data, data_rotulo: ddmmaaaa(ult.data), valor_rotulo: dinheiro(ult.valor), dias: diasEntre(ult.data, h) } : null,
+        ultimo: ult ? { data: ult.data, data_rotulo: ddmmaaaa(ult.data), valor_rotulo: dinheiro(ult.valor), dias: diasEntre(ult.data, h), itens: JSON.parse(ult.itens) } : null,
+        giro: giroPorProduto(ps.map(function (p) { return { data: p.data, itens: JSON.parse(p.itens) }; }), h),
         lista: ps.slice().reverse().map(function (p) { return { numero: p.numero, data_rotulo: ddmmaaaa(p.data), valor_rotulo: dinheiro(p.valor), situacao: p.situacao, itens: JSON.parse(p.itens) }; }) },
       linha: linha.filter(function (x) { return !(x.tipo === "tarefa" && !x.feito); }), tarefas: tarefas, combinados: combinadosDoCliente(cid), proxima_reuniao: proximaReuniao(cid),
+      ultimo_combinado: ultimoCombinado(cid), problema_aberto: problemaAberto(cid),
       conversas: associados("contato", cid, "conversa").map(function (i) { return { id: i, assunto: um("conversas", i).assunto }; }),
-      whatsapp: !!c.telefone && !c.nao_chamar });
+      whatsapp: !!c.telefone && !c.nao_chamar, espera: esp });
+  }
+  /* tarefa 9: "Cliente escreveu" e "Respondeu?" (igual a servidor/nucleo.py, espera_de) */
+  var CANAIS_ESCREVEU = { whatsapp: "WhatsApp", ligacao: "ligação", email: "e-mail" };
+  function esperaAberta(cid) {
+    var a = atividadesDe(cid).reverse();
+    for (var i = 0; i < a.length; i++) if (a[i].tipo === "tarefa" && a[i].origem === "mao" && a[i].resultado === "espera" && !a[i].feito) return a[i];
+    return null;
+  }
+  function esperaDe(cid) {
+    var t = esperaAberta(cid); if (!t) return null;
+    var h = hoje(), depois = atividadesDe(cid).filter(function (a) { return a.id > t.id; });
+    var envios = depois.filter(function (a) { return a.resultado === "enviada" || ((a.tipo === "whatsapp" || a.tipo === "email") && a.origem !== "mao"); });
+    var resps = depois.filter(function (a) { return a.origem === "mao" && (a.resultado === "resp_nao" || a.resultado === "resp_depois"); });
+    var ue = envios.length ? envios[envios.length - 1] : null, ur = resps.length ? resps[resps.length - 1] : null;
+    var prom = ue ? PROMESSAS.achar(ue.corpo, ue.quando.slice(0, 10)) : null;
+    var pergunta = !!ue && !prom && t.vence <= h && (!ur || ue.id > ur.id || ur.resultado === "resp_depois");
+    return { tarefa_id: t.id, desde: t.quando, desde_rotulo: ddmm(t.quando) + " às " + t.quando.slice(11, 16), hoje: t.quando.slice(0, 10) === h, hora: t.quando.slice(11, 16),
+      pergunta: pergunta, promessa: prom ? prom.frase : "", promessa_prazo: prom ? ddmm(prom.prazo) : "" };
+  }
+  function clienteEscreveu(cid, b) {
+    var c = contato(cid), canal = CANAIS_ESCREVEU[b.canal] ? b.canal : "whatsapp", p = c.nome.split(/\s+/)[0];
+    if (esperaAberta(cid)) return { ok: true, mensagem: "Já está marcado que " + p + " espera resposta", desfazer: false };
+    grupo("Cliente escreveu", function () {
+      var n = negocioAberto(cid);
+      novaAtividade("tarefa", "Responder a " + c.nome, "Cliente escreveu (" + CANAIS_ESCREVEU[canal] + "). Espera marcada por você às " + agora().slice(11, 16) + ".", cid, n ? n.id : null,
+        { origem: "mao", vence: hoje(), feito: 0, resultado: "espera" });
+    });
+    return { ok: true, mensagem: "Marcado: " + p + " espera resposta", desfazer: true };
+  }
+  function clienteRespondeu(cid, b) {
+    var c = contato(cid), r = b.resposta, msg = "";
+    if (["sim", "nao", "depois"].indexOf(r) < 0) throw new Erro("Escolha Sim, Não ou Depois.");
+    var esp = esperaDe(cid); if (!esp) throw new Erro("Ninguém esperando resposta deste cliente.");
+    if (r === "sim" && esp.promessa) throw new Erro("Promessa não é resposta: \"" + esp.promessa + "\" virou combinado até " + esp.promessa_prazo + ".");
+    var p = c.nome.split(/\s+/)[0];
+    grupo("Respondeu?", function () {
+      if (r === "sim") {
+        atualizar("atividades", esp.tarefa_id, { feito: 1 });
+        novaAtividade("anotacao", "Respondido", "Você marcou que respondeu o que " + p + " pediu.", cid, null, { origem: "mao", resultado: "resp_sim" });
+        msg = "Respondido. " + p + " sai da espera";
+      } else if (r === "nao") {
+        novaAtividade("anotacao", "Ainda sem resposta", "Você marcou que " + p + " continua esperando.", cid, null, { origem: "mao", resultado: "resp_nao" });
+        msg = p + " continua esperando";
+      } else {
+        var am = maisDias(hoje(), 1);
+        atualizar("atividades", esp.tarefa_id, { vence: am });
+        novaAtividade("anotacao", "Responder depois", "Pergunto de novo em " + ddmm(am) + ".", cid, null, { origem: "mao", resultado: "resp_depois" });
+        msg = "Pergunto de novo amanhã";
+      }
+    });
+    return { ok: true, mensagem: msg, desfazer: true };
   }
   function registrarContato(cid, b) {
     var c = contato(cid);
@@ -658,15 +748,21 @@
     return CON.mensageria.preparar(c.telefone, limpo(b.texto, 1500, true, "texto da mensagem"));
   }
   function whatsappMandei(cid, b) {
-    var c = contato(cid), texto = limpo(b.texto, 1500, true, "texto da mensagem");
+    var c = contato(cid), texto = limpo(b.texto, 1500, true, "texto da mensagem"), prom = null;
     grupo("WhatsApp registrado", function () {
       var n = negocioAberto(cid);
       novaAtividade("whatsapp", "Mensagem no WhatsApp", texto, cid, n ? n.id : null, { origem: "whatsapp", resultado: "enviada" });
       if (c.etapa === "Parado") atualizar("contatos", cid, { etapa: c.roteiro === "lojistas" ? "Em retomada" : "Em reativação" });
       var s = achar("sugestoes", { chave: "rascunho_whatsapp:contato:" + cid }); if (s) atualizar("sugestoes", s.id, { estado: "confirmada" });
       marcarCobrado(b.combinado_id);
+      prom = PROMESSAS.achar(texto, hoje());  /* "te retorno", "vou verificar": a promessa vira combinado com prazo */
+      if (prom) {
+        var tc = ("Retornar a " + c.nome.split(/\s+/)[0] + ": " + prom.frase).slice(0, 200), nid = n ? n.id : null;
+        var aid = novaAtividade("tarefa", tc, "Promessa no WhatsApp" + (prom.vago ? ", prazo posto pelo painel" : ""), cid, nid, { vence: prom.prazo, feito: 0, origem: "whatsapp" });
+        inserir("combinados", { evento_id: null, contato_id: cid, negocio_id: nid, quem: "Nós", tipo: "tarefa", texto: tc, data: prom.prazo, atividade_id: aid, cumprido: 0, criado_em: agora() });
+      }
     });
-    return { ok: true, mensagem: "Mensagem registrada", desfazer: true };
+    return { ok: true, mensagem: "Mensagem registrada" + (prom ? ". Promessa virou combinado até " + ddmm(prom.prazo) : ""), desfazer: true };
   }
 
   /* ------------------------------------------------------------ Funil */
@@ -706,7 +802,7 @@
     var ev = um("eventos", id); if (!ev) throw new Erro("Reunião não encontrada.", 404);
     var cid = eventoCliente(ev), nid = primeiro("evento", id, "negocio"), n = nid ? um("negocios", nid) : (cid ? negocioAberto(cid) : null);
     var s = sugestao("pos_reuniao", "evento", id); if (s && s.estado === "descartada") s = null;
-    var t = transcricaoDe(id), falas = t ? JSON.parse(t.falas) : [];
+    var t = transcricaoDe(id), falas = t ? JSON.parse(t.falas) : [], conf = conferencia(ev, cid, s, falas);
     if (s) {
       var c = s.conteudo;
       c.combinados = prepararCombinados(c, falas);
@@ -719,12 +815,14 @@
     }
     return { evento: { id: ev.id, titulo: ev.titulo, data_rotulo: rotuloDia(ev.inicio), inicio: ev.inicio.slice(11, 16), fim: ev.fim.slice(11, 16), local: ev.local, registrado: !!ev.registrado, passado: ev.fim <= agora() },
       cliente: resumoCliente(cid), negocio: n ? { id: n.id, titulo: n.titulo, etapa: n.etapa, funil: n.funil } : null, etapas: n ? FUNIS[n.funil] : [], campos: CAMPOS_POS, sugestao: s,
-      transcricao: !!t, proposta_livre: primeiroLivre(maisDias(hoje(), 7), 45), criados: todos("combinados", function (k) { return k.evento_id === id; }, porChaves("id")).map(combT) };
+      transcricao: !!t, proposta_livre: primeiroLivre(maisDias(hoje(), 7), 45), criados: todos("combinados", function (k) { return k.evento_id === id; }, porChaves("id")).map(combT), conferencia: conf };
   }
   function posConfirmar(id, b) {
     var d = pos(id), ev = um("eventos", id), cid = d.cliente ? d.cliente.id : null, n = d.negocio, campos = b.campos || {};
     var quais = (b.quais || []).filter(function (q) { return CAMPOS_POS.indexOf(q) >= 0; });
     if (!quais.length) throw new Erro("Nada para confirmar.");
+    if (d.conferencia && !d.conferencia.bate && quais.length > 1) throw new Erro("A análise não bate com a conversa colada. Confira e confirme campo por campo.");
+    if (d.conferencia && !d.conferencia.bate && quais.indexOf("email") >= 0) throw new Erro("Rascunho de e-mail desligado: " + d.conferencia.motivos[0]);
     var s = d.sugestao, ja = {}; (s ? s.gravados : []).forEach(function (q) { ja[q] = 1; });
     quais = quais.filter(function (q) { return !ja[q]; });
     if (!quais.length) return { ok: true, mensagem: "Já estava gravado", desfazer: false };
@@ -979,6 +1077,81 @@
     return { EXT: EXT, LIMITE: LIMITE, bruto: bruto, arquivo: arquivo, deBase64: deBase64, lerDocx: lerDocx, duracao: duracao, falantes: falantes, resolver: resolver, formatoDe: formatoDe };
   })();
 
+  /* ------------------------------------------------------------ filtro de dado pessoal sensível (igual a servidor/sensivel.py)
+     saúde, religião, política, vida sexual, origem racial: a frase não é guardada nem vai para a IA; o que volta da IA é conferido de novo */
+  /* tarefa 9: promessa vaga vira combinado com prazo (igual a servidor/promessas.py) */
+  var PROMESSAS = (function () {
+    var PROM = /(?<![a-z])(te retorno|lhe retorno|retorno pra voce|retorno para voce|ja te retorno|vou verificar|vou ver com|vou ver isso|vou ver e|vou checar|vou confirmar|estamos verificando|estou verificando|to verificando|vou conferir|te aviso|te dou retorno)(?![a-z])/;
+    var DIAS = ["segunda", "terca", "quarta", "quinta", "sexta", "sabado", "domingo"];
+    var RDIA = /(?<![a-z])(ate|na|no|para|pra)\s+(?:a\s+|o\s+)?(segunda|terca|quarta|quinta|sexta|sabado|domingo)(?![a-z])/;
+    var RDATA = /(?<!\d)(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?(?!\d)/;
+    var SEPARA = /(?<=[.!?])\s+|\n+/;
+    function sa(t) { return String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
+    function ms(d) { return Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)); }
+    function iso(x) { return new Date(x).toISOString().slice(0, 10); }
+    function mais(d, n) { return iso(ms(d) + n * 86400000); }
+    function semana(d) { return (new Date(ms(d)).getUTCDay() + 6) % 7; }  /* segunda = 0, como no Python */
+    function diaUtilSeguinte(h) { var d = mais(h, 1); while (semana(d) >= 5) d = mais(d, 1); return d; }
+    function data(a, m, d) { var x = new Date(Date.UTC(a, m - 1, d)); return x.getUTCFullYear() === a && x.getUTCMonth() === m - 1 && x.getUTCDate() === d ? iso(x.getTime()) : ""; }
+    function prazo(f, h) {
+      var m = RDATA.exec(f);
+      if (m) {
+        var dia = +m[1], mes = +m[2], ano = m[3] ? +m[3] : +h.slice(0, 4), d = data(ano, mes, dia);
+        if (d && !m[3] && d < h) d = data(ano + 1, mes, dia);
+        if (d) return d;
+      }
+      m = RDIA.exec(f);
+      if (m) { var n = ((DIAS.indexOf(m[2]) - semana(h)) % 7 + 7) % 7 || 7; return mais(h, n); }
+      if (/(?<![a-z])amanha(?![a-z])/.test(f)) return mais(h, 1);
+      if (/(?<![a-z])(hoje|ainda hoje)(?![a-z])/.test(f)) return h;
+      return "";
+    }
+    function achar(texto, h) {
+      var fr = String(texto == null ? "" : texto).split(SEPARA);
+      for (var i = 0; i < fr.length; i++) {
+        var n = sa(fr[i]);
+        if (PROM.test(n)) { var p = prazo(n, h); return { frase: fr[i].trim(), prazo: p || diaUtilSeguinte(h), vago: !p }; }
+      }
+      return null;
+    }
+    return { achar: achar, diaUtilSeguinte: diaUtilSeguinte };
+  })();
+  var SENSIVEL = (function () {
+    var MARCA = "[trecho pessoal descartado]";
+    var TERMOS = ["saude", "doenca*", "doente*", "adoec*", "medico", "medicos", "meu medico", "minha medica", "a medica mandou", "consulta medica", "medicament*", "tomando remedio*", "tomo remedio*", "tomar remedio*", "tomou remedio*", "remedio para pressao", "remedio pra pressao", "remedio de pressao", "remedio controlado", "remedios controlados", "remedio para dormir", "remedio pra dormir", "fui ao hospital", "fui no hospital", "fui pro hospital", "foi ao hospital", "foi pro hospital", "foi para o hospital", "estou no hospital", "esta no hospital", "ta no hospital", "to no hospital", "levando ela no hospital", "levando ele no hospital", "levar ela no hospital", "levar ele no hospital", "hospitaliz*", "internad*", "internacao", "esta na uti", "ta na uti", "foi pra uti", "foi para a uti", "saiu da uti", "pronto socorro", "pronto-socorro", "cirurgi*", "operei", "fiz uma operacao", "vou fazer uma operacao", "vai fazer uma operacao", "operacao no joelho", "quimio*", "radioterapia", "dialise", "hemodialise", "cancer", "tumor*", "metastase", "leucemia", "oncolog*", "fiz exame*", "fiz um exame", "fiz uns exames", "fazer exame*", "exame de sangue", "exames de sangue", "de sangue", "urina", "de fezes", "exame do coracao", "exames do coracao", "resultado do exame", "resultado dos exames", "exame medico", "exames medicos", "diagnostic*", "tratamento medico", "tratamento de saude", "em tratamento", "problema no coracao", "problema de coracao", "problemas no coracao", "problemas de coracao", "cardiac*", "cardiolog*", "infarto", "enfarte", "avc", "derrame", "pressao alta", "pressao baixa", "hipertens*", "diabet*", "insulina", "colesterol", "depressao", "depressiv*", "ansiedade", "psiquiatr*", "psicolog*", "terapia", "antidepressiv*", "rivotril", "clonazepam", "fluoxetina", "sertralina", "enxaqueca*", "lupus", "burnout", "dengue", "alcoolatra*", "alcoolismo", "dependente quimic*", "autis*", "tdah", "alzheimer", "parkinson", "demencia", "hiv", "aids", "covid", "gravida", "gravidez", "gestante", "aborto", "deficiencia", "deficiente", "cadeirante", "fisioterapia", "sindrome", "convalesc*", "atestado", "licenca medica", "licenca saude", "licenca por saude", "asma", "asmatic*", "bronquite", "pneumonia", "calmante*", "ansiolitic*", "tarja preta", "religia*", "religio*", "vou a igreja", "vou na igreja", "vou pra igreja", "fui a igreja", "fui na igreja", "ir a igreja", "ir na igreja", "ir pra igreja", "frequento a igreja", "minha igreja", "sou da igreja", "membro da igreja", "vou a missa", "vou na missa", "fui a missa", "fui na missa", "ir a missa", "ir na missa", "ir pra missa", "culto", "cultos", "terreiro", "umbanda", "candomble", "evangelic*", "catolic*", "espirita*", "budista*", "judeu", "judia", "judaic*", "muculman*", "islam*", "ateu", "ateia", "meu pastor", "minha pastora", "rezar", "rezo", "rezando", "oracao", "biblia", "sou crente", "somos crentes", "e crente", "macumba", "assembleia de deus", "testemunha de jeova", "testemunhas de jeova", "adventista*", "ramada", "ramadan", "congregacao crista", "sou crista", "sou cristao", "somos cristaos", "somos cristas", "e crista", "e cristao", "sao cristaos", "cristianismo", "politico", "politicos", "politica partidaria", "posicao politica", "politica dele", "politica dela", "partido politico", "eleicao presidencial", "eleicoes presidenciais", "eleicao para prefeito", "eleicao para presidente", "eleicao municipal", "eleicoes municipais", "eleitor*", "vou votar em", "vou votar no", "vou votar nele", "vou votar nela", "vamos votar nele", "vamos votar nela", "voto nele", "voto nela", "vota nele", "vota nela", "votamos nele", "votamos nela", "votamos em", "votarei*", "votaremos nele", "votaremos nela", "votaram nele", "votaram nela", "deu pt", "segundo turno", "voto no", "voto em", "votei", "votou", "vota no", "vota em", "petista*", "bolsonar*", "lulista*", "o lula", "do lula", "no lula", "pro lula", "ao lula", "esquerdista*", "direitista*", "de esquerda", "de direita", "comunista*", "fascista*", "esse governo", "odeio o governo", "contra o governo", "sou filiad*", "do pt", "ao pt", "no pt", "pro pt", "psol", "do pl", "ao pl", "no pl", "pro pl", "mdb", "psdb", "pdt", "pcdob", "faco campanha", "fazendo campanha", "campanha politica", "meu candidato", "minha candidata", "nosso candidato", "candidato a prefeito", "candidato a presidente", "sindicaliz*", "filiado ao sindicato", "filiada ao sindicato", "sou do sindicato", "membro do sindicato", "socio do sindicato", "socia do sindicato", "orientacao sexual", "homossexua*", "heterossexua*", "bissexua*", "gay", "gays", "lesbica*", "transexua*", "transgener*", "vida sexual", "identidade de genero", "nao binari*", "sou trans", "somos trans", "ele e trans", "ela e trans", "mulher trans", "mulheres trans", "homem trans", "homens trans", "pessoa trans", "pessoas trans", "menina trans", "menino trans", "filho trans", "filha trans", "racial", "racismo", "etnia", "etnic*", "indigena*", "quilombola*", "ele e negro", "ela e negra", "sou negro", "sou negra", "ele e pardo", "ela e parda", "sou pardo", "sou parda", "descendente de", "descendentes de", "descendencia", "genetic*", "biometri*"];
+    var EXCECOES = ["(?<![a-z0-9])(e )(crente)(?= que (?!nem(?![a-z0-9])|so(?![a-z0-9])|vai pr[oa] (?:o )?(?:ceu|paraiso)|vai para o (?:ceu|paraiso)|deus|jesus))", "(?<![a-z0-9])()(exames?)(?= (?:no|do|na|da|nos|dos|nas|das) (?:lote|estoque|mercadoria|produto)s?(?![a-z0-9]))", "(?<![a-z0-9])((?:bairro|vila|jardim|parque|hotel|rua|avenida|pousada) )(ramada)(?![a-z0-9])", "(?<![a-z0-9])((?:colegio|escola|instituto|faculdade|universidade|hospital|clinica|igreja) )(adventistas?)(?![a-z0-9])", "(?<![a-z0-9])()(pt)(?= (?:d[oa]|n[oa]) (?:caminhao|carro|moto|veiculo|van|onibus|caminhonete|furgao|kombi|utilitario|trator)(?![a-z0-9]))", "(?<![a-z0-9])(deu )(pt)(?=(?![a-z0-9])[^.!?\\n]*(?<![a-z0-9])(?:caminhao|carro|moto|veiculo|van|onibus|caminhonete|furgao|kombi|utilitario|trator)(?![a-z0-9]))", "((?<![a-z0-9])(?:caminhao|carro|moto|veiculo|van|onibus|caminhonete|furgao|kombi|utilitario|trator)(?![a-z0-9])[^.!?\\n]*?(?<![a-z0-9])deu )(pt)(?![a-z0-9])", "(?<![a-z0-9])((?:vou votar|vamos votar|votar|voto|vota|votamos) )(no|na|nos|nas|em)(?= (?:o |a |os |as )?(?:modelo|sabor|tamanho|cor|kit|bolo|produto|caixa|doce|recheio|embalagem|opcao|azul|verde|vermelh|rosa|amarel|preto|preta)(?![a-z0-9]))", "^( *)(saude)(?= *(?:!|$))", "(?<![a-z0-9])(gorduras? )(trans)(?![a-z0-9])"];  /* cada uma: grupo 1 fica, grupo 2 vira espaço */
+    function esc(t) { return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+    function padrao(l, g) { return new RegExp("(?<![a-z0-9])(?:" + l.map(function (t) { return t.slice(-1) === "*" ? esc(t.slice(0, -1)) : esc(t) + "(?![a-z0-9])"; }).join("|") + ")", g); }
+    var RE = padrao(TERMOS), RE_EXC = EXCECOES.map(function (e) { return new RegExp(e, "g"); });
+    var SEPARA = /([.!?]+\s+|\n+)/;
+    function tem(t) { var n = semAcento(t); RE_EXC.forEach(function (r) { n = n.replace(r, function (x, a, b) { return a + " ".repeat(b.length); }); }); return RE.test(n); }
+    function texto(t, marca) {
+      t = String(t == null ? "" : t);
+      var p = t.split(SEPARA), saida = [], n = 0;
+      for (var i = 0; i < p.length; i += 2) {
+        var fr = p[i], sep = i + 1 < p.length ? p[i + 1] : "";
+        if (tem(fr)) { n++; if (marca !== false) saida.push(MARCA + sep); else if (sep.indexOf("\n") >= 0 && saida.length && saida[saida.length - 1].slice(-1) !== "\n") saida.push("\n"); }
+        else saida.push(fr + sep);
+      }
+      return [n ? saida.join("").trim() : t, n];
+    }
+    function falas(l) { var tot = 0; return [l.map(function (f) { var r = texto(f.texto); tot += r[1]; return r[1] ? Object.assign({}, f, { texto: r[0] }) : f; }), tot]; }
+    function marcas(l) { return l.reduce(function (a, f) { return a + String(f.texto || "").split(MARCA).length - 1; }, 0); }
+    function fundo(o) { if (Array.isArray(o)) return o.some(fundo); if (o && typeof o === "object") return Object.keys(o).some(function (k) { return fundo(o[k]); }); return typeof o === "string" && tem(o); }
+    function conteudo(o) {
+      var tot = 0, r;
+      if (Array.isArray(o)) {
+        var l = [];
+        o.forEach(function (x) { if ((x && typeof x === "object" && fundo(x)) || (typeof x === "string" && tem(x))) { tot++; return; } r = conteudo(x); tot += r[1]; l.push(r[0]); });
+        return [l, tot];
+      }
+      if (o && typeof o === "object") { var d = {}; Object.keys(o).forEach(function (k) { r = conteudo(o[k]); d[k] = r[0]; tot += r[1]; }); return [d, tot]; }
+      if (typeof o === "string") return texto(o, false);
+      return [o, 0];
+    }
+    return { MARCA: MARCA, TERMOS: TERMOS, tem: tem, texto: texto, falas: falas, marcas: marcas, conteudo: conteudo };
+  })();
+
   /* ------------------------------------------------------------ reuniões e combinados (igual a servidor/reunioes.py) */
   var ESTADOS = { sem: "Sem transcrição", recebida: "Transcrição recebida", analisando: "Analisando", sugestao: "Sugestão pronta", registrada: "Registrada" };
   var ORIGENS = { arquivo: "Arquivo escolhido", colado: "Texto colado", pasta: "Pasta de reuniões" };
@@ -1016,6 +1189,22 @@
     });
     return g;
   }
+  // tarefa 12: o último combinado ainda aberto (o mais recente) e o problema aberto, iguais a servidor/reunioes.py
+  function ultimoCombinado(cid) {
+    var ab = todos("combinados", function (c) { return c.contato_id === cid; }, porChaves("id")).map(combT).filter(function (k) { return !k.cumprido; });
+    if (!ab.length) return null;
+    var k = ab[ab.length - 1];
+    var prazo = k.data ? ", até " + k.data_rotulo + (k.atrasado ? ", atrasado" : "") : ", sem prazo";
+    return { id: k.id, texto: k.texto, quem: k.quem, prazo: k.data, atrasado: k.atrasado, quando_rotulo: (k.quem === "Nós" ? "Você deve" : "Cliente deve") + prazo };
+  }
+  function problemaAberto(cid) {
+    var l = atividadesDe(cid);
+    for (var i = l.length - 1; i >= 0; i--) {
+      var a = l[i];
+      if (a.resultado === "problema" && !a.feito) { var d = a.quando.slice(0, 10); return { id: a.id, texto: a.corpo || a.titulo, desde: d, quando_rotulo: "desde " + ddmm(d) }; }
+    }
+    return null;
+  }
   function proximaReuniao(cid) {
     var ag = agora(), l = todos("eventos", function (e) { return e.fim > ag && e.tipo !== "bloco"; }, porChaves("inicio", "id"));
     for (var i = 0; i < l.length; i++) if (associados("evento", l[i].id, "contato").indexOf(cid) >= 0) return { id: l[i].id, titulo: l[i].titulo, data_rotulo: rotuloDia(l[i].inicio), inicio: l[i].inicio.slice(11, 16), convite: l[i].convite };
@@ -1033,9 +1222,10 @@
     if (!Object.keys(abertos).length) return;
     SUG.respostas().forEach(function (s) {
       var a = abertos[s.pedido]; if (!a) return;
+      var conteudo = SENSIVEL.conteudo(s.conteudo)[0];  // segunda conferência: o que volta da IA
       semDiario(function () {
         var chave = "pos_reuniao:evento:" + a.evento_id;
-        var campos = { origem: s.origem || "Assistente", fontes: JSON.stringify(s.fontes || []), criado_em: s.criado_em || "", conteudo: JSON.stringify(s.conteudo), estado: "nova" };
+        var campos = { origem: s.origem || "Assistente", fontes: JSON.stringify(s.fontes || []), criado_em: s.criado_em || "", conteudo: JSON.stringify(conteudo), estado: "nova" };
         var at = achar("sugestoes", { chave: chave });
         if (at) atualizar("sugestoes", at.id, campos);
         else inserir("sugestoes", Object.assign({}, campos, { chave: chave, tipo: "pos_reuniao", alvo_tipo: "evento", alvo_id: a.evento_id, gravados: "[]" }));
@@ -1061,7 +1251,7 @@
   function resumoTranscricao(t) {
     var f = JSON.parse(t.falas), d = TR.duracao(f);
     return { id: t.id, nome: t.nome, formato: t.formato, origem: t.origem, origem_rotulo: ORIGENS[t.origem] || "", recebida_rotulo: rotuloQuando(t.recebida_em, hoje()),
-      falas: f.length, palavras: t.palavras, duracao_rotulo: d ? Math.max(1, Math.floor(d / 60 + 0.5)) + " min" : "", falantes: TR.falantes(f), consentimento: t.consentimento };
+      falas: f.length, palavras: t.palavras, descartados: SENSIVEL.marcas(f), duracao_rotulo: d ? Math.max(1, Math.floor(d / 60 + 0.5)) + " min" : "", falantes: TR.falantes(f), consentimento: t.consentimento };
   }
   function reuniao(eid) {
     receberAnalises();
@@ -1076,6 +1266,9 @@
   function pastaArquivos() {
     return { pasta: "reunioes/entrada", arquivos: CON.reunioes.listar().map(function (a) { return { nome: a.nome, formato: a.nome.split(".").pop().toLowerCase(), tamanho_rotulo: Math.max(1, Math.floor(a.tamanho / 1024 + 0.5)) + " KB" }; }), hoje: hoje() };
   }
+  function textoDasFalas(falas) {  /* "[00:01:10] Marta: ..." uma por linha, igual a servidor/reunioes.py */
+    return falas.map(function (f) { return (f.inicio ? "[" + f.inicio + "] " : "") + (f.falante ? f.falante + ": " : "") + f.texto + "\n"; }).join("");
+  }
   function adicionarTranscricao(eid, c) {
     var ev = um("eventos", eid); if (!ev || !eReuniao(ev)) throw new Erro("Reunião não encontrada.", 404);
     if (ev.fim > agora()) throw new Erro("A reunião ainda não aconteceu.");
@@ -1086,13 +1279,17 @@
     else if (origem === "arquivo") r = TR.arquivo(nome || "arquivo.txt", TR.deBase64(c.conteudo), c._texto_docx);
     else if (origem === "pasta") r = TR.arquivo(nome, CON.reunioes.ler(nome));
     else throw new Erro("Escolha de onde vem a transcrição.");
-    var falas = r[1], cid = eventoCliente(ev), q = agora(), palavras = 0;
+    var limpas = SENSIVEL.falas(r[1]), falas = limpas[0], descartadas = limpas[1], cid = eventoCliente(ev), q = agora(), palavras = 0;  // a frase sensível não é guardada
     falas.forEach(function (f) { palavras += f.texto.split(/\s+/).filter(Boolean).length; });
     grupo("Transcrição adicionada", function () {
       var tid = inserir("transcricoes", { evento_id: eid, contato_id: cid, nome: nome, formato: r[0], origem: origem, recebida_em: q,
         consentimento: "Os participantes concordaram com a gravação. Confirmado por " + F.vendedor + " em " + ddmm(q) + " às " + q.slice(11, 16) + ".",
         falas: JSON.stringify(falas), palavras: palavras, arquivo: "" });
-      if (origem === "pasta") { var arq = CON.reunioes.arquivar(nome, "T" + tid); atualizar("transcricoes", tid, { arquivo: arq }); compensar("reunioes", "devolver", { arquivo: arq, nome: nome }); }
+      if (origem === "pasta") {  /* com frase sensível, o arquivo guardado (e o que o Desfazer devolve) é só a versão filtrada, em texto */
+        var novo = descartadas ? nome.replace(/\.[^.]*$/, "") + ".txt" : nome;
+        var arq = CON.reunioes.arquivar(nome, "T" + tid, descartadas ? textoDasFalas(falas) : null, novo);
+        atualizar("transcricoes", tid, { arquivo: arq }); compensar("reunioes", "devolver", { arquivo: arq, nome: novo });
+      }
     });
     return { ok: true, mensagem: "Transcrição guardada", desfazer: true };
   }
@@ -1122,6 +1319,45 @@
     if (tf.trecho) junta("data", "Próxima tarefa, até " + (tf.data ? dm(tf.data) : "sem data"), String(tf.titulo == null ? "" : tf.titulo), tf.trecho, "tarefa:0");
     return itens;
   }
+  /* confere se a análise é desta conversa: data, falantes e trechos (igual a servidor/reunioes.py) */
+  var RE_DATA = /\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b|\b(\d{4}-\d{2}-\d{2})\b/;
+  var RE_HORA_NOME = /\s*[\[(]\s*\d{1,2}\s*[h:]\s*\d{0,2}(?::\d{2})?\s*[\])]\s*$/i;
+  var LIGA_NOME = ["da", "de", "do", "das", "dos", "e", "di", "du", "van", "von"];
+  function eMaiuscula(c) { return !!c && c !== c.toLowerCase() && c === c.toUpperCase(); }
+  function eMinuscula(c) { return !!c && c !== c.toUpperCase() && c === c.toLowerCase(); }
+  /* "Reunião de fim de ano" não é gente: começa com maiúscula e tem palavra minúscula que não liga nome */
+  function pareceTitulo(nome) {
+    var p = nome.split(/\s+/).filter(Boolean);
+    return p.length > 1 && eMaiuscula(p[0].charAt(0)) && p.slice(1).some(function (w) { return eMinuscula(w.charAt(0)) && LIGA_NOME.indexOf(w.toLowerCase()) < 0; });
+  }
+  function conferencia(ev, cid, s, falas) {
+    if (!s || !falas.length) return null;
+    var c = s.conteudo, dia = ev.inicio.slice(0, 10), motivos = [], dataConversa = "";
+    function dmy(d) { return d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4); }
+    for (var i = 0; i < falas.length; i++) {
+      var f = falas[i]; /* só o cabeçalho: linhas sem falante ou com título, antes da primeira fala de gente */
+      if (f.falante && !pareceTitulo(f.falante.replace(RE_HORA_NOME, "").trim() || f.falante)) break;
+      var m = RE_DATA.exec(f.texto);
+      if (m) {
+        var d = m[1] ? m[3] + "-" + ("0" + parseInt(m[2], 10)).slice(-2) + "-" + ("0" + parseInt(m[1], 10)).slice(-2) : m[4];
+        dataConversa = dmy(d);
+        if (d !== dia) motivos.push("A conversa colada é de " + dataConversa + " e a reunião é de " + dmy(dia) + ".");
+        break;
+      }
+    }
+    var fal = [];  /* só os nomes, sem a hora colada ("Bia (10h05)") e sem repetir */
+    TR.falantes(falas).forEach(function (x) { var n = x.replace(RE_HORA_NOME, "").trim() || x; if (fal.indexOf(n) < 0 && !pareceTitulo(n)) fal.push(n); });
+    var co = cid ? um("contatos", cid) : null;
+    var pessoa = co && co.nome.split(/\s+/).filter(Boolean).length ? co.nome.split(/\s+/).filter(Boolean)[0] : "";
+    if (pessoa && fal.length && !fal.some(function (x) { var p = semAcento(x).split(/\s+/).filter(Boolean); return p.length && p[0] === semAcento(pessoa); }))
+      motivos.push(pessoa + ", cliente desta reunião, não fala na conversa colada.");
+    var itens = itensComTrecho(c, falas), achados = itens.filter(function (x) { return x.falas.length; });
+    if (itens.length && !achados.length) motivos.push("Nenhum item da análise aparece na conversa colada.");
+    var porId = {}; falas.forEach(function (f) { porId[f.id] = f; });
+    return { exemplo: String(s.origem || "").toLowerCase().indexOf("simulado") >= 0, bate: !motivos.length, motivos: motivos,
+      data_reuniao: rotuloDia(ev.inicio), data_conversa: dataConversa, falantes: fal, itens: itens.length, achados: achados.length,
+      trechos: achados.slice(0, 3).map(function (x) { var f = porId[x.falas[0]]; return { rotulo: x.rotulo, texto: x.texto, fala: x.falas[0], falante: f.falante, trecho: f.texto.slice(0, 160) }; }) };
+  }
   function leitura(eid) {
     receberAnalises();
     var ev = um("eventos", eid); if (!ev || !eReuniao(ev)) throw new Erro("Reunião não encontrada.", 404);
@@ -1145,9 +1381,9 @@
     if (estadoReuniao(ev) === "analisando") return { ok: true, mensagem: "Já está analisando", desfazer: false };
     var q = agora(), codigo = "R" + eid + "-" + q.replace(/[-:]/g, "");
     var n = todos("analises", function (a) { return a.codigo.indexOf(codigo) === 0; }).length; if (n) codigo += "-" + (n + 1);
-    var cid = eventoCliente(ev), c = um("contatos", cid), nid = primeiro("evento", eid, "negocio"), neg = nid ? um("negocios", nid) : null, falas = JSON.parse(t.falas);
+    var cid = eventoCliente(ev), c = um("contatos", cid), nid = primeiro("evento", eid, "negocio"), neg = nid ? um("negocios", nid) : null, falas = SENSIVEL.falas(JSON.parse(t.falas))[0];  // de novo antes da IA
     var pedido = { formato: "vendas-em-dia/pedido-analise@1", tipo: "analise_reuniao", codigo: codigo, pedido_em: q,
-      reuniao: { evento_id: eid, google_event_id: ev.google_event_id, titulo: ev.titulo, inicio: ev.inicio, fim: ev.fim,
+      reuniao: { evento_id: eid, google_event_id: ev.google_event_id, titulo: SENSIVEL.texto(ev.titulo)[0], inicio: ev.inicio, fim: ev.fim,
         cliente: { codigo: "C" + ("000" + cid).slice(-4), nome: nomeCliente(c), pessoa: c.nome }, negocio: neg ? { titulo: neg.titulo, etapa: neg.etapa, etapas: FUNIS[neg.funil] } : null },
       empresa: F.empresa, vendedor: F.vendedor, hoje: hoje(), transcricao: { caminho: "reunioes/analise/" + codigo + ".txt", formato: t.formato, falas: falas.length, consentimento: t.consentimento },
       responder_em: "sugestoes/entrada/" + codigo + ".json" };
@@ -1287,6 +1523,8 @@
     ["GET", /^\/api\/clientes\/(\d+)\/whatsapp$/, function (q, c, i) { return whatsapp(i); }],
     ["POST", /^\/api\/clientes\/(\d+)\/whatsapp\/abrir$/, function (q, c, i) { return whatsappAbrir(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/whatsapp$/, function (q, c, i) { return whatsappMandei(i, c); }],
+    ["POST", /^\/api\/clientes\/(\d+)\/escreveu$/, function (q, c, i) { return clienteEscreveu(i, c); }],
+    ["POST", /^\/api\/clientes\/(\d+)\/respondeu$/, function (q, c, i) { return clienteRespondeu(i, c); }],
     ["POST", /^\/api\/tarefas\/(\d+)$/, function (q, c, i) { return concluirTarefa(i, c); }],
     ["GET", /^\/api\/funil$/, function (q) { return funil(q.funil || "lojistas"); }],
     ["POST", /^\/api\/negocios\/(\d+)\/etapa$/, function (q, c, i) { return moverNegocio(i, c); }],
@@ -1349,6 +1587,7 @@
     tratarSincrono: tratarSincrono,
     recomecar: function () { if (ARM) { try { ARM.removeItem(CHAVE); } catch (e) {} } novoEstado(); sincronizar(); INICIO = Date.now(); },
     armazena: !!ARM,
-    transcricao: TR  /* para o teste de paridade da leitura de arquivos */
+    transcricao: TR,  /* para o teste de paridade da leitura de arquivos */
+    giroPorProduto: giroPorProduto  /* para o teste de paridade do giro (test_giro.py) */
   };
 })();

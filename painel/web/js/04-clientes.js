@@ -49,6 +49,7 @@ function telaFicha(id) {
         f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, f.proximo_rotulo]) : null]),
         botao("Mudar", { "class": "bt quieto pequeno", k: "f-proximo" }, function () { folhaProximo(f); })])
     ]);
+    var espera = blocoEspera(f);
     var tarefas = f.tarefas.length ? el("section", { "class": "bloco-f", "aria-label": "Tarefas" }, [el("h2", null, ["Tarefas", el("span", { "class": "dir", text: String(f.tarefas.length) })])].concat(f.tarefas.map(function (t) {
       return el("div", { "class": "tarefa-l" }, [el("div", { "class": "tx" }, [el("b", { text: t.titulo }), el("div", { "class": "nota", text: t.vence ? "Para " + t.vence_rotulo.toLowerCase() : "" })]),
         el("button", { type: "button", "class": "marca", role: "checkbox", "aria-checked": "false", "aria-label": "Feito: " + t.titulo, k: "tarefa:" + t.id,
@@ -84,10 +85,91 @@ function telaFicha(id) {
     var pr = f.proxima_reuniao;
     var combs = blocoCombinados(f.combinados, pr ? "Combinados abertos antes da reunião de " + pr.data_rotulo : "Combinados", !!pr);
     var reu = pr ? link([icone("reuniao", 18), "Preparar a reunião de " + pr.data_rotulo + ", " + pr.inicio], "#/reunioes/" + pr.id, { "class": "bt quieto pequeno", k: "f-preparar" }) : null;
-    var esq = el("div", { "class": "sec" }, [sub ? el("div", { "class": "ficha-cab" }, el("p", { "class": "p", text: sub })) : null, proximo, acoes, combs, reu, tarefas, linha]);
+    var esq = el("div", { "class": "sec" }, [sub ? el("div", { "class": "ficha-cab" }, el("p", { "class": "p", text: sub })) : null, blocoAntesDeLigar(f), proximo, acoes, espera, combs, reu, tarefas, linha]);
     var dir = el("div", { "class": "sec" }, [dados, negocios, pedidos]);
     return [cab, el("main", null, el("div", { "class": "ficha-grade" }, [esq, dir]))];
   });
+}
+
+/* tarefa 12: "Antes de ligar", no topo da ficha. Só leitura, nenhum toque a mais: último pedido com os itens e,
+   ao lado de cada um, quanto o cliente costuma pedir por mês (pedidos.giro, regra de servidor/giro.py). Quando o
+   pedido passa de duas vezes a média de verdade (compara antes de arredondar), diz quantas vezes, com ícone e texto
+   (nunca só cor), em cor neutra, e sugere o que perguntar. Com média conhecida, diz por volta de quando a pessoa
+   deve precisar de novo (data do pedido + quantidade / média por mês, em dias). Itens nulos ou sem quantidade
+   são ignorados; sem item válido, não há tabela. Sem pedido e sem nada abaixo, o bloco some.
+   Lugares já previstos, que só aparecem quando a ficha trouxer o dado (etapas 4 e 5 da tarefa 12):
+   f.ultimo_combinado e f.problema_aberto ({ texto, quando_rotulo }). "O que a pessoa contou" espera a tarefa 8. */
+var DIAS_MES = 30.4375; /* o mesmo de servidor/giro.py */
+function numBR(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+function vezesBR(r) { return r >= 10 ? numBR(r) : String(Math.round(r * 10) / 10).replace(".", ","); }
+function ddmmMais(iso, dias) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || "");
+  if (!m) return "";
+  var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + dias));
+  return ("0" + d.getUTCDate()).slice(-2) + "/" + ("0" + (d.getUTCMonth() + 1)).slice(-2);
+}
+function blocoAntesDeLigar(f) {
+  var pd = f.pedidos || {}, ult = pd.ultimo, giros = {};
+  (pd.giro || []).forEach(function (g) { if (g && g.produto) giros[g.produto] = g; });
+  var partes = [];
+  var itens = ult && Array.isArray(ult.itens) ? ult.itens.filter(function (i) { return i && i.produto && Number(i.quantidade) > 0; }) : [];
+  if (itens.length) {
+    var sit = pd.lista && pd.lista[0] && pd.lista[0].situacao;
+    var aberto = sit && /aberto/i.test(sit);
+    var mostra = itens.slice(0, 4), acima = null, volta = null;
+    var linhas = mostra.map(function (i) {
+      var q = Number(i.quantidade), g = giros[i.produto], pm = g && g.por_mes > 0 ? g.por_mes : 0;
+      var razao = pm ? q / pm : 0;
+      if (razao > 2 && (!acima || razao > acima.razao)) acima = { produto: i.produto, razao: razao };
+      if (pm && typeof ult.dias === "number") {
+        var dur = Math.round(q / pm * DIAS_MES);
+        if (!volta || dur - ult.dias < volta.falta) volta = { produto: i.produto, dur: dur, falta: dur - ult.dias };
+      }
+      return el("tr", null, [
+        el("th", { scope: "row", text: i.produto }),
+        el("td", { "class": "q" }, [el("b", { text: numBR(q) }),
+          razao > 2 ? el("span", { "class": "acima" }, [icone("alerta", 14), vezesBR(razao) + " vezes"]) : null]),
+        el("td", { "class": "g", text: pm ? numBR(pm) + " por mês" : "Só 1 pedido" })]);
+    });
+    partes.push(el("p", { "class": "antes-ped" }, [el("b", { text: aberto ? "Pedido em aberto" : "Último pedido" }),
+      ", " + ult.data_rotulo + (typeof ult.dias === "number" ? " (há " + plural(ult.dias, "dia", "dias") + ")" : "")]));
+    partes.push(el("table", { "class": "antes-t" }, [
+      el("thead", null, el("tr", null, [el("th", { scope: "col", text: "Produto" }), el("th", { scope: "col", "class": "q", text: "Pediu" }),
+        el("th", { scope: "col", "class": "g", text: "Costuma pedir" })])),
+      el("tbody", null, linhas)]));
+    if (itens.length > mostra.length) partes.push(el("p", { "class": "nota", text: "e mais " + plural(itens.length - mostra.length, "item", "itens") + " no pedido" }));
+    var varios = mostra.length > 1;
+    if (acima) partes.push(el("p", { "class": "antes-aviso" }, [icone("alerta", 18),
+      el("span", { text: "Bem acima do normal" + (varios ? " em " + acima.produto : "") + " (" + vezesBR(acima.razao) + " vezes). Vale perguntar se é para estoque ou para uma ocasião." })]));
+    if (volta && !aberto) {
+      var quem = varios ? " (" + volta.produto + ")" : "";
+      partes.push(el("p", { "class": "antes-volta" }, [icone("relogio", 18), el("span", { text: volta.falta > 0
+        ? "Deve precisar de novo por volta de " + ddmmMais(ult.data, volta.dur) + quem + "."
+        : "Pela média, já deve estar precisando de novo" + quem + "." })]));
+    }
+  }
+  [["Último combinado", f.ultimo_combinado], ["Problema aberto", f.problema_aberto]].forEach(function (par) {
+    var x = par[1];
+    if (x && x.texto) partes.push(el("p", { "class": "antes-l" }, [el("span", { "class": "r", text: par[0] }), x.texto, x.quando_rotulo ? el("span", { "class": "nota", text: " " + x.quando_rotulo }) : null]));
+  });
+  if (!partes.length) return null;
+  return el("section", { "class": "bloco-f antes", "aria-label": "Antes de ligar", k: "f-antes" }, [el("h2", { text: "Antes de ligar" })].concat(partes));
+}
+
+/* tarefa 9: o painel não lê o WhatsApp. "Cliente escreveu" marca a espera à mão em um toque;
+   depois do envio, "Respondeu?" fecha (Sim), mantém (Não) ou pergunta amanhã (Depois). Promessa não é resposta. */
+function blocoEspera(f) {
+  var e = f.espera, p = f.pessoa.split(" ")[0];
+  if (!e) return botao([icone("relogio", 20), "Cliente escreveu"], { "class": "bt quieto", k: "f-escreveu", "aria-label": "Cliente escreveu: marcar que espera resposta" },
+    function () { agir("POST", "/api/clientes/" + f.id + "/escreveu", { canal: "whatsapp" }); });
+  var resp = function (r) { return function () { agir("POST", "/api/clientes/" + f.id + "/respondeu", { resposta: r }); }; };
+  return el("section", { "class": "bloco-f espera-f", "aria-label": "Esperando resposta" }, [
+    el("h2", null, [icone("relogio", 18), p + " espera resposta"]),
+    el("p", { "class": "nota", text: "Espera marcada por você " + (e.hoje ? "às " + e.hora : "em " + e.desde_rotulo) + "." }),
+    e.promessa ? el("p", { "class": "promessa-f" }, [el("b", { text: "Promessa não é resposta. " }), "\u201c" + e.promessa + "\u201d virou combinado até " + e.promessa_prazo + "."]) : null,
+    e.pergunta ? el("div", { role: "group", "aria-labelledby": "f-resp-p" }, [el("p", { id: "f-resp-p", "class": "pergunta-f", text: "Respondeu o que " + p + " pediu?" }),
+      el("div", { "class": "grade-3" }, [botao("Sim", { "class": "bt cheio", k: "f-resp-sim" }, resp("sim")),
+        botao("Não", { "class": "bt quieto", k: "f-resp-nao" }, resp("nao")), botao("Depois", { "class": "bt quieto", k: "f-resp-depois" }, resp("depois"))])]) : null]);
 }
 
 function folhaRegistrar(f) {

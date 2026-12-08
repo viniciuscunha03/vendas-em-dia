@@ -205,7 +205,7 @@ var NAV = [
   { r: "hoje", rot: "Hoje", ic: "hoje", conta: "hoje" },
   { r: "caixa", rot: "Caixa", longo: "Caixa de entrada", ic: "caixa", conta: "caixa" },
   { r: "agenda", rot: "Agenda", ic: "agenda", conta: "agenda" },
-  { r: "reunioes", rot: "Reuniões", ic: "reuniao", conta: "agenda", soLateral: true },
+  { r: "reunioes", rot: "Reuniões", ic: "reuniao", conta: "agenda" },
   { r: "clientes", rot: "Clientes", ic: "clientes", conta: "clientes", alerta: true },
   { r: "funil", rot: "Funil", ic: "funil", conta: "funil", alerta: true }
 ];
@@ -236,7 +236,7 @@ function desenharCasca() {
   lat.appendChild(el("button", { type: "button", "class": "buscar", k: "lat-buscar", on: { click: abrirBusca } }, [icone("busca", 18), "Buscar", el("kbd", { text: "/" })]));
   NAV.concat([null], NAV_MAIS).forEach(function (it) {
     if (!it) { lat.appendChild(el("div", { "class": "lat-sep", "aria-hidden": "true" })); return; }
-    var semConta = it.r === "agenda"; /* no computador, o número de reuniões a registrar fica em Reuniões */
+    var semConta = it.r === "agenda"; /* o número de reuniões a registrar fica em Reuniões, não na Agenda */
     lat.appendChild(el("a", { "class": "lat", href: "#/" + it.r, "aria-current": base === it.r ? "page" : null, "aria-label": semConta ? it.rot : rotuloNav(it, true), k: "lat-" + it.r },
       [icone(it.ic), el("span", { text: it.longo || it.rot }), it.conta && !semConta ? contaNav(it) : null]));
   });
@@ -248,16 +248,16 @@ function desenharCasca() {
   ]));
   var abas = limpar(document.getElementById("abas"));
   NAV.forEach(function (it) {
-    if (it.soLateral) return;
-    abas.appendChild(el("a", { "class": "aba", href: "#/" + it.r, "aria-current": base === it.r ? "page" : null, "aria-label": rotuloNav(it), k: "aba-" + it.r },
-      [icone(it.ic), el("span", { "class": "rot", text: it.rot }), contaNav(it)]));
+    var semConta = it.r === "agenda";
+    abas.appendChild(el("a", { "class": "aba", href: "#/" + it.r, "aria-current": base === it.r ? "page" : null, "aria-label": semConta ? it.rot : rotuloNav(it), k: "aba-" + it.r },
+      [icone(it.ic), el("span", { "class": "rot", text: it.rot }), semConta ? null : contaNav(it)]));
   });
 }
 /* botões de busca e "Mais" no topo de cada tela (no celular) */
 function botoesTopo() {
   return [
     el("button", { type: "button", "class": "icb so-celular", "aria-label": "Buscar cliente, empresa ou e-mail", k: "topo-buscar", on: { click: abrirBusca } }, icone("busca")),
-    el("button", { type: "button", "class": "icb so-celular", "aria-label": "Mais: reuniões, números, conexões e tema", k: "topo-mais", on: { click: folhaMais } }, icone("mais"))
+    el("button", { type: "button", "class": "icb so-celular", "aria-label": "Mais: números, conexões e tema", k: "topo-mais", on: { click: folhaMais } }, icone("mais"))
   ];
 }
 function topo(titulo, extra, voltar) {
@@ -269,9 +269,7 @@ function topo(titulo, extra, voltar) {
 }
 
 function folhaMais() {
-  var nr = ESTADO.contadores.agenda || 0;
   abrirFolha("Mais", [el("div", { "class": "opcoes" }, [
-    opcao("Reuniões", nr ? plural(nr, "para registrar", "para registrar") : "", function () { fecharFolha(); location.hash = "#/reunioes"; }, { k: "mais-reunioes" }),
     opcao("Números do mês", "", function () { fecharFolha(); location.hash = "#/numeros"; }, { k: "mais-numeros" }),
     opcao("Conexões", "", function () { fecharFolha(); location.hash = "#/conexoes"; }, { k: "mais-conexoes" }),
     opcao("Tema", nomeTema(), folhaTema, { k: "mais-tema" }),
@@ -514,14 +512,14 @@ function montarDia(p) {
   cheias.forEach(function (c) { if (c[0] - cursor >= 30) livres.push([cursor, c[0]]); cursor = Math.max(cursor, c[1]); });
   if (J.fim - cursor >= 30) livres.push([cursor, J.fim]);
   var todos = Object.keys(ITEM).map(function (k) { return ITEM[k]; });
-  var sug = todos.filter(function (it) { var b = blocoDe(it); return b && b.tipo !== "fixo"; });
+  var sug = todos.filter(function (it) { var b = blocoDe(it); return b && b.tipo !== "fixo" && it.acao.tipo !== "fechar"; });
   function blocoDe(it) { for (var i = 0; i < B.length; i++) if (B[i].itens.indexOf(it) >= 0) return B[i]; return null; }
-  var c = { urgente: 0, hoje: 0, feito: 0, total: 0, falta: 0 };
+  var c = { urgente: 0, hoje: 0, extra: 0, feito: 0, total: 0, falta: 0 };
   sug.forEach(function (it) {
     if (it.estado === "amanha") return;
     c.total++;
     if (it.estado === "feito" || it.estado === "sem_resposta") c.feito++;
-    if (it.estado === "pendente") { if (it.prioridade === "urgente") c.urgente++; else if (it.prioridade === "hoje") c.hoje++; c.falta += it.duracao; }
+    if (it.estado === "pendente") { if (it.prioridade === "urgente") c.urgente++; else if (it.prioridade === "hoje") c.hoje++; else c.extra++; c.falta += it.duracao; }
   });
   return { J: J, B: B, ITEM: ITEM, linhas: linhas, livres: livres, naoCabe: naoCabe, base: base, agoraM: agoraM, conta: c, pend: pend, blocoDe: blocoDe, refNula: est.ref == null, todos: todos };
 }
@@ -598,21 +596,74 @@ function folhaReorganizar(D) {
     opcao("Só o essencial hoje", extras.length ? plural(extras.length, "vai", "vão") + " para amanhã" : "nada a tirar", function () {
       fecharFolha(); var e = {}; extras.forEach(function (it) { e[it.id] = "amanha"; });
       agir("POST", "/api/hoje", { estados: e, rotulo: "Só o essencial" });
-    }, { disabled: extras.length ? null : true, k: "reorg-essencial" })
+    }, { disabled: extras.length ? null : true, k: "reorg-essencial" }),
+    H.plano && H.plano.prioridades ? opcao("Ver prioridades sugeridas", plural(H.plano.prioridades.itens.length, "sugestão", "sugestões"), function () {
+      fecharFolha(); folhaPrioridades(H.plano.prioridades); }, { k: "reorg-prioridades" }) : null
   ])]);
 }
+/* o que a vendedora resolveu hoje: feitos e tentativas, sem o fechamento e sem compromisso fixo */
+function resolvidosDoDia(D) {
+  var r = { feitos: [], tentou: [], faltam: [], amanha: 0 };
+  D.todos.forEach(function (it) {
+    var b = D.blocoDe(it);
+    if (it.acao.tipo === "fechar" || !b || b.tipo === "fixo") return;
+    if (it.estado === "feito") r.feitos.push(it);
+    else if (it.estado === "sem_resposta") r.tentou.push(it);
+    else if (it.estado === "pendente") r.faltam.push(it);
+    else if (it.estado === "amanha") r.amanha++;
+  });
+  r.total = r.feitos.length + r.tentou.length;
+  return r;
+}
+function listaResolvidos(r, max) {
+  var its = r.feitos.map(function (it) { return [it, "ok", "Feito"]; }).concat(r.tentou.map(function (it) { return [it, "sim", "Tentou contato"]; }));
+  var mostra = max ? its.slice(0, max) : its;
+  var ul = el("ul", { "class": "resolvidos", "aria-label": "Resolvidos hoje" }, mostra.map(function (x) {
+    return el("li", null, [selo(x[1], x[2]), el("span", { text: x[0].titulo })]);
+  }));
+  if (its.length > mostra.length) ul.appendChild(el("li", { "class": "mais", text: "e mais " + (its.length - mostra.length) }));
+  return ul;
+}
+function frasePronto(r) {
+  if (!r.total) return "Nenhum item marcado hoje.";
+  return "Você resolveu " + plural(r.total, "item", "itens") + " hoje.";
+}
+/* há quanto tempo o cliente espera, sem culpa: "3 dias de atraso" vira "esperando há 3 dias" */
+function esperaDe(it) {
+  var m = /^(\d+) dias? de atraso$/.exec(it.selo || "");
+  return m ? "esperando há " + plural(+m[1], "dia", "dias") : (it.motivo || "");
+}
+/* em poucas palavras, o que o cliente espera (o nome sozinho não diz nada) */
+function oQueEspera(it) {
+  var t = it.acao.tipo;
+  if (t === "email") return "e-mail sem resposta";
+  if (t === "contato") return "retorno combinado";
+  if (t === "tarefa") return it.motivo || "";
+  return "";
+}
+/* os urgentes que vão ficar para amanhã, em destaque antes de confirmar (não bloqueia o fechamento) */
+function urgentesQueFicam(r) {
+  var urg = r.faltam.filter(function (it) { return it.prioridade === "urgente"; });
+  if (!urg.length) return null;
+  return el("section", { "class": "ficam-urg", "aria-label": "Urgentes que ficam para amanhã" }, [
+    el("p", { "class": "ficam-tit" }, [selo("urgente", plural(urg.length, "urgente fica", "urgentes ficam") + " para amanhã")]),
+    el("ul", null, urg.map(function (it) {
+      var o = oQueEspera(it);
+      return el("li", null, [el("b", { text: it.titulo }), el("span", { "class": "m", text: (o ? o + ", " : "") + esperaDe(it) })]);
+    }))
+  ]);
+}
 function folhaFecharDia() {
-  var D = H.D, c = { feito: 0, sem_resposta: 0, amanha: 0, pendente: 0 };
-  D.todos.forEach(function (it) { if (it.acao.tipo !== "fechar" && D.blocoDe(it).tipo !== "fixo") c[it.estado]++; });
-  var faltam = D.todos.filter(function (it) { return it.estado === "pendente" && it.acao.tipo !== "fechar" && D.blocoDe(it).tipo !== "fixo"; });
+  var D = H.D, r = resolvidosDoDia(D);
   abrirFolha("Fechar o dia", [
-    el("div", { "class": "contagem" }, [["Feitos", c.feito], ["Sem resposta", c.sem_resposta], ["Amanhã", c.amanha], ["Faltam", c.pendente]].map(function (x) { return el("div", null, [el("b", { text: x[1] }), el("span", { text: x[0] })]); })),
-    el("p", { "class": "nota", text: "Tudo o que você marcou já está gravado no painel. Não precisa copiar nada." }),
-    faltam.length ? botao("Passar o que falta para amanhã (" + faltam.length + ")", { "class": "bt largo", k: "fechar-amanha" }, function () {
-      fecharFolha(); var e = {}; faltam.forEach(function (it) { e[it.id] = "amanha"; }); e.fechar = "feito";
-      agir("POST", "/api/hoje", { estados: e, fechado: hh(D.agoraM), rotulo: "Dia fechado, o resto para amanhã" });
-    }) : null,
-    botao("Fechar o dia", { "class": "bt cheio", k: "fechar-sim" }, function () { fecharFolha(); agir("POST", "/api/hoje", { estados: { fechar: "feito" }, fechado: hh(D.agoraM), rotulo: "Dia fechado" }); })
+    el("p", { "class": "resolveu", text: frasePronto(r) }),
+    r.total ? listaResolvidos(r) : null,
+    urgentesQueFicam(r),
+    el("p", { "class": "nota", text: r.faltam.length ? plural(r.faltam.length, "item passa", "itens passam") + " para amanhã. Tudo já está gravado." : "Tudo já está gravado." }),
+    botao("Fechar o dia", { "class": "bt cheio largo", k: "fechar-sim" }, function () {
+      fecharFolha(); var e = {}; r.faltam.forEach(function (it) { e[it.id] = "amanha"; }); e.fechar = "feito";
+      agir("POST", "/api/hoje", { estados: e, fechado: hh(D.agoraM), rotulo: "Dia fechado" });
+    })
   ]);
 }
 function folhaPrioridades(p) {
@@ -630,12 +681,13 @@ function folhaAvisos(av) {
 function cartaoAgora(D, p) {
   var px = proximaAcao(D), c = D.conta;
   if (!px) {
-    var fechado = p.estado.fechado;
-    var titulo = fechado ? "Dia fechado" : (D.naoCabe.length ? "O que falta não cabe hoje" : "Tudo visto por hoje");
-    return el("section", { "class": "agora vazio", "aria-label": "Agora" }, [
-      el("div", { "class": "agora-topo" }, el("span", { "class": "rot", text: "Agora" })),
+    var fechado = p.estado.fechado, r = resolvidosDoDia(D);
+    var titulo = fechado ? frasePronto(r) : (D.naoCabe.length ? "O que falta não cabe hoje" : "Tudo visto por hoje");
+    return el("section", { "class": "agora vazio" + (fechado ? " fechado" : ""), "aria-label": fechado ? "Dia fechado" : "Agora" }, [
+      el("div", { "class": "agora-topo" }, el("span", { "class": "rot", text: fechado ? "Resumo do dia" : "Agora" })),
       el("h2", { text: titulo }),
-      el("p", { "class": "motivo", text: fechado ? "Fechado às " + fechado + "." : "Nada pendente na agenda." }),
+      fechado ? (r.total ? listaResolvidos(r, 5) : null) : el("p", { "class": "motivo", text: "Nada pendente na agenda." }),
+      fechado && r.amanha ? el("p", { "class": "motivo", text: plural(r.amanha, "item ficou", "itens ficaram") + " para amanhã." }) : null,
       fechado ? null : botao("Fechar o dia", { "class": "bt cheio", k: "ag-fechar" }, folhaFecharDia)
     ]);
   }
@@ -700,6 +752,7 @@ function linhaBloco(D, b) {
   var p = D.pend(b), fixo = b.tipo === "fixo", it0 = b.itens[0];
   var pr = fixo ? "hoje" : ["urgente", "hoje", "se_der_tempo"][Math.min.apply(null, p.map(function (x) { return ORDEM_PRIO[x.prioridade]; }).concat([2]))];
   var atrasado = !fixo && b.ini < D.agoraM;
+  var eAgora = !!(H.px && H.px.b === b); /* a agenda aponta a mesma primeira coisa do cartão Agora */
   var hora = fixo
     ? el("div", { "class": "h" }, [hh(b.ini), el("small", { text: hh(b.fim) })])
     : el("button", { type: "button", "class": "h", k: "hora:" + b.id, "aria-label": "Mudar horário: " + b.titulo + ", " + hh(b.ini) + (atrasado ? ", atrasado" : ""), on: { click: function () { folhaMover(D, b); } } }, hh(b.ini));
@@ -708,7 +761,7 @@ function linhaBloco(D, b) {
     cx = el("div", { "class": "cx" }, el("div", { "class": "cab" }, [
       el("button", { type: "button", "class": "toca", k: "abre:" + it0.id, on: { click: function () { abrirItem(it0); } } }, [
         el("span", { "class": "txt" }, [el("span", { "class": "t" }, [fixo ? el("span", { "class": "ic-fixo" }, icone("agenda", 16)) : null, b.titulo === it0.titulo ? it0.titulo : b.titulo]),
-          el("span", { "class": "m" }, [pr === "urgente" ? selo("urgente", it0.selo || "Urgente", "Urgente") : null, b.titulo === it0.titulo ? it0.motivo : it0.motivo])]), icone("seta", 18)]),
+          el("span", { "class": "m" }, [eAgora ? selo("sim", "Agora") : null, pr === "urgente" ? selo("urgente", it0.selo || "Urgente", "Urgente") : null, it0.motivo])]), icone("seta", 18)]),
       fixo && !it0.acao.contato_id ? null : (fixo ? null : caixaMarca(it0, fixo))
     ]));
   } else {
@@ -719,7 +772,8 @@ function linhaBloco(D, b) {
       el("button", { type: "button", "class": "cab", "aria-expanded": aberto ? "true" : "false", "aria-controls": dentro.id, k: "bloco:" + b.id,
         on: { click: function () { H.aberto[b.id] = !aberto; pintar(); } } }, [
         el("span", { "class": "tx" }, [el("span", { "class": "t", text: b.titulo }),
-          el("span", { "class": "m" }, [pr === "urgente" ? selo("urgente", "Urgente") : (pr === "se_der_tempo" ? selo("se_der_tempo", "Se der tempo") : null), plural(p.length, "pendente", "pendentes")])]),
+          el("span", { "class": "m" }, [eAgora ? selo("sim", "Agora") : null, pr === "urgente" ? selo("urgente", "Urgente") : (pr === "se_der_tempo" ? selo("se_der_tempo", "Se der tempo") : null),
+            eAgora ? H.px.it.titulo + ". " + plural(p.length, "pendente", "pendentes") : plural(p.length, "pendente", "pendentes")])]),
         el("span", { "class": "icb" }, icone("baixo", 20))]),
       dentro
     ]);
@@ -740,7 +794,7 @@ function listaFiltrada(D) {
     var b = D.blocoDe(it); if (!b || b.tipo === "fixo") return false;
     return f === "feito" ? (it.estado === "feito" || it.estado === "sem_resposta") : (it.estado === "pendente" && it.prioridade === f);
   });
-  var titulo = { urgente: "Só urgentes", hoje: "Só de hoje", feito: "Já feitos" }[f] + ": " + its.length;
+  var titulo = { urgente: "Só urgentes", hoje: "Só de hoje", se_der_tempo: "Só se der tempo", feito: "Já feitos" }[f] + ": " + its.length;
   return el("section", { "class": "filtro", "aria-label": titulo }, [
     el("div", { "class": "filtro-cab" }, [el("span", { text: titulo }), el("button", { type: "button", "class": "ligacao", k: "filtro-sair", on: { click: function () { H.filtro = null; pintar(); } } }, "Ver tudo")]),
     its.length ? el("ul", { "class": "itens" }, its.map(function (it) {
@@ -796,21 +850,25 @@ TELAS.hoje = function () {
       el("div", { "class": "contas", role: "group", "aria-label": "Filtrar a agenda" }, [
         contador(D, "urgente", "urg" + (c.urgente ? " tem" : ""), "Urgente", c.urgente),
         contador(D, "hoje", "hoje", "Hoje", c.hoje),
-        (function () { var b = contador(D, "feito", "feito", "Feito", c.feito, el("small", { text: " de " + c.total })); b.appendChild(el("span", { "class": "barra-dia", "aria-hidden": "true" }, barraI)); return b; })()
+        /* a soma precisa fechar: o que não é urgente nem de hoje aparece com nome, só quando existe */
+        !p.estado.fechado && c.extra ? contador(D, "se_der_tempo", "extra", "Se der tempo", c.extra) : null,
+        /* dia fechado: o que ficou foi para amanhã, então "1 de 1" confundia; mostra só quantos foram feitos hoje */
+        p.estado.fechado ? contador(D, "feito", "feito", "Feito hoje", c.feito)
+          : (function () { var b = contador(D, "feito", "feito", "Feito", c.feito, el("small", { text: " de " + c.total })); b.appendChild(el("span", { "class": "barra-dia", "aria-hidden": "true" }, barraI)); return b; })()
       ]),
-      el("div", { "class": "falta" }, [el("span", null, ["Faltam ", el("b", { text: dur(c.falta) })]),
-        D.naoCabe.length ? el("button", { type: "button", "class": "nao-cabe", k: "nao-cabe", on: { click: function () {
+      el("div", { "class": "falta" }, [p.estado.fechado ? el("span", null, ["Dia fechado às ", el("b", { text: p.estado.fechado })])
+          : el("span", null, ["Faltam ", el("b", { text: dur(c.falta) })]),
+        !p.estado.fechado && D.naoCabe.length ? el("button", { type: "button", "class": "nao-cabe", k: "nao-cabe", on: { click: function () {
           var e = {}; D.naoCabe.forEach(function (b) { D.pend(b).forEach(function (it) { e[it.id] = "amanha"; }); });
           agir("POST", "/api/hoje", { estados: e, rotulo: "O que não coube foi para amanhã" });
         } } }, plural(D.naoCabe.length, "bloco não cabe", "blocos não cabem") + ": para amanhã") : null])
     ]));
+    var px = proximaAcao(D); H.px = px;
     var agora = cartaoAgora(D, p);
-    var px = proximaAcao(D);
-    var linhasAux = (p.avisos.length || p.prioridades) ? el("div", { "class": "atalhos" }, [
-      p.avisos.length ? el("button", { type: "button", "class": "linha-aviso", k: "avisos", on: { click: function () { folhaAvisos(p.avisos); } } },
-        [el("span", { "class": "q", text: p.avisos.length }), p.avisos.length === 1 ? "aviso" : "avisos", icone("seta", 18)]) : null,
-      p.prioridades ? el("button", { type: "button", "class": "linha-aviso", k: "prioridades", on: { click: function () { folhaPrioridades(p.prioridades); } } },
-        [el("span", { "class": "q", text: p.prioridades.itens.length }), "prioridades sugeridas", icone("seta", 18)]) : null
+    /* uma primeira coisa só: o cartão Agora. As prioridades sugeridas ficam em Reorganizar. */
+    var linhasAux = p.avisos.length ? el("div", { "class": "atalhos" }, [
+      el("button", { type: "button", "class": "linha-aviso", k: "avisos", on: { click: function () { folhaAvisos(p.avisos); } } },
+        [el("span", { "class": "q", text: p.avisos.length }), p.avisos.length === 1 ? "aviso" : "avisos", icone("seta", 18)])
     ]) : null;
     var agenda = el("section", { "class": "sec", "aria-labelledby": "t-agenda" }, [
       el("div", { "class": "sec-t" }, [el("h2", { id: "t-agenda", text: "Agenda até " + hh(D.J.fim) }),
@@ -1090,6 +1148,7 @@ function telaFicha(id) {
         f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, f.proximo_rotulo]) : null]),
         botao("Mudar", { "class": "bt quieto pequeno", k: "f-proximo" }, function () { folhaProximo(f); })])
     ]);
+    var espera = blocoEspera(f);
     var tarefas = f.tarefas.length ? el("section", { "class": "bloco-f", "aria-label": "Tarefas" }, [el("h2", null, ["Tarefas", el("span", { "class": "dir", text: String(f.tarefas.length) })])].concat(f.tarefas.map(function (t) {
       return el("div", { "class": "tarefa-l" }, [el("div", { "class": "tx" }, [el("b", { text: t.titulo }), el("div", { "class": "nota", text: t.vence ? "Para " + t.vence_rotulo.toLowerCase() : "" })]),
         el("button", { type: "button", "class": "marca", role: "checkbox", "aria-checked": "false", "aria-label": "Feito: " + t.titulo, k: "tarefa:" + t.id,
@@ -1125,10 +1184,91 @@ function telaFicha(id) {
     var pr = f.proxima_reuniao;
     var combs = blocoCombinados(f.combinados, pr ? "Combinados abertos antes da reunião de " + pr.data_rotulo : "Combinados", !!pr);
     var reu = pr ? link([icone("reuniao", 18), "Preparar a reunião de " + pr.data_rotulo + ", " + pr.inicio], "#/reunioes/" + pr.id, { "class": "bt quieto pequeno", k: "f-preparar" }) : null;
-    var esq = el("div", { "class": "sec" }, [sub ? el("div", { "class": "ficha-cab" }, el("p", { "class": "p", text: sub })) : null, proximo, acoes, combs, reu, tarefas, linha]);
+    var esq = el("div", { "class": "sec" }, [sub ? el("div", { "class": "ficha-cab" }, el("p", { "class": "p", text: sub })) : null, blocoAntesDeLigar(f), proximo, acoes, espera, combs, reu, tarefas, linha]);
     var dir = el("div", { "class": "sec" }, [dados, negocios, pedidos]);
     return [cab, el("main", null, el("div", { "class": "ficha-grade" }, [esq, dir]))];
   });
+}
+
+/* tarefa 12: "Antes de ligar", no topo da ficha. Só leitura, nenhum toque a mais: último pedido com os itens e,
+   ao lado de cada um, quanto o cliente costuma pedir por mês (pedidos.giro, regra de servidor/giro.py). Quando o
+   pedido passa de duas vezes a média de verdade (compara antes de arredondar), diz quantas vezes, com ícone e texto
+   (nunca só cor), em cor neutra, e sugere o que perguntar. Com média conhecida, diz por volta de quando a pessoa
+   deve precisar de novo (data do pedido + quantidade / média por mês, em dias). Itens nulos ou sem quantidade
+   são ignorados; sem item válido, não há tabela. Sem pedido e sem nada abaixo, o bloco some.
+   Lugares já previstos, que só aparecem quando a ficha trouxer o dado (etapas 4 e 5 da tarefa 12):
+   f.ultimo_combinado e f.problema_aberto ({ texto, quando_rotulo }). "O que a pessoa contou" espera a tarefa 8. */
+var DIAS_MES = 30.4375; /* o mesmo de servidor/giro.py */
+function numBR(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+function vezesBR(r) { return r >= 10 ? numBR(r) : String(Math.round(r * 10) / 10).replace(".", ","); }
+function ddmmMais(iso, dias) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || "");
+  if (!m) return "";
+  var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + dias));
+  return ("0" + d.getUTCDate()).slice(-2) + "/" + ("0" + (d.getUTCMonth() + 1)).slice(-2);
+}
+function blocoAntesDeLigar(f) {
+  var pd = f.pedidos || {}, ult = pd.ultimo, giros = {};
+  (pd.giro || []).forEach(function (g) { if (g && g.produto) giros[g.produto] = g; });
+  var partes = [];
+  var itens = ult && Array.isArray(ult.itens) ? ult.itens.filter(function (i) { return i && i.produto && Number(i.quantidade) > 0; }) : [];
+  if (itens.length) {
+    var sit = pd.lista && pd.lista[0] && pd.lista[0].situacao;
+    var aberto = sit && /aberto/i.test(sit);
+    var mostra = itens.slice(0, 4), acima = null, volta = null;
+    var linhas = mostra.map(function (i) {
+      var q = Number(i.quantidade), g = giros[i.produto], pm = g && g.por_mes > 0 ? g.por_mes : 0;
+      var razao = pm ? q / pm : 0;
+      if (razao > 2 && (!acima || razao > acima.razao)) acima = { produto: i.produto, razao: razao };
+      if (pm && typeof ult.dias === "number") {
+        var dur = Math.round(q / pm * DIAS_MES);
+        if (!volta || dur - ult.dias < volta.falta) volta = { produto: i.produto, dur: dur, falta: dur - ult.dias };
+      }
+      return el("tr", null, [
+        el("th", { scope: "row", text: i.produto }),
+        el("td", { "class": "q" }, [el("b", { text: numBR(q) }),
+          razao > 2 ? el("span", { "class": "acima" }, [icone("alerta", 14), vezesBR(razao) + " vezes"]) : null]),
+        el("td", { "class": "g", text: pm ? numBR(pm) + " por mês" : "Só 1 pedido" })]);
+    });
+    partes.push(el("p", { "class": "antes-ped" }, [el("b", { text: aberto ? "Pedido em aberto" : "Último pedido" }),
+      ", " + ult.data_rotulo + (typeof ult.dias === "number" ? " (há " + plural(ult.dias, "dia", "dias") + ")" : "")]));
+    partes.push(el("table", { "class": "antes-t" }, [
+      el("thead", null, el("tr", null, [el("th", { scope: "col", text: "Produto" }), el("th", { scope: "col", "class": "q", text: "Pediu" }),
+        el("th", { scope: "col", "class": "g", text: "Costuma pedir" })])),
+      el("tbody", null, linhas)]));
+    if (itens.length > mostra.length) partes.push(el("p", { "class": "nota", text: "e mais " + plural(itens.length - mostra.length, "item", "itens") + " no pedido" }));
+    var varios = mostra.length > 1;
+    if (acima) partes.push(el("p", { "class": "antes-aviso" }, [icone("alerta", 18),
+      el("span", { text: "Bem acima do normal" + (varios ? " em " + acima.produto : "") + " (" + vezesBR(acima.razao) + " vezes). Vale perguntar se é para estoque ou para uma ocasião." })]));
+    if (volta && !aberto) {
+      var quem = varios ? " (" + volta.produto + ")" : "";
+      partes.push(el("p", { "class": "antes-volta" }, [icone("relogio", 18), el("span", { text: volta.falta > 0
+        ? "Deve precisar de novo por volta de " + ddmmMais(ult.data, volta.dur) + quem + "."
+        : "Pela média, já deve estar precisando de novo" + quem + "." })]));
+    }
+  }
+  [["Último combinado", f.ultimo_combinado], ["Problema aberto", f.problema_aberto]].forEach(function (par) {
+    var x = par[1];
+    if (x && x.texto) partes.push(el("p", { "class": "antes-l" }, [el("span", { "class": "r", text: par[0] }), x.texto, x.quando_rotulo ? el("span", { "class": "nota", text: " " + x.quando_rotulo }) : null]));
+  });
+  if (!partes.length) return null;
+  return el("section", { "class": "bloco-f antes", "aria-label": "Antes de ligar", k: "f-antes" }, [el("h2", { text: "Antes de ligar" })].concat(partes));
+}
+
+/* tarefa 9: o painel não lê o WhatsApp. "Cliente escreveu" marca a espera à mão em um toque;
+   depois do envio, "Respondeu?" fecha (Sim), mantém (Não) ou pergunta amanhã (Depois). Promessa não é resposta. */
+function blocoEspera(f) {
+  var e = f.espera, p = f.pessoa.split(" ")[0];
+  if (!e) return botao([icone("relogio", 20), "Cliente escreveu"], { "class": "bt quieto", k: "f-escreveu", "aria-label": "Cliente escreveu: marcar que espera resposta" },
+    function () { agir("POST", "/api/clientes/" + f.id + "/escreveu", { canal: "whatsapp" }); });
+  var resp = function (r) { return function () { agir("POST", "/api/clientes/" + f.id + "/respondeu", { resposta: r }); }; };
+  return el("section", { "class": "bloco-f espera-f", "aria-label": "Esperando resposta" }, [
+    el("h2", null, [icone("relogio", 18), p + " espera resposta"]),
+    el("p", { "class": "nota", text: "Espera marcada por você " + (e.hoje ? "às " + e.hora : "em " + e.desde_rotulo) + "." }),
+    e.promessa ? el("p", { "class": "promessa-f" }, [el("b", { text: "Promessa não é resposta. " }), "\u201c" + e.promessa + "\u201d virou combinado até " + e.promessa_prazo + "."]) : null,
+    e.pergunta ? el("div", { role: "group", "aria-labelledby": "f-resp-p" }, [el("p", { id: "f-resp-p", "class": "pergunta-f", text: "Respondeu o que " + p + " pediu?" }),
+      el("div", { "class": "grade-3" }, [botao("Sim", { "class": "bt cheio", k: "f-resp-sim" }, resp("sim")),
+        botao("Não", { "class": "bt quieto", k: "f-resp-nao" }, resp("nao")), botao("Depois", { "class": "bt quieto", k: "f-resp-depois" }, resp("depois"))])]) : null]);
 }
 
 function folhaRegistrar(f) {
@@ -1317,6 +1457,30 @@ function metaComb(x) {
   var ag = x.agenda && (x.tipo === "bloco" || x.tipo === "reuniao") && x.quem === "Nós" ? (x.tipo === "reuniao" ? "Reunião " : "Agenda ") + rotuloDia(x.agenda.data) + ", " + x.agenda.inicio : "";
   return [x.quem + ", " + tipo, x.tipo === "reuniao" && x.quem === "Nós" ? "" : (x.data ? "até " + dataCurta(x.data) : "sem data"), ag ? ag.charAt(0).toLowerCase() + ag.slice(1) : ""].filter(Boolean).join(", ");
 }
+/* "Bia e Marta", "Bia, Marta e Seu Dito" */
+function nomesComE(l) { return l.length > 1 ? l.slice(0, -1).join(", ") + " e " + l[l.length - 1] : l.join(""); }
+/* conferência: a análise é desta conversa? Data, quem fala e trechos colados. Se não bater, "Confirmar tudo" fica desligado. */
+function blocoConferencia(id, k) {
+  if (!k) return null;
+  var falt = k.bate ? null : el("div", { "class": "conf-motivos", role: "alert" }, [el("b", null, [icone("alerta", 18), "A análise não bate com a conversa colada"]),
+    el("ul", null, k.motivos.map(function (m) { return el("li", { text: m }); })),
+    el("p", { "class": "nota", text: "Confira na conversa. Você ainda pode corrigir e confirmar campo por campo." })]);
+  return el("section", { "class": "papel conferir" + (k.bate ? "" : " nao-bate"), "aria-label": "Conferir com a conversa", k: "pos-conferir" }, [
+    k.exemplo ? el("p", { "class": "conf-exemplo", k: "pos-exemplo" }, [icone("sugestao", 18), el("span", null, [el("b", { text: "Análise de exemplo. " }),
+      "Nesta demonstração o assistente não lê o texto colado: confira com a conversa antes de gravar."])]) : null,
+    falt,
+    el("dl", { "class": "conf-dados" }, [
+      el("dt", { text: "Data" }), el("dd", { k: "conf-data", text: k.data_reuniao + ". " + (k.data_conversa ? "Na conversa: " + k.data_conversa +
+        (k.motivos.some(function (m) { return m.indexOf("A conversa colada é de") === 0; }) ? ", não bate" : "") : "A conversa não diz a data") }),
+      el("dt", { text: "Falam" }), el("dd", { k: "conf-falam", text: k.falantes.length ? nomesComE(k.falantes) : "Sem nomes na conversa" }),
+      el("dt", { text: "Trechos" }), el("dd", { text: k.itens ? k.achados + " de " + k.itens + " itens aparecem na conversa" : "Sem itens para conferir" })]),
+    k.trechos.length ? el("ul", { "class": "conf-trechos" }, k.trechos.map(function (x, i) {
+      return el("li", null, el("a", { href: "#/reunioes/" + id + "/leitura/" + x.fala, k: "conf-trecho-" + i,
+        on: { click: function (ev) { ev.preventDefault(); if (POS.salvar) POS.salvar(); irConversa(id, x.fala); } } }, [
+        el("span", { "class": "m", text: x.rotulo + ": " + x.texto }),
+        el("q", { text: (x.falante ? x.falante + ": " : "") + x.trecho })]));
+    })) : null]);
+}
 TELAS.pos = function (args) {
   var id = parseInt(args[0], 10);
   if (POS.id !== id) POS = { id: id, rasc: null, abertos: {}, origem: false, combs: null };
@@ -1440,13 +1604,14 @@ TELAS.pos = function (args) {
       email: function () { return [emailA, emailC, el("p", { "class": "nota", text: "Confirmar guarda como rascunho na caixa de entrada. Só envia quando você tocar em Enviar." })]; }
     };
     var semSugestao = !s, mostrarDepois = [];
+    var emailDesligado = !!(s && r.conferencia && !r.conferencia.bate); /* o rascunho promete prazos da análise: não sai se ela não bate */
     function linhaRevisao(k) {
       if (k === "etapa" && !r.negocio) return null;
       var feito = gravados.indexOf(k) >= 0;
       var aberto = !feito && (semSugestao || !!POS.abertos[k]);
       var val = el("span", { "class": "rev-val" });
       var lista = el("div", { "class": "rev-lista" });
-      var nota = k === "email" && !feito ? el("span", { "class": "nota", text: "Vai como rascunho. Só envia quando você tocar em Enviar." }) : null;
+      var nota = k === "email" && !feito ? el("span", { "class": "nota", text: emailDesligado ? "Desligado: a análise não bate com a conversa." : "Vai como rascunho. Só envia quando você tocar em Enviar." }) : null;
       function mostrar() {
         var v = valores(), t = previa(k, v), tr = feito ? null : trechos(k, v);
         val.textContent = t || "Vazio. Toque para escrever.";
@@ -1458,8 +1623,12 @@ TELAS.pos = function (args) {
         controles[k](),
         el("div", { "class": "fila" }, [
           semSugestao ? null : botao("Pronto", { "class": "bt quieto pequeno", k: "pronto-" + k }, function () { alternar(false); }),
-          botao("Confirmar só este", { "class": "bt quieto pequeno", k: "conf-" + k, "aria-label": "Confirmar " + NOME_CAMPO[k] }, function () { confirmar([k]); })
-        ])
+          botao("Confirmar só este", { "class": "bt quieto pequeno", k: "conf-" + k, "aria-label": "Confirmar " + NOME_CAMPO[k],
+            disabled: emailDesligado && k === "email" ? true : null, "aria-describedby": emailDesligado && k === "email" ? "pos-email-motivo" : null },
+            function () { if (!(emailDesligado && k === "email")) confirmar([k]); })
+        ]),
+        emailDesligado && k === "email" ? el("p", { "class": "conf-desligado", id: "pos-email-motivo", k: "pos-email-motivo",
+          text: "Rascunho de e-mail desligado: " + r.conferencia.motivos[0] }) : null
       ]);
       var li;
       function alternar(abrir) {
@@ -1480,6 +1649,7 @@ TELAS.pos = function (args) {
       mostrarDepois.push(mostrar);
       return li;
     }
+    var naoBate = !!(s && r.conferencia && !r.conferencia.bate);
     var todos = r.campos.filter(function (k) { return gravados.indexOf(k) < 0 && !(k === "etapa" && !r.negocio); });
     var cab = topo("Registrar reunião", el("p", { "class": "sub-topo", text: r.evento.titulo + ", " + r.evento.data_rotulo + ", " + r.evento.inicio }), { href: "#/reunioes/" + id, rot: "Reunião" });
     if (r.evento.registrado) {
@@ -1512,12 +1682,15 @@ TELAS.pos = function (args) {
     mostrarDepois.forEach(function (f) { f(); }); /* todos os campos já existem: a prévia sai do valor atual */
     return [cab, el("main", { "class": "pos-main" }, [
       origem,
+      blocoConferencia(id, s ? r.conferencia : null),
       r.transcricao ? link([icone("transcricao", 18), "Ler a conversa inteira"], "#/reunioes/" + id + "/leitura", { "class": "ligacao ler-tudo", k: "pos-ler",
         on: { click: function () { POS.salvar(); RE.volta = { id: id, href: "#/pos/" + id, rot: "Sugestão" }; } } }) : null,
       el("ul", { "class": "revisao", "aria-label": "Revisão da reunião" }, linhas),
       erro,
+      naoBate ? el("p", { "class": "conf-desligado", id: "pos-tudo-motivo", k: "pos-tudo-motivo", text: "Confirmar tudo desligado: " + r.conferencia.motivos[0] }) : null,
       el("div", { "class": "pe-fixo" }, [
-        botao("Confirmar tudo" + (todos.length && todos.length < r.campos.length ? " (" + todos.length + ")" : ""), { "class": "bt cheio", k: "pos-tudo", disabled: todos.length ? null : true }, function () { confirmar(todos); }),
+        botao("Confirmar tudo" + (todos.length && todos.length < r.campos.length ? " (" + todos.length + ")" : ""), { "class": "bt cheio", k: "pos-tudo", disabled: todos.length && !naoBate ? null : true,
+          "aria-describedby": naoBate ? "pos-tudo-motivo" : null }, function () { if (!naoBate) confirmar(todos); }),
         s ? botao("Descartar", { "class": "bt quieto", k: "pos-descartar" }, function () { agir("POST", "/api/pos/" + id + "/descartar", {}); })
           : botao("Marcar feita", { "class": "bt quieto", k: "pos-concluir" }, function () { agir("POST", "/api/pos/" + id + "/concluir", {}); })
       ])
@@ -1591,7 +1764,7 @@ var EST_ICONE = { sem: "transcricao", recebida: "transcricao", analisando: "relo
 function seloEstado(est, rotulo) {
   return el("span", { "class": "est est-" + est }, [icone(EST_ICONE[est] || "nota", 16), el("span", { text: rotulo })]);
 }
-var RE = { leitura: null, volta: null };
+var RE = { leitura: null, volta: null, auto: null };
 
 /* ---------------------------------------------------------------- combinados (linha comum) */
 function linhaCombinado(c, comOrigem) {
@@ -1651,24 +1824,37 @@ function paraBase64(buf) {
   for (var i = 0; i < b.length; i += passo) s += String.fromCharCode.apply(null, b.subarray(i, i + passo));
   return btoa(s);
 }
+/* meta da tarefa 7: no celular, colando o texto, no máximo 6 toques da lista de reuniões até a reunião registrada:
+   reunião, Adicionar transcrição, colar, consentimento, Guardar e analisar (a revisão abre sozinha quando a análise chega), Confirmar tudo */
 function folhaAdicionar(r) {
   var corpo = el("div", { "class": "sec" });
   var entrada = el("input", { type: "file", accept: ".vtt,.srt,.txt,.md,.docx", "class": "so-leitor", tabindex: "-1", "aria-hidden": "true", k: "tx-arquivo" });
-  function passo2(descricao, montar) {
-    limpar(corpo);
+  function confirmacao(montar) {
     var ok = el("input", { type: "checkbox", id: "tx-ok", k: "tx-ok" });
     var erro = erroCampo();
-    var guardar = botao("Guardar transcrição", { "class": "bt cheio", k: "tx-guardar", disabled: true }, function () {
-      if (!ok.checked) return;
-      var c = montar(); if (!c) return;
-      c.consentimento = true;
+    function pegar() { if (!ok.checked) return null; var c = montar(); if (!c) return null; c.consentimento = true; return c; }
+    var tudo = botao("Guardar e analisar", { "class": "bt cheio", k: "tx-guardar-analisar", disabled: true }, function () {
+      var c = pegar(); if (!c) return;
+      tudo.disabled = true; guardar.disabled = true; erro.textContent = "";
+      api("POST", "/api/reunioes/" + r.evento.id + "/transcricao", c).then(function () {
+        return api("POST", "/api/reunioes/" + r.evento.id + "/analisar", {});
+      }).then(function (x) {
+        fecharFolha(); RE.auto = r.evento.id;
+        avisar("Transcrição guardada. " + x.mensagem, false); return atualizar();
+      }, function (e) { tudo.disabled = !ok.checked; guardar.disabled = !ok.checked; erro.textContent = e.message; atualizar(); });
+    });
+    var guardar = botao("Só guardar", { "class": "bt quieto", k: "tx-guardar", disabled: true }, function () {
+      var c = pegar(); if (!c) return;
       enviarFolha(guardar, erro, "POST", "/api/reunioes/" + r.evento.id + "/transcricao", c);
     });
-    ok.addEventListener("change", function () { guardar.disabled = !ok.checked; });
-    junta(corpo, [descricao,
-      el("label", { "class": "consente", "for": "tx-ok" }, [ok, el("span", { text: "Os participantes concordaram com a gravação" })]),
+    ok.addEventListener("change", function () { guardar.disabled = !ok.checked; tudo.disabled = !ok.checked; });
+    return [el("label", { "class": "consente", "for": "tx-ok" }, [ok, el("span", { text: "Os participantes concordaram com a gravação" })]),
       el("p", { "class": "nota", text: "Sem essa confirmação, nada é guardado. A transcrição fica só neste computador." }),
-      erro, guardar]);
+      el("p", { "class": "nota", text: r.privacidade }),
+      erro, el("div", { "class": "tx-botoes" }, [tudo, guardar])];
+  }
+  function passo2(descricao, montar) {
+    junta(limpar(corpo), [descricao].concat(confirmacao(montar)));
   }
   entrada.addEventListener("change", function () {
     var f = entrada.files && entrada.files[0];
@@ -1683,11 +1869,6 @@ function folhaAdicionar(r) {
     leitor.onerror = function () { avisar("Não deu para ler o arquivo.", false); };
     leitor.readAsArrayBuffer(f);
   });
-  function colar() {
-    var area = el("textarea", { id: "tx-texto", rows: "8", k: "tx-texto", placeholder: "Bia: Bom dia, Marta!\nMarta: Bom dia!" });
-    passo2(campo("Texto da transcrição", area), function () { return { origem: "colado", texto: area.value }; });
-    area.focus();
-  }
   function pasta() {
     api("GET", "/api/reunioes/pasta").then(function (p) {
       limpar(corpo);
@@ -1700,11 +1881,12 @@ function folhaAdicionar(r) {
       var b = corpo.querySelector("button"); if (b) b.focus();
     }, function (e) { avisar(e.message, false); });
   }
-  junta(corpo, [el("div", { "class": "opcoes" }, [
-    opcao("Escolher arquivo", "vtt, srt, txt, md ou docx", function () { entrada.click(); }, { k: "tx-de-arquivo" }),
-    opcao("Colar o texto", "", colar, { k: "tx-de-colar" }),
-    opcao("Já está na pasta", "reunioes/entrada", pasta, { k: "tx-de-pasta" })
-  ])]);
+  /* colar é o caminho do celular: o campo já vem aberto */
+  var area = el("textarea", { id: "tx-texto", rows: "6", k: "tx-texto", placeholder: "Bia: Bom dia, Marta!\nMarta: Bom dia!" });
+  junta(corpo, [campo("Cole aqui a conversa", area)].concat(confirmacao(function () { return { origem: "colado", texto: area.value }; }),
+    [el("p", { "class": "nota", text: "Ou traga de um arquivo:" }), el("div", { "class": "opcoes" }, [
+      opcao("Escolher arquivo", "vtt, srt, txt, md ou docx", function () { entrada.click(); }, { k: "tx-de-arquivo" }),
+      opcao("Já está na pasta", "reunioes/entrada", pasta, { k: "tx-de-pasta" })])]));
   abrirFolha("Adicionar transcrição", [el("p", { "class": "nota", text: r.evento.titulo + ", " + r.evento.data_rotulo }), corpo, entrada]);
 }
 function folhaApagar(r) {
@@ -1723,6 +1905,8 @@ function cartaoTranscricao(r, acoes) {
     el("div", { "class": "tx-l1" }, [icone("transcricao", 20), el("b", { text: t.nome })]),
     el("p", { "class": "nota", text: [t.duracao_rotulo, plural(t.falantes.length, "falante", "falantes") + (t.falantes.length ? ": " + t.falantes.join(", ") : ""), plural(t.falas, "fala", "falas")].filter(Boolean).join(". ") }),
     el("p", { "class": "consentiu" }, [icone("check", 16), el("span", { text: t.consentimento })]),
+    t.descartados ? el("p", { "class": "consentiu", k: "tx-descartados" }, [icone("check", 16), el("span", { text: plural(t.descartados, "trecho pessoal descartado", "trechos pessoais descartados") +
+      " (saúde, religião, política e afins). " + (t.descartados === 1 ? "Não fica guardado nem vai" : "Não ficam guardados nem vão") + " para o assistente." })]) : null,
     acoes ? el("div", { "class": "fila" }, acoes) : null
   ]);
 }
@@ -1760,6 +1944,12 @@ function telaReuniao(id) {
         el("span", { "class": "nota", text: "Pedido às " + (r.analise ? r.analise.hora : "") + ". A sugestão aparece aqui quando chegar" + (r.assistente === "simulado" ? " (no simulado, em alguns segundos)." : ".") })]));
       corpo.push(cartaoTranscricao(r, [lerLink(r)]));
       ESPERA = setTimeout(function () { if (ESTADO.rota === "reunioes/" + id && !(FOLHA && FOLHA.open)) atualizar(); }, 1500);
+    } else if (est === "sugestao" && RE.auto === id) {
+      /* pediu "Guardar e analisar": a revisão abre sozinha quando a análise chega */
+      RE.auto = null;
+      setTimeout(function () { if (ESTADO.rota === "reunioes/" + id) location.replace("#/pos/" + id); }, 0);
+      corpo.push(el("div", { "class": "papel vazio passo", role: "status" }, [seloEstado(est, r.estado_rotulo), el("b", { text: "A sugestão chegou" }),
+        link("Revisar e registrar", "#/pos/" + ev.id, { "class": "bt cheio", k: "revisar" })]));
     } else if (est === "sugestao") {
       corpo.push(el("div", { "class": "papel vazio passo" }, [seloEstado(est, r.estado_rotulo), el("b", { text: "A sugestão chegou" }),
         "Confira o resumo, os combinados e as datas. Cada item mostra de onde veio na conversa.",

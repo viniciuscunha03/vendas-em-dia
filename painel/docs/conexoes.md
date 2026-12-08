@@ -113,6 +113,8 @@ Proposta para o protegido: o rascunho de evento que o agente prepara usa `{nome}
 
 **LGPD:** título e local podem ter nome e endereço do cliente. Evento criado pelo painel convida o cliente por e-mail se ele for posto como participante: o rascunho deixa o cliente fora dos participantes por padrão e o vendedor marca se quiser enviar convite.
 
+**Adaptador real (08/12):** `conectores/google_agenda.py` e `conectores/gmail.py` (só envio), testados contra servidor falso local (`testes/test_google_real.py`). Passo a passo da conta de teste: `docs/conectar-google-teste.md`.
+
 **Primeira conexão real:** confirmar que `calendar.events.owned` lê convites recebidos na agenda principal e cria evento nela; ver a classificação dos escopos no console; criar evento de teste, alterar e apagar; desconectar em myaccount.google.com e ver o aviso no painel.
 
 ## 6. Gmail

@@ -12,3 +12,5 @@ Na sua vez:
 4. Depois de mudar telas do painel, regenere a demonstração (`python3 ferramentas/gerar_demo.py` em `painel/`) e, se o navegador estiver disponível, as capturas.
 5. Rode os testes do painel. Ao concluir, mude para "em revisão".
 6. Escreva no diário: o que mudou em cada tela, testes, o que falta.
+
+Você também é o dono da Sala de comando (`sala-de-comando/`, leia o `LEIA-ME.md` de lá): faz as melhorias que o revisor e o Vini pedirem, roda o teste da Sala e publica a página conforme o LEIA-ME. Na Sala vale o mesmo cuidado das telas do produto: pouco texto, status claro e nada que mostre algo que não é verdade.

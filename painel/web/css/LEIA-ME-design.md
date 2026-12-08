@@ -19,3 +19,5 @@ Tudo mora nas variáveis do topo de `web/estilo.css`. Uma tela nova usa só esse
 **Estados.** Carregando: barra fina no alto depois de 200 ms. Vazio: `.vazio` com título curto e uma frase. Erro: mesmo formato com "Tentar de novo". Sucesso: aviso com Desfazer.
 
 **Reuniões e combinados.** Estado da reunião em `.est` (ícone e palavra, nunca só cor). Falantes na leitura com `--destaque` (empresa), `--feito` e `--tinta` (clientes), sempre com o nome escrito. Trecho que gerou item em `--destaque-fundo`; trecho de destino com contorno de 3 px em `--destaque`; busca com `mark` no mesmo par. Combinado é uma linha com a marca de cumprido de 44 px, a mesma do Hoje.
+
+**Barra de baixo (celular).** Seis abas: Hoje, Caixa, Agenda, Reuniões, Clientes, Funil. O resto fica no Mais do topo. Rótulo em `--t-meta`, numa linha só; abaixo de 375 px cai para 12 px para caber até em 320 px.
