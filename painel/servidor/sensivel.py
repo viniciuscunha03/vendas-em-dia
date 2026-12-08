@@ -37,7 +37,8 @@ TERMOS = [
     "antidepressiv*", "rivotril", "clonazepam", "fluoxetina", "sertralina", "enxaqueca*", "lupus", "burnout", "dengue",
     "alcoolatra*", "alcoolismo", "dependente quimic*", "autis*", "tdah", "alzheimer", "parkinson", "demencia", "hiv",
     "aids", "covid", "gravida", "gravidez", "gestante", "aborto", "deficiencia", "deficiente", "cadeirante",
-    "fisioterapia", "sindrome", "convalesc*", "atestado",
+    "fisioterapia", "sindrome", "convalesc*", "atestado", "licenca medica", "licenca saude", "licenca por saude",
+    "asma", "asmatic*", "bronquite", "pneumonia", "calmante*", "ansiolitic*", "tarja preta",
     # religião (de propósito fora, soltas: "igreja", "missa", "padre", "pastor", "crente", por pedido de igreja e paróquia)
     "religia*", "religio*", "vou a igreja", "vou na igreja", "vou pra igreja", "fui a igreja", "fui na igreja",
     "ir a igreja", "ir na igreja", "ir pra igreja", "frequento a igreja", "minha igreja", "sou da igreja",
@@ -46,28 +47,41 @@ TERMOS = [
     "budista*", "judeu", "judia", "judaic*", "muculman*", "islam*", "ateu", "ateia", "meu pastor", "minha pastora",
     "rezar", "rezo", "rezando", "oracao", "biblia", "sou crente", "somos crentes", "e crente", "macumba",
     "assembleia de deus", "testemunha de jeova", "testemunhas de jeova", "adventista*", "ramada", "ramadan",
-    "congregacao crista",
+    "congregacao crista", "crista", "cristas", "cristao", "cristaos", "cristianismo",
     # política (de propósito fora: "política" sozinha, por "política de preço"; "partido", por "chegou partido";
     # "voto", "votar" e "eleição" soltos, por "votar no modelo" e "eleição do síndico")
     "politico", "politicos", "politica partidaria", "posicao politica", "politica dele", "politica dela",
     "partido politico", "eleicao presidencial", "eleicoes presidenciais", "eleicao para prefeito",
-    "eleicao para presidente", "eleicao municipal", "eleicoes municipais", "eleitor*", "vou votar em", "vou votar no",
+    "eleicao para presidente", "eleicao municipal", "eleicoes municipais", "eleitor*", "vou votar em", "vou votar no", "vou votar nele", "vou votar nela", "vamos votar nele", "vamos votar nela",
+    "voto nele", "voto nela", "vota nele", "vota nela",
     "voto no", "voto em", "votei", "votou", "vota no", "vota em", "petista*", "bolsonar*", "lulista*", "o lula",
     "do lula", "no lula", "pro lula", "ao lula", "esquerdista*", "direitista*", "de esquerda", "de direita",
     "comunista*", "fascista*", "esse governo", "odeio o governo", "contra o governo", "sou filiad*", "do pt", "ao pt",
     "no pt", "pro pt", "psol", "do pl", "ao pl", "no pl", "pro pl", "mdb", "psdb", "pdt", "pcdob", "faco campanha",
-    "fazendo campanha", "campanha politica", "candidato do", "candidata do", "candidato a prefeito",
+    "fazendo campanha", "campanha politica", "meu candidato", "minha candidata", "nosso candidato", "candidato a prefeito",
     "candidato a presidente",
     # filiação sindical
     "sindicaliz*", "filiado ao sindicato", "filiada ao sindicato", "sou do sindicato", "membro do sindicato",
     "socio do sindicato", "socia do sindicato",
     # vida sexual e orientação sexual
     "orientacao sexual", "homossexua*", "heterossexua*", "bissexua*", "gay", "gays", "lesbica*", "transexua*",
-    "transgener*", "vida sexual",
+    "transgener*", "vida sexual", "identidade de genero", "nao binari*", "sou trans", "somos trans", "ele e trans",
+    "ela e trans", "mulher trans", "mulheres trans", "homem trans", "homens trans", "pessoa trans", "pessoas trans",
+    "menina trans", "menino trans", "filho trans", "filha trans",
     # origem racial ou étnica, genético e biométrico (de propósito fora: "raça", de "ração por raça", e "DNA", de "no DNA da loja")
     "racial", "racismo", "etnia", "etnic*", "indigena*", "quilombola*", "ele e negro", "ela e negra", "sou negro",
     "sou negra", "ele e pardo", "ela e parda", "sou pardo", "sou parda", "descendente de", "descendentes de",
     "descendencia", "genetic*", "biometri*",
+]
+
+# Expressões que parecem sensíveis mas não são: apagadas do texto antes da busca. "Ramadã" sem acento vira "ramada",
+# igual ao bairro; "PT" do caminhão é perda total; "é crente que" é achar que; "gordura trans" é do rótulo do doce.
+EXCECOES = [
+    "e crente que", "exame no lote", "exame do lote", "exames do lote", "exame no estoque", "exame do estoque",
+    "exame na mercadoria", "exame da mercadoria", "exame no produto", "exame do produto", "bairro ramada",
+    "vila ramada", "jardim ramada", "parque ramada", "pt do caminhao", "pt no caminhao", "pt do carro", "pt da moto",
+    "pt do veiculo", "pt da van", "deu pt", "crista do galo", "crista de galo", "crista da onda", "gordura trans",
+    "gorduras trans",
 ]
 
 
@@ -86,12 +100,14 @@ def _padrao(termos):
 
 
 RE_TERMOS = _padrao(TERMOS)
+RE_EXCECOES = _padrao(EXCECOES)
 RE_SEPARA = re.compile(r"([.!?]+\s+|\n+)")
 
 
 def tem_sensivel(texto):
     """Verdadeiro se o texto tem um termo sensível da lista."""
-    return bool(RE_TERMOS.search(_norm(texto)))
+    n = RE_EXCECOES.sub(lambda m: " " * len(m.group(0)), _norm(texto))
+    return bool(RE_TERMOS.search(n))
 
 
 def limpar_texto(texto, marca=True):

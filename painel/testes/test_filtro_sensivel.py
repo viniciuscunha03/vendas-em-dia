@@ -60,9 +60,23 @@ SENSIVEIS_NOVAS = [
     "Ela é descendente de japonês", "Vou à igreja todo domingo.", "Fiz exame de sangue ontem.", "Votei nele.",
     "Meu pai está no hospital.", "Ela é crente, não bebe.", "Tô tomando remédio pra dormir.",
 ]
+# Devolvidas pelo revisor às 15h26 de 08/12: ainda passavam.
+SENSIVEIS_15H26 = [
+    "Ela está de licença médica até janeiro.", "Meu filho tem asma.", "Meu pai pegou pneumonia.",
+    "Tô tomando calmante pra dormir.", "Sou cristã, não trabalho domingo.", "Ela é trans.",
+    "Minha sobrinha é uma mulher trans.", "Vou votar nele de novo.", "Estou no Ramadã",
+]
+# Devolvidas pelo revisor às 15h26 de 08/12: eram pegas sem ser dado sensível.
+NEUTRAS_15H26 = [
+    "Ela é crente que a caixa azul vende mais.", "Fiz um exame no lote antes de despachar.",
+    "Entrega no bairro Ramada, rua 3.", "Deu PT do caminhão, a entrega atrasa.", "O laudo do PT do caminhão saiu.",
+    "Entrevistei um candidato do cargo de entregador.", "O transporte sai às 8h.", "A transferência caiu hoje.",
+    "Bem-casado sem gordura trans.", "Transação aprovada.",
+]
+NEUTRAS = NEUTRAS + NEUTRAS_15H26
 # Limite conhecido (painel/sugestoes/LEIA-ME.md): só dá para pegar com contexto, a lista de palavras não pega.
 LIMITE_CONHECIDO = ["Minha namorada e eu moramos juntas"]
-SENSIVEIS = SENSIVEIS + SENSIVEIS_NOVAS
+SENSIVEIS = SENSIVEIS + SENSIVEIS_NOVAS + SENSIVEIS_15H26
 
 IA_COM_SENSIVEL = {
     "resumo": "Marta quer a tabela nova. " + MARTA + " Pediu o orçamento das caixas.",
@@ -116,6 +130,12 @@ class TestLista(unittest.TestCase):
             js = f.read()
         m = re.search(r"var TERMOS = (\[.*?\]);", js)
         self.assertEqual(json.loads(m.group(1)), sensivel.TERMOS)
+        m = re.search(r"var EXCECOES = (\[.*?\]);", js)
+        self.assertEqual(json.loads(m.group(1)), sensivel.EXCECOES)
+
+    def test_frase_sensivel_continua_pega_junto_da_excecao(self):
+        for f in ["Deu PT do caminhão e eu voto no PT.", "Moro no bairro Ramada e sou cristã.", "É crente que vende. Sou crente."]:
+            self.assertTrue(sensivel.tem_sensivel(f), f)
 
 
 class TestPainel(unittest.TestCase):
