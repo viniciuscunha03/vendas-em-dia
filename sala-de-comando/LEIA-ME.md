@@ -4,7 +4,7 @@ Painel do Vini para acompanhar os agentes. É uma página publicada no claude.ai
 
 - Link do Vini: https://claude.ai/artifact/DJgvfeoHWcU48xwAWnjZyb
 - Código: `sala-de-comando/index.html` (um arquivo só). A `maquete.html` é a primeira versão, com dados fictícios, e fica só como histórico.
-- Dono das melhorias: **designer**. Quem testa e sugere: **supervisor-sala**.
+- Dono das melhorias: **designer**. Quem testa e sugere: **revisor**.
 
 ## Como mudar
 

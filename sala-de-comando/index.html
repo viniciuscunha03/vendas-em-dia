@@ -17,7 +17,7 @@
   --espera:#8A4B00; --espera-fundo:#FCEFD9;
   --trava:#B0261C; --trava-fundo:#FBE5E2;
   --parado:#4E5563; --parado-fundo:#E6E9EE;
-  --s-construtor:#257de0; --s-designer:#f47230; --s-integracoes:#00b894; --s-revisor:#f2a600; --s-orquestrador:#6b5bd2; --s-vendedora:#d6336c; --s-cliente-lojista:#2f9e44; --s-cliente-consumidor:#0c8599; --s-auditor:#5c677d; --s-supervisor-sala:#8a5a00;
+  --s-construtor:#257de0; --s-designer:#f47230; --s-integracoes:#00b894; --s-revisor:#f2a600; --s-orquestrador:#6b5bd2; --s-vendedora:#d6336c; --s-cliente-lojista:#2f9e44; --s-cliente-consumidor:#0c8599; --s-auditor:#5c677d; --s-clientes:#2f9e44;
   --grade:#E4E7EC; --eixo:#C2C6CE;
   --sombra:0 1px 2px rgba(20,24,40,.06), 0 8px 24px rgba(20,24,40,.06);
   --t1:12px; --t2:14px; --t3:16px; --t4:20px; --t5:28px;
@@ -35,7 +35,7 @@
     --espera:#F4B65A; --espera-fundo:#3A2A12;
     --trava:#FF8A7E; --trava-fundo:#3E1D1A;
     --parado:#B4BAC6; --parado-fundo:#2A2F38;
-    --s-construtor:#338ced; --s-designer:#e76624; --s-integracoes:#00a888; --s-revisor:#d28e05; --s-orquestrador:#8f81ee; --s-vendedora:#e85a8a; --s-cliente-lojista:#4cc265; --s-cliente-consumidor:#22b8cf; --s-auditor:#94a0b8; --s-supervisor-sala:#e0a85a;
+    --s-construtor:#338ced; --s-designer:#e76624; --s-integracoes:#00a888; --s-revisor:#d28e05; --s-orquestrador:#8f81ee; --s-vendedora:#e85a8a; --s-cliente-lojista:#4cc265; --s-cliente-consumidor:#22b8cf; --s-auditor:#94a0b8; --s-clientes:#4cc265;
     --grade:#2C313A; --eixo:#474D58;
     --sombra:none;
   }
@@ -441,14 +441,12 @@ const SISTEMA_URL = "https://claude.ai/artifact/1MevRyFFHUfVXf6an5yP4S";
 const EQUIPE = [
   ["orquestrador","Orquestrador","Coordena a rodada, distribui o trabalho e fala com você."],
   ["vendedora","Vendedora","Vive o dia da Bia no painel e diz onde travou."],
-  ["cliente-lojista","Cliente lojista","A Marta, do Empório Aurora: escreve cenários e reage ao atendimento."],
-  ["cliente-consumidor","Cliente consumidor","O Rafael, que compra pelo WhatsApp: cenários e reações."],
+  ["clientes","Clientes","A Marta, lojista, e o Rafael, consumidor: escrevem cenários e reagem ao atendimento."],
   ["construtor","Construtor","Pega o próximo item da lista e constrói."],
   ["designer","Designer","Cuida da experiência de uso e das telas."],
   ["integracoes","Integrações","Liga Google, WhatsApp, HubSpot e Bling."],
-  ["revisor","Revisor","Testa e aprova ou devolve o trabalho dos outros."],
-  ["auditor","Auditor","Confere o processo do dia: relatos, regras, segurança e consumo."],
-  ["supervisor-sala","Supervisor da Sala","Testa a Sala de comando e sugere melhorias ao designer."]
+  ["revisor","Revisor","Testa e aprova ou devolve o trabalho dos outros, e supervisiona esta Sala."],
+  ["auditor","Auditor","Confere o processo do dia: relatos, regras, segurança e consumo."]
 ];
 let DADOS = {agentes: EQUIPE.map(([id, nome, papel]) => ({id, nome, papel, estado:"parado", detalheEstado:"Carregando", tarefa:"", ultima:"Carregando..."})),
   colunas: [{"id":"afazer","nome":"A fazer"},{"id":"construcao","nome":"Em construção"},{"id":"revisao","nome":"Em revisão"},{"id":"esperando","nome":"Esperando você"},{"id":"entregue","nome":"Entregue"}],
@@ -625,7 +623,7 @@ function lerLista(txt){
 function horarioDoCron(c){ const m = String(c||"").match(/^(?:CRON_TZ=\S+\s+)?(\d+)\s+([\d,]+)\s/); return m ? m[2].split(",").map(h => String(h).padStart(2,"0") + ":" + String(m[1]).padStart(2,"0")) : []; }
 function montar(lista, registro, diarios, recados, prs, rodadas){
   const {tarefas, ritmo} = lerLista(lista);
-  const reg = registro.filter(r => r && r.agente);
+  const reg = registro.filter(r => r && r.agente).map(r => Object.assign({}, r, {agente: /^cliente-/.test(r.agente) ? "clientes" : r.agente === "supervisor-sala" ? "revisor" : r.agente}));
   DADOS.listaMd = lista; DADOS.registroBruto = reg;
   DADOS.ritmo = ritmo; DADOS.prs = prs; DADOS.rodadas = rodadas; DADOS.diariosMd = diarios;
   DADOS.tarefas = tarefas.map(t => {
@@ -687,7 +685,7 @@ function montar(lista, registro, diarios, recados, prs, rodadas){
     else if(t && t.travada){ a.estado = "travado"; a.detalheEstado = t.pergunta ? "Esperando sua resposta" : "Travado"; }
     else if(t && t.coluna === "esperando"){ a.estado = "esperando"; a.detalheEstado = "Esperando sua aprovação"; }
     else if(rodando && (t || a.id === "orquestrador" || a.id === "revisor" || a.id === "vendedora")){ a.estado = "trabalhando"; a.detalheEstado = "Na rodada" + desde; }
-    else if(rodando){ a.estado = "parado"; a.detalheEstado = a.id === "auditor" || a.id === "supervisor-sala" ? "Entra no fechamento do bloco" : "Não entra nesta rodada"; }
+    else if(rodando){ a.estado = "parado"; a.detalheEstado = a.id === "auditor" ? "Entra no fechamento do bloco" : "Não entra nesta rodada"; }
     else { a.estado = "parado"; a.detalheEstado = t ? "Volta na próxima rodada" : "Sem tarefa agora"; }
     if(a.estado === "trabalhando" && a.prog && a.prog.total && a.prog.feitas >= a.prog.total){ a.estado = "concluiu"; a.detalheEstado = "Fez a parte dele nesta rodada; aguarda a próxima tarefa"; }
   });

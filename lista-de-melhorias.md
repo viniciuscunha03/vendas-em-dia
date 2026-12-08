@@ -26,14 +26,12 @@ Horário de Brasília.
 |---|---|
 | orquestrador | ativo |
 | vendedora | ativa |
-| cliente-lojista | ativo (só cenários e descoberta) |
-| cliente-consumidor | ativo (só cenários e descoberta) |
+| clientes | ativo (só cenários e descoberta) |
 | construtor | ativo |
 | designer | ativo |
 | integracoes | ativo |
 | revisor | ativo |
 | auditor | ativo |
-| supervisor-sala | ativo (fechamento de cada bloco e quando a Sala mudar) |
 
 ## Tarefas
 
@@ -129,7 +127,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   9. Ajuste da vendedora: antes de confirmar, a folha mostra em destaque os urgentes que ficam para amanhã, com o nome e "esperando há N dias" (tarefa diz também de qual cliente), sem bloquear o fechamento e sem culpa no texto. Continua em 2 toques. (feito 08/12)
 
 ### 5. Cenários fictícios dos clientes
-- Agente: cliente-lojista e cliente-consumidor
+- Agente: clientes
 - Estado: a fazer
 - Objetivo: pelo menos três cenários de cada um em `cenarios/`, com as armadilhas (dado sensível dito de passagem, combinado com prazo, pedido acima do giro, detrator, mensagens sem resposta). Servem de base para testar as próximas tarefas.
 
@@ -144,10 +142,10 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   4. Teste do navegador usa a aba nova; nenhuma tarefa ganhou toque, "adicionar transcrição colando o texto" no celular caiu de 7 para 6. Demonstração e capturas regeneradas. (feito 08/12)
 
 ### 4. Sala de comando: melhoria contínua
-- Agente: designer (dono), com o supervisor-sala testando e sugerindo
+- Agente: designer (dono), com o revisor testando e sugerindo
 - Estado: em construção (contínua)
-- Objetivo: a Sala de comando (`sala-de-comando/`, ver o LEIA-ME de lá) é o painel do Vini: status de cada agente, quanto falta em cada rodada, o que espera por ele, com pouco texto e sempre verdade. Desde 08/12 ela lê o repositório ao vivo. O supervisor-sala acrescenta aqui as etapas que sugerir; o designer faz, testa e publica.
-- Etapas: (o supervisor-sala acrescenta)
+- Objetivo: a Sala de comando (`sala-de-comando/`, ver o LEIA-ME de lá) é o painel do Vini: status de cada agente, quanto falta em cada rodada, o que espera por ele, com pouco texto e sempre verdade. Desde 08/12 ela lê o repositório ao vivo. O revisor acrescenta aqui as etapas que sugerir; o designer faz, testa e publica.
+- Etapas: (o revisor acrescenta)
 
 ### 1. Juntar o painel ao agente de vendas com a trava do modo protegido
 - Agente: construtor
