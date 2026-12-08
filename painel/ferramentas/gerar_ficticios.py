@@ -217,8 +217,14 @@ def gerar():
     ativ("anotacao", "Problema aberto", "Entrega atrasada em 27/11 e pedido incompleto em 02/12.", "2026-11-27T18:45", "Marta Lins",
          feito=0, negocio=1, resultado="problema")
 
+    # tarefa 12, etapa 13: combinado da Marta do cenário de 08/12 ("silêncio e reclamação"): em 27/11 a Bia disse
+    # "vou verificar e te retorno", sem dia, e não cumpriu. Promessa sem data não some: entra como combinado aberto.
+    combinados = [{"evento_id": None, "contato_id": ct("Marta Lins")["id"], "negocio_id": None, "quem": "Nós", "tipo": "tarefa",
+                   "texto": "Verificar a entrega atrasada e dar retorno", "data": "", "atividade_id": None, "agenda_id": None,
+                   "cumprido": 0, "cumprido_em": "", "cobrado_em": "", "criado_em": "2026-11-27T18:45"}]
+
     registro = {"empresas": empresas, "contatos": contatos, "negocios": negocios, "atividades": atividades,
-                "associacoes": assoc}
+                "associacoes": assoc, "combinados": combinados}
 
     # ---------------- Gmail simulado: 12 conversas
     eu = "bia@serraclara.example"

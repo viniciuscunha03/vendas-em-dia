@@ -114,7 +114,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 12. Ficha antes de ligar
 - Agente: construtor, designer e integracoes
-- Estado: em construção (etapas 4, 6 em parte, 9, 10 e 11 aprovadas pelo revisor às 16h30; faltam 5, 7, 12 e 13)
+- Estado: em construção (etapas 4, 6 em parte, 9, 10 e 11 aprovadas pelo revisor às 16h30; 12 e 13 feitas às 18h, esperam revisão; faltam 5, 7 e 8)
 - Objetivo: item 7 da proposta, só depois da tarefa 8. Último pedido e giro, último combinado e problema aberto, e o que a pessoa contou (só com o sim da vendedora, com Desfazer, só como lembrete, nunca mensagem pronta).
 - Regra do giro (em `painel/servidor/giro.py` e igual na demonstração): soma das quantidades do produto nos pedidos dos últimos 365 dias, dividida pelos meses de histórico. Meses sem compra contam como zero (quem leva 200 a cada dois meses gira 100 por mês). Meses de histórico vão do primeiro pedido do cliente na janela até hoje, para cima, entre 1 e 12, para cliente novo não parecer girar menos. Arredonda para o inteiro mais próximo; só há giro com 2 pedidos ou mais do produto.
 - Etapas:
@@ -129,8 +129,8 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   9. Integracoes: correção do revisor, item antigo só com nome não quebra o giro, servidor e demonstração, com testes (feito 08/12)
   10. Designer: ajustes do revisor e da vendedora no Antes de ligar: só avisa acima de 2 vezes de verdade, sem tabela quando o pedido não tem item válido, item nulo ignorado, "Costuma pedir" no lugar de "Gira", aviso neutro "Bem acima do normal (N vezes). Vale perguntar se é para estoque ou para uma ocasião.", e "Deve precisar de novo por volta de dd/mm" quando há média; testes em `painel/testes/test_antes_de_ligar.py` (feito 08/12)
   11. Integracoes: pedido sem itens e quantidade "1.000" no jeito brasileiro, servidor e demonstração, com testes (feito 08/12)
-  12. Construtor: botão "Resolvido" no problema aberto da ficha, com Desfazer (decisão da equipe em 08/12, regra 11: hoje o problema só sai mexendo nos dados)
-  13. Construtor e designer, pedidos da vendedora às 16h28: a Marta não mostra último combinado (os combinados só nascem de reunião registrada; usar o combinado do cenário dela); com pedido muito acima do normal, "deve precisar de novo por volta de 22/04" fica longe demais (limitar ou trocar por lembrete de contato); a dica "1 de 3" cobre o "Próximo passo" da ficha
+  12. Construtor: botão "Resolvido" no problema aberto da ficha, com Desfazer (decisão da equipe em 08/12, regra 11: hoje o problema só sai mexendo nos dados) (feito 08/12: botão "Resolvido" ao lado do problema aberto, aviso com Desfazer; `POST /api/problemas/N` no servidor e na demonstração, iguais; testes em `test_ficha_combinado.py`)
+  13. Construtor e designer, pedidos da vendedora às 16h28: a Marta não mostra último combinado (os combinados só nascem de reunião registrada; usar o combinado do cenário dela); com pedido muito acima do normal, "deve precisar de novo por volta de 22/04" fica longe demais (limitar ou trocar por lembrete de contato); a dica "1 de 3" cobre o "Próximo passo" da ficha (feito 08/12: combinado da Marta de 27/11, "verificar e dar retorno", sem prazo, nos dados fictícios do servidor e da demonstração; pedido mais de 2 vezes acima do normal troca a data longe por "Vale confirmar como está o estoque por volta de dd/mm (30 dias depois do pedido)"; a dica não aparece na ficha e volta na tela seguinte sem contar como vista; testes em 390 e 1280 px em `test_antes_de_ligar.py`)
 
 ### 13. Fechar o dia mostrando o que foi resolvido
 - Agente: designer (com o construtor)

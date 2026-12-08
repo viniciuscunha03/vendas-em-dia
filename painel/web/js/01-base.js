@@ -331,6 +331,15 @@ function abrirBusca() {
 }
 
 /* ------------------------------------------------------------------ dicas da primeira vez */
+/* tarefa 12, etapa 13: a dica fica no pé da tela e cobria o "Próximo passo" da ficha. Na ficha ela não aparece;
+   se já estava aberta, some sem contar como vista e volta na próxima tela. Nenhum toque a mais. */
+function naFicha() { return /^clientes\/\d+/.test(ESTADO.rota || ""); }
+function dicaNaTela() {
+  var d = document.getElementById("dica");
+  if (!d) return;
+  if (naFicha()) { if (!d.hidden) { d.hidden = true; ESTADO.dica = false; ESTADO.dicaGuardada = true; } }
+  else if (ESTADO.dicaGuardada) { ESTADO.dicaGuardada = false; proximaDica(); }
+}
 var DICAS = [
   "O cartão Agora mostra a próxima ação. Dê o resultado e a seguinte sobe.",
   "Toque no nome do cliente para abrir a ficha, com pedidos e histórico.",
@@ -342,6 +351,7 @@ function proximaDica() {
   var n = ESTADO.inicio.prefs.dicas || 0;
   var torr = document.getElementById("torrada");
   if (n >= DICAS.length || !torr.hidden || ESTADO.dica) return;
+  if (naFicha()) { ESTADO.dicaGuardada = true; return; }
   ESTADO.dica = true;
   function guardar(v) { ESTADO.inicio.prefs.dicas = v; ESTADO.dica = false; d.hidden = true; api("POST", "/api/preferencias", { dicas: v }).catch(function () {}); }
   limpar(d);
@@ -398,6 +408,7 @@ function irPara() {
   if (ESTADO.telaNome !== partes[0]) window.scrollTo(0, 0);
   ESTADO.telaNome = partes[0];
   ESTADO.foco = true;
+  dicaNaTela();
   return desenhar(tela, partes.slice(1));
 }
 function desenhar(tela, args) {

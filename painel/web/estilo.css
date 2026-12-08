@@ -328,6 +328,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .antes-aviso,.antes-volta{display:flex;align-items:flex-start;gap:var(--e2);font-size:var(--t-corpo)}
 .antes-aviso svg,.antes-volta svg{flex:none;margin-top:2px;color:var(--suave)}
 .antes-l .r{display:block;font-size:var(--t-meta);color:var(--suave)}
+.antes-prob{display:flex;align-items:center;gap:var(--e3)}
+.antes-prob .antes-l{flex:1;min-width:0}
+.antes-prob .bt{flex:none}
 .dl{display:grid;grid-template-columns:auto 1fr;gap:var(--e2) var(--e4);font-size:var(--t-corpo);align-items:baseline}
 .dl dt{color:var(--suave);font-size:var(--t-meta)}
 .dl dd{min-width:0;overflow-wrap:anywhere}

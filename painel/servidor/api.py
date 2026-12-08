@@ -51,6 +51,7 @@ ROTAS = [
     ("POST", r"/api/reunioes/(\d+)/analisar", lambda p, q, c, i: p.analisar(i)),
     ("POST", r"/api/combinados/(\d+)", lambda p, q, c, i: p.marcar_combinado(i, c)),
     ("GET", r"/api/combinados/(\d+)/cobranca", lambda p, q, c, i: p.cobranca(i)),
+    ("POST", r"/api/problemas/(\d+)", lambda p, q, c, i: p.resolver_problema(i, c)),
     ("POST", r"/api/agenda/(\d+)/convite", lambda p, q, c, i: p.enviar_convite(i)),
     ("POST", r"/api/relogio", lambda p, q, c: p.mudar_relogio(c)),
     ("GET", r"/api/numeros", lambda p, q, c: p.numeros()),

@@ -290,7 +290,7 @@ class TestCombinados(unittest.TestCase):
         r = self.confirmar(sugestao_pronta(p))
         self.assertEqual(r["criado"]["frase"], "3 tarefas, 2 eventos na agenda, 1 cobrança em 10/12")
         self.assertEqual(r["mensagem"], "Reunião registrada: 3 tarefas, 2 eventos na agenda, 1 cobrança em 10/12")
-        self.assertEqual(conta(p, "combinados"), 4)
+        self.assertEqual(conta(p, "combinados"), 5)  # 4 da reunião e 1 dos dados fictícios
         self.assertEqual(len(p.con["agenda"]._eventos), ag_antes + 2)
         reu = [e for e in p.con["agenda"]._eventos.values() if e["titulo"] == "Reunião para fechar o pedido de dezembro"][0]
         self.assertEqual(reu["participantes"], [])  # o convite só sai com Enviar
@@ -326,7 +326,7 @@ class TestCombinados(unittest.TestCase):
         # ficha: Combinados separados entre Nós e Cliente, e a próxima reunião em destaque
         f = chamar(p, "GET", "/api/clientes/1")[1]
         self.assertEqual([c["texto"] for c in f["combinados"]["cliente"]["abertos"]], ["Mandar a lista do estoque atual"])
-        self.assertEqual(len(f["combinados"]["nos"]["abertos"]), 3)
+        self.assertEqual(len(f["combinados"]["nos"]["abertos"]), 4)  # 3 da reunião e o de 27/11
         self.assertEqual(f["proxima_reuniao"]["data_rotulo"], "Seg, 14 dez")
         self.assertNotIn("Mandar fotos dos potes com tampa dourada", [t["titulo"] for t in f["tarefas"]])  # não aparece duas vezes
         # funil: próximo passo do negócio
@@ -337,7 +337,7 @@ class TestCombinados(unittest.TestCase):
         prox = [x for x in chamar(p, "GET", "/api/reunioes")[1]["proximas"] if x["cliente"]["id"] == 1][0]
         prep = chamar(p, "GET", "/api/reunioes/%d" % prox["id"])[1]
         self.assertEqual(len(prep["abertos"]["cliente"]["abertos"]), 1)
-        self.assertEqual(len(prep["abertos"]["nos"]["abertos"]), 3)
+        self.assertEqual(len(prep["abertos"]["nos"]["abertos"]), 4)  # inclui o de 27/11, sem prazo
 
     def test_tarefa_no_dia_certo_com_origem(self):
         p = self.p
