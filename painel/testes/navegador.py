@@ -192,8 +192,7 @@ def ir_reunioes(r, largo):
     if largo:
         r.toque("[data-k=lat-reunioes]")
     else:
-        r.toque("[data-k=topo-mais]")
-        r.toque("[data-k=mais-reunioes]")
+        r.toque("[data-k=aba-reunioes]")  # um toque pela barra de baixo (tarefa 2)
     r.pg.wait_for_selector("#titulo-tela")
 
 

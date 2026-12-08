@@ -117,9 +117,13 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 2. Reuniões na barra de baixo do celular
 - Agente: designer
-- Estado: a fazer
+- Estado: em revisão
 - Objetivo: "Reuniões" acessível em um toque no celular, sem piorar as outras abas.
-- Etapas: (o agente escreve ao começar)
+- Etapas:
+  1. "Reuniões" vira a quarta aba da barra de baixo (Hoje, Caixa, Agenda, Reuniões, Clientes, Funil), com o número de reuniões para registrar nela, como já é no computador; a Agenda fica sem esse número. (feito 08/12)
+  2. Barra com seis abas cabe sem cortar rótulo: 390 px no tamanho normal; de 360 px para baixo o rótulo cai para 12 px, conferido também em 320 px; toque continua com 44 px ou mais. (feito 08/12)
+  3. "Reuniões" sai da folha Mais, que fica com Números do mês, Conexões, Tema e o resto. (feito 08/12)
+  4. Teste do navegador usa a aba nova; nenhuma tarefa ganhou toque, "adicionar transcrição colando o texto" no celular caiu de 7 para 6. Demonstração e capturas regeneradas. (feito 08/12)
 
 ### 4. Sala de comando lendo este repositório
 - Agente: nenhum (o Claude está fazendo direto com o Vini, fora das rodadas; os agentes não mexem nesta tarefa)

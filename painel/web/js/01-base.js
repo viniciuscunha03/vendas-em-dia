@@ -204,7 +204,7 @@ var NAV = [
   { r: "hoje", rot: "Hoje", ic: "hoje", conta: "hoje" },
   { r: "caixa", rot: "Caixa", longo: "Caixa de entrada", ic: "caixa", conta: "caixa" },
   { r: "agenda", rot: "Agenda", ic: "agenda", conta: "agenda" },
-  { r: "reunioes", rot: "Reuniões", ic: "reuniao", conta: "agenda", soLateral: true },
+  { r: "reunioes", rot: "Reuniões", ic: "reuniao", conta: "agenda" },
   { r: "clientes", rot: "Clientes", ic: "clientes", conta: "clientes", alerta: true },
   { r: "funil", rot: "Funil", ic: "funil", conta: "funil", alerta: true }
 ];
@@ -235,7 +235,7 @@ function desenharCasca() {
   lat.appendChild(el("button", { type: "button", "class": "buscar", k: "lat-buscar", on: { click: abrirBusca } }, [icone("busca", 18), "Buscar", el("kbd", { text: "/" })]));
   NAV.concat([null], NAV_MAIS).forEach(function (it) {
     if (!it) { lat.appendChild(el("div", { "class": "lat-sep", "aria-hidden": "true" })); return; }
-    var semConta = it.r === "agenda"; /* no computador, o número de reuniões a registrar fica em Reuniões */
+    var semConta = it.r === "agenda"; /* o número de reuniões a registrar fica em Reuniões, não na Agenda */
     lat.appendChild(el("a", { "class": "lat", href: "#/" + it.r, "aria-current": base === it.r ? "page" : null, "aria-label": semConta ? it.rot : rotuloNav(it, true), k: "lat-" + it.r },
       [icone(it.ic), el("span", { text: it.longo || it.rot }), it.conta && !semConta ? contaNav(it) : null]));
   });
@@ -247,16 +247,16 @@ function desenharCasca() {
   ]));
   var abas = limpar(document.getElementById("abas"));
   NAV.forEach(function (it) {
-    if (it.soLateral) return;
-    abas.appendChild(el("a", { "class": "aba", href: "#/" + it.r, "aria-current": base === it.r ? "page" : null, "aria-label": rotuloNav(it), k: "aba-" + it.r },
-      [icone(it.ic), el("span", { "class": "rot", text: it.rot }), contaNav(it)]));
+    var semConta = it.r === "agenda";
+    abas.appendChild(el("a", { "class": "aba", href: "#/" + it.r, "aria-current": base === it.r ? "page" : null, "aria-label": semConta ? it.rot : rotuloNav(it), k: "aba-" + it.r },
+      [icone(it.ic), el("span", { "class": "rot", text: it.rot }), semConta ? null : contaNav(it)]));
   });
 }
 /* botões de busca e "Mais" no topo de cada tela (no celular) */
 function botoesTopo() {
   return [
     el("button", { type: "button", "class": "icb so-celular", "aria-label": "Buscar cliente, empresa ou e-mail", k: "topo-buscar", on: { click: abrirBusca } }, icone("busca")),
-    el("button", { type: "button", "class": "icb so-celular", "aria-label": "Mais: reuniões, números, conexões e tema", k: "topo-mais", on: { click: folhaMais } }, icone("mais"))
+    el("button", { type: "button", "class": "icb so-celular", "aria-label": "Mais: números, conexões e tema", k: "topo-mais", on: { click: folhaMais } }, icone("mais"))
   ];
 }
 function topo(titulo, extra, voltar) {
@@ -268,9 +268,7 @@ function topo(titulo, extra, voltar) {
 }
 
 function folhaMais() {
-  var nr = ESTADO.contadores.agenda || 0;
   abrirFolha("Mais", [el("div", { "class": "opcoes" }, [
-    opcao("Reuniões", nr ? plural(nr, "para registrar", "para registrar") : "", function () { fecharFolha(); location.hash = "#/reunioes"; }, { k: "mais-reunioes" }),
     opcao("Números do mês", "", function () { fecharFolha(); location.hash = "#/numeros"; }, { k: "mais-numeros" }),
     opcao("Conexões", "", function () { fecharFolha(); location.hash = "#/conexoes"; }, { k: "mais-conexoes" }),
     opcao("Tema", nomeTema(), folhaTema, { k: "mais-tema" }),

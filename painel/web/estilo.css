@@ -77,8 +77,9 @@ main{padding:var(--e2) var(--e4) var(--e5);display:grid;grid-template-columns:mi
 @keyframes carrega{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
 
 /* barra de abas (celular) */
-.abas{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--papel);box-shadow:0 -1px 0 var(--traco);display:grid;grid-template-columns:repeat(5,1fr);padding:var(--e1) var(--e1) calc(var(--e1) + env(safe-area-inset-bottom))}
+.abas{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--papel);box-shadow:0 -1px 0 var(--traco);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:var(--e1) 2px calc(var(--e1) + env(safe-area-inset-bottom))}
 .aba{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--suave);border-radius:var(--raio);position:relative;text-decoration:none}
+.aba .rot{white-space:nowrap}
 .aba[aria-current="page"]{color:var(--destaque)}
 .aba[aria-current="page"] .rot{font-weight:var(--p-forte)}
 .aba[aria-current="page"]::after{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--destaque)}
@@ -625,7 +626,11 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
   .comb-agenda .grade-3{grid-template-columns:1fr 1fr}
   .comb-agenda .grade-3 > .campo:first-child{grid-column:1 / -1}
 }
+@media (max-width:374px){
+  .aba{font-size:12px}
+}
 @media (max-width:359px){
+  .aba .rot{letter-spacing:-.02em}
   .agora-botoes .bt{font-size:var(--t-meta)}
   .contas{gap:2px}
 }
