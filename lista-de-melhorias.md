@@ -114,7 +114,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 13. Fechar o dia mostrando o que foi resolvido
 - Agente: designer (com o construtor)
-- Estado: em construção (revisor aprovou às 14h50; a vendedora pediu ajustes antes de ir ao Vini: "Dia fechado às" aparece duas vezes, contador "1 de 1" confuso, o fechamento não mostra quem ficou esperando entre os urgentes)
+- Estado: em revisão (ajustes pedidos pela vendedora feitos em 08/12)
 - Objetivo: item 8 da proposta. O fechamento mostra o que a vendedora resolveu no dia; de manhã o Hoje mostra uma primeira coisa só.
 - Etapas:
   1. A folha "Fechar o dia" mostra "Você resolveu N itens hoje" e a lista do que foi feito ou tentado (selo "Feito" ou "Tentou contato"), sem "Faltam". (feito 08/12)
@@ -123,6 +123,9 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   4. Uma primeira coisa só de manhã: "prioridades sugeridas" sai do topo do Hoje e fica em Reorganizar; o bloco da agenda que contém o item do cartão Agora ganha o selo escrito "Agora" e o nome do item. (feito 08/12)
   5. O contador "Feito de N" não conta mais o próprio "Fechar o dia"; o motivo do item passa a ser "Ver o que você resolveu hoje" (servidor e demonstração). (feito 08/12)
   6. Testes novos em `painel/testes/test_fechar_dia.py`, demonstração regenerada, testes do painel e do navegador passando. (feito 08/12)
+  7. Ajuste da vendedora: "Dia fechado às HH:MM" aparece uma vez só, na linha do topo; o cartão passa a dizer "Resumo do dia". (feito 08/12)
+  8. Ajuste da vendedora: depois de fechar, o contador não vira mais "1 de 1"; mostra só quantos foram feitos, com o rótulo "Feito hoje". (feito 08/12)
+  9. Ajuste da vendedora: antes de confirmar, a folha mostra em destaque os urgentes que ficam para amanhã, com o nome e "esperando há N dias" (tarefa diz também de qual cliente), sem bloquear o fechamento e sem culpa no texto. Continua em 2 toques. (feito 08/12)
 
 ### 5. Cenários fictícios dos clientes
 - Agente: cliente-lojista e cliente-consumidor
