@@ -7,7 +7,7 @@ description: Conduz uma rodada de trabalho dos agentes do Vendas em Dia (constru
 Quem conduz é o agente **orquestrador**. Chame-o e siga com ele estes passos. Ninguém constrói fora de uma tarefa da lista.
 
 1. **Preparar.** Vá para o ramo `homologacao` e traga a versão mais recente dele e do `main`. Anote a hora de início. Veja em "Ritmo" na `lista-de-melhorias.md` o tipo desta rodada e até que horas ela pode ir. Se houver "PAUSA GERAL", só registre no diário que está em pausa e encerre.
-2. **Pedidos do Vini.** Leia o diário de hoje e de ontem e os comentários nos pedidos de aprovação abertos. Se o Vini respondeu, aprovou ou devolveu algo, passe ao agente dono da tarefa e atualize a lista. Numa rodada de **ajustes**, isso é o trabalho principal: corrigir o que o Vini devolveu antes de pegar tarefa nova.
+2. **Pedidos do Vini.** Leia `recados/` (recados de hoje e de ontem com "Estado: a ler", mandados pela Sala de comando), o diário de hoje e de ontem e os comentários nos pedidos de aprovação abertos. Passe cada recado ao agente a quem foi escrito, troque o estado do recado para "lido na rodada das HHh" e responda no diário, na seção "Respostas aos recados". Se o Vini respondeu, aprovou ou devolveu algo, passe ao agente dono da tarefa e atualize a lista. Numa rodada de **ajustes**, isso é o trabalho principal: corrigir o que o Vini devolveu antes de pegar tarefa nova.
 3. **Tipo de rodada.**
    - **Descoberta:** siga `.claude/skills/descoberta/SKILL.md` e não altere código.
    - **Construção ou ajustes:** siga os passos 4 a 6.
