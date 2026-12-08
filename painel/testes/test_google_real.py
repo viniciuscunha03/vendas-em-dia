@@ -108,6 +108,21 @@ class TestAgendaReal(BaseGoogle):
         self.ag.listar_eventos("2026-12-08T00:00", "2026-12-08T10:00")
         self.assertEqual(len(self.renovados), 2)
 
+    def test_503_na_leitura_repete(self):
+        self.srv.estado.fora_vezes = 1
+        self.assertEqual(len(self.ag.listar_eventos("2026-12-08T00:00", "2026-12-08T10:00")), 1)
+
+    def test_503_ao_criar_evento_tenta_uma_vez_so(self):
+        self.ag.listar_eventos("2026-12-08T00:00", "2026-12-08T10:00")     # já com token
+        self.srv.estado.fora_vezes = 5
+        antes = len(self.srv.estado.requisicoes)
+        with self.assertRaises(ErroGoogle):
+            self.ag.criar_evento({"titulo": "Visita", "inicio": "2026-12-09T10:00", "fim": "2026-12-09T11:00",
+                                  "participantes": ["marta@emporioaurora.example"], "convidar": True})
+        criacoes = [r for r in self.srv.estado.requisicoes[antes:]
+                    if r[0] == "POST" and r[1] == "/calendar/v3/calendars/primary/events"]
+        self.assertEqual(len(criacoes), 1)     # convite nunca vai em dobro
+
 
 class TestSeguranca(BaseGoogle):
     def test_recusa_http(self):
@@ -178,6 +193,36 @@ class TestGmailReal(BaseGoogle):
         r = g.enviar("", "cliente@exemplo.example", "Assunto", "Texto")
         self.assertIn(r["id"], g.falhas)
         self.assertEqual(self.srv.estado.enviados, [])
+
+    def test_503_no_envio_tenta_uma_vez_so(self):
+        g = self.novo(0)
+        self.cli._token()
+        self.srv.estado.fora_vezes = 5
+        r = g.enviar("", "cliente@exemplo.example", "Assunto", "Texto")
+        envios = [x for x in self.srv.estado.requisicoes if x[1] == "/gmail/v1/users/me/messages/send"]
+        self.assertEqual(len(envios), 1)       # e-mail nunca vai em dobro
+        self.assertIn(r["id"], g.falhas)
+        self.assertEqual(g.falhas_de_envio(), [{"id": r["id"], "para": "cliente@exemplo.example"}])
+
+    def test_envio_que_sai_depois_apaga_o_aviso(self):
+        g = self.novo(0)
+        self.srv.estado.limite_vezes = 10
+        g.enviar("", "cliente@exemplo.example", "Assunto", "Texto")
+        self.assertEqual(len(g.falhas_de_envio()), 1)
+        self.srv.estado.limite_vezes = 0
+        g.enviar("", "Cliente@exemplo.example", "Assunto", "Texto")
+        self.assertEqual(g.falhas_de_envio(), [])
+
+    def test_falha_chega_ao_painel_como_aviso(self):
+        from testes import apoio
+        p = apoio.painel()
+        self.assertEqual(p.con["email"].falhas_de_envio(), [])      # o simulado não tem falha
+        c = next(x for x in p.reg.todos("contatos") if x["email"])
+        p.con["email"] = self.novo(0)
+        self.srv.estado.limite_vezes = 10
+        r = apoio.chamar(p, "POST", "/api/clientes/%d/email" % c["id"], {"assunto": "Pedido", "corpo": "Olá."})
+        avisos = [a["titulo"] + ". " + a["detalhe"] for a in p.plano_hoje()["avisos"]]
+        self.assertIn("O e-mail para %s não saiu. Tente de novo." % c["nome"], avisos, r)
 
 
 class TestConectarGoogle(BaseGoogle):

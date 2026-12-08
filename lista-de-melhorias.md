@@ -139,7 +139,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 3. Conectar o Google em conta de teste (Agenda primeiro, depois envio de e-mail)
 - Agente: integracoes
-- Estado: em construção (devolvida pelo revisor às 14h50: em erro 5xx o envio de e-mail e o convite podem ser repetidos e chegar em dobro, `_google.py` linha 140; falha de envio não vira aviso no painel, `gmail.py`)
+- Estado: em revisão (devolvida pelo revisor às 14h50 com 2 pontos; corrigidos nas etapas 7 e 8)
 - Objetivo: adaptador real de Google Agenda e de envio pelo Gmail, testado contra servidor falso, com o passo a passo de autorização para o Vini fazer numa conta de teste.
 - Resposta do Vini (08/12, 14h14): usar a conta boletobom.boletopago@gmail.com. É Gmail comum, não Workspace: o app fica como "Externo" em modo de teste, e a autorização expira a cada 7 dias (ver painel/docs/conexoes.md). Quem autoriza é o Vini; nenhuma senha ou token entra no repositório.
 - Etapas:
@@ -149,3 +149,5 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   4. `conectores/gmail.py` real: enviar só depois do clique, segurando alguns segundos para o Desfazer; leitura fica para depois (escopo restrito). (feito 08/12)
   5. `ferramentas/conectar_google.py`: a pessoa autoriza no navegador (PKCE, retorno em 127.0.0.1) e as credenciais vão para `privado/google-credenciais.json` (0600). (feito 08/12)
   6. Passo a passo para o Vini autorizar a conta de teste em `docs/conectar-google-teste.md`, com o que está "a confirmar". (feito 08/12)
+  7. Nada de e-mail ou convite em dobro: em erro do servidor do Google (5xx), envio de e-mail, criação de evento e qualquer gravação têm uma tentativa só; só leitura e renovação do token repetem. 429 continua esperando e tentando poucas vezes. Testes com 503 no envio e na criação de evento confirmam 1 tentativa. (feito 08/12)
+  8. E-mail que não saiu vira aviso no Hoje: "O e-mail para (nome) não saiu. Tente de novo.", pelo mesmo caminho dos outros avisos do dia. Some quando um e-mail para o mesmo endereço sai. Sem mudança de tela. (feito 08/12)

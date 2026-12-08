@@ -68,6 +68,7 @@ class Estado:
         self.requisicoes = []
         self.enviados = []
         self.limite_vezes = 0       # quantas respostas 429 dar antes de atender
+        self.fora_vezes = 0         # quantas respostas 503 dar (fora do token) antes de atender
         self.por_pagina = 2
         self.verificador_esperado = None
 
@@ -119,6 +120,9 @@ class _Tratador(BaseHTTPRequestHandler):
         auth = self.headers.get("Authorization") or ""
         if not auth.startswith("Bearer ") or auth[7:] not in e.tokens:
             return self._responder(401, {"error": {"code": 401}})
+        if e.fora_vezes > 0:
+            e.fora_vezes -= 1
+            return self._responder(503, {"error": {"code": 503}})
         base = "/calendar/v3/calendars/primary/events"
         if url.path == base and metodo == "GET":
             itens = sorted((v for v in e.eventos.values()

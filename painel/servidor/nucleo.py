@@ -407,6 +407,14 @@ class Painel(Reunioes):
                                           "pedidos": "Sem acesso aos pedidos"}[k],
                                "detalhe": "A conexão está desligada. Veja a tela Conexões."})
 
+        # e-mail que não saiu (o Gmail real envia depois da espera do Desfazer; a falha chega aqui)
+        mail = self.con["email"]
+        falhas = mail.falhas_de_envio() if getattr(mail, "estado", "") == "real" else []
+        for f in falhas:
+            c = self.contato_por_email(f["para"])
+            avisos.append({"titulo": "O e-mail para %s não saiu" % (c["nome"] if c else f["para"]),
+                           "detalhe": "Tente de novo."})
+
         # estados: o que o vendedor marcou, senão o que o registro já diz
         for b in blocos:
             for it in b["itens"]:

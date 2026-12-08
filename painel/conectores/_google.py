@@ -4,7 +4,10 @@ Regras deste módulo:
   - só HTTPS, com verificação de certificado e de nome do servidor. Endereço sem https:// é recusado;
   - não segue redirecionamento;
   - renova o token de acesso uma vez com o refresh token; se não der, pede para conectar de novo;
-  - 429 e erro do servidor (5xx): espera e tenta poucas vezes, nunca em laço;
+  - 429 (o Google pediu para esperar): espera e tenta poucas vezes, nunca em laço;
+  - erro do servidor (5xx): só repete pedido de leitura (GET) e a renovação do token. Envio de e-mail, criação
+    de evento e qualquer outra gravação têm uma tentativa só, porque o Google pode ter feito o pedido antes de
+    falhar e repetir mandaria e-mail ou convite em dobro;
   - credenciais vêm de privado/google-credenciais.json, gravado pela própria pessoa com
     ferramentas/conectar_google.py. Este módulo só lê o arquivo na hora de usar e nunca mostra o conteúdo.
 
@@ -133,10 +136,14 @@ class ClienteGoogle:
         except (OSError, TimeoutError):
             raise ErroGoogle("Sem conexão com o Google agora. O painel segue com o que já tem.", "rede") from None
 
-    def _com_espera(self, metodo, url, cabecalhos, corpo=None):
+    def _com_espera(self, metodo, url, cabecalhos, corpo=None, repetir_5xx=None):
+        if repetir_5xx is None:
+            repetir_5xx = metodo in ("GET", "HEAD")
         espera = self.espera_inicial
         for tentativa in range(self.tentativas):
             status, cab, dados = self._enviar(metodo, url, cabecalhos, corpo)
+            if status >= 500 and not repetir_5xx:
+                break           # gravação: uma tentativa só, para não duplicar e-mail ou convite
             if status == 429 or status >= 500:
                 if tentativa == self.tentativas - 1:
                     break
@@ -151,6 +158,9 @@ class ClienteGoogle:
             return status, cab, dados
         if status == 429:
             raise ErroGoogle("O Google pediu para esperar. Tente de novo em alguns minutos.", "limite")
+        if not repetir_5xx:
+            raise ErroGoogle("O Google falhou no meio do pedido. Confira no Google se ele foi feito antes de "
+                             "tentar de novo.", "rede")
         raise ErroGoogle("O Google está fora do ar agora. Tente de novo mais tarde.", "rede")
 
     # token
@@ -161,7 +171,8 @@ class ClienteGoogle:
             campos["client_secret"] = self.cred["client_secret"]
         corpo = urllib.parse.urlencode(campos).encode()
         status, _, dados = self._com_espera("POST", self.token_url,
-                                            {"Content-Type": "application/x-www-form-urlencoded"}, corpo)
+                                            {"Content-Type": "application/x-www-form-urlencoded"}, corpo,
+                                            repetir_5xx=True)    # renovar token não muda nada para o cliente
         if status != 200:
             # invalid_grant: autorização vencida (7 dias em modo de teste), revogada ou senha trocada
             raise ErroGoogle("A autorização do Google venceu ou foi retirada. Conecte de novo no terminal "
