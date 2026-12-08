@@ -15,7 +15,8 @@ Painel do Vini para acompanhar os agentes. É uma página publicada no claude.ai
 
 ## O que a página pode usar (declarado no artefato)
 
-- GitHub: `get_file_contents`, `list_pull_requests`, `list_commits` e `create_or_update_file` (só para gravar recados em `recados/`).
+- GitHub: `get_file_contents`, `list_pull_requests`, `list_commits` (só leitura; a conexão do GitHub não deixa gravar).
+- `db`: armazenamento da própria Sala. Recados e decisões do Vini ficam na coleção `recados` (campos `quando`, `para`, `texto`, `estado`; estado começa "a ler").
 - Claude Code Remote: `list_triggers` (só ler as rodadas).
 - `sample`: a pergunta rápida da Conversa consulta o Claude.
 
@@ -25,4 +26,4 @@ Usar uma ferramenta nova exige mudar essa declaração antes de publicar. Isso �
 
 - Mostrar só o que é verdade nos dados. Nada de botão que finge fazer algo.
 - O Vini quer um painel funcional: status claro de cada agente, quanto falta em cada rodada, o que espera por ele. Pouco texto.
-- Nunca gravar no repositório nada além de recados, e sempre com a ação do Vini.
+- A Sala não grava no repositório. Recados e decisões só são gravados no armazenamento da Sala, e sempre por um clique do Vini.
