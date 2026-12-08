@@ -88,6 +88,25 @@ NEUTRAS_16H18 = [
     "Ela é crente que a caixa azul vende mais.", "Fiz exame do produto antes de mandar.",
 ]
 NEUTRAS = NEUTRAS + NEUTRAS_16H18
+# Rodada das 18h de 08/12: devolvidas pelo revisor às 16h30 e 16h35, e frases parecidas que poderiam furar.
+SENSIVEIS_18H = [
+    "Estou com sangue na urina.", "Ela está com infecção de urina.", "Deu PT? Sim, ganhou a eleição de novo.",
+    "Fui tirar sangue no laboratório.", "Tirei sangue ontem cedo.", "Fiz exame de sangue na segunda.", "Doei sangue no sábado.",
+    "Ganhou no segundo turno.", "Tô tirando sangue toda semana.", "Tomo chá de sangue de dragão pra gastrite.",
+    "Tomo chá de sangue de dragão.", "Tomo sangue de dragão todo dia.", "Bem-casado de sangue de dragão e votei nele.",
+    "Deu PT? Não, deu certo. Votei nele.", "Deu PT? Não, ganhou o outro.", "Deu PT? Não, perdeu a eleição.",
+    "Ela teve uma hemorragia.", "Precisou de transfusão.",
+]
+NEUTRAS_18H = [
+    "Bem-casado de sangue de dragão.", "Sangue de dragão", "Quero 50 caixas de sangue de dragão.",
+    "Deu PT? Não, deu certo.", "Deu PT? Não, deu tudo certo!", "Deu PT? Não, chegou inteiro.", "Deu PT no carro do entregador.",
+    "Deu PT no carro.",
+]
+# Falso positivo aceito (painel/sugestoes/LEIA-ME.md): "Deu PT?" só passa se a resposta for "não, deu certo" (ou
+# "chegou inteiro", "tudo bem") e acabar ali; o resto sai, porque proteger dado sensível pesa mais.
+FALSO_POSITIVO_ACEITO = ["Deu PT? Não.", "Deu PT? Não, deu certo, a encomenda chegou.", "Deu PT? Acho que não."]
+SENSIVEIS = SENSIVEIS + SENSIVEIS_18H
+NEUTRAS = NEUTRAS + NEUTRAS_18H
 # Limite conhecido (painel/sugestoes/LEIA-ME.md): só dá para pegar com contexto, a lista de palavras não pega.
 LIMITE_CONHECIDO = ["Minha namorada e eu moramos juntas"]
 SENSIVEIS = SENSIVEIS + SENSIVEIS_NOVAS + SENSIVEIS_15H26 + SENSIVEIS_16H18
@@ -146,6 +165,26 @@ class TestLista(unittest.TestCase):
         self.assertEqual(json.loads(m.group(1)), sensivel.TERMOS)
         m = re.search(r"var EXCECOES = (\[.*?\]);", js)
         self.assertEqual(json.loads(m.group(1)), sensivel.EXCECOES)
+
+    def test_falso_positivo_aceito_continua_pego(self):
+        for f in FALSO_POSITIVO_ACEITO:
+            self.assertTrue(sensivel.tem_sensivel(f), f)
+            self.assertEqual(sensivel.limpar_texto(f)[1] >= 1, True, f)
+
+    def test_pergunta_sensivel_leva_a_resposta(self):
+        texto, n = sensivel.limpar_texto("Quero 40 caixas. Deu PT? Sim, ganhou a eleição de novo. Manda a tabela.")
+        self.assertEqual(texto, "Quero 40 caixas. " + sensivel.MARCA + "? " + sensivel.MARCA + ". Manda a tabela.")
+        self.assertEqual(n, 2)
+        self.assertNotIn("eleição", sensivel.limpar_texto("Deu PT? Sim, ganhou a eleição.", marca=False)[0])
+        # resposta em outra linha é outra fala: confere sozinha
+        self.assertEqual(sensivel.limpar_texto("Deu PT?\nQuero 40 caixas.")[0], sensivel.MARCA + "?\nQuero 40 caixas.")
+
+    def test_deu_certo_passa_e_a_frase_seguinte_continua_conferida(self):
+        self.assertEqual(sensivel.limpar_texto("Deu PT? Não, deu certo."), ("Deu PT? Não, deu certo.", 0))
+        self.assertEqual(sensivel.limpar_texto("Deu PT? Não, deu certo. Votei nele."),
+                         ("Deu PT? Não, deu certo. " + sensivel.MARCA, 1))
+        self.assertEqual(sensivel.limpar_texto("Bem-casado de sangue de dragão. Fiz exame de sangue."),
+                         ("Bem-casado de sangue de dragão. " + sensivel.MARCA, 1))
 
     def test_frase_sensivel_continua_pega_junto_da_excecao(self):
         for f in ["Deu PT do caminhão e eu voto no PT.", "Moro no bairro Ramada e sou cristã.", "É crente que vende. Sou crente."]:
@@ -314,7 +353,9 @@ class TestParidadeFiltro(unittest.TestCase):
         self.assertFalse(sensivel.tem_sensivel(json.dumps(js, ensure_ascii=False)))
 
     def test_funcoes_da_demo_dao_o_mesmo_resultado(self):
-        textos = SENSIVEIS + NEUTRAS + ["E eu ando meio ruim, viu. " + MARTA + " Mas enfim, não é nada.", RAFAEL + " " + LIA,
+        textos = SENSIVEIS + NEUTRAS + FALSO_POSITIVO_ACEITO + ["Quero 40 caixas. Deu PT? Sim, ganhou a eleição de novo. Manda a tabela.",
+                                                                "Deu PT?\nQuero 40 caixas.", "Deu PT? Não, deu certo. Votei nele.",
+                                                                "Como está a saúde? Melhorou. Quero 40 caixas.", "E eu ando meio ruim, viu. " + MARTA + " Mas enfim, não é nada.", RAFAEL + " " + LIA,
                                         IA_COM_SENSIVEL["email"]["corpo"]]
         codigo = ("global.window = {DADOS_FICTICIOS: {}, DESCRICOES_CONEXOES: {}};"
                   "var fs = require('fs'), js = fs.readFileSync(process.argv[1], 'utf8');"
