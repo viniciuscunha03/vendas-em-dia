@@ -38,7 +38,7 @@ Horário de Brasília.
 
 ### 0. Descoberta de 08/12: o que construir no painel
 - Agente: orquestrador (com todos)
-- Estado: a fazer
+- Estado: esperando o Vini (proposta entregue em 08/12 às 14h; falta o sim nas funcionalidades e as 5 decisões)
 - Objetivo: seguir `.claude/skills/descoberta/SKILL.md` e entregar `descoberta/2026-12-08/proposta.md`, com as ideias da seção 8 do `documento-do-produto.md` como ponto de partida. O resumo da proposta vai para o Vini no fim da rodada.
 
 ### 5. Cenários fictícios dos clientes
