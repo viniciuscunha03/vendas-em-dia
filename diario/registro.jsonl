@@ -37,3 +37,4 @@
 {"data": "2026-12-08", "rodada": "16h", "agente": "clientes", "tarefa": 5, "etapas_concluidas": 2, "etapas_total": 2, "testes": "nao se aplica", "entregou": true, "inicio": "16:09", "fim": "16:11", "minutos": 2, "travado": null}
 {"data": "2026-12-08", "rodada": "16h", "agente": "auditor", "tarefa": 0, "etapas_concluidas": 1, "etapas_total": 1, "testes": "passando", "entregou": true, "inicio": "16:29", "fim": "16:31", "minutos": 2, "travado": null}
 {"data": "2026-12-08", "rodada": "16h", "agente": "orquestrador", "tarefa": 0, "etapas_concluidas": 1, "etapas_total": 1, "testes": "passando", "entregou": true, "inicio": "16:00", "fim": "16:40", "minutos": 40, "travado": null}
+{"data": "2026-12-08", "rodada": "18h", "agente": "orquestrador", "tarefa": 0, "etapas_concluidas": 1, "etapas_total": 4, "testes": "nao se aplica", "entregou": false, "inicio": "17:57", "fim": null, "minutos": 0, "travado": null}
