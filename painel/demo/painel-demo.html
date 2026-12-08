@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pguEY+/F58rDNPjn5PoeIYyMsJgXOW/cYVTLo3zyXrk='; style-src 'sha256-ShO2uAQlUbM5hQxWUSpb0lq1TnTmPp/vBraV/jHnoUM='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-36QCYBnm1GVGMfOxTmPfeqnS4JAtmFqJtQslK2c1p1E='; style-src 'sha256-ShO2uAQlUbM5hQxWUSpb0lq1TnTmPp/vBraV/jHnoUM='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -3491,7 +3491,7 @@ TELAS.inicio = function () {
     var pct = c.total ? Math.round(100 * c.feito / c.total) : 0;
     var barra = el("i"); barra.style.width = pct + "%";
     var wDia = widget("w-dia", "relogio", "Seu dia", null, false, null, null, el("div", null, [
-      el("div", { "class": "wid-kpi" }, [el("b", { text: c.feito + " de " + c.total }), el("span", { text: "feitas" })]),
+      el("div", { "class": "wid-kpi" }, [el("b", { text: c.feito + " de " + c.total }), el("span", { text: "itens do dia feitos" })]),
       el("div", { "class": "dia-w" }, [el("div", { "class": "trilho", "aria-hidden": "true" }, barra),
         el("div", { "class": "leg" }, [el("span", { text: p.estado.fechado ? "Dia fechado às " + p.estado.fechado : "Faltam " + dur(c.falta) }), el("span", { text: plural(c.urgente, "urgente", "urgentes") })])])
     ]));
@@ -3501,7 +3501,7 @@ TELAS.inicio = function () {
       .sort(function (x, y) { return ORDEM_PRIO[x.prioridade] - ORDEM_PRIO[y.prioridade]; });
     var wTar = widget("w-tarefas", "tarefa", "Tarefas", ESTADO.contadores && ESTADO.contadores.hoje != null ? ESTADO.contadores.hoje : c.urgente + c.hoje, c.urgente > 0, "#/hoje", "w-abrir-hoje",
       pend.length ? el("div", { "class": "wid-lista" }, pend.slice(0, 3).map(function (it) {
-        return linhaW({ href: "#/hoje", k: "w-tar:" + it.id }, [el("span", { "class": "wt" }, [el("span", { "class": "w1", text: it.titulo }),
+        return linhaW({ k: "w-tar:" + it.id, on: { click: function () { abrirItem(it); } } }, [el("span", { "class": "wt" }, [el("span", { "class": "w1", text: it.titulo }),
           el("span", { "class": "w2" + (it.prioridade === "urgente" ? " urg" : ""), text: (it.prioridade === "urgente" ? "Urgente. " : "") + (it.motivo || NOME_PRIO[it.prioridade]) })])]);
       })) : vazioW("Nenhuma tarefa pendente."));
 

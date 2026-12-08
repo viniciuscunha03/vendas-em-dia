@@ -39,7 +39,9 @@ Horário de Brasília.
 - Agente: orquestrador conduz; designer é dono do design system; construtor, integracoes, vendedora e revisor juntos
 - Estado: em construção
 - Feito na rodada das 19h de 08/12 (no homologacao, revisor aprovou): design system novo em variáveis num lugar só (topo de `painel/web/estilo.css`) com LEIA-ME novo; tela inicial com resumo das 5 áreas em cartões, na ordem da vendedora; demonstração republicada.
-- Próximo passo: ajustes do dashboard (tirar a repetição entre a faixa de contadores e o cartão Tarefas; cartão de "gente", como aniversário e assunto pessoal a retomar), depois os módulos na ordem da vendedora: Caixa (e-mail), Clientes, Agenda, Funil.
+- Rodada das 19h30 de 08/12 (o Vini achou a primeira versão fraca e escolheu: tela inicial só com painel de resumo, cara de sistema de gestão, acabamento nível Linear ou Notion): tela Início nova com widgets por área, barra lateral escura, Hoje passa a se chamar Tarefas. No homologacao.
+- Próximo passo (atualizado 19h40): lado pessoal do cliente no widget Clientes (aniversário, assunto a retomar) e meta do mês no topo, se os dados fictícios tiverem; depois os módulos: Caixa (cara de e-mail), Clientes, Agenda, Funil.
+- Próximo passo anterior: ajustes do dashboard (tirar a repetição entre a faixa de contadores e o cartão Tarefas; cartão de "gente", como aniversário e assunto pessoal a retomar), depois os módulos na ordem da vendedora: Caixa (e-mail), Clientes, Agenda, Funil.
 - Rodadas: extras à 0h, 1h, 2h e 3h de 09/12 (aprovadas pelo Vini às 18h53) mais as das 4h, 5h, 6h e 7h. As tarefas 8, 10 e 12 só voltam depois desta.
 - Decisão já tomada (não reabrir): o Vendas em Dia terá um padrão visual próprio, sem copiar a cara de Gmail, RD Station ou HubSpot. Cada módulo segue o jeito que aquele tipo de ferramenta costuma funcionar (agenda com cara de agenda, e-mail com cara de e-mail), mas sempre dentro do mesmo design system. Este pedido SUBSTITUI o sistema visual aprovado antes (`painel/web/css/LEIA-ME-design.md`, regra 6 do CLAUDE.md): não é pergunta para o Vini.
 - O que mudar:

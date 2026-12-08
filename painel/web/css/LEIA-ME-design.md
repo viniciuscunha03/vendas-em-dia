@@ -13,6 +13,7 @@ O bloco tem 5 partes, nesta ordem:
 3. **Forma e movimento**
 4. **Cor** (tema claro; o tema escuro repete os mesmos nomes logo abaixo, duas vezes: automático e escolhido à mão)
 5. **Componentes** (cartão e botão, derivados das partes acima)
+6. **Barra lateral** (escura)
 
 ## 1. Tipografia
 
@@ -27,7 +28,7 @@ Escala de 4: `--e1` 4, `--e2` 8, `--e3` 12, `--e4` 16, `--e5` 24, `--e6` 32. Alv
 
 ## 3. Forma e movimento
 
-- `--raio` 10 (botão, campo, item de lista) e `--raio-g` 14 (cartão).
+- `--raio` 8 (botão, campo, item de lista) e `--raio-g` 12 (cartão).
 - `--rapido` 160 ms e `--medio` 220 ms. Tudo some com "reduzir movimento" do aparelho.
 
 ## 4. Cor
@@ -71,13 +72,20 @@ Contraste medido em Python (08/12, 19h): todo texto fica em 5,0:1 ou mais sobre 
 - Selos (`.selo`): `.urgente`, `.ok`, `.sim`, `.aviso`, `.se_der_tempo`.
 - Tela: carregando (barra fina no alto depois de 200 ms), vazio (`.vazio`, título curto e uma frase), erro (mesmo formato com "Tentar de novo"), sucesso (aviso no rodapé com Desfazer).
 
-## Tela inicial (dashboard)
+## Tela inicial: Início (dashboard)
 
-Ordem definida pela vendedora (Bia, 08/12): **Tarefas de hoje, E-mail, Clientes, Agenda, Funil**; notificações só como número discreto ("1 aviso"), que abre a lista.
+Decisão do Vini (08/12, 19h22): a tela inicial é só o painel de resumo; cara de sistema de gestão; acabamento no nível de Linear ou Notion (sem copiar).
 
-- Celular: primeiro o cartão Agora (próxima ação com o botão de resolver), depois o resumo das áreas em duas colunas, depois o dia em horários.
-- Computador: resumo das áreas no alto, em três colunas; Agora e a ficha do cliente na coluna da direita; o dia em horários embaixo do resumo.
-- Sem faixas que rolam de lado (nada de estilo Netflix): os cartões quebram em linhas.
+- Cabeçalho: saudação com o nome, dia e hora, e o sino de avisos (número em vermelho só quando há aviso).
+- Primeira linha: cartão Agora (próxima ação, com Feito e Depois) e o widget "Seu dia" (progresso e quanto falta).
+- Depois um widget por área, na ordem da vendedora: Tarefas, E-mail, Clientes para retomar, Agenda de hoje, Funil. No computador, Agenda sobe para a segunda linha e Clientes e Funil ficam lado a lado na terceira.
+- Widget (`.wid`): cabeçalho com ícone, nome, número (`.wn`, vermelho se urgente) e "Abrir"; até 3 linhas (`.wl`); cada linha abre o item direto (tarefa ou ficha), "Abrir" leva ao módulo completo.
+- Funil mostra o valor em aberto e uma barra por etapa (`.etapas-w`).
+- Sem faixas que rolam de lado: os widgets quebram em linhas.
+
+## Barra lateral
+
+Escura nos dois temas (`--lateral-*`), item ativo com fundo `--lateral-ativo` e filete `--lateral-destaque`. No celular, barra de baixo com 7 abas: Início, Tarefas, Caixa, Agenda, Reuniões, Clientes, Funil (rótulo de 12 px abaixo de 430 px).
 
 ## Módulos (próximas rodadas)
 
