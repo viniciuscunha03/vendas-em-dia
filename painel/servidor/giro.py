@@ -13,10 +13,18 @@ REGRA DO GIRO (a mesma em web/demo/backend-demo.js):
 - Pedido sem quantidade (formato antigo, só o nome) não entra na conta: item que é só texto, item sem
   "quantidade", com quantidade vazia (None, "") ou que não é número, zero, negativa ou infinita é ignorado,
   sem erro. Quantidade escrita como texto numérico ("100") conta, como na demonstração.
+- Texto no jeito brasileiro: ponto separa milhar e vírgula separa decimal. "1.000" é mil, "1.000,5" é mil e meio,
+  "2,5" é dois e meio. Sem vírgula, ponto só é milhar se vier em grupos de 3 ("1.000", "12.500"); fora isso, "2.5"
+  vale dois e meio. Qualquer outra escrita ("1e3", "0x10", "1_000") é ignorada, igual nas duas versões.
+- Pedido sem a lista de itens (sem a chave "itens", itens None ou que não é lista) é ignorado, sem erro.
 """
+import re
 import math
 
 DIAS_MES = 30.4375
+_MILHAR = re.compile(r"^\d{1,3}(\.\d{3})+(,\d+)?$")
+_VIRGULA = re.compile(r"^\d+(,\d+)?$")
+_PONTO = re.compile(r"^\d+(\.\d+)?$")
 
 
 def _redondo(x):
@@ -30,6 +38,18 @@ def numero_rotulo(n):
     return ("%.1f" % n).replace(".", ",")
 
 
+def _texto_brasileiro(q):
+    """Lê quantidade escrita como texto, no jeito brasileiro. Devolve float ou 0 se não der para ler."""
+    t = str(q).strip()
+    if _MILHAR.match(t):
+        t = t.replace(".", "").replace(",", ".")
+    elif _VIRGULA.match(t):
+        t = t.replace(",", ".")
+    elif not _PONTO.match(t):
+        return 0
+    return float(t)
+
+
 def _quantidade(it):
     """Quantidade do item como número, ou 0 se não der para usar (item antigo só com o nome, vazio, texto)."""
     if not isinstance(it, dict):
@@ -38,10 +58,7 @@ def _quantidade(it):
     if isinstance(q, bool) or q is None:
         return 0
     if not isinstance(q, (int, float)):
-        try:
-            q = float(str(q).strip())
-        except ValueError:
-            return 0
+        q = _texto_brasileiro(q)
         if math.isfinite(q) and q == int(q):
             q = int(q)
     if not math.isfinite(q) or q <= 0:
@@ -58,7 +75,10 @@ def giro_por_produto(pedidos, hoje, dias_entre):
     meses = min(12, max(1, int(math.ceil(dias_entre(janela[0]["data"], hoje) / DIAS_MES))))
     por = {}
     for p in janela:
-        for it in p["itens"]:
+        itens = p.get("itens")
+        if not isinstance(itens, list):
+            continue
+        for it in itens:
             q = _quantidade(it)
             if q <= 0 or not it.get("produto"):
                 continue

@@ -87,6 +87,43 @@ class TestItemAntigoSoComNome(unittest.TestCase):
             self.assertEqual(json.loads(json.dumps(giro.giro_por_produto(caso, "2026-12-08", u.dias_entre))), js[i], i)
 
 
+class TestPedidoSemItensEMilharBrasileiro(unittest.TestCase):
+    """Pontos do revisor deixados para depois (16h): pedido sem itens e "1.000" no jeito brasileiro."""
+
+    def test_pedido_sem_itens_e_ignorado(self):
+        ps = [{"data": "2026-10-09"}, {"data": "2026-10-20", "itens": None}, {"data": "2026-10-25", "itens": "Fita"},
+              ped("2026-11-09", 100), ped("2026-12-01", 100)]
+        g = giro.giro_por_produto(ps, "2026-12-08", u.dias_entre)
+        self.assertEqual(len(g), 1)
+        self.assertEqual((g[0]["pedidos"], g[0]["total_12m"]), (2, 200))
+
+    def test_quantidade_no_jeito_brasileiro(self):
+        casos = {"1.000": 1000, "12.500": 12500, "1.000,5": 1000.5, "2,5": 2.5, " 1.000 ": 1000, "100": 100,
+                 "2.5": 2.5, "1.234.567": 1234567, "1.000.5": 0, "1,000": 1, "1e3": 0, "0x10": 0, "1_000": 0,
+                 "1.00": 1, ",5": 0, "1.": 0, "-1.000": 0}
+        for texto, esperado in casos.items():
+            self.assertEqual(giro._quantidade({"produto": "Fita", "quantidade": texto}), esperado, texto)
+
+    def test_mil_em_texto_entra_como_mil(self):
+        g = giro.giro_por_produto([ped("2026-11-09", "1.000"), ped("2026-12-01", "1.000,5")], "2026-12-08", u.dias_entre)[0]
+        self.assertEqual((g["total_12m"], g["total_rotulo"], g["ultima_rotulo"]), (2000.5, "2000,5", "1000,5"))
+
+    @unittest.skipUnless(shutil.which("node"), "Node não instalado")
+    def test_paridade_com_a_demonstracao(self):
+        textos = ["1.000", "12.500", "1.000,5", "2,5", " 1.000 ", "2.5", "1.234.567", "1.000.5", "1,000", "1e3",
+                  "0x10", "1_000", "1.00", ",5", "1.", "-1.000", "nan", "Infinity", "", "abc"]
+        casos = [[{"data": "2026-10-09"}, {"data": "2026-10-20", "itens": None}, {"data": "2026-10-25", "itens": "Fita"},
+                  ped("2026-11-09", 100), ped("2026-12-01", 100)]]
+        casos += [[ped("2026-10-09", t), ped("2026-11-09", t, "Fita"), ped("2026-12-01", t)] for t in textos]
+        script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "giro_runner.js")
+        saida = subprocess.run(["node", script], input=json.dumps({"hoje": "2026-12-08", "casos": casos}),
+                               capture_output=True, text=True, timeout=60, check=True).stdout
+        js = json.loads(saida)
+        self.assertEqual(len(js), len(casos))
+        for i, caso in enumerate(casos):
+            self.assertEqual(json.loads(json.dumps(giro.giro_por_produto(caso, "2026-12-08", u.dias_entre))), js[i], i)
+
+
 class TestFormaDoBlingReal(unittest.TestCase):
     def test_itens_do_pedido(self):
         resp = {"data": {"id": 1, "itens": [

@@ -52,15 +52,24 @@
   /* giro por produto: mesma regra de servidor/giro.py (meses sem compra contam como zero; janela de 365 dias;
      meses de histórico do primeiro pedido na janela até hoje, para cima, entre 1 e 12; giro só com 2 pedidos ou mais) */
   function numeroRotulo(n) { return n === Math.floor(n) ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".") : n.toFixed(1).replace(".", ","); }
+  /* texto no jeito brasileiro: "1.000" é mil, "1.000,5" e "2,5" com vírgula decimal; "2.5" sem milhar vale 2,5; o resto fica fora */
+  function textoBrasileiro(v) {
+    var t = String(v).trim();
+    if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, "").replace(",", ".");
+    else if (/^\d+(,\d+)?$/.test(t)) t = t.replace(",", ".");
+    else if (!/^\d+(\.\d+)?$/.test(t)) return 0;
+    return +t;
+  }
   function giroPorProduto(pedidos, h) {
     var jan = pedidos.filter(function (p) { var d = diasEntre(p.data, h); return d >= 0 && d <= 365; }).sort(function (a, b) { return cmp(a.data, b.data); });
     if (!jan.length) return [];
     var meses = Math.min(12, Math.max(1, Math.ceil(diasEntre(jan[0].data, h) / 30.4375))), por = {}, ordem = [];
     jan.forEach(function (p) {
+      if (!Array.isArray(p.itens)) return;  /* pedido sem a lista de itens: fica fora, sem erro */
       p.itens.forEach(function (it) {
         /* item antigo só com o nome (texto), sem quantidade, vazia ou não numérica: fica fora da conta, sem erro */
         var v = (typeof it === "object" && it) ? it.quantidade : null;
-        var q = (typeof v === "number" || (typeof v === "string" && v.trim() !== "")) ? +v : 0;
+        var q = typeof v === "number" ? v : typeof v === "string" ? textoBrasileiro(v) : 0;
         if (!isFinite(q) || q <= 0 || !it.produto) return;
         var g = por[it.produto];
         if (!g) { g = por[it.produto] = { produto: it.produto, unidade: it.unidade || "", total: 0, pedidos: 0 }; ordem.push(g); }
