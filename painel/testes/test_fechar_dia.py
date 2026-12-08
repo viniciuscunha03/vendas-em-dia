@@ -71,7 +71,7 @@ class TestTelaHoje(unittest.TestCase):
         self.assertIn('selo("sim", "Agora")', corpo_funcao(texto, "linhaBloco"))
 
     def test_sem_travessao(self):
-        self.assertNotRegex(fonte(), "[–—]")
+        self.assertNotRegex(fonte(), "[" + chr(0x2013) + chr(0x2014) + "]")
 
 
 if __name__ == "__main__":
