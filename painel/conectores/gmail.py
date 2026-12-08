@@ -26,7 +26,7 @@ class Adaptador(Email):
         self._trava = threading.Lock()
         self.pendentes = {}     # id local: (relógio, mensagem, thread_id)
         self.enviados = {}      # id local: id do Gmail
-        self.falhas = {}        # id local: mensagem de erro para o aviso do painel
+        self.falhas = {}        # id local: {"para", "erro"}, lido pelo painel em falhas_de_envio
 
     @property
     def cliente(self):
@@ -55,7 +55,7 @@ class Adaptador(Email):
         with self._trava:
             relogio = threading.Timer(self.espera, self.despachar, args=(mid,))
             relogio.daemon = True
-            self.pendentes[mid] = (relogio, bruto, thread_id)
+            self.pendentes[mid] = (relogio, bruto, thread_id, para)
         if self.espera <= 0:
             self.despachar(mid)
         else:
@@ -68,17 +68,26 @@ class Adaptador(Email):
             pendente = self.pendentes.pop(mid, None)
         if pendente is None:
             return None
-        _, bruto, thread_id = pendente
+        _, bruto, thread_id, para = pendente
         corpo = {"raw": bruto}
         if thread_id:
             corpo["threadId"] = thread_id
         try:
             resposta = self.cliente.pedir("POST", self.cliente.gmail_url + "/users/me/messages/send", None, corpo)
-        except Exception as e:      # falha vira aviso; nunca reenvia sozinho
-            self.falhas[mid] = str(e)
+        except Exception as e:      # falha vira aviso no painel; nunca reenvia sozinho
+            with self._trava:
+                self.falhas[mid] = {"para": para, "erro": str(e)}
             return None
-        self.enviados[mid] = resposta.get("id", "")
+        with self._trava:
+            self.enviados[mid] = resposta.get("id", "")
+            # saiu um e-mail para o mesmo endereço: o aviso da falha anterior não vale mais
+            for antigo in [k for k, v in self.falhas.items() if v["para"].lower() == para.lower()]:
+                del self.falhas[antigo]
         return self.enviados[mid]
+
+    def falhas_de_envio(self):
+        with self._trava:
+            return [{"id": k, "para": v["para"]} for k, v in self.falhas.items()]
 
     def desfazer_envio(self, mensagem_id):
         with self._trava:

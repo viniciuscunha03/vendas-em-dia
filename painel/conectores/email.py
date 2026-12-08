@@ -19,3 +19,7 @@ class Email:
     def desfazer_envio(self, mensagem_id):
         """Cancela um envio ainda na espera (o real segura o envio alguns segundos, como o Gmail)."""
         raise NotImplementedError
+
+    def falhas_de_envio(self):
+        """Envios que não saíram, para o aviso do painel: [{id, para}]. Quem envia na hora (o simulado) não tem."""
+        return []
