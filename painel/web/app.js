@@ -628,11 +628,28 @@ function frasePronto(r) {
   if (!r.total) return "Nenhum item marcado hoje.";
   return "Você resolveu " + plural(r.total, "item", "itens") + " hoje.";
 }
+/* há quanto tempo o cliente espera, sem culpa: "3 dias de atraso" vira "esperando há 3 dias" */
+function esperaDe(it) {
+  var m = /^(\d+) dias? de atraso$/.exec(it.selo || "");
+  return m ? "esperando há " + plural(+m[1], "dia", "dias") : (it.motivo || "");
+}
+/* os urgentes que vão ficar para amanhã, em destaque antes de confirmar (não bloqueia o fechamento) */
+function urgentesQueFicam(r) {
+  var urg = r.faltam.filter(function (it) { return it.prioridade === "urgente"; });
+  if (!urg.length) return null;
+  return el("section", { "class": "ficam-urg", "aria-label": "Urgentes que ficam para amanhã" }, [
+    el("p", { "class": "ficam-tit" }, [selo("urgente", plural(urg.length, "urgente fica", "urgentes ficam") + " para amanhã")]),
+    el("ul", null, urg.map(function (it) {
+      return el("li", null, [el("b", { text: it.titulo }), el("span", { "class": "m", text: (it.acao.tipo === "tarefa" && it.motivo ? it.motivo + ", " : "") + esperaDe(it) })]);
+    }))
+  ]);
+}
 function folhaFecharDia() {
   var D = H.D, r = resolvidosDoDia(D);
   abrirFolha("Fechar o dia", [
     el("p", { "class": "resolveu", text: frasePronto(r) }),
     r.total ? listaResolvidos(r) : null,
+    urgentesQueFicam(r),
     el("p", { "class": "nota", text: r.faltam.length ? plural(r.faltam.length, "item passa", "itens passam") + " para amanhã. Tudo já está gravado." : "Tudo já está gravado." }),
     botao("Fechar o dia", { "class": "bt cheio largo", k: "fechar-sim" }, function () {
       fecharFolha(); var e = {}; r.faltam.forEach(function (it) { e[it.id] = "amanha"; }); e.fechar = "feito";
@@ -658,7 +675,7 @@ function cartaoAgora(D, p) {
     var fechado = p.estado.fechado, r = resolvidosDoDia(D);
     var titulo = fechado ? frasePronto(r) : (D.naoCabe.length ? "O que falta não cabe hoje" : "Tudo visto por hoje");
     return el("section", { "class": "agora vazio" + (fechado ? " fechado" : ""), "aria-label": fechado ? "Dia fechado" : "Agora" }, [
-      el("div", { "class": "agora-topo" }, el("span", { "class": "rot", text: fechado ? "Dia fechado às " + fechado : "Agora" })),
+      el("div", { "class": "agora-topo" }, el("span", { "class": "rot", text: fechado ? "Resumo do dia" : "Agora" })),
       el("h2", { text: titulo }),
       fechado ? (r.total ? listaResolvidos(r, 5) : null) : el("p", { "class": "motivo", text: "Nada pendente na agenda." }),
       fechado && r.amanha ? el("p", { "class": "motivo", text: plural(r.amanha, "item ficou", "itens ficaram") + " para amanhã." }) : null,
@@ -824,7 +841,9 @@ TELAS.hoje = function () {
       el("div", { "class": "contas", role: "group", "aria-label": "Filtrar a agenda" }, [
         contador(D, "urgente", "urg" + (c.urgente ? " tem" : ""), "Urgente", c.urgente),
         contador(D, "hoje", "hoje", "Hoje", c.hoje),
-        (function () { var b = contador(D, "feito", "feito", "Feito", c.feito, el("small", { text: " de " + c.total })); b.appendChild(el("span", { "class": "barra-dia", "aria-hidden": "true" }, barraI)); return b; })()
+        /* dia fechado: o que ficou foi para amanhã, então "1 de 1" confundia; mostra só quantos foram feitos hoje */
+        p.estado.fechado ? contador(D, "feito", "feito", "Feito hoje", c.feito)
+          : (function () { var b = contador(D, "feito", "feito", "Feito", c.feito, el("small", { text: " de " + c.total })); b.appendChild(el("span", { "class": "barra-dia", "aria-hidden": "true" }, barraI)); return b; })()
       ]),
       el("div", { "class": "falta" }, [p.estado.fechado ? el("span", null, ["Dia fechado às ", el("b", { text: p.estado.fechado })])
           : el("span", null, ["Faltam ", el("b", { text: dur(c.falta) })]),

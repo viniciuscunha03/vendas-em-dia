@@ -74,5 +74,49 @@ class TestTelaHoje(unittest.TestCase):
         self.assertNotRegex(fonte(), "[" + chr(0x2013) + chr(0x2014) + "]")
 
 
+ESPERA = r"""
+const fs = require("fs"), vm = require("vm");
+const ctx = { TELAS: {}, setInterval: function () {}, plural: function (n, um, muitos) { return n + " " + (n === 1 ? um : muitos); } };
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(process.argv[1], "utf8"), ctx);
+console.log(JSON.stringify([ctx.esperaDe({ selo: "3 dias de atraso", motivo: "x" }), ctx.esperaDe({ selo: "1 dia de atraso" }),
+  ctx.esperaDe({ selo: "", motivo: "Retorno combinado" })]));
+"""
+
+
+@unittest.skipUnless(shutil.which("node"), "Node não instalado")
+class TestUrgentesQueFicam(unittest.TestCase):
+    def test_espera_sem_culpa(self):
+        saida = subprocess.run(["node", "-e", ESPERA, HOJE_JS], capture_output=True, text=True, timeout=30)
+        self.assertEqual(saida.returncode, 0, saida.stderr)
+        self.assertEqual(json.loads(saida.stdout), ["esperando há 3 dias", "esperando há 1 dia", "Retorno combinado"])
+
+
+class TestAjustesDaBia(unittest.TestCase):
+    def test_hora_do_fechamento_aparece_uma_vez(self):
+        # a hora fica no topo; o cartão não repete "Dia fechado às"
+        self.assertNotIn("Dia fechado às", corpo_funcao(fonte(), "cartaoAgora"))
+        tela = fonte()[fonte().index("TELAS.hoje = function"):]
+        self.assertEqual(tela.count('"Dia fechado às "'), 1)
+
+    def test_contador_nao_vira_1_de_1(self):
+        tela = fonte()[fonte().index("TELAS.hoje = function"):]
+        self.assertIn('p.estado.fechado ? contador(D, "feito", "feito", "Feito hoje", c.feito)', tela)
+
+    def test_urgentes_em_destaque_sem_bloquear(self):
+        texto = fonte()
+        folha = corpo_funcao(texto, "folhaFecharDia")
+        self.assertIn("urgentesQueFicam(r)", folha)
+        self.assertLess(folha.index("urgentesQueFicam(r)"), folha.index('botao("Fechar o dia"'))
+        urg = corpo_funcao(texto, "urgentesQueFicam")
+        self.assertIn('"urgente"', urg)
+        self.assertIn("esperaDe(it)", urg)
+        self.assertIn("it.motivo", urg)              # a tarefa diz de quem é
+        self.assertNotIn("botao(", urg)            # só mostra; o fechamento continua com um toque
+        self.assertNotIn("disabled", folha)
+        for culpa in ("atrasou", "esqueceu", "deveria", "falhou"):
+            self.assertNotIn(culpa, urg.lower())
+
+
 if __name__ == "__main__":
     unittest.main()
