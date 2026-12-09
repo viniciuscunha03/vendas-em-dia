@@ -37,7 +37,7 @@ Horário de Brasília.
 
 ### 14. Redesenho do Vendas em Dia (PRIORIDADE MÁXIMA, pedido do Vini em 08/12 às 18h49)
 - Agente: orquestrador conduz; designer é dono do design system; construtor, integracoes, vendedora e revisor juntos
-- Estado: em construção
+- Estado: esperando o Vini (pedido de aprovação #2, https://github.com/viniciuscunha03/vendas-em-dia/pull/2); faltam os módulos Clientes, Agenda, Funil em colunas e Tarefas em duas colunas
 - Feito na rodada das 19h de 08/12 (no homologacao, revisor aprovou): design system novo em variáveis num lugar só (topo de `painel/web/estilo.css`) com LEIA-ME novo; tela inicial com resumo das 5 áreas em cartões, na ordem da vendedora; demonstração republicada.
 - Rodada das 19h30 de 08/12 (o Vini achou a primeira versão fraca e escolheu: tela inicial só com painel de resumo, cara de sistema de gestão, acabamento nível Linear ou Notion): tela Início nova com widgets por área, barra lateral escura, Hoje passa a se chamar Tarefas. No homologacao.
 - Próximo passo (atualizado 19h40): lado pessoal do cliente no widget Clientes (aniversário, assunto a retomar) e meta do mês no topo, se os dados fictícios tiverem; depois os módulos: Caixa (cara de e-mail), Clientes, Agenda, Funil.
@@ -45,6 +45,7 @@ Horário de Brasília.
 - Rodada das 4h de 09/12 (no homologacao, revisor aprovou, privacidade conferida): aba Bem-estar (fim do dia e fechamento, aviso de dia que não cabe contado da hora atual, almoço protegido, dica do dia que se desliga, lembrete de conversa a cada 15 dias); no celular pelo botão Mais do topo. Próximo (5h): Bem-estar mais fácil de achar no celular e janela Fechar o dia começando pelo que ela resolveu; depois módulos Tarefas e Caixa.
 - Rodada das 5h de 09/12 (no homologacao, revisor aprovou duas vezes): Bem-estar com 1 toque no celular (linha no fim do cartão Seu dia, no Início; barra de baixo segue com 7 abas); janela Fechar o dia de Tarefas começa pelo que ela resolveu, mesma frase da Bem-estar; botão Fechar o dia no topo de Tarefas, sem rolar. Próximo (6h): módulos Tarefas e Caixa; depois Clientes e Agenda.
 - Rodada das 6h de 09/12 (no homologacao, revisor aprovou): Caixa com cara de e-mail (lista e conversa lado a lado no computador, conversa em tela cheia no celular, nenhuma ação perdida); botão Fechar o dia do topo de Tarefas com cara de botão. Próximo (7h): tempo de espera real na Caixa e ordem por quem espera há mais tempo (a vendedora travou aí); depois Clientes e Agenda; conferência, auditoria, boletim e pedido de aprovação.
+- Rodada das 7h de 09/12 (no homologacao, revisor aprovou com ressalvas): Caixa mostra o tempo de espera real ("Espera há 2 dias") e começa por quem espera há mais tempo; no celular, resposta e Enviar sem rolar (mensagens anteriores a 1 toque). Pedido de aprovação #2 aberto. Próximo: módulos Clientes e Agenda; teste automático do Enviar sem rolar; na lista da Caixa, mostrar quem já é cliente com pedido andando e quem tem prazo (pedido da vendedora).
 - Pedidos do Vini às 19h50 de 08/12 (entram na madrugada, dentro desta tarefa):
   1. Janela de dicas cobrindo a tela: corrigido às 19h51 (a dica agora fica no alto da página, sem cobrir nada).
   2. Aba Bem-estar, nova: na barra lateral e na barra de baixo. Segue o princípio 12 e o item 22 do `documento-do-produto.md`: começo e fim do dia, pausa protegida, conquistas reconhecidas, aviso de dia que não cabe. O que estiver ali é só do vendedor e nunca aparece para o dono. Nada de dado de saúde guardado (sem humor, sono ou sintoma). A vendedora diz o que entra; o designer usa o design system; o revisor confere a privacidade antes de entregar.
@@ -74,7 +75,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 7. Reunião certa
 - Agente: construtor (com o designer na tela)
-- Estado: esperando o Vini (aprovada pelo revisor às 16h06)
+- Estado: entregue (aprovada pelo Vini em 08/12 às 17h37, pedido de aprovação #1)
 - Objetivo: item 1 da proposta. A demonstração avisa quando a análise é de exemplo; a revisão mostra data, falantes e trechos da conversa colada; se não bater, "Confirmar tudo" fica desligado. Meta: no máximo 6 toques no celular, colando o texto.
 - Etapas:
   1. Servidor e demonstração conferem a análise com a conversa (data no cabeçalho, cliente entre os falantes, trechos que aparecem) e devolvem o resultado na revisão, igual em Python e JavaScript (feito 08/12)
@@ -112,7 +113,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 9. Cliente escreveu e Respondeu? em um toque
 - Agente: construtor (com o designer na tela)
-- Estado: esperando o Vini (aprovada pelo revisor às 15h26)
+- Estado: entregue (aprovada pelo Vini em 08/12 às 17h37, pedido de aprovação #1)
 - Objetivo: item 3 da proposta. Marcar em um toque que o cliente escreveu (marca "à mão") e, depois do envio, "Respondeu? Sim / Não / Depois". Promessa vaga ("te retorno", "vou verificar", "estamos verificando") vira combinado com prazo.
 - Etapas:
   1. Achar promessa no texto enviado (`painel/servidor/promessas.py` e o mesmo na demonstração): "te retorno", "vou verificar", "estamos verificando" e afins; prazo dito (hoje, amanhã, dia da semana, dd/mm) ou, se vago, o dia útil seguinte (a confirmar com o Vini) (feito 08/12)
@@ -164,7 +165,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 13. Fechar o dia mostrando o que foi resolvido
 - Agente: designer (com o construtor)
-- Estado: esperando o Vini (ajustes 10 e 11 aprovados pelo revisor às 16h06)
+- Estado: entregue (aprovada pelo Vini em 08/12 às 17h37, pedido de aprovação #1)
 - Objetivo: item 8 da proposta. O fechamento mostra o que a vendedora resolveu no dia; de manhã o Hoje mostra uma primeira coisa só.
 - Etapas:
   1. A folha "Fechar o dia" mostra "Você resolveu N itens hoje" e a lista do que foi feito ou tentado (selo "Feito" ou "Tentou contato"), sem "Faltam". (feito 08/12)
@@ -186,7 +187,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 2. Reuniões na barra de baixo do celular
 - Agente: designer
-- Estado: esperando o Vini (aprovada pelo revisor às 14h57)
+- Estado: entregue (aprovada pelo Vini em 08/12 às 17h37, pedido de aprovação #1)
 - Objetivo: "Reuniões" acessível em um toque no celular, sem piorar as outras abas.
 - Etapas:
   1. "Reuniões" vira a quarta aba da barra de baixo (Hoje, Caixa, Agenda, Reuniões, Clientes, Funil), com o número de reuniões para registrar nela, como já é no computador; a Agenda fica sem esse número. (feito 08/12)
@@ -201,6 +202,8 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 - Etapas: (o revisor acrescenta)
   1. Sugestão do revisor em 08/12, 16h30: mostrar a rodada pelo horário agendado (o registro chama a rodada das 15h de "14h26")
   2. Sugestão do revisor em 08/12, 16h30: um bloco só "Espera por você" com pedidos de aprovação, tarefas esperando o Vini e perguntas
+  3. Sugestão do revisor em 09/12, 7h: estado da tarefa lido pela primeira palavra ("esperando o Vini" antes de "revisor") e perguntas do diário já respondidas, encerradas ou de pedido fechado saem do "Espera por você" (hoje mostra 3 perguntas que não valem mais)
+  4. Sugestão do revisor em 09/12, 7h: minutos contados pela última linha de cada agente em cada rodada (hoje soma a mais) e rótulos da régua do celular sem ficar um em cima do outro
 
 ### 1. Juntar o painel ao agente de vendas com a trava do modo protegido
 - Agente: construtor
@@ -210,7 +213,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 3. Conectar o Google em conta de teste (Agenda primeiro, depois envio de e-mail)
 - Agente: integracoes
-- Estado: esperando o Vini (aprovada pelo revisor às 15h13; o primeiro uso real depende do Vini seguir painel/docs/conectar-google-teste.md)
+- Estado: entregue (aprovada pelo Vini em 08/12 às 17h37, pedido de aprovação #1; o primeiro uso real depende do Vini seguir painel/docs/conectar-google-teste.md)
 - Objetivo: adaptador real de Google Agenda e de envio pelo Gmail, testado contra servidor falso, com o passo a passo de autorização para o Vini fazer numa conta de teste.
 - Resposta do Vini (08/12, 14h14): usar a conta boletobom.boletopago@gmail.com. É Gmail comum, não Workspace: o app fica como "Externo" em modo de teste, e a autorização expira a cada 7 dias (ver painel/docs/conexoes.md). Quem autoriza é o Vini; nenhuma senha ou token entra no repositório.
 - Etapas:
