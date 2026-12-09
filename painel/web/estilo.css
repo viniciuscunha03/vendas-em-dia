@@ -593,7 +593,8 @@ mark.atual{background:var(--destaque);color:var(--sobre-acao)}
 .card .abre .px{font-size:var(--t-meta);color:var(--tinta);display:flex;gap:5px;align-items:flex-start;margin-top:2px}
 .card .abre .px svg{color:var(--suave);margin-top:1px}
 .ev.bloco .cx{background:var(--fixo)}
-.q-reu{min-width:20px;height:20px;border-radius:10px;background:var(--urgente);color:var(--papel);font-size:12px;font-weight:var(--p-forte);display:inline-grid;place-items:center;padding:0 6px}
+/* sem vermelho (09/12 20h): é o mesmo número do menu Reuniões, que é neutro; não é alerta */
+.q-reu{min-width:20px;height:20px;border-radius:10px;background:var(--toque);color:var(--tinta);font-size:12px;font-weight:var(--p-forte);display:inline-grid;place-items:center;padding:0 6px}
 
 /* =============================================================== NÚMEROS */
 .nums{display:grid;gap:var(--e3)}
@@ -723,6 +724,8 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
   .topo{padding:var(--e4) var(--e6) var(--e2)}
   .topo .so-celular{display:none}
   main{padding:var(--e2) var(--e6) var(--e6)}
+  /* Reuniões (09/12 20h): a coluna estreita começa na mesma linha do título, em vez de flutuar no meio */
+  main.estreita{margin-left:0}
   /* Tarefas (09/12 18h): duas colunas na ordem do celular; à esquerda o que fazer agora (Agora, avisos, ficha),
      à direita a agenda do dia. O olho começa pela ação, como no celular. */
   .hoje-grade{grid-template-columns:400px minmax(0,1fr);gap:var(--e4) var(--e6);align-items:start}

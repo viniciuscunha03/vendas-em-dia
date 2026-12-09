@@ -2205,20 +2205,34 @@ function linhaReuniaoL(x) {
   return el("li", null, el("a", { "class": "lin", href: "#/reunioes/" + x.id, k: "reu:" + x.id }, [
     el("div", { "class": "tx" }, [
       el("div", { "class": "t1" }, [el("span", { "class": "nome", text: x.cliente ? x.cliente.nome : x.titulo }), el("span", { "class": "q", text: x.data_rotulo + ", " + x.inicio })]),
-      el("div", { "class": "b", text: x.titulo }),
+      tituloQueDiz(x.titulo, x.cliente) ? el("div", { "class": "b", text: x.titulo }) : null,
       el("div", { "class": "chips" }, [x.passado ? seloEstado(x.estado, x.estado_rotulo) : (x.abertos ? el("span", { "class": "est est-sem" }, [icone("tarefa", 16), el("span", { text: plural(x.abertos, "combinado aberto", "combinados abertos") })]) : el("span", { "class": "est est-sem" }, [icone("agenda", 16), el("span", { text: "Preparar" })]))])
     ]), icone("seta", 18)]));
 }
+/* passada de usabilidade (09/12 20h): o título do evento só aparece quando diz algo além do nome do cliente
+   ("Reunião Empório Aurora" embaixo de "Empório Aurora" repetia) */
+function tituloQueDiz(titulo, cliente) {
+  if (!titulo || !cliente) return !!titulo;
+  var resto = titulo.replace(/^reuni[aã]o\s+(com\s+)?/i, "").trim().toLowerCase();
+  return !resto || cliente.nome.toLowerCase().indexOf(resto) !== 0;
+}
+/* lista (passada de usabilidade, 09/12 20h): o que pede ação vem primeiro (Para registrar), depois Próximas, e as já
+   registradas no fim. O topo não repete o número do menu. */
 function telaListaReunioes() {
   return api("GET", "/api/reunioes").then(function (r) {
-    var pend = r.passadas.filter(function (x) { return x.estado !== "registrada"; }).length;
-    var cab = topo("Reuniões", el("p", { "class": "sub-topo", text: pend ? plural(pend, "reunião para registrar", "reuniões para registrar") : "Tudo registrado" }));
+    var pend = r.passadas.filter(function (x) { return x.estado !== "registrada"; });
+    var feitas = r.passadas.filter(function (x) { return x.estado === "registrada"; });
+    var cab = topo("Reuniões", pend.length ? null : el("p", { "class": "sub-topo", text: r.passadas.length ? "Tudo registrado" : "Nenhuma reunião nos últimos 7 dias" }));
+    function secao(id, titulo, itens, vazio) {
+      if (!itens.length && !vazio) return null;
+      return el("section", { "class": "sec", "aria-labelledby": id }, [el("h2", { "class": "sec-t", id: id, text: titulo }),
+        itens.length ? el("ul", { "class": "lista" }, itens.map(linhaReuniaoL)) : vazio]);
+    }
     return [cab, el("main", { "class": "estreita" }, [
-      r.pasta_novos ? el("p", { "class": "aviso-pasta" }, [icone("pasta", 18), el("span", { text: plural(r.pasta_novos, "transcrição nova", "transcrições novas") + " na pasta de reuniões. Abra a reunião e use Adicionar transcrição." })]) : null,
-      el("section", { "class": "sec", "aria-labelledby": "t-passadas" }, [el("h2", { "class": "sec-t", id: "t-passadas", text: "Passadas, últimos 7 dias" }),
-        r.passadas.length ? el("ul", { "class": "lista" }, r.passadas.map(linhaReuniaoL)) : el("div", { "class": "papel vazio" }, [el("b", { text: "Nenhuma reunião" }), "As reuniões com cliente da agenda aparecem aqui."])]),
-      el("section", { "class": "sec", "aria-labelledby": "t-proximas" }, [el("h2", { "class": "sec-t", id: "t-proximas", text: "Próximas" }),
-        r.proximas.length ? el("ul", { "class": "lista" }, r.proximas.map(linhaReuniaoL)) : el("div", { "class": "papel vazio" }, [el("b", { text: "Nada marcado" }), "Reuniões novas aparecem aqui."])])
+      r.pasta_novos ? el("p", { "class": "aviso-pasta" }, [icone("pasta", 18), el("span", { text: plural(r.pasta_novos, "transcrição nova", "transcrições novas") + " na pasta. Abra a reunião e toque em Adicionar transcrição." })]) : null,
+      secao("t-registrar", "Para registrar", pend, null),
+      secao("t-proximas", "Próximas", r.proximas, el("div", { "class": "papel vazio" }, [el("b", { text: "Nada marcado" }), "Reuniões novas aparecem aqui."])),
+      secao("t-registradas", "Registradas, últimos 7 dias", feitas, null)
     ])];
   });
 }
@@ -2322,7 +2336,7 @@ function telaReuniao(id) {
   clearTimeout(ESPERA);
   return api("GET", "/api/reunioes/" + id).then(function (r) {
     var ev = r.evento, est = r.estado;
-    var cab = topo(r.cliente ? r.cliente.nome : ev.titulo, el("p", { "class": "sub-topo", text: ev.titulo + ", " + ev.data_rotulo + ", " + ev.inicio }), { href: "#/reunioes", rot: "Reuniões" });
+    var cab = topo(r.cliente ? r.cliente.nome : ev.titulo, el("p", { "class": "sub-topo", text: (tituloQueDiz(ev.titulo, r.cliente) ? ev.titulo + ", " : "") + ev.data_rotulo + ", " + ev.inicio }), { href: "#/reunioes", rot: "Reuniões" });
     var corpo = [];
     if (!ev.passado) {
       /* preparo: o que ficou combinado dos dois lados, em destaque */

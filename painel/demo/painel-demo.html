@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uC1AyIbMCn5DYMRCdri+IehTj5zhNYVGhL59wm5qsGU='; style-src 'sha256-mWOpSAV3ya2p3m9NSJ6b/GoGfMrfWsr/PheKS/tfVrU='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1ZDgdDSOrLcGF6x9G1/mj3kBaI0FvrmyG2sy/ONlqow='; style-src 'sha256-azxk4QMbKrYlg1/D0YNado6A+jFTUMCKHS2y2dDqJKw='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -603,7 +603,8 @@ mark.atual{background:var(--destaque);color:var(--sobre-acao)}
 .card .abre .px{font-size:var(--t-meta);color:var(--tinta);display:flex;gap:5px;align-items:flex-start;margin-top:2px}
 .card .abre .px svg{color:var(--suave);margin-top:1px}
 .ev.bloco .cx{background:var(--fixo)}
-.q-reu{min-width:20px;height:20px;border-radius:10px;background:var(--urgente);color:var(--papel);font-size:12px;font-weight:var(--p-forte);display:inline-grid;place-items:center;padding:0 6px}
+/* sem vermelho (09/12 20h): é o mesmo número do menu Reuniões, que é neutro; não é alerta */
+.q-reu{min-width:20px;height:20px;border-radius:10px;background:var(--toque);color:var(--tinta);font-size:12px;font-weight:var(--p-forte);display:inline-grid;place-items:center;padding:0 6px}
 
 /* =============================================================== NÚMEROS */
 .nums{display:grid;gap:var(--e3)}
@@ -733,6 +734,8 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
   .topo{padding:var(--e4) var(--e6) var(--e2)}
   .topo .so-celular{display:none}
   main{padding:var(--e2) var(--e6) var(--e6)}
+  /* Reuniões (09/12 20h): a coluna estreita começa na mesma linha do título, em vez de flutuar no meio */
+  main.estreita{margin-left:0}
   /* Tarefas (09/12 18h): duas colunas na ordem do celular; à esquerda o que fazer agora (Agora, avisos, ficha),
      à direita a agenda do dia. O olho começa pela ação, como no celular. */
   .hoje-grade{grid-template-columns:400px minmax(0,1fr);gap:var(--e4) var(--e6);align-items:start}
@@ -5045,20 +5048,34 @@ function linhaReuniaoL(x) {
   return el("li", null, el("a", { "class": "lin", href: "#/reunioes/" + x.id, k: "reu:" + x.id }, [
     el("div", { "class": "tx" }, [
       el("div", { "class": "t1" }, [el("span", { "class": "nome", text: x.cliente ? x.cliente.nome : x.titulo }), el("span", { "class": "q", text: x.data_rotulo + ", " + x.inicio })]),
-      el("div", { "class": "b", text: x.titulo }),
+      tituloQueDiz(x.titulo, x.cliente) ? el("div", { "class": "b", text: x.titulo }) : null,
       el("div", { "class": "chips" }, [x.passado ? seloEstado(x.estado, x.estado_rotulo) : (x.abertos ? el("span", { "class": "est est-sem" }, [icone("tarefa", 16), el("span", { text: plural(x.abertos, "combinado aberto", "combinados abertos") })]) : el("span", { "class": "est est-sem" }, [icone("agenda", 16), el("span", { text: "Preparar" })]))])
     ]), icone("seta", 18)]));
 }
+/* passada de usabilidade (09/12 20h): o título do evento só aparece quando diz algo além do nome do cliente
+   ("Reunião Empório Aurora" embaixo de "Empório Aurora" repetia) */
+function tituloQueDiz(titulo, cliente) {
+  if (!titulo || !cliente) return !!titulo;
+  var resto = titulo.replace(/^reuni[aã]o\s+(com\s+)?/i, "").trim().toLowerCase();
+  return !resto || cliente.nome.toLowerCase().indexOf(resto) !== 0;
+}
+/* lista (passada de usabilidade, 09/12 20h): o que pede ação vem primeiro (Para registrar), depois Próximas, e as já
+   registradas no fim. O topo não repete o número do menu. */
 function telaListaReunioes() {
   return api("GET", "/api/reunioes").then(function (r) {
-    var pend = r.passadas.filter(function (x) { return x.estado !== "registrada"; }).length;
-    var cab = topo("Reuniões", el("p", { "class": "sub-topo", text: pend ? plural(pend, "reunião para registrar", "reuniões para registrar") : "Tudo registrado" }));
+    var pend = r.passadas.filter(function (x) { return x.estado !== "registrada"; });
+    var feitas = r.passadas.filter(function (x) { return x.estado === "registrada"; });
+    var cab = topo("Reuniões", pend.length ? null : el("p", { "class": "sub-topo", text: r.passadas.length ? "Tudo registrado" : "Nenhuma reunião nos últimos 7 dias" }));
+    function secao(id, titulo, itens, vazio) {
+      if (!itens.length && !vazio) return null;
+      return el("section", { "class": "sec", "aria-labelledby": id }, [el("h2", { "class": "sec-t", id: id, text: titulo }),
+        itens.length ? el("ul", { "class": "lista" }, itens.map(linhaReuniaoL)) : vazio]);
+    }
     return [cab, el("main", { "class": "estreita" }, [
-      r.pasta_novos ? el("p", { "class": "aviso-pasta" }, [icone("pasta", 18), el("span", { text: plural(r.pasta_novos, "transcrição nova", "transcrições novas") + " na pasta de reuniões. Abra a reunião e use Adicionar transcrição." })]) : null,
-      el("section", { "class": "sec", "aria-labelledby": "t-passadas" }, [el("h2", { "class": "sec-t", id: "t-passadas", text: "Passadas, últimos 7 dias" }),
-        r.passadas.length ? el("ul", { "class": "lista" }, r.passadas.map(linhaReuniaoL)) : el("div", { "class": "papel vazio" }, [el("b", { text: "Nenhuma reunião" }), "As reuniões com cliente da agenda aparecem aqui."])]),
-      el("section", { "class": "sec", "aria-labelledby": "t-proximas" }, [el("h2", { "class": "sec-t", id: "t-proximas", text: "Próximas" }),
-        r.proximas.length ? el("ul", { "class": "lista" }, r.proximas.map(linhaReuniaoL)) : el("div", { "class": "papel vazio" }, [el("b", { text: "Nada marcado" }), "Reuniões novas aparecem aqui."])])
+      r.pasta_novos ? el("p", { "class": "aviso-pasta" }, [icone("pasta", 18), el("span", { text: plural(r.pasta_novos, "transcrição nova", "transcrições novas") + " na pasta. Abra a reunião e toque em Adicionar transcrição." })]) : null,
+      secao("t-registrar", "Para registrar", pend, null),
+      secao("t-proximas", "Próximas", r.proximas, el("div", { "class": "papel vazio" }, [el("b", { text: "Nada marcado" }), "Reuniões novas aparecem aqui."])),
+      secao("t-registradas", "Registradas, últimos 7 dias", feitas, null)
     ])];
   });
 }
@@ -5162,7 +5179,7 @@ function telaReuniao(id) {
   clearTimeout(ESPERA);
   return api("GET", "/api/reunioes/" + id).then(function (r) {
     var ev = r.evento, est = r.estado;
-    var cab = topo(r.cliente ? r.cliente.nome : ev.titulo, el("p", { "class": "sub-topo", text: ev.titulo + ", " + ev.data_rotulo + ", " + ev.inicio }), { href: "#/reunioes", rot: "Reuniões" });
+    var cab = topo(r.cliente ? r.cliente.nome : ev.titulo, el("p", { "class": "sub-topo", text: (tituloQueDiz(ev.titulo, r.cliente) ? ev.titulo + ", " : "") + ev.data_rotulo + ", " + ev.inicio }), { href: "#/reunioes", rot: "Reuniões" });
     var corpo = [];
     if (!ev.passado) {
       /* preparo: o que ficou combinado dos dois lados, em destaque */
