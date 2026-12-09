@@ -1200,13 +1200,13 @@ function linhaEvento(e) {
   var abre = el("button", { type: "button", "class": "abre-ev", k: "ev:" + e.id, on: { click: function () { folhaEvento(e); } } }, [
     el("span", { "class": "tx" }, [el("span", { "class": "t" }, [bloco ? el("span", { "class": "ic-fixo" }, icone("tarefa", 16)) : null, e.titulo]),
       el("span", { "class": "m", text: bloco ? "Tempo reservado" + (e.cliente ? ", " + e.cliente.nome : "") : ([e.cliente ? e.cliente.pessoa : null, e.local].filter(Boolean).join(", ") || "Sem local") })]), icone("seta", 18)]);
-  return el("li", { "class": "ev" + (e.cliente ? " cliente" : "") + (bloco ? " bloco" : "") + (e.passado ? " passado" : "") }, [
+  return el("li", { "class": "ev" + (e.cliente ? " cliente" : "") + (bloco ? " bloco" : "") + (e.passado ? " passado" : "") + (e.prox ? " prox" : ""), k: "li-ev:" + e.id }, [
     el("div", { "class": "h" }, [e.inicio, el("small", { text: e.fim })]),
     el("div", { "class": "cx" }, el("div", { "class": "corpo-ev" }, [abre,
       e.registrar ? link("Registrar reunião", "#/reunioes/" + e.id, { "class": "bt cheio pequeno reg", k: "registrar:" + e.id }) : null,
       e.registrado ? selo("ok", "Reunião registrada") : null,
       e.convite === "rascunho" ? selo("sim", "Convite não enviado") : null,
-      e.agora ? selo("neutro", "Agora") : null]))
+      e.agora ? selo("neutro", "Agora") : (e.prox ? selo("neutro", "Próximo") : null)]))
   ]);
 }
 function folhaEvento(e) {
@@ -1265,6 +1265,62 @@ function folhaNovoEvento(dia) {
   abrirFolha("Novo evento", [campo("Título", titulo), campo("Dia", data), el("div", { "class": "grade-2" }, [campo("Início", ini), campo("Fim", fim)]), campo("Local", local), sel.no, erro, salvar,
     el("p", { "class": "nota sim", text: notaSimulacao("agenda") })]);
 }
+/* Agenda com cara de agenda (tarefa 14, 09/12 11h). Uma lista só, na ordem da hora: no celular é a lista do dia;
+   no computador o CSS a coloca numa linha do tempo por hora (cada evento na altura da sua hora).
+   O compromisso de agora (ou o próximo) ganha o selo "Agora" ou "Próximo" e um cartão em destaque. */
+function ordenarEventos(evs) { return evs.slice().sort(function (a, b) { return a.inicio < b.inicio ? -1 : a.inicio > b.inicio ? 1 : (a.fim < b.fim ? -1 : 1); }); }
+function marcarProximo(d) {
+  if (!d.hoje) return null;
+  var px = d.eventos.filter(function (e) { return e.agora; })[0] || d.eventos.filter(function (e) { return !e.passado; })[0] || null;
+  if (px) px.prox = true;
+  return px;
+}
+function cartaoProximo(px) {
+  if (!px) return el("section", { "class": "ag-prox vazio", "aria-label": "Próximo compromisso" }, [el("p", { "class": "nota", text: "Nada mais hoje." })]);
+  var reuniao = px.cliente && px.tipo !== "bloco";
+  return el("section", { "class": "ag-prox", "aria-label": px.agora ? "Compromisso de agora" : "Próximo compromisso", k: "ag-destaque" }, [
+    el("p", { "class": "ag-prox-q" }, [selo("neutro", px.agora ? "Agora" : "Próximo"), el("span", { text: px.inicio + " às " + px.fim })]),
+    el("h2", { "class": "ag-prox-t", text: px.titulo }),
+    el("p", { "class": "nota", text: px.tipo === "bloco" ? "Tempo reservado" + (px.cliente ? ", " + px.cliente.nome : "") : ([px.cliente ? px.cliente.pessoa : null, px.local].filter(Boolean).join(", ") || "Sem local") }),
+    el("div", { "class": "fila" }, [
+      reuniao ? link("Preparar a reunião", "#/reunioes/" + px.id, { "class": "bt cheio pequeno", k: "ag-prox-preparar" }) : null,
+      botao("Abrir", { "class": "bt " + (reuniao ? "quieto" : "cheio") + " pequeno", k: "ag-prox-abrir" }, function () { folhaEvento(px); })])
+  ]);
+}
+/* linha do tempo do dia: posição e colunas calculadas aqui; o CSS só desenha no computador */
+function linhaDoTempo(d, agora) {
+  var evs = d.eventos, ini0 = 8 * 60, fim0 = 18 * 60;
+  var vis = evs.map(function (e) {
+    var a = min(e.inicio);
+    return { e: e, a: a, b: Math.max(min(e.fim), a + 1) }; /* duração real: é ela que dá a altura e os cruzamentos */
+  });
+  vis.forEach(function (v) { ini0 = Math.min(ini0, Math.floor(v.a / 60) * 60); fim0 = Math.max(fim0, Math.ceil(v.b / 60) * 60); });
+  /* colunas para eventos que se cruzam: cada grupo que se encosta divide a largura */
+  var grupo = [], fimGrupo = -1, cols = [];
+  function fechar() { grupo.forEach(function (v) { v.n = cols.length; }); grupo = []; cols = []; }
+  vis.forEach(function (v) {
+    if (v.a >= fimGrupo) fechar();
+    var c = 0; while (c < cols.length && cols[c] > v.a) c++;
+    cols[c] = v.b; v.c = c; grupo.push(v); fimGrupo = Math.max(fimGrupo, v.b);
+  });
+  fechar();
+  var lista = el("ol", { "class": "dia-ag ag-linha", "aria-label": "Compromissos de " + d.rotulo + ", em ordem de hora" }, vis.map(function (v) {
+    var li = linhaEvento(v.e);
+    li.style.setProperty("--ini", String(v.a - ini0)); li.style.setProperty("--dur", String(v.b - v.a));
+    li.style.setProperty("--col", String(v.c)); li.style.setProperty("--cols", String(v.n));
+    return li;
+  }));
+  var horas = [];
+  for (var m = ini0; m <= fim0; m += 60) { var s = el("span", { text: hh(m) }); s.style.setProperty("--m", String(m - ini0)); horas.push(s); }
+  var marca = null, ag = min(agora);
+  if (d.hoje && agora && ag >= ini0 && ag <= fim0) {
+    marca = el("div", { "class": "ag-agora", "aria-hidden": "true" }, el("span", { text: "Agora " + agora }));
+    marca.style.setProperty("--m", String(ag - ini0));
+  }
+  var caixa = el("div", { "class": "ag-tempo" }, [el("div", { "class": "ag-horas", "aria-hidden": "true" }, horas), lista, marca]);
+  caixa.style.setProperty("--h", String(fim0 - ini0));
+  return caixa;
+}
 TELAS.agenda = function () {
   var hoje = ESTADO.inicio.data;
   if (!AG.inicio) AG.inicio = hoje;
@@ -1280,18 +1336,24 @@ TELAS.agenda = function () {
       el("button", { type: "button", "class": "icb", "aria-label": semana ? "Próxima semana" : "Próximo dia", k: "ag-prox", on: { click: function () { AG.inicio = dataMais(AG.inicio, passo); pintar(); } } }, icone("seta")),
       AG.inicio !== hoje ? el("button", { type: "button", "class": "bt pequeno", k: "ag-hoje", on: { click: function () { AG.inicio = hoje; pintar(); } } }, "Hoje") : null
     ]);
+    var px = null;
     var dias = r.dias.map(function (d) {
+      d.eventos = ordenarEventos(d.eventos);
+      var p = marcarProximo(d); if (p) px = p;
+      var corpo = !d.eventos.length ? el("p", { "class": "nota", text: "Nada marcado" })
+        : semana ? el("ol", { "class": "dia-ag" }, d.eventos.map(linhaEvento)) : linhaDoTempo(d, r.agora);
       return el("section", { "class": "dia-ag", "aria-label": d.rotulo }, [
-        el("h2", null, [d.rotulo, d.hoje ? selo("neutro", "Hoje") : null]),
-        d.eventos.length ? el("ol", { "class": "dia-ag" }, d.eventos.map(linhaEvento)) : el("p", { "class": "nota", text: "Nada marcado" })
+        el("h2", null, [d.rotulo, d.hoje ? selo("neutro", "Hoje") : null]), corpo
       ]);
     });
+    var verHoje = r.dias.some(function (d) { return d.hoje; });
     var cab = topo("Agenda", el("div", { "class": "fila" }, [el("p", { "class": "sub-topo", text: semana ? "Semana de " + rotuloDia(inicio) : rotuloDia(inicio) })]));
     var nr = ESTADO.contadores.agenda || 0;
     return [cab, el("main", null, [
       el("div", { "class": "fila" }, [nav, botao("Novo evento", { "class": "bt cheio pequeno", k: "novo-evento" }, function () { folhaNovoEvento(semana ? hoje : AG.inicio); }),
         link([icone("reuniao", 18), "Reuniões", nr ? el("span", { "class": "q-reu", text: String(nr), "aria-label": plural(nr, "para registrar", "para registrar") }) : null], "#/reunioes", { "class": "bt quieto pequeno", k: "ag-reunioes" })]),
-      el("div", { "class": semana ? "semana" : "sec" }, dias)
+      semana ? el("div", { "class": "semana" }, dias)
+        : el("div", { "class": "ag-dia" + (verHoje ? " com-prox" : "") }, [verHoje ? cartaoProximo(px) : null, el("div", { "class": "sec" }, dias)])
     ])];
   });
 };
