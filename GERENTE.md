@@ -2,7 +2,7 @@
 
 Este caderno é para o Claude que faz o papel de **gerente do projeto** numa conversa com o Vini (fora das rodadas). Os 8 agentes não precisam ler. Quem gerencia lê inteiro antes de responder e atualiza no fim de cada mudança (seção "Decisões" e "Pendências" sempre).
 
-Última atualização: 09/12/2026, 12h00.
+Última atualização: 09/12/2026, 12h28.
 
 ## Quem é o Vini e como falar com ele
 
@@ -27,8 +27,8 @@ Este caderno é para o Claude que faz o papel de **gerente do projeto** numa con
 
 | Nome | ID | Quando | Aviso no celular |
 | --- | --- | --- | --- |
-| Construção da madrugada | trig_015iFB4uVxcW9CX77vDTUGgj | 4h03, 5h03, 6h03 todo dia | não |
-| Construção das 7h e boletim | trig_01FSSt6d4rXwp9uFgc6G8YUe | 7h03 todo dia (fecha o bloco, auditoria e boletim até 8h) | sim |
+| Construção da madrugada (PAUSADA desde 09/12, 12h26) | trig_015iFB4uVxcW9CX77vDTUGgj | 4h03, 5h03, 6h03 todo dia | não |
+| Construção das 7h e boletim (PAUSADA desde 09/12, 12h26) | trig_01FSSt6d4rXwp9uFgc6G8YUe | 7h03 todo dia (fecha o bloco, auditoria e boletim até 8h) | sim |
 | Ajustes da manhã | trig_0165kwtTpyo9HLkgNVhm5uC7 | 10h03 e 11h03 todo dia (11h fecha com boletim até 12h) | sim |
 
 Rodadas extras de 09/12 (pedido do Vini às 11h56), uma vez só, janela de :03 a :55, seguindo a ordem da tarefa 14 (Sala, Clientes, passada de usabilidade com Agenda primeiro); só a das 21h faz auditoria e boletim, com aviso no celular:
@@ -80,6 +80,7 @@ Ritmo combinado: construção 4h a 7h, Vini aprova até 9h, ajustes 10h e 11h. R
 - 09/12, 11h36: revisor ganha olhar de usabilidade (UI e UX); um "não" devolve a tela mesmo com testes passando. Designer confere a mesma lista antes de entregar.
 - 09/12, 11h52: Agenda devolvida (dicas ocupam espaço demais) e passada de usabilidade em todas as telas, uma por uma, Agenda primeiro. Ordem: Sala, Clientes, depois as telas. Os agentes decidem o como; foco em funcionalidade e disposição.
 - 09/12, 11h56: 7 rodadas extras hoje, 15h a 21h, na ordem da tarefa 14; boletim só às 21h.
+- 09/12, 12h26: rodadas da madrugada (4h a 7h) pausadas, no lugar delas as extras de hoje (15h a 21h). Ajustes das 10h e 11h seguem ativos. Religar só com pedido do Vini (enabled true nos dois IDs).
 - 09/12: a Sala tem que mostrar o que cada agente faz em cada momento, com pouco texto (status, barra, uma linha "Agora").
 
 ## Pendências
