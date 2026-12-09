@@ -210,10 +210,9 @@ var NAV = [
   { r: "agenda", rot: "Agenda", ic: "agenda", conta: "agenda" },
   { r: "reunioes", rot: "Reuniões", ic: "reuniao", conta: "agenda" },
   { r: "clientes", rot: "Clientes", ic: "clientes", conta: "clientes", alerta: true },
-  { r: "funil", rot: "Funil", ic: "funil", conta: "funil", alerta: true },
-  { r: "bem-estar", rot: "Bem-estar", ic: "bem" }
+  { r: "funil", rot: "Funil", ic: "funil", conta: "funil", alerta: true }
 ];
-var NAV_MAIS = [{ r: "numeros", rot: "Números do mês", ic: "numeros" }, { r: "conexoes", rot: "Conexões", ic: "conexoes" }];
+var NAV_MAIS = [{ r: "bem-estar", rot: "Bem-estar", ic: "bem" }, { r: "numeros", rot: "Números do mês", ic: "numeros" }, { r: "conexoes", rot: "Conexões", ic: "conexoes" }];
 var NOME_CONTA = { hoje: ["pendência", "pendências"], caixa: ["para responder", "para responder"], agenda: ["reunião para registrar", "reuniões para registrar"],
   clientes: ["retorno atrasado", "retornos atrasados"], funil: ["negócio sem movimento", "negócios sem movimento"] };
 
@@ -261,7 +260,7 @@ function desenharCasca() {
 function botoesTopo() {
   return [
     el("button", { type: "button", "class": "icb so-celular", "aria-label": "Buscar cliente, empresa ou e-mail", k: "topo-buscar", on: { click: abrirBusca } }, icone("busca")),
-    el("button", { type: "button", "class": "icb so-celular", "aria-label": "Mais: números, conexões e tema", k: "topo-mais", on: { click: folhaMais } }, icone("mais"))
+    el("button", { type: "button", "class": "icb so-celular", "aria-label": "Mais: bem-estar, números, conexões e tema", k: "topo-mais", on: { click: folhaMais } }, icone("mais"))
   ];
 }
 function topo(titulo, extra, voltar) {
@@ -274,6 +273,7 @@ function topo(titulo, extra, voltar) {
 
 function folhaMais() {
   abrirFolha("Mais", [el("div", { "class": "opcoes" }, [
+    opcao("Bem-estar", "", function () { fecharFolha(); location.hash = "#/bem-estar"; }, { k: "mais-bem-estar" }),
     opcao("Números do mês", "", function () { fecharFolha(); location.hash = "#/numeros"; }, { k: "mais-numeros" }),
     opcao("Conexões", "", function () { fecharFolha(); location.hash = "#/conexoes"; }, { k: "mais-conexoes" }),
     opcao("Tema", nomeTema(), folhaTema, { k: "mais-tema" }),
