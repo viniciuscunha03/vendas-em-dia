@@ -141,9 +141,10 @@ function linhaEvento(e) {
   var abre = el("button", { type: "button", "class": "abre-ev", k: "ev:" + e.id, on: { click: function () { folhaEvento(e); } } }, [
     el("span", { "class": "tx" }, [el("span", { "class": "t" }, [bloco ? el("span", { "class": "ic-fixo" }, icone("tarefa", 16)) : null, e.titulo]),
       el("span", { "class": "m", text: bloco ? "Tempo reservado" + (e.cliente ? ", " + e.cliente.nome : "") : ([e.cliente ? e.cliente.pessoa : null, e.local].filter(Boolean).join(", ") || "Sem local") })]), icone("seta", 18)]);
-  return el("li", { "class": "ev" + (e.cliente ? " cliente" : "") + (bloco ? " bloco" : "") + (e.passado ? " passado" : "") + (e.prox ? " prox" : ""), k: "li-ev:" + e.id }, [
+  return el("li", { "class": "ev" + (e.cliente ? " cliente" : "") + (bloco ? " bloco" : "") + (e.passado ? " passado" : "") + (e.registrar ? " falta-reg" : "") + (e.prox ? " prox" : ""), k: "li-ev:" + e.id }, [
     el("div", { "class": "h" }, [e.inicio, el("small", { text: e.fim })]),
     el("div", { "class": "cx" }, el("div", { "class": "corpo-ev" }, [abre,
+      e.registrar ? selo("aviso", "Sem registro") : null,
       e.registrar ? link("Registrar reunião", "#/reunioes/" + e.id, { "class": "bt cheio pequeno reg", k: "registrar:" + e.id }) : null,
       e.registrado ? selo("ok", "Reunião registrada") : null,
       e.convite === "rascunho" ? selo("sim", "Convite não enviado") : null,
@@ -225,17 +226,47 @@ function cartaoProximo(px) {
     el("p", { "class": "nota", text: px.tipo === "bloco" ? "Tempo reservado" + (px.cliente ? ", " + px.cliente.nome : "") : ([px.cliente ? px.cliente.pessoa : null, px.local].filter(Boolean).join(", ") || "Sem local") }),
     el("div", { "class": "fila" }, [
       reuniao ? link("Preparar a reunião", "#/reunioes/" + px.id, { "class": "bt cheio pequeno", k: "ag-prox-preparar" }) : null,
-      botao("Abrir", { "class": "bt " + (reuniao ? "quieto" : "cheio") + " pequeno", k: "ag-prox-abrir" }, function () { folhaEvento(px); })])
+      botao("Ver detalhes", { "class": "bt " + (reuniao ? "quieto" : "cheio") + " pequeno", k: "ag-prox-abrir" }, function () { folhaEvento(px); })])
   ]);
 }
-/* linha do tempo do dia: posição e colunas calculadas aqui; o CSS só desenha no computador */
+/* vendedora, 09/12 11h17: reunião que já passou e ainda não tem registro vem antes do próximo compromisso,
+   com o mesmo Registrar reunião da lista (nenhum toque a mais). */
+function cartaoFaltaRegistrar(evs) {
+  var f = evs.filter(function (e) { return e.registrar; });
+  if (!f.length) return null;
+  return el("section", { "class": "ag-falta", "aria-label": "Reuniões que passaram sem registro", k: "ag-falta" }, [
+    el("p", { "class": "ag-falta-q" }, [selo("aviso", "Sem registro"), el("span", { text: f.length > 1 ? f.length + " reuniões já passaram" : "Já passou" })]),
+    el("ul", null, f.map(function (e) {
+      return el("li", null, [el("span", { "class": "t" }, [el("b", { text: e.inicio }), " " + e.titulo]),
+        link("Registrar reunião", "#/reunioes/" + e.id, { "class": "bt cheio pequeno", k: "ag-falta-reg:" + e.id })]);
+    }))
+  ]);
+}
+/* linha do tempo do dia: posição e colunas calculadas aqui; o CSS só desenha no computador.
+   09/12 16h (vendedora, 11h17): horas sem compromisso viram uma faixa baixa "Livre", para o dia caber sem rolar.
+   Hora com compromisso, ou com o Agora, mantém 1,6 px por minuto. */
+var AG_PX = 1.6, AG_LIVRE = 36;
 function linhaDoTempo(d, agora) {
-  var evs = d.eventos, ini0 = 8 * 60, fim0 = 18 * 60;
+  var evs = d.eventos, ini0 = 8 * 60, fim0 = 18 * 60, ag = agora ? min(agora) : -1;
   var vis = evs.map(function (e) {
     var a = min(e.inicio);
     return { e: e, a: a, b: Math.max(min(e.fim), a + 1) }; /* duração real: é ela que dá a altura e os cruzamentos */
   });
   vis.forEach(function (v) { ini0 = Math.min(ini0, Math.floor(v.a / 60) * 60); fim0 = Math.max(fim0, Math.ceil(v.b / 60) * 60); });
+  /* trechos: hora cheia (com evento ou Agora) ou faixa livre (horas vazias seguidas) */
+  var trechos = [];
+  for (var h = ini0; h < fim0; h += 60) {
+    var cheia = vis.some(function (v) { return v.a < h + 60 && v.b > h; }) || (d.hoje && ag >= h && ag < h + 60);
+    var ult = trechos[trechos.length - 1];
+    if (!cheia && ult && ult.livre) ult.b = h + 60;
+    else trechos.push({ a: h, b: h + 60, livre: !cheia });
+  }
+  var y = 0;
+  trechos.forEach(function (t) { t.y = y; t.px = t.livre ? AG_LIVRE : (t.b - t.a) * AG_PX; y += t.px; });
+  function yDe(m) {
+    for (var i = 0; i < trechos.length; i++) { var t = trechos[i]; if (m <= t.b || i === trechos.length - 1) return t.y + (Math.min(Math.max(m, t.a), t.b) - t.a) * t.px / (t.b - t.a); }
+    return y;
+  }
   /* colunas para eventos que se cruzam: cada grupo que se encosta divide a largura */
   var grupo = [], fimGrupo = -1, cols = [];
   function fechar() { grupo.forEach(function (v) { v.n = cols.length; }); grupo = []; cols = []; }
@@ -247,19 +278,25 @@ function linhaDoTempo(d, agora) {
   fechar();
   var lista = el("ol", { "class": "dia-ag ag-linha", "aria-label": "Compromissos de " + d.rotulo + ", em ordem de hora" }, vis.map(function (v) {
     var li = linhaEvento(v.e);
-    li.style.setProperty("--ini", String(v.a - ini0)); li.style.setProperty("--dur", String(v.b - v.a));
+    li.style.setProperty("--y", String(yDe(v.a))); li.style.setProperty("--alt", String(yDe(v.b) - yDe(v.a)));
     li.style.setProperty("--col", String(v.c)); li.style.setProperty("--cols", String(v.n));
     return li;
   }));
-  var horas = [];
-  for (var m = ini0; m <= fim0; m += 60) { var s = el("span", { text: hh(m) }); s.style.setProperty("--m", String(m - ini0)); horas.push(s); }
-  var marca = null, ag = min(agora);
+  var horas = [], reguas = [];
+  trechos.forEach(function (t, i) {
+    var s = el("span", { text: hh(t.a) }); s.style.setProperty("--y", String(t.y)); horas.push(s);
+    var r = el("div", { "class": "ag-regua" + (t.livre ? " livre" : "") }, t.livre ? el("span", { text: "Livre das " + hh(t.a) + " às " + hh(t.b) }) : null);
+    r.style.setProperty("--y", String(t.y)); r.style.setProperty("--alt", String(t.px)); reguas.push(r);
+    if (i === trechos.length - 1) { var f = el("span", { text: hh(t.b) }); f.style.setProperty("--y", String(y)); horas.push(f); }
+  });
+  var marca = null;
   if (d.hoje && agora && ag >= ini0 && ag <= fim0) {
     marca = el("div", { "class": "ag-agora", "aria-hidden": "true" }, el("span", { text: "Agora " + agora }));
-    marca.style.setProperty("--m", String(ag - ini0));
+    marca.style.setProperty("--y", String(yDe(ag)));
   }
-  var caixa = el("div", { "class": "ag-tempo" }, [el("div", { "class": "ag-horas", "aria-hidden": "true" }, horas), lista, marca]);
-  caixa.style.setProperty("--h", String(fim0 - ini0));
+  var caixa = el("div", { "class": "ag-tempo" }, [el("div", { "class": "ag-horas", "aria-hidden": "true" }, horas),
+    el("div", { "class": "ag-reguas", "aria-hidden": "true" }, reguas), lista, marca]);
+  caixa.style.setProperty("--h", String(y));
   return caixa;
 }
 TELAS.agenda = function () {
@@ -277,10 +314,11 @@ TELAS.agenda = function () {
       el("button", { type: "button", "class": "icb", "aria-label": semana ? "Próxima semana" : "Próximo dia", k: "ag-prox", on: { click: function () { AG.inicio = dataMais(AG.inicio, passo); pintar(); } } }, icone("seta")),
       AG.inicio !== hoje ? el("button", { type: "button", "class": "bt pequeno", k: "ag-hoje", on: { click: function () { AG.inicio = hoje; pintar(); } } }, "Hoje") : null
     ]);
-    var px = null;
+    var px = null, faltaReg = [];
     var dias = r.dias.map(function (d) {
       d.eventos = ordenarEventos(d.eventos);
       var p = marcarProximo(d); if (p) px = p;
+      if (d.hoje) faltaReg = d.eventos;
       var corpo = !d.eventos.length ? el("p", { "class": "nota", text: "Nada marcado" })
         : semana ? el("ol", { "class": "dia-ag" }, d.eventos.map(linhaEvento)) : linhaDoTempo(d, r.agora);
       return el("section", { "class": "dia-ag", "aria-label": d.rotulo }, [
@@ -294,7 +332,7 @@ TELAS.agenda = function () {
       el("div", { "class": "fila" }, [nav, botao("Novo evento", { "class": "bt cheio pequeno", k: "novo-evento" }, function () { folhaNovoEvento(semana ? hoje : AG.inicio); }),
         link([icone("reuniao", 18), "Reuniões", nr ? el("span", { "class": "q-reu", text: String(nr), "aria-label": plural(nr, "para registrar", "para registrar") }) : null], "#/reunioes", { "class": "bt quieto pequeno", k: "ag-reunioes" })]),
       semana ? el("div", { "class": "semana" }, dias)
-        : el("div", { "class": "ag-dia" + (verHoje ? " com-prox" : "") }, [verHoje ? cartaoProximo(px) : null, el("div", { "class": "sec" }, dias)])
+        : el("div", { "class": "ag-dia" + (verHoje ? " com-prox" : "") }, [verHoje ? el("div", { "class": "ag-lado" }, [cartaoFaltaRegistrar(faltaReg), cartaoProximo(px)]) : null, el("div", { "class": "sec" }, dias)])
     ])];
   });
 };

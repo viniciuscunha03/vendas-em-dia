@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DXbpbsKqcyiPqsw3RnMTI4EUbot/up1/3bDVCzyFpx8='; style-src 'sha256-Ts/Qu3ouOzKjH8kNY2XB3mV7sByrWwRxiTFRuH0W4wE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1kd8TJFZvXgj3xHLF7uBQGxYkZsQUPs5Mh2gPAjB/eE='; style-src 'sha256-D9OyDMuMmRPoDAxSJdcVDQEKwOxXz5Qt9iaFYScRVuM='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -426,6 +426,7 @@ body.arrasto{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .ev.passado .h,.ev.passado .t{color:var(--suave)}
 .ev .corpo-ev{display:grid;gap:var(--e2);padding:var(--e1) var(--e1) var(--e2) var(--e4)}
 .ev .corpo-ev:has(> .abre-ev:only-child){padding-bottom:var(--e1)}
+.ev .corpo-ev > .selo{justify-self:start}
 .ev .abre-ev{display:flex;align-items:center;gap:6px;min-height:48px;text-align:left;width:100%;border-radius:var(--raio)}
 .ev .abre-ev .tx{flex:1;min-width:0}
 .ev .abre-ev > svg{color:var(--suave);opacity:.6}
@@ -1021,7 +1022,8 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 /* =============================================================== AGENDA (tarefa 14, 09/12 11h)
    Celular: cartão do próximo compromisso e, abaixo, a lista do dia em ordem de hora.
    Computador (900 px ou mais), visão Dia: linha do tempo por hora à esquerda, cartão do próximo à direita.
-   Cada hora mede 96 px (1,6 px por minuto); o JS dá a posição (--ini, --dur) e a coluna (--col, --cols). */
+   Hora com compromisso mede 96 px (1,6 px por minuto); horas vazias seguidas viram uma faixa "Livre" de 36 px.
+   O JS dá a posição em px (--y, --alt) e a coluna (--col, --cols). Antes do próximo, o que passou sem registro. */
 .ag-dia{display:grid;gap:var(--e4);min-width:0}
 .ag-prox{display:grid;gap:var(--e2);padding:var(--e4);background:var(--papel);border-radius:var(--raio-g);box-shadow:inset 4px 0 0 var(--destaque), var(--cartao-sombra);min-width:0}
 .ag-prox.vazio{box-shadow:inset 0 0 0 1px var(--traco)}
@@ -1030,20 +1032,32 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .ag-prox-t{font-size:var(--t-item);font-weight:var(--p-forte);overflow-wrap:anywhere}
 .ag-prox .fila{display:flex;gap:var(--e2);flex-wrap:wrap}
 .ag-prox .bt{min-height:var(--alvo)}
+.ag-lado{display:grid;gap:var(--e3);min-width:0;align-content:start}
+.ag-falta{display:grid;gap:var(--e2);padding:var(--e3) var(--e4);background:var(--papel);border-radius:var(--raio-g);box-shadow:inset 4px 0 0 var(--aviso), var(--cartao-sombra);min-width:0}
+.ag-falta-q{display:flex;gap:var(--e2);align-items:center;flex-wrap:wrap;font-size:var(--t-meta);color:var(--suave);font-weight:var(--p-medio)}
+.ag-falta ul{display:grid;gap:var(--e2);list-style:none;margin:0;padding:0}
+.ag-falta li{display:flex;align-items:center;gap:var(--e2);flex-wrap:wrap;justify-content:space-between}
+.ag-falta li .t{flex:1 1 140px;min-width:0;overflow-wrap:anywhere;font-weight:var(--p-medio)}
+.ag-falta .bt{min-height:var(--alvo)}
+.ev.falta-reg .cx{box-shadow:inset 4px 0 0 var(--aviso)}
 .ev.prox .cx{box-shadow:inset 4px 0 0 var(--destaque)}
 .ev.prox .selo{background:var(--destaque-fundo);color:var(--destaque)}
-.ag-horas,.ag-agora{display:none}
+.ag-horas,.ag-agora,.ag-reguas{display:none}
 .ag-tempo{min-width:0}
 @media (max-width:899px){ .ag-dia{padding-bottom:96px} } /* a barra de baixo não cobre o último compromisso */
 @media (min-width:900px){
   .ag-dia.com-prox{grid-template-columns:minmax(0,1fr) 300px;align-items:start}
-  .ag-dia.com-prox > .ag-prox{order:2;position:sticky;top:var(--e4)}
-  .ag-tempo{position:relative;height:calc(var(--h) * 1.6px + 16px);padding-left:64px;margin-top:var(--e2)}
+  .ag-dia.com-prox > .ag-lado{order:2;position:sticky;top:var(--e4)}
+  .ag-tempo{position:relative;height:calc(var(--h) * 1px + 16px);padding-left:64px;margin-top:var(--e2)}
   .ag-horas{display:block;position:absolute;inset:0 auto 0 0;width:56px}
-  .ag-horas span{position:absolute;right:0;top:calc(var(--m) * 1.6px - .65em);font-size:var(--t-meta);color:var(--suave);font-variant-numeric:tabular-nums}
-  .ag-linha{display:block;position:absolute;inset:0 0 16px 64px;background-image:repeating-linear-gradient(to bottom,var(--traco) 0,var(--traco) 1px,transparent 1px,transparent 96px)}
+  .ag-horas span{position:absolute;right:0;top:calc(var(--y) * 1px - .65em);font-size:var(--t-meta);color:var(--suave);font-variant-numeric:tabular-nums}
+  .ag-linha{display:block;position:absolute;inset:0 0 16px 64px}
+  .ag-reguas{display:block;position:absolute;inset:0 0 16px 64px}
+  .ag-regua{position:absolute;left:0;right:0;top:calc(var(--y) * 1px);height:calc(var(--alt) * 1px);border-top:1px solid var(--traco)}
+  .ag-regua.livre{display:flex;align-items:center;padding-left:var(--e3);background:repeating-linear-gradient(135deg,transparent 0,transparent 6px,var(--toque) 6px,var(--toque) 12px)}
+  .ag-regua.livre span{font-size:var(--t-meta);color:var(--suave);background:var(--fundo);padding:0 var(--e1)}
   /* altura = duração real (1,6 px por minuto); se o texto não couber, a caixa cresce só no visual */
-  .ag-linha > .ev{position:absolute;top:calc(var(--ini) * 1.6px + 1px);min-height:calc(var(--dur) * 1.6px - 2px);left:calc(100% * var(--col) / var(--cols));width:calc(100% / var(--cols) - 6px);
+  .ag-linha > .ev{position:absolute;top:calc(var(--y) * 1px + 1px);min-height:calc(var(--alt) * 1px - 2px);left:calc(100% * var(--col) / var(--cols));width:calc(100% / var(--cols) - 6px);
     display:flex;align-items:flex-start;gap:var(--e2);padding:0 var(--e2) 0 var(--e3);background:var(--papel);border-radius:var(--raio);box-shadow:var(--cartao-sombra);overflow:visible}
   .ag-linha > .ev .h{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:var(--e1) 0 0;font-size:var(--t-meta);min-width:72px;line-height:1.3}
   .ag-linha > .ev .h small{display:block}
@@ -1053,12 +1067,14 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
   .ag-linha > .ev.bloco{background:var(--fixo)}
   .ag-linha > .ev.passado{background:var(--fundo);box-shadow:inset 0 0 0 1px var(--traco)}
   .ag-linha > .ev.passado.cliente{box-shadow:inset 4px 0 0 var(--traco), inset 0 0 0 1px var(--traco)}
+  .ag-linha > .ev.falta-reg{background:var(--papel);box-shadow:inset 4px 0 0 var(--aviso), inset 0 0 0 1px var(--aviso)}
+  .ag-linha > .ev.falta-reg .cx{box-shadow:none}
   .ag-linha > .ev.prox{outline:3px solid var(--destaque);outline-offset:-1px;z-index:1}
   .ag-linha > .ev .corpo-ev,.ag-linha > .ev .corpo-ev:has(> .abre-ev:only-child){display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--e2);padding:1px 0}
   .ag-linha > .ev .abre-ev{flex:1 1 220px;min-height:var(--alvo);min-width:0}
   .ag-linha > .ev .abre-ev .tx{display:flex;flex-wrap:wrap;column-gap:var(--e2);align-items:baseline}
   .ag-linha > .ev .reg{margin:0}
-  .ag-agora{display:block;position:absolute;left:56px;right:0;top:calc(var(--m) * 1.6px);border-top:2px solid var(--urgente);z-index:2;pointer-events:none}
+  .ag-agora{display:block;position:absolute;left:56px;right:0;top:calc(var(--y) * 1px);border-top:2px solid var(--urgente);z-index:2;pointer-events:none}
   .ag-agora::before{content:"";position:absolute;left:0;top:-6px;width:10px;height:10px;border-radius:50%;background:var(--urgente)}
   .ag-agora span{position:absolute;right:0;top:-1.6em;font-size:12px;font-weight:var(--p-forte);color:var(--urgente);background:var(--fundo);padding:0 var(--e1)}
 }
@@ -3133,7 +3149,9 @@ function abrirBusca() {
 /* ------------------------------------------------------------------ dicas da primeira vez */
 /* tarefa 12, etapa 13: a dica fica no pé da tela e cobria o "Próximo passo" da ficha. Na ficha ela não aparece;
    se já estava aberta, some sem contar como vista e volta na próxima tela. Nenhum toque a mais. */
-function naFicha() { return /^clientes\/\d+/.test(ESTADO.rota || ""); }
+/* 09/12 16h (tarefa 14, item 8a): na Agenda a dica tomava o topo da tela e falava de outras telas; lá ela também
+   fica guardada e volta na tela seguinte, sem contar como vista. */
+function naFicha() { return /^clientes\/\d+/.test(ESTADO.rota || "") || /^agenda/.test(ESTADO.rota || ""); }
 function dicaNaTela() {
   var d = document.getElementById("dica");
   if (!d) return;
@@ -3994,9 +4012,10 @@ function linhaEvento(e) {
   var abre = el("button", { type: "button", "class": "abre-ev", k: "ev:" + e.id, on: { click: function () { folhaEvento(e); } } }, [
     el("span", { "class": "tx" }, [el("span", { "class": "t" }, [bloco ? el("span", { "class": "ic-fixo" }, icone("tarefa", 16)) : null, e.titulo]),
       el("span", { "class": "m", text: bloco ? "Tempo reservado" + (e.cliente ? ", " + e.cliente.nome : "") : ([e.cliente ? e.cliente.pessoa : null, e.local].filter(Boolean).join(", ") || "Sem local") })]), icone("seta", 18)]);
-  return el("li", { "class": "ev" + (e.cliente ? " cliente" : "") + (bloco ? " bloco" : "") + (e.passado ? " passado" : "") + (e.prox ? " prox" : ""), k: "li-ev:" + e.id }, [
+  return el("li", { "class": "ev" + (e.cliente ? " cliente" : "") + (bloco ? " bloco" : "") + (e.passado ? " passado" : "") + (e.registrar ? " falta-reg" : "") + (e.prox ? " prox" : ""), k: "li-ev:" + e.id }, [
     el("div", { "class": "h" }, [e.inicio, el("small", { text: e.fim })]),
     el("div", { "class": "cx" }, el("div", { "class": "corpo-ev" }, [abre,
+      e.registrar ? selo("aviso", "Sem registro") : null,
       e.registrar ? link("Registrar reunião", "#/reunioes/" + e.id, { "class": "bt cheio pequeno reg", k: "registrar:" + e.id }) : null,
       e.registrado ? selo("ok", "Reunião registrada") : null,
       e.convite === "rascunho" ? selo("sim", "Convite não enviado") : null,
@@ -4078,17 +4097,47 @@ function cartaoProximo(px) {
     el("p", { "class": "nota", text: px.tipo === "bloco" ? "Tempo reservado" + (px.cliente ? ", " + px.cliente.nome : "") : ([px.cliente ? px.cliente.pessoa : null, px.local].filter(Boolean).join(", ") || "Sem local") }),
     el("div", { "class": "fila" }, [
       reuniao ? link("Preparar a reunião", "#/reunioes/" + px.id, { "class": "bt cheio pequeno", k: "ag-prox-preparar" }) : null,
-      botao("Abrir", { "class": "bt " + (reuniao ? "quieto" : "cheio") + " pequeno", k: "ag-prox-abrir" }, function () { folhaEvento(px); })])
+      botao("Ver detalhes", { "class": "bt " + (reuniao ? "quieto" : "cheio") + " pequeno", k: "ag-prox-abrir" }, function () { folhaEvento(px); })])
   ]);
 }
-/* linha do tempo do dia: posição e colunas calculadas aqui; o CSS só desenha no computador */
+/* vendedora, 09/12 11h17: reunião que já passou e ainda não tem registro vem antes do próximo compromisso,
+   com o mesmo Registrar reunião da lista (nenhum toque a mais). */
+function cartaoFaltaRegistrar(evs) {
+  var f = evs.filter(function (e) { return e.registrar; });
+  if (!f.length) return null;
+  return el("section", { "class": "ag-falta", "aria-label": "Reuniões que passaram sem registro", k: "ag-falta" }, [
+    el("p", { "class": "ag-falta-q" }, [selo("aviso", "Sem registro"), el("span", { text: f.length > 1 ? f.length + " reuniões já passaram" : "Já passou" })]),
+    el("ul", null, f.map(function (e) {
+      return el("li", null, [el("span", { "class": "t" }, [el("b", { text: e.inicio }), " " + e.titulo]),
+        link("Registrar reunião", "#/reunioes/" + e.id, { "class": "bt cheio pequeno", k: "ag-falta-reg:" + e.id })]);
+    }))
+  ]);
+}
+/* linha do tempo do dia: posição e colunas calculadas aqui; o CSS só desenha no computador.
+   09/12 16h (vendedora, 11h17): horas sem compromisso viram uma faixa baixa "Livre", para o dia caber sem rolar.
+   Hora com compromisso, ou com o Agora, mantém 1,6 px por minuto. */
+var AG_PX = 1.6, AG_LIVRE = 36;
 function linhaDoTempo(d, agora) {
-  var evs = d.eventos, ini0 = 8 * 60, fim0 = 18 * 60;
+  var evs = d.eventos, ini0 = 8 * 60, fim0 = 18 * 60, ag = agora ? min(agora) : -1;
   var vis = evs.map(function (e) {
     var a = min(e.inicio);
     return { e: e, a: a, b: Math.max(min(e.fim), a + 1) }; /* duração real: é ela que dá a altura e os cruzamentos */
   });
   vis.forEach(function (v) { ini0 = Math.min(ini0, Math.floor(v.a / 60) * 60); fim0 = Math.max(fim0, Math.ceil(v.b / 60) * 60); });
+  /* trechos: hora cheia (com evento ou Agora) ou faixa livre (horas vazias seguidas) */
+  var trechos = [];
+  for (var h = ini0; h < fim0; h += 60) {
+    var cheia = vis.some(function (v) { return v.a < h + 60 && v.b > h; }) || (d.hoje && ag >= h && ag < h + 60);
+    var ult = trechos[trechos.length - 1];
+    if (!cheia && ult && ult.livre) ult.b = h + 60;
+    else trechos.push({ a: h, b: h + 60, livre: !cheia });
+  }
+  var y = 0;
+  trechos.forEach(function (t) { t.y = y; t.px = t.livre ? AG_LIVRE : (t.b - t.a) * AG_PX; y += t.px; });
+  function yDe(m) {
+    for (var i = 0; i < trechos.length; i++) { var t = trechos[i]; if (m <= t.b || i === trechos.length - 1) return t.y + (Math.min(Math.max(m, t.a), t.b) - t.a) * t.px / (t.b - t.a); }
+    return y;
+  }
   /* colunas para eventos que se cruzam: cada grupo que se encosta divide a largura */
   var grupo = [], fimGrupo = -1, cols = [];
   function fechar() { grupo.forEach(function (v) { v.n = cols.length; }); grupo = []; cols = []; }
@@ -4100,19 +4149,25 @@ function linhaDoTempo(d, agora) {
   fechar();
   var lista = el("ol", { "class": "dia-ag ag-linha", "aria-label": "Compromissos de " + d.rotulo + ", em ordem de hora" }, vis.map(function (v) {
     var li = linhaEvento(v.e);
-    li.style.setProperty("--ini", String(v.a - ini0)); li.style.setProperty("--dur", String(v.b - v.a));
+    li.style.setProperty("--y", String(yDe(v.a))); li.style.setProperty("--alt", String(yDe(v.b) - yDe(v.a)));
     li.style.setProperty("--col", String(v.c)); li.style.setProperty("--cols", String(v.n));
     return li;
   }));
-  var horas = [];
-  for (var m = ini0; m <= fim0; m += 60) { var s = el("span", { text: hh(m) }); s.style.setProperty("--m", String(m - ini0)); horas.push(s); }
-  var marca = null, ag = min(agora);
+  var horas = [], reguas = [];
+  trechos.forEach(function (t, i) {
+    var s = el("span", { text: hh(t.a) }); s.style.setProperty("--y", String(t.y)); horas.push(s);
+    var r = el("div", { "class": "ag-regua" + (t.livre ? " livre" : "") }, t.livre ? el("span", { text: "Livre das " + hh(t.a) + " às " + hh(t.b) }) : null);
+    r.style.setProperty("--y", String(t.y)); r.style.setProperty("--alt", String(t.px)); reguas.push(r);
+    if (i === trechos.length - 1) { var f = el("span", { text: hh(t.b) }); f.style.setProperty("--y", String(y)); horas.push(f); }
+  });
+  var marca = null;
   if (d.hoje && agora && ag >= ini0 && ag <= fim0) {
     marca = el("div", { "class": "ag-agora", "aria-hidden": "true" }, el("span", { text: "Agora " + agora }));
-    marca.style.setProperty("--m", String(ag - ini0));
+    marca.style.setProperty("--y", String(yDe(ag)));
   }
-  var caixa = el("div", { "class": "ag-tempo" }, [el("div", { "class": "ag-horas", "aria-hidden": "true" }, horas), lista, marca]);
-  caixa.style.setProperty("--h", String(fim0 - ini0));
+  var caixa = el("div", { "class": "ag-tempo" }, [el("div", { "class": "ag-horas", "aria-hidden": "true" }, horas),
+    el("div", { "class": "ag-reguas", "aria-hidden": "true" }, reguas), lista, marca]);
+  caixa.style.setProperty("--h", String(y));
   return caixa;
 }
 TELAS.agenda = function () {
@@ -4130,10 +4185,11 @@ TELAS.agenda = function () {
       el("button", { type: "button", "class": "icb", "aria-label": semana ? "Próxima semana" : "Próximo dia", k: "ag-prox", on: { click: function () { AG.inicio = dataMais(AG.inicio, passo); pintar(); } } }, icone("seta")),
       AG.inicio !== hoje ? el("button", { type: "button", "class": "bt pequeno", k: "ag-hoje", on: { click: function () { AG.inicio = hoje; pintar(); } } }, "Hoje") : null
     ]);
-    var px = null;
+    var px = null, faltaReg = [];
     var dias = r.dias.map(function (d) {
       d.eventos = ordenarEventos(d.eventos);
       var p = marcarProximo(d); if (p) px = p;
+      if (d.hoje) faltaReg = d.eventos;
       var corpo = !d.eventos.length ? el("p", { "class": "nota", text: "Nada marcado" })
         : semana ? el("ol", { "class": "dia-ag" }, d.eventos.map(linhaEvento)) : linhaDoTempo(d, r.agora);
       return el("section", { "class": "dia-ag", "aria-label": d.rotulo }, [
@@ -4147,7 +4203,7 @@ TELAS.agenda = function () {
       el("div", { "class": "fila" }, [nav, botao("Novo evento", { "class": "bt cheio pequeno", k: "novo-evento" }, function () { folhaNovoEvento(semana ? hoje : AG.inicio); }),
         link([icone("reuniao", 18), "Reuniões", nr ? el("span", { "class": "q-reu", text: String(nr), "aria-label": plural(nr, "para registrar", "para registrar") }) : null], "#/reunioes", { "class": "bt quieto pequeno", k: "ag-reunioes" })]),
       semana ? el("div", { "class": "semana" }, dias)
-        : el("div", { "class": "ag-dia" + (verHoje ? " com-prox" : "") }, [verHoje ? cartaoProximo(px) : null, el("div", { "class": "sec" }, dias)])
+        : el("div", { "class": "ag-dia" + (verHoje ? " com-prox" : "") }, [verHoje ? el("div", { "class": "ag-lado" }, [cartaoFaltaRegistrar(faltaReg), cartaoProximo(px)]) : null, el("div", { "class": "sec" }, dias)])
     ])];
   });
 };

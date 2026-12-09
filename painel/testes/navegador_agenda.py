@@ -6,7 +6,10 @@
     (com Remarcar e Salvar), Registrar reunião quando houver;
 (d) em 1280 px a visão Dia é uma linha do tempo por hora (eventos mais tarde ficam mais abaixo, réguas de hora),
     altura de cada evento pela duração e dois eventos seguidos um embaixo do outro, não lado a lado;
-(e) em 375 px é uma lista em tela cheia, sem rolagem para o lado.
+(e) em 375 px é uma lista em tela cheia, sem rolagem para o lado;
+(f) 09/12 16h: a dica de uso não aparece na Agenda (volta na tela seguinte); reunião que passou sem registro
+    tem cartão próprio com Registrar reunião, antes do próximo, e selo "Sem registro" na lista; o botão do cartão
+    do próximo diz "Ver detalhes"; no computador, horas vazias seguidas viram uma faixa "Livre" mais baixa.
 Uso: python3 testes/navegador_agenda.py  (com AGENDA_CAPTURAS=/pasta, salva capturas da tela)"""
 import os
 import sys
@@ -28,6 +31,15 @@ def conferir(pg, base, nome, largo):
     pg.goto(base)
     pg.wait_for_selector("#titulo-tela")
     pg.wait_for_timeout(400)
+    # (f) a dica não toma a Agenda
+    pg.goto(base + "#/agenda")
+    pg.wait_for_selector("main .ev")
+    pg.wait_for_timeout(500)
+    if pg.locator("#dica").is_visible():
+        f.append("%s %s: a dica de uso aparece na Agenda" % (nome, tam))
+    pg.goto(base + "#/inicio")
+    pg.wait_for_selector("#titulo-tela")
+    pg.wait_for_timeout(500)
     if pg.locator("[data-k=dica-pular]").count() and pg.locator("[data-k=dica-pular]").first.is_visible():
         pg.click("[data-k=dica-pular]")
     hoje = pg.evaluate("() => ESTADO.inicio.data")
@@ -62,7 +74,27 @@ def conferir(pg, base, nome, largo):
         if not card.count() or not card.first.is_visible() or esperado["titulo"] not in card.first.inner_text():
             f.append("%s %s: cartão do próximo ausente ou com outro evento" % (nome, tam))
         elif not pg.locator("[data-k=ag-prox-abrir]").first.is_visible():
-            f.append("%s %s: cartão do próximo sem Abrir" % (nome, tam))
+            f.append("%s %s: cartão do próximo sem Ver detalhes" % (nome, tam))
+        elif pg.locator("[data-k=ag-prox-abrir]").first.inner_text().strip() != "Ver detalhes":
+            f.append("%s %s: botão do cartão do próximo sem o nome Ver detalhes" % (nome, tam))
+    # (f) reunião que passou sem registro: cartão antes do próximo e selo na lista
+    falta = [e for e in evs if e["registrar"]]
+    if falta:
+        cf = pg.locator("[data-k=ag-falta]")
+        if not cf.count() or not cf.first.is_visible():
+            f.append("%s %s: sem o cartão de reunião sem registro" % (nome, tam))
+        else:
+            for e in falta:
+                if not pg.locator("[data-k='ag-falta-reg:%s']" % e["id"]).first.is_visible():
+                    f.append("%s %s: cartão sem Registrar reunião de %s" % (nome, tam, e["id"]))
+                if "Sem registro" not in pg.locator("main [data-k='li-ev:%s']" % e["id"]).first.inner_text():
+                    f.append("%s %s: evento %s sem o selo Sem registro" % (nome, tam, e["id"]))
+            cd = pg.locator("[data-k=ag-destaque]")
+            if cd.count() and cf.first.bounding_box()["y"] >= cd.first.bounding_box()["y"]:
+                f.append("%s %s: o cartão sem registro não vem antes do próximo" % (nome, tam))
+            b = pg.locator("[data-k='ag-falta-reg:%s']" % falta[0]["id"]).first.bounding_box()
+            if b["height"] < 44 - 0.5:
+                f.append("%s %s: Registrar do cartão baixo demais" % (nome, tam))
     # (c) ações
     for sel, rot in ACOES:
         loc = pg.locator(sel)
@@ -98,13 +130,28 @@ def conferir(pg, base, nome, largo):
         for a, b, ya, yb in zip(hs, hs[1:], topos, topos[1:]):
             if b["inicio"] > a["inicio"] and yb <= ya:
                 f.append("%s %s: %s está acima ou na altura de %s" % (nome, tam, b["inicio"], a["inicio"]))
-        # a distância entre dois eventos acompanha a diferença de hora (1,6 px por minuto)
         def mins(h):
             return int(h[:2]) * 60 + int(h[3:])
-        a, b = hs[0], hs[-1]
-        esp, real = (mins(b["inicio"]) - mins(a["inicio"])) * 1.6, topos[-1] - topos[0]
-        if abs(esp - real) > 4:
-            f.append("%s %s: linha do tempo fora de escala (%.0f px, esperado %.0f)" % (nome, tam, real, esp))
+        # horas com compromisso a 1,6 px por minuto; horas vazias seguidas viram faixa "Livre" de 36 px
+        livres = pg.eval_on_selector_all(".ag-regua.livre span", "xs => xs.map(x => x.textContent)")
+        alt_tempo = pg.locator(".ag-tempo").first.bounding_box()["height"]
+        inicio_dia = min(8 * 60, min(mins(e["inicio"]) // 60 * 60 for e in hs))
+        fim_dia = max(18 * 60, max(-(-mins(e["fim"]) // 60) * 60 for e in hs))
+        if livres and alt_tempo >= (fim_dia - inicio_dia) * 1.6:
+            f.append("%s %s: o vazio do dia não encolheu (%.0f px)" % (nome, tam, alt_tempo))
+        for a, b, ya, yb in zip(hs, hs[1:], topos, topos[1:]):
+            meio = range(mins(a["fim"]) // 60 * 60 + 60, mins(b["inicio"]) // 60 * 60, 60)
+            if mins(b["inicio"]) - mins(a["inicio"]) < 120 and abs((mins(b["inicio"]) - mins(a["inicio"])) * 1.6 - (yb - ya)) > 4 and not len(meio):
+                f.append("%s %s: eventos próximos fora de escala (%s e %s)" % (nome, tam, a["inicio"], b["inicio"]))
+        for t in livres:
+            if not t.startswith("Livre das "):
+                f.append("%s %s: faixa livre sem texto claro: %s" % (nome, tam, t))
+        for k in ks:
+            ev = pg.locator("main [data-k='%s']" % k).first.bounding_box()
+            for fx in pg.locator(".ag-regua.livre").all():
+                r = fx.bounding_box()
+                if ev["y"] < r["y"] + r["height"] - 2 and r["y"] < ev["y"] + ev["height"] - 2 and ev["y"] + 2 > r["y"]:
+                    f.append("%s %s: evento %s em cima da faixa Livre" % (nome, tam, k))
         # a altura de cada evento segue a duração real; só cresce além dela se o texto não couber (até 64 px)
         for k, e in ((k, por_id[k]) for k in ks if k in por_id):
             alt = pg.locator("main [data-k='%s']" % k).first.bounding_box()["height"]
@@ -197,7 +244,7 @@ def main():
         sys.exit(1)
     print("OK: Agenda em ordem de hora; agora ou próximo em destaque com texto, na lista e no cartão; Dia, Semana, "
           "anterior, próximo, Novo evento, Reuniões, abrir e Registrar presentes; 1280 px em linha do tempo por hora; "
-          "375 px em lista sem rolar para o lado. Demonstração e aplicativo.")
+          "375 px em lista sem rolar para o lado; sem dica na Agenda; reunião sem registro antes do próximo; Ver detalhes; vazio do dia encolhido. Demonstração e aplicativo.")
 
 
 if __name__ == "__main__":

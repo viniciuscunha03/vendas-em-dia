@@ -338,7 +338,9 @@ function abrirBusca() {
 /* ------------------------------------------------------------------ dicas da primeira vez */
 /* tarefa 12, etapa 13: a dica fica no pé da tela e cobria o "Próximo passo" da ficha. Na ficha ela não aparece;
    se já estava aberta, some sem contar como vista e volta na próxima tela. Nenhum toque a mais. */
-function naFicha() { return /^clientes\/\d+/.test(ESTADO.rota || ""); }
+/* 09/12 16h (tarefa 14, item 8a): na Agenda a dica tomava o topo da tela e falava de outras telas; lá ela também
+   fica guardada e volta na tela seguinte, sem contar como vista. */
+function naFicha() { return /^clientes\/\d+/.test(ESTADO.rota || "") || /^agenda/.test(ESTADO.rota || ""); }
 function dicaNaTela() {
   var d = document.getElementById("dica");
   if (!d) return;
