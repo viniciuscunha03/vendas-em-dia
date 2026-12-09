@@ -78,7 +78,7 @@ Decisão do Vini (08/12, 19h22): a tela inicial é só o painel de resumo; cara 
 
 - Cabeçalho: saudação com o nome, dia e hora, e o sino de avisos (número em vermelho só quando há aviso).
 - Primeira linha: cartão Agora (próxima ação, com Feito e Depois) e o widget "Seu dia" (progresso e quanto falta).
-- Depois um widget por área, na ordem da vendedora: Tarefas, E-mail, Clientes para retomar, Agenda de hoje, Funil. No computador, Agenda sobe para a segunda linha e Clientes e Funil ficam lado a lado na terceira. Entre 900 e 1199 px, duas colunas (Funil na linha inteira) e, no celular, os quatro números do "Seu dia" numa linha só.
+- Depois um widget por área, na ordem da vendedora: Tarefas, E-mail, Retomar (clientes para retomar), Agenda de hoje, Funil. No computador, Agenda sobe para a segunda linha e Clientes e Funil ficam lado a lado na terceira. Entre 900 e 1199 px, duas colunas (Funil na linha inteira) e, no celular, os quatro números do "Seu dia" numa linha só.
 - Widget (`.wid`): cabeçalho com ícone, nome, número (`.wn`, vermelho se urgente) e "Abrir"; até 3 linhas (`.wl`); cada linha abre o item direto (tarefa ou ficha), "Abrir" leva ao módulo completo.
 - Funil mostra o valor em aberto e uma barra por etapa (`.etapas-w`).
 - Sem faixas que rolam de lado: os widgets quebram em linhas.
