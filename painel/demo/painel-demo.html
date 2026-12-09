@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UCqbpZAIxWhDPnYuBGs7adIdWBNVVp4TAF6okqIvOCQ='; style-src 'sha256-+Ekur+OZsW0mCRXNZ49zlC3Y2I44QoKlRrbjZkcYkAs='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GJbz2XUwM++j9bSQXMhfMXyYOqPXsGNy6f4TEZxNW7w='; style-src 'sha256-Q78gBQe5MIMzRRgu0CyC4DZCLSRCS1hL0yYDREhYUzk='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -101,8 +101,8 @@ main{padding:var(--e2) var(--e4) var(--e5);display:grid;grid-template-columns:mi
 @keyframes carrega{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
 
 /* barra de abas (celular) */
-.abas{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--papel);box-shadow:0 -1px 0 var(--traco);display:flex;padding:var(--e1) 2px calc(var(--e1) + env(safe-area-inset-bottom))}
-.aba{flex:1 1 auto;min-width:var(--alvo);min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--suave);border-radius:var(--raio);position:relative;text-decoration:none}
+.abas{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--papel);box-shadow:0 -1px 0 var(--traco);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:var(--e1) 2px calc(var(--e1) + env(safe-area-inset-bottom))}
+.aba{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--suave);border-radius:var(--raio);position:relative;text-decoration:none}
 .aba .rot{white-space:nowrap}
 .aba[aria-current="page"]{color:var(--destaque)}
 .aba[aria-current="page"] .rot{font-weight:var(--p-forte)}
@@ -861,7 +861,7 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
   .painel-ini > .w-email,.painel-ini > .w-agenda,.painel-ini > .w-tarefas{grid-column:span 2}
   .painel-ini > .w-clientes,.painel-ini > .w-funil{grid-column:span 3;order:1}
 }
-@media (max-width:429px){ .aba{font-size:11px} .aba .rot{letter-spacing:-.02em} }
+@media (max-width:429px){ .aba{font-size:12px} .aba .rot{letter-spacing:-.02em} }
 .mini-n{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--e2);padding:0 var(--e4) var(--e4);margin-top:auto}
 .mini-n .mn{display:flex;flex-direction:column;gap:2px;padding:var(--e2) var(--e3);min-height:var(--alvo);border-radius:var(--raio);background:var(--toque);color:var(--tinta);text-decoration:none}
 .mini-n .mn b{font-size:var(--t-item);font-weight:var(--p-forte);line-height:1.15}
@@ -911,8 +911,6 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
   .bem-grade{grid-template-columns:repeat(2,minmax(0,1fr))}
   .bem-rodape{grid-column:1/-1}
 }
-/* com 8 abas, telas de até 374 px apertam um pouco mais o rótulo para nada encostar */
-@media (max-width:374px){ .abas{padding-inline:0} .aba{font-size:10.5px} .aba .rot,.aba[aria-current="page"] .rot{letter-spacing:-.03em;font-weight:var(--p-medio)} }
 </style>
 </head>
 <body>
@@ -1458,8 +1456,31 @@ window.DESCRICOES_CONEXOES={"pedidos":{"sistema":"Bling","le":["Pedidos de venda
     var h = hoje(), ligada = !!pref("dica_dia", true), n = diasEntre("1970-01-01", h);
     var ultima = pref("conversa_em", ""), dias = ultima ? diasEntre(ultima, h) : null;
     var lembrar = dias === null || dias >= DIAS_CONVERSA;
-    return { jornada: J, dica: { ligada: ligada, texto: ligada ? DICAS_DIA[((n % DICAS_DIA.length) + DICAS_DIA.length) % DICAS_DIA.length] : "" },
+    return { jornada: J, dia: diaCabe(), dica: { ligada: ligada, texto: ligada ? DICAS_DIA[((n % DICAS_DIA.length) + DICAS_DIA.length) % DICAS_DIA.length] : "" },
       conversa: { lembrar: lembrar, faltam: lembrar ? 0 : DIAS_CONVERSA - dias } };
+  }
+  /* o que falta cabe de agora até o fim do dia? (igual a _dia_cabe em servidor/nucleo.py) */
+  function diaCabe() {
+    var p = planoHoje(), ini = minutos(J.inicio), fim = minutos(J.fim), comeco = Math.max(minutos(p.agora), ini), ocupado = [], pend = [];
+    if (J.almoco) ocupado.push([minutos(J.almoco.inicio), minutos(J.almoco.fim)]);
+    p.blocos.forEach(function (b) {
+      b.itens.forEach(function (it) {
+        if (b.tipo === "fixo") { if (it.estado === "pendente" && b.fim != null) ocupado.push([b.pede, b.fim]); }
+        else if (it.estado === "pendente" && it.acao.tipo !== "fechar") pend.push(it);
+      });
+    });
+    var livre = 0, cursor = comeco;
+    ocupado.map(function (o) { return [Math.max(o[0], comeco), Math.min(o[1], fim)]; })
+      .sort(function (x, y) { return (x[0] - y[0]) || (x[1] - y[1]); })
+      .forEach(function (o) { if (o[1] <= o[0]) return; if (o[0] > cursor) livre += o[0] - cursor; cursor = Math.max(cursor, o[1]); });
+    livre += Math.max(0, fim - cursor);
+    var precisa = 0; pend.forEach(function (it) { precisa += it.duracao; });
+    var ordem = { se_der_tempo: 0, hoje: 1 }, adiar = [], sobra = precisa - livre;
+    pend.map(function (it, i) { return [ordem[it.prioridade], i, it]; }).filter(function (x) { return x[0] != null; })
+      .sort(function (x, y) { return (x[0] - y[0]) || (x[1] - y[1]); })
+      .forEach(function (x) { if (sobra <= 0) return; adiar.push({ id: x[2].id, titulo: x[2].titulo }); sobra -= x[2].duracao; });
+    return { cabe: precisa <= livre, precisa: precisa, livre: livre, itens: pend.length,
+      urgentes: pend.filter(function (it) { return it.prioridade === "urgente"; }).length, adiar: adiar };
   }
   function mudarBemEstar(c) {
     var ks = Object.keys(c);
@@ -2824,10 +2845,9 @@ var NAV = [
   { r: "agenda", rot: "Agenda", ic: "agenda", conta: "agenda" },
   { r: "reunioes", rot: "Reuniões", ic: "reuniao", conta: "agenda" },
   { r: "clientes", rot: "Clientes", ic: "clientes", conta: "clientes", alerta: true },
-  { r: "funil", rot: "Funil", ic: "funil", conta: "funil", alerta: true },
-  { r: "bem-estar", rot: "Bem-estar", ic: "bem" }
+  { r: "funil", rot: "Funil", ic: "funil", conta: "funil", alerta: true }
 ];
-var NAV_MAIS = [{ r: "numeros", rot: "Números do mês", ic: "numeros" }, { r: "conexoes", rot: "Conexões", ic: "conexoes" }];
+var NAV_MAIS = [{ r: "bem-estar", rot: "Bem-estar", ic: "bem" }, { r: "numeros", rot: "Números do mês", ic: "numeros" }, { r: "conexoes", rot: "Conexões", ic: "conexoes" }];
 var NOME_CONTA = { hoje: ["pendência", "pendências"], caixa: ["para responder", "para responder"], agenda: ["reunião para registrar", "reuniões para registrar"],
   clientes: ["retorno atrasado", "retornos atrasados"], funil: ["negócio sem movimento", "negócios sem movimento"] };
 
@@ -2875,7 +2895,7 @@ function desenharCasca() {
 function botoesTopo() {
   return [
     el("button", { type: "button", "class": "icb so-celular", "aria-label": "Buscar cliente, empresa ou e-mail", k: "topo-buscar", on: { click: abrirBusca } }, icone("busca")),
-    el("button", { type: "button", "class": "icb so-celular", "aria-label": "Mais: números, conexões e tema", k: "topo-mais", on: { click: folhaMais } }, icone("mais"))
+    el("button", { type: "button", "class": "icb so-celular", "aria-label": "Mais: bem-estar, números, conexões e tema", k: "topo-mais", on: { click: folhaMais } }, icone("mais"))
   ];
 }
 function topo(titulo, extra, voltar) {
@@ -2888,6 +2908,7 @@ function topo(titulo, extra, voltar) {
 
 function folhaMais() {
   abrirFolha("Mais", [el("div", { "class": "opcoes" }, [
+    opcao("Bem-estar", "", function () { fecharFolha(); location.hash = "#/bem-estar"; }, { k: "mais-bem-estar" }),
     opcao("Números do mês", "", function () { fecharFolha(); location.hash = "#/numeros"; }, { k: "mais-numeros" }),
     opcao("Conexões", "", function () { fecharFolha(); location.hash = "#/conexoes"; }, { k: "mais-conexoes" }),
     opcao("Tema", nomeTema(), folhaTema, { k: "mais-tema" }),
@@ -4928,10 +4949,9 @@ function cartaoBem(ic, titulo, k, filhos) {
     el("div", { "class": "bem-c" }, filhos)
   ]);
 }
-function somaPend(D, blocos) {
-  var s = 0;
-  blocos.forEach(function (b) { D.pend(b).forEach(function (it) { s += it.duracao; }); });
-  return s;
+/* o fechamento começa pelo que ela resolveu; sem nada marcado, uma frase neutra, sem cara de dia perdido */
+function fraseFechamento(r) {
+  return r.total ? frasePronto(r) : "Seu dia terminou. Amanhã o painel começa pelo que ficou.";
 }
 
 TELAS["bem-estar"] = function () {
@@ -4946,32 +4966,34 @@ TELAS["bem-estar"] = function () {
     /* 1. fim do dia e, depois dele, o fechamento em até três linhas */
     var horario = el("p", null, ["Das ", el("b", { text: hh(J.ini) }), " às ", el("b", { text: hh(J.fim) }), "."]);
     var dia = fechamento ? [
-      horario,
-      el("p", { "class": "bem-t", text: frasePronto(r) }),
+      el("p", { "class": "bem-t", text: fraseFechamento(r) }),
       r.total ? listaResolvidos(r, 3) : null,
       fechado ? el("p", { "class": "bem-m", text: "Dia fechado às " + fechado + "." })
-        : botao("Fechar o dia", { "class": cheio, k: "bem-fechar" }, folhaFecharDia)
+        : botao("Fechar o dia", { "class": cheio, k: "bem-fechar" }, folhaFecharDia),
+      horario
     ] : [
       horario,
       el("p", { "class": "bem-m", text: "Faltam " + dur(J.fim - D.agoraM) + ". Depois, aqui aparece o que você resolveu hoje." })
     ];
 
-    /* 2. dia que não cabe (só antes do fim) e almoço protegido */
-    /* o fechamento do dia não é tarefa para adiar */
-    var sobra = fechamento ? [] : D.naoCabe.filter(function (b) { return b.categoria !== "fechar_dia"; });
+    /* 2. dia que não cabe, contado de agora até o fim (conta do servidor), e almoço protegido */
+    var dc = bem.dia, adiar = dc.adiar;
     var almoco = J.a0 != null ? el("p", null, ["Almoço das ", el("b", { text: hh(J.a0) }), " às ", el("b", { text: hh(J.a1) }), ", sem tarefa."]) : null;
-    var cabe = sobra.length ? [
-      el("p", { "class": "bem-aviso", role: "status" }, [selo("urgente", "Não cabe"), el("span", { text: " Sobram " + dur(somaPend(D, sobra)) + " de tarefas." })]),
-      el("p", { "class": "bem-m", text: "Sugestão: passar para amanhã" }),
-      el("ul", { "class": "bem-lista" }, sobra.slice(0, 3).map(function (b) { return el("li", { text: b.titulo }); })
-        .concat(sobra.length > 3 ? [el("li", { "class": "mais", text: "e mais " + (sobra.length - 3) })] : [])),
-      botao("Passar para amanhã", { "class": cheio, k: "bem-adiar" }, function () {
-        var e = {}; sobra.forEach(function (b) { D.pend(b).forEach(function (it) { e[it.id] = "amanha"; }); });
-        agir("POST", "/api/hoje", { estados: e, rotulo: "O que não coube foi para amanhã" });
-      }),
-      almoco
-    ] : [fechamento ? el("p", { "class": "bem-m", text: "Depois das " + hh(J.fim) + ", o painel não sugere mais tarefa." })
-      : el("p", null, [selo("ok", "Cabe"), el("span", { text: " Seu dia cabe no horário." })]), almoco];
+    var cabe = fechamento ? [el("p", { "class": "bem-m", text: "Depois das " + hh(J.fim) + ", o painel não sugere mais tarefa." }), almoco]
+      : dc.cabe ? [el("p", null, [selo("ok", "Cabe"), el("span", { text: " Seu dia cabe no horário." })]), almoco]
+      : [
+        el("p", { "class": "bem-aviso", role: "status" }, [selo("urgente", "Não cabe"),
+          el("span", { text: " Faltam " + dur(dc.precisa) + " de tarefas e sobram " + dur(dc.livre) + " até " + hh(J.fim) + "." })]),
+        adiar.length ? el("p", { "class": "bem-m", text: "Sugestão: passar para amanhã" })
+          : el("p", { "class": "bem-m", text: "O que falta é urgente. Veja a ordem em Tarefas." }),
+        adiar.length ? el("ul", { "class": "bem-lista" }, adiar.slice(0, 3).map(function (x) { return el("li", { text: x.titulo }); })
+          .concat(adiar.length > 3 ? [el("li", { "class": "mais", text: "e mais " + (adiar.length - 3) })] : [])) : null,
+        adiar.length ? botao("Passar para amanhã", { "class": cheio, k: "bem-adiar" }, function () {
+          var e = {}; adiar.forEach(function (x) { e[x.id] = "amanha"; });
+          agir("POST", "/api/hoje", { estados: e, rotulo: plural(adiar.length, "item foi", "itens foram") + " para amanhã" });
+        }) : link("Abrir Tarefas", "#/hoje", { "class": "bt cheio", k: "bem-tarefas" }),
+        almoco
+      ];
 
     /* 3. dica do dia, que ela desliga */
     var dica = bem.dica.ligada ? [
