@@ -53,7 +53,7 @@ Ritmo combinado: construção 4h a 7h, Vini aprova até 9h, ajustes 10h e 11h. R
 
 - Desde 09/12, 10h36 (decisão do Vini): o main fica parado. Ninguém junta nada ao main, ninguém abre pedido de aprovação. Tudo fica no homologacao até o Vini dizer que está "perfeito"; aí combinar com ele como levar ao main.
 - O Vini aprova ou devolve tarefas pela Sala (recado "Aprovado pelo Vini: tarefa N"); a aprovação só muda o estado da tarefa na lista.
-- Regras dos agentes (CLAUDE.md, skill, agentes) vão para os dois ramos, porque as sessões agendadas carregam as regras do main ao abrir. No main, aplicar só esses arquivos (cherry-pick do commit de regras), nunca o produto.
+- Com o main parado, as regras novas ficam só no homologacao. Em 09/12, 10h40, o envio das regras ao main foi barrado pela trava de segurança (contraria "main parado"). Risco que sobra: o main ainda tem a regra antiga (juntar ao main o pedido aprovado na Sala). Proposto ao Vini: escrever "main parado, sem pedido de aprovação e sem merge" no texto das 3 tarefas agendadas.
 
 ### Travas de segurança (guardrails)
 
