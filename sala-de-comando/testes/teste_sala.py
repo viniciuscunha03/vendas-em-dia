@@ -40,6 +40,10 @@ async def main():
     await pg.click(".espera-item button:has-text('Aprovar')"); await pg.wait_for_timeout(800)
     aprov = await pg.evaluate("Object.values(window.__DB).some(r => (r.texto||'').startsWith('Aprovado pelo Vini: pedido de aprovação #1 '))")
     print("aprovacao gravada:", aprov); assert aprov, "a aprovacao do pedido nao foi gravada"
+    if await pg.locator(".espera-item button:has-text('Aprovar')").count():
+      await pg.click(".espera-item button:has-text('Aprovar')"); await pg.wait_for_timeout(800)
+    aprovT = await pg.evaluate("Object.values(window.__DB).some(r => (r.texto||'').startsWith('Aprovado pelo Vini: tarefa '))")
+    print("aprovacao de tarefa gravada:", aprovT)
     await pg.screenshot(path="/tmp/sala-aprovado.png")
     await pg.click("text=Abrir o Vendas em Dia >> nth=0"); await pg.wait_for_timeout(3000)
     await pg.screenshot(path="/tmp/sala-sistema.png")
