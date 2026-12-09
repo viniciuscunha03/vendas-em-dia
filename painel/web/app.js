@@ -1002,10 +1002,12 @@ TELAS.inicio = function () {
     /* tarefas: as 3 primeiras pendentes, urgentes antes */
     var pend = D.todos.filter(function (it) { var b = D.blocoDe(it); return it.estado === "pendente" && b && b.tipo !== "fixo"; })
       .sort(function (x, y) { return ORDEM_PRIO[x.prioridade] - ORDEM_PRIO[y.prioridade]; });
-    var wTar = widget("w-tarefas", "tarefa", "Tarefas", ESTADO.contadores && ESTADO.contadores.hoje != null ? ESTADO.contadores.hoje : c.urgente + c.hoje, c.urgente > 0, "#/hoje", "w-abrir-hoje",
+    var wTar = widget("w-tarefas", "tarefa", "Tarefas", c.urgente + c.hoje + c.extra, c.urgente > 0, "#/hoje", "w-abrir-hoje",
       pend.length ? el("div", null, [
         /* o único lugar do Início com a conta de urgentes (antes repetida no cartão Seu dia) */
-        c.urgente ? el("p", { "class": "wid-resumo urg", text: plural(c.urgente, "urgente", "urgentes") + (c.extra ? ", " + c.extra + " se der tempo" : "") }) : null,
+        /* 09/12 17h (revisor): as três partes somam o selo; o selo mais os feitos dá o total do "0 de N feitos" do Seu dia */
+        el("p", { "class": "wid-resumo" }, [c.urgente ? el("span", { "class": "urg", text: plural(c.urgente, "urgente", "urgentes") }) : null,
+          [c.urgente ? "" : null, c.hoje ? c.hoje + " para hoje" : null, c.extra ? c.extra + " se der tempo" : null].filter(function (x) { return x !== null; }).join(", ")]),
         el("div", { "class": "wid-lista" }, pend.slice(0, 3).map(function (it) {
         return linhaW({ k: "w-tar:" + it.id, on: { click: function () { abrirItem(it); } } }, [el("span", { "class": "wt" }, [el("span", { "class": "w1", text: it.titulo }),
           el("span", { "class": "w2" + (it.prioridade === "urgente" ? " urg" : ""), text: (it.prioridade === "urgente" ? "Urgente. " : "") + (it.motivo || NOME_PRIO[it.prioridade]) })])]);
@@ -1025,7 +1027,7 @@ TELAS.inicio = function () {
     var diaAg = (ag && ag.dias || []).filter(function (d) { return d.hoje; })[0] || { eventos: [] };
     var comp = ordenarEventos(diaAg.eventos.filter(function (e) { return e.tipo !== "bloco" && (!e.passado || e.registrar); }));
     comp = comp.filter(function (e) { return e.registrar; }).concat(comp.filter(function (e) { return !e.registrar; }));
-    var wAg = widget("w-agenda", "agenda", "Agenda", comp.length, false, "#/agenda", "w-abrir-agenda",
+    var wAg = widget("w-agenda" + (comp.length && comp[0].registrar ? " tem-reg" : ""), "agenda", "Agenda", comp.length, false, "#/agenda", "w-abrir-agenda",
       comp.length ? el("div", { "class": "wid-lista" }, comp.slice(0, 3).map(function (e) {
         var quem = [e.cliente ? e.cliente.pessoa : null, e.local].filter(Boolean).join(", ");
         return linhaW({ href: e.registrar ? "#/reunioes/" + e.id : "#/agenda", k: "w-ev:" + e.id }, [el("span", { "class": "wh", text: e.inicio }),

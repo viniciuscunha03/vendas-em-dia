@@ -850,7 +850,7 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .wl .wd{font-size:var(--t-meta);color:var(--suave);white-space:nowrap}
 .wl .wd.urg{color:var(--urgente);font-weight:var(--p-medio)}
 .wid-resumo{padding:var(--e3) var(--e4) 0;font-size:var(--t-meta);font-weight:var(--p-medio)}
-.wid-resumo.urg{color:var(--urgente)}
+.wid-resumo .urg{color:var(--urgente)}
 .wid-vazio{padding:var(--e3) var(--e4) var(--e4);color:var(--suave);font-size:var(--t-meta)}
 .etapas-w{display:grid;gap:var(--e2);padding:var(--e3) var(--e4) var(--e4)}
 .etapas-w li{display:grid;grid-template-columns:minmax(96px,128px) 1fr auto;gap:var(--e3);align-items:center;font-size:var(--t-meta)}
@@ -868,6 +868,8 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
   .painel-ini > .w-dia{grid-column:span 2}
   .painel-ini > .w-email,.painel-ini > .w-agenda,.painel-ini > .w-tarefas{grid-column:span 2}
   .painel-ini > .w-clientes,.painel-ini > .w-funil{grid-column:span 3;order:1}
+  /* 09/12 17h (revisor): Seu dia fica da altura do conteúdo, sem esticar até a altura do Agora */
+  .painel-ini > .w-dia{align-self:start}
 }
 @media (max-width:429px){ .aba{font-size:12px} .aba .rot{letter-spacing:-.02em} }
 /* Início entre 900 e 1199 px: duas colunas, para nada ficar espremido; Funil ocupa a linha inteira no fim */
@@ -879,6 +881,9 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 }
 /* celular: "Seu dia" curto */
 @media (max-width:899px){
+  /* 09/12 17h (vendedora): reunião sem registro sobe para logo depois de Seu dia; a ordem do computador não muda */
+  .painel-ini > .w-agenda.tem-reg{order:-1}
+  .painel-ini > .ini-agora,.painel-ini > .w-dia{order:-2}
   .w-dia .dia-w{padding:var(--e2) var(--e4) var(--e3)}
   /* Funil: nome e valor numa linha, barra inteira embaixo */
   .etapas-w li{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n v" "b b";gap:2px var(--e3)}
