@@ -69,7 +69,10 @@ var ICONES = {
   arquivo: "M6 3h8l4 4v14H6zM14 3v4h4M12 17v-6M9 14l3-3 3 3",
   lixo: "M5 7h14M10 11v6M14 11v6M7 7l1 13h8l1-13M9 7V4h6v3",
   citar: "M5 5h14v10H10l-5 4z",
-  cima: "M6 15l6-6 6 6"
+  cima: "M6 15l6-6 6 6",
+  inicio: "M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z",
+  bem: "M5 19C5 10 11 5 20 4c-1 9-6 15-15 15zM5 19l8-8",
+  sino: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"
 };
 function icone(nome, tam) {
   var ns = "http://www.w3.org/2000/svg";
@@ -202,18 +205,19 @@ function saiE(no, fn) {
 
 /* ------------------------------------------------------------------ casca: faixa, navegação, topo */
 var NAV = [
-  { r: "hoje", rot: "Hoje", ic: "hoje", conta: "hoje" },
+  { r: "inicio", rot: "Início", ic: "inicio" },
+  { r: "hoje", rot: "Tarefas", ic: "hoje", conta: "hoje" },
   { r: "caixa", rot: "Caixa", longo: "Caixa de entrada", ic: "caixa", conta: "caixa" },
   { r: "agenda", rot: "Agenda", ic: "agenda", conta: "agenda" },
   { r: "reunioes", rot: "Reuniões", ic: "reuniao", conta: "agenda" },
   { r: "clientes", rot: "Clientes", ic: "clientes", conta: "clientes", alerta: true },
   { r: "funil", rot: "Funil", ic: "funil", conta: "funil", alerta: true }
 ];
-var NAV_MAIS = [{ r: "numeros", rot: "Números do mês", ic: "numeros" }, { r: "conexoes", rot: "Conexões", ic: "conexoes" }];
+var NAV_MAIS = [{ r: "bem-estar", rot: "Bem-estar", ic: "bem" }, { r: "numeros", rot: "Números do mês", ic: "numeros" }, { r: "conexoes", rot: "Conexões", ic: "conexoes" }];
 var NOME_CONTA = { hoje: ["pendência", "pendências"], caixa: ["para responder", "para responder"], agenda: ["reunião para registrar", "reuniões para registrar"],
   clientes: ["retorno atrasado", "retornos atrasados"], funil: ["negócio sem movimento", "negócios sem movimento"] };
 
-function rotaBase() { return (ESTADO.rota.split("/")[0]) || "hoje"; }
+function rotaBase() { return (ESTADO.rota.split("/")[0]) || "inicio"; }
 function contaNav(item) {
   var n = ESTADO.contadores[item.conta];
   if (!n) return null;
@@ -257,7 +261,7 @@ function desenharCasca() {
 function botoesTopo() {
   return [
     el("button", { type: "button", "class": "icb so-celular", "aria-label": "Buscar cliente, empresa ou e-mail", k: "topo-buscar", on: { click: abrirBusca } }, icone("busca")),
-    el("button", { type: "button", "class": "icb so-celular", "aria-label": "Mais: números, conexões e tema", k: "topo-mais", on: { click: folhaMais } }, icone("mais"))
+    el("button", { type: "button", "class": "icb so-celular", "aria-label": "Mais: bem-estar, números, conexões e tema", k: "topo-mais", on: { click: folhaMais } }, icone("mais"))
   ];
 }
 function topo(titulo, extra, voltar) {
@@ -270,6 +274,7 @@ function topo(titulo, extra, voltar) {
 
 function folhaMais() {
   abrirFolha("Mais", [el("div", { "class": "opcoes" }, [
+    opcao("Bem-estar", "", function () { fecharFolha(); location.hash = "#/bem-estar"; }, { k: "mais-bem-estar" }),
     opcao("Números do mês", "", function () { fecharFolha(); location.hash = "#/numeros"; }, { k: "mais-numeros" }),
     opcao("Conexões", "", function () { fecharFolha(); location.hash = "#/conexoes"; }, { k: "mais-conexoes" }),
     opcao("Tema", nomeTema(), folhaTema, { k: "mais-tema" }),
@@ -332,6 +337,15 @@ function abrirBusca() {
 }
 
 /* ------------------------------------------------------------------ dicas da primeira vez */
+/* tarefa 12, etapa 13: a dica fica no pé da tela e cobria o "Próximo passo" da ficha. Na ficha ela não aparece;
+   se já estava aberta, some sem contar como vista e volta na próxima tela. Nenhum toque a mais. */
+function naFicha() { return /^clientes\/\d+/.test(ESTADO.rota || ""); }
+function dicaNaTela() {
+  var d = document.getElementById("dica");
+  if (!d) return;
+  if (naFicha()) { if (!d.hidden) { d.hidden = true; ESTADO.dica = false; ESTADO.dicaGuardada = true; } }
+  else if (ESTADO.dicaGuardada) { ESTADO.dicaGuardada = false; proximaDica(); }
+}
 var DICAS = [
   "O cartão Agora mostra a próxima ação. Dê o resultado e a seguinte sobe.",
   "Toque no nome do cliente para abrir a ficha, com pedidos e histórico.",
@@ -343,6 +357,7 @@ function proximaDica() {
   var n = ESTADO.inicio.prefs.dicas || 0;
   var torr = document.getElementById("torrada");
   if (n >= DICAS.length || !torr.hidden || ESTADO.dica) return;
+  if (naFicha()) { ESTADO.dicaGuardada = true; return; }
   ESTADO.dica = true;
   function guardar(v) { ESTADO.inicio.prefs.dicas = v; ESTADO.dica = false; d.hidden = true; api("POST", "/api/preferencias", { dicas: v }).catch(function () {}); }
   limpar(d);
@@ -393,12 +408,13 @@ function mostrarEntrada() {
 var TELAS = {};
 function irPara() {
   var h = location.hash.replace(/^#\/?/, "");
-  ESTADO.rota = h || "hoje";
+  ESTADO.rota = h || "inicio";
   var partes = ESTADO.rota.split("/");
-  var tela = TELAS[partes[0]] || TELAS.hoje;
+  var tela = TELAS[partes[0]] || TELAS.inicio;
   if (ESTADO.telaNome !== partes[0]) window.scrollTo(0, 0);
   ESTADO.telaNome = partes[0];
   ESTADO.foco = true;
+  dicaNaTela();
   return desenhar(tela, partes.slice(1));
 }
 function desenhar(tela, args) {
@@ -628,6 +644,12 @@ function frasePronto(r) {
   if (!r.total) return "Nenhum item marcado hoje.";
   return "Você resolveu " + plural(r.total, "item", "itens") + " hoje.";
 }
+/* o fechamento começa pelo que ela resolveu; sem nada marcado, uma frase neutra, sem cara de dia perdido.
+   Mesma conta e mesma frase na aba Tarefas, no cartão Agora e na aba Bem-estar. */
+function fraseFechamento(r, terminou) {
+  if (r.total) return frasePronto(r);
+  return (terminou ? "Seu dia terminou. " : "") + "Amanhã o painel começa pelo que ficou.";
+}
 /* há quanto tempo o cliente espera, sem culpa: "3 dias de atraso" vira "esperando há 3 dias" */
 function esperaDe(it) {
   var m = /^(\d+) dias? de atraso$/.exec(it.selo || "");
@@ -656,7 +678,7 @@ function urgentesQueFicam(r) {
 function folhaFecharDia() {
   var D = H.D, r = resolvidosDoDia(D);
   abrirFolha("Fechar o dia", [
-    el("p", { "class": "resolveu", text: frasePronto(r) }),
+    el("p", { "class": "resolveu", text: fraseFechamento(r, D.agoraM >= D.J.fim) }),
     r.total ? listaResolvidos(r) : null,
     urgentesQueFicam(r),
     el("p", { "class": "nota", text: r.faltam.length ? plural(r.faltam.length, "item passa", "itens passam") + " para amanhã. Tudo já está gravado." : "Tudo já está gravado." }),
@@ -682,7 +704,7 @@ function cartaoAgora(D, p) {
   var px = proximaAcao(D), c = D.conta;
   if (!px) {
     var fechado = p.estado.fechado, r = resolvidosDoDia(D);
-    var titulo = fechado ? frasePronto(r) : (D.naoCabe.length ? "O que falta não cabe hoje" : "Tudo visto por hoje");
+    var titulo = fechado ? fraseFechamento(r, true) : (D.naoCabe.length ? "O que falta não cabe hoje" : "Tudo visto por hoje");
     return el("section", { "class": "agora vazio" + (fechado ? " fechado" : ""), "aria-label": fechado ? "Dia fechado" : "Agora" }, [
       el("div", { "class": "agora-topo" }, el("span", { "class": "rot", text: fechado ? "Resumo do dia" : "Agora" })),
       el("h2", { text: titulo }),
@@ -837,6 +859,32 @@ function copiar(texto) {
   else avisar("Não deu para copiar. Selecione o número.", false);
 }
 
+/* ------------------------------------------------------------------ dashboard: resumo de cada área
+   Ordem dada pela vendedora (tarefa 14): Hoje, Caixa, Clientes, Agenda, Funil. Cada cartão diz o número
+   e uma frase para decidir sem abrir; o cartão inteiro abre o módulo. */
+function cartaoArea(k, ic, titulo, num, frase, destino, urgente) {
+  var attrs = { "class": "cartao-area" + (urgente ? " urgente" : "") + (num === 0 ? " zerado" : ""), k: "res-" + k };
+  var filhos = [el("span", { "class": "ca-topo" }, [icone(ic, 18), titulo]), el("span", { "class": "ca-num", text: String(num) }), el("span", { "class": "ca-frase", text: frase })];
+  if (typeof destino === "function") return el("button", Object.assign({ type: "button", on: { click: destino } }, attrs), filhos);
+  return el("a", Object.assign({ href: destino }, attrs), filhos);
+}
+function resumoAreas(D) {
+  var ct = ESTADO.contadores || {}, c = D.conta, px = proximaAcao(D);
+  var falta = c.urgente + c.hoje;
+  var fixos = D.linhas.filter(function (b) { return b.tipo === "fixo" && b.ini + b.dur > D.agoraM; });
+  var prox = fixos[0];
+  return el("nav", { "class": "resumo", "aria-label": "Resumo das áreas" }, [
+    el("h2", { "class": "resumo-t", text: "Resumo do dia" }),
+    cartaoArea("hoje", "tarefa", "Tarefas de hoje", falta,
+      falta ? ((c.urgente ? plural(c.urgente, "urgente", "urgentes") + ". " : "") + (px ? "Primeira: " + px.it.titulo : "")) || "Veja o dia em horários" : "Nada urgente pendente",
+      function () { var t = document.getElementById("t-agenda"); if (t) { t.setAttribute("tabindex", "-1"); t.scrollIntoView({ behavior: semMovimento() ? "auto" : "smooth", block: "start" }); t.focus({ preventScroll: true }); } },
+      c.urgente > 0),
+    cartaoArea("caixa", "caixa", "E-mail", ct.caixa || 0, ct.caixa ? plural(ct.caixa, "pessoa esperando resposta", "pessoas esperando resposta") : "Ninguém esperando resposta", "#/caixa", false),
+    cartaoArea("clientes", "clientes", "Clientes", ct.clientes || 0, ct.clientes ? plural(ct.clientes, "retorno atrasado", "retornos atrasados") : "Nenhum retorno atrasado", "#/clientes", (ct.clientes || 0) > 0),
+    cartaoArea("agenda", "agenda", "Agenda", fixos.length, prox ? "Próximo: " + hh(prox.ini) + ", " + prox.titulo : "Sem compromissos no resto do dia", "#/agenda", false),
+    cartaoArea("funil", "funil", "Funil", ct.funil || 0, ct.funil ? plural(ct.funil, "negócio parado", "negócios parados") : "Todos os negócios andando", "#/funil", false)
+  ]);
+}
 TELAS.hoje = function () {
   return api("GET", "/api/hoje").then(function (p) {
     H.plano = p;
@@ -861,7 +909,9 @@ TELAS.hoje = function () {
         !p.estado.fechado && D.naoCabe.length ? el("button", { type: "button", "class": "nao-cabe", k: "nao-cabe", on: { click: function () {
           var e = {}; D.naoCabe.forEach(function (b) { D.pend(b).forEach(function (it) { e[it.id] = "amanha"; }); });
           agir("POST", "/api/hoje", { estados: e, rotulo: "O que não coube foi para amanhã" });
-        } } }, plural(D.naoCabe.length, "bloco não cabe", "blocos não cabem") + ": para amanhã") : null])
+        } } }, plural(D.naoCabe.length, "bloco não cabe", "blocos não cabem") + ": para amanhã") : null,
+        /* fechar o dia sem rolar: no celular o bloco do fechamento fica no fim da agenda */
+        p.estado.fechado ? null : botao("Fechar o dia", { "class": "bt contorno pequeno", k: "topo-fechar" }, folhaFecharDia)])
     ]));
     var px = proximaAcao(D); H.px = px;
     var agora = cartaoAgora(D, p);
@@ -883,20 +933,155 @@ TELAS.hoje = function () {
 };
 /* o relógio anda: a tela Hoje se atualiza a cada minuto quando nada está aberto */
 setInterval(function () {
-  if (ESTADO.telaNome === "hoje" && !(FOLHA && FOLHA.open) && document.visibilityState === "visible" && !document.querySelector("body.arrasto")) atualizar();
+  if ((ESTADO.telaNome === "hoje" || ESTADO.telaNome === "inicio") && !(FOLHA && FOLHA.open) && document.visibilityState === "visible" && !document.querySelector("body.arrasto")) atualizar();
 }, 60000);
+
+/* ---- 02a-inicio.js ---- */
+/* ===================================================================== INÍCIO (dashboard)
+   Tarefa 14. Só resumo: a próxima ação e um widget por área (e-mail, agenda, tarefas, clientes, funil).
+   Cada widget mostra até 3 linhas e abre o módulo completo. Ordem de peso dada pela vendedora:
+   tarefas, e-mail, clientes, agenda, funil; avisos só no sino. */
+function saudacao(agora) {
+  var h = parseInt(String(agora || "12").split(":")[0], 10);
+  return h < 12 ? "Bom dia" : (h < 18 ? "Boa tarde" : "Boa noite");
+}
+function widget(classe, ic, titulo, num, urg, destino, k, corpo) {
+  return el("section", { "class": "wid " + classe, "aria-label": titulo }, [
+    el("div", { "class": "wid-cab" }, [icone(ic, 18), el("h2", { text: titulo }),
+      num != null ? el("span", { "class": "wn" + (urg ? " urg" : ""), text: String(num) }) : null,
+      destino ? el("a", { href: destino, k: k }, "Abrir") : null]),
+    corpo
+  ]);
+}
+function linhaW(attrs, filhos) { return el(attrs.href ? "a" : "button", Object.assign({ "class": "wl" }, attrs.href ? {} : { type: "button" }, attrs), filhos); }
+function vazioW(texto) { return el("p", { "class": "wid-vazio", text: texto }); }
+
+/* linha do atalho Bem-estar: antes do fim, a hora do fim; depois, o que ela resolveu (mesma conta do fechamento) ou frase neutra */
+function fraseAtalhoBem(D, p) {
+  if (!p.estado.fechado && D.agoraM < D.J.fim) return "Seu dia termina às " + hh(D.J.fim);
+  var r = resolvidosDoDia(D);
+  return r.total ? frasePronto(r) : (p.estado.fechado ? "Dia fechado às " + p.estado.fechado : "Seu dia terminou às " + hh(D.J.fim));
+}
+
+TELAS.inicio = function () {
+  /* uma chamada de cada vez: o painel local atende um pedido por vez no banco */
+  var r = [];
+  function pega(c) { return function () { return api("GET", c).then(function (x) { r.push(x); }); }; }
+  return pega("/api/hoje")().then(pega("/api/caixa")).then(pega("/api/clientes")).then(pega("/api/funil")).then(function () {
+    var p = r[0], caixa = r[1], cli = r[2], funil = r[3];
+    H.plano = p;
+    var D = montarDia(p); H.D = D; H.px = proximaAcao(D);
+    if (D.refNula) api("POST", "/api/hoje", { inicial: true, ref: D.agoraM }).catch(function () {});
+    var c = D.conta, nome = (ESTADO.inicio && ESTADO.inicio.vendedor) || "";
+
+    var cab = el("header", { "class": "topo" }, el("div", { "class": "topo-dentro ini-topo" }, [
+      el("h1", { tabindex: "-1", id: "titulo-tela" }, [saudacao(p.agora) + (nome ? ", " + nome : ""), el("span", { "class": "sub-ini", text: p.dia_rotulo + ", " + p.agora })]),
+      el("button", { type: "button", "class": "sino", k: "avisos", "aria-label": p.avisos.length ? plural(p.avisos.length, "aviso", "avisos") : "Sem avisos",
+        on: { click: function () { if (p.avisos.length) folhaAvisos(p.avisos); else avisar("Nenhum aviso agora.", false); } } },
+        [icone("sino", 20), p.avisos.length ? el("span", { "class": "q", "aria-hidden": "true", text: p.avisos.length }) : null])
+    ].concat(botoesTopo())));
+
+    /* progresso do dia */
+    var pct = c.total ? Math.round(100 * c.feito / c.total) : 0;
+    var barra = el("i"); barra.style.width = pct + "%";
+    var wDia = widget("w-dia", "relogio", "Seu dia", null, false, null, null, el("div", null, [
+      el("div", { "class": "dia-w" }, [
+        el("div", { "class": "leg" }, [el("span", null, [el("b", { text: c.feito + " de " + c.total }), " feitos"]),
+          el("span", { text: p.estado.fechado ? "Dia fechado às " + p.estado.fechado : dur(c.falta) + " de tarefas, dia até " + hh(D.J.fim) })]),
+        el("div", { "class": "trilho", "aria-hidden": "true" }, barra)]),
+      /* os quatro números do dia, cada um abre a lista de Tarefas */
+      el("div", { "class": "mini-n" }, [
+        ["Urgentes", c.urgente, "urg"], ["Para hoje", c.hoje, ""], ["Se der tempo", c.extra, ""], ["Feitos", c.feito, "ok"]
+      ].map(function (n) {
+        return el("a", { href: "#/hoje", "class": "mn " + n[2], k: "w-dia-" + n[0].toLowerCase().replace(/ /g, "-") }, [el("b", { text: String(n[1]) }), el("span", { text: n[0] })]);
+      })),
+      /* atalho da aba Bem-estar no celular, sem passar de 7 abas na barra de baixo (no computador ela está na lateral) */
+      linhaW({ href: "#/bem-estar", "class": "wl w-bem", k: "w-bem" }, [icone("bem", 18), el("span", { "class": "wt" }, [el("span", { "class": "w1", text: "Bem-estar" }),
+        el("span", { "class": "w2", text: fraseAtalhoBem(D, p) })]), icone("seta", 18)])
+    ]));
+
+    /* tarefas: as 3 primeiras pendentes, urgentes antes */
+    var pend = D.todos.filter(function (it) { var b = D.blocoDe(it); return it.estado === "pendente" && b && b.tipo !== "fixo"; })
+      .sort(function (x, y) { return ORDEM_PRIO[x.prioridade] - ORDEM_PRIO[y.prioridade]; });
+    var wTar = widget("w-tarefas", "tarefa", "Tarefas", ESTADO.contadores && ESTADO.contadores.hoje != null ? ESTADO.contadores.hoje : c.urgente + c.hoje, c.urgente > 0, "#/hoje", "w-abrir-hoje",
+      pend.length ? el("div", { "class": "wid-lista" }, pend.slice(0, 3).map(function (it) {
+        return linhaW({ k: "w-tar:" + it.id, on: { click: function () { abrirItem(it); } } }, [el("span", { "class": "wt" }, [el("span", { "class": "w1", text: it.titulo }),
+          el("span", { "class": "w2" + (it.prioridade === "urgente" ? " urg" : ""), text: (it.prioridade === "urgente" ? "Urgente. " : "") + (it.motivo || NOME_PRIO[it.prioridade]) })])]);
+      })) : vazioW("Nenhuma tarefa pendente."));
+
+    /* e-mail: quem espera resposta, quem espera mais primeiro */
+    var grupo = (caixa.grupos || []).filter(function (g) { return g.chave === "precisa"; })[0];
+    var esperam = grupo ? grupo.conversas : [];
+    var wEmail = widget("w-email", "email", "E-mail", esperam.length, false, "#/caixa", "w-abrir-caixa",
+      esperam.length ? el("div", { "class": "wid-lista" }, esperam.slice(0, 3).map(function (cv) {
+        return linhaW({ href: "#/caixa", k: "w-conv:" + cv.id }, [el("span", { "class": "wt" }, [el("span", { "class": "w1", text: (cv.cliente && cv.cliente.nome) || cv.de }),
+          el("span", { "class": "w2", text: cv.assunto })]), el("span", { "class": "wd", text: cv.espera_real ? cv.espera_real.rotulo.replace("Espera há ", "há ") : cv.quando_rotulo })]);
+      })) : vazioW("Ninguém esperando resposta."));
+
+    /* agenda: as próximas horas do dia (compromissos e blocos de tarefa); o número conta só os compromissos */
+    var fixos = D.linhas.filter(function (b) { return b.tipo === "fixo" && b.ini + b.dur > D.agoraM; });
+    var proximas = D.linhas.filter(function (b) { return b.ini + b.dur > D.agoraM; });
+    var wAg = widget("w-agenda", "agenda", "Agenda", fixos.length, false, "#/agenda", "w-abrir-agenda",
+      proximas.length ? el("div", { "class": "wid-lista" }, proximas.slice(0, 3).map(function (b) {
+        var it = b.itens[0] || {}, fixo = b.tipo === "fixo", n = fixo ? 0 : D.pend(b).length;
+        return linhaW({ href: fixo ? "#/agenda" : "#/hoje", k: "w-ev:" + b.id }, [el("span", { "class": "wh", text: hh(b.ini) }),
+          el("span", { "class": "wt" }, [el("span", { "class": "w1", text: b.titulo }),
+            el("span", { "class": "w2", text: fixo ? "Compromisso" + (it.motivo ? ", " + it.motivo : "") : plural(n, "tarefa", "tarefas") + ", " + dur(b.dur) })])]);
+      })) : vazioW("Nada mais na agenda de hoje."));
+
+    /* clientes: retornos atrasados primeiro, depois os próximos */
+    var lista = (cli.clientes || []).filter(function (x) { return !x.encerrado && x.proximo_data; });
+    var atrasados = lista.filter(function (x) { return x.atrasado; });
+    /* o selo diz o que o número conta: só os atrasados */
+    var wCli = widget("w-clientes", "clientes", "Retomar", atrasados.length ? plural(atrasados.length, "atrasado", "atrasados") : null, atrasados.length > 0, "#/clientes", "w-abrir-clientes",
+      lista.length ? el("div", { "class": "wid-lista" }, lista.slice(0, 4).map(function (x) {
+        return linhaW({ href: "#/clientes/" + x.id, k: "w-cli:" + x.id }, [el("span", { "class": "wt" }, [el("span", { "class": "w1", text: x.nome }),
+          el("span", { "class": "w2", text: [x.pessoa && x.pessoa !== x.nome ? x.pessoa : null, x.proximo_passo].filter(Boolean).join(". ") })]), el("span", { "class": "wd" + (x.atrasado ? " urg" : ""), text: x.proximo_rotulo })]);
+      })) : vazioW("Nenhum retorno marcado."));
+
+    /* funil: valor em aberto e barras por etapa */
+    var etapas = (funil.etapas || []).filter(function (e) { return e.nome !== "Encerrado"; });
+    var maior = Math.max.apply(null, etapas.map(function (e) { return e.valor; }).concat([1]));
+    var parados = ESTADO.contadores ? ESTADO.contadores.funil || 0 : 0;
+    var wFun = widget("w-funil", "funil", "Funil", null, false, "#/funil", "w-abrir-funil", el("div", null, [
+      el("div", { "class": "wid-kpi" }, [el("b", { text: funil.aberto_rotulo || "R$ 0,00" }), el("span", { text: "em aberto" + (parados ? ", " + plural(parados, "negócio parado", "negócios parados") : "") })]),
+      el("ul", { "class": "etapas-w" }, etapas.map(function (e) {
+        var i = el("i"); i.style.width = Math.round(100 * e.valor / maior) + "%";
+        return el("li", null, [el("span", { text: e.nome }), el("span", { "class": "tr", "aria-hidden": "true" }, i), el("span", { "class": "vv", text: plural(e.quantidade, "negócio", "negócios") + ", " + e.valor_rotulo })]);
+      }))
+    ]));
+
+    var agora = el("div", { "class": "ini-agora" }, cartaoAgora(D, p));
+    return [cab, el("main", { "class": "main-ini" }, el("div", { "class": "painel-ini" }, [agora, wDia, wTar, wEmail, wCli, wAg, wFun]))];
+  });
+};
 
 /* ---- 03-caixa-agenda.js ---- */
 /* ===================================================================== CAIXA DE ENTRADA */
 var CX = { grupo: "precisa" };
+/* tarefa 14: linha com cara de e-mail. Quem escreveu, a loja, a prévia em uma linha e a hora.
+   A marca "espera resposta" é bolinha + nome em negrito + texto para leitor de tela (nunca só cor). */
 function linhaConversa(c, ativa) {
-  return el("li", null, el("a", { "class": "lin" + (ativa ? " ativa" : ""), href: "#/caixa/" + c.id, "aria-current": ativa ? "true" : null, k: "conv:" + c.id }, [
+  var espera = c.estado === "precisa";
+  var pessoa = c.cliente && c.cliente.pessoa && c.cliente.pessoa !== c.de ? c.cliente.pessoa : null;
+  return el("li", null, el("a", { "class": "lin conv" + (ativa ? " ativa" : "") + (espera ? " espera" : ""), href: "#/caixa/" + c.id, "aria-current": ativa ? "true" : null, k: "conv:" + c.id }, [
+    el("span", { "class": "marca-conv", "aria-hidden": "true" }),
     el("div", { "class": "tx" }, [
-      el("div", { "class": "t1" }, [el("span", { "class": "nome", text: c.de }), el("span", { "class": "q", text: c.quando_rotulo })]),
-      el("div", { "class": "a", text: c.assunto }),
+      el("div", { "class": "t1" }, [espera ? el("span", { "class": "so-leitor", text: "Espera resposta: " }) : null,
+        el("span", { "class": "nome", text: pessoa || c.de }), el("span", { "class": "q", text: c.quando_rotulo })]),
+      el("div", { "class": "loja" }, [pessoa ? el("span", { "class": "lj", text: c.de }) : null, el("span", { "class": "as", text: c.assunto })]),
       el("div", { "class": "b", text: c.trecho }),
-      (c.rascunho || !c.cliente) ? el("div", { "class": "chips" }, [c.rascunho ? selo("sim", "Rascunho") : null, !c.cliente ? selo("neutro", "Sem cliente") : null]) : null
-    ]), icone("seta", 18)]));
+      chipsConversa(c)
+    ])]));
+}
+/* no "Responder", há quanto tempo o cliente espera (tempo de relógio, tarefa 14) e quantas mensagens mandou seguidas, escrito.
+   Quem não espera resposta não mostra tempo. */
+function chipsConversa(c) {
+  var esp = c.espera_real ? c.espera_real.rotulo : null;
+  var seg = c.seguidas >= 2 ? c.seguidas + " mensagens seguidas" : null;
+  var itens = [esp ? selo("neutro espera", esp) : null, seg ? selo("neutro", seg) : null,
+    c.rascunho ? selo("sim", "Rascunho") : null, !c.cliente ? selo("neutro", "Sem cliente") : null].filter(Boolean);
+  return itens.length ? el("div", { "class": "chips" }, itens) : null;
 }
 function listaCaixa(r, ativa) {
   var g = r.grupos.filter(function (x) { return x.chave === CX.grupo; })[0] || r.grupos[0];
@@ -911,7 +1096,11 @@ function listaCaixa(r, ativa) {
   ]);
 }
 function telaConversa(c) {
-  var texto = el("textarea", { id: "resposta", k: "resposta", rows: "8", value: c.rascunho_texto || (c.sugestao ? c.sugestao.conteudo.corpo : "") });
+  /* tarefa 14: no celular, a resposta (sugestão e Enviar) aparece sem rolar: só a última mensagem aberta
+     (as anteriores num toque) e a caixa de texto um pouco menor */
+  var celular = !window.matchMedia("(min-width:900px)").matches;
+  var ocultas = celular && CX.todas !== c.id ? c.mensagens.length - 1 : 0;
+  var texto = el("textarea", { id: "resposta", k: "resposta", rows: celular ? "5" : "8", value: c.rascunho_texto || (c.sugestao ? c.sugestao.conteudo.corpo : "") });
   var erro = erroCampo();
   var enviar = botao("Enviar", { "class": "bt cheio", k: "enviar" }, function () {
     enviar.disabled = true; erro.textContent = "";
@@ -926,13 +1115,15 @@ function telaConversa(c) {
     ? link([icone("clientes", 18), c.cliente.nome], "#/clientes/" + c.cliente.id, { "class": "bt quieto pequeno", k: "conv-ficha" })
     : botao("Ligar ao cliente", { "class": "bt quieto pequeno", k: "ligar-cliente" }, function () { folhaLigarCliente(c); });
   var simul = DEMO || (ESTADO.inicio && ESTADO.inicio.simulado);
-  return el("section", { "class": "sec", "aria-label": "Conversa" }, [
-    el("div", { "class": "conv-cab" }, [el("b", { text: c.assunto }), el("span", { text: c.para })]),
-    el("div", { "class": "msgs" }, c.mensagens.map(function (m) {
-      return el("article", { "class": "msg" + (m.minha ? " minha" : "") }, [el("div", { "class": "quem" }, [el("span", { text: m.nome }), el("span", { text: m.quando_rotulo })]), el("div", { "class": "corpo", text: m.corpo })]);
+  return el("section", { "class": "sec leitor-conv", "aria-label": "Conversa" }, [
+    el("div", { "class": "conv-cab" }, [el("h2", { "class": "conv-assunto", text: c.assunto }),
+      el("div", { "class": "conv-de" }, [el("span", { "class": "conv-email", text: c.para }), chipsConversa(c)])]),
+    ocultas > 0 ? botao(ocultas === 1 ? "Ver a mensagem anterior" : "Ver as " + ocultas + " mensagens anteriores", { "class": "bt quieto pequeno", k: "conv-anteriores" }, function () { CX.todas = c.id; pintar(); }) : null,
+    el("div", { "class": "msgs" }, c.mensagens.slice(ocultas).map(function (m) {
+      return el("article", { "class": "msg" + (m.minha ? " minha" : "") }, [el("div", { "class": "quem" }, [el("span", { "class": "av", "aria-hidden": "true", text: iniciaisConv(m.nome) }), el("b", { text: m.nome }), el("span", { text: m.quando_rotulo })]), el("div", { "class": "corpo", text: m.corpo })]);
     })),
     el("div", { "class": "compor" }, [
-      el("h2", null, el("label", { "for": "resposta", text: "Resposta" })),
+      el("h2", { "class": celular ? "so-leitor" : null }, el("label", { "for": "resposta", text: "Resposta" })),
       c.sugestao ? el("p", { "class": "origem", title: "De: " + c.sugestao.fontes.join(", ") }, [icone("sugestao", 16), el("span", null, ["Sugestão do ", el("b", { text: c.sugestao.origem }), ", às " + c.sugestao.hora + ". De: " + c.sugestao.fontes.join(", ") + "."])])
         : (c.rascunho_texto ? el("p", { "class": "origem" }, [icone("sugestao", 16), el("span", { text: "Rascunho do pós-reunião." })]) : null),
       texto, erro,
@@ -941,6 +1132,10 @@ function telaConversa(c) {
       el("p", { "class": "nota sim", text: simul ? "Simulação: o e-mail não sai do computador. Fica gravado na conversa e na ficha." : "Só envia quando você toca em Enviar." })
     ])
   ]);
+}
+function iniciaisConv(nome) {
+  var p = String(nome || "?").replace(/[^A-Za-zÀ-ÿ ]/g, " ").trim().split(/\s+/);
+  return ((p[0] || "?").charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : "")).toUpperCase();
 }
 function folhaLigarCliente(c) {
   var q = el("input", { type: "search", id: "ligar-q", placeholder: "Nome ou loja", autocomplete: "off" });
@@ -985,7 +1180,7 @@ TELAS.caixa = function (args) {
     }
     var cab = topo("Caixa de entrada", el("p", { "class": "sub-topo", text: n ? plural(n, "conversa precisa", "conversas precisam") + " de resposta" : "Nada esperando resposta" }));
     if (!largo) return [cab, el("main", null, listaCaixa(lista, null))];
-    return [cab, el("main", null, el("div", { "class": "dois-paineis" }, [
+    return [cab, el("main", null, el("div", { "class": "dois-paineis caixa-email" }, [
       el("div", { "class": "lado-lista" }, listaCaixa(lista, conv ? conv.id : null)),
       conv ? telaConversa(conv) : el("div", { "class": "papel vazio", role: "status" }, [el("b", { text: "Nenhuma conversa aqui" }), "Escolha outro grupo à esquerda."])
     ]))];
@@ -1222,7 +1417,7 @@ function blocoAntesDeLigar(f) {
       if (razao > 2 && (!acima || razao > acima.razao)) acima = { produto: i.produto, razao: razao };
       if (pm && typeof ult.dias === "number") {
         var dur = Math.round(q / pm * DIAS_MES);
-        if (!volta || dur - ult.dias < volta.falta) volta = { produto: i.produto, dur: dur, falta: dur - ult.dias };
+        if (!volta || dur - ult.dias < volta.falta) volta = { produto: i.produto, dur: dur, falta: dur - ult.dias, razao: razao };
       }
       return el("tr", null, [
         el("th", { scope: "row", text: i.produto }),
@@ -1242,14 +1437,25 @@ function blocoAntesDeLigar(f) {
       el("span", { text: "Bem acima do normal" + (varios ? " em " + acima.produto : "") + " (" + vezesBR(acima.razao) + " vezes). Vale perguntar se é para estoque ou para uma ocasião." })]));
     if (volta && !aberto) {
       var quem = varios ? " (" + volta.produto + ")" : "";
-      partes.push(el("p", { "class": "antes-volta" }, [icone("relogio", 18), el("span", { text: volta.falta > 0
-        ? "Deve precisar de novo por volta de " + ddmmMais(ult.data, volta.dur) + quem + "."
+      /* etapa 13: pedido bem acima do normal não vira data longe (pode ser estoque ou ocasião): lembrete de 30 dias */
+      var grande = volta.razao > 2 && volta.falta > 0;
+      partes.push(el("p", { "class": "antes-volta" }, [icone("relogio", 18), el("span", { text: grande
+        ? (ult.dias < 30 ? "Vale confirmar como está o estoque por volta de " + ddmmMais(ult.data, 30) + " (30 dias depois do pedido)" + quem + "."
+          : "Já passou de 30 dias: vale confirmar como está o estoque" + quem + ".")
+        : volta.falta > 0 ? "Deve precisar de novo por volta de " + ddmmMais(ult.data, volta.dur) + quem + "."
         : "Pela média, já deve estar precisando de novo" + quem + "." })]));
     }
   }
   [["Último combinado", f.ultimo_combinado], ["Problema aberto", f.problema_aberto]].forEach(function (par) {
     var x = par[1];
-    if (x && x.texto) partes.push(el("p", { "class": "antes-l" }, [el("span", { "class": "r", text: par[0] }), x.texto, x.quando_rotulo ? el("span", { "class": "nota", text: " " + x.quando_rotulo }) : null]));
+    if (!x || !x.texto) return;
+    /* quando vai na linha do rótulo ("Problema aberto desde 27/11"), para o Registrar contato seguir na primeira tela em 390 px */
+    var q = x.quando_rotulo || "", sep = /^desde /.test(q) ? " " : ": ";
+    var linha = el("p", { "class": "antes-l" }, [el("span", { "class": "r", text: par[0] + (q ? sep + q.charAt(0).toLowerCase() + q.slice(1) : "") }), x.texto]);
+    /* etapa 12: o problema sai da ficha com "Resolvido", e o aviso traz Desfazer */
+    partes.push(par[1] === f.problema_aberto && x.id ? el("div", { "class": "antes-prob" }, [linha,
+      botao([icone("check", 18), "Resolvido"], { "class": "bt quieto pequeno", k: "f-resolvido", "aria-label": "Resolvido: " + x.texto },
+        function () { agir("POST", "/api/problemas/" + x.id, { resolvido: true }); })]) : linha);
   });
   if (!partes.length) return null;
   return el("section", { "class": "bloco-f antes", "aria-label": "Antes de ligar", k: "f-antes" }, [el("h2", { text: "Antes de ligar" })].concat(partes));
@@ -2130,3 +2336,84 @@ function folhaRelogio() {
       d ? opcao("Voltar ao começo", "", function () { mudar(0); }, { k: "relogio-zero" }) : null
     ])]);
 }
+
+/* ---- 08-bem-estar.js ---- */
+/* ===================================================================== BEM-ESTAR
+   Tarefa 14, pedido do Vini (princípio 12 e itens 21 a 24 do documento do produto). Só da vendedora.
+   Na ordem dela: fim do dia e fechamento em três linhas; dia que não cabe e almoço protegido;
+   uma dica por dia, que ela desliga; lembrete de conversa a cada 15 dias.
+   Nada de saúde: o painel não pergunta como ela se sente e não guarda humor, sono ou sintoma.
+   Reaproveita o Meu dia (montarDia, resolvidosDoDia, folhaFecharDia). Uma ação principal por vez. */
+function cartaoBem(ic, titulo, k, filhos) {
+  return el("section", { "class": "wid bem", "aria-label": titulo, k: k }, [
+    el("div", { "class": "wid-cab" }, [icone(ic, 18), el("h2", { text: titulo })]),
+    el("div", { "class": "bem-c" }, filhos)
+  ]);
+}
+/* fraseFechamento (o que ela resolveu, ou frase neutra) mora em 02-hoje.js, igual para Tarefas e Bem-estar */
+
+TELAS["bem-estar"] = function () {
+  var p;
+  return api("GET", "/api/hoje").then(function (x) { p = x; return api("GET", "/api/bem-estar"); }).then(function (bem) {
+    H.plano = p;
+    var D = montarDia(p); H.D = D;
+    var r = resolvidosDoDia(D), fechado = p.estado.fechado, J = D.J;
+    var passou = D.agoraM >= J.fim, fechamento = passou || !!fechado;
+    var cheio = "bt cheio", quieto = "bt quieto";
+
+    /* 1. fim do dia e, depois dele, o fechamento em até três linhas */
+    var horario = el("p", null, ["Das ", el("b", { text: hh(J.ini) }), " às ", el("b", { text: hh(J.fim) }), "."]);
+    var dia = fechamento ? [
+      el("p", { "class": "bem-t", text: fraseFechamento(r, true) }),
+      r.total ? listaResolvidos(r, 3) : null,
+      fechado ? el("p", { "class": "bem-m", text: "Dia fechado às " + fechado + "." })
+        : botao("Fechar o dia", { "class": cheio, k: "bem-fechar" }, folhaFecharDia),
+      horario
+    ] : [
+      horario,
+      el("p", { "class": "bem-m", text: "Faltam " + dur(J.fim - D.agoraM) + ". Depois, aqui aparece o que você resolveu hoje." })
+    ];
+
+    /* 2. dia que não cabe, contado de agora até o fim (conta do servidor), e almoço protegido */
+    var dc = bem.dia, adiar = dc.adiar;
+    var almoco = J.a0 != null ? el("p", null, ["Almoço das ", el("b", { text: hh(J.a0) }), " às ", el("b", { text: hh(J.a1) }), ", sem tarefa."]) : null;
+    var cabe = fechamento ? [el("p", { "class": "bem-m", text: "Depois das " + hh(J.fim) + ", o painel não sugere mais tarefa." }), almoco]
+      : dc.cabe ? [el("p", null, [selo("ok", "Cabe"), el("span", { text: " Seu dia cabe no horário." })]), almoco]
+      : [
+        el("p", { "class": "bem-aviso", role: "status" }, [selo("urgente", "Não cabe"),
+          el("span", { text: " Faltam " + dur(dc.precisa) + " de tarefas e sobram " + dur(dc.livre) + " até " + hh(J.fim) + "." })]),
+        adiar.length ? el("p", { "class": "bem-m", text: "Sugestão: passar para amanhã" })
+          : el("p", { "class": "bem-m", text: "O que falta é urgente. Veja a ordem em Tarefas." }),
+        adiar.length ? el("ul", { "class": "bem-lista" }, adiar.slice(0, 3).map(function (x) { return el("li", { text: x.titulo }); })
+          .concat(adiar.length > 3 ? [el("li", { "class": "mais", text: "e mais " + (adiar.length - 3) })] : [])) : null,
+        adiar.length ? botao("Passar para amanhã", { "class": cheio, k: "bem-adiar" }, function () {
+          var e = {}; adiar.forEach(function (x) { e[x.id] = "amanha"; });
+          agir("POST", "/api/hoje", { estados: e, rotulo: plural(adiar.length, "item foi", "itens foram") + " para amanhã" });
+        }) : link("Abrir Tarefas", "#/hoje", { "class": "bt cheio", k: "bem-tarefas" }),
+        almoco
+      ];
+
+    /* 3. dica do dia, que ela desliga */
+    var dica = bem.dica.ligada ? [
+      el("p", { "class": "bem-t", text: bem.dica.texto }),
+      botao("Desligar a dica", { "class": quieto, k: "bem-dica" }, function () { agir("POST", "/api/bem-estar", { dica: false }); })
+    ] : [
+      el("p", { "class": "bem-m", text: "Dica desligada." }),
+      botao("Ligar a dica", { "class": quieto, k: "bem-dica" }, function () { agir("POST", "/api/bem-estar", { dica: true }); })
+    ];
+
+    /* 4. conversa com alguém de confiança, a cada 15 dias (o painel lembra; não conversa no lugar) */
+    var conversa = bem.conversa.lembrar ? [
+      el("p", { "class": "bem-t", text: "Que tal conversar com alguém de confiança sobre como vai o trabalho?" }),
+      botao("Já conversei", { "class": quieto, k: "bem-conversa" }, function () { agir("POST", "/api/bem-estar", { conversa: "feito" }); })
+    ] : [el("p", { "class": "bem-m", text: "Próximo lembrete em " + plural(bem.conversa.faltam, "dia", "dias") + "." })];
+
+    return [topo("Bem-estar"), el("main", { "class": "bem-grade" }, [
+      cartaoBem("relogio", fechamento ? "Fechamento do dia" : "Seu horário", "bem-dia", dia),
+      cartaoBem("hoje", "Cabe no dia?", "bem-cabe", cabe),
+      cartaoBem("nota", "Dica do dia", "bem-dica-c", dica),
+      cartaoBem("clientes", "Conversa", "bem-conversa-c", conversa),
+      el("p", { "class": "bem-rodape", text: "O que está aqui é só seu." })
+    ])];
+  });
+};

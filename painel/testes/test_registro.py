@@ -169,7 +169,7 @@ class TestPosReuniao(unittest.TestCase):
         self.assertIn("Resumo editado pela Bia.", [a["corpo"] for a in ficha["linha"]])
         self.assertEqual(ficha["proximo_passo"], "Enviar tabela e sugestão de pedido")
         self.assertEqual(len(ficha["tarefas"]), 2)  # próxima tarefa e a que já existia; as dos combinados ficam em Combinados
-        self.assertEqual(len(ficha["combinados"]["nos"]["abertos"]) + len(ficha["combinados"]["cliente"]["abertos"]), 4)
+        self.assertEqual(len(ficha["combinados"]["nos"]["abertos"]) + len(ficha["combinados"]["cliente"]["abertos"]), 5)  # 4 da reunião e 1 dos dados fictícios (27/11)
         conv = [c for c in chamar(p, "GET", "/api/caixa")[1]["grupos"][0]["conversas"] if c["cliente"] and c["cliente"]["id"] == 1]
         self.assertTrue(conv and conv[0]["rascunho"])  # rascunho, não envio
         self.assertEqual(p.con["email"].enviados, [])

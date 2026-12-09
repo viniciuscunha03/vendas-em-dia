@@ -44,8 +44,8 @@ ROTEIRO = [
         "etapa": "Ativo", "tarefa": {"titulo": "Confirmar reposição de dezembro", "data": "2026-12-15"}, "email": {"assunto": "Reposição", "corpo": "Oi, Sérgio."}},
         "quais": ["resumo", "quer", "objecoes", "combinados", "etapa", "tarefa", "email"], "encerrar": True}],
     ["GET", "/api/reunioes"], ["GET", "/api/reunioes/6"], ["GET", "/api/clientes/5"], ["GET", "/api/funil"],
-    ["POST", "/api/combinados/1", {"cumprido": True}], ["GET", "/api/clientes/5"],
-    ["GET", "/api/combinados/3/cobranca"], ["GET", "/api/combinados/1/cobranca"],
+    ["POST", "/api/combinados/2", {"cumprido": True}], ["GET", "/api/clientes/5"],  # o 1 é o da Marta, dos dados fictícios
+    ["GET", "/api/combinados/4/cobranca"], ["GET", "/api/combinados/2/cobranca"],
     ["POST", "/api/agenda/8/convite"], ["POST", "/api/agenda/8/convite"], ["POST", "/api/desfazer"],
     ["POST", "/api/reunioes/1/transcricao", {"origem": "colado", "texto": COLADO, "consentimento": True}],
     ["POST", "/api/reunioes/1/transcricao", {"origem": "colado", "texto": COLADO, "consentimento": True}],

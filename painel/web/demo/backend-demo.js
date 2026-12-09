@@ -119,6 +119,7 @@
       r.negocios.forEach(function (n) { inserir("negocios", n); });
       r.atividades.forEach(function (a) { inserir("atividades", a); });
       r.associacoes.forEach(function (a) { inserir("associacoes", { a_tipo: a[0], a_id: a[1], b_tipo: a[2], b_id: a[3] }); });
+      (r.combinados || []).forEach(function (k) { inserir("combinados", k); });
     });
   }
   function um(t, id) { var l = S.t[t]; for (var i = 0; i < l.length; i++) if (l[i].id === id) return copia(l[i]); return null; }
@@ -508,17 +509,82 @@
     guardar(); return { ok: true };
   }
 
+  /* ------------------------------------------------------------ Bem-estar (só da vendedora; igual a servidor/nucleo.py)
+     Guarda só se a dica do dia está ligada e a data da última conversa marcada. Nenhum dado de saúde. */
+  var DICAS_DIA = [
+    "Comece pelo cliente que mais espera. O resto fica mais leve.",
+    "Antes de ligar, anote uma pergunta só. A conversa rende mais.",
+    "Fale mais devagar no telefone. O cliente entende e confia.",
+    "Beba água entre uma ligação e outra.",
+    "A cada hora, levante e ande um pouco.",
+    "Ouça até o fim antes de responder a uma objeção.",
+    "Feche o dia anotando o primeiro passo de amanhã.",
+    "Desconto não é a única saída: pergunte o que pesa para o cliente.",
+    "Respire fundo três vezes antes de uma ligação difícil.",
+    "No almoço, deixe o celular de lado por alguns minutos."
+  ];
+  var DIAS_CONVERSA = 15;
+  function bemEstar() {
+    var h = hoje(), ligada = !!pref("dica_dia", true), n = diasEntre("1970-01-01", h);
+    var ultima = pref("conversa_em", ""), dias = ultima ? diasEntre(ultima, h) : null;
+    var lembrar = dias === null || dias >= DIAS_CONVERSA;
+    return { jornada: J, dia: diaCabe(), dica: { ligada: ligada, texto: ligada ? DICAS_DIA[((n % DICAS_DIA.length) + DICAS_DIA.length) % DICAS_DIA.length] : "" },
+      conversa: { lembrar: lembrar, faltam: lembrar ? 0 : DIAS_CONVERSA - dias } };
+  }
+  /* o que falta cabe de agora até o fim do dia? (igual a _dia_cabe em servidor/nucleo.py) */
+  function diaCabe() {
+    var p = planoHoje(), ini = minutos(J.inicio), fim = minutos(J.fim), comeco = Math.max(minutos(p.agora), ini), ocupado = [], pend = [];
+    if (J.almoco) ocupado.push([minutos(J.almoco.inicio), minutos(J.almoco.fim)]);
+    p.blocos.forEach(function (b) {
+      b.itens.forEach(function (it) {
+        if (b.tipo === "fixo") { if (it.estado === "pendente" && b.fim != null) ocupado.push([b.pede, b.fim]); }
+        else if (it.estado === "pendente" && it.acao.tipo !== "fechar") pend.push(it);
+      });
+    });
+    var livre = 0, cursor = comeco;
+    ocupado.map(function (o) { return [Math.max(o[0], comeco), Math.min(o[1], fim)]; })
+      .sort(function (x, y) { return (x[0] - y[0]) || (x[1] - y[1]); })
+      .forEach(function (o) { if (o[1] <= o[0]) return; if (o[0] > cursor) livre += o[0] - cursor; cursor = Math.max(cursor, o[1]); });
+    livre += Math.max(0, fim - cursor);
+    var precisa = 0; pend.forEach(function (it) { precisa += it.duracao; });
+    var ordem = { se_der_tempo: 0, hoje: 1 }, adiar = [], sobra = precisa - livre;
+    pend.map(function (it, i) { return [ordem[it.prioridade], i, it]; }).filter(function (x) { return x[0] != null; })
+      .sort(function (x, y) { return (x[0] - y[0]) || (x[1] - y[1]); })
+      .forEach(function (x) { if (sobra <= 0) return; adiar.push({ id: x[2].id, titulo: x[2].titulo }); sobra -= x[2].duracao; });
+    return { cabe: precisa <= livre, precisa: precisa, livre: livre, itens: pend.length,
+      urgentes: pend.filter(function (it) { return it.prioridade === "urgente"; }).length, adiar: adiar };
+  }
+  function mudarBemEstar(c) {
+    var ks = Object.keys(c);
+    if (!ks.length || ks.some(function (k) { return k !== "dica" && k !== "conversa"; })) throw new Erro("Pedido inválido.");
+    if ("dica" in c) S.prefs.dica_dia = !!c.dica;
+    if ("conversa" in c) { if (c.conversa !== "feito") throw new Erro("Pedido inválido."); S.prefs.conversa_em = hoje(); }
+    guardar();
+    return { ok: true, mensagem: "dica" in c ? (c.dica ? "Dica do dia ligada" : "Dica do dia desligada") : "Combinado. Lembro de novo em " + DIAS_CONVERSA + " dias." };
+  }
+
   /* ------------------------------------------------------------ Caixa */
   function resumoConversa(cv) {
     var h = hoje(), cid = primeiro("conversa", cv.id, "contato"), cli = resumoCliente(cid);
     var msgs = todos("mensagens", function (m) { return m.conversa_id === cv.id; }, porChaves("quando", "id"));
     var ult = msgs.length ? msgs[msgs.length - 1] : null;
     var trecho = (ult ? ult.corpo : "").replace(/\n/g, " ");
-    return { id: cv.id, assunto: cv.assunto, de: cli ? cli.nome : (cv.outro_nome || cv.outro_email), cliente: cli, trecho: ((ult && ult.minha ? "Você: " : "") + trecho).slice(0, 110),
+    var r = { id: cv.id, assunto: cv.assunto, de: cli ? cli.nome : (cv.outro_nome || cv.outro_email), cliente: cli, trecho: ((ult && ult.minha ? "Você: " : "") + trecho).slice(0, 110),
       quando: cv.ultima_em, quando_rotulo: rotuloQuando(cv.ultima_em, h), rascunho: !!cv.rascunho, estado: cv.estado };
+    if (cv.estado === "precisa") {  /* tarefa 10: quanto tempo espera, só em horas de expediente */
+      var dc = ESPERA.daConversa(msgs);
+      r.espera = dc.seguidas ? ESPERA.espera(dc.desde, agora(), J) : null;  /* sem mensagem do cliente (só rascunho meu): sem espera */
+      r.espera_real = dc.seguidas ? ESPERA.esperaReal(dc.desde, agora()) : null;  /* tarefa 14: o que a tela mostra */
+      r.seguidas = dc.seguidas;
+    }
+    return r;
   }
   function caixa() {
-    return { grupos: GRUPOS_CAIXA.map(function (g) { return { chave: g[0], titulo: g[1], conversas: todos("conversas", function (c) { return c.estado === g[0]; }, porChaves("-ultima_em", "id")).map(resumoConversa) }; }) };
+    return { grupos: GRUPOS_CAIXA.map(function (g) {
+      var lista = todos("conversas", function (c) { return c.estado === g[0]; }, porChaves("-ultima_em", "id")).map(resumoConversa);
+      if (g[0] === "precisa") lista.sort(function (a, b) { var da = a.espera ? a.espera.desde : "", db = b.espera ? b.espera.desde : ""; return ((a.espera === null) - (b.espera === null)) || (da < db ? -1 : da > db ? 1 : 0) || (a.id - b.id); });  /* quem espera há mais tempo vem primeiro */
+      return { chave: g[0], titulo: g[1], conversas: lista };
+    }) };
   }
   function conversa(id) {
     var cv = um("conversas", id); if (!cv) throw new Erro("Conversa não encontrada.", 404);
@@ -1077,8 +1143,46 @@
     return { EXT: EXT, LIMITE: LIMITE, bruto: bruto, arquivo: arquivo, deBase64: deBase64, lerDocx: lerDocx, duracao: duracao, falantes: falantes, resolver: resolver, formatoDe: formatoDe };
   })();
 
-  /* ------------------------------------------------------------ filtro de dado pessoal sensível (igual a servidor/sensivel.py)
-     saúde, religião, política, vida sexual, origem racial: a frase não é guardada nem vai para a IA; o que volta da IA é conferido de novo */
+  /* tarefa 10: espera em horas de expediente; a noite, o almoço e o fim de semana não contam (igual a servidor/espera.py) */
+  var ESPERA = (function () {
+    function mn(hhmm) { return +hhmm.slice(0, 2) * 60 + +hhmm.slice(3, 5); }
+    function janelas(j) {
+      var ini = mn(j.inicio), fim = mn(j.fim), a = j.almoco || {};
+      if (a.inicio && a.fim) return [[ini, Math.min(fim, mn(a.inicio))], [Math.max(ini, mn(a.fim)), fim]];
+      return [[ini, fim]];
+    }
+    function ms(q) { return Date.UTC(+q.slice(0, 4), +q.slice(5, 7) - 1, +q.slice(8, 10), +q.slice(11, 13), +q.slice(14, 16)); }
+    function minutosExpediente(desde, ate, j) {
+      var a = ms(desde), b = ms(ate);
+      if (b <= a) return 0;
+      var js = janelas(j), total = 0, DIA = 86400000;
+      var da = Math.floor(a / DIA) * DIA, db = Math.floor(b / DIA) * DIA;
+      for (var dia = da; dia <= b; dia += DIA) {
+        var sem = new Date(dia).getUTCDay();
+        if (sem === 0 || sem === 6) continue;
+        var de = dia === da ? (a - dia) / 60000 : 0, at = dia === db ? (b - dia) / 60000 : 1440;
+        js.forEach(function (w) { total += Math.max(0, Math.min(w[1], at) - Math.max(w[0], de)); });
+      }
+      return total;
+    }
+    function rotulo(m) { return m < 60 ? "esperando há " + m + " min" : "esperando há " + Math.floor(m / 60) + " h"; }
+    function espera(desde, ag, j) { var m = minutosExpediente(desde, ag, j); return { desde: desde, minutos: m, rotulo: rotulo(m) }; }
+    function daConversa(msgs) {
+      var um_ = -1;
+      msgs.forEach(function (m, i) { if (m.minha) um_ = i; });
+      var dele = msgs.slice(um_ + 1).filter(function (m) { return !m.minha; });
+      return { desde: dele.length ? dele[0].quando : null, seguidas: dele.length };
+    }
+    /* tarefa 14: tempo de relógio desde a mensagem sem resposta, o que a tela mostra (igual a servidor/espera.py) */
+    function minutosReais(desde, ag) { return Math.max(0, Math.floor((ms(ag) - ms(desde)) / 60000)); }
+    function rotuloReal(m) {
+      if (m < 60) return "Espera há " + m + " min";
+      if (m < 1440) return "Espera há " + Math.floor(m / 60) + " h";
+      var d = Math.floor(m / 1440); return "Espera há " + d + (d === 1 ? " dia" : " dias");
+    }
+    function esperaReal(desde, ag) { var m = minutosReais(desde, ag); return { minutos: m, rotulo: rotuloReal(m) }; }
+    return { minutosExpediente: minutosExpediente, rotulo: rotulo, espera: espera, daConversa: daConversa, minutosReais: minutosReais, rotuloReal: rotuloReal, esperaReal: esperaReal };
+  })();
   /* tarefa 9: promessa vaga vira combinado com prazo (igual a servidor/promessas.py) */
   var PROMESSAS = (function () {
     var PROM = /(?<![a-z])(te retorno|lhe retorno|retorno pra voce|retorno para voce|ja te retorno|vou verificar|vou ver com|vou ver isso|vou ver e|vou checar|vou confirmar|estamos verificando|estou verificando|to verificando|vou conferir|te aviso|te dou retorno)(?![a-z])/;
@@ -1116,22 +1220,29 @@
     }
     return { achar: achar, diaUtilSeguinte: diaUtilSeguinte };
   })();
+  /* ------------------------------------------------------------ filtro de dado pessoal sensível (igual a servidor/sensivel.py)
+     saúde, religião, política, vida sexual, origem racial: a frase não é guardada nem vai para a IA; o que volta da IA é conferido de novo */
   var SENSIVEL = (function () {
     var MARCA = "[trecho pessoal descartado]";
-    var TERMOS = ["saude", "doenca*", "doente*", "adoec*", "medico", "medicos", "meu medico", "minha medica", "a medica mandou", "consulta medica", "medicament*", "tomando remedio*", "tomo remedio*", "tomar remedio*", "tomou remedio*", "remedio para pressao", "remedio pra pressao", "remedio de pressao", "remedio controlado", "remedios controlados", "remedio para dormir", "remedio pra dormir", "fui ao hospital", "fui no hospital", "fui pro hospital", "foi ao hospital", "foi pro hospital", "foi para o hospital", "estou no hospital", "esta no hospital", "ta no hospital", "to no hospital", "levando ela no hospital", "levando ele no hospital", "levar ela no hospital", "levar ele no hospital", "hospitaliz*", "internad*", "internacao", "esta na uti", "ta na uti", "foi pra uti", "foi para a uti", "saiu da uti", "pronto socorro", "pronto-socorro", "cirurgi*", "operei", "fiz uma operacao", "vou fazer uma operacao", "vai fazer uma operacao", "operacao no joelho", "quimio*", "radioterapia", "dialise", "hemodialise", "cancer", "tumor*", "metastase", "leucemia", "oncolog*", "fiz exame*", "fiz um exame", "fiz uns exames", "fazer exame*", "exame de sangue", "exames de sangue", "de sangue", "urina", "de fezes", "exame do coracao", "exames do coracao", "resultado do exame", "resultado dos exames", "exame medico", "exames medicos", "diagnostic*", "tratamento medico", "tratamento de saude", "em tratamento", "problema no coracao", "problema de coracao", "problemas no coracao", "problemas de coracao", "cardiac*", "cardiolog*", "infarto", "enfarte", "avc", "derrame", "pressao alta", "pressao baixa", "hipertens*", "diabet*", "insulina", "colesterol", "depressao", "depressiv*", "ansiedade", "psiquiatr*", "psicolog*", "terapia", "antidepressiv*", "rivotril", "clonazepam", "fluoxetina", "sertralina", "enxaqueca*", "lupus", "burnout", "dengue", "alcoolatra*", "alcoolismo", "dependente quimic*", "autis*", "tdah", "alzheimer", "parkinson", "demencia", "hiv", "aids", "covid", "gravida", "gravidez", "gestante", "aborto", "deficiencia", "deficiente", "cadeirante", "fisioterapia", "sindrome", "convalesc*", "atestado", "licenca medica", "licenca saude", "licenca por saude", "asma", "asmatic*", "bronquite", "pneumonia", "calmante*", "ansiolitic*", "tarja preta", "religia*", "religio*", "vou a igreja", "vou na igreja", "vou pra igreja", "fui a igreja", "fui na igreja", "ir a igreja", "ir na igreja", "ir pra igreja", "frequento a igreja", "minha igreja", "sou da igreja", "membro da igreja", "vou a missa", "vou na missa", "fui a missa", "fui na missa", "ir a missa", "ir na missa", "ir pra missa", "culto", "cultos", "terreiro", "umbanda", "candomble", "evangelic*", "catolic*", "espirita*", "budista*", "judeu", "judia", "judaic*", "muculman*", "islam*", "ateu", "ateia", "meu pastor", "minha pastora", "rezar", "rezo", "rezando", "oracao", "biblia", "sou crente", "somos crentes", "e crente", "macumba", "assembleia de deus", "testemunha de jeova", "testemunhas de jeova", "adventista*", "ramada", "ramadan", "congregacao crista", "sou crista", "sou cristao", "somos cristaos", "somos cristas", "e crista", "e cristao", "sao cristaos", "cristianismo", "politico", "politicos", "politica partidaria", "posicao politica", "politica dele", "politica dela", "partido politico", "eleicao presidencial", "eleicoes presidenciais", "eleicao para prefeito", "eleicao para presidente", "eleicao municipal", "eleicoes municipais", "eleitor*", "vou votar em", "vou votar no", "vou votar nele", "vou votar nela", "vamos votar nele", "vamos votar nela", "voto nele", "voto nela", "vota nele", "vota nela", "votamos nele", "votamos nela", "votamos em", "votarei*", "votaremos nele", "votaremos nela", "votaram nele", "votaram nela", "deu pt", "segundo turno", "voto no", "voto em", "votei", "votou", "vota no", "vota em", "petista*", "bolsonar*", "lulista*", "o lula", "do lula", "no lula", "pro lula", "ao lula", "esquerdista*", "direitista*", "de esquerda", "de direita", "comunista*", "fascista*", "esse governo", "odeio o governo", "contra o governo", "sou filiad*", "do pt", "ao pt", "no pt", "pro pt", "psol", "do pl", "ao pl", "no pl", "pro pl", "mdb", "psdb", "pdt", "pcdob", "faco campanha", "fazendo campanha", "campanha politica", "meu candidato", "minha candidata", "nosso candidato", "candidato a prefeito", "candidato a presidente", "sindicaliz*", "filiado ao sindicato", "filiada ao sindicato", "sou do sindicato", "membro do sindicato", "socio do sindicato", "socia do sindicato", "orientacao sexual", "homossexua*", "heterossexua*", "bissexua*", "gay", "gays", "lesbica*", "transexua*", "transgener*", "vida sexual", "identidade de genero", "nao binari*", "sou trans", "somos trans", "ele e trans", "ela e trans", "mulher trans", "mulheres trans", "homem trans", "homens trans", "pessoa trans", "pessoas trans", "menina trans", "menino trans", "filho trans", "filha trans", "racial", "racismo", "etnia", "etnic*", "indigena*", "quilombola*", "ele e negro", "ela e negra", "sou negro", "sou negra", "ele e pardo", "ela e parda", "sou pardo", "sou parda", "descendente de", "descendentes de", "descendencia", "genetic*", "biometri*"];
-    var EXCECOES = ["(?<![a-z0-9])(e )(crente)(?= que (?!nem(?![a-z0-9])|so(?![a-z0-9])|vai pr[oa] (?:o )?(?:ceu|paraiso)|vai para o (?:ceu|paraiso)|deus|jesus))", "(?<![a-z0-9])()(exames?)(?= (?:no|do|na|da|nos|dos|nas|das) (?:lote|estoque|mercadoria|produto)s?(?![a-z0-9]))", "(?<![a-z0-9])((?:bairro|vila|jardim|parque|hotel|rua|avenida|pousada) )(ramada)(?![a-z0-9])", "(?<![a-z0-9])((?:colegio|escola|instituto|faculdade|universidade|hospital|clinica|igreja) )(adventistas?)(?![a-z0-9])", "(?<![a-z0-9])()(pt)(?= (?:d[oa]|n[oa]) (?:caminhao|carro|moto|veiculo|van|onibus|caminhonete|furgao|kombi|utilitario|trator)(?![a-z0-9]))", "(?<![a-z0-9])(deu )(pt)(?=(?![a-z0-9])[^.!?\\n]*(?<![a-z0-9])(?:caminhao|carro|moto|veiculo|van|onibus|caminhonete|furgao|kombi|utilitario|trator)(?![a-z0-9]))", "((?<![a-z0-9])(?:caminhao|carro|moto|veiculo|van|onibus|caminhonete|furgao|kombi|utilitario|trator)(?![a-z0-9])[^.!?\\n]*?(?<![a-z0-9])deu )(pt)(?![a-z0-9])", "(?<![a-z0-9])((?:vou votar|vamos votar|votar|voto|vota|votamos) )(no|na|nos|nas|em)(?= (?:o |a |os |as )?(?:modelo|sabor|tamanho|cor|kit|bolo|produto|caixa|doce|recheio|embalagem|opcao|azul|verde|vermelh|rosa|amarel|preto|preta)(?![a-z0-9]))", "^( *)(saude)(?= *(?:!|$))", "(?<![a-z0-9])(gorduras? )(trans)(?![a-z0-9])"];  /* cada uma: grupo 1 fica, grupo 2 vira espaço */
+    var TERMOS = ["saude", "doenca*", "doente*", "adoec*", "medico", "medicos", "meu medico", "minha medica", "a medica mandou", "consulta medica", "medicament*", "tomando remedio*", "tomo remedio*", "tomar remedio*", "tomou remedio*", "remedio para pressao", "remedio pra pressao", "remedio de pressao", "remedio controlado", "remedios controlados", "remedio para dormir", "remedio pra dormir", "fui ao hospital", "fui no hospital", "fui pro hospital", "foi ao hospital", "foi pro hospital", "foi para o hospital", "estou no hospital", "esta no hospital", "ta no hospital", "to no hospital", "levando ela no hospital", "levando ele no hospital", "levar ela no hospital", "levar ele no hospital", "hospitaliz*", "internad*", "internacao", "esta na uti", "ta na uti", "foi pra uti", "foi para a uti", "saiu da uti", "pronto socorro", "pronto-socorro", "cirurgi*", "operei", "fiz uma operacao", "vou fazer uma operacao", "vai fazer uma operacao", "operacao no joelho", "quimio*", "radioterapia", "dialise", "hemodialise", "cancer", "tumor*", "metastase", "leucemia", "oncolog*", "fiz exame*", "fiz um exame", "fiz uns exames", "fazer exame*", "tirar sangue", "tirei sangue", "tirou sangue", "tira sangue", "tiro sangue", "tiraram sangue", "tirando sangue", "tirado sangue", "doar sangue", "doei sangue", "doou sangue", "doando sangue", "doador de sangue", "doadora de sangue", "tomo sangue", "toma sangue", "tomei sangue", "tomou sangue", "tomar sangue", "tomando sangue", "sangramento*", "hemorrag*", "transfus*", "hemograma*", "gastrite*", "ulcera*", "exame de sangue", "exames de sangue", "de sangue", "urina", "de fezes", "exame do coracao", "exames do coracao", "resultado do exame", "resultado dos exames", "exame medico", "exames medicos", "diagnostic*", "tratamento medico", "tratamento de saude", "em tratamento", "problema no coracao", "problema de coracao", "problemas no coracao", "problemas de coracao", "cardiac*", "cardiolog*", "infarto", "enfarte", "avc", "derrame", "pressao alta", "pressao baixa", "hipertens*", "diabet*", "insulina", "colesterol", "depressao", "depressiv*", "ansiedade", "psiquiatr*", "psicolog*", "terapia", "antidepressiv*", "rivotril", "clonazepam", "fluoxetina", "sertralina", "enxaqueca*", "lupus", "burnout", "dengue", "alcoolatra*", "alcoolismo", "dependente quimic*", "autis*", "tdah", "alzheimer", "parkinson", "demencia", "hiv", "aids", "covid", "gravida", "gravidez", "gestante", "aborto", "deficiencia", "deficiente", "cadeirante", "fisioterapia", "sindrome", "convalesc*", "atestado", "licenca medica", "licenca saude", "licenca por saude", "asma", "asmatic*", "bronquite", "pneumonia", "calmante*", "ansiolitic*", "tarja preta", "religia*", "religio*", "vou a igreja", "vou na igreja", "vou pra igreja", "fui a igreja", "fui na igreja", "ir a igreja", "ir na igreja", "ir pra igreja", "frequento a igreja", "minha igreja", "sou da igreja", "membro da igreja", "vou a missa", "vou na missa", "fui a missa", "fui na missa", "ir a missa", "ir na missa", "ir pra missa", "culto", "cultos", "terreiro", "umbanda", "candomble", "evangelic*", "catolic*", "espirita*", "budista*", "judeu", "judia", "judaic*", "muculman*", "islam*", "ateu", "ateia", "meu pastor", "minha pastora", "rezar", "rezo", "rezando", "oracao", "biblia", "sou crente", "somos crentes", "e crente", "macumba", "assembleia de deus", "testemunha de jeova", "testemunhas de jeova", "adventista*", "ramada", "ramadan", "congregacao crista", "sou crista", "sou cristao", "somos cristaos", "somos cristas", "e crista", "e cristao", "sao cristaos", "cristianismo", "politico", "politicos", "politica partidaria", "posicao politica", "politica dele", "politica dela", "partido politico", "eleicao presidencial", "eleicoes presidenciais", "eleicao para prefeito", "eleicao para presidente", "eleicao municipal", "eleicoes municipais", "eleitor*", "vou votar em", "vou votar no", "vou votar nele", "vou votar nela", "vamos votar nele", "vamos votar nela", "voto nele", "voto nela", "vota nele", "vota nela", "votamos nele", "votamos nela", "votamos em", "votarei*", "votaremos nele", "votaremos nela", "votaram nele", "votaram nela", "deu pt", "segundo turno", "voto no", "voto em", "votei", "votou", "vota no", "vota em", "petista*", "bolsonar*", "lulista*", "o lula", "do lula", "no lula", "pro lula", "ao lula", "esquerdista*", "direitista*", "de esquerda", "de direita", "comunista*", "fascista*", "esse governo", "odeio o governo", "contra o governo", "sou filiad*", "do pt", "ao pt", "no pt", "pro pt", "psol", "do pl", "ao pl", "no pl", "pro pl", "mdb", "psdb", "pdt", "pcdob", "faco campanha", "fazendo campanha", "campanha politica", "meu candidato", "minha candidata", "nosso candidato", "candidato a prefeito", "candidato a presidente", "sindicaliz*", "filiado ao sindicato", "filiada ao sindicato", "sou do sindicato", "membro do sindicato", "socio do sindicato", "socia do sindicato", "orientacao sexual", "homossexua*", "heterossexua*", "bissexua*", "gay", "gays", "lesbica*", "transexua*", "transgener*", "vida sexual", "identidade de genero", "nao binari*", "sou trans", "somos trans", "ele e trans", "ela e trans", "mulher trans", "mulheres trans", "homem trans", "homens trans", "pessoa trans", "pessoas trans", "menina trans", "menino trans", "filho trans", "filha trans", "racial", "racismo", "etnia", "etnic*", "indigena*", "quilombola*", "ele e negro", "ela e negra", "sou negro", "sou negra", "ele e pardo", "ela e parda", "sou pardo", "sou parda", "descendente de", "descendentes de", "descendencia", "genetic*", "biometri*"];
+    var EXCECOES = ["(?<![a-z0-9])(e )(crente)(?= que (?!nem(?![a-z0-9])|so(?![a-z0-9])|vai pr[oa] (?:o )?(?:ceu|paraiso)|vai para o (?:ceu|paraiso)|deus|jesus))", "(?<![a-z0-9])()(exames?)(?= (?:no|do|na|da|nos|dos|nas|das) (?:lote|estoque|mercadoria|produto)s?(?![a-z0-9]))", "(?<![a-z0-9])((?:bairro|vila|jardim|parque|hotel|rua|avenida|pousada) )(ramada)(?![a-z0-9])", "(?<![a-z0-9])((?:colegio|escola|instituto|faculdade|universidade|hospital|clinica|igreja) )(adventistas?)(?![a-z0-9])", "(?<![a-z0-9])()(pt)(?= (?:d[oa]|n[oa]) (?:caminhao|carro|moto|veiculo|van|onibus|caminhonete|furgao|kombi|utilitario|trator)(?![a-z0-9]))", "(?<![a-z0-9])(deu )(pt)(?=(?![a-z0-9])[^.!?\\n]*(?<![a-z0-9])(?:caminhao|carro|moto|veiculo|van|onibus|caminhonete|furgao|kombi|utilitario|trator)(?![a-z0-9]))", "((?<![a-z0-9])(?:caminhao|carro|moto|veiculo|van|onibus|caminhonete|furgao|kombi|utilitario|trator)(?![a-z0-9])[^.!?\\n]*?(?<![a-z0-9])deu )(pt)(?![a-z0-9])", "(?<![a-z0-9])((?:vou votar|vamos votar|votar|voto|vota|votamos) )(no|na|nos|nas|em)(?= (?:o |a |os |as )?(?:modelo|sabor|tamanho|cor|kit|bolo|produto|caixa|doce|recheio|embalagem|opcao|azul|verde|vermelh|rosa|amarel|preto|preta)(?![a-z0-9]))", "^( *)(saude)(?= *(?:!|$))", "(?<![a-z0-9])(gorduras? )(trans)(?![a-z0-9])", "(?<![a-z0-9])(?<!cha )(de )(sangue)(?= de dragao(?![a-z0-9]))", "(?<![a-z0-9])(deu )(pt)(?=\\?+ +nao(?![a-z0-9]),? *(?:(?:ja|so|que|foi) )?(?:(?:deu|ta|esta|saiu|chegou|ficou|funcionou) )?(?:tudo )?(?:certo|certinho|bem|ok|beleza|inteir[oa]s?) *(?:[.!?]|$))"];  /* cada uma: grupo 1 fica, grupo 2 vira espaço */
     function esc(t) { return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
     function padrao(l, g) { return new RegExp("(?<![a-z0-9])(?:" + l.map(function (t) { return t.slice(-1) === "*" ? esc(t.slice(0, -1)) : esc(t) + "(?![a-z0-9])"; }).join("|") + ")", g); }
     var RE = padrao(TERMOS), RE_EXC = EXCECOES.map(function (e) { return new RegExp(e, "g"); });
     var SEPARA = /([.!?]+\s+|\n+)/;
-    function tem(t) { var n = semAcento(t); RE_EXC.forEach(function (r) { n = n.replace(r, function (x, a, b) { return a + " ".repeat(b.length); }); }); return RE.test(n); }
+    function apagar(n) { RE_EXC.forEach(function (r) { n = n.replace(r, function (x, a, b) { return a + " ".repeat(b.length); }); }); return n; }
+    function tem(t, seg) {  /* seg: separador e próxima frase, só para a exceção ver a resposta de "Deu PT?" */
+      var n = apagar(semAcento(t));
+      if (typeof seg === "string" && seg) n = apagar(n + semAcento(seg)).slice(0, n.length);
+      return RE.test(n);
+    }
     function texto(t, marca) {
       t = String(t == null ? "" : t);
-      var p = t.split(SEPARA), saida = [], n = 0;
+      var p = t.split(SEPARA), saida = [], n = 0, resposta = false;  /* pergunta sensível leva junto a resposta, na mesma linha */
       for (var i = 0; i < p.length; i += 2) {
         var fr = p[i], sep = i + 1 < p.length ? p[i + 1] : "";
-        if (tem(fr)) { n++; if (marca !== false) saida.push(MARCA + sep); else if (sep.indexOf("\n") >= 0 && saida.length && saida[saida.length - 1].slice(-1) !== "\n") saida.push("\n"); }
-        else saida.push(fr + sep);
+        if (resposta || tem(fr, sep + (i + 2 < p.length ? p[i + 2] : ""))) { resposta = sep.charAt(0) === "?" && sep.indexOf("\n") < 0; n++; if (marca !== false) saida.push(MARCA + sep); else if (sep.indexOf("\n") >= 0 && saida.length && saida[saida.length - 1].slice(-1) !== "\n") saida.push("\n"); }
+        else { resposta = false; saida.push(fr + sep); }
       }
       return [n ? saida.join("").trim() : t, n];
     }
@@ -1469,6 +1580,13 @@
     });
     return { ok: true, mensagem: (sim ? "Cumprido: " : "Reaberto: ") + k.texto, desfazer: true };
   }
+  // tarefa 12, etapa 12: "Resolvido" no problema aberto, com Desfazer (igual a servidor/reunioes.py)
+  function resolverProblema(aid, b) {
+    var a = um("atividades", aid); if (!a || a.resultado !== "problema") throw new Erro("Problema não encontrado.", 404);
+    var sim = b.resolvido !== false;
+    grupo(sim ? "Problema resolvido" : "Problema reaberto", function () { atualizar("atividades", aid, { feito: sim ? 1 : 0 }); });
+    return { ok: true, mensagem: sim ? "Problema resolvido" : "Problema reaberto", desfazer: true };
+  }
   function tarefaMudou(aid, feito) { todos("combinados", function (c) { return c.atividade_id === aid; }).forEach(function (k) { atualizar("combinados", k.id, { cumprido: feito ? 1 : 0, cumprido_em: feito ? agora() : "" }); }); }
   function marcarCobrado(kid) { if (!kid) return; var k = um("combinados", parseInt(kid, 10)); if (k && k.quem === "Cliente") atualizar("combinados", k.id, { cobrado_em: agora() }); }
   function cobranca(kid) {
@@ -1504,6 +1622,8 @@
     ["GET", /^\/api\/contadores$/, function () { return contadores(); }],
     ["POST", /^\/api\/preferencias$/, function (q, c) { return preferencias(c); }],
     ["POST", /^\/api\/sincronizar$/, function () { sincronizar(); return { ok: true, mensagem: "Atualizado" }; }],
+    ["GET", /^\/api\/bem-estar$/, function () { return bemEstar(); }],
+    ["POST", /^\/api\/bem-estar$/, function (q, c) { return mudarBemEstar(c); }],
     ["GET", /^\/api\/hoje$/, function () { return planoHoje(); }],
     ["POST", /^\/api\/hoje$/, function (q, c) { return mudarPlano(c); }],
     ["GET", /^\/api\/caixa$/, function () { return caixa(); }],
@@ -1541,6 +1661,7 @@
     ["POST", /^\/api\/reunioes\/(\d+)\/analisar$/, function (q, c, i) { return analisar(i); }],
     ["POST", /^\/api\/combinados\/(\d+)$/, function (q, c, i) { return marcarCombinado(i, c); }],
     ["GET", /^\/api\/combinados\/(\d+)\/cobranca$/, function (q, c, i) { return cobranca(i); }],
+    ["POST", /^\/api\/problemas\/(\d+)$/, function (q, c, i) { return resolverProblema(i, c); }],
     ["POST", /^\/api\/agenda\/(\d+)\/convite$/, function (q, c, i) { return enviarConvite(i); }],
     ["POST", /^\/api\/relogio$/, function (q, c) { return mudarRelogio(c); }],
     ["GET", /^\/api\/numeros$/, function () { return numeros(); }],

@@ -6,8 +6,9 @@ Os dois devolvem o mesmo formato (conferido por testes/test_paridade.py).
 import json
 import os
 import time
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
+from . import espera as esp_
 from . import giro
 from . import promessas
 from . import util as u
@@ -24,6 +25,20 @@ NOME_ORIGEM = {"painel": "Painel", "gmail": "Gmail", "agenda": "Google Agenda", 
                "bling": "Bling", "ia": "Assistente", "hubspot": "HubSpot", "mao": "Marcado à mão"}
 CANAIS_ESCREVEU = {"whatsapp": "WhatsApp", "ligacao": "ligação", "email": "e-mail"}  # o painel não lê WhatsApp: a espera é marcada à mão
 CAMPOS_POS = ["resumo", "quer", "objecoes", "combinados", "etapa", "tarefa", "email"]
+# Bem-estar: uma dica curta por dia (igual em web/demo/backend-demo.js) e o lembrete de conversa a cada 15 dias
+DICAS_DIA = [
+    "Comece pelo cliente que mais espera. O resto fica mais leve.",
+    "Antes de ligar, anote uma pergunta só. A conversa rende mais.",
+    "Fale mais devagar no telefone. O cliente entende e confia.",
+    "Beba água entre uma ligação e outra.",
+    "A cada hora, levante e ande um pouco.",
+    "Ouça até o fim antes de responder a uma objeção.",
+    "Feche o dia anotando o primeiro passo de amanhã.",
+    "Desconto não é a única saída: pergunte o que pesa para o cliente.",
+    "Respire fundo três vezes antes de uma ligação difícil.",
+    "No almoço, deixe o celular de lado por alguns minutos.",
+]
+DIAS_CONVERSA = 15
 GRUPOS_CAIXA = [("precisa", "Precisa de resposta"), ("aguardando", "Aguardando cliente"), ("outros", "Outros")]
 
 
@@ -533,6 +548,69 @@ class Painel(Reunioes):
             self.reg.definir_pref("tema", corpo["tema"])
         return {"ok": True}
 
+    # ================================================================ Bem-estar (só da vendedora)
+    # Guarda só duas preferências: se a dica do dia está ligada e a data da última conversa marcada.
+    # Nada de humor, sono, sintoma ou pergunta sobre como ela se sente.
+    def bem_estar(self):
+        hoje = self.hoje()
+        ligada = bool(self.reg.pref("dica_dia", True))
+        n = (date.fromisoformat(hoje) - date(1970, 1, 1)).days
+        ultima = self.reg.pref("conversa_em", "")
+        dias = u.dias_entre(ultima, hoje) if ultima else None
+        lembrar = dias is None or dias >= DIAS_CONVERSA
+        return {"jornada": self.jornada, "dia": self._dia_cabe(),
+                "dica": {"ligada": ligada, "texto": DICAS_DIA[n % len(DICAS_DIA)] if ligada else ""},
+                "conversa": {"lembrar": lembrar, "faltam": 0 if lembrar else DIAS_CONVERSA - dias}}
+
+    def _dia_cabe(self):
+        """O que falta fazer cabe do horário de agora até o fim do dia? Fora o almoço e os compromissos fixos.
+        Se não cabe, sugere adiar primeiro o "se der tempo", depois o "hoje"; urgente nunca."""
+        p = self.plano_hoje()
+        J = self.jornada
+        ini, fim = u.minutos(J["inicio"]), u.minutos(J["fim"])
+        comeco = max(u.minutos(p["agora"]), ini)
+        ocupado = []
+        if J.get("almoco"):
+            ocupado.append([u.minutos(J["almoco"]["inicio"]), u.minutos(J["almoco"]["fim"])])
+        pend = []
+        for b in p["blocos"]:
+            for it in b["itens"]:
+                if b["tipo"] == "fixo":
+                    if it["estado"] == "pendente" and b["fim"] is not None:
+                        ocupado.append([b["pede"], b["fim"]])
+                elif it["estado"] == "pendente" and it["acao"]["tipo"] != "fechar":
+                    pend.append(it)
+        livre, cursor = 0, comeco
+        for a, z in sorted([max(a, comeco), min(z, fim)] for a, z in ocupado):
+            if z <= a:
+                continue
+            if a > cursor:
+                livre += a - cursor
+            cursor = max(cursor, z)
+        livre += max(0, fim - cursor)
+        precisa = sum(it["duracao"] for it in pend)
+        adiar, sobra = [], precisa - livre
+        ordem = {"se_der_tempo": 0, "hoje": 1}
+        for _, _, it in sorted((ordem[it["prioridade"]], i, it) for i, it in enumerate(pend) if it["prioridade"] in ordem):
+            if sobra <= 0:
+                break
+            adiar.append({"id": it["id"], "titulo": it["titulo"]})
+            sobra -= it["duracao"]
+        return {"cabe": precisa <= livre, "precisa": precisa, "livre": livre, "itens": len(pend),
+                "urgentes": sum(1 for it in pend if it["prioridade"] == "urgente"), "adiar": adiar}
+
+    def mudar_bem_estar(self, corpo):
+        if set(corpo) - {"dica", "conversa"} or not corpo:
+            raise Erro("Pedido inválido.")
+        if "dica" in corpo:
+            self.reg.definir_pref("dica_dia", bool(corpo["dica"]))
+        if "conversa" in corpo:
+            if corpo["conversa"] != "feito":
+                raise Erro("Pedido inválido.")
+            self.reg.definir_pref("conversa_em", self.hoje())
+        return {"ok": True, "mensagem": ("Dica do dia ligada" if corpo.get("dica") else "Dica do dia desligada") if "dica" in corpo
+                else "Combinado. Lembro de novo em %d dias." % DIAS_CONVERSA}
+
     # ================================================================ Caixa de entrada
     def _resumo_conversa(self, cv):
         hoje = self.hoje()
@@ -541,16 +619,26 @@ class Painel(Reunioes):
         msgs = self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id")
         ult = msgs[-1] if msgs else None
         trecho = (ult["corpo"] if ult else "").replace("\n", " ")
-        return {"id": cv["id"], "assunto": cv["assunto"], "de": cli["nome"] if cli else (cv["outro_nome"] or cv["outro_email"]),
-                "cliente": cli, "trecho": (("Você: " if ult and ult["minha"] else "") + trecho)[:110],
-                "quando": cv["ultima_em"], "quando_rotulo": u.rotulo_quando(cv["ultima_em"], hoje),
-                "rascunho": bool(cv["rascunho"]), "estado": cv["estado"]}
+        r = {"id": cv["id"], "assunto": cv["assunto"], "de": cli["nome"] if cli else (cv["outro_nome"] or cv["outro_email"]),
+             "cliente": cli, "trecho": (("Você: " if ult and ult["minha"] else "") + trecho)[:110],
+             "quando": cv["ultima_em"], "quando_rotulo": u.rotulo_quando(cv["ultima_em"], hoje),
+             "rascunho": bool(cv["rascunho"]), "estado": cv["estado"]}
+        if cv["estado"] == "precisa":  # tarefa 10: quanto tempo espera, só em horas de expediente
+            desde, seguidas = esp_.da_conversa(msgs)  # sem mensagem do cliente (só rascunho meu): sem espera
+            r["espera"] = esp_.espera(desde, self.agora(), self.jornada) if seguidas else None
+            # tarefa 14: o que a tela mostra é o tempo de relógio desde a mensagem sem resposta ("Espera há 2 dias")
+            r["espera_real"] = esp_.espera_real(desde, self.agora()) if seguidas else None
+            r["seguidas"] = seguidas
+        return r
 
     def caixa(self):
         grupos = []
         for chave, titulo in GRUPOS_CAIXA:
             cvs = self.reg.todos("conversas", "estado=?", (chave,), "ultima_em DESC, id")
-            grupos.append({"chave": chave, "titulo": titulo, "conversas": [self._resumo_conversa(c) for c in cvs]})
+            lista = [self._resumo_conversa(c) for c in cvs]
+            if chave == "precisa":  # quem espera há mais tempo vem primeiro (a mensagem sem resposta mais antiga)
+                lista.sort(key=lambda x: (x["espera"] is None, (x["espera"] or {"desde": ""})["desde"], x["id"]))
+            grupos.append({"chave": chave, "titulo": titulo, "conversas": lista})
         return {"grupos": grupos}
 
     def conversa(self, cid_):

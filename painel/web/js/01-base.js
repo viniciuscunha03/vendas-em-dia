@@ -68,7 +68,10 @@ var ICONES = {
   arquivo: "M6 3h8l4 4v14H6zM14 3v4h4M12 17v-6M9 14l3-3 3 3",
   lixo: "M5 7h14M10 11v6M14 11v6M7 7l1 13h8l1-13M9 7V4h6v3",
   citar: "M5 5h14v10H10l-5 4z",
-  cima: "M6 15l6-6 6 6"
+  cima: "M6 15l6-6 6 6",
+  inicio: "M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z",
+  bem: "M5 19C5 10 11 5 20 4c-1 9-6 15-15 15zM5 19l8-8",
+  sino: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"
 };
 function icone(nome, tam) {
   var ns = "http://www.w3.org/2000/svg";
@@ -201,18 +204,19 @@ function saiE(no, fn) {
 
 /* ------------------------------------------------------------------ casca: faixa, navegação, topo */
 var NAV = [
-  { r: "hoje", rot: "Hoje", ic: "hoje", conta: "hoje" },
+  { r: "inicio", rot: "Início", ic: "inicio" },
+  { r: "hoje", rot: "Tarefas", ic: "hoje", conta: "hoje" },
   { r: "caixa", rot: "Caixa", longo: "Caixa de entrada", ic: "caixa", conta: "caixa" },
   { r: "agenda", rot: "Agenda", ic: "agenda", conta: "agenda" },
   { r: "reunioes", rot: "Reuniões", ic: "reuniao", conta: "agenda" },
   { r: "clientes", rot: "Clientes", ic: "clientes", conta: "clientes", alerta: true },
   { r: "funil", rot: "Funil", ic: "funil", conta: "funil", alerta: true }
 ];
-var NAV_MAIS = [{ r: "numeros", rot: "Números do mês", ic: "numeros" }, { r: "conexoes", rot: "Conexões", ic: "conexoes" }];
+var NAV_MAIS = [{ r: "bem-estar", rot: "Bem-estar", ic: "bem" }, { r: "numeros", rot: "Números do mês", ic: "numeros" }, { r: "conexoes", rot: "Conexões", ic: "conexoes" }];
 var NOME_CONTA = { hoje: ["pendência", "pendências"], caixa: ["para responder", "para responder"], agenda: ["reunião para registrar", "reuniões para registrar"],
   clientes: ["retorno atrasado", "retornos atrasados"], funil: ["negócio sem movimento", "negócios sem movimento"] };
 
-function rotaBase() { return (ESTADO.rota.split("/")[0]) || "hoje"; }
+function rotaBase() { return (ESTADO.rota.split("/")[0]) || "inicio"; }
 function contaNav(item) {
   var n = ESTADO.contadores[item.conta];
   if (!n) return null;
@@ -256,7 +260,7 @@ function desenharCasca() {
 function botoesTopo() {
   return [
     el("button", { type: "button", "class": "icb so-celular", "aria-label": "Buscar cliente, empresa ou e-mail", k: "topo-buscar", on: { click: abrirBusca } }, icone("busca")),
-    el("button", { type: "button", "class": "icb so-celular", "aria-label": "Mais: números, conexões e tema", k: "topo-mais", on: { click: folhaMais } }, icone("mais"))
+    el("button", { type: "button", "class": "icb so-celular", "aria-label": "Mais: bem-estar, números, conexões e tema", k: "topo-mais", on: { click: folhaMais } }, icone("mais"))
   ];
 }
 function topo(titulo, extra, voltar) {
@@ -269,6 +273,7 @@ function topo(titulo, extra, voltar) {
 
 function folhaMais() {
   abrirFolha("Mais", [el("div", { "class": "opcoes" }, [
+    opcao("Bem-estar", "", function () { fecharFolha(); location.hash = "#/bem-estar"; }, { k: "mais-bem-estar" }),
     opcao("Números do mês", "", function () { fecharFolha(); location.hash = "#/numeros"; }, { k: "mais-numeros" }),
     opcao("Conexões", "", function () { fecharFolha(); location.hash = "#/conexoes"; }, { k: "mais-conexoes" }),
     opcao("Tema", nomeTema(), folhaTema, { k: "mais-tema" }),
@@ -331,6 +336,15 @@ function abrirBusca() {
 }
 
 /* ------------------------------------------------------------------ dicas da primeira vez */
+/* tarefa 12, etapa 13: a dica fica no pé da tela e cobria o "Próximo passo" da ficha. Na ficha ela não aparece;
+   se já estava aberta, some sem contar como vista e volta na próxima tela. Nenhum toque a mais. */
+function naFicha() { return /^clientes\/\d+/.test(ESTADO.rota || ""); }
+function dicaNaTela() {
+  var d = document.getElementById("dica");
+  if (!d) return;
+  if (naFicha()) { if (!d.hidden) { d.hidden = true; ESTADO.dica = false; ESTADO.dicaGuardada = true; } }
+  else if (ESTADO.dicaGuardada) { ESTADO.dicaGuardada = false; proximaDica(); }
+}
 var DICAS = [
   "O cartão Agora mostra a próxima ação. Dê o resultado e a seguinte sobe.",
   "Toque no nome do cliente para abrir a ficha, com pedidos e histórico.",
@@ -342,6 +356,7 @@ function proximaDica() {
   var n = ESTADO.inicio.prefs.dicas || 0;
   var torr = document.getElementById("torrada");
   if (n >= DICAS.length || !torr.hidden || ESTADO.dica) return;
+  if (naFicha()) { ESTADO.dicaGuardada = true; return; }
   ESTADO.dica = true;
   function guardar(v) { ESTADO.inicio.prefs.dicas = v; ESTADO.dica = false; d.hidden = true; api("POST", "/api/preferencias", { dicas: v }).catch(function () {}); }
   limpar(d);
@@ -392,12 +407,13 @@ function mostrarEntrada() {
 var TELAS = {};
 function irPara() {
   var h = location.hash.replace(/^#\/?/, "");
-  ESTADO.rota = h || "hoje";
+  ESTADO.rota = h || "inicio";
   var partes = ESTADO.rota.split("/");
-  var tela = TELAS[partes[0]] || TELAS.hoje;
+  var tela = TELAS[partes[0]] || TELAS.inicio;
   if (ESTADO.telaNome !== partes[0]) window.scrollTo(0, 0);
   ESTADO.telaNome = partes[0];
   ESTADO.foco = true;
+  dicaNaTela();
   return desenhar(tela, partes.slice(1));
 }
 function desenhar(tela, args) {

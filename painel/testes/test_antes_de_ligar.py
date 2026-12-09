@@ -117,12 +117,13 @@ class TestAjustesDoBloco(unittest.TestCase):
 
     def test_ajustes(self):
         g = [{"produto": "Caixa", "por_mes": 100}]
-        um_e_meio, cinco, antigo, nulo, passou = self.rodar([
+        um_e_meio, cinco, antigo, nulo, passou, cinco_velho = self.rodar([
             self.ficha([{"produto": "Caixa", "quantidade": 150}], g),
             self.ficha([{"produto": "Caixa", "quantidade": 500}], g),
             self.ficha([{"produto": "Caixa"}, {"produto": "Fita", "quantidade": 0}], g),
             self.ficha([None, {"produto": "Caixa", "quantidade": 100}], [None] + g),
             self.ficha([{"produto": "Caixa", "quantidade": 100}], g, dias=40),
+            self.ficha([{"produto": "Caixa", "quantidade": 500}], g, dias=40),
         ])
         # (1) 1,5 vez a média não avisa
         self.assertNotIn("vezes", um_e_meio["texto"])
@@ -133,10 +134,14 @@ class TestAjustesDoBloco(unittest.TestCase):
         self.assertNotIn("giro", um_e_meio["texto"])
         # (5) acima de 2 vezes: aviso neutro que diz o que fazer
         self.assertIn("Bem acima do normal (5 vezes). Vale perguntar se é para estoque ou para uma ocasião.", cinco["texto"])
-        # (6) 500 / 100 por mês = 152 dias depois de 28/11/2026, conta feita em Python
+        # (6) etapa 13: 500 com média de 100 daria 152 dias, longe demais; vira lembrete de 30 dias depois do pedido
         import datetime
-        esperado = (datetime.date(2026, 11, 28) + datetime.timedelta(days=round(5 * 30.4375))).strftime("%d/%m")
-        self.assertIn("Deve precisar de novo por volta de " + esperado + ".", cinco["texto"])
+        longe = (datetime.date(2026, 11, 28) + datetime.timedelta(days=round(5 * 30.4375))).strftime("%d/%m")
+        trinta = (datetime.date(2026, 11, 28) + datetime.timedelta(days=30)).strftime("%d/%m")
+        self.assertNotIn(longe, cinco["texto"])
+        self.assertNotIn("Deve precisar", cinco["texto"])
+        self.assertIn("Vale confirmar como está o estoque por volta de " + trinta + " (30 dias depois do pedido).", cinco["texto"])
+        self.assertIn("Já passou de 30 dias: vale confirmar como está o estoque.", cinco_velho["texto"])
         # (2) pedido antigo sem quantidade: sem tabela (e, sem mais nada, o bloco some)
         self.assertIsNone(antigo)
         # (3) item nulo é ignorado
@@ -146,6 +151,13 @@ class TestAjustesDoBloco(unittest.TestCase):
         # média já passou: diz que já deve estar precisando
         self.assertIn("já deve estar precisando de novo", passou["texto"])
 
+    def test_pedido_normal_continua_com_a_data(self):
+        import datetime
+        g = [{"produto": "Caixa", "quantidade": 0, "por_mes": 100}]
+        (r,) = self.rodar([self.ficha([{"produto": "Caixa", "quantidade": 150}], g)])
+        esperado = (datetime.date(2026, 11, 28) + datetime.timedelta(days=round(1.5 * 30.4375))).strftime("%d/%m")
+        self.assertIn("Deve precisar de novo por volta de " + esperado + ".", r["texto"])
+
     def test_pedido_antigo_com_combinado_mostra_so_o_combinado(self):
         f = self.ficha([{"produto": "Caixa", "quantidade": None}], [])
         f["ultimo_combinado"] = {"texto": "Mandar catálogo", "quando_rotulo": "ontem"}
@@ -153,6 +165,76 @@ class TestAjustesDoBloco(unittest.TestCase):
         self.assertFalse(r["tabela"])
         self.assertIn("Mandar catálogo", r["texto"])
         self.assertNotIn("Último pedido", r["texto"])
+
+
+class TestEtapas12e13NoNavegador(unittest.TestCase):
+    """Etapas 12 e 13 em 390 e 1280 px: combinado da Marta, Resolvido com Desfazer e dica fora do Próximo passo."""
+
+    def test_390_e_1280(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest("sem playwright")
+        demo = "file://" + os.path.join(RAIZ, "demo", "painel-demo.html")
+        try:
+            with sync_playwright() as pw:
+                nav = pw.chromium.launch()
+                for largura, altura in ((390, 844), (1280, 800)):
+                    with self.subTest(largura=largura):
+                        self.conferir(nav, demo, largura, altura)
+                nav.close()
+        except Exception as e:
+            if "Executable doesn't exist" in str(e) or "playwright install" in str(e):
+                self.skipTest("sem Chromium")
+            raise
+
+    def conferir(self, nav, demo, largura, altura):
+        pg = nav.new_page(viewport={"width": largura, "height": altura})
+        erros = []
+        pg.on("pageerror", lambda e: erros.append(str(e)))
+        # começa no Hoje: a dica aparece
+        pg.goto(demo + "#/hoje")
+        pg.locator("#dica").wait_for(state="visible", timeout=8000)
+        # abre a ficha da Marta: a dica sai da frente e o Próximo passo fica livre
+        pg.evaluate("location.hash = '#/clientes/1'")
+        bloco = pg.locator("[data-k=f-antes]")
+        bloco.wait_for(state="visible", timeout=8000)
+        pg.wait_for_timeout(500)
+        self.assertFalse(pg.locator("#dica").is_visible())
+        prox = pg.locator("section.proximo-f").bounding_box()
+        self.assertIsNotNone(prox)
+        # etapa 13a: o combinado do cenário dela aparece
+        texto = bloco.inner_text()
+        self.assertIn("Último combinado", texto)
+        self.assertIn("Verificar a entrega atrasada e dar retorno", texto)
+        self.assertIn("Último combinado: você deve, sem prazo", texto)
+        # etapa 13b: pedido muito acima do normal não mostra data longe
+        self.assertNotIn("Deve precisar de novo", texto) if "Bem acima do normal" in texto else None
+        # etapa 12: Resolvido com Desfazer, um toque cada
+        bt = pg.locator("[data-k=f-resolvido]")
+        caixa = bt.bounding_box()
+        self.assertGreaterEqual(caixa["height"], 44)
+        self.assertLessEqual(caixa["x"] + caixa["width"], largura)
+        bt.click()
+        pg.locator("#torrada [data-k=desfazer]").wait_for(state="visible", timeout=5000)
+        self.assertIn("Problema resolvido", pg.locator("#torrada").inner_text())
+        pg.wait_for_function("!document.querySelector('[data-k=f-resolvido]')", timeout=5000)
+        self.assertNotIn("Problema aberto", bloco.inner_text())
+        pg.locator("#torrada [data-k=desfazer]").click()
+        pg.locator("[data-k=f-resolvido]").wait_for(state="visible", timeout=5000)
+        self.assertIn("Problema aberto", pg.locator("[data-k=f-antes]").inner_text())
+        self.assertLessEqual(pg.evaluate("document.documentElement.scrollWidth"), largura)
+        # volta ao Hoje: a dica guardada reaparece, sem ter sido contada como vista
+        pg.evaluate("location.hash = '#/hoje'")
+        pg.locator("#dica").wait_for(state="visible", timeout=8000)
+        self.assertIn("Dica 1 de 3", pg.locator("#dica").inner_text())
+        saida = os.environ.get("CAPTURA_ANTES")
+        if saida:
+            pg.evaluate("location.hash = '#/clientes/1'")
+            pg.locator("[data-k=f-antes]").wait_for(state="visible", timeout=8000)
+            pg.screenshot(path=saida.replace(".png", "-%d.png" % largura), full_page=False)
+        self.assertEqual(erros, [])
+        pg.close()
 
 
 if __name__ == "__main__":

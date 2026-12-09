@@ -26,7 +26,7 @@ Rodadas de construção seguem `.claude/skills/rodada/SKILL.md`. Rodadas de desc
    - `agente-de-vendas/`: `python3 -m unittest discover`
    Teste falhando não vai para aprovação: corrija ou devolva a tarefa à lista com o motivo.
 5. Nunca altere testes de regras fixas: `agente-de-vendas/testes/test_painel_regras.py`, `test_painel_mutacao.py`, `test_meu_dia_regras.py`, `test_meu_dia_mutacao.py`, `test_privacidade.py`, nem `.claude/settings.json` de nenhuma pasta. Se uma tarefa exigir isso, pare e pergunte ao Vini no diário.
-6. Siga o sistema visual aprovado em `painel/web/css/LEIA-ME-design.md`.
+6. Siga o sistema visual aprovado. Desde 08/12 às 18h49 vale o design system novo da tarefa 14 (redesenho), que substitui o `painel/web/css/LEIA-ME-design.md` antigo assim que for documentado.
 7. Português do Brasil, sem travessões (— ou –) e sem emoji em textos, telas e mensagens.
 8. Contas sempre em Python, nunca de cabeça.
 9. Não invente fatos sobre APIs externas: confira na documentação oficial e cite o link. O que não confirmar, marque "a confirmar".

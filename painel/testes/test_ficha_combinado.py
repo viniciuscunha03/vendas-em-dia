@@ -35,7 +35,9 @@ class TestFichaServidor(unittest.TestCase):
         f = py_passos([["GET", "/api/clientes/1"]])[0]
         self.assertEqual(f["problema_aberto"], {"id": 15, "texto": "Entrega atrasada em 27/11 e pedido incompleto em 02/12.",
                                                 "desde": "2026-11-27", "quando_rotulo": "desde 27/11"})
-        self.assertIsNone(f["ultimo_combinado"])  # a reunião ainda não foi registrada
+        # etapa 13: o combinado do cenário dela ("vou verificar e te retorno", 27/11, sem dia) vem dos dados fictícios
+        self.assertEqual(f["ultimo_combinado"], {"id": 1, "texto": "Verificar a entrega atrasada e dar retorno", "quem": "Nós",
+                                                 "prazo": "", "atrasado": False, "quando_rotulo": "Você deve, sem prazo"})
 
     def test_sem_problema_e_sem_combinado(self):
         f = py_passos([["GET", "/api/clientes/4"]])[0]
@@ -49,7 +51,7 @@ class TestFichaServidor(unittest.TestCase):
         self.assertIsNone(apoio.chamar(p, "GET", "/api/clientes/1")[1]["problema_aberto"])
 
     def test_ultimo_combinado_aberto_quem_deve_e_prazo(self):
-        passos = REUNIAO + [["GET", "/api/clientes/5"], ["POST", "/api/combinados/4", {"cumprido": True}], ["GET", "/api/clientes/5"]]
+        passos = REUNIAO + [["GET", "/api/clientes/5"], ["POST", "/api/combinados/5", {"cumprido": True}], ["GET", "/api/clientes/5"]]
         r = py_passos(passos)
         k = r[len(REUNIAO)]["ultimo_combinado"]
         self.assertEqual((k["texto"], k["quem"], k["prazo"], k["quando_rotulo"]),
@@ -57,6 +59,23 @@ class TestFichaServidor(unittest.TestCase):
         k = r[-1]["ultimo_combinado"]  # cumprido o último, vale o anterior ainda aberto (do cliente, já vencido)
         self.assertEqual((k["texto"], k["quem"], k["atrasado"], k["quando_rotulo"]),
                          ("Mandar a contagem de sacolas", "Cliente", False, "Cliente deve, até 8/12"))
+
+    def test_resolvido_com_desfazer(self):
+        """Etapa 12: "Resolvido" tira o problema da ficha; Desfazer traz de volta."""
+        p = apoio.painel()
+        st, r = apoio.chamar(p, "POST", "/api/problemas/15", {"resolvido": True})
+        self.assertEqual((st, r["mensagem"], r["desfazer"]), (200, "Problema resolvido", True))
+        self.assertIsNone(apoio.chamar(p, "GET", "/api/clientes/1")[1]["problema_aberto"])
+        apoio.chamar(p, "POST", "/api/desfazer")
+        self.assertEqual(apoio.chamar(p, "GET", "/api/clientes/1")[1]["problema_aberto"]["id"], 15)
+        apoio.chamar(p, "POST", "/api/problemas/15", {})
+        apoio.chamar(p, "POST", "/api/problemas/15", {"resolvido": False})  # reabrir também vale
+        self.assertEqual(apoio.chamar(p, "GET", "/api/clientes/1")[1]["problema_aberto"]["id"], 15)
+
+    def test_resolvido_so_em_problema(self):
+        p = apoio.painel()
+        self.assertEqual(apoio.chamar(p, "POST", "/api/problemas/1", {"resolvido": True})[0], 404)  # atividade comum
+        self.assertEqual(apoio.chamar(p, "POST", "/api/problemas/9999", {"resolvido": True})[0], 404)
 
     def test_sem_dado_sensivel_no_texto(self):
         f = py_passos([["GET", "/api/clientes/1"]])[0]
@@ -68,14 +87,25 @@ class TestFichaServidor(unittest.TestCase):
 @unittest.skipUnless(shutil.which("node"), "Node não instalado")
 class TestFichaParidade(unittest.TestCase):
     def test_demonstracao_igual_ao_servidor(self):
-        passos = [["GET", "/api/clientes/1"]] + REUNIAO + [["GET", "/api/clientes/5"], ["POST", "/api/combinados/4", {"cumprido": True}],
+        passos = [["GET", "/api/clientes/1"]] + REUNIAO + [["GET", "/api/clientes/5"], ["POST", "/api/combinados/5", {"cumprido": True}],
                                                          ["GET", "/api/clientes/5"]]
         py, js = py_passos(passos), js_passos(passos)
         for i in (0, len(REUNIAO) + 1, len(passos) - 1):
             for campo in ("ultimo_combinado", "problema_aberto"):
                 self.assertEqual(py[i][campo], js[i][campo], "passo %d, %s" % (i, campo))
         self.assertIsNotNone(js[0]["problema_aberto"])
+        self.assertIsNotNone(js[0]["ultimo_combinado"])  # o da Marta, dos dados fictícios
         self.assertIsNotNone(js[-1]["ultimo_combinado"])
+
+    def test_resolvido_igual_na_demonstracao(self):
+        passos = [["POST", "/api/problemas/15", {"resolvido": True}], ["GET", "/api/clientes/1"], ["POST", "/api/desfazer", {}],
+                  ["GET", "/api/clientes/1"], ["POST", "/api/problemas/1", {"resolvido": True}]]
+        py, js = py_passos(passos), js_passos(passos)
+        self.assertEqual(py[0], js[0])
+        self.assertIsNone(js[1]["problema_aberto"])
+        self.assertEqual(py[3]["problema_aberto"], js[3]["problema_aberto"])
+        self.assertEqual(js[3]["problema_aberto"]["id"], 15)
+        self.assertEqual(py[4], js[4])
 
 
 if __name__ == "__main__":

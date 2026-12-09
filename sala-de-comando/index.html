@@ -750,16 +750,26 @@ function pendencias(){
   return p;
 }
 
-function motivo(e){ const c = e && (e.code || e.message); return c === "consent_denied" || c === "not_granted" ? "a página não tem permissão para gravar no GitHub" : String(c || "erro do GitHub").slice(0, 120); }
-/* ===================== GRAVAR RECADO (escreve no repositório) ===================== */
+function motivo(e){ const c = e && (e.code || e.message); return c === "sem_db" ? "o armazenamento da Sala não abriu; feche e abra a página" : c === "consent_denied" || c === "not_granted" ? "a página não recebeu permissão para gravar" : String(c || "erro ao gravar").slice(0, 120); }
+/* ===================== RECADOS: guardados no armazenamento da própria Sala ===================== */
+/* O GitHub da conexão do Vini só permite ler; por isso os recados ficam na coleção "recados" desta página. */
+let db = null;
 async function gravarRecado(para, texto){
-  const path = "recados/" + HOJE + ".md", atual = await arquivo(path);
-  if(atual.erro) atual.texto = "";
-  const novo = (atual.texto || "# Recados do Vini em " + fmtData(HOJE) + "/" + HOJE.slice(0,4) + "\n") + "\n## " + hhmm(new Date()) + " para " + nomeDe(para) + "\n\n" + texto.replace(/\r/g, "") + "\n\nEstado: a ler\n";
-  const input = {owner:DONO, repo:REPO, path, branch:RAMO, content:novo, message:"Recado do Vini para " + para};
-  if(atual.sha && atual.texto) input.sha = atual.sha;
-  try{ await chamar("github", "create_or_update_file", input); }
-  catch(e){ DIAG["create_or_update_file"] = "erro: " + forma(e && (e.message || e.code || e)); throw e; }
+  if(!db) throw Object.assign(new Error("o armazenamento da Sala não abriu"), {code:"sem_db"});
+  const agora = new Date(), id = agora.getTime() + "-" + Math.random().toString(36).slice(2, 6);
+  try{ await db.doc("recados/" + id).set({quando: agora.toISOString(), para, texto: texto.replace(/\r/g, ""), estado: "a ler"}); }
+  catch(e){ DIAG["recados (gravar)"] = "erro: " + forma(e && (e.message || e.code || e)); throw e; }
+}
+async function recadosDaSala(){
+  if(!db) return [];
+  try{
+    const snap = await db.collection("recados").orderBy("quando").limit(300).get();
+    const porDia = {};
+    snap.docs.forEach(d => { const x = d.data() || {}; const q = new Date(x.quando); if(isNaN(q)) return; const dia = iso(q);
+      (porDia[dia] = porDia[dia] || []).push("## " + hhmm(q) + " para " + nomeDe(String(x.para || "orquestrador")) + "\n\n" + String(x.texto || "") + "\n\nEstado: " + String(x.estado || "a ler") + "\n"); });
+    DIAG["recados (ler)"] = snap.docs.length + " recados na Sala";
+    return Object.entries(porDia).map(([dia, secs]) => [dia, "# Recados da Sala\n" + secs.map(s => "\n" + s).join("")]);
+  }catch(e){ DIAG["recados (ler)"] = "erro: " + forma(e && (e.message || e.code || e)); return []; }
 }
 
 /* ===================== NAVEGAÇÃO ===================== */
@@ -1024,7 +1034,7 @@ function vConversa(){
   const modos = el("div", {class:"modos", role:"radiogroup", "aria-label":"Modo da mensagem"});
   [["rapida","Pergunta rápida","raio"],["pedido","Recado ao agente","pedido"]].forEach(([id, rot, ic]) => modos.appendChild(el("button", {type:"button", role:"radio", "aria-checked": modo === id ? "true" : "false", tabindex: modo === id ? "0" : "-1", "data-modo":id, onclick:() => { estado.ui.modo = id; salvar(); vConversa(); }}, [icone(ic), rot])));
   comp.appendChild(modos);
-  comp.appendChild(el("p", {class:"modo-explica", id:"modoExplica"}, [icone("info","p"), el("span", {text: modo === "rapida" ? (sample ? "Responde na hora, lendo a lista, o diário e o registro. Só consulta, não muda nada." : "Responde na hora, com o que está no diário e na lista. Não muda nada.") : "Fica gravado no repositório. A equipe responde na próxima rodada" + (proximaRodada() ? " (" + (proximaRodada().hoje ? "hoje" : fmtData(proximaRodada().data)) + " às " + proximaRodada().hora + ")" : "") + " e a resposta aparece aqui."})]));
+  comp.appendChild(el("p", {class:"modo-explica", id:"modoExplica"}, [icone("info","p"), el("span", {text: modo === "rapida" ? (sample ? "Responde na hora, lendo a lista, o diário e o registro. Só consulta, não muda nada." : "Responde na hora, com o que está no diário e na lista. Não muda nada.") : "Fica gravado na Sala. A equipe lê no começo da próxima rodada, responde na próxima rodada" + (proximaRodada() ? " (" + (proximaRodada().hoje ? "hoje" : fmtData(proximaRodada().data)) + " às " + proximaRodada().hora + ")" : "") + " e a resposta aparece aqui."})]));
   if(modo === "rapida"){ const sg = el("div", {class:"sugestoes", "aria-label":"Sugestões"}); SUGESTOES.forEach(s => sg.appendChild(el("button", {type:"button", onclick:() => { document.getElementById("campoMsg").value = s; enviarConversa(); }, text:s}))); comp.appendChild(sg); }
   const campo = el("textarea", {id:"campoMsg", rows:"1", placeholder: modo === "rapida" ? "Sua pergunta" : "Seu recado", "aria-describedby":"modoExplica", onkeydown:(e) => { if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); enviarConversa(); } }});
   comp.appendChild(el("label", {class:"oculto", for:"campoMsg", text:"Mensagem"}));
@@ -1067,7 +1077,7 @@ async function enviarConversa(){
     return;
   }
   const b = document.getElementById("btnEnviarMsg"); b.disabled = true;
-  try{ await gravarRecado(ag, txt); avisar("Recado gravado. Entra na próxima rodada."); await atualizar(); }
+  try{ await gravarRecado(ag, txt); avisar("Recado gravado na Sala. Entra na próxima rodada."); await atualizar(); }
   catch(e){ avisar("Não consegui gravar no repositório: " + motivo(e) + ". Tente de novo."); b.disabled = false; }
 }
 
@@ -1228,8 +1238,9 @@ async function atualizar(){
     cl.concat(cc).filter(f => f.type === "file" && /\.md$/.test(f.name)).forEach(f => DADOS.docs.push([f.path, "Cenário: " + f.name.replace(/\.md$/, "").replace(/-/g, " ")]));
     const dirsDesc = dirDesc.filter(x => x.type === "dir").map(x => x.name).sort().reverse().slice(0, 3);
     const propostas = await Promise.all(dirsDesc.map(async d => ["proposta " + d, (await arquivo("descoberta/" + d + "/proposta.md")).texto]));
-    montar(lista.texto, registro, diarios, recados, prs, rodadas);
-    DADOS.decisoes = lerDecisoes(propostas.concat(Object.entries(diarios).map(([d, x]) => ["diário " + d, x])), recados);
+    const recadosTodos = recados.concat(await recadosDaSala());
+    montar(lista.texto, registro, diarios, recadosTodos, prs, rodadas);
+    DADOS.decisoes = lerDecisoes(propostas.concat(Object.entries(diarios).map(([d, x]) => ["diário " + d, x])), recadosTodos);
     const ui = estado.ui; estado = estadoInicial(); estado.ui = ui;
     faixa.textContent = "Dados reais do repositório, atualizados às " + hhmm(new Date()) + ".";
     renderizar(estado.ui.vista); montarNav();
@@ -1253,7 +1264,7 @@ window.addEventListener("resize", () => { clearTimeout(redim); redim = setTimeou
 window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if(VISTAS.some(v => v[0] === h) && h !== estado.ui.vista) irPara(h); });
 (async () => { try{ sample = window.claude ? await window.claude.use("sample") : null; }catch(e){ sample = null; } if(estado.ui.vista === "conversa" && DADOS.carregado) vConversa(); })();
 (async () => {
-  try{ mcp = window.claude ? await window.claude.use("mcp") : null; }catch(e){ mcp = null; }
+  try{ [mcp, db] = window.claude ? await Promise.all([window.claude.use("mcp"), window.claude.use("db")]) : [null, null]; }catch(e){ mcp = null; db = null; }
   if(!mcp){ mcp = false; document.getElementById("faixaTxt").textContent = "Sem conexão: abra esta página no claude.ai, com a sua conta, e aceite o acesso ao GitHub."; renderizar(estado.ui.vista); return; }
   await atualizar(); setInterval(atualizar, 60000);
 })();

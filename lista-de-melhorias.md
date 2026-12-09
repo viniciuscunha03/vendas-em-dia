@@ -35,6 +35,37 @@ Horário de Brasília.
 
 ## Tarefas
 
+### 14. Redesenho do Vendas em Dia (PRIORIDADE MÁXIMA, pedido do Vini em 08/12 às 18h49)
+- Agente: orquestrador conduz; designer é dono do design system; construtor, integracoes, vendedora e revisor juntos
+- Estado: esperando o Vini (pedido de aprovação #2, https://github.com/viniciuscunha03/vendas-em-dia/pull/2); faltam os módulos Clientes, Agenda, Funil em colunas e Tarefas em duas colunas
+- Feito na rodada das 19h de 08/12 (no homologacao, revisor aprovou): design system novo em variáveis num lugar só (topo de `painel/web/estilo.css`) com LEIA-ME novo; tela inicial com resumo das 5 áreas em cartões, na ordem da vendedora; demonstração republicada.
+- Rodada das 19h30 de 08/12 (o Vini achou a primeira versão fraca e escolheu: tela inicial só com painel de resumo, cara de sistema de gestão, acabamento nível Linear ou Notion): tela Início nova com widgets por área, barra lateral escura, Hoje passa a se chamar Tarefas. No homologacao.
+- Próximo passo (atualizado 19h40): lado pessoal do cliente no widget Clientes (aniversário, assunto a retomar) e meta do mês no topo, se os dados fictícios tiverem; depois os módulos: Caixa (cara de e-mail), Clientes, Agenda, Funil.
+- Rodada das 3h de 09/12 (no homologacao, revisor aprovou): plano da madrugada no diário de 09/12; Início ajustado (duas colunas entre 900 e 1199 px, Seu dia curto no celular, barra lateral até o fim, nome da loja sem corte, textos mais claros no Seu dia, Retomar e Funil). Lado pessoal e meta do mês saíram do redesenho e foram para a lista de ideias (dados não existem; é funcionalidade nova). Próximo: aba Bem-estar (rodada das 4h).
+- Rodada das 4h de 09/12 (no homologacao, revisor aprovou, privacidade conferida): aba Bem-estar (fim do dia e fechamento, aviso de dia que não cabe contado da hora atual, almoço protegido, dica do dia que se desliga, lembrete de conversa a cada 15 dias); no celular pelo botão Mais do topo. Próximo (5h): Bem-estar mais fácil de achar no celular e janela Fechar o dia começando pelo que ela resolveu; depois módulos Tarefas e Caixa.
+- Rodada das 5h de 09/12 (no homologacao, revisor aprovou duas vezes): Bem-estar com 1 toque no celular (linha no fim do cartão Seu dia, no Início; barra de baixo segue com 7 abas); janela Fechar o dia de Tarefas começa pelo que ela resolveu, mesma frase da Bem-estar; botão Fechar o dia no topo de Tarefas, sem rolar. Próximo (6h): módulos Tarefas e Caixa; depois Clientes e Agenda.
+- Rodada das 6h de 09/12 (no homologacao, revisor aprovou): Caixa com cara de e-mail (lista e conversa lado a lado no computador, conversa em tela cheia no celular, nenhuma ação perdida); botão Fechar o dia do topo de Tarefas com cara de botão. Próximo (7h): tempo de espera real na Caixa e ordem por quem espera há mais tempo (a vendedora travou aí); depois Clientes e Agenda; conferência, auditoria, boletim e pedido de aprovação.
+- Rodada das 7h de 09/12 (no homologacao, revisor aprovou com ressalvas): Caixa mostra o tempo de espera real ("Espera há 2 dias") e começa por quem espera há mais tempo; no celular, resposta e Enviar sem rolar (mensagens anteriores a 1 toque). Pedido de aprovação #2 aberto. Próximo: módulos Clientes e Agenda; teste automático do Enviar sem rolar; na lista da Caixa, mostrar quem já é cliente com pedido andando e quem tem prazo (pedido da vendedora).
+- Pedidos do Vini às 19h50 de 08/12 (entram na madrugada, dentro desta tarefa):
+  1. Janela de dicas cobrindo a tela: corrigido às 19h51 (a dica agora fica no alto da página, sem cobrir nada).
+  2. Aba Bem-estar, nova: na barra lateral e na barra de baixo. Segue o princípio 12 e o item 22 do `documento-do-produto.md`: começo e fim do dia, pausa protegida, conquistas reconhecidas, aviso de dia que não cabe. O que estiver ali é só do vendedor e nunca aparece para o dono. Nada de dado de saúde guardado (sem humor, sono ou sintoma). A vendedora diz o que entra; o designer usa o design system; o revisor confere a privacidade antes de entregar.
+  3. "O que mais poderia ser implementado": em cada rodada da madrugada, os agentes (vendedora, clientes, designer, construtor, integracoes e revisor) anotam ideias em `descoberta/2026-12-09-ideias.md`, uma linha por ideia, com quem pediu e por quê. O orquestrador junta tudo numa lista curta em ordem de prioridade e manda no boletim das 7h. Só entra na lista de tarefas com o sim do Vini.
+- Ordem na madrugada: ajustes pedidos pela vendedora no Início, aba Bem-estar, depois os módulos (Caixa, Clientes, Agenda, Funil). As ideias são anotadas junto, sem parar a construção.
+- Próximo passo anterior: ajustes do dashboard (tirar a repetição entre a faixa de contadores e o cartão Tarefas; cartão de "gente", como aniversário e assunto pessoal a retomar), depois os módulos na ordem da vendedora: Caixa (e-mail), Clientes, Agenda, Funil.
+- Rodadas: extras à 0h, 1h, 2h e 3h de 09/12 (aprovadas pelo Vini às 18h53) mais as das 4h, 5h, 6h e 7h. As tarefas 8, 10 e 12 só voltam depois desta.
+- Decisão já tomada (não reabrir): o Vendas em Dia terá um padrão visual próprio, sem copiar a cara de Gmail, RD Station ou HubSpot. Cada módulo segue o jeito que aquele tipo de ferramenta costuma funcionar (agenda com cara de agenda, e-mail com cara de e-mail), mas sempre dentro do mesmo design system. Este pedido SUBSTITUI o sistema visual aprovado antes (`painel/web/css/LEIA-ME-design.md`, regra 6 do CLAUDE.md): não é pergunta para o Vini.
+- O que mudar:
+  1. Hoje a interface parece uma caixa de e-mail. Ela precisa ter cara de sistema profissional.
+  2. Tela inicial em formato de dashboard: um resumo de cada área (e-mail, agenda, clientes, funil, tarefas) e as notificações.
+  3. Ao clicar em um bloco, abre o módulo completo, com o formato próprio daquele módulo.
+  4. Destacar o que o vendedor mais usa no dia a dia. A prioridade dele define a hierarquia da tela (a vendedora diz qual é).
+  5. Não usar blocos rolando no estilo Netflix.
+  6. Antes de mexer nas telas, definir o design system: cores, tipografia, botões, cards e estados.
+- O orquestrador decide: a ordem entre redesenho e homologação (preferência do Vini: visual primeiro e testar em cima dele) e como garantir que o redesenho não quebre o que já funciona: integração com o Google, registro de contato, sugestão de WhatsApp, criação de tarefa e busca (os testes atuais dessas partes continuam passando a cada entrega).
+- Escopo até 7h de 09/12: design system, dashboard e os 5 módulos (e-mail, agenda, clientes, funil, tarefas). Ordem: design system, dashboard, depois os módulos na ordem de uso da vendedora. Se não couber tudo, entregue completo o que ficou pronto e diga o que falta; nada pela metade na tela.
+- Entrega até 7h: a versão nova publicada no mesmo link da demonstração que o Vini abre pela Sala de comando (a antiga fica no histórico do link); lista curta do que mudou; só decisões críticas ao Vini, no máximo três linhas cada.
+- Contexto: mais adiante o Fábio vai trabalhar com o designer, orientando a experiência do usuário e a identidade visual. O design system tem que ficar organizado, documentado (um LEIA-ME novo em `painel/web/css/`) e fácil de ajustar, em variáveis num lugar só, para o designer aplicar as orientações dele sem refazer as telas.
+
 ### 0. Descoberta de 08/12: o que construir no painel
 - Agente: orquestrador (com todos)
 - Estado: entregue (o Vini aprovou os 8 itens às 14h20 e disse não, por agora, ao estudo do WhatsApp oficial)
@@ -44,7 +75,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 7. Reunião certa
 - Agente: construtor (com o designer na tela)
-- Estado: esperando o Vini (aprovada pelo revisor às 16h06)
+- Estado: entregue (aprovada pelo Vini em 08/12 às 17h37, pedido de aprovação #1)
 - Objetivo: item 1 da proposta. A demonstração avisa quando a análise é de exemplo; a revisão mostra data, falantes e trechos da conversa colada; se não bater, "Confirmar tudo" fica desligado. Meta: no máximo 6 toques no celular, colando o texto.
 - Etapas:
   1. Servidor e demonstração conferem a análise com a conversa (data no cabeçalho, cliente entre os falantes, trechos que aparecem) e devolvem o resultado na revisão, igual em Python e JavaScript (feito 08/12)
@@ -61,7 +92,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 8. Filtro de dado sensível no código
 - Agente: construtor (conferido pelo revisor)
-- Estado: em construção (devolvida pelo revisor às 16h30 e de novo às 16h35. A correção das 16h32 deixou passar "sangue na urina", "infecção de urina" e "Deu PT? Sim, ganhou a eleição"; foi desfeita pelo orquestrador às 16h36 porque proteger dado sensível pesa mais que o falso positivo. Falta: "sangue de dragão" e "Deu PT? Não, deu certo." passarem sem abrir esses furos; "tirar sangue" e "tirei sangue" passam a ser pegas)
+- Estado: em revisão (rodada extra das 18h de 08/12: "sangue de dragão" e "Deu PT? Não, deu certo." passam sem abrir os furos das 16h32; "tirar sangue" e "tirei sangue" passam a ser pegas)
 - Objetivo: item 2 da proposta. Descartar saúde, religião, política e afins antes de gravar a transcrição e antes de enviar à IA, e conferir de novo o que volta. Lista de palavras ampliada e testes novos (arquivo novo) com as frases dos cenários de 08/12. Não mexer nos testes de regras fixas.
 - Etapas:
   1. Filtro no código, `painel/servidor/sensivel.py`: lista ampliada (saúde, religião, política, sindicato, vida sexual, origem racial, genético), a partir da lista do agente de vendas, sem pegar "obrigada de coração", "política de preço" ou "chegou partido"; a frase sensível sai e fica a marca "[trecho pessoal descartado]" (feito 08/12)
@@ -78,10 +109,11 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   12. Correção do revisor, título do evento: passa pelo mesmo filtro antes de ir à IA, no servidor (`reunioes.py`) e na demonstração; 3 testes novos (limite, título filtrado, título no pedido à IA); demonstração regenerada; 149 testes do painel e os 2 de navegador passando (feito 08/12)
   13. Correção do revisor das 15h26: passam a ser pegas licença médica, asma, pneumonia, calmante, cristã, "ela é trans" e afins (sem pegar transporte, transferência nem gordura trans) e "vou votar nele"; lista de exceções apagada antes da busca, e passam "é crente que", "exame no lote", "bairro Ramada", "PT do caminhão" e "candidato do cargo". Igual na demonstração; 19 frases novas e 1 teste novo; 172 testes do painel e os de navegador passando (feito 08/12)
   14. Correção do revisor das 16h18: a exceção não apaga mais a expressão inteira, só o termo ambíguo, e o resto da frase continua conferido. Passam a ser pegas "é crente que nem/que só/que vai pro céu", "deu PT" sem veículo por perto, "segundo turno", "de sangue", "urina", "votamos nele", "votarei"; passam "escola cristã", "crista do bolo", "vou votar no modelo azul", "Saúde!" de brinde, "Colégio Adventista" e "Hotel Ramada" ("cristã" só em "sou cristã", "ela é cristã"). Igual na demonstração; 26 frases novas nos testes; 186 testes do painel e os de navegador passando (feito 08/12)
+  15. Correção do revisor das 16h30 e 16h35: passam "sangue de dragão" (sabor ou planta, menos "chá de" e "tomo") e "Deu PT? Não, deu certo." (só com resposta "não, deu certo", "chegou inteiro" ou "tudo bem", acabando ali; a resposta é lida junto com a pergunta); continuam pegas "sangue na urina", "infecção de urina" e "Deu PT? Sim, ganhou a eleição", agora com a resposta saindo junto (pergunta sensível leva a resposta da mesma linha); passam a ser pegas "tirar/tirei/doei sangue", hemorragia, transfusão, gastrite, úlcera. Igual na demonstração; 26 frases novas e 3 testes novos (195 testes do painel e os 3 de navegador passando); falso positivo aceito anotado no `sugestoes/LEIA-ME.md` com teste (feito 08/12)
 
 ### 9. Cliente escreveu e Respondeu? em um toque
 - Agente: construtor (com o designer na tela)
-- Estado: esperando o Vini (aprovada pelo revisor às 15h26)
+- Estado: entregue (aprovada pelo Vini em 08/12 às 17h37, pedido de aprovação #1)
 - Objetivo: item 3 da proposta. Marcar em um toque que o cliente escreveu (marca "à mão") e, depois do envio, "Respondeu? Sim / Não / Depois". Promessa vaga ("te retorno", "vou verificar", "estamos verificando") vira combinado com prazo.
 - Etapas:
   1. Achar promessa no texto enviado (`painel/servidor/promessas.py` e o mesmo na demonstração): "te retorno", "vou verificar", "estamos verificando" e afins; prazo dito (hoje, amanhã, dia da semana, dd/mm) ou, se vago, o dia útil seguinte (a confirmar com o Vini) (feito 08/12)
@@ -113,7 +145,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 12. Ficha antes de ligar
 - Agente: construtor, designer e integracoes
-- Estado: em construção (etapas 4, 6 em parte, 9, 10 e 11 aprovadas pelo revisor às 16h30; faltam 5, 7, 12 e 13)
+- Estado: em construção (etapas 4, 6 em parte, 9, 10 e 11 aprovadas pelo revisor às 16h30; 12 e 13 feitas às 18h, esperam revisão; faltam 5, 7 e 8)
 - Objetivo: item 7 da proposta, só depois da tarefa 8. Último pedido e giro, último combinado e problema aberto, e o que a pessoa contou (só com o sim da vendedora, com Desfazer, só como lembrete, nunca mensagem pronta).
 - Regra do giro (em `painel/servidor/giro.py` e igual na demonstração): soma das quantidades do produto nos pedidos dos últimos 365 dias, dividida pelos meses de histórico. Meses sem compra contam como zero (quem leva 200 a cada dois meses gira 100 por mês). Meses de histórico vão do primeiro pedido do cliente na janela até hoje, para cima, entre 1 e 12, para cliente novo não parecer girar menos. Arredonda para o inteiro mais próximo; só há giro com 2 pedidos ou mais do produto.
 - Etapas:
@@ -128,12 +160,12 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   9. Integracoes: correção do revisor, item antigo só com nome não quebra o giro, servidor e demonstração, com testes (feito 08/12)
   10. Designer: ajustes do revisor e da vendedora no Antes de ligar: só avisa acima de 2 vezes de verdade, sem tabela quando o pedido não tem item válido, item nulo ignorado, "Costuma pedir" no lugar de "Gira", aviso neutro "Bem acima do normal (N vezes). Vale perguntar se é para estoque ou para uma ocasião.", e "Deve precisar de novo por volta de dd/mm" quando há média; testes em `painel/testes/test_antes_de_ligar.py` (feito 08/12)
   11. Integracoes: pedido sem itens e quantidade "1.000" no jeito brasileiro, servidor e demonstração, com testes (feito 08/12)
-  12. Construtor: botão "Resolvido" no problema aberto da ficha, com Desfazer (decisão da equipe em 08/12, regra 11: hoje o problema só sai mexendo nos dados)
-  13. Construtor e designer, pedidos da vendedora às 16h28: a Marta não mostra último combinado (os combinados só nascem de reunião registrada; usar o combinado do cenário dela); com pedido muito acima do normal, "deve precisar de novo por volta de 22/04" fica longe demais (limitar ou trocar por lembrete de contato); a dica "1 de 3" cobre o "Próximo passo" da ficha
+  12. Construtor: botão "Resolvido" no problema aberto da ficha, com Desfazer (decisão da equipe em 08/12, regra 11: hoje o problema só sai mexendo nos dados) (feito 08/12: botão "Resolvido" ao lado do problema aberto, aviso com Desfazer; `POST /api/problemas/N` no servidor e na demonstração, iguais; testes em `test_ficha_combinado.py`)
+  13. Construtor e designer, pedidos da vendedora às 16h28: a Marta não mostra último combinado (os combinados só nascem de reunião registrada; usar o combinado do cenário dela); com pedido muito acima do normal, "deve precisar de novo por volta de 22/04" fica longe demais (limitar ou trocar por lembrete de contato); a dica "1 de 3" cobre o "Próximo passo" da ficha (feito 08/12: combinado da Marta de 27/11, "verificar e dar retorno", sem prazo, nos dados fictícios do servidor e da demonstração; pedido mais de 2 vezes acima do normal troca a data longe por "Vale confirmar como está o estoque por volta de dd/mm (30 dias depois do pedido)"; a dica não aparece na ficha e volta na tela seguinte sem contar como vista; testes em 390 e 1280 px em `test_antes_de_ligar.py`)
 
 ### 13. Fechar o dia mostrando o que foi resolvido
 - Agente: designer (com o construtor)
-- Estado: esperando o Vini (ajustes 10 e 11 aprovados pelo revisor às 16h06)
+- Estado: entregue (aprovada pelo Vini em 08/12 às 17h37, pedido de aprovação #1)
 - Objetivo: item 8 da proposta. O fechamento mostra o que a vendedora resolveu no dia; de manhã o Hoje mostra uma primeira coisa só.
 - Etapas:
   1. A folha "Fechar o dia" mostra "Você resolveu N itens hoje" e a lista do que foi feito ou tentado (selo "Feito" ou "Tentou contato"), sem "Faltam". (feito 08/12)
@@ -155,7 +187,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 2. Reuniões na barra de baixo do celular
 - Agente: designer
-- Estado: esperando o Vini (aprovada pelo revisor às 14h57)
+- Estado: entregue (aprovada pelo Vini em 08/12 às 17h37, pedido de aprovação #1)
 - Objetivo: "Reuniões" acessível em um toque no celular, sem piorar as outras abas.
 - Etapas:
   1. "Reuniões" vira a quarta aba da barra de baixo (Hoje, Caixa, Agenda, Reuniões, Clientes, Funil), com o número de reuniões para registrar nela, como já é no computador; a Agenda fica sem esse número. (feito 08/12)
@@ -170,6 +202,8 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 - Etapas: (o revisor acrescenta)
   1. Sugestão do revisor em 08/12, 16h30: mostrar a rodada pelo horário agendado (o registro chama a rodada das 15h de "14h26")
   2. Sugestão do revisor em 08/12, 16h30: um bloco só "Espera por você" com pedidos de aprovação, tarefas esperando o Vini e perguntas
+  3. Sugestão do revisor em 09/12, 7h: estado da tarefa lido pela primeira palavra ("esperando o Vini" antes de "revisor") e perguntas do diário já respondidas, encerradas ou de pedido fechado saem do "Espera por você" (hoje mostra 3 perguntas que não valem mais)
+  4. Sugestão do revisor em 09/12, 7h: minutos contados pela última linha de cada agente em cada rodada (hoje soma a mais) e rótulos da régua do celular sem ficar um em cima do outro
 
 ### 1. Juntar o painel ao agente de vendas com a trava do modo protegido
 - Agente: construtor
@@ -179,7 +213,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 3. Conectar o Google em conta de teste (Agenda primeiro, depois envio de e-mail)
 - Agente: integracoes
-- Estado: esperando o Vini (aprovada pelo revisor às 15h13; o primeiro uso real depende do Vini seguir painel/docs/conectar-google-teste.md)
+- Estado: entregue (aprovada pelo Vini em 08/12 às 17h37, pedido de aprovação #1; o primeiro uso real depende do Vini seguir painel/docs/conectar-google-teste.md)
 - Objetivo: adaptador real de Google Agenda e de envio pelo Gmail, testado contra servidor falso, com o passo a passo de autorização para o Vini fazer numa conta de teste.
 - Resposta do Vini (08/12, 14h14): usar a conta boletobom.boletopago@gmail.com. É Gmail comum, não Workspace: o app fica como "Externo" em modo de teste, e a autorização expira a cada 7 dias (ver painel/docs/conexoes.md). Quem autoriza é o Vini; nenhuma senha ou token entra no repositório.
 - Etapas:

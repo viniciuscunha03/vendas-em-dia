@@ -16,7 +16,8 @@ fs={"painel/demo/painel-demo.html":open(repo+"/painel/demo/painel-demo.html",enc
 dirs={"diario":[{"name":"2026-12-08.md","type":"file","path":"diario/2026-12-08.md"},{"name":"registro.jsonl","type":"file","path":"diario/registro.jsonl"}],"recados":[{"name":"2026-12-08.md","type":"file","path":"recados/2026-12-08.md"}],"descoberta":[{"name":"2026-12-08","type":"dir","path":"descoberta/2026-12-08"}],"cenarios/lojista":[],"cenarios/consumidor":[]}
 trig={"data":[{"name":"Vendas em Dia: construção de hoje (15h)","enabled":True,"next_run_at":"2026-12-08T18:00:00Z","run_once_at":"2026-12-08T18:00:00Z"},{"name":"Vendas em Dia: descoberta de hoje (13h45)","enabled":False,"run_once_at":"2026-12-08T16:45:00Z","last_run":{"status":"ROUTINE_RUN_STATUS_PENDING"}}]}
 mock="""window.__FS=%s;window.__DIRS=%s;window.__TRIG=%s;window.__ESCRITO=[];
-window.claude={use:async(n)=>({callTool:async(s,t,i)=>{
+window.__DB={};const __dbm={doc:(p)=>({set:async(v)=>{window.__DB[p]=v;}}),collection:(c)=>{const q={orderBy:()=>q,limit:()=>q,get:async()=>({docs:Object.entries(window.__DB).filter(([k])=>k.startsWith(c+'/')).map(([k,v])=>({id:k,data:()=>v}))})};return q;}};
+window.claude={use:async(n)=>n==='db'?__dbm:n==='sample'?null:({callTool:async(s,t,i)=>{
  if(t==='get_file_contents'){ if(window.__DIRS[i.path]) return {payload:{content:[{type:'text',text:JSON.stringify(window.__DIRS[i.path])}]}};
    if(i.path in window.__FS) return {payload:{content:[{type:'resource',resource:{text:window.__FS[i.path]}},{type:'text',text:'successfully downloaded text file (SHA: '+'a'.repeat(40)+')'}]}};
    throw Object.assign(new Error('Not Found'),{code:'tool_error'}); }
@@ -40,7 +41,8 @@ async def main():
     await pg.screenshot(path="/tmp/sala-sistema.png")
     fr=pg.frame_locator("#dlgSistema iframe"); print("demo titulo:", await fr.locator("body").inner_text(timeout=5000)[:0] if False else "")
     await pg.keyboard.press("Escape")
-    print("escrito:", await pg.evaluate("JSON.stringify(window.__ESCRITO.map(x=>[x.path,x.sha,x.content.slice(-80)]))"))
+    gravados = await pg.evaluate("Object.keys(window.__DB).length"); print("recados gravados na Sala:", gravados)
+    assert gravados >= 1, "o recado nao foi gravado"
     m=await b.new_page(viewport={"width":390,"height":844}); await m.add_init_script(mock); await m.goto(""+PAGINA+"#geral"); await m.wait_for_timeout(1500); await m.screenshot(path="/tmp/sala-celular.png",full_page=True)
     print("tarefas:", await pg.evaluate("document.querySelectorAll('.agente .tarefa-atual')[4].textContent"));print("faixa:", await pg.inner_text("#faixaTxt")); print("erros:",erros)
     assert not erros, erros

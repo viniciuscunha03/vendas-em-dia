@@ -155,6 +155,38 @@ def percorrer(pg, nome, largo):
     f = r.api("/api/clientes/10")
     assert len(f["linha"]) == n_antes + 1 and f["linha"][0]["tipo"] == "whatsapp"
 
+    r.comeca("achar a Bem-estar")
+    if largo:  # no computador ela está na lateral; o atalho do Início fica só no celular
+        r.toque("[data-k=lat-inicio]")
+        pg.wait_for_selector(".w-dia")
+        assert not pg.locator("[data-k=w-bem]").is_visible(), "atalho Bem-estar aparece no computador"
+        r.toques[r.tarefa] -= 1
+        r.toque("[data-k=lat-bem-estar]")
+    else:  # no celular: um toque no atalho de "Seu dia", no Início (a barra de baixo segue com 7 abas)
+        r.toque("[data-k=aba-inicio]")
+        pg.wait_for_selector(".w-dia")
+        r.toques[r.tarefa] -= 1
+        assert pg.locator("#abas .aba").count() == 7
+        t = pg.locator("[data-k=w-bem]").inner_text()
+        assert "Seu dia termina às" in t or "resolveu" in t or "terminou" in t or "fechado" in t, t
+        r.toque("[data-k=w-bem]")
+    pg.wait_for_selector("#titulo-tela")
+    assert "Bem-estar" in pg.locator("#titulo-tela").inner_text()
+    assert r.toques[r.tarefa] == 1, "Bem-estar deveria abrir com um toque"
+
+    r.comeca("ver o Fechar o dia em Tarefas sem rolar")
+    r.nav("hoje")
+    r.toques[r.tarefa] -= 1
+    bt = pg.locator("[data-k=topo-fechar]")
+    if bt.count():  # some depois que o dia é fechado
+        caixa = bt.first.bounding_box()
+        assert caixa and caixa["y"] >= 0 and caixa["y"] + caixa["height"] <= pg.viewport_size["height"], "Fechar o dia exige rolar: %s" % caixa
+        assert pg.evaluate("window.scrollY") == 0
+        r.toque("[data-k=topo-fechar]")
+        assert "Nenhum item marcado" not in pg.locator("dialog").first.inner_text()
+        pg.keyboard.press("Escape")
+        pg.wait_for_timeout(150)
+
     r.comeca("ver os números")
     r.nav("numeros")
     assert "Números de dezembro" in pg.locator("#titulo-tela").inner_text()

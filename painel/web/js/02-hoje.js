@@ -165,6 +165,12 @@ function frasePronto(r) {
   if (!r.total) return "Nenhum item marcado hoje.";
   return "Você resolveu " + plural(r.total, "item", "itens") + " hoje.";
 }
+/* o fechamento começa pelo que ela resolveu; sem nada marcado, uma frase neutra, sem cara de dia perdido.
+   Mesma conta e mesma frase na aba Tarefas, no cartão Agora e na aba Bem-estar. */
+function fraseFechamento(r, terminou) {
+  if (r.total) return frasePronto(r);
+  return (terminou ? "Seu dia terminou. " : "") + "Amanhã o painel começa pelo que ficou.";
+}
 /* há quanto tempo o cliente espera, sem culpa: "3 dias de atraso" vira "esperando há 3 dias" */
 function esperaDe(it) {
   var m = /^(\d+) dias? de atraso$/.exec(it.selo || "");
@@ -193,7 +199,7 @@ function urgentesQueFicam(r) {
 function folhaFecharDia() {
   var D = H.D, r = resolvidosDoDia(D);
   abrirFolha("Fechar o dia", [
-    el("p", { "class": "resolveu", text: frasePronto(r) }),
+    el("p", { "class": "resolveu", text: fraseFechamento(r, D.agoraM >= D.J.fim) }),
     r.total ? listaResolvidos(r) : null,
     urgentesQueFicam(r),
     el("p", { "class": "nota", text: r.faltam.length ? plural(r.faltam.length, "item passa", "itens passam") + " para amanhã. Tudo já está gravado." : "Tudo já está gravado." }),
@@ -219,7 +225,7 @@ function cartaoAgora(D, p) {
   var px = proximaAcao(D), c = D.conta;
   if (!px) {
     var fechado = p.estado.fechado, r = resolvidosDoDia(D);
-    var titulo = fechado ? frasePronto(r) : (D.naoCabe.length ? "O que falta não cabe hoje" : "Tudo visto por hoje");
+    var titulo = fechado ? fraseFechamento(r, true) : (D.naoCabe.length ? "O que falta não cabe hoje" : "Tudo visto por hoje");
     return el("section", { "class": "agora vazio" + (fechado ? " fechado" : ""), "aria-label": fechado ? "Dia fechado" : "Agora" }, [
       el("div", { "class": "agora-topo" }, el("span", { "class": "rot", text: fechado ? "Resumo do dia" : "Agora" })),
       el("h2", { text: titulo }),
@@ -374,6 +380,32 @@ function copiar(texto) {
   else avisar("Não deu para copiar. Selecione o número.", false);
 }
 
+/* ------------------------------------------------------------------ dashboard: resumo de cada área
+   Ordem dada pela vendedora (tarefa 14): Hoje, Caixa, Clientes, Agenda, Funil. Cada cartão diz o número
+   e uma frase para decidir sem abrir; o cartão inteiro abre o módulo. */
+function cartaoArea(k, ic, titulo, num, frase, destino, urgente) {
+  var attrs = { "class": "cartao-area" + (urgente ? " urgente" : "") + (num === 0 ? " zerado" : ""), k: "res-" + k };
+  var filhos = [el("span", { "class": "ca-topo" }, [icone(ic, 18), titulo]), el("span", { "class": "ca-num", text: String(num) }), el("span", { "class": "ca-frase", text: frase })];
+  if (typeof destino === "function") return el("button", Object.assign({ type: "button", on: { click: destino } }, attrs), filhos);
+  return el("a", Object.assign({ href: destino }, attrs), filhos);
+}
+function resumoAreas(D) {
+  var ct = ESTADO.contadores || {}, c = D.conta, px = proximaAcao(D);
+  var falta = c.urgente + c.hoje;
+  var fixos = D.linhas.filter(function (b) { return b.tipo === "fixo" && b.ini + b.dur > D.agoraM; });
+  var prox = fixos[0];
+  return el("nav", { "class": "resumo", "aria-label": "Resumo das áreas" }, [
+    el("h2", { "class": "resumo-t", text: "Resumo do dia" }),
+    cartaoArea("hoje", "tarefa", "Tarefas de hoje", falta,
+      falta ? ((c.urgente ? plural(c.urgente, "urgente", "urgentes") + ". " : "") + (px ? "Primeira: " + px.it.titulo : "")) || "Veja o dia em horários" : "Nada urgente pendente",
+      function () { var t = document.getElementById("t-agenda"); if (t) { t.setAttribute("tabindex", "-1"); t.scrollIntoView({ behavior: semMovimento() ? "auto" : "smooth", block: "start" }); t.focus({ preventScroll: true }); } },
+      c.urgente > 0),
+    cartaoArea("caixa", "caixa", "E-mail", ct.caixa || 0, ct.caixa ? plural(ct.caixa, "pessoa esperando resposta", "pessoas esperando resposta") : "Ninguém esperando resposta", "#/caixa", false),
+    cartaoArea("clientes", "clientes", "Clientes", ct.clientes || 0, ct.clientes ? plural(ct.clientes, "retorno atrasado", "retornos atrasados") : "Nenhum retorno atrasado", "#/clientes", (ct.clientes || 0) > 0),
+    cartaoArea("agenda", "agenda", "Agenda", fixos.length, prox ? "Próximo: " + hh(prox.ini) + ", " + prox.titulo : "Sem compromissos no resto do dia", "#/agenda", false),
+    cartaoArea("funil", "funil", "Funil", ct.funil || 0, ct.funil ? plural(ct.funil, "negócio parado", "negócios parados") : "Todos os negócios andando", "#/funil", false)
+  ]);
+}
 TELAS.hoje = function () {
   return api("GET", "/api/hoje").then(function (p) {
     H.plano = p;
@@ -398,7 +430,9 @@ TELAS.hoje = function () {
         !p.estado.fechado && D.naoCabe.length ? el("button", { type: "button", "class": "nao-cabe", k: "nao-cabe", on: { click: function () {
           var e = {}; D.naoCabe.forEach(function (b) { D.pend(b).forEach(function (it) { e[it.id] = "amanha"; }); });
           agir("POST", "/api/hoje", { estados: e, rotulo: "O que não coube foi para amanhã" });
-        } } }, plural(D.naoCabe.length, "bloco não cabe", "blocos não cabem") + ": para amanhã") : null])
+        } } }, plural(D.naoCabe.length, "bloco não cabe", "blocos não cabem") + ": para amanhã") : null,
+        /* fechar o dia sem rolar: no celular o bloco do fechamento fica no fim da agenda */
+        p.estado.fechado ? null : botao("Fechar o dia", { "class": "bt contorno pequeno", k: "topo-fechar" }, folhaFecharDia)])
     ]));
     var px = proximaAcao(D); H.px = px;
     var agora = cartaoAgora(D, p);
@@ -420,5 +454,5 @@ TELAS.hoje = function () {
 };
 /* o relógio anda: a tela Hoje se atualiza a cada minuto quando nada está aberto */
 setInterval(function () {
-  if (ESTADO.telaNome === "hoje" && !(FOLHA && FOLHA.open) && document.visibilityState === "visible" && !document.querySelector("body.arrasto")) atualizar();
+  if ((ESTADO.telaNome === "hoje" || ESTADO.telaNome === "inicio") && !(FOLHA && FOLHA.open) && document.visibilityState === "visible" && !document.querySelector("body.arrasto")) atualizar();
 }, 60000);
