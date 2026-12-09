@@ -974,7 +974,11 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .selo-etapa{background:var(--faixa);color:var(--tinta);border-radius:999px;padding:var(--e1) var(--e3);font-size:var(--t-meta);font-weight:var(--p-medio)}
 .cl-etapa .ligacao{min-height:var(--alvo);display:inline-flex;align-items:center}
 .porque-f{gap:var(--e3)}
-.porque-f > .bt.quieto:not(.pequeno){justify-self:start}
+.porque-f .proximo{flex-wrap:wrap;row-gap:var(--e1)}
+.porque-f .proximo .tx{flex:1 1 240px}
+.proximo-bts{display:flex;flex-wrap:wrap;gap:var(--e1);align-items:center}
+.proximo-bts .bt{white-space:nowrap}
+.cl-tel .ligacao{white-space:nowrap}
 .porque-f .proximo .tx > div:first-child{font-size:var(--t-item);font-weight:var(--p-medio)}
 .acoes-ficha .bt{white-space:nowrap;hyphens:none}
 .antes-ano{font-size:var(--t-corpo);border-top:1px solid var(--traco);padding-top:var(--e2)}

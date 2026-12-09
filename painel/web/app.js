@@ -1364,12 +1364,15 @@ TELAS.agenda = function () {
    "Retorno atrasado", "Próximos contatos" e "Não chamar", nesta ordem) e a ficha à direita; sem cliente
    escolhido, abre o de retorno mais atrasado. Celular: lista e ficha em tela cheia, como antes. */
 var CL = { q: "", aberto: null };
+/* 09/12 15h (Bia confundiu os números): "há 17 dias" é o último contato; "atrasado 6 dias" é o retorno combinado */
+function ultimoContato(r) { return !r || /^nunca/i.test(r) ? "nenhum contato ainda" : "último contato " + r.charAt(0).toLowerCase() + r.slice(1); }
+function rotuloRetorno(r, atrasado) { return atrasado && /^Atrasado/.test(r) ? "Retorno a" + r.slice(1) : r; }
 function linhaCliente(x, ativa) {
   return el("li", null, el("a", { "class": "lin cli" + (ativa ? " ativa" : "") + (x.atrasado && !x.encerrado ? " atrasado" : ""), href: "#/clientes/" + x.id, k: "cli:" + x.id, "aria-current": ativa ? "true" : null }, [
     el("div", { "class": "tx" }, [
-      el("div", { "class": "t1" }, [el("span", { "class": "nome", text: x.nome }), el("span", { "class": "q", text: x.ultimo_rotulo })]),
-      x.nome !== x.pessoa ? el("div", { "class": "b", text: x.pessoa }) : null,
-      el("div", { "class": "b" + (x.atrasado && !x.encerrado ? " atrasado" : "") }, x.encerrado ? "Não chamar" : (x.proximo_passo || x.proximo_rotulo ? [x.atrasado ? icone("alerta", 14) : null, (x.proximo_rotulo ? x.proximo_rotulo + ": " : "") + (x.proximo_passo || "próximo contato")] : "Sem próximo passo"))
+      el("div", { "class": "t1" }, el("span", { "class": "nome", text: x.nome })),
+      el("div", { "class": "b", text: (x.nome !== x.pessoa ? x.pessoa + ", " : "") + ultimoContato(x.ultimo_rotulo) }),
+      el("div", { "class": "b" + (x.atrasado && !x.encerrado ? " atrasado" : "") }, x.encerrado ? "Não chamar" : (x.proximo_passo || x.proximo_rotulo ? [x.atrasado ? icone("alerta", 14) : null, (x.proximo_rotulo ? rotuloRetorno(x.proximo_rotulo, x.atrasado) + ": " : "") + (x.proximo_passo || "próximo contato")] : "Sem próximo passo"))
     ]), icone("seta", 18)]));
 }
 /* a lista em grupos, na ordem do servidor (atrasados primeiro, do mais atrasado para o menos) */
@@ -1440,6 +1443,7 @@ function cabecalhoFicha(f) {
     quem ? el("p", { "class": "cl-quem", text: quem }) : null,
     el("div", { "class": "cl-contato" }, [
       el("span", { "class": "cl-tel" }, f.telefone ? [icone("tel", 18), el("b", { text: f.telefone }),
+        link("Ligar", "tel:" + f.telefone.replace(/[^\d+]/g, ""), { "class": "ligacao", k: "f-ligar", "aria-label": "Ligar para " + f.telefone }),
         el("button", { type: "button", "class": "ligacao", k: "f-copiar", "aria-label": "Copiar telefone", on: { click: function () { copiar(f.telefone); } } }, "Copiar")] : [icone("tel", 18), "Sem telefone"]),
       el("span", { "class": "cl-mail" }, [icone("email", 18), el("span", { text: f.email || "Sem e-mail" })])]),
     el("div", { "class": "cl-etapa" }, [
@@ -1459,9 +1463,9 @@ function blocoPorQue(f, escreveu) {
     el("h2", { text: f.encerrado ? "Não chamar" : "Por que falar hoje" }),
     el("div", { "class": "proximo" }, [el("div", { "class": "tx" }, [
       el("div", { text: f.proximo_passo || "Nenhum próximo passo combinado" }),
-      f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, f.proximo_rotulo]) : null]),
-      botao("Mudar", { "class": "bt quieto pequeno", k: "f-proximo", "aria-label": "Mudar o próximo passo" }, function () { folhaProximo(f); })]),
-    acoes, escreveu,
+      f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, rotuloRetorno(f.proximo_rotulo, f.atrasado)]) : null]),
+      el("div", { "class": "proximo-bts" }, [botao("Mudar", { "class": "bt quieto pequeno", k: "f-proximo", "aria-label": "Mudar o próximo passo" }, function () { folhaProximo(f); }), escreveu])]),
+    acoes,
     pr ? link([icone("reuniao", 18), "Preparar a reunião de " + pr.data_rotulo + ", " + pr.inicio], "#/reunioes/" + pr.id, { "class": "bt quieto pequeno", k: "f-preparar" }) : null]);
 }
 /* pedidos dentro de Antes de ligar: total do ano e os anteriores ao último (o último já está no alto do bloco) */
@@ -1526,6 +1530,9 @@ function blocoAntesDeLigar(f) {
     var sit = pd.lista && pd.lista[0] && pd.lista[0].situacao;
     var aberto = sit && /aberto/i.test(sit);
     var mostra = itens.slice(0, 4), acima = null, volta = null;
+    /* 09/12 15h (revisor): sem média em nenhum produto, a coluna "Costuma pedir" sai e uma frase explica o porquê */
+    var comMedia = mostra.some(function (i) { var g = giros[i.produto]; return g && g.por_mes > 0; });
+    var novos = mostra.every(function (i) { var g = giros[i.produto]; return !g || g.pedidos === 1; });
     var linhas = mostra.map(function (i) {
       var q = Number(i.quantidade), g = giros[i.produto], pm = g && g.por_mes > 0 ? g.por_mes : 0;
       var razao = pm ? q / pm : 0;
@@ -1538,14 +1545,17 @@ function blocoAntesDeLigar(f) {
         el("th", { scope: "row", text: i.produto }),
         el("td", { "class": "q" }, [el("b", { text: numBR(q) + (i.unidade ? " " + (i.unidade === "un" ? "un." : i.unidade) : "") }),
           razao > 2 ? el("span", { "class": "acima" }, [icone("alerta", 14), vezesBR(razao) + " vezes"]) : null]),
-        el("td", { "class": "g", text: pm ? numBR(pm) + " por mês" : g && g.pedidos === 1 ? "Primeira vez" : "Sem média" })]);
+        comMedia ? el("td", { "class": "g", text: pm ? numBR(pm) + " por mês" : g && g.pedidos === 1 ? "Primeira compra" : "Sem média" }) : null]);
     });
     partes.push(el("p", { "class": "antes-ped" }, [el("b", { text: aberto ? "Pedido em aberto" : "Último pedido" }),
       ", " + ult.data_rotulo + (ult.valor_rotulo ? ", " + ult.valor_rotulo : "") + (typeof ult.dias === "number" ? " (há " + plural(ult.dias, "dia", "dias") + ")" : "")]));
     partes.push(el("table", { "class": "antes-t" }, [
       el("thead", null, el("tr", null, [el("th", { scope: "col", text: "Produto" }), el("th", { scope: "col", "class": "q", text: "Pediu" }),
-        el("th", { scope: "col", "class": "g", text: "Costuma pedir" })])),
+        comMedia ? el("th", { scope: "col", "class": "g", text: "Costuma pedir" }) : null])),
       el("tbody", null, linhas)]));
+    if (!comMedia) partes.push(el("p", { "class": "nota", text: novos
+      ? (mostra.length > 1 ? "Primeira compra destes produtos: ainda não dá para saber quanto costuma pedir." : "Primeira compra deste produto: ainda não dá para saber quanto costuma pedir.")
+      : "Ainda não dá para saber quanto costuma pedir destes produtos." }));
     if (itens.length > mostra.length) partes.push(el("p", { "class": "nota", text: "e mais " + plural(itens.length - mostra.length, "item", "itens") + " no pedido" }));
     var varios = mostra.length > 1;
     if (acima) partes.push(el("p", { "class": "antes-aviso" }, [icone("alerta", 18),

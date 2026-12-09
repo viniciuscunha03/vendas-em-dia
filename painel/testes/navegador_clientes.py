@@ -107,6 +107,13 @@ def disposicao(pg, nome, tam):
         alt = pg.viewport_size["height"]
         if cx["y"] < 0 or cx["y"] + cx["height"] > alt:
             f.append("%s %s: telefone fora da primeira tela: %s" % (nome, tam, cx))
+    lig = pg.locator(".cl-tel [data-k=f-ligar]")
+    if not lig.count() or not (lig.first.get_attribute("href") or "").startswith("tel:"):
+        f.append("%s %s: cabeçalho sem Ligar" % (nome, tam))
+    if tam == "1280":
+        ys = {k: pg.locator("[data-k=%s]" % k).first.bounding_box()["y"] for k in ("f-registrar", "f-whats", "f-email", "f-tarefa")}
+        if len(set(round(y) for y in ys.values())) != 1:
+            f.append("%s %s: botões da ficha fora de uma linha só: %s" % (nome, tam, ys))
     txt = pg.locator(".ficha-col").first.inner_text()
     if txt.count("Último pedido") + txt.count("Pedido em aberto") > 1:
         f.append("%s %s: último pedido aparece mais de uma vez" % (nome, tam))
