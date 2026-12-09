@@ -8,8 +8,9 @@
     altura de cada evento pela duração e dois eventos seguidos um embaixo do outro, não lado a lado;
 (e) em 375 px é uma lista em tela cheia, sem rolagem para o lado;
 (f) 09/12 16h: a dica de uso não aparece na Agenda (volta na tela seguinte); reunião que passou sem registro
-    tem cartão próprio com Registrar reunião, antes do próximo, e selo "Sem registro" na lista; o botão do cartão
-    do próximo diz "Ver detalhes"; no computador, horas vazias seguidas viram uma faixa "Livre" mais baixa.
+    aparece uma vez só, com o selo "Sem registro" na linha do título, quando acabou e com quem; o próximo aparece
+    uma vez só, com Preparar a reunião; no celular a lista começa acima da barra de baixo; no computador, horas
+    vazias seguidas viram uma faixa "Livre" e todo evento fica na sua hora pela régua, fora da faixa.
 Uso: python3 testes/navegador_agenda.py  (com AGENDA_CAPTURAS=/pasta, salva capturas da tela)"""
 import os
 import sys
@@ -53,6 +54,12 @@ def conferir(pg, base, nome, largo):
     if CAPTURAS and nome == "demo":
         os.makedirs(CAPTURAS, exist_ok=True)
         pg.screenshot(path=os.path.join(CAPTURAS, "agenda-%s-%s.png" % ("computador" if largo else "celular", tam)), full_page=True)
+    # no celular, a lista do dia começa na primeira tela, inteira acima da barra de baixo
+    if not largo:
+        pri = pg.locator("main li.ev").first.bounding_box()
+        barra = pg.locator("#abas").first.bounding_box()
+        if pri["y"] + pri["height"] > barra["y"]:
+            f.append("%s %s: o primeiro compromisso fica sob a barra de baixo" % (nome, tam))
     # (a) ordem de hora
     ks = pg.eval_on_selector_all("main li.ev", "xs => xs.map(x => x.dataset.k)")
     por_id = {"li-ev:%s" % e["id"]: e for e in evs}
@@ -70,31 +77,32 @@ def conferir(pg, base, nome, largo):
             f.append("%s %s: destaque no evento errado: %s (esperado %s)" % (nome, tam, marc, esperado["id"]))
         elif rot not in pg.locator("main li.ev.prox").first.inner_text():
             f.append("%s %s: destaque sem o texto %s" % (nome, tam, rot))
-        card = pg.locator("[data-k=ag-destaque]")
-        if not card.count() or not card.first.is_visible() or esperado["titulo"] not in card.first.inner_text():
-            f.append("%s %s: cartão do próximo ausente ou com outro evento" % (nome, tam))
-        elif not pg.locator("[data-k=ag-prox-abrir]").first.is_visible():
-            f.append("%s %s: cartão do próximo sem Ver detalhes" % (nome, tam))
-        elif pg.locator("[data-k=ag-prox-abrir]").first.inner_text().strip() != "Ver detalhes":
-            f.append("%s %s: botão do cartão do próximo sem o nome Ver detalhes" % (nome, tam))
-    # (f) reunião que passou sem registro: cartão antes do próximo e selo na lista
-    falta = [e for e in evs if e["registrar"]]
-    if falta:
-        cf = pg.locator("[data-k=ag-falta]")
-        if not cf.count() or not cf.first.is_visible():
-            f.append("%s %s: sem o cartão de reunião sem registro" % (nome, tam))
+        # o próximo aparece uma vez só na tela (sem cartão repetido)
+        n = pg.locator("main").first.inner_text().count(esperado["titulo"])
+        if n != 1:
+            f.append("%s %s: o próximo aparece %d vezes na tela" % (nome, tam, n))
+        if esperado["cliente"] and esperado["tipo"] != "bloco" and not pg.locator("main [data-k='li-ev:%s'] [data-k=ag-prox-preparar]" % esperado["id"]).first.is_visible():
+            f.append("%s %s: o próximo sem Preparar a reunião" % (nome, tam))
+    # (f) reunião que passou sem registro: uma vez só, selo na linha do título, quando acabou e com quem
+    for e in [e for e in evs if e["registrar"]]:
+        li = pg.locator("main [data-k='li-ev:%s']" % e["id"]).first
+        n = pg.locator("main").first.inner_text().count(e["titulo"])
+        if n != 1 or pg.locator("main [href='#/reunioes/%s']" % e["id"]).count() != 1:
+            f.append("%s %s: reunião sem registro %s aparece %d vezes" % (nome, tam, e["id"], n))
+        sl = li.locator(".t .selo")
+        if not sl.count() or sl.first.inner_text().strip() != "Sem registro":
+            f.append("%s %s: evento %s sem o selo Sem registro no título" % (nome, tam, e["id"]))
         else:
-            for e in falta:
-                if not pg.locator("[data-k='ag-falta-reg:%s']" % e["id"]).first.is_visible():
-                    f.append("%s %s: cartão sem Registrar reunião de %s" % (nome, tam, e["id"]))
-                if "Sem registro" not in pg.locator("main [data-k='li-ev:%s']" % e["id"]).first.inner_text():
-                    f.append("%s %s: evento %s sem o selo Sem registro" % (nome, tam, e["id"]))
-            cd = pg.locator("[data-k=ag-destaque]")
-            if cd.count() and cf.first.bounding_box()["y"] >= cd.first.bounding_box()["y"]:
-                f.append("%s %s: o cartão sem registro não vem antes do próximo" % (nome, tam))
-            b = pg.locator("[data-k='ag-falta-reg:%s']" % falta[0]["id"]).first.bounding_box()
-            if b["height"] < 44 - 0.5:
-                f.append("%s %s: Registrar do cartão baixo demais" % (nome, tam))
+            bs, bt = sl.first.bounding_box(), li.locator(".t").first.bounding_box()
+            if abs(bs["y"] - bt["y"]) > 6:
+                f.append("%s %s: selo Sem registro fora da linha do título" % (nome, tam))
+        if "Acabou há" not in li.inner_text():
+            f.append("%s %s: evento %s sem dizer há quanto tempo acabou" % (nome, tam, e["id"]))
+        if e.get("cliente") and e["cliente"]["pessoa"] not in li.inner_text():
+            f.append("%s %s: evento %s sem dizer com quem foi" % (nome, tam, e["id"]))
+    rr = pg.locator("[data-k=ag-reunioes] .q-reu")
+    if rr.count() and "para registrar" not in rr.first.inner_text():
+        f.append("%s %s: contador de Reuniões sem dizer o que conta" % (nome, tam))
     # (c) ações
     for sel, rot in ACOES:
         loc = pg.locator(sel)
@@ -139,19 +147,25 @@ def conferir(pg, base, nome, largo):
         fim_dia = max(18 * 60, max(-(-mins(e["fim"]) // 60) * 60 for e in hs))
         if livres and alt_tempo >= (fim_dia - inicio_dia) * 1.6:
             f.append("%s %s: o vazio do dia não encolheu (%.0f px)" % (nome, tam, alt_tempo))
-        for a, b, ya, yb in zip(hs, hs[1:], topos, topos[1:]):
-            meio = range(mins(a["fim"]) // 60 * 60 + 60, mins(b["inicio"]) // 60 * 60, 60)
-            if mins(b["inicio"]) - mins(a["inicio"]) < 120 and abs((mins(b["inicio"]) - mins(a["inicio"])) * 1.6 - (yb - ya)) > 4 and not len(meio):
-                f.append("%s %s: eventos próximos fora de escala (%s e %s)" % (nome, tam, a["inicio"], b["inicio"]))
         for t in livres:
             if not t.startswith("Livre das "):
                 f.append("%s %s: faixa livre sem texto claro: %s" % (nome, tam, t))
-        for k in ks:
+        # posição de TODOS os eventos pela régua: topo da hora do evento + minutos x 1,6 px
+        fx_livres = [fx.bounding_box() for fx in pg.locator(".ag-regua.livre").all()]
+        for k, e in ((k, por_id[k]) for k in ks if k in por_id):
             ev = pg.locator("main [data-k='%s']" % k).first.bounding_box()
-            for fx in pg.locator(".ag-regua.livre").all():
-                r = fx.bounding_box()
-                if ev["y"] < r["y"] + r["height"] - 2 and r["y"] < ev["y"] + ev["height"] - 2 and ev["y"] + 2 > r["y"]:
-                    f.append("%s %s: evento %s em cima da faixa Livre" % (nome, tam, k))
+            hora = "%02d:00" % (mins(e["inicio"]) // 60)
+            rg = pg.locator(".ag-regua[data-h='%s']" % hora)
+            if not rg.count() or "livre" in (rg.first.get_attribute("class") or ""):
+                f.append("%s %s: evento %s sem régua cheia da hora %s" % (nome, tam, k, hora))
+                continue
+            esp = rg.first.bounding_box()["y"] + (mins(e["inicio"]) % 60) * 1.6 + 1
+            if abs(ev["y"] - esp) > 3:
+                f.append("%s %s: evento %s fora da régua (%.0f px, esperado %.0f)" % (nome, tam, k, ev["y"], esp))
+            fim_ev = ev["y"] + (mins(e["fim"]) - mins(e["inicio"])) * 1.6 - 2
+            for r in fx_livres:
+                if ev["y"] < r["y"] + r["height"] - 1 and r["y"] < fim_ev - 1:
+                    f.append("%s %s: evento %s entra na faixa Livre" % (nome, tam, k))
         # a altura de cada evento segue a duração real; só cresce além dela se o texto não couber (até 64 px)
         for k, e in ((k, por_id[k]) for k in ks if k in por_id):
             alt = pg.locator("main [data-k='%s']" % k).first.bounding_box()["height"]
@@ -242,9 +256,9 @@ def main():
         print("FALHOU no módulo Agenda:")
         print("\n".join(falhas))
         sys.exit(1)
-    print("OK: Agenda em ordem de hora; agora ou próximo em destaque com texto, na lista e no cartão; Dia, Semana, "
+    print("OK: Agenda em ordem de hora; agora ou próximo em destaque com texto, na lista; Dia, Semana, "
           "anterior, próximo, Novo evento, Reuniões, abrir e Registrar presentes; 1280 px em linha do tempo por hora; "
-          "375 px em lista sem rolar para o lado; sem dica na Agenda; reunião sem registro antes do próximo; Ver detalhes; vazio do dia encolhido. Demonstração e aplicativo.")
+          "375 px em lista sem rolar para o lado; sem dica na Agenda; cada compromisso uma vez só; reunião sem registro com selo no título; vazio do dia encolhido e eventos na régua. Demonstração e aplicativo.")
 
 
 if __name__ == "__main__":

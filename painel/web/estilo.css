@@ -417,6 +417,7 @@ body.arrasto{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .ev .corpo-ev{display:grid;gap:var(--e2);padding:var(--e1) var(--e1) var(--e2) var(--e4)}
 .ev .corpo-ev:has(> .abre-ev:only-child){padding-bottom:var(--e1)}
 .ev .corpo-ev > .selo{justify-self:start}
+.ev .abre-ev .t .selo{margin-right:var(--e2);vertical-align:2px;white-space:nowrap}
 .ev .abre-ev{display:flex;align-items:center;gap:6px;min-height:48px;text-align:left;width:100%;border-radius:var(--raio)}
 .ev .abre-ev .tx{flex:1;min-width:0}
 .ev .abre-ev > svg{color:var(--suave);opacity:.6}
@@ -1013,22 +1014,8 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
    Celular: cartão do próximo compromisso e, abaixo, a lista do dia em ordem de hora.
    Computador (900 px ou mais), visão Dia: linha do tempo por hora à esquerda, cartão do próximo à direita.
    Hora com compromisso mede 96 px (1,6 px por minuto); horas vazias seguidas viram uma faixa "Livre" de 36 px.
-   O JS dá a posição em px (--y, --alt) e a coluna (--col, --cols). Antes do próximo, o que passou sem registro. */
+   O JS dá a posição em px (--y, --alt) e a coluna (--col, --cols). Cada compromisso aparece uma vez só; o selo (Sem registro, Agora, Próximo) fica na linha do título. */
 .ag-dia{display:grid;gap:var(--e4);min-width:0}
-.ag-prox{display:grid;gap:var(--e2);padding:var(--e4);background:var(--papel);border-radius:var(--raio-g);box-shadow:inset 4px 0 0 var(--destaque), var(--cartao-sombra);min-width:0}
-.ag-prox.vazio{box-shadow:inset 0 0 0 1px var(--traco)}
-.ag-prox-q{display:flex;gap:var(--e2);align-items:center;flex-wrap:wrap;font-size:var(--t-meta);color:var(--suave);font-weight:var(--p-medio)}
-.ag-prox-q .selo{background:var(--destaque-fundo);color:var(--destaque)}
-.ag-prox-t{font-size:var(--t-item);font-weight:var(--p-forte);overflow-wrap:anywhere}
-.ag-prox .fila{display:flex;gap:var(--e2);flex-wrap:wrap}
-.ag-prox .bt{min-height:var(--alvo)}
-.ag-lado{display:grid;gap:var(--e3);min-width:0;align-content:start}
-.ag-falta{display:grid;gap:var(--e2);padding:var(--e3) var(--e4);background:var(--papel);border-radius:var(--raio-g);box-shadow:inset 4px 0 0 var(--aviso), var(--cartao-sombra);min-width:0}
-.ag-falta-q{display:flex;gap:var(--e2);align-items:center;flex-wrap:wrap;font-size:var(--t-meta);color:var(--suave);font-weight:var(--p-medio)}
-.ag-falta ul{display:grid;gap:var(--e2);list-style:none;margin:0;padding:0}
-.ag-falta li{display:flex;align-items:center;gap:var(--e2);flex-wrap:wrap;justify-content:space-between}
-.ag-falta li .t{flex:1 1 140px;min-width:0;overflow-wrap:anywhere;font-weight:var(--p-medio)}
-.ag-falta .bt{min-height:var(--alvo)}
 .ev.falta-reg .cx{box-shadow:inset 4px 0 0 var(--aviso)}
 .ev.prox .cx{box-shadow:inset 4px 0 0 var(--destaque)}
 .ev.prox .selo{background:var(--destaque-fundo);color:var(--destaque)}
@@ -1036,8 +1023,6 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .ag-tempo{min-width:0}
 @media (max-width:899px){ .ag-dia{padding-bottom:96px} } /* a barra de baixo não cobre o último compromisso */
 @media (min-width:900px){
-  .ag-dia.com-prox{grid-template-columns:minmax(0,1fr) 300px;align-items:start}
-  .ag-dia.com-prox > .ag-lado{order:2;position:sticky;top:var(--e4)}
   .ag-tempo{position:relative;height:calc(var(--h) * 1px + 16px);padding-left:64px;margin-top:var(--e2)}
   .ag-horas{display:block;position:absolute;inset:0 auto 0 0;width:56px}
   .ag-horas span{position:absolute;right:0;top:calc(var(--y) * 1px - .65em);font-size:var(--t-meta);color:var(--suave);font-variant-numeric:tabular-nums}
