@@ -2,7 +2,7 @@
 
 Este caderno é para o Claude que faz o papel de **gerente do projeto** numa conversa com o Vini (fora das rodadas). Os 8 agentes não precisam ler. Quem gerencia lê inteiro antes de responder e atualiza no fim de cada mudança (seção "Decisões" e "Pendências" sempre).
 
-Última atualização: 09/12/2026, 11h16.
+Última atualização: 09/12/2026, 11h35.
 
 ## Quem é o Vini e como falar com ele
 
@@ -73,6 +73,7 @@ Ritmo combinado: construção 4h a 7h, Vini aprova até 9h, ajustes 10h e 11h. R
 - 09/12, 10h02: pedido #2 (redesenho da madrugada) aprovado e no main. Orquestrador liberado para juntar ao main o que o Vini aprovar na Sala.
 - 09/12, 10h36: main parado; só homologacao até ficar perfeito. Sem pedidos de aprovação nem merge. Pendência "trancar o main" saiu.
 - 09/12, 11h14: correção da Sala (tarefa 4, etapas 3 e 4) vem antes do módulo Agenda. O sim chegou com a rodada das 11h já em andamento: recado na Sala e prioridade na lista.
+- 09/12, 11h33: módulo Clientes devolvido pelo Vini (bagunçado). Dono: designer, vendedora valida, revisor confere. Roteiro na tarefa 14 da lista; o roteiro é o mínimo, os agentes devem fazer melhor. Vem depois da correção da Sala.
 - 09/12: a Sala tem que mostrar o que cada agente faz em cada momento, com pouco texto (status, barra, uma linha "Agora").
 
 ## Pendências
@@ -91,6 +92,7 @@ Ritmo combinado: construção 4h a 7h, Vini aprova até 9h, ajustes 10h e 11h. R
 - Criar muitos agendamentos de uma vez sem o Vini pedir: ele interrompeu. Criar só o que ele pediu.
 - Mandar o Vini aprovar no GitHub: ele não consegue. Tudo pela Sala.
 - Agentes que só gravam no fim da rodada: a Sala fica parada. A regra 4a obriga gravar a cada atividade.
+- Módulo Clientes aprovado pelo revisor e pela vendedora ("ajudou") e mesmo assim bagunçado aos olhos do Vini: a conferência olha toques e regras, não clareza. Ao revisar tela, perguntar também: o mais importante está em cima? algo aparece duas vezes? algo cortado?
 - Rodada com janela "até os :55 desta hora" disparada perto do fim da hora encerra na hora: escrever a janela exata.
 
 ## Como retomar numa conversa nova
