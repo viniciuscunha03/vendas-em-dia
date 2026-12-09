@@ -2,7 +2,8 @@
 """Teste no Chromium (tarefa 14, passada de usabilidade de Reuniões, 09/12 20h), na demonstração.
 
 Em 1280x800, 960x800 e 390x844: a lista começa por "Para registrar"; o título do evento não repete o nome do cliente;
-o topo não repete o número do menu; sem rolar para o lado; a lista começa na mesma linha do título no computador.
+o topo não repete o número do menu; sem rolar para o lado; a lista começa na mesma linha do título no computador;
+no computador a dica aberta é uma faixa de uma linha (até 64 px), na lista e na reunião aberta.
 Na Agenda, o "N para registrar" do botão Reuniões não usa a cor de alerta (o menu mostra o mesmo número em neutro).
 
 Uso: python3 testes/navegador_reunioes_lista.py
@@ -52,6 +53,15 @@ def principal():
             if w >= 900 and abs(x["esq"][0] - x["esq"][1]) > 4:
                 falhas.append("%d: lista fora da linha do título (%s)" % (w, x["esq"]))
             if w >= 900:
+                # a dica da primeira vez, aberta, é uma faixa de uma linha (revisor, 09/12 20h14: crescia para 176 a 240 px)
+                for rota in ("#/reunioes", "#/reunioes/1"):
+                    pg.evaluate("location.hash = '%s'" % rota)
+                    pg.wait_for_timeout(400)
+                    alt = pg.evaluate("() => { const d = document.getElementById('dica'); return d && !d.hidden ? d.getBoundingClientRect().height : -1; }")
+                    if alt < 0:
+                        falhas.append("%d %s: a dica da primeira vez não está aberta" % (w, rota))
+                    elif alt > 64:
+                        falhas.append("%d %s: dica aberta com %d px (mais de uma linha)" % (w, rota, alt))
                 pg.evaluate("location.hash = '#/agenda'")
                 pg.wait_for_selector("[data-k=ag-reunioes]")
                 q = pg.locator("[data-k=ag-reunioes] .q-reu")
@@ -69,7 +79,7 @@ def principal():
         print("FALHOU:\n" + "\n".join(falhas))
         sys.exit(1)
     print("OK: Reuniões começa por Para registrar, sem nome repetido nem número repetido no topo, sem rolar para o lado,"
-          " alinhada ao título no computador; 'para registrar' da Agenda sem vermelho. 1280, 960 e 390 px.")
+          " alinhada ao título e com a dica em uma linha no computador; 'para registrar' da Agenda sem vermelho. 1280, 960 e 390 px.")
 
 
 if __name__ == "__main__":
