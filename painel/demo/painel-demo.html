@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1ZDgdDSOrLcGF6x9G1/mj3kBaI0FvrmyG2sy/ONlqow='; style-src 'sha256-Ty0ISUslP0YKhBXVO9UrXCHyMgSn8Tdb71ZCp1GV0mg='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PVMN/atrTdgLC2PY/i2cxtfI2ag29+0WALADHdC4ItA='; style-src 'sha256-uVECoIMXLBM+Ko1fxjXL19HiBURaP+eCCG5wrhmeTvg='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -401,8 +401,9 @@ details.dobra > summary::after{content:"";width:7px;height:7px;border-right:2px 
 details.dobra[open] > summary::after{transform:rotate(-135deg);margin:3px 0 0 2px}
 
 /* =============================================================== FUNIL */
-.funil{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(260px,82%);gap:var(--e3);overflow-x:auto;scroll-snap-type:x mandatory;padding:2px var(--e4) var(--e3);margin:0 calc(-1 * var(--e4));scroll-padding:0 var(--e4)}
-.coluna{scroll-snap-align:start;background:var(--faixa);border-radius:var(--raio);display:flex;flex-direction:column;min-height:140px;transition:background var(--rapido)}
+/* Funil: no celular uma lista por etapa, uma embaixo da outra; no computador colunas que quebram em linhas. Nunca rola de lado. */
+.funil{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--e3);padding:2px 0 var(--e3)}
+.coluna{background:var(--faixa);border-radius:var(--raio);display:flex;flex-direction:column;min-width:0;transition:background var(--rapido)}
 .coluna.alvo{outline:2px dashed var(--destaque);outline-offset:-2px;background:var(--destaque-fundo)}
 .col-cab{padding:var(--e3) var(--e3) var(--e1)}
 .col-cab h2{font-size:var(--t-corpo);display:flex;gap:var(--e2);align-items:baseline}
@@ -769,7 +770,8 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
   .ficha-grade{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:var(--e5);align-items:start}
   .acoes-ficha{grid-template-columns:1.4fr 1fr 1fr 1fr}
   .acoes-ficha .cheio{grid-column:auto}
-  .funil{grid-auto-columns:minmax(230px,1fr);margin:0;padding:2px 0 var(--e3)}
+  .funil{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+  .coluna{min-height:140px}
   .nums{grid-template-columns:repeat(3,1fr)}
   .conexoes{grid-template-columns:repeat(2,1fr)}
   .semana{grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--e3)}
@@ -4620,7 +4622,7 @@ TELAS.funil = function () {
     r.etapas.forEach(function (e) { e.negocios.forEach(function (n) { if (n.parado) parados++; }); });
     var cols = el("div", { "class": "funil", role: "list", "aria-label": "Etapas do funil" }, r.etapas.map(function (e) {
       return el("section", { "class": "coluna", role: "listitem", "data-etapa": e.nome, "aria-label": e.nome + ", " + plural(e.quantidade, "negócio", "negócios") + ", " + e.valor_rotulo }, [
-        el("div", { "class": "col-cab" }, [el("h2", null, [e.nome, el("span", { "class": "n", text: String(e.quantidade) })]), el("div", { "class": "v", text: e.valor_rotulo })]),
+        el("div", { "class": "col-cab" }, [el("h2", { text: e.nome }), e.quantidade ? el("div", { "class": "v", text: plural(e.quantidade, "negócio", "negócios") + ", " + e.valor_rotulo }) : null]),
         el("ul", { "class": "cards" }, e.negocios.length ? e.negocios.map(function (n) { return cartaoNegocio(n, e.nome); }) : el("li", { "class": "nota", text: "Nenhum negócio" }))
       ]);
     }));
@@ -4657,8 +4659,8 @@ function armarArrasto(alca, n, etapa) {
     ARR.alvo = col ? col.dataset.etapa : null;
     if (col) col.classList.add("alvo");
     var sm = ARR.fant.querySelector("small"); sm.textContent = ARR.alvo ? (ARR.alvo === etapa ? "Fica em " + etapa : "Vai para " + ARR.alvo) : "Solte na etapa";
-    var f = alca.closest(".funil"), r = f.getBoundingClientRect();
-    if (ev.clientX > r.right - 40) f.scrollLeft += 12; else if (ev.clientX < r.left + 40) f.scrollLeft -= 12;
+    /* as etapas quebram em linhas: perto da borda de cima ou de baixo, a página rola */
+    if (ev.clientY > window.innerHeight - 40) window.scrollBy(0, 12); else if (ev.clientY < 40) window.scrollBy(0, -12);
   });
   function fim(ev) {
     if (!ARR.n || ARR.id !== ev.pointerId) return;

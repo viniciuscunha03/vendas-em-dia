@@ -30,7 +30,7 @@ TELAS.funil = function () {
     r.etapas.forEach(function (e) { e.negocios.forEach(function (n) { if (n.parado) parados++; }); });
     var cols = el("div", { "class": "funil", role: "list", "aria-label": "Etapas do funil" }, r.etapas.map(function (e) {
       return el("section", { "class": "coluna", role: "listitem", "data-etapa": e.nome, "aria-label": e.nome + ", " + plural(e.quantidade, "negócio", "negócios") + ", " + e.valor_rotulo }, [
-        el("div", { "class": "col-cab" }, [el("h2", null, [e.nome, el("span", { "class": "n", text: String(e.quantidade) })]), el("div", { "class": "v", text: e.valor_rotulo })]),
+        el("div", { "class": "col-cab" }, [el("h2", { text: e.nome }), e.quantidade ? el("div", { "class": "v", text: plural(e.quantidade, "negócio", "negócios") + ", " + e.valor_rotulo }) : null]),
         el("ul", { "class": "cards" }, e.negocios.length ? e.negocios.map(function (n) { return cartaoNegocio(n, e.nome); }) : el("li", { "class": "nota", text: "Nenhum negócio" }))
       ]);
     }));
@@ -67,8 +67,8 @@ function armarArrasto(alca, n, etapa) {
     ARR.alvo = col ? col.dataset.etapa : null;
     if (col) col.classList.add("alvo");
     var sm = ARR.fant.querySelector("small"); sm.textContent = ARR.alvo ? (ARR.alvo === etapa ? "Fica em " + etapa : "Vai para " + ARR.alvo) : "Solte na etapa";
-    var f = alca.closest(".funil"), r = f.getBoundingClientRect();
-    if (ev.clientX > r.right - 40) f.scrollLeft += 12; else if (ev.clientX < r.left + 40) f.scrollLeft -= 12;
+    /* as etapas quebram em linhas: perto da borda de cima ou de baixo, a página rola */
+    if (ev.clientY > window.innerHeight - 40) window.scrollBy(0, 12); else if (ev.clientY < 40) window.scrollBy(0, -12);
   });
   function fim(ev) {
     if (!ARR.n || ARR.id !== ev.pointerId) return;
