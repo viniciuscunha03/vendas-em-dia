@@ -858,6 +858,20 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .mini-n .mn.urg b,.mini-n .mn.urg span{color:var(--urgente)}
 .mini-n .mn.ok{background:var(--feito-fundo)}
 .mini-n .mn.ok b,.mini-n .mn.ok span{color:var(--feito)}
+/* Início entre 900 e 1199 px: duas colunas, para nada ficar espremido; Funil ocupa a linha inteira no fim */
+@media (min-width:900px) and (max-width:1199px){
+  .painel-ini{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .painel-ini > *{grid-column:auto !important}
+  .painel-ini > .w-funil{grid-column:1 / -1 !important}
+  .hoje-grade{grid-template-columns:minmax(0,1fr) 360px;gap:var(--e4)}
+}
+/* celular: "Seu dia" curto, os quatro números numa linha */
+@media (max-width:899px){
+  .w-dia .dia-w{padding:var(--e2) var(--e4) var(--e3)}
+  .w-dia .mini-n{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--e1);padding:0 var(--e3) var(--e3)}
+  .w-dia .mini-n .mn{padding:var(--e1) var(--e2);align-items:center;text-align:center;justify-content:center;gap:0}
+  .w-dia .mini-n .mn span{line-height:1.2}
+}
 .w-dia > div:last-child{display:flex;flex-direction:column;flex:1}
 .ini-agora{display:flex}
 .ini-agora .agora{flex:1;display:flex;flex-direction:column}
