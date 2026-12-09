@@ -56,6 +56,9 @@ function telaConversa(c) {
     ? link([icone("clientes", 18), c.cliente.nome], "#/clientes/" + c.cliente.id, { "class": "bt quieto pequeno", k: "conv-ficha" })
     : botao("Ligar ao cliente", { "class": "bt quieto pequeno", k: "ligar-cliente" }, function () { folhaLigarCliente(c); });
   var simul = DEMO || (ESTADO.inicio && ESTADO.inicio.simulado);
+  var quietos = el("div", { "class": "quietos" }, [
+    botao("Criar tarefa", { "class": "bt quieto pequeno", k: "conv-tarefa" }, function () { folhaTarefa("/api/caixa/" + c.id + "/tarefa", c.assunto); }), cliente]);
+  var nota = el("p", { "class": "nota sim", text: simul ? "Simulação: o e-mail não sai do computador. Fica gravado na conversa e na ficha." : "Só envia quando você toca em Enviar." });
   return el("section", { "class": "sec leitor-conv", "aria-label": "Conversa" }, [
     el("div", { "class": "conv-cab" }, [el("h2", { "class": "conv-assunto", text: c.assunto }),
       el("div", { "class": "conv-de" }, [el("span", { "class": "conv-email", text: c.para }), chipsConversa(c)])]),
@@ -63,15 +66,17 @@ function telaConversa(c) {
     el("div", { "class": "msgs" }, c.mensagens.slice(ocultas).map(function (m) {
       return el("article", { "class": "msg" + (m.minha ? " minha" : "") }, [el("div", { "class": "quem" }, [el("span", { "class": "av", "aria-hidden": "true", text: iniciaisConv(m.nome) }), el("b", { text: m.nome }), el("span", { text: m.quando_rotulo })]), el("div", { "class": "corpo", text: m.corpo })]);
     })),
-    el("div", { "class": "compor" }, [
+    el("div", { "class": "compor" + (celular ? " compor-preso" : "") }, [
       el("h2", { "class": celular ? "so-leitor" : null }, el("label", { "for": "resposta", text: "Resposta" })),
       c.sugestao ? el("p", { "class": "origem", title: "De: " + c.sugestao.fontes.join(", ") }, [icone("sugestao", 16), el("span", null, ["Sugestão do ", el("b", { text: c.sugestao.origem }), ", às " + c.sugestao.hora + ". De: " + c.sugestao.fontes.join(", ") + "."])])
         : (c.rascunho_texto ? el("p", { "class": "origem" }, [icone("sugestao", 16), el("span", { text: "Rascunho do pós-reunião." })]) : null),
       texto, erro,
-      el("div", { "class": "compor-acoes" }, [enviar, el("div", { "class": "quietos" }, [
-        botao("Criar tarefa", { "class": "bt quieto pequeno", k: "conv-tarefa" }, function () { folhaTarefa("/api/caixa/" + c.id + "/tarefa", c.assunto); }), cliente])]),
-      el("p", { "class": "nota sim", text: simul ? "Simulação: o e-mail não sai do computador. Fica gravado na conversa e na ficha." : "Só envia quando você toca em Enviar." })
-    ])
+      el("div", { "class": "compor-acoes" }, [enviar, celular ? null : quietos]),
+      celular ? null : nota
+    ]),
+    /* no celular, a resposta fica presa acima da barra de abas (sempre à vista, em qualquer altura de tela);
+       Criar tarefa, a ficha e o aviso de simulação vêm logo abaixo, no fim da conversa */
+    celular ? el("div", { "class": "compor-depois" }, [quietos, nota]) : null
   ]);
 }
 function iniciaisConv(nome) {

@@ -1,41 +1,72 @@
-/* ===================================================================== CLIENTES E FICHA */
-var CL = { q: "" };
-function linhaCliente(x) {
-  return el("li", null, el("a", { "class": "lin", href: "#/clientes/" + x.id, k: "cli:" + x.id }, [
+/* ===================================================================== CLIENTES E FICHA
+   Tarefa 14: cara de ferramenta de clientes. Computador: lista à esquerda (busca no alto, grupos
+   "Retorno atrasado", "Próximos contatos" e "Não chamar", nesta ordem) e a ficha à direita; sem cliente
+   escolhido, abre o de retorno mais atrasado. Celular: lista e ficha em tela cheia, como antes. */
+var CL = { q: "", aberto: null };
+function linhaCliente(x, ativa) {
+  return el("li", null, el("a", { "class": "lin cli" + (ativa ? " ativa" : "") + (x.atrasado && !x.encerrado ? " atrasado" : ""), href: "#/clientes/" + x.id, k: "cli:" + x.id, "aria-current": ativa ? "true" : null }, [
     el("div", { "class": "tx" }, [
       el("div", { "class": "t1" }, [el("span", { "class": "nome", text: x.nome }), el("span", { "class": "q", text: x.ultimo_rotulo })]),
       x.nome !== x.pessoa ? el("div", { "class": "b", text: x.pessoa }) : null,
-      el("div", { "class": "b" + (x.atrasado ? " atrasado" : "") }, x.encerrado ? "Não chamar" : (x.proximo_passo || x.proximo_rotulo ? [x.atrasado ? icone("alerta", 14) : null, (x.proximo_rotulo ? x.proximo_rotulo + ": " : "") + (x.proximo_passo || "próximo contato")] : "Sem próximo passo"))
+      el("div", { "class": "b" + (x.atrasado && !x.encerrado ? " atrasado" : "") }, x.encerrado ? "Não chamar" : (x.proximo_passo || x.proximo_rotulo ? [x.atrasado ? icone("alerta", 14) : null, (x.proximo_rotulo ? x.proximo_rotulo + ": " : "") + (x.proximo_passo || "próximo contato")] : "Sem próximo passo"))
     ]), icone("seta", 18)]));
 }
+/* a lista em grupos, na ordem do servidor (atrasados primeiro, do mais atrasado para o menos) */
+function gruposClientes(clientes, ativa) {
+  var gs = [["atrasado", "Retorno atrasado"], ["proximos", "Próximos contatos"], ["encerrado", "Não chamar"]];
+  var de = function (x) { return x.encerrado ? "encerrado" : x.atrasado ? "atrasado" : "proximos"; };
+  var saida = [];
+  gs.forEach(function (g) {
+    var xs = clientes.filter(function (x) { return de(x) === g[0]; });
+    if (!xs.length) return;
+    var id = "cl-g-" + g[0];
+    saida.push(el("h2", { "class": "cl-grupo" + (g[0] === "atrasado" ? " urgente" : ""), id: id }, [g[0] === "atrasado" ? icone("alerta", 16) : null, g[1], el("span", { "class": "n", text: String(xs.length) })]));
+    saida.push(el("ul", { "class": "lista", "aria-labelledby": id }, xs.map(function (x) { return linhaCliente(x, x.id === ativa); })));
+  });
+  return saida;
+}
+function resumoClientes(r) {
+  var atrasados = r.clientes.filter(function (x) { return x.atrasado && !x.encerrado; }).length;
+  return plural(r.total, "cliente", "clientes") + (atrasados ? ", " + plural(atrasados, "retorno atrasado", "retornos atrasados") : "");
+}
+function listaClientes(r, ativa) {
+  var busca = el("input", { type: "search", id: "cl-q", value: CL.q, placeholder: "Nome, loja ou e-mail", autocomplete: "off", k: "cl-q" });
+  var corpo = el("div", { "class": "cl-corpo", id: "cl-lista" }, gruposClientes(r.clientes, ativa));
+  var t = null;
+  busca.addEventListener("input", function () {
+    clearTimeout(t);
+    t = setTimeout(function () {
+      CL.q = busca.value;
+      api("GET", "/api/clientes" + qs({ q: CL.q })).then(function (r2) {
+        limpar(corpo); junta(corpo, gruposClientes(r2.clientes, ativa));
+        var tot = document.getElementById("cl-total"); if (tot) tot.textContent = resumoClientes(r2);
+        if (!r2.total) corpo.appendChild(el("p", { "class": "papel vazio", role: "status", text: "Ninguém com esse nome. Confira a grafia ou busque pela loja." }));
+      });
+    }, 120);
+  });
+  return el("div", { "class": "sec" }, [el("div", { "class": "busca-caixa" }, [el("label", { "for": "cl-q", "class": "so-leitor", text: "Buscar cliente" }), icone("busca", 20), busca]),
+    r.clientes.length || CL.q ? corpo : el("div", { "class": "papel vazio" }, [el("b", { text: "Nenhum cliente ainda" }), "Os clientes chegam pelos pedidos do Bling."])]);
+}
 TELAS.clientes = function (args) {
-  if (args[0]) return telaFicha(parseInt(args[0], 10));
+  var id = args[0] ? parseInt(args[0], 10) : null;
+  var largo = window.matchMedia("(min-width:900px)").matches;
+  if (id && !largo) return telaFicha(id);
   return api("GET", "/api/clientes" + qs({ q: CL.q })).then(function (r) {
-    var busca = el("input", { type: "search", id: "cl-q", value: CL.q, placeholder: "Nome, loja ou e-mail", autocomplete: "off", k: "cl-q" });
-    var lista = el("ul", { "class": "lista", "aria-label": "Clientes", id: "cl-lista" }, r.clientes.map(linhaCliente));
-    var t = null;
-    busca.addEventListener("input", function () {
-      clearTimeout(t);
-      t = setTimeout(function () {
-        CL.q = busca.value;
-        api("GET", "/api/clientes" + qs({ q: CL.q })).then(function (r2) {
-          limpar(lista); junta(lista, r2.clientes.map(linhaCliente));
-          document.getElementById("cl-total").textContent = plural(r2.total, "cliente", "clientes");
-          if (!r2.total) lista.appendChild(el("li", { "class": "vazio", text: "Ninguém com esse nome. Confira a grafia ou busque pela loja." }));
-        });
-      }, 120);
-    });
-    var atrasados = r.clientes.filter(function (x) { return x.atrasado; }).length;
-    return [topo("Clientes", el("p", { "class": "sub-topo", id: "cl-total", text: plural(r.total, "cliente", "clientes") + (atrasados ? ", " + plural(atrasados, "retorno atrasado", "retornos atrasados") : "") })),
-      el("main", null, [el("div", { "class": "busca-caixa" }, [el("label", { "for": "cl-q", "class": "so-leitor", text: "Buscar cliente" }), icone("busca", 20), busca]),
-        r.clientes.length ? lista : el("div", { "class": "papel vazio" }, [el("b", { text: "Nenhum cliente ainda" }), "Os clientes chegam pelos pedidos do Bling."])])];
+    if (!largo) return [topo("Clientes", el("p", { "class": "sub-topo", id: "cl-total", text: resumoClientes(r) })), el("main", null, listaClientes(r, null))];
+    /* no computador, sem cliente escolhido, a ficha do retorno mais atrasado já vem aberta */
+    if (!id && r.clientes.length) id = r.clientes[0].id;
+    if (CL.aberto !== id) { CL.aberto = id; window.scrollTo(0, 0); }
+    var lado = el("div", { "class": "lado-lista" }, [el("p", { "class": "cl-total", id: "cl-total", text: resumoClientes(r) }), listaClientes(r, id)]);
+    if (!id) return [topo("Clientes"), el("main", null, el("div", { "class": "dois-paineis cl-ferramenta" }, [lado,
+      el("div", { "class": "papel vazio", role: "status" }, [el("b", { text: "Nenhum cliente ainda" }), "Os clientes chegam pelos pedidos do Bling."])]))];
+    return telaFicha(id, lado);
   });
 };
 
 var ICONE_TIPO = { anotacao: "nota", reuniao: "reuniao", ligacao: "tel", email: "email", whatsapp: "whats", tarefa: "tarefa", pedido: "pedido" };
-function telaFicha(id) {
+function telaFicha(id, lado) {
   return api("GET", "/api/clientes/" + id).then(function (f) {
-    var cab = topo(f.nome, null, { href: "#/clientes", rot: "Clientes" });
+    var cab = topo(f.nome, null, lado ? null : { href: "#/clientes", rot: "Clientes" });
     var acoes = el("div", { "class": "acoes-ficha" }, [
       botao([icone("registrar", 20), "Registrar contato"], { "class": "bt cheio", k: "f-registrar" }, function () { folhaRegistrar(f); }),
       botao([icone("whats", 20), "WhatsApp"], { "class": "bt quieto", k: "f-whats", disabled: f.whatsapp ? null : true }, function () { folhaWhatsApp(f.id); }),
@@ -87,7 +118,9 @@ function telaFicha(id) {
     var reu = pr ? link([icone("reuniao", 18), "Preparar a reunião de " + pr.data_rotulo + ", " + pr.inicio], "#/reunioes/" + pr.id, { "class": "bt quieto pequeno", k: "f-preparar" }) : null;
     var esq = el("div", { "class": "sec" }, [sub ? el("div", { "class": "ficha-cab" }, el("p", { "class": "p", text: sub })) : null, blocoAntesDeLigar(f), proximo, acoes, espera, combs, reu, tarefas, linha]);
     var dir = el("div", { "class": "sec" }, [dados, negocios, pedidos]);
-    return [cab, el("main", null, el("div", { "class": "ficha-grade" }, [esq, dir]))];
+    var grade = el("div", { "class": "ficha-grade" }, [esq, dir]);
+    if (lado) return [cab, el("main", null, el("div", { "class": "dois-paineis cl-ferramenta" }, [lado, el("div", { "class": "cl-ficha", "aria-label": "Ficha de " + f.nome, role: "region" }, grade)]))];
+    return [cab, el("main", null, grade)];
   });
 }
 

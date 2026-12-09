@@ -950,3 +950,47 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
   .caixa-email .leitor-conv .msgs{max-width:820px}
   .caixa-email .compor{max-width:820px}
 }
+
+/* =============================================================== CLIENTES COM CARA DE FERRAMENTA DE CLIENTES (tarefa 14)
+   Lista em grupos: "Retorno atrasado" primeiro (triângulo + texto + cor, nunca só cor), depois "Próximos contatos"
+   e "Não chamar". Computador: lista à esquerda e ficha à direita, num cartão só, como a Caixa. */
+.cl-grupo{display:flex;align-items:center;gap:var(--e2);font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--suave);letter-spacing:var(--rotulo-caixa);text-transform:uppercase;padding:var(--e3) var(--e1) var(--e1)}
+.cl-grupo .n{font-weight:var(--p-forte);color:var(--tinta);text-transform:none}
+.cl-grupo.urgente,.cl-grupo.urgente .n{color:var(--urgente)}
+.cl-corpo{display:grid;gap:var(--e1)}
+.cl-corpo > .lista + .cl-grupo{margin-top:var(--e2)}
+.lin.cli.atrasado{box-shadow:inset 3px 0 0 var(--urgente)}
+.lin.cli + .lin.cli,.cl-corpo .lista li + li{border-top:1px solid var(--traco)}
+.cl-total{font-size:var(--t-meta);color:var(--suave);padding:0 var(--e3)}
+@media (min-width:900px){
+  .cl-ferramenta{gap:0;grid-template-columns:minmax(280px,320px) minmax(0,1fr);background:var(--papel);border:1px solid var(--cartao-borda);border-radius:var(--cartao-raio);box-shadow:var(--cartao-sombra);overflow:hidden;align-items:stretch;min-height:calc(100vh - 150px)}
+  .cl-ferramenta > .lado-lista{top:0;position:sticky;align-self:start;max-height:calc(100vh - 110px);border-right:1px solid var(--traco);padding:var(--e3) 0 0;gap:var(--e2)}
+  .cl-ferramenta > .lado-lista .busca-caixa{margin:0 var(--e3)}
+  .cl-ferramenta > .lado-lista .cl-grupo{padding-left:var(--e3);padding-right:var(--e3)}
+  .cl-ferramenta > .lado-lista .lista{border-radius:0;border-top:1px solid var(--traco)}
+  .cl-ferramenta > .lado-lista .vazio{border:0;box-shadow:none;margin:0 var(--e3)}
+  .cl-ferramenta > .papel.vazio{border:0;box-shadow:none;align-self:center;justify-self:center}
+  .cl-ficha{padding:var(--e4) var(--e5) var(--e5);background:var(--fundo);min-width:0}
+  .cl-ficha > .ficha-grade{max-width:760px}
+}
+/* até 1399 px, a ficha ao lado da lista fica numa coluna só (como no celular): linha do tempo por último */
+@media (min-width:900px) and (max-width:1399px){
+  .cl-ficha{display:flex;flex-direction:column;gap:var(--e3)}
+  .cl-ficha .ficha-grade,.cl-ficha .ficha-grade > .sec{display:contents}
+  .cl-ficha .ficha-grade > .sec > .bloco-f[aria-label="Linha do tempo"]{order:9}
+  .cl-ficha .ficha-grade > .sec > *{max-width:760px;width:100%}
+}
+@media (min-width:1400px){
+  .cl-ficha .ficha-grade{grid-template-columns:minmax(0,1fr) 320px;gap:var(--e4)}
+}
+
+/* Caixa no celular (tarefa 14): resposta e Enviar presos acima da barra de abas, à vista sem rolar em telas de 667 px */
+@media (max-width:899px){
+  .compor-preso{position:sticky;z-index:21;bottom:calc(72px + env(safe-area-inset-bottom));gap:var(--e2);padding:var(--e3);box-shadow:var(--sombra)}
+  .compor-preso textarea{min-height:88px;max-height:30vh}
+  .compor-preso .compor-acoes .cheio{flex:1}
+  .compor-depois{display:grid;gap:var(--e2)}
+  .compor-depois .quietos{display:flex;gap:var(--e1);flex-wrap:wrap}
+}
+/* Clientes: o texto do atraso quebra em até 2 linhas, sem cortar no meio da palavra */
+.lin.cli .b.atrasado{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;text-overflow:clip}
