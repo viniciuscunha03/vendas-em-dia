@@ -1,0 +1,100 @@
+# Caderno do gerente do Vendas em Dia
+
+Este caderno é para o Claude que faz o papel de **gerente do projeto** numa conversa com o Vini (fora das rodadas). Os 8 agentes não precisam ler. Quem gerencia lê inteiro antes de responder e atualiza no fim de cada mudança (seção "Decisões" e "Pendências" sempre).
+
+Última atualização: 09/12/2026, 10h30.
+
+## Quem é o Vini e como falar com ele
+
+- Vini (Vinícius Cunha), diretor da Lumina, dono do produto. Não é programador: está aprendendo a criar agentes.
+- Responder direto, começando pela resposta, sem introdução nem resumo repetido. Português simples, sem jargão.
+- Nunca usar travessão (— ou –) nem emoji.
+- Contas sempre em Python, nunca de cabeça.
+- Só levar ao Vini decisão crítica, curta (no máximo 3 linhas por decisão, com recomendação). O resto os agentes resolvem.
+- Antes de qualquer comando novo para os agentes (rodada nova, mudança de prioridade, regra), falar com o Vini e esperar o sim. Executar só o que ele aprovou.
+- Antes de produzir um entregável grande (documento, apresentação), alinhar formato com ele.
+
+## Como a operação funciona
+
+- **Repositório:** github.com/viniciuscunha03/vendas-em-dia (privado). Ramo `homologacao` = trabalho dos agentes. Ramo `main` = aprovado pelo Vini.
+- **Agentes (8, em `.claude/agents/`):** orquestrador (conduz a rodada e media), vendedora (voz da usuária Bia), clientes (lojista Marta e consumidor Rafael, fictícios; escreve cenários em `cenarios/`), construtor, designer (dono do design system e da Sala), integracoes, revisor (confere cada entrega e supervisiona a Sala), auditor (confere o dia).
+- **Regras dos agentes:** `CLAUDE.md` (13 regras). Rodada: `.claude/skills/rodada/SKILL.md`. Descoberta: `.claude/skills/descoberta/SKILL.md`.
+- **Lista de tarefas:** `lista-de-melhorias.md`. **Diário:** `diario/AAAA-MM-DD.md`. **Registro para a Sala:** `diario/registro.jsonl` (uma linha por agente a cada atividade, com `hora` e `agora`; formato em `diario/LEIA-ME.md`).
+- **Produto:** `documento-do-produto.md` (para quem é, princípios). Protótipo em `painel/` (app web) e `agente-de-vendas/`.
+- **Rodadas** são tarefas agendadas na nuvem (Claude Code). Cada rodada é uma sessão nova que clona o repositório e segue a skill da rodada.
+
+### Tarefas agendadas ativas (horário de Brasília)
+
+| Nome | ID | Quando | Aviso no celular |
+| --- | --- | --- | --- |
+| Construção da madrugada | trig_015iFB4uVxcW9CX77vDTUGgj | 4h03, 5h03, 6h03 todo dia | não |
+| Construção das 7h e boletim | trig_01FSSt6d4rXwp9uFgc6G8YUe | 7h03 todo dia (fecha o bloco, auditoria e boletim até 8h) | sim |
+| Ajustes da manhã | trig_0165kwtTpyo9HLkgNVhm5uC7 | 10h03 e 11h03 todo dia (11h fecha com boletim até 12h) | sim |
+
+Ritmo combinado: construção 4h a 7h, Vini aprova até 9h, ajustes 10h e 11h. Rodadas extras só com pedido do Vini, como agendamento de uma vez só (`run_once_at`) com a janela escrita no texto. Ao disparar fora de hora, NÃO usar o disparo manual da tarefa da madrugada com texto extra (em 08/12 o agente ignorou o texto e disparou duas rodadas em paralelo): crie um agendamento único com o texto completo.
+
+### Sala de comando (painel do Vini)
+
+- Link: https://claude.ai/artifact/DJgvfeoHWcU48xwAWnjZyb (artefato, slug `63a5e9af-dc89-4576-9a8a-0f58c4b3eb12`).
+- Código: `sala-de-comando/index.html` (um arquivo). Teste: `python3 sala-de-comando/testes/teste_sala.py` (Playwright, conexões simuladas; falha se houver erro de script). Como mudar e publicar: `sala-de-comando/LEIA-ME.md`.
+- Lê ao vivo pela conexão do Vini: GitHub (`get_file_contents`, `list_pull_requests`, `list_commits`) e tarefas agendadas (`list_triggers`). Atualiza a cada 60 s.
+- Grava no **armazenamento da própria Sala** (coleção `recados`, campos `quando`, `para`, `texto`, `estado`; estado começa "a ler"). A conexão do GitHub não grava (dá 403).
+- Botões do Vini: Aprovar e Devolver pedidos de aprovação e tarefas, decisões em formato "Pergunta? Opções: A ou B. Recomendamos: A", recados aos agentes.
+- Cartão de cada agente: status, barra de quanto falta na rodada, linha "Agora (HH:MM): ..." vinda do `agora` do registro. Ao abrir o agente: "O que fez hoje".
+- Para ler os recados de fora: ferramenta de dados de artefato `db_query` (slug acima, coleção `recados`).
+- Antes de publicar, confira se a versão viva é a mesma da última publicação (outra sessão pode ter publicado). Publique com `publish_files` usando a versão atual como base.
+
+### Demonstração do Vendas em Dia
+
+- Link: https://claude.ai/artifact/1MevRyFFHUfVXf6an5yP4S (slug `02e23ec4-161b-4824-a4bd-f473e13c80bf`). A Sala abre pelo botão "Abrir o Vendas em Dia".
+- Os agentes regeneram com `python3 painel/ferramentas/gerar_demo.py`, preparam com `python3 painel/ferramentas/preparar_publicacao_demo.py` e publicam `/tmp/vendas-demo/index.html` nesse slug.
+
+### Aprovação e o main
+
+- O Vini aprova pela Sala (botão Aprovar). O GitHub não deixa ele aprovar o próprio pedido, porque os agentes abrem os pedidos com a conta dele.
+- Desde 09/12, 10h02: o orquestrador junta ao main, no início da rodada seguinte, só o pedido com recado "Aprovado pelo Vini: pedido de aprovação #N" (passo 2 da skill da rodada). Merge com `git merge --no-ff` da ponta do pedido e envio ao main pelo git. A ferramenta de merge do GitHub dá 403.
+- O gerente pode juntar ao main quando o Vini aprovar na conversa: mesmo procedimento, mensagem "Aprovado pelo Vini em DD/MM às HHhMM: pedido de aprovação #N".
+- Mudança de regra (CLAUDE.md, skill, settings.json) aprovada pelo Vini vai para os dois ramos. No main, aplicar só esses arquivos (git am do commit), nunca o resto do homologacao.
+
+### Travas de segurança (guardrails)
+
+- `.claude/settings.json`: libera WebFetch e WebSearch; PROÍBE os conectores com dados reais do Vini (Bling_MCP, Google_Drive, Google_Docs, Google_Sheets, Google_Slides, n8n, Canva, Figma, Miro, Perplexity_Computer, Consensus, Tavily, Claude_Docs) e a edição do próprio arquivo. Testado em 08/12 às 18h40: Bling recusado, GitHub funcionando.
+- As tarefas agendadas carregam todos os conectores da conta, e a tela de edição não deixa tirar; por isso a trava fica no repositório.
+- Dados sempre fictícios. Google real só pela conta de teste boletobom.boletopago@gmail.com (Gmail comum, app externo em teste, autorização vence a cada 7 dias), ligada pelo código, com o Vini autorizando uma vez (`painel/docs/conectar-google-teste.md`). Bling real, no futuro, só por conta de teste do Bling.
+- Ainda falta: trancar o main no GitHub (proteção de ramo). Só o Vini pode, nas configurações do repositório.
+
+## Decisões do Vini (não reabrir)
+
+- 08/12: documento do produto inclui bem-estar do vendedor (vendedor solo), captura do que é pessoal do cliente nas transcrições (aniversário, hobbies, gostos), atendimento humanizado, processos colaborativos (Axelrod, teoria dos jogos). Teto acima de R$ 2 milhões não é foco agora. Garantia fica para depois.
+- 08/12: o placar é do vendedor, não do dono, com evolução quinzenal e mensal.
+- 08/12: equipe de 8 agentes (clientes num só; revisor supervisiona a Sala; designer é dono dela).
+- 08/12: pesquisa e leitura na web liberadas para os agentes.
+- 08/12, 18h35: conectores com dados reais proibidos (ver travas). Sem conector de Gmail.
+- 08/12, 18h49: tarefa 14, redesenho com padrão visual próprio (dashboard inicial, módulos com formato próprio, sem carrossel estilo Netflix, design system antes das telas, documentado para o Fábio ajustar depois com o designer). Substitui o sistema visual antigo.
+- 09/12, 10h02: pedido #2 (redesenho da madrugada) aprovado e no main. Orquestrador liberado para juntar ao main o que o Vini aprovar na Sala.
+- 09/12: a Sala tem que mostrar o que cada agente faz em cada momento, com pouco texto (status, barra, uma linha "Agora").
+
+## Pendências
+
+- Tarefa 14 em construção: faltam os módulos Clientes, Agenda, Funil em colunas e Tarefas em duas colunas.
+- Tarefas 8 (filtro de dado sensível) e 12 (ficha antes de ligar) voltam depois da 14. Também a fazer: 10, 11, 6, 1.
+- Tarefa 3 (Google de verdade): falta o Vini fazer a autorização da conta de teste uma vez (uns 10 minutos, guiado).
+- Trancar o main no GitHub (Vini).
+- Avaliação de consumo: semana em 16% às 18h53 de 08/12 (sessão 29%). Rodadas duram em média 41 min. Avaliar modelo mais leve para vendedora, clientes e auditor quando houver mais dados.
+- Opção oferecida e não decidida: o orquestrador registrar no diário um resumo das conversas entre agentes a cada rodada.
+
+## Erros que já aconteceram (não repetir)
+
+- Refazer a Sala com outro desenho sem combinar: o Vini aprovou um desenho e ele deve ser mantido.
+- Disparar rodada extra duas vezes (disparo manual com texto extra e agendamento ao mesmo tempo): rodadas em paralelo.
+- Criar muitos agendamentos de uma vez sem o Vini pedir: ele interrompeu. Criar só o que ele pediu.
+- Mandar o Vini aprovar no GitHub: ele não consegue. Tudo pela Sala.
+- Agentes que só gravam no fim da rodada: a Sala fica parada. A regra 4a obriga gravar a cada atividade.
+- Rodada com janela "até os :55 desta hora" disparada perto do fim da hora encerra na hora: escrever a janela exata.
+
+## Como retomar numa conversa nova
+
+1. Garanta o repositório na sessão (add_repo viniciuscunha03/vendas-em-dia, acesso push), clone e entre no ramo `homologacao`.
+2. Leia este caderno, o `CLAUDE.md`, a `lista-de-melhorias.md` e o diário de hoje e de ontem.
+3. Veja as tarefas agendadas (`list_triggers` com `include_completed`) e os recados da Sala (`db_query`).
+4. Responda ao Vini. Ao mudar qualquer coisa, atualize este caderno (decisões, pendências, IDs) e envie ao `homologacao`.
