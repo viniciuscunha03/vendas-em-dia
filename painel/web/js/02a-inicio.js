@@ -84,7 +84,7 @@ TELAS.inicio = function () {
     var lista = (cli.clientes || []).filter(function (x) { return !x.encerrado && x.proximo_data; });
     var atrasados = lista.filter(function (x) { return x.atrasado; });
     /* o selo diz o que o número conta: só os atrasados */
-    var wCli = widget("w-clientes", "clientes", "Clientes para retomar", atrasados.length ? plural(atrasados.length, "atrasado", "atrasados") : null, atrasados.length > 0, "#/clientes", "w-abrir-clientes",
+    var wCli = widget("w-clientes", "clientes", "Retomar", atrasados.length ? plural(atrasados.length, "atrasado", "atrasados") : null, atrasados.length > 0, "#/clientes", "w-abrir-clientes",
       lista.length ? el("div", { "class": "wid-lista" }, lista.slice(0, 4).map(function (x) {
         return linhaW({ href: "#/clientes/" + x.id, k: "w-cli:" + x.id }, [el("span", { "class": "wt" }, [el("span", { "class": "w1", text: x.nome }),
           el("span", { "class": "w2", text: [x.pessoa && x.pessoa !== x.nome ? x.pessoa : null, x.proximo_passo].filter(Boolean).join(". ") })]), el("span", { "class": "wd" + (x.atrasado ? " urg" : ""), text: x.proximo_rotulo })]);
@@ -98,7 +98,7 @@ TELAS.inicio = function () {
       el("div", { "class": "wid-kpi" }, [el("b", { text: funil.aberto_rotulo || "R$ 0,00" }), el("span", { text: "em aberto" + (parados ? ", " + plural(parados, "negócio parado", "negócios parados") : "") })]),
       el("ul", { "class": "etapas-w" }, etapas.map(function (e) {
         var i = el("i"); i.style.width = Math.round(100 * e.valor / maior) + "%";
-        return el("li", null, [el("span", { text: e.nome }), el("span", { "class": "tr", "aria-hidden": "true" }, i), el("span", { "class": "vv", text: e.quantidade + ", " + e.valor_rotulo })]);
+        return el("li", null, [el("span", { text: e.nome }), el("span", { "class": "tr", "aria-hidden": "true" }, i), el("span", { "class": "vv", text: plural(e.quantidade, "negócio", "negócios") + ", " + e.valor_rotulo })]);
       }))
     ]));
 

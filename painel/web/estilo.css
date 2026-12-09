@@ -873,6 +873,11 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
   .w-dia .mini-n{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--e1);padding:0 var(--e3) var(--e3)}
   .w-dia .mini-n .mn{padding:var(--e1) var(--e2);align-items:center;text-align:center;justify-content:center;gap:0}
   .w-dia .mini-n .mn span{line-height:1.2}
+  /* Funil: nome e valor numa linha, barra inteira embaixo */
+  .etapas-w li{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n v" "b b";gap:2px var(--e3)}
+  .etapas-w li > span:first-child{grid-area:n}
+  .etapas-w .tr{grid-area:b}
+  .etapas-w .vv{grid-area:v}
 }
 .w-dia > div:last-child{display:flex;flex-direction:column;flex:1}
 .ini-agora{display:flex}

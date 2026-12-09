@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8S+4l8SiEauS4aROcYDE5I02PTFJ9T51JPlUYsI6RCc='; style-src 'sha256-9MjAEXhgj7keveqbNchZKWEifUgqiCaQv2iTfUrwhKY='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-esqo+n60cO/WXICh4m5iNDOEe91iY2BfY0Q0GWwaG2E='; style-src 'sha256-rqOUbkuycQdEjHQF9/tERLrFn9eJX2ePuXqptN4aeUA='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -883,6 +883,11 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
   .w-dia .mini-n{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--e1);padding:0 var(--e3) var(--e3)}
   .w-dia .mini-n .mn{padding:var(--e1) var(--e2);align-items:center;text-align:center;justify-content:center;gap:0}
   .w-dia .mini-n .mn span{line-height:1.2}
+  /* Funil: nome e valor numa linha, barra inteira embaixo */
+  .etapas-w li{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n v" "b b";gap:2px var(--e3)}
+  .etapas-w li > span:first-child{grid-area:n}
+  .etapas-w .tr{grid-area:b}
+  .etapas-w .vv{grid-area:v}
 }
 .w-dia > div:last-child{display:flex;flex-direction:column;flex:1}
 .ini-agora{display:flex}
@@ -3569,7 +3574,7 @@ TELAS.inicio = function () {
     var lista = (cli.clientes || []).filter(function (x) { return !x.encerrado && x.proximo_data; });
     var atrasados = lista.filter(function (x) { return x.atrasado; });
     /* o selo diz o que o número conta: só os atrasados */
-    var wCli = widget("w-clientes", "clientes", "Clientes para retomar", atrasados.length ? plural(atrasados.length, "atrasado", "atrasados") : null, atrasados.length > 0, "#/clientes", "w-abrir-clientes",
+    var wCli = widget("w-clientes", "clientes", "Retomar", atrasados.length ? plural(atrasados.length, "atrasado", "atrasados") : null, atrasados.length > 0, "#/clientes", "w-abrir-clientes",
       lista.length ? el("div", { "class": "wid-lista" }, lista.slice(0, 4).map(function (x) {
         return linhaW({ href: "#/clientes/" + x.id, k: "w-cli:" + x.id }, [el("span", { "class": "wt" }, [el("span", { "class": "w1", text: x.nome }),
           el("span", { "class": "w2", text: [x.pessoa && x.pessoa !== x.nome ? x.pessoa : null, x.proximo_passo].filter(Boolean).join(". ") })]), el("span", { "class": "wd" + (x.atrasado ? " urg" : ""), text: x.proximo_rotulo })]);
@@ -3583,7 +3588,7 @@ TELAS.inicio = function () {
       el("div", { "class": "wid-kpi" }, [el("b", { text: funil.aberto_rotulo || "R$ 0,00" }), el("span", { text: "em aberto" + (parados ? ", " + plural(parados, "negócio parado", "negócios parados") : "") })]),
       el("ul", { "class": "etapas-w" }, etapas.map(function (e) {
         var i = el("i"); i.style.width = Math.round(100 * e.valor / maior) + "%";
-        return el("li", null, [el("span", { text: e.nome }), el("span", { "class": "tr", "aria-hidden": "true" }, i), el("span", { "class": "vv", text: e.quantidade + ", " + e.valor_rotulo })]);
+        return el("li", null, [el("span", { text: e.nome }), el("span", { "class": "tr", "aria-hidden": "true" }, i), el("span", { "class": "vv", text: plural(e.quantidade, "negócio", "negócios") + ", " + e.valor_rotulo })]);
       }))
     ]));
 
