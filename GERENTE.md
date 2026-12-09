@@ -2,7 +2,7 @@
 
 Este caderno é para o Claude que faz o papel de **gerente do projeto** numa conversa com o Vini (fora das rodadas). Os 8 agentes não precisam ler. Quem gerencia lê inteiro antes de responder e atualiza no fim de cada mudança (seção "Decisões" e "Pendências" sempre).
 
-Última atualização: 09/12/2026, 11h38.
+Última atualização: 09/12/2026, 11h55.
 
 ## Quem é o Vini e como falar com ele
 
@@ -75,11 +75,12 @@ Ritmo combinado: construção 4h a 7h, Vini aprova até 9h, ajustes 10h e 11h. R
 - 09/12, 11h14: correção da Sala (tarefa 4, etapas 3 e 4) vem antes do módulo Agenda. O sim chegou com a rodada das 11h já em andamento: recado na Sala e prioridade na lista.
 - 09/12, 11h33: módulo Clientes devolvido pelo Vini (bagunçado). Dono: designer, vendedora valida, revisor confere. Roteiro na tarefa 14 da lista; o roteiro é o mínimo, os agentes devem fazer melhor. Vem depois da correção da Sala.
 - 09/12, 11h36: revisor ganha olhar de usabilidade (UI e UX); um "não" devolve a tela mesmo com testes passando. Designer confere a mesma lista antes de entregar.
+- 09/12, 11h52: Agenda devolvida (dicas ocupam espaço demais) e passada de usabilidade em todas as telas, uma por uma, Agenda primeiro. Ordem: Sala, Clientes, depois as telas. Os agentes decidem o como; foco em funcionalidade e disposição.
 - 09/12: a Sala tem que mostrar o que cada agente faz em cada momento, com pouco texto (status, barra, uma linha "Agora").
 
 ## Pendências
 
-- Tarefa 14 em construção: Clientes pronto no homologacao (10h de 09/12); faltam Agenda, Funil em colunas e Tarefas em duas colunas.
+- Tarefa 14 em construção: ordem Sala, Clientes (devolvido), passada de usabilidade em todas as telas (Agenda primeiro, devolvida), com Funil em colunas e Tarefas em duas colunas.
 - Tarefas 8 (filtro de dado sensível) e 12 (ficha antes de ligar) voltam depois da 14. Também a fazer: 10, 11, 6, 1.
 - Tarefa 3 (Google de verdade): falta o Vini fazer a autorização da conta de teste uma vez (uns 10 minutos, guiado).
 - Avaliação de consumo: semana em 16% às 18h53 de 08/12 (sessão 29%). Rodadas duram em média 41 min. Avaliar modelo mais leve para vendedora, clientes e auditor quando houver mais dados.
