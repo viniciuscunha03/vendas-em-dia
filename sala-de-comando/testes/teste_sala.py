@@ -9,6 +9,7 @@ repo=os.path.abspath(os.path.join(os.path.dirname(__file__),"..",".."))
 PAGINA="file://"+os.path.join(repo,"sala-de-comando","index.html")
 lista=open(repo+"/lista-de-melhorias.md",encoding="utf-8").read()
 reg='\n'.join([json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"vendedora","tarefa":0,"etapas_concluidas":1,"etapas_total":3,"testes":"","entregou":False,"inicio":"13:50","fim":"14:10","minutos":20,"travado":None}),
+ json.dumps({"data":__import__("datetime").date.today().isoformat(),"rodada":"10h","agente":"designer","tarefa":4,"etapas_concluidas":1,"etapas_total":2,"hora":"10:14","agora":"Desenhando o modulo Agenda com a semana em colunas","testes":"passando","entregou":False,"inicio":"10:06","fim":None,"minutos":8,"travado":None}),
  json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"cliente-lojista","tarefa":5,"etapas_concluidas":2,"etapas_total":4,"testes":"passando","entregou":True,"inicio":"13:46","fim":"13:58","minutos":12,"travado":None})])
 diario="# Diário 08/12\n\n## Rodada 13h45\n- vendedora: viveu o dia\n\n## Respostas aos recados\n- 14:20, designer: Combinado, aumento o botão.\n\n## Boletim do dia\n- Descoberta feita, proposta pronta.\n"
 recado="# Recados do Vini em 08/12/2026\n\n## 13:55 para Designer\n\nAumente o botão.\n\nEstado: lido na rodada das 14h\n"
@@ -52,6 +53,8 @@ async def main():
     gravados = await pg.evaluate("Object.keys(window.__DB).length"); print("recados gravados na Sala:", gravados)
     assert gravados >= 1, "o recado nao foi gravado"
     m=await b.new_page(viewport={"width":390,"height":844}); await m.add_init_script(mock); await m.goto(""+PAGINA+"#geral"); await m.wait_for_timeout(1500); await m.screenshot(path="/tmp/sala-celular.png",full_page=True)
+    agora_txt = await pg.evaluate("[...document.querySelectorAll('.agora-txt')].map(x=>x.textContent).join(' | ')"); print("agora:", agora_txt)
+    assert "Desenhando o modulo Agenda" in agora_txt, "o agora do agente nao apareceu"
     print("tarefas:", await pg.evaluate("document.querySelectorAll('.agente .tarefa-atual')[4].textContent"));print("faixa:", await pg.inner_text("#faixaTxt")); print("erros:",erros)
     assert not erros, erros
     await b.close()

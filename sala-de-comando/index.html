@@ -173,6 +173,8 @@ svg.ic.p{width:16px;height:16px}
 .agente .abrir-ag:focus-visible::after{outline:3px solid var(--destaque);outline-offset:2px}
 .ponto{width:10px;height:10px;border-radius:3px;flex:none;display:inline-block}
 .agente .tarefa-atual{font-size:var(--t2);font-weight:600;margin-bottom:6px}
+.agora-txt{font-size:var(--t3, 13px);margin:-2px 0 8px;color:var(--texto, inherit)}.agora-txt b{font-weight:600}
+.linha-tempo{list-style:none;margin:0;padding:0;display:grid;gap:6px}.linha-tempo li{display:grid;grid-template-columns:48px 1fr;gap:8px;font-size:14px}.linha-tempo .h{color:var(--suave, #667);font-variant-numeric:tabular-nums}
 .agente .ultima{font-size:var(--t1);color:var(--tinta-2);display:flex;gap:6px;align-items:flex-start;justify-content:space-between}
 .agente .ultima span:first-child{min-width:0}
 .agente .seta{color:var(--tinta-3);flex:none}
@@ -713,6 +715,9 @@ async function decidir(d, opcao, botao){
 
 /* ===================== CÁLCULOS ===================== */
 function vivaAgora(){ return DADOS.rodadas.find(r => r.last_run && /RUNNING|PENDING/.test(r.last_run.status)); }
+function acoesHoje(id){ return (DADOS.registroBruto || []).filter(r => r.data === HOJE && r.agente === id && r.agora).map(r => ({hora: r.hora || r.fim || r.inicio || "", texto: String(r.agora)})); }
+function agoraAgente(a){ const l = acoesHoje(a.id); const u = l[l.length - 1]; if(!u) return null;
+  return el("p", {class:"agora-txt"}, [el("b", {text: (vivaAgora() && a.estado === "trabalhando" ? "Agora" : "Por último") + (u.hora ? " (" + u.hora + "): " : ": ")}), u.texto]); }
 function barraAgente(a){
   if(!vivaAgora()){ const pr = proximaRodada(); return barraAndamento(0, 0, "Aguardando a próxima rodada" + (pr ? (pr.hoje ? ", hoje às " : ", " + fmtData(pr.data) + " às ") + pr.hora : "")); }
   const p = a.prog || {feitas:0, total:0};
@@ -873,7 +878,7 @@ function vGeral(){
     const e = estadoAgente(a), t = tarefaDados(a.tarefa), ts = tarefaEstado(a.tarefa);
     g.appendChild(el("article", {class:"agente", "aria-labelledby":"ag-" + a.id}, [
       el("div", {class:"topo"}, [el("h3", {id:"ag-" + a.id}, [el("button", {class:"abrir-ag", type:"button", "aria-haspopup":"dialog", onclick:() => abrirAgente(a.id)}, [ponto(a.id), a.nome])]), seloEstado(e)]),
-      el("div", {}, [el("p", {class:"tarefa-atual", text:t.titulo}), barraAgente(a)]),
+      el("div", {}, [el("p", {class:"tarefa-atual", text:t.titulo}), agoraAgente(a), barraAgente(a)]),
       el("p", {class:"ultima"}, [el("span", {text: minDia(HOJE, a.id) + " min hoje"}), icone("avancar", "p seta")])
     ]));
   });
@@ -901,6 +906,8 @@ function abrirAgente(id){
       el("dt", {text:"Próxima rodada"}), el("dd", {class:"num", text: pr ? (pr.hoje ? "Hoje às " : fmtData(pr.data) + " às ") + pr.hora : "Sem rodada agendada"}),
       el("dt", {text:"Trabalho"}), el("dd", {class:"num", text: minDia(HOJE, id) + " min hoje, " + s7 + " min em 7 dias"})
     ]),
+    (() => { const l = acoesHoje(id); return el("div", {}, [el("p", {style:"font-weight:600;margin-bottom:6px", text:"O que fez hoje"}),
+      l.length ? el("ol", {class:"linha-tempo"}, l.slice().reverse().slice(0, 30).map(x => el("li", {}, [el("span", {class:"h", text:x.hora}), el("span", {text:x.texto})]))) : el("p", {class:"discreto", text:"Nada registrado hoje."})]); })(),
     el("div", {class:"botoes"}, [
       t.id ? el("button", {class:"btn primario", type:"button", onclick:() => { d.close(); abrirTarefa(a.tarefa, id); }, text:"Abrir tarefa"}) : null,
       el("button", {class:"btn", type:"button", onclick:() => { d.close(); estado.ui.agenteConversa = id; irPara("conversa"); }, text:"Mandar recado"}),
