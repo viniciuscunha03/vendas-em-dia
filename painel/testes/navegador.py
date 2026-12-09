@@ -155,6 +155,24 @@ def percorrer(pg, nome, largo):
     f = r.api("/api/clientes/10")
     assert len(f["linha"]) == n_antes + 1 and f["linha"][0]["tipo"] == "whatsapp"
 
+    r.comeca("achar a Bem-estar")
+    if largo:  # no computador ela está na lateral; o atalho do Início fica só no celular
+        r.toque("[data-k=lat-inicio]")
+        pg.wait_for_selector(".w-dia")
+        assert not pg.locator("[data-k=w-bem]").is_visible(), "atalho Bem-estar aparece no computador"
+        r.toques[r.tarefa] -= 1
+        r.toque("[data-k=lat-bem-estar]")
+    else:  # no celular: um toque no atalho de "Seu dia", no Início (a barra de baixo segue com 7 abas)
+        r.toque("[data-k=aba-inicio]")
+        pg.wait_for_selector(".w-dia")
+        r.toques[r.tarefa] -= 1
+        assert pg.locator("#abas .aba").count() == 7
+        assert "Seu dia termina às" in pg.locator("[data-k=w-bem]").inner_text() or "resolveu" in pg.locator("[data-k=w-bem]").inner_text()
+        r.toque("[data-k=w-bem]")
+    pg.wait_for_selector("#titulo-tela")
+    assert "Bem-estar" in pg.locator("#titulo-tela").inner_text()
+    assert r.toques[r.tarefa] == 1, "Bem-estar deveria abrir com um toque"
+
     r.comeca("ver os números")
     r.nav("numeros")
     assert "Números de dezembro" in pg.locator("#titulo-tela").inner_text()

@@ -644,6 +644,12 @@ function frasePronto(r) {
   if (!r.total) return "Nenhum item marcado hoje.";
   return "Você resolveu " + plural(r.total, "item", "itens") + " hoje.";
 }
+/* o fechamento começa pelo que ela resolveu; sem nada marcado, uma frase neutra, sem cara de dia perdido.
+   Mesma conta e mesma frase na aba Tarefas, no cartão Agora e na aba Bem-estar. */
+function fraseFechamento(r, terminou) {
+  if (r.total) return frasePronto(r);
+  return (terminou ? "Seu dia terminou. " : "") + "Amanhã o painel começa pelo que ficou.";
+}
 /* há quanto tempo o cliente espera, sem culpa: "3 dias de atraso" vira "esperando há 3 dias" */
 function esperaDe(it) {
   var m = /^(\d+) dias? de atraso$/.exec(it.selo || "");
@@ -672,7 +678,7 @@ function urgentesQueFicam(r) {
 function folhaFecharDia() {
   var D = H.D, r = resolvidosDoDia(D);
   abrirFolha("Fechar o dia", [
-    el("p", { "class": "resolveu", text: frasePronto(r) }),
+    el("p", { "class": "resolveu", text: fraseFechamento(r, D.agoraM >= D.J.fim) }),
     r.total ? listaResolvidos(r) : null,
     urgentesQueFicam(r),
     el("p", { "class": "nota", text: r.faltam.length ? plural(r.faltam.length, "item passa", "itens passam") + " para amanhã. Tudo já está gravado." : "Tudo já está gravado." }),
@@ -698,7 +704,7 @@ function cartaoAgora(D, p) {
   var px = proximaAcao(D), c = D.conta;
   if (!px) {
     var fechado = p.estado.fechado, r = resolvidosDoDia(D);
-    var titulo = fechado ? frasePronto(r) : (D.naoCabe.length ? "O que falta não cabe hoje" : "Tudo visto por hoje");
+    var titulo = fechado ? fraseFechamento(r, true) : (D.naoCabe.length ? "O que falta não cabe hoje" : "Tudo visto por hoje");
     return el("section", { "class": "agora vazio" + (fechado ? " fechado" : ""), "aria-label": fechado ? "Dia fechado" : "Agora" }, [
       el("div", { "class": "agora-topo" }, el("span", { "class": "rot", text: fechado ? "Resumo do dia" : "Agora" })),
       el("h2", { text: titulo }),
@@ -979,7 +985,10 @@ TELAS.inicio = function () {
         ["Urgentes", c.urgente, "urg"], ["Para hoje", c.hoje, ""], ["Se der tempo", c.extra, ""], ["Feitos", c.feito, "ok"]
       ].map(function (n) {
         return el("a", { href: "#/hoje", "class": "mn " + n[2], k: "w-dia-" + n[0].toLowerCase().replace(/ /g, "-") }, [el("b", { text: String(n[1]) }), el("span", { text: n[0] })]);
-      }))
+      })),
+      /* atalho da aba Bem-estar no celular, sem passar de 7 abas na barra de baixo (no computador ela está na lateral) */
+      linhaW({ href: "#/bem-estar", "class": "wl w-bem", k: "w-bem" }, [icone("bem", 18), el("span", { "class": "wt" }, [el("span", { "class": "w1", text: "Bem-estar" }),
+        el("span", { "class": "w2", text: p.estado.fechado || D.agoraM >= D.J.fim ? "Veja o que você resolveu hoje" : "Seu dia termina às " + hh(D.J.fim) })]), icone("seta", 18)])
     ]));
 
     /* tarefas: as 3 primeiras pendentes, urgentes antes */
@@ -2315,10 +2324,7 @@ function cartaoBem(ic, titulo, k, filhos) {
     el("div", { "class": "bem-c" }, filhos)
   ]);
 }
-/* o fechamento começa pelo que ela resolveu; sem nada marcado, uma frase neutra, sem cara de dia perdido */
-function fraseFechamento(r) {
-  return r.total ? frasePronto(r) : "Seu dia terminou. Amanhã o painel começa pelo que ficou.";
-}
+/* fraseFechamento (o que ela resolveu, ou frase neutra) mora em 02-hoje.js, igual para Tarefas e Bem-estar */
 
 TELAS["bem-estar"] = function () {
   var p;
@@ -2332,7 +2338,7 @@ TELAS["bem-estar"] = function () {
     /* 1. fim do dia e, depois dele, o fechamento em até três linhas */
     var horario = el("p", null, ["Das ", el("b", { text: hh(J.ini) }), " às ", el("b", { text: hh(J.fim) }), "."]);
     var dia = fechamento ? [
-      el("p", { "class": "bem-t", text: fraseFechamento(r) }),
+      el("p", { "class": "bem-t", text: fraseFechamento(r, true) }),
       r.total ? listaResolvidos(r, 3) : null,
       fechado ? el("p", { "class": "bem-m", text: "Dia fechado às " + fechado + "." })
         : botao("Fechar o dia", { "class": cheio, k: "bem-fechar" }, folhaFecharDia),

@@ -10,10 +10,7 @@ function cartaoBem(ic, titulo, k, filhos) {
     el("div", { "class": "bem-c" }, filhos)
   ]);
 }
-/* o fechamento começa pelo que ela resolveu; sem nada marcado, uma frase neutra, sem cara de dia perdido */
-function fraseFechamento(r) {
-  return r.total ? frasePronto(r) : "Seu dia terminou. Amanhã o painel começa pelo que ficou.";
-}
+/* fraseFechamento (o que ela resolveu, ou frase neutra) mora em 02-hoje.js, igual para Tarefas e Bem-estar */
 
 TELAS["bem-estar"] = function () {
   var p;
@@ -27,7 +24,7 @@ TELAS["bem-estar"] = function () {
     /* 1. fim do dia e, depois dele, o fechamento em até três linhas */
     var horario = el("p", null, ["Das ", el("b", { text: hh(J.ini) }), " às ", el("b", { text: hh(J.fim) }), "."]);
     var dia = fechamento ? [
-      el("p", { "class": "bem-t", text: fraseFechamento(r) }),
+      el("p", { "class": "bem-t", text: fraseFechamento(r, true) }),
       r.total ? listaResolvidos(r, 3) : null,
       fechado ? el("p", { "class": "bem-m", text: "Dia fechado às " + fechado + "." })
         : botao("Fechar o dia", { "class": cheio, k: "bem-fechar" }, folhaFecharDia),

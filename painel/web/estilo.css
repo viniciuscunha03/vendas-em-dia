@@ -880,6 +880,10 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
   .etapas-w .vv{grid-area:v}
 }
 .w-dia > div:last-child{display:flex;flex-direction:column;flex:1}
+/* atalho Bem-estar dentro de "Seu dia": só no celular, alvo de 52 px */
+.w-dia .w-bem{border-top:1px solid var(--traco);color:var(--tinta)}
+.w-dia .w-bem svg{flex:none;color:var(--suave)}
+@media (min-width:900px){ .w-dia .w-bem{display:none} }
 .ini-agora{display:flex}
 .ini-agora .agora{flex:1;display:flex;flex-direction:column}
 .ini-agora .agora .agora-botoes{margin-top:auto;padding-top:var(--e4)}

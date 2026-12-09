@@ -85,7 +85,7 @@ Decisão do Vini (08/12, 19h22): a tela inicial é só o painel de resumo; cara 
 
 ## Barra lateral
 
-Escura nos dois temas (`--lateral-*`), item ativo com fundo `--lateral-ativo` e filete `--lateral-destaque`. No celular, barra de baixo com 7 abas: Início, Tarefas, Caixa, Agenda, Reuniões, Clientes, Funil (rótulo de 12 px abaixo de 430 px).
+Escura nos dois temas (`--lateral-*`), item ativo com fundo `--lateral-ativo` e filete `--lateral-destaque`. No celular, barra de baixo com 7 abas: Início, Tarefas, Caixa, Agenda, Reuniões, Clientes, Funil (rótulo de 12 px abaixo de 430 px). Bem-estar, Números e Conexões ficam no botão Mais do topo; a Bem-estar também tem atalho no Início do celular, na última linha do cartão "Seu dia" (só abaixo de 900 px).
 
 ## Módulos (próximas rodadas)
 

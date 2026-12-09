@@ -165,6 +165,12 @@ function frasePronto(r) {
   if (!r.total) return "Nenhum item marcado hoje.";
   return "Você resolveu " + plural(r.total, "item", "itens") + " hoje.";
 }
+/* o fechamento começa pelo que ela resolveu; sem nada marcado, uma frase neutra, sem cara de dia perdido.
+   Mesma conta e mesma frase na aba Tarefas, no cartão Agora e na aba Bem-estar. */
+function fraseFechamento(r, terminou) {
+  if (r.total) return frasePronto(r);
+  return (terminou ? "Seu dia terminou. " : "") + "Amanhã o painel começa pelo que ficou.";
+}
 /* há quanto tempo o cliente espera, sem culpa: "3 dias de atraso" vira "esperando há 3 dias" */
 function esperaDe(it) {
   var m = /^(\d+) dias? de atraso$/.exec(it.selo || "");
@@ -193,7 +199,7 @@ function urgentesQueFicam(r) {
 function folhaFecharDia() {
   var D = H.D, r = resolvidosDoDia(D);
   abrirFolha("Fechar o dia", [
-    el("p", { "class": "resolveu", text: frasePronto(r) }),
+    el("p", { "class": "resolveu", text: fraseFechamento(r, D.agoraM >= D.J.fim) }),
     r.total ? listaResolvidos(r) : null,
     urgentesQueFicam(r),
     el("p", { "class": "nota", text: r.faltam.length ? plural(r.faltam.length, "item passa", "itens passam") + " para amanhã. Tudo já está gravado." : "Tudo já está gravado." }),
@@ -219,7 +225,7 @@ function cartaoAgora(D, p) {
   var px = proximaAcao(D), c = D.conta;
   if (!px) {
     var fechado = p.estado.fechado, r = resolvidosDoDia(D);
-    var titulo = fechado ? frasePronto(r) : (D.naoCabe.length ? "O que falta não cabe hoje" : "Tudo visto por hoje");
+    var titulo = fechado ? fraseFechamento(r, true) : (D.naoCabe.length ? "O que falta não cabe hoje" : "Tudo visto por hoje");
     return el("section", { "class": "agora vazio" + (fechado ? " fechado" : ""), "aria-label": fechado ? "Dia fechado" : "Agora" }, [
       el("div", { "class": "agora-topo" }, el("span", { "class": "rot", text: fechado ? "Resumo do dia" : "Agora" })),
       el("h2", { text: titulo }),
