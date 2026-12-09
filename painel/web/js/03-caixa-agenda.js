@@ -41,8 +41,16 @@ function telaConversa(c) {
   /* tarefa 14: no celular, a resposta (sugestão e Enviar) aparece sem rolar: só a última mensagem aberta
      (as anteriores num toque) e a caixa de texto um pouco menor */
   var celular = !window.matchMedia("(min-width:900px)").matches;
-  var ocultas = celular && CX.todas !== c.id ? c.mensagens.length - 1 : 0;
+  /* entre 900 e 1199 px também (pedido da vendedora, 09/12 19h): só a última mensagem aberta, para a resposta e o Enviar caberem */
+  var estreito = celular || !window.matchMedia("(min-width:1200px)").matches;
+  var ocultas = estreito && CX.todas !== c.id ? c.mensagens.length - 1 : 0;
   var texto = el("textarea", { id: "resposta", k: "resposta", rows: celular ? "5" : "8", value: c.rascunho_texto || (c.sugestao ? c.sugestao.conteudo.corpo : "") });
+  /* no computador a caixa cresce com o texto: a sugestão aparece inteira, sem rolar dentro dela */
+  if (!celular) {
+    var crescer = function () { texto.style.height = "auto"; texto.style.height = (texto.scrollHeight + 2) + "px"; };
+    texto.addEventListener("input", crescer);
+    requestAnimationFrame(crescer);
+  }
   var erro = erroCampo();
   var enviar = botao("Enviar", { "class": "bt cheio", k: "enviar" }, function () {
     enviar.disabled = true; erro.textContent = "";
@@ -132,7 +140,9 @@ TELAS.caixa = function (args) {
     if (conv && !largo) {
       return [topo(conv.de, null, { href: "#/caixa", rot: "Caixa" }), el("main", null, telaConversa(conv))];
     }
-    var cab = topo("Caixa de entrada", el("p", { "class": "sub-topo", text: n ? plural(n, "conversa precisa", "conversas precisam") + " de resposta" : "Nada esperando resposta" }));
+    /* o número já está na aba Responder e no menu: o topo diz o que a aba não diz, há quanto tempo espera a mais antiga */
+    var antiga = lista.grupos[0].conversas.reduce(function (m, x) { return x.espera_real && (!m || x.espera_real.minutos > m.minutos) ? x.espera_real : m; }, null);
+    var cab = topo("Caixa de entrada", el("p", { "class": "sub-topo", text: !n ? "Nada esperando resposta" : antiga ? "A mais antiga " + antiga.rotulo.charAt(0).toLowerCase() + antiga.rotulo.slice(1) : "Responda pela ordem da lista" }));
     if (!largo) return [cab, el("main", null, listaCaixa(lista, null))];
     return [cab, el("main", null, el("div", { "class": "dois-paineis caixa-email" }, [
       el("div", { "class": "lado-lista" }, listaCaixa(lista, conv ? conv.id : null)),

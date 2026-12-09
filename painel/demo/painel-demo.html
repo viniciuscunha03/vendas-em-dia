@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cNqYgD8wTzb23F/kRRMNM+vHCk5Qhdn1AbID6zVX3FE='; style-src 'sha256-h0et9qLpLNKSzJUHUVKYLFcFr6Rdt1gv+HwgdnzjZzM='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pi1R1RulbWV++xI7I77JRC6VOOz2PfQsUoFeSrdXUCs='; style-src 'sha256-Ia5UeLQawL2RxXoiq8aQVmtI01KKMngHhpdzSjN8S+E='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -1092,8 +1092,16 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
   .caixa-email{grid-template-columns:minmax(300px,320px) minmax(0,1fr)}
   .caixa-email > .lado-lista .segs{display:flex;justify-self:stretch}
   .caixa-email > .lado-lista .seg{flex:1;justify-content:center;padding:0 var(--e2)}
-  .caixa-email > .sec{padding:var(--e4)}
+  .caixa-email > .sec{padding:var(--e3) var(--e4)}
+  .caixa-email .compor{padding:var(--e3)}
+  /* o título "Resposta" fica só para o leitor de tela, como no celular: a sugestão já diz o que é */
+  .caixa-email .compor > h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .caixa-email .leitor-conv .msg{padding:var(--e3)}
   .caixa-email .compor-acoes .quietos{margin-left:0}
+  .caixa-email .lin.conv .loja{flex-wrap:wrap;white-space:normal;gap:0 6px}
+  .caixa-email .lin.conv .loja .lj{max-width:none}
+  .caixa-email .lin.conv .loja .as{white-space:nowrap}
+  .caixa-email .leitor-conv .msg .corpo{margin-top:var(--e1)}
 }
 .origem.com-fontes{align-items:flex-start}
 .origem.com-fontes svg{flex:none;margin-top:2px}
@@ -3960,8 +3968,16 @@ function telaConversa(c) {
   /* tarefa 14: no celular, a resposta (sugestão e Enviar) aparece sem rolar: só a última mensagem aberta
      (as anteriores num toque) e a caixa de texto um pouco menor */
   var celular = !window.matchMedia("(min-width:900px)").matches;
-  var ocultas = celular && CX.todas !== c.id ? c.mensagens.length - 1 : 0;
+  /* entre 900 e 1199 px também (pedido da vendedora, 09/12 19h): só a última mensagem aberta, para a resposta e o Enviar caberem */
+  var estreito = celular || !window.matchMedia("(min-width:1200px)").matches;
+  var ocultas = estreito && CX.todas !== c.id ? c.mensagens.length - 1 : 0;
   var texto = el("textarea", { id: "resposta", k: "resposta", rows: celular ? "5" : "8", value: c.rascunho_texto || (c.sugestao ? c.sugestao.conteudo.corpo : "") });
+  /* no computador a caixa cresce com o texto: a sugestão aparece inteira, sem rolar dentro dela */
+  if (!celular) {
+    var crescer = function () { texto.style.height = "auto"; texto.style.height = (texto.scrollHeight + 2) + "px"; };
+    texto.addEventListener("input", crescer);
+    requestAnimationFrame(crescer);
+  }
   var erro = erroCampo();
   var enviar = botao("Enviar", { "class": "bt cheio", k: "enviar" }, function () {
     enviar.disabled = true; erro.textContent = "";
@@ -4051,7 +4067,9 @@ TELAS.caixa = function (args) {
     if (conv && !largo) {
       return [topo(conv.de, null, { href: "#/caixa", rot: "Caixa" }), el("main", null, telaConversa(conv))];
     }
-    var cab = topo("Caixa de entrada", el("p", { "class": "sub-topo", text: n ? plural(n, "conversa precisa", "conversas precisam") + " de resposta" : "Nada esperando resposta" }));
+    /* o número já está na aba Responder e no menu: o topo diz o que a aba não diz, há quanto tempo espera a mais antiga */
+    var antiga = lista.grupos[0].conversas.reduce(function (m, x) { return x.espera_real && (!m || x.espera_real.minutos > m.minutos) ? x.espera_real : m; }, null);
+    var cab = topo("Caixa de entrada", el("p", { "class": "sub-topo", text: !n ? "Nada esperando resposta" : antiga ? "A mais antiga " + antiga.rotulo.charAt(0).toLowerCase() + antiga.rotulo.slice(1) : "Responda pela ordem da lista" }));
     if (!largo) return [cab, el("main", null, listaCaixa(lista, null))];
     return [cab, el("main", null, el("div", { "class": "dois-paineis caixa-email" }, [
       el("div", { "class": "lado-lista" }, listaCaixa(lista, conv ? conv.id : null)),

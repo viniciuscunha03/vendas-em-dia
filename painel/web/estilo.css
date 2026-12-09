@@ -1082,8 +1082,16 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
   .caixa-email{grid-template-columns:minmax(300px,320px) minmax(0,1fr)}
   .caixa-email > .lado-lista .segs{display:flex;justify-self:stretch}
   .caixa-email > .lado-lista .seg{flex:1;justify-content:center;padding:0 var(--e2)}
-  .caixa-email > .sec{padding:var(--e4)}
+  .caixa-email > .sec{padding:var(--e3) var(--e4)}
+  .caixa-email .compor{padding:var(--e3)}
+  /* o título "Resposta" fica só para o leitor de tela, como no celular: a sugestão já diz o que é */
+  .caixa-email .compor > h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .caixa-email .leitor-conv .msg{padding:var(--e3)}
   .caixa-email .compor-acoes .quietos{margin-left:0}
+  .caixa-email .lin.conv .loja{flex-wrap:wrap;white-space:normal;gap:0 6px}
+  .caixa-email .lin.conv .loja .lj{max-width:none}
+  .caixa-email .lin.conv .loja .as{white-space:nowrap}
+  .caixa-email .leitor-conv .msg .corpo{margin-top:var(--e1)}
 }
 .origem.com-fontes{align-items:flex-start}
 .origem.com-fontes svg{flex:none;margin-top:2px}
