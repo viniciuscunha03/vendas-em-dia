@@ -2,7 +2,7 @@
 
 Este caderno é para o Claude que faz o papel de **gerente do projeto** numa conversa com o Vini (fora das rodadas). Os 8 agentes não precisam ler. Quem gerencia lê inteiro antes de responder e atualiza no fim de cada mudança (seção "Decisões" e "Pendências" sempre).
 
-Última atualização: 09/12/2026, 10h30.
+Última atualização: 09/12/2026, 10h40.
 
 ## Quem é o Vini e como falar com ele
 
@@ -16,7 +16,7 @@ Este caderno é para o Claude que faz o papel de **gerente do projeto** numa con
 
 ## Como a operação funciona
 
-- **Repositório:** github.com/viniciuscunha03/vendas-em-dia (privado). Ramo `homologacao` = trabalho dos agentes. Ramo `main` = aprovado pelo Vini.
+- **Repositório:** github.com/viniciuscunha03/vendas-em-dia (privado). Ramo `homologacao` = todo o trabalho. Ramo `main` = PARADO desde 09/12, 10h36 (última foto aprovada: pedido #2).
 - **Agentes (8, em `.claude/agents/`):** orquestrador (conduz a rodada e media), vendedora (voz da usuária Bia), clientes (lojista Marta e consumidor Rafael, fictícios; escreve cenários em `cenarios/`), construtor, designer (dono do design system e da Sala), integracoes, revisor (confere cada entrega e supervisiona a Sala), auditor (confere o dia).
 - **Regras dos agentes:** `CLAUDE.md` (13 regras). Rodada: `.claude/skills/rodada/SKILL.md`. Descoberta: `.claude/skills/descoberta/SKILL.md`.
 - **Lista de tarefas:** `lista-de-melhorias.md`. **Diário:** `diario/AAAA-MM-DD.md`. **Registro para a Sala:** `diario/registro.jsonl` (uma linha por agente a cada atividade, com `hora` e `agora`; formato em `diario/LEIA-ME.md`).
@@ -51,17 +51,16 @@ Ritmo combinado: construção 4h a 7h, Vini aprova até 9h, ajustes 10h e 11h. R
 
 ### Aprovação e o main
 
-- O Vini aprova pela Sala (botão Aprovar). O GitHub não deixa ele aprovar o próprio pedido, porque os agentes abrem os pedidos com a conta dele.
-- Desde 09/12, 10h02: o orquestrador junta ao main, no início da rodada seguinte, só o pedido com recado "Aprovado pelo Vini: pedido de aprovação #N" (passo 2 da skill da rodada). Merge com `git merge --no-ff` da ponta do pedido e envio ao main pelo git. A ferramenta de merge do GitHub dá 403.
-- O gerente pode juntar ao main quando o Vini aprovar na conversa: mesmo procedimento, mensagem "Aprovado pelo Vini em DD/MM às HHhMM: pedido de aprovação #N".
-- Mudança de regra (CLAUDE.md, skill, settings.json) aprovada pelo Vini vai para os dois ramos. No main, aplicar só esses arquivos (git am do commit), nunca o resto do homologacao.
+- Desde 09/12, 10h36 (decisão do Vini): o main fica parado. Ninguém junta nada ao main, ninguém abre pedido de aprovação. Tudo fica no homologacao até o Vini dizer que está "perfeito"; aí combinar com ele como levar ao main.
+- O Vini aprova ou devolve tarefas pela Sala (recado "Aprovado pelo Vini: tarefa N"); a aprovação só muda o estado da tarefa na lista.
+- Regras dos agentes (CLAUDE.md, skill, agentes) vão para os dois ramos, porque as sessões agendadas carregam as regras do main ao abrir. No main, aplicar só esses arquivos (cherry-pick do commit de regras), nunca o produto.
 
 ### Travas de segurança (guardrails)
 
 - `.claude/settings.json`: libera WebFetch e WebSearch; PROÍBE os conectores com dados reais do Vini (Bling_MCP, Google_Drive, Google_Docs, Google_Sheets, Google_Slides, n8n, Canva, Figma, Miro, Perplexity_Computer, Consensus, Tavily, Claude_Docs) e a edição do próprio arquivo. Testado em 08/12 às 18h40: Bling recusado, GitHub funcionando.
 - As tarefas agendadas carregam todos os conectores da conta, e a tela de edição não deixa tirar; por isso a trava fica no repositório.
 - Dados sempre fictícios. Google real só pela conta de teste boletobom.boletopago@gmail.com (Gmail comum, app externo em teste, autorização vence a cada 7 dias), ligada pelo código, com o Vini autorizando uma vez (`painel/docs/conectar-google-teste.md`). Bling real, no futuro, só por conta de teste do Bling.
-- Ainda falta: trancar o main no GitHub (proteção de ramo). Só o Vini pode, nas configurações do repositório.
+- Trancar o main no GitHub: não faz sentido hoje (os agentes usam a conta do Vini; a trava barraria ou não protegeria). Só com login próprio para os agentes, quando entrar dado real.
 
 ## Decisões do Vini (não reabrir)
 
@@ -72,6 +71,7 @@ Ritmo combinado: construção 4h a 7h, Vini aprova até 9h, ajustes 10h e 11h. R
 - 08/12, 18h35: conectores com dados reais proibidos (ver travas). Sem conector de Gmail.
 - 08/12, 18h49: tarefa 14, redesenho com padrão visual próprio (dashboard inicial, módulos com formato próprio, sem carrossel estilo Netflix, design system antes das telas, documentado para o Fábio ajustar depois com o designer). Substitui o sistema visual antigo.
 - 09/12, 10h02: pedido #2 (redesenho da madrugada) aprovado e no main. Orquestrador liberado para juntar ao main o que o Vini aprovar na Sala.
+- 09/12, 10h36: main parado; só homologacao até ficar perfeito. Sem pedidos de aprovação nem merge. Pendência "trancar o main" saiu.
 - 09/12: a Sala tem que mostrar o que cada agente faz em cada momento, com pouco texto (status, barra, uma linha "Agora").
 
 ## Pendências
@@ -79,8 +79,9 @@ Ritmo combinado: construção 4h a 7h, Vini aprova até 9h, ajustes 10h e 11h. R
 - Tarefa 14 em construção: faltam os módulos Clientes, Agenda, Funil em colunas e Tarefas em duas colunas.
 - Tarefas 8 (filtro de dado sensível) e 12 (ficha antes de ligar) voltam depois da 14. Também a fazer: 10, 11, 6, 1.
 - Tarefa 3 (Google de verdade): falta o Vini fazer a autorização da conta de teste uma vez (uns 10 minutos, guiado).
-- Trancar o main no GitHub (Vini).
 - Avaliação de consumo: semana em 16% às 18h53 de 08/12 (sessão 29%). Rodadas duram em média 41 min. Avaliar modelo mais leve para vendedora, clientes e auditor quando houver mais dados.
+- Recomendado ao Vini às 10h33, sem resposta ainda: rodada das 11h começar pela correção da Sala (3 perguntas velhas como pendentes, estado das tarefas errado, minutos a mais), antes do módulo Agenda.
+- Código das tarefas 8 e 12, pela metade, já está no main (veio nos pedidos #1 e #2, escondido da tela). Antes de qualquer ida futura ao main, separar o pronto do não pronto.
 - Opção oferecida e não decidida: o orquestrador registrar no diário um resumo das conversas entre agentes a cada rodada.
 
 ## Erros que já aconteceram (não repetir)

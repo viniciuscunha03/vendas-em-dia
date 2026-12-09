@@ -19,7 +19,7 @@ Horário de Brasília.
 | Rodada | Tipo | Janela | Fecha o bloco? |
 |---|---|---|---|
 | 04h, 05h, 06h, 07h | Construção | cada uma até :55 | A das 07h: auditoria e boletim até 8h |
-| até 09h | O Vini aprova ou devolve (pedidos de aprovação no GitHub ou recado no diário) | | |
+| até 09h | O Vini aprova ou devolve as tarefas pela Sala de comando (o main está parado desde 09/12 às 10h36) | | |
 | 10h, 11h | Ajustes (primeiro o que o Vini devolveu) | cada uma até :55 | A das 11h: boletim dos ajustes até 12h |
 
 | Agente | Situação |
