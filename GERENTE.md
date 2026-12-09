@@ -2,7 +2,7 @@
 
 Este caderno é para o Claude que faz o papel de **gerente do projeto** numa conversa com o Vini (fora das rodadas). Os 8 agentes não precisam ler. Quem gerencia lê inteiro antes de responder e atualiza no fim de cada mudança (seção "Decisões" e "Pendências" sempre).
 
-Última atualização: 09/12/2026, 10h40.
+Última atualização: 09/12/2026, 10h42.
 
 ## Quem é o Vini e como falar com ele
 
@@ -53,7 +53,7 @@ Ritmo combinado: construção 4h a 7h, Vini aprova até 9h, ajustes 10h e 11h. R
 
 - Desde 09/12, 10h36 (decisão do Vini): o main fica parado. Ninguém junta nada ao main, ninguém abre pedido de aprovação. Tudo fica no homologacao até o Vini dizer que está "perfeito"; aí combinar com ele como levar ao main.
 - O Vini aprova ou devolve tarefas pela Sala (recado "Aprovado pelo Vini: tarefa N"); a aprovação só muda o estado da tarefa na lista.
-- Com o main parado, as regras novas ficam só no homologacao. Em 09/12, 10h40, o envio das regras ao main foi barrado pela trava de segurança (contraria "main parado"). Risco que sobra: o main ainda tem a regra antiga (juntar ao main o pedido aprovado na Sala). Proposto ao Vini: escrever "main parado, sem pedido de aprovação e sem merge" no texto das 3 tarefas agendadas.
+- Com o main parado, as regras novas ficam só no homologacao. Em 09/12, 10h40, o envio das regras ao main foi barrado pela trava de segurança (contraria "main parado"). Risco que sobra: o main ainda tem a regra antiga (juntar ao main o pedido aprovado na Sala). Fechado em 09/12, 10h39 (Vini disse A): o texto das 3 tarefas agendadas agora diz "main parado, sem pedido de aprovação e sem merge" e manda ler as regras do homologacao, que valem acima das do main.
 
 ### Travas de segurança (guardrails)
 
