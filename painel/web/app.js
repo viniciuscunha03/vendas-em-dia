@@ -909,7 +909,9 @@ TELAS.hoje = function () {
         !p.estado.fechado && D.naoCabe.length ? el("button", { type: "button", "class": "nao-cabe", k: "nao-cabe", on: { click: function () {
           var e = {}; D.naoCabe.forEach(function (b) { D.pend(b).forEach(function (it) { e[it.id] = "amanha"; }); });
           agir("POST", "/api/hoje", { estados: e, rotulo: "O que não coube foi para amanhã" });
-        } } }, plural(D.naoCabe.length, "bloco não cabe", "blocos não cabem") + ": para amanhã") : null])
+        } } }, plural(D.naoCabe.length, "bloco não cabe", "blocos não cabem") + ": para amanhã") : null,
+        /* fechar o dia sem rolar: no celular o bloco do fechamento fica no fim da agenda */
+        p.estado.fechado ? null : botao("Fechar o dia", { "class": "bt quieto pequeno", k: "topo-fechar" }, folhaFecharDia)])
     ]));
     var px = proximaAcao(D); H.px = px;
     var agora = cartaoAgora(D, p);
@@ -954,6 +956,13 @@ function widget(classe, ic, titulo, num, urg, destino, k, corpo) {
 function linhaW(attrs, filhos) { return el(attrs.href ? "a" : "button", Object.assign({ "class": "wl" }, attrs.href ? {} : { type: "button" }, attrs), filhos); }
 function vazioW(texto) { return el("p", { "class": "wid-vazio", text: texto }); }
 
+/* linha do atalho Bem-estar: antes do fim, a hora do fim; depois, o que ela resolveu (mesma conta do fechamento) ou frase neutra */
+function fraseAtalhoBem(D, p) {
+  if (!p.estado.fechado && D.agoraM < D.J.fim) return "Seu dia termina às " + hh(D.J.fim);
+  var r = resolvidosDoDia(D);
+  return r.total ? frasePronto(r) : (p.estado.fechado ? "Dia fechado às " + p.estado.fechado : "Seu dia terminou às " + hh(D.J.fim));
+}
+
 TELAS.inicio = function () {
   /* uma chamada de cada vez: o painel local atende um pedido por vez no banco */
   var r = [];
@@ -988,7 +997,7 @@ TELAS.inicio = function () {
       })),
       /* atalho da aba Bem-estar no celular, sem passar de 7 abas na barra de baixo (no computador ela está na lateral) */
       linhaW({ href: "#/bem-estar", "class": "wl w-bem", k: "w-bem" }, [icone("bem", 18), el("span", { "class": "wt" }, [el("span", { "class": "w1", text: "Bem-estar" }),
-        el("span", { "class": "w2", text: p.estado.fechado || D.agoraM >= D.J.fim ? "Veja o que você resolveu hoje" : "Seu dia termina às " + hh(D.J.fim) })]), icone("seta", 18)])
+        el("span", { "class": "w2", text: fraseAtalhoBem(D, p) })]), icone("seta", 18)])
     ]));
 
     /* tarefas: as 3 primeiras pendentes, urgentes antes */

@@ -17,6 +17,13 @@ function widget(classe, ic, titulo, num, urg, destino, k, corpo) {
 function linhaW(attrs, filhos) { return el(attrs.href ? "a" : "button", Object.assign({ "class": "wl" }, attrs.href ? {} : { type: "button" }, attrs), filhos); }
 function vazioW(texto) { return el("p", { "class": "wid-vazio", text: texto }); }
 
+/* linha do atalho Bem-estar: antes do fim, a hora do fim; depois, o que ela resolveu (mesma conta do fechamento) ou frase neutra */
+function fraseAtalhoBem(D, p) {
+  if (!p.estado.fechado && D.agoraM < D.J.fim) return "Seu dia termina às " + hh(D.J.fim);
+  var r = resolvidosDoDia(D);
+  return r.total ? frasePronto(r) : (p.estado.fechado ? "Dia fechado às " + p.estado.fechado : "Seu dia terminou às " + hh(D.J.fim));
+}
+
 TELAS.inicio = function () {
   /* uma chamada de cada vez: o painel local atende um pedido por vez no banco */
   var r = [];
@@ -51,7 +58,7 @@ TELAS.inicio = function () {
       })),
       /* atalho da aba Bem-estar no celular, sem passar de 7 abas na barra de baixo (no computador ela está na lateral) */
       linhaW({ href: "#/bem-estar", "class": "wl w-bem", k: "w-bem" }, [icone("bem", 18), el("span", { "class": "wt" }, [el("span", { "class": "w1", text: "Bem-estar" }),
-        el("span", { "class": "w2", text: p.estado.fechado || D.agoraM >= D.J.fim ? "Veja o que você resolveu hoje" : "Seu dia termina às " + hh(D.J.fim) })]), icone("seta", 18)])
+        el("span", { "class": "w2", text: fraseAtalhoBem(D, p) })]), icone("seta", 18)])
     ]));
 
     /* tarefas: as 3 primeiras pendentes, urgentes antes */

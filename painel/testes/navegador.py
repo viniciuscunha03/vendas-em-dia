@@ -167,11 +167,25 @@ def percorrer(pg, nome, largo):
         pg.wait_for_selector(".w-dia")
         r.toques[r.tarefa] -= 1
         assert pg.locator("#abas .aba").count() == 7
-        assert "Seu dia termina às" in pg.locator("[data-k=w-bem]").inner_text() or "resolveu" in pg.locator("[data-k=w-bem]").inner_text()
+        t = pg.locator("[data-k=w-bem]").inner_text()
+        assert "Seu dia termina às" in t or "resolveu" in t or "terminou" in t or "fechado" in t, t
         r.toque("[data-k=w-bem]")
     pg.wait_for_selector("#titulo-tela")
     assert "Bem-estar" in pg.locator("#titulo-tela").inner_text()
     assert r.toques[r.tarefa] == 1, "Bem-estar deveria abrir com um toque"
+
+    r.comeca("ver o Fechar o dia em Tarefas sem rolar")
+    r.nav("hoje")
+    r.toques[r.tarefa] -= 1
+    bt = pg.locator("[data-k=topo-fechar]")
+    if bt.count():  # some depois que o dia é fechado
+        caixa = bt.first.bounding_box()
+        assert caixa and caixa["y"] >= 0 and caixa["y"] + caixa["height"] <= pg.viewport_size["height"], "Fechar o dia exige rolar: %s" % caixa
+        assert pg.evaluate("window.scrollY") == 0
+        r.toque("[data-k=topo-fechar]")
+        assert "Nenhum item marcado" not in pg.locator("dialog").first.inner_text()
+        pg.keyboard.press("Escape")
+        pg.wait_for_timeout(150)
 
     r.comeca("ver os números")
     r.nav("numeros")

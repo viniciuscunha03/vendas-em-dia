@@ -430,7 +430,9 @@ TELAS.hoje = function () {
         !p.estado.fechado && D.naoCabe.length ? el("button", { type: "button", "class": "nao-cabe", k: "nao-cabe", on: { click: function () {
           var e = {}; D.naoCabe.forEach(function (b) { D.pend(b).forEach(function (it) { e[it.id] = "amanha"; }); });
           agir("POST", "/api/hoje", { estados: e, rotulo: "O que não coube foi para amanhã" });
-        } } }, plural(D.naoCabe.length, "bloco não cabe", "blocos não cabem") + ": para amanhã") : null])
+        } } }, plural(D.naoCabe.length, "bloco não cabe", "blocos não cabem") + ": para amanhã") : null,
+        /* fechar o dia sem rolar: no celular o bloco do fechamento fica no fim da agenda */
+        p.estado.fechado ? null : botao("Fechar o dia", { "class": "bt quieto pequeno", k: "topo-fechar" }, folhaFecharDia)])
     ]));
     var px = proximaAcao(D); H.px = px;
     var agora = cartaoAgora(D, p);

@@ -124,6 +124,8 @@ main{padding:var(--e2) var(--e4) var(--e5);display:grid;grid-template-columns:mi
 .barra-dia i{display:block;height:100%;background:var(--feito)}
 .falta{font-size:var(--t-meta);color:var(--suave);margin-top:var(--e2);display:flex;justify-content:space-between;align-items:center;gap:var(--e2);padding-right:var(--e2)}
 .falta b{font-weight:var(--p-forte);color:var(--tinta)}
+.falta{flex-wrap:wrap}
+.falta [data-k=topo-fechar]{margin:-8px 0 -8px auto}
 .falta .nao-cabe{color:var(--urgente);font-weight:var(--p-medio);min-height:var(--alvo);margin:-12px 0;text-decoration:underline}
 
 /* botões: um cheio por tela ou cartão, o resto quieto */

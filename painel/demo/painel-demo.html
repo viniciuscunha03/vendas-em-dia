@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-aakBCBC3xyaLDgOX3gAvAWCCZXLwO3nvvsH6TnPHqng='; style-src 'sha256-5Rl+8kC6cziaICDHcJtBYr+2sADZGbcD8Qy9hRugbj8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ohzZFPSZRN9/wjC97Yt7f/SDzwUIwU1DpAwF0L8jGf4='; style-src 'sha256-WZV90SxBLgH35SzUSEdTPItK9uCE9wvhe18qJtRZTUo='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -134,6 +134,8 @@ main{padding:var(--e2) var(--e4) var(--e5);display:grid;grid-template-columns:mi
 .barra-dia i{display:block;height:100%;background:var(--feito)}
 .falta{font-size:var(--t-meta);color:var(--suave);margin-top:var(--e2);display:flex;justify-content:space-between;align-items:center;gap:var(--e2);padding-right:var(--e2)}
 .falta b{font-weight:var(--p-forte);color:var(--tinta)}
+.falta{flex-wrap:wrap}
+.falta [data-k=topo-fechar]{margin:-8px 0 -8px auto}
 .falta .nao-cabe{color:var(--urgente);font-weight:var(--p-medio);min-height:var(--alvo);margin:-12px 0;text-decoration:underline}
 
 /* botões: um cheio por tela ou cartão, o resto quieto */
@@ -3547,7 +3549,9 @@ TELAS.hoje = function () {
         !p.estado.fechado && D.naoCabe.length ? el("button", { type: "button", "class": "nao-cabe", k: "nao-cabe", on: { click: function () {
           var e = {}; D.naoCabe.forEach(function (b) { D.pend(b).forEach(function (it) { e[it.id] = "amanha"; }); });
           agir("POST", "/api/hoje", { estados: e, rotulo: "O que não coube foi para amanhã" });
-        } } }, plural(D.naoCabe.length, "bloco não cabe", "blocos não cabem") + ": para amanhã") : null])
+        } } }, plural(D.naoCabe.length, "bloco não cabe", "blocos não cabem") + ": para amanhã") : null,
+        /* fechar o dia sem rolar: no celular o bloco do fechamento fica no fim da agenda */
+        p.estado.fechado ? null : botao("Fechar o dia", { "class": "bt quieto pequeno", k: "topo-fechar" }, folhaFecharDia)])
     ]));
     var px = proximaAcao(D); H.px = px;
     var agora = cartaoAgora(D, p);
@@ -3592,6 +3596,13 @@ function widget(classe, ic, titulo, num, urg, destino, k, corpo) {
 function linhaW(attrs, filhos) { return el(attrs.href ? "a" : "button", Object.assign({ "class": "wl" }, attrs.href ? {} : { type: "button" }, attrs), filhos); }
 function vazioW(texto) { return el("p", { "class": "wid-vazio", text: texto }); }
 
+/* linha do atalho Bem-estar: antes do fim, a hora do fim; depois, o que ela resolveu (mesma conta do fechamento) ou frase neutra */
+function fraseAtalhoBem(D, p) {
+  if (!p.estado.fechado && D.agoraM < D.J.fim) return "Seu dia termina às " + hh(D.J.fim);
+  var r = resolvidosDoDia(D);
+  return r.total ? frasePronto(r) : (p.estado.fechado ? "Dia fechado às " + p.estado.fechado : "Seu dia terminou às " + hh(D.J.fim));
+}
+
 TELAS.inicio = function () {
   /* uma chamada de cada vez: o painel local atende um pedido por vez no banco */
   var r = [];
@@ -3626,7 +3637,7 @@ TELAS.inicio = function () {
       })),
       /* atalho da aba Bem-estar no celular, sem passar de 7 abas na barra de baixo (no computador ela está na lateral) */
       linhaW({ href: "#/bem-estar", "class": "wl w-bem", k: "w-bem" }, [icone("bem", 18), el("span", { "class": "wt" }, [el("span", { "class": "w1", text: "Bem-estar" }),
-        el("span", { "class": "w2", text: p.estado.fechado || D.agoraM >= D.J.fim ? "Veja o que você resolveu hoje" : "Seu dia termina às " + hh(D.J.fim) })]), icone("seta", 18)])
+        el("span", { "class": "w2", text: fraseAtalhoBem(D, p) })]), icone("seta", 18)])
     ]));
 
     /* tarefas: as 3 primeiras pendentes, urgentes antes */

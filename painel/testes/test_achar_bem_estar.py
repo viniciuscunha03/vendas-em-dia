@@ -37,6 +37,7 @@ class TestAcharBemEstar(unittest.TestCase):
         self.assertIn('href: "#/bem-estar"', ini)
         self.assertIn('k: "w-bem"', ini)
         self.assertIn('"Seu dia termina às "', ini)
+        self.assertIn("text: fraseAtalhoBem(D, p)", ini)
         with open(os.path.join(apoio.RAIZ, "web", "estilo.css"), encoding="utf-8") as f:
             css = f.read()
         self.assertIn("@media (min-width:900px){ .w-dia .w-bem{display:none} }", css)   # só no celular
@@ -46,6 +47,38 @@ class TestAcharBemEstar(unittest.TestCase):
         trecho = ini[ini.index("atalho da aba Bem-estar"):ini.index("]));", ini.index("atalho da aba Bem-estar"))].lower()
         for palavra in ("humor", "sono", "sintoma", "cansa", "estresse", "ansiedade", "sentindo"):
             self.assertNotIn(palavra, trecho)
+
+
+class TestFecharSemRolar(unittest.TestCase):
+    def test_fechar_o_dia_no_topo_de_tarefas(self):
+        hoje = ler("02-hoje.js")
+        tela = hoje[hoje.index("TELAS.hoje = function"):]
+        topo = tela[tela.index('var cab = el("header"'):tela.index("var px = proximaAcao(D)")]
+        self.assertIn('k: "topo-fechar" }, folhaFecharDia)', topo)          # no topo, perto do resumo do dia
+        self.assertIn('p.estado.fechado ? null : botao("Fechar o dia"', topo)  # some depois de fechado
+        self.assertIn('"bt quieto pequeno"', topo[topo.index("topo-fechar") - 80:])  # quieto: o Agora segue como ação principal
+
+
+ATALHO = r"""
+const fs = require("fs"), vm = require("vm");
+const ctx = { TELAS: {}, setInterval: function () {}, hh: function (m) { return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }, plural: function (n, um, muitos) { return n + " " + (n === 1 ? um : muitos); } };
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(process.argv[1], "utf8") + "\n" + fs.readFileSync(process.argv[2], "utf8"), ctx);
+const bl = { tipo: "tarefa" };
+function D(agora, estado) { return { agoraM: agora, J: { fim: 18 * 60 }, todos: [{ id: "a", estado: estado, acao: { tipo: "contato" }, _b: bl }], blocoDe: function (x) { return x._b; } }; }
+console.log(JSON.stringify([ctx.fraseAtalhoBem(D(600, "pendente"), { estado: {} }), ctx.fraseAtalhoBem(D(1100, "pendente"), { estado: {} }),
+  ctx.fraseAtalhoBem(D(1100, "feito"), { estado: {} }), ctx.fraseAtalhoBem(D(900, "pendente"), { estado: { fechado: "15:00" } })]));
+"""
+
+
+@unittest.skipUnless(shutil.which("node"), "Node não instalado")
+class TestAtalhoDepoisDoFim(unittest.TestCase):
+    def test_atalho_nao_promete_o_que_nao_ha(self):
+        saida = subprocess.run(["node", "-e", ATALHO, os.path.join(JS, "02-hoje.js"), os.path.join(JS, "02a-inicio.js")],
+                               capture_output=True, text=True, timeout=30)
+        self.assertEqual(saida.returncode, 0, saida.stderr)
+        self.assertEqual(json.loads(saida.stdout), ["Seu dia termina às 18:00", "Seu dia terminou às 18:00",
+                                                    "Você resolveu 1 item hoje.", "Dia fechado às 15:00"])
 
 
 RODAR = r"""
