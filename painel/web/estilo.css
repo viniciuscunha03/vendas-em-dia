@@ -723,6 +723,9 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
   .torrada{left:auto;right:var(--e6);bottom:var(--e5);width:420px}
   .lateral{grid-row:1 / span 2}
   .dica{grid-column:2;grid-row:1;margin:var(--e4) var(--e6) 0;max-width:1180px}
+  /* 09/12 16h (tarefa 14, item 8b): no computador a dica é uma faixa de uma linha, botões à direita */
+  .dica:not([hidden]){display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:var(--e3);padding:var(--e1) var(--e1) var(--e1) var(--e4)}
+  .dica .ac{grid-column:3}
   .dica + .conteudo,.conteudo{grid-column:2}
   .dica:not([hidden]) ~ .conteudo{grid-row:2}
   .casca{align-content:start}
