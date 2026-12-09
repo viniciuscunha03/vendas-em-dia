@@ -384,7 +384,7 @@ function linhaTelefone(cid) {
   var caixa = el("div", { "class": "tel-curto", hidden: true });
   api("GET", "/api/clientes/" + cid).then(function (f) {
     if (!f.telefone) return;
-    junta(caixa, [el("span", null, [el("span", { "class": "nota", text: "Telefone " }), el("b", { text: f.telefone })]),
+    junta(caixa, [el("span", null, [el("span", { "class": "nota", text: f.nome ? "Telefone de " + f.nome : "Telefone" }), el("b", { text: f.telefone })]),
       botao("Copiar número", { "class": "bt quieto pequeno", k: "copiar-tel" }, function () { copiar(f.telefone); })]);
     caixa.hidden = false;
   }, function () {});
@@ -462,7 +462,9 @@ TELAS.hoje = function () {
         el("button", { type: "button", "class": "bt quieto pequeno", k: "reorganizar", on: { click: function () { folhaReorganizar(D); } } }, "Reorganizar")]),
       H.filtro ? listaFiltrada(D) : agendaDoDia(D)
     ]);
-    var dir = el("div", { "class": "hoje-dir" }, [agora, linhasAux, px && px.it.acao.contato_id ? (window.matchMedia("(min-width:900px)").matches ? fichaCurta(px.it.acao.contato_id) : linhaTelefone(px.it.acao.contato_id)) : null]);
+    /* no computador a ficha curta vem depois dos avisos; no celular o telefone vem logo abaixo do cartão Agora */
+    var largoT = window.matchMedia("(min-width:900px)").matches, cidT = px && px.it.acao.contato_id;
+    var dir = el("div", { "class": "hoje-dir" }, [agora, cidT && !largoT ? linhaTelefone(cidT) : null, linhasAux, cidT && largoT ? fichaCurta(cidT) : null]);
     return [cab, el("main", null, el("div", { "class": "hoje-grade" }, [
       dir, agenda
     ]))];

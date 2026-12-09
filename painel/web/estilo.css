@@ -236,7 +236,10 @@ button.h{border-radius:var(--raio);width:100%;text-align:right}
 .m .nw{white-space:nowrap}
 .tel-curto{display:flex;align-items:center;justify-content:space-between;gap:var(--e2);padding:0 var(--e2)}
 .tel-curto[hidden]{display:none}
-.tel-curto .bt{min-height:var(--alvo)}
+.tel-curto .bt{min-height:var(--alvo);white-space:nowrap;flex:none}
+.tel-curto > span{min-width:0}
+.tel-curto .nota{display:block}
+.tel-curto b{white-space:nowrap}
 .m .selo{margin-right:6px}
 .seta{transition:transform var(--rapido);color:var(--suave)}
 [aria-expanded="true"] .seta{transform:rotate(180deg)}
@@ -323,8 +326,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .compor-acoes .cheio{min-width:160px}
 .compor-acoes .quietos{display:flex;gap:var(--e1);margin-left:auto;flex-wrap:wrap}
 .nota{font-size:var(--t-meta);color:var(--suave)}
-.nota.sim{display:flex;gap:6px;align-items:center}
-.nota.sim::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--destaque);flex:none}
+.nota.sim{display:flex;gap:6px;align-items:flex-start}
+.nota.sim::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--destaque);flex:none;margin-top:.45em}
 
 /* =============================================================== FICHA DO CLIENTE */
 .ficha-cab .p{color:var(--suave);font-size:var(--t-corpo)}
@@ -1073,3 +1076,15 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
   .ag-agora::before{content:"";position:absolute;left:0;top:-6px;width:10px;height:10px;border-radius:50%;background:var(--urgente)}
   .ag-agora span{position:absolute;right:0;top:-1.6em;font-size:12px;font-weight:var(--p-forte);color:var(--urgente);background:var(--fundo);padding:0 var(--e1)}
 }
+
+/* Caixa entre 900 e 1199 px (tarefa 14, item 8b): lista mais estreita e menos margem, para a conversa e a resposta não ficarem espremidas */
+@media (min-width:900px) and (max-width:1199px){
+  .caixa-email{grid-template-columns:minmax(300px,320px) minmax(0,1fr)}
+  .caixa-email > .lado-lista .segs{display:flex;justify-self:stretch}
+  .caixa-email > .lado-lista .seg{flex:1;justify-content:center;padding:0 var(--e2)}
+  .caixa-email > .sec{padding:var(--e4)}
+  .caixa-email .compor-acoes .quietos{margin-left:0}
+}
+.origem.com-fontes{align-items:flex-start}
+.origem.com-fontes svg{flex:none;margin-top:2px}
+.origem.com-fontes > span{white-space:normal;overflow:visible}

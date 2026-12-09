@@ -9,7 +9,8 @@ function linhaConversa(c, ativa) {
     el("span", { "class": "marca-conv", "aria-hidden": "true" }),
     el("div", { "class": "tx" }, [
       el("div", { "class": "t1" }, [espera ? el("span", { "class": "so-leitor", text: "Espera resposta: " }) : null,
-        el("span", { "class": "nome", text: pessoa || c.de }), el("span", { "class": "q", text: c.quando_rotulo })]),
+        /* com o selo "Espera há ...", a hora ao lado repetiria a mesma informação: fica só o selo */
+        el("span", { "class": "nome", text: pessoa || c.de }), c.espera_real ? null : el("span", { "class": "q", text: c.quando_rotulo })]),
       el("div", { "class": "loja" }, [pessoa ? el("span", { "class": "lj", text: c.de }) : null, el("span", { "class": "as", text: c.assunto })]),
       el("div", { "class": "b", text: c.trecho }),
       chipsConversa(c)
@@ -68,7 +69,9 @@ function telaConversa(c) {
     })),
     el("div", { "class": "compor" + (celular ? " compor-preso" : "") }, [
       el("h2", { "class": celular ? "so-leitor" : null }, el("label", { "for": "resposta", text: "Resposta" })),
-      c.sugestao ? el("p", { "class": "origem", title: "De: " + c.sugestao.fontes.join(", ") }, [icone("sugestao", 16), el("span", null, ["Sugestão do ", el("b", { text: c.sugestao.origem }), ", às " + c.sugestao.hora + ". De: " + c.sugestao.fontes.join(", ") + "."])])
+      /* a origem da sugestão sem cortar: no computador, com a base em seguida (quebra a linha se precisar);
+         no celular, só a origem e a hora, e a base vai para baixo, junto do aviso, para a resposta e o Enviar seguirem à vista */
+      c.sugestao ? el("p", { "class": "origem" + (celular ? "" : " com-fontes") }, [icone("sugestao", 16), el("span", null, ["Sugestão do ", el("b", { text: c.sugestao.origem }), ", às " + c.sugestao.hora + (celular ? "." : ", com base em: " + semQuebra(c.sugestao.fontes.join(", ")) + ".")])])
         : (c.rascunho_texto ? el("p", { "class": "origem" }, [icone("sugestao", 16), el("span", { text: "Rascunho do pós-reunião." })]) : null),
       texto, erro,
       el("div", { "class": "compor-acoes" }, [enviar, celular ? null : quietos]),
@@ -76,9 +79,14 @@ function telaConversa(c) {
     ]),
     /* no celular, a resposta fica presa acima da barra de abas (sempre à vista, em qualquer altura de tela);
        Criar tarefa, a ficha e o aviso de simulação vêm logo abaixo, no fim da conversa */
-    celular ? el("div", { "class": "compor-depois" }, [quietos, nota]) : null
+    celular ? el("div", { "class": "compor-depois" }, [quietos, c.sugestao ? fontesSugestao(c) : null, nota]) : null
   ]);
 }
+function fontesSugestao(c) {
+  return el("p", { "class": "nota fontes-sug", text: "A sugestão teve como base: " + semQuebra(c.sugestao.fontes.join(", ")) + "." });
+}
+/* "e-mail" não quebra no hífen (troca pelo hífen que não quebra linha) */
+function semQuebra(t) { return String(t).replace(/-/g, "\u2011"); }
 function iniciaisConv(nome) {
   var p = String(nome || "?").replace(/[^A-Za-zÀ-ÿ ]/g, " ").trim().split(/\s+/);
   return ((p[0] || "?").charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : "")).toUpperCase();
