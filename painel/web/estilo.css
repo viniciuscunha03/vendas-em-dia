@@ -676,9 +676,10 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 
 /* =============================================================== COMPUTADOR */
 @media (min-width:900px){
-  body{padding-bottom:var(--e5)}
+  body{padding-bottom:0}
   .abas{display:none}
-  .casca{display:grid;grid-template-columns:232px minmax(0,1fr);max-width:none}
+  /* a faixa escura da lateral vai até o fim da página, mesmo quando o conteúdo é mais alto que a janela */
+  .casca{display:grid;grid-template-columns:232px minmax(0,1fr);max-width:none;padding-bottom:var(--e5);background:linear-gradient(to right,var(--lateral-fundo) 232px,transparent 232px)}
   .lateral{display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh;overflow-y:auto;padding:var(--e4) var(--e3);background:var(--lateral-fundo);color:var(--lateral-tinta)}
   .lateral .marca-p{font-weight:var(--p-forte);font-size:var(--t-item);padding:var(--e1) var(--e3) 0}
   .lateral .emp{font-size:var(--t-meta);color:var(--lateral-suave);padding:0 var(--e3) var(--e3)}
@@ -814,7 +815,7 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .wid-cab{display:flex;align-items:center;gap:var(--e2);padding:var(--e3) var(--e3) var(--e2) var(--e4);border-bottom:1px solid var(--traco);min-height:52px}
 .wid-cab svg{color:var(--suave)}
 .wid-cab h2{font-size:var(--t-corpo);font-weight:var(--p-medio);flex:1;min-width:0}
-.wid-cab .wn{font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--suave);background:var(--toque);border-radius:6px;padding:1px var(--e2)}
+.wid-cab .wn{white-space:nowrap;font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--suave);background:var(--toque);border-radius:6px;padding:1px var(--e2)}
 .wid-cab .wn.urg{background:var(--urgente-fundo);color:var(--urgente)}
 .wid-cab a{font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--destaque);text-decoration:none;min-height:var(--alvo);display:inline-flex;align-items:center;padding:0 var(--e2);border-radius:var(--raio)}
 .wid-kpi{padding:var(--e3) var(--e4) 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--e2)}
@@ -827,6 +828,7 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .wl .wt{flex:1;min-width:0}
 .wl .w1{display:block;font-weight:var(--p-medio);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wl .w2{display:block;font-size:var(--t-meta);color:var(--suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w-clientes .wl .w1,.w-clientes .wl .w2{white-space:normal}
 .wl .w2.urg{color:var(--urgente);font-weight:var(--p-medio)}
 .wl .wh{font-weight:var(--p-forte);font-size:var(--t-meta);min-width:44px;color:var(--tinta)}
 .wl .wd{font-size:var(--t-meta);color:var(--suave);white-space:nowrap}
@@ -840,7 +842,7 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .dia-w{display:grid;gap:var(--e1);padding:var(--e3) var(--e4) var(--e4)}
 .dia-w .trilho{height:8px;border-radius:4px;background:var(--toque);overflow:hidden}
 .dia-w .trilho i{display:block;height:100%;background:var(--feito)}
-.dia-w .leg{display:flex;justify-content:space-between;font-size:var(--t-meta);color:var(--suave)}
+.dia-w .leg{display:flex;flex-wrap:wrap;gap:0 var(--e2);justify-content:space-between;font-size:var(--t-meta);color:var(--suave)}
 .ini-agora .agora{box-shadow:var(--cartao-sombra);border:1px solid var(--cartao-borda)}
 @media (min-width:900px){
   .painel-ini{grid-template-columns:repeat(6,minmax(0,1fr))}

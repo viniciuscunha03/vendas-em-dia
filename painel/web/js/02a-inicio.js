@@ -41,7 +41,7 @@ TELAS.inicio = function () {
     var wDia = widget("w-dia", "relogio", "Seu dia", null, false, null, null, el("div", null, [
       el("div", { "class": "dia-w" }, [
         el("div", { "class": "leg" }, [el("span", null, [el("b", { text: c.feito + " de " + c.total }), " feitos"]),
-          el("span", { text: p.estado.fechado ? "Dia fechado às " + p.estado.fechado : "Faltam " + dur(c.falta) + ", até " + hh(D.J.fim) })]),
+          el("span", { text: p.estado.fechado ? "Dia fechado às " + p.estado.fechado : dur(c.falta) + " de tarefas, dia até " + hh(D.J.fim) })]),
         el("div", { "class": "trilho", "aria-hidden": "true" }, barra)]),
       /* os quatro números do dia, cada um abre a lista de Tarefas */
       el("div", { "class": "mini-n" }, [
@@ -83,10 +83,11 @@ TELAS.inicio = function () {
     /* clientes: retornos atrasados primeiro, depois os próximos */
     var lista = (cli.clientes || []).filter(function (x) { return !x.encerrado && x.proximo_data; });
     var atrasados = lista.filter(function (x) { return x.atrasado; });
-    var wCli = widget("w-clientes", "clientes", "Clientes para retomar", atrasados.length, atrasados.length > 0, "#/clientes", "w-abrir-clientes",
+    /* o selo diz o que o número conta: só os atrasados */
+    var wCli = widget("w-clientes", "clientes", "Clientes para retomar", atrasados.length ? plural(atrasados.length, "atrasado", "atrasados") : null, atrasados.length > 0, "#/clientes", "w-abrir-clientes",
       lista.length ? el("div", { "class": "wid-lista" }, lista.slice(0, 4).map(function (x) {
-        return linhaW({ href: "#/clientes/" + x.id, k: "w-cli:" + x.id }, [el("span", { "class": "wt" }, [el("span", { "class": "w1", text: x.nome + (x.pessoa ? ", " + x.pessoa : "") }),
-          el("span", { "class": "w2", text: x.proximo_passo })]), el("span", { "class": "wd" + (x.atrasado ? " urg" : ""), text: x.proximo_rotulo })]);
+        return linhaW({ href: "#/clientes/" + x.id, k: "w-cli:" + x.id }, [el("span", { "class": "wt" }, [el("span", { "class": "w1", text: x.nome }),
+          el("span", { "class": "w2", text: [x.pessoa && x.pessoa !== x.nome ? x.pessoa : null, x.proximo_passo].filter(Boolean).join(". ") })]), el("span", { "class": "wd" + (x.atrasado ? " urg" : ""), text: x.proximo_rotulo })]);
       })) : vazioW("Nenhum retorno marcado."));
 
     /* funil: valor em aberto e barras por etapa */
