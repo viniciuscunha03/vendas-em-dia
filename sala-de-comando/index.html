@@ -742,9 +742,19 @@ function barraAndamento(feitas, total, rotulo){
   return el("div", {class:"andamento"}, [el("div", {class:"rot"}, [el("span", {text: rotulo || (total ? feitas + " de " + total + " etapas" : "Etapas ainda não registradas")}), el("span", {class:"num", text: pct + "%"})]),
     el("div", {class:"trilho", role:"progressbar", "aria-valuemin":"0", "aria-valuemax":String(total || 1), "aria-valuenow":String(feitas), "aria-label":"Andamento"}, [el("i", {style:"width:" + pct + "%"})])]);
 }
+function prJaDecidido(pr){ const t = DADOS.recadosTexto || ""; const n = "pedido de aprovação #" + pr.number + " ";
+  return t.includes("Aprovado pelo Vini: " + n) ? "aprovou" : t.includes("Devolvido pelo Vini: " + n) ? "devolveu" : ""; }
+async function decidirPR(pr, aprovado, comentario, botao){
+  if(botao) botao.disabled = true;
+  const txt = aprovado ? "Aprovado pelo Vini: pedido de aprovação #" + pr.number + " (" + pr.title + "). Orquestrador: junte ao main no início da próxima rodada."
+                       : "Devolvido pelo Vini: pedido de aprovação #" + pr.number + " (" + pr.title + "). " + (comentario || "Sem comentário.");
+  try{ await gravarRecado("orquestrador", txt); avisar(aprovado ? "Aprovado. O orquestrador junta ao principal na próxima rodada." : "Devolvido. O orquestrador recebe na próxima rodada."); await atualizar(); return true; }
+  catch(e){ avisar("Não consegui gravar: " + motivo(e) + ". Tente de novo."); if(botao) botao.disabled = false; return false; }
+}
 function pendencias(){
   const p = DADOS.decisoes.map(d => ({tipo:"decisao", d, titulo:d.pergunta, sub:"Recomendamos: " + d.recomenda}));
-  DADOS.prs.forEach(pr => { const t = DADOS.tarefas.find(x => x.pr === pr); p.push({tipo:"aprovar", tarefa: t ? t.id : null, pr, titulo:"Aprovar: " + (t ? t.titulo : pr.title), sub:"Pedido de aprovação aberto no GitHub.", acao: t ? "Ver e aprovar" : "Abrir no GitHub"}); });
+  DADOS.prs.forEach(pr => { const t = DADOS.tarefas.find(x => x.pr === pr); const ja = prJaDecidido(pr);
+    p.push({tipo:"pr", tarefa: t ? t.id : null, pr, ja, titulo:"Aprovar: " + (t ? t.titulo : pr.title), sub: ja ? "Você " + ja + ". O orquestrador aplica na próxima rodada." : "Pedido de aprovação #" + pr.number + ". Aprovar junta a entrega ao principal."}); });
   DADOS.tarefas.filter(t => t.coluna === "esperando" && !t.pr && !t.travada).forEach(t => p.push({tipo:"aprovar", tarefa:t.id, titulo:"Decidir: " + t.titulo, sub:"Marcada como esperando você na lista.", acao:"Ver"}));
   DADOS.tarefas.filter(t => t.travada).forEach(t => p.push({tipo:"pergunta", agente:t.agente || "orquestrador", tarefa:t.id, titulo: nomeDe(t.agente || "orquestrador") + (t.pergunta ? " pergunta: " + t.pergunta : " está travado em " + t.titulo), sub:"Tarefa " + t.n + ".", acao:"Responder"}));
   return p;
@@ -827,6 +837,13 @@ function vGeral(){
     el("span", {class:"ic-wrap"}, [icone("esperando")]),
     el("div", {class:"txt"}, [el("strong", {text:it.titulo}), el("span", {text:it.sub})]),
     el("div", {class:"botoes"}, it.d.opcoes.map((o, k) => el("button", {class:"btn" + (k === 0 ? " primario" : ""), type:"button", onclick:(ev) => decidir(it.d, o, ev.currentTarget), text:capital(o)})))
+  ]) : it.tipo === "pr" ? el("div", {class:"espera-item"}, [
+    el("span", {class:"ic-wrap"}, [icone("esperando")]),
+    el("div", {class:"txt"}, [el("strong", {text:it.titulo}), el("span", {text:it.sub})]),
+    it.ja ? el("span", {class:"discreto", text: it.ja === "aprovou" ? "Aprovado" : "Devolvido"}) : el("div", {class:"botoes"}, [
+      el("button", {class:"btn primario", type:"button", onclick:(ev) => decidirPR(it.pr, true, "", ev.currentTarget)}, [icone("check"), "Aprovar"]),
+      it.tarefa ? el("button", {class:"btn", type:"button", onclick:() => abrirTarefa(it.tarefa), text:"Ver ou devolver"}) : el("a", {class:"btn", href:link(it.pr.html_url), target:"_blank", rel:"noopener", text:"Ver no GitHub"})
+    ])
   ]) : el("div", {class:"espera-item"}, [
     el("span", {class:"ic-wrap"}, [icone(it.tipo === "pergunta" ? "conversa" : it.tipo === "doc" ? "diario" : "esperando")]),
     el("div", {class:"txt"}, [el("strong", {text:it.titulo}), el("span", {text:it.sub})]),
@@ -959,12 +976,12 @@ function montarDialogo(id){
     const erro = el("p", {class:"erro-campo", id:"erroDevolver", hidden:true, text:"Escreva o que precisa mudar para devolver."});
     const area = el("textarea", {id:"comentDevolver", "aria-describedby":"erroDevolver", placeholder:"Ex.: troque a ordem dos itens da barra"});
     corpo.appendChild(el("div", {class:"decisao", role:"region", "aria-label":"Sua decisão"}, [
-      el("p", {}, [el("strong", {text:"Sua decisão. "}), t.pr ? "Aprovar é aceitar o pedido no GitHub: a entrega entra no principal." : "Esta tarefa está marcada como esperando você."]),
+      el("p", {}, [el("strong", {text:"Sua decisão. "}), t.pr ? "Aprovar junta a entrega ao principal: o orquestrador faz isso no início da próxima rodada." : "Esta tarefa está marcada como esperando você."]),
       el("div", {}, [el("label", {class:"rot", for:"comentDevolver", text:"Para devolver, diga o que muda"}), area, erro]),
       el("div", {class:"botoes"}, [
-        t.pr ? el("a", {class:"btn primario", href:link(t.pr.html_url), target:"_blank", rel:"noopener"}, [icone("check"), "Aprovar no GitHub"]) : null,
+        t.pr ? el("button", {class:"btn primario", type:"button", onclick:async (ev) => { if(await decidirPR(t.pr, true, "", ev.currentTarget)) fecharTarefa(); }}, [icone("check"), "Aprovar"]) : null,
         el("button", {class:"btn", type:"button", onclick:async (ev) => { const txt = area.value.trim(); if(!txt){ erro.hidden = false; area.focus(); return; } ev.currentTarget.disabled = true;
-          try{ await gravarRecado(t.agente || "orquestrador", "Sobre a tarefa " + t.n + ": Devolvido. " + txt); avisar("Devolvida. " + nomeDe(t.agente || "orquestrador") + " recebe na próxima rodada."); fecharTarefa(); atualizar(); }catch(e){ avisar("Não consegui gravar no repositório: " + motivo(e) + ". Tente de novo."); ev.currentTarget.disabled = false; } }}, [icone("voltar"), "Devolver com comentário"])
+          try{ if(t.pr){ if(await decidirPR(t.pr, false, "Sobre a tarefa " + t.n + ": " + txt)) fecharTarefa(); return; } await gravarRecado(t.agente || "orquestrador", "Sobre a tarefa " + t.n + ": Devolvido. " + txt); avisar("Devolvida. " + nomeDe(t.agente || "orquestrador") + " recebe na próxima rodada."); fecharTarefa(); atualizar(); }catch(e){ avisar("Não consegui gravar no repositório: " + motivo(e) + ". Tente de novo."); ev.currentTarget.disabled = false; } }}, [icone("voltar"), "Devolver com comentário"])
       ])
     ]));
   } else if(ts.travada){
@@ -1240,6 +1257,7 @@ async function atualizar(){
     const propostas = await Promise.all(dirsDesc.map(async d => ["proposta " + d, (await arquivo("descoberta/" + d + "/proposta.md")).texto]));
     const recadosTodos = recados.concat(await recadosDaSala());
     montar(lista.texto, registro, diarios, recadosTodos, prs, rodadas);
+    DADOS.recadosTexto = recadosTodos.map(r => r[1] || "").join("\n");
     DADOS.decisoes = lerDecisoes(propostas.concat(Object.entries(diarios).map(([d, x]) => ["diário " + d, x])), recadosTodos);
     const ui = estado.ui; estado = estadoInicial(); estado.ui = ui;
     faixa.textContent = "Dados reais do repositório, atualizados às " + hhmm(new Date()) + ".";

@@ -18,7 +18,7 @@ Rodadas de construção seguem `.claude/skills/rodada/SKILL.md`. Rodadas de desc
 
 ## Regras que valem para todos, sempre
 
-1. Trabalhe só no ramo `homologacao` ou em ramos criados a partir dele. Nunca envie nada direto para o `main`. O `main` só muda quando o Vini aprova um pedido de aprovação (pull request).
+1. Trabalhe só no ramo `homologacao` ou em ramos criados a partir dele. Nunca envie nada direto para o `main`. O `main` só muda quando o Vini aprova um pedido de aprovação (pull request). Exceção única (decisão do Vini em 09/12 às 10h02): o orquestrador junta ao `main` o pedido que o Vini aprovou pelo botão Aprovar da Sala de comando, seguindo o passo 2 da skill da rodada. Nenhum outro agente junta nada ao `main`, e nenhum pedido sem esse recado de aprovação.
 2. Só dados fictícios e conectores simulados. Nenhum dado real de cliente, nenhuma senha, chave, token ou credencial em arquivo nenhum.
 3. Uma tarefa por vez por agente. Entregue pequeno e testado.
 4. Antes de entregar, rode os testes da pasta que você mexeu e anote o resultado:

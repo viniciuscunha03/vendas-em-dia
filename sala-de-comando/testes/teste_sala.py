@@ -37,6 +37,10 @@ async def main():
     await pg.evaluate("location.hash='#conversa'"); await pg.wait_for_timeout(300)
     await pg.click("text=Recado ao agente"); await pg.fill("#campoMsg","teste de recado"); await pg.click("#btnEnviarMsg"); await pg.wait_for_timeout(800)
     await pg.evaluate("location.hash='#geral'"); await pg.wait_for_timeout(500)
+    await pg.click(".espera-item button:has-text('Aprovar')"); await pg.wait_for_timeout(800)
+    aprov = await pg.evaluate("Object.values(window.__DB).some(r => (r.texto||'').startsWith('Aprovado pelo Vini: pedido de aprovação #1 '))")
+    print("aprovacao gravada:", aprov); assert aprov, "a aprovacao do pedido nao foi gravada"
+    await pg.screenshot(path="/tmp/sala-aprovado.png")
     await pg.click("text=Abrir o Vendas em Dia >> nth=0"); await pg.wait_for_timeout(3000)
     await pg.screenshot(path="/tmp/sala-sistema.png")
     fr=pg.frame_locator("#dlgSistema iframe"); print("demo titulo:", await fr.locator("body").inner_text(timeout=5000)[:0] if False else "")
