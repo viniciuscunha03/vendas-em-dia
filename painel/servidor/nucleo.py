@@ -626,6 +626,8 @@ class Painel(Reunioes):
         if cv["estado"] == "precisa":  # tarefa 10: quanto tempo espera, só em horas de expediente
             desde, seguidas = esp_.da_conversa(msgs)  # sem mensagem do cliente (só rascunho meu): sem espera
             r["espera"] = esp_.espera(desde, self.agora(), self.jornada) if seguidas else None
+            # tarefa 14: o que a tela mostra é o tempo de relógio desde a mensagem sem resposta ("Espera há 2 dias")
+            r["espera_real"] = esp_.espera_real(desde, self.agora()) if seguidas else None
             r["seguidas"] = seguidas
         return r
 
@@ -634,8 +636,8 @@ class Painel(Reunioes):
         for chave, titulo in GRUPOS_CAIXA:
             cvs = self.reg.todos("conversas", "estado=?", (chave,), "ultima_em DESC, id")
             lista = [self._resumo_conversa(c) for c in cvs]
-            if chave == "precisa":  # quem espera mais vem primeiro
-                lista.sort(key=lambda x: (x["espera"] is None, -(x["espera"] or {"minutos": 0})["minutos"], x["id"]))
+            if chave == "precisa":  # quem espera há mais tempo vem primeiro (a mensagem sem resposta mais antiga)
+                lista.sort(key=lambda x: (x["espera"] is None, (x["espera"] or {"desde": ""})["desde"], x["id"]))
             grupos.append({"chave": chave, "titulo": titulo, "conversas": lista})
         return {"grupos": grupos}
 

@@ -574,6 +574,7 @@
     if (cv.estado === "precisa") {  /* tarefa 10: quanto tempo espera, só em horas de expediente */
       var dc = ESPERA.daConversa(msgs);
       r.espera = dc.seguidas ? ESPERA.espera(dc.desde, agora(), J) : null;  /* sem mensagem do cliente (só rascunho meu): sem espera */
+      r.espera_real = dc.seguidas ? ESPERA.esperaReal(dc.desde, agora()) : null;  /* tarefa 14: o que a tela mostra */
       r.seguidas = dc.seguidas;
     }
     return r;
@@ -581,7 +582,7 @@
   function caixa() {
     return { grupos: GRUPOS_CAIXA.map(function (g) {
       var lista = todos("conversas", function (c) { return c.estado === g[0]; }, porChaves("-ultima_em", "id")).map(resumoConversa);
-      if (g[0] === "precisa") lista.sort(function (a, b) { return ((a.espera === null) - (b.espera === null)) || ((b.espera ? b.espera.minutos : 0) - (a.espera ? a.espera.minutos : 0)) || (a.id - b.id); });  /* quem espera mais vem primeiro */
+      if (g[0] === "precisa") lista.sort(function (a, b) { var da = a.espera ? a.espera.desde : "", db = b.espera ? b.espera.desde : ""; return ((a.espera === null) - (b.espera === null)) || (da < db ? -1 : da > db ? 1 : 0) || (a.id - b.id); });  /* quem espera há mais tempo vem primeiro */
       return { chave: g[0], titulo: g[1], conversas: lista };
     }) };
   }
@@ -1172,7 +1173,15 @@
       var dele = msgs.slice(um_ + 1).filter(function (m) { return !m.minha; });
       return { desde: dele.length ? dele[0].quando : null, seguidas: dele.length };
     }
-    return { minutosExpediente: minutosExpediente, rotulo: rotulo, espera: espera, daConversa: daConversa };
+    /* tarefa 14: tempo de relógio desde a mensagem sem resposta, o que a tela mostra (igual a servidor/espera.py) */
+    function minutosReais(desde, ag) { return Math.max(0, Math.floor((ms(ag) - ms(desde)) / 60000)); }
+    function rotuloReal(m) {
+      if (m < 60) return "Espera há " + m + " min";
+      if (m < 1440) return "Espera há " + Math.floor(m / 60) + " h";
+      var d = Math.floor(m / 1440); return "Espera há " + d + (d === 1 ? " dia" : " dias");
+    }
+    function esperaReal(desde, ag) { var m = minutosReais(desde, ag); return { minutos: m, rotulo: rotuloReal(m) }; }
+    return { minutosExpediente: minutosExpediente, rotulo: rotulo, espera: espera, daConversa: daConversa, minutosReais: minutosReais, rotuloReal: rotuloReal, esperaReal: esperaReal };
   })();
   /* tarefa 9: promessa vaga vira combinado com prazo (igual a servidor/promessas.py) */
   var PROMESSAS = (function () {

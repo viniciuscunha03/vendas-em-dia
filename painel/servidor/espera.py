@@ -50,6 +50,28 @@ def espera(desde, agora, jornada):
     return {"desde": desde, "minutos": m, "rotulo": rotulo(m)}
 
 
+def minutos_reais(desde, agora):
+    """Tarefa 14: o tempo de relógio desde a mensagem do cliente sem resposta (noite e fim de semana contam)."""
+    a = datetime.strptime(desde[:16], "%Y-%m-%dT%H:%M")
+    b = datetime.strptime(agora[:16], "%Y-%m-%dT%H:%M")
+    return max(0, int((b - a).total_seconds() // 60))
+
+
+def rotulo_real(minutos):
+    """Texto curto que a vendedora lê na Caixa: "Espera há 40 min", "Espera há 15 h", "Espera há 2 dias"."""
+    if minutos < 60:
+        return "Espera há %d min" % minutos
+    if minutos < 24 * 60:
+        return "Espera há %d h" % (minutos // 60)
+    d = minutos // (24 * 60)
+    return "Espera há %d dia%s" % (d, "" if d == 1 else "s")
+
+
+def espera_real(desde, agora):
+    m = minutos_reais(desde, agora)
+    return {"minutos": m, "rotulo": rotulo_real(m)}
+
+
 def da_conversa(mensagens):
     """Recebe as mensagens em ordem (cada uma com "quando" e "minha"). Devolve (desde, seguidas): a primeira mensagem
     do cliente depois da minha última resposta (ou a primeira de todas, se nunca respondi) e quantas vieram seguidas."""

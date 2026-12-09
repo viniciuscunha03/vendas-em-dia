@@ -1015,7 +1015,7 @@ TELAS.inicio = function () {
     var wEmail = widget("w-email", "email", "E-mail", esperam.length, false, "#/caixa", "w-abrir-caixa",
       esperam.length ? el("div", { "class": "wid-lista" }, esperam.slice(0, 3).map(function (cv) {
         return linhaW({ href: "#/caixa", k: "w-conv:" + cv.id }, [el("span", { "class": "wt" }, [el("span", { "class": "w1", text: (cv.cliente && cv.cliente.nome) || cv.de }),
-          el("span", { "class": "w2", text: cv.assunto })]), el("span", { "class": "wd", text: cv.espera ? cv.espera.rotulo.replace("esperando há ", "há ") : cv.quando_rotulo })]);
+          el("span", { "class": "w2", text: cv.assunto })]), el("span", { "class": "wd", text: cv.espera_real ? cv.espera_real.rotulo.replace("Espera há ", "há ") : cv.quando_rotulo })]);
       })) : vazioW("Ninguém esperando resposta."));
 
     /* agenda: as próximas horas do dia (compromissos e blocos de tarefa); o número conta só os compromissos */
@@ -1074,9 +1074,10 @@ function linhaConversa(c, ativa) {
       chipsConversa(c)
     ])]));
 }
-/* tarefa 10: no "Precisa de resposta", quanto tempo o cliente espera (horas de expediente) e quantas mensagens mandou seguidas, escrito */
+/* no "Responder", há quanto tempo o cliente espera (tempo de relógio, tarefa 14) e quantas mensagens mandou seguidas, escrito.
+   Quem não espera resposta não mostra tempo. */
 function chipsConversa(c) {
-  var esp = c.espera && c.espera.rotulo ? c.espera.rotulo.charAt(0).toUpperCase() + c.espera.rotulo.slice(1) : null;
+  var esp = c.espera_real ? c.espera_real.rotulo : null;
   var seg = c.seguidas >= 2 ? c.seguidas + " mensagens seguidas" : null;
   var itens = [esp ? selo("neutro espera", esp) : null, seg ? selo("neutro", seg) : null,
     c.rascunho ? selo("sim", "Rascunho") : null, !c.cliente ? selo("neutro", "Sem cliente") : null].filter(Boolean);
@@ -1095,7 +1096,11 @@ function listaCaixa(r, ativa) {
   ]);
 }
 function telaConversa(c) {
-  var texto = el("textarea", { id: "resposta", k: "resposta", rows: "8", value: c.rascunho_texto || (c.sugestao ? c.sugestao.conteudo.corpo : "") });
+  /* tarefa 14: no celular, a resposta (sugestão e Enviar) aparece sem rolar: só a última mensagem aberta
+     (as anteriores num toque) e a caixa de texto um pouco menor */
+  var celular = !window.matchMedia("(min-width:900px)").matches;
+  var ocultas = celular && CX.todas !== c.id ? c.mensagens.length - 1 : 0;
+  var texto = el("textarea", { id: "resposta", k: "resposta", rows: celular ? "5" : "8", value: c.rascunho_texto || (c.sugestao ? c.sugestao.conteudo.corpo : "") });
   var erro = erroCampo();
   var enviar = botao("Enviar", { "class": "bt cheio", k: "enviar" }, function () {
     enviar.disabled = true; erro.textContent = "";
@@ -1113,11 +1118,12 @@ function telaConversa(c) {
   return el("section", { "class": "sec leitor-conv", "aria-label": "Conversa" }, [
     el("div", { "class": "conv-cab" }, [el("h2", { "class": "conv-assunto", text: c.assunto }),
       el("div", { "class": "conv-de" }, [el("span", { "class": "conv-email", text: c.para }), chipsConversa(c)])]),
-    el("div", { "class": "msgs" }, c.mensagens.map(function (m) {
+    ocultas > 0 ? botao(ocultas === 1 ? "Ver a mensagem anterior" : "Ver as " + ocultas + " mensagens anteriores", { "class": "bt quieto pequeno", k: "conv-anteriores" }, function () { CX.todas = c.id; pintar(); }) : null,
+    el("div", { "class": "msgs" }, c.mensagens.slice(ocultas).map(function (m) {
       return el("article", { "class": "msg" + (m.minha ? " minha" : "") }, [el("div", { "class": "quem" }, [el("span", { "class": "av", "aria-hidden": "true", text: iniciaisConv(m.nome) }), el("b", { text: m.nome }), el("span", { text: m.quando_rotulo })]), el("div", { "class": "corpo", text: m.corpo })]);
     })),
     el("div", { "class": "compor" }, [
-      el("h2", null, el("label", { "for": "resposta", text: "Resposta" })),
+      el("h2", { "class": celular ? "so-leitor" : null }, el("label", { "for": "resposta", text: "Resposta" })),
       c.sugestao ? el("p", { "class": "origem", title: "De: " + c.sugestao.fontes.join(", ") }, [icone("sugestao", 16), el("span", null, ["Sugestão do ", el("b", { text: c.sugestao.origem }), ", às " + c.sugestao.hora + ". De: " + c.sugestao.fontes.join(", ") + "."])])
         : (c.rascunho_texto ? el("p", { "class": "origem" }, [icone("sugestao", 16), el("span", { text: "Rascunho do pós-reunião." })]) : null),
       texto, erro,

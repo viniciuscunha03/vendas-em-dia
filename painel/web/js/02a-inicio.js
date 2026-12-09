@@ -76,7 +76,7 @@ TELAS.inicio = function () {
     var wEmail = widget("w-email", "email", "E-mail", esperam.length, false, "#/caixa", "w-abrir-caixa",
       esperam.length ? el("div", { "class": "wid-lista" }, esperam.slice(0, 3).map(function (cv) {
         return linhaW({ href: "#/caixa", k: "w-conv:" + cv.id }, [el("span", { "class": "wt" }, [el("span", { "class": "w1", text: (cv.cliente && cv.cliente.nome) || cv.de }),
-          el("span", { "class": "w2", text: cv.assunto })]), el("span", { "class": "wd", text: cv.espera ? cv.espera.rotulo.replace("esperando há ", "há ") : cv.quando_rotulo })]);
+          el("span", { "class": "w2", text: cv.assunto })]), el("span", { "class": "wd", text: cv.espera_real ? cv.espera_real.rotulo.replace("Espera há ", "há ") : cv.quando_rotulo })]);
       })) : vazioW("Ninguém esperando resposta."));
 
     /* agenda: as próximas horas do dia (compromissos e blocos de tarefa); o número conta só os compromissos */

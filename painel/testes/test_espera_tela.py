@@ -13,7 +13,7 @@ class TestEsperaNaTela(unittest.TestCase):
             self.app = f.read()
 
     def test_usa_o_rotulo_da_espera(self):
-        self.assertIn("c.espera.rotulo", self.js)
+        self.assertIn("c.espera_real.rotulo", self.js)  # tarefa 14: a tela mostra o tempo de relógio
         self.assertIn("chipsConversa(c)", self.js)
 
     def test_mensagens_seguidas_so_a_partir_de_duas(self):

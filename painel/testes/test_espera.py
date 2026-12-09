@@ -63,8 +63,11 @@ class TestCaixa(unittest.TestCase):
         for c in precisa:
             self.assertEqual(set(c["espera"]), {"desde", "minutos", "rotulo"})
             self.assertGreaterEqual(c["seguidas"], 1)
-        chaves = [(-c["espera"]["minutos"], c["id"]) for c in precisa]
+        # tarefa 14: ordem pela mensagem sem resposta mais antiga; nunca contraria a ordem por horas de expediente
+        chaves = [(c["espera"]["desde"], c["id"]) for c in precisa]
         self.assertEqual(chaves, sorted(chaves))
+        minutos = [c["espera"]["minutos"] for c in precisa]
+        self.assertEqual(minutos, sorted(minutos, reverse=True))
         # quem escreveu sexta às 17h45 espera mais que quem escreveu no domingo à noite (fim de semana não conta)
         sexta = [c for c in precisa if c["espera"]["desde"] == "2026-12-04T17:45"][0]
         self.assertEqual(precisa[0]["id"], sexta["id"])
@@ -152,8 +155,8 @@ class TestParidadeEspera(unittest.TestCase):
         finally:
             os.unlink(f.name)
         js = json.loads(saida)[0]
-        self.assertEqual([(c["id"], c["espera"], c["seguidas"]) for c in js["dados"]["grupos"][0]["conversas"]],
-                         [(c["id"], c["espera"], c["seguidas"]) for c in py["grupos"][0]["conversas"]])
+        self.assertEqual([(c["id"], c["espera"], c["espera_real"], c["seguidas"]) for c in js["dados"]["grupos"][0]["conversas"]],
+                         [(c["id"], c["espera"], c["espera_real"], c["seguidas"]) for c in py["grupos"][0]["conversas"]])
 
 
     def test_rascunho_igual(self):
