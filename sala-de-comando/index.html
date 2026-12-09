@@ -605,7 +605,10 @@ function md(src){
 }
 
 /* ===================== MONTAGEM DOS DADOS ===================== */
-const ESTADO_COL = e => /entregue/.test(e) ? "entregue" : /revis/.test(e) ? "revisao" : /constru/.test(e) ? "construcao" : /esperando|travad/.test(e) ? "esperando" : "afazer";
+// O estado vale pela primeira expressão depois de "Estado:" ("esperando o Vini (... revisor ...)" é esperando).
+const ESTADOS_LISTA = [["entregue", /entregue/], ["revisao", /revis/], ["construcao", /constru/], ["esperando", /esperando/], ["travada", /travad/], ["afazer", /a fazer/]];
+function estadoPrincipal(e){ let melhor = ["afazer", Infinity]; ESTADOS_LISTA.forEach(([k, re]) => { const i = String(e || "").search(re); if(i >= 0 && i < melhor[1]) melhor = [k, i]; }); return melhor[0]; }
+const ESTADO_COL = e => { const k = estadoPrincipal(e); return k === "travada" ? "esperando" : k; };
 function agenteDoTexto(txt){ const t = (txt || "").toLowerCase(); if(/nenhum|claude/.test(t)) return ""; const ach = EQUIPE.map(e => e[0]).find(id => t.includes(id) || t.includes(nomeSemAcento(EQUIPE.find(x => x[0] === id)[1]))); return ach || ""; }
 function nomeSemAcento(s){ return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
 function lerLista(txt){
@@ -618,7 +621,7 @@ function lerLista(txt){
     let etapas = [];
     const bloco = p.split(/^- Etapas:.*$/m)[1];
     if(bloco) etapas = bloco.split("\n").map(s => s.match(/^\s+(?:[-*]|\d+\.)\s+(?:\[[ xX]\]\s*)?(.*)/)).filter(Boolean).map(x => [x[1], "", ""]);
-    tarefas.push({n:+m[1], id:"t" + m[1], titulo:m[2].trim(), agenteTxt:campo("Agente"), agente:agenteDoTexto(campo("Agente")), estadoTxt, coluna:ESTADO_COL(estadoTxt), travada:/travad/.test(estadoTxt), objetivo:campo("Objetivo"), pergunta:campo("Pergunta ao Vini"), etapas});
+    tarefas.push({n:+m[1], id:"t" + m[1], titulo:m[2].trim(), agenteTxt:campo("Agente"), agente:agenteDoTexto(campo("Agente")), estadoTxt, coluna:ESTADO_COL(estadoTxt), travada:estadoPrincipal(estadoTxt) === "travada", objetivo:campo("Objetivo"), pergunta:campo("Pergunta ao Vini"), etapas});
   });
   return {tarefas, ritmo};
 }
@@ -627,9 +630,14 @@ function montar(lista, registro, diarios, recados, prs, rodadas){
   const {tarefas, ritmo} = lerLista(lista);
   const reg = registro.filter(r => r && r.agente).map(r => Object.assign({}, r, {agente: /^cliente-/.test(r.agente) ? "clientes" : r.agente === "supervisor-sala" ? "revisor" : r.agente}));
   DADOS.listaMd = lista; DADOS.registroBruto = reg;
+  // Minutos: cada linha traz o total da rodada até ali; vale só a última linha de cada agente em cada rodada.
+  const chaveR = r => r.data + "|" + (r.rodada || r.inicio || "") + "|" + r.agente, ultimaDe = {};
+  reg.forEach((r, i) => { ultimaDe[chaveR(r)] = i; });
+  const minR = (r, i) => ultimaDe[chaveR(r)] === i ? (+r.minutos || 0) : 0;
   DADOS.ritmo = ritmo; DADOS.prs = prs; DADOS.rodadas = rodadas; DADOS.diariosMd = diarios;
   DADOS.tarefas = tarefas.map(t => {
     const rs = reg.filter(r => +r.tarefa === t.n), u = rs[rs.length - 1];
+    const min = reg.reduce((s, r, i) => s + (+r.tarefa === t.n ? minR(r, i) : 0), 0);
     const total = u && +u.etapas_total ? +u.etapas_total : t.etapas.length;
     let etapas = t.etapas.slice(); while(etapas.length < total) etapas.push(["Etapa " + (etapas.length + 1), "", ""]);
     let feitas = u ? Math.min(+u.etapas_concluidas || 0, etapas.length) : 0;
@@ -637,19 +645,18 @@ function montar(lista, registro, diarios, recados, prs, rodadas){
     for(let i = 0; i < feitas; i++){ etapas[i][1] = u ? u.agente : t.agente; etapas[i][2] = u ? fmtData(u.data) + " " + (u.fim || "") : ""; }
     const testes = !u || !u.testes ? {estado:"semrodar", ok:0, total:0, detalhe:[]} : /falh/.test(u.testes) ? {estado:"falhando", ok:0, total:0, detalhe:[String(u.testes)]} : /pass/.test(u.testes) ? {estado:"passando", ok:0, total:0, detalhe:[]} : {estado:"semrodar", ok:0, total:0, detalhe:[]};
     const pr = prs.find(p => new RegExp("tarefa\\s*" + t.n + "\\b", "i").test(p.title) || (p.title || "").toLowerCase().includes(t.titulo.toLowerCase().slice(0, 24)));
-    const min = rs.reduce((s, r) => s + (+r.minutos || 0), 0);
     return {id:t.id, n:t.n, titulo:t.titulo, agente:t.agente, agenteTxt:t.agenteTxt, coluna:t.coluna, travada:t.travada, objetivo:t.objetivo, pergunta:t.pergunta,
-      aprovacao: !!pr || /esperando/.test(t.estadoTxt), pr, etapas, feitas, testes, entregueEm: t.coluna === "entregue" && u ? fmtData(u.data) : "",
+      aprovacao: !!pr || estadoPrincipal(t.estadoTxt) === "esperando", pr, etapas, feitas, testes, entregueEm: t.coluna === "entregue" && u ? fmtData(u.data) : "",
       custo: t.coluna === "entregue" ? {min, rodadas:new Set(rs.map(r => r.data + r.rodada)).size} : null};
   });
   DADOS.ordem = DADOS.tarefas.map(t => t.n + ". " + t.titulo);
   // Diário: uma entrada por linha do registro
-  DADOS.diario = reg.map(r => {
+  DADOS.diario = reg.map((r, i) => {
     let txt = r.tarefa !== undefined && r.tarefa !== null && r.tarefa !== "" ? "Tarefa " + r.tarefa : "Trabalho da rodada";
     if(+r.etapas_total) txt += ": " + r.etapas_concluidas + " de " + r.etapas_total + " etapas";
     txt += "."; if(r.travado) txt += " Travado: " + r.travado + ".";
     const est = /falh/.test(r.testes || "") ? "falhando" : /pass/.test(r.testes || "") ? "passando" : "semrodar";
-    return [r.data, r.inicio || r.rodada || "", r.agente, txt, [est, 0, 0], !!r.entregou, "t" + r.tarefa, +r.minutos || 0, r.rodada || ""];
+    return [r.data, r.inicio || r.rodada || "", r.agente, txt, [est, 0, 0], !!r.entregou, "t" + r.tarefa, minR(r, i), r.rodada || ""];
   });
   // Boletins e respostas aos recados vêm do diário de cada dia
   DADOS.boletins = {}; const respostas = [];
@@ -695,16 +702,31 @@ function montar(lista, registro, diarios, recados, prs, rodadas){
 }
 
 /* ===================== DECISÕES (regra 12: uma linha, opções e recomendação) ===================== */
-function lerDecisoes(textos, recados){
+function lerDecisoes(textos, recados, prsAbertos){
+  // Pergunta vale se: está numa seção "Para o Vini" do diário (ou numa proposta), não foi respondida pela Sala,
+  // não está marcada como respondida ou encerrada e, se fala de um pedido de aprovação, o pedido ainda está aberto.
   const respondidas = recados.map(r => r[1] || "").join("\n");
+  const abertos = new Set((prsAbertos || []).map(p => +p.number));
+  const FECHOU = /respondid|encerrad|resolvid|não é preciso perguntar|~~/i;
+  const marcas = l => (l.match(/\d{1,2}h\d{2}|#\d+|tarefa \d+/gi) || []).map(x => x.toLowerCase());
   const vistas = new Set(), out = [];
-  textos.forEach(([origem, txt]) => (txt || "").split("\n").forEach(l => {
-    const m = l.match(/^\s*(?:\d+[.)]|[-*])\s+(.+?\?)\s*Op[çc][õo]es:\s*(.+?)\.\s*Recomendamos:\s*(.+?)\s*$/i); if(!m) return;
-    const pergunta = m[1].replace(/\*\*/g, "").trim(); if(vistas.has(pergunta)) return; vistas.add(pergunta);
-    if(respondidas.includes("Decisão: " + pergunta)) return;
-    const opcoes = m[2].split(/\s*,\s*|\s+ou\s+/i).map(s => s.trim()).filter(Boolean).slice(0, 4);
-    if(opcoes.length >= 2) out.push({pergunta, opcoes, recomenda:m[3].trim(), origem});
-  }));
+  textos.forEach(([origem, txt]) => {
+    const linhas = (txt || "").split("\n"), doDiario = /^diário/.test(origem);
+    let naSecao = !doDiario;
+    linhas.forEach((l, i) => {
+      if(doDiario && /^#{1,6}\s/.test(l)){ naSecao = /^#{1,6}\s*Para o Vini/i.test(l); return; }
+      if(!naSecao) return;
+      const m = l.match(/^\s*(?:\d+[.)]|[-*])\s+(.+?\?)\s*Op[çc][õo]es:\s*(.+?)\.\s*Recomendamos:\s*(.+?)\s*$/i); if(!m) return;
+      if(FECHOU.test(l)) return;
+      const pedidos = (l.match(/pedido(?: de aprovação)?\s*#(\d+)|\/pull\/(\d+)/gi) || []).map(x => +x.match(/(\d+)\s*$/)[1]);
+      if(pedidos.some(n => !abertos.has(n))) return;
+      const mq = marcas(l); if(mq.length && linhas.slice(i + 1).some(o => FECHOU.test(o) && marcas(o).some(x => mq.includes(x)))) return;
+      const pergunta = m[1].replace(/\*\*/g, "").trim(); if(vistas.has(pergunta)) return; vistas.add(pergunta);
+      if(respondidas.includes("Decisão: " + pergunta)) return;
+      const opcoes = m[2].split(/\s*,\s*|\s+ou\s+/i).map(s => s.trim()).filter(Boolean).slice(0, 4);
+      if(opcoes.length >= 2) out.push({pergunta, opcoes, recomenda:m[3].trim(), origem});
+    });
+  });
   return out.slice(0, 3);
 }
 async function decidir(d, opcao, botao){
@@ -834,7 +856,9 @@ function vGeral(){
   const pos = m => (m/1440*100).toFixed(2) + "%";
   const regua = el("div", {class:"regua", role:"img", "aria-label":"Hoje: agora " + hhmm(new Date()) + (hs.length ? ", rodadas às " + juntarE(hs) : ", sem rodadas hoje") + "."});
   regua.appendChild(el("div", {class:"eixo"}, [el("div", {class:"passado", style:"width:" + pos(AG)})]));
-  let ultRot = 9999; hs.slice().reverse().forEach(h => { regua.appendChild(el("span", {class:"marco", style:"left:" + pos(minutos(h))})); if(ultRot - minutos(h) >= 90 && Math.abs(minutos(h) - AG) >= 45){ regua.appendChild(el("span", {class:"rot-m", "aria-hidden":"true", style:"left:" + pos(minutos(h)), text:h})); ultRot = minutos(h); } });
+  // Distância mínima entre rótulos, em minutos, pela largura real da régua (um rótulo "15:00" ocupa cerca de 48 px com folga).
+  const largR = Math.max(200, (document.getElementById("vista-geral").clientWidth || window.innerWidth) - 48), passoRot = Math.max(90, Math.ceil(48 / largR * 1440));
+  let ultRot = 9999; hs.slice().reverse().forEach(h => { regua.appendChild(el("span", {class:"marco", style:"left:" + pos(minutos(h))})); if(ultRot - minutos(h) >= passoRot && Math.abs(minutos(h) - AG) >= passoRot / 2){ regua.appendChild(el("span", {class:"rot-m", "aria-hidden":"true", style:"left:" + pos(minutos(h)), text:h})); ultRot = minutos(h); } });
   regua.appendChild(el("span", {class:"agora", style:"left:" + pos(AG)})); regua.appendChild(el("span", {class:"rot-m agora-r", "aria-hidden":"true", style:"left:" + pos(AG), text:"agora"}));
   hero.appendChild(regua);
   const andaram = new Set(linhasDia(HOJE).map(e => e[6])).size, entregas = linhasDia(HOJE).filter(e => e[5]).length;
@@ -1280,7 +1304,7 @@ async function atualizar(){
     const recadosTodos = recados.concat(await recadosDaSala());
     montar(lista.texto, registro, diarios, recadosTodos, prs, rodadas);
     DADOS.recadosTexto = recadosTodos.map(r => r[1] || "").join("\n");
-    DADOS.decisoes = lerDecisoes(propostas.concat(Object.entries(diarios).map(([d, x]) => ["diário " + d, x])), recadosTodos);
+    DADOS.decisoes = lerDecisoes(propostas.concat(Object.entries(diarios).map(([d, x]) => ["diário " + d, x])), recadosTodos, prs);
     const ui = estado.ui; estado = estadoInicial(); estado.ui = ui;
     faixa.textContent = "Dados reais do repositório, atualizados às " + hhmm(new Date()) + ".";
     renderizar(estado.ui.vista); montarNav();
