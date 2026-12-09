@@ -349,9 +349,9 @@ function dicaNaTela() {
   else if (ESTADO.dicaGuardada) { ESTADO.dicaGuardada = false; proximaDica(); }
 }
 var DICAS = [
-  "O cartão Agora mostra a próxima ação. Dê o resultado e a seguinte sobe.",
+  "O cartão Agora mostra a próxima ação. Dê o resultado e vem a seguinte.",
   "Toque no nome do cliente para abrir a ficha, com pedidos e histórico.",
-  "Depois de uma reunião, traga a transcrição: o painel sugere o que gravar e os combinados. Nada é gravado sem você confirmar."
+  "Depois da reunião, traga a transcrição. O painel sugere o que gravar e só grava com o seu sim."
 ];
 function proximaDica() {
   var d = document.getElementById("dica");
@@ -969,8 +969,9 @@ TELAS.inicio = function () {
   /* uma chamada de cada vez: o painel local atende um pedido por vez no banco */
   var r = [];
   function pega(c) { return function () { return api("GET", c).then(function (x) { r.push(x); }); }; }
-  return pega("/api/hoje")().then(pega("/api/caixa")).then(pega("/api/clientes")).then(pega("/api/funil")).then(function () {
-    var p = r[0], caixa = r[1], cli = r[2], funil = r[3];
+  return pega("/api/hoje")().then(pega("/api/caixa")).then(pega("/api/clientes")).then(pega("/api/funil"))
+    .then(pega("/api/agenda" + qs({ inicio: ESTADO.inicio.data, dias: 1 }))).then(function () {
+    var p = r[0], caixa = r[1], cli = r[2], funil = r[3], ag = r[4];
     H.plano = p;
     var D = montarDia(p); H.D = D; H.px = proximaAcao(D);
     if (D.refNula) api("POST", "/api/hoje", { inicial: true, ref: D.agoraM }).catch(function () {});
@@ -991,12 +992,8 @@ TELAS.inicio = function () {
         el("div", { "class": "leg" }, [el("span", null, [el("b", { text: c.feito + " de " + c.total }), " feitos"]),
           el("span", { text: p.estado.fechado ? "Dia fechado às " + p.estado.fechado : dur(c.falta) + " de tarefas, dia até " + hh(D.J.fim) })]),
         el("div", { "class": "trilho", "aria-hidden": "true" }, barra)]),
-      /* os quatro números do dia, cada um abre a lista de Tarefas */
-      el("div", { "class": "mini-n" }, [
-        ["Urgentes", c.urgente, "urg"], ["Para hoje", c.hoje, ""], ["Se der tempo", c.extra, ""], ["Feitos", c.feito, "ok"]
-      ].map(function (n) {
-        return el("a", { href: "#/hoje", "class": "mn " + n[2], k: "w-dia-" + n[0].toLowerCase().replace(/ /g, "-") }, [el("b", { text: String(n[1]) }), el("span", { text: n[0] })]);
-      })),
+      /* 09/12 17h (item 8b): os quatro números (urgentes, para hoje, se der tempo, feitos) saíram daqui:
+         o cartão Tarefas já mostra quantas são e quais são urgentes, e "feitos" está na barra acima. */
       /* atalho da aba Bem-estar no celular, sem passar de 7 abas na barra de baixo (no computador ela está na lateral) */
       linhaW({ href: "#/bem-estar", "class": "wl w-bem", k: "w-bem" }, [icone("bem", 18), el("span", { "class": "wt" }, [el("span", { "class": "w1", text: "Bem-estar" }),
         el("span", { "class": "w2", text: fraseAtalhoBem(D, p) })]), icone("seta", 18)])
@@ -1006,10 +1003,13 @@ TELAS.inicio = function () {
     var pend = D.todos.filter(function (it) { var b = D.blocoDe(it); return it.estado === "pendente" && b && b.tipo !== "fixo"; })
       .sort(function (x, y) { return ORDEM_PRIO[x.prioridade] - ORDEM_PRIO[y.prioridade]; });
     var wTar = widget("w-tarefas", "tarefa", "Tarefas", ESTADO.contadores && ESTADO.contadores.hoje != null ? ESTADO.contadores.hoje : c.urgente + c.hoje, c.urgente > 0, "#/hoje", "w-abrir-hoje",
-      pend.length ? el("div", { "class": "wid-lista" }, pend.slice(0, 3).map(function (it) {
+      pend.length ? el("div", null, [
+        /* o único lugar do Início com a conta de urgentes (antes repetida no cartão Seu dia) */
+        c.urgente ? el("p", { "class": "wid-resumo urg", text: plural(c.urgente, "urgente", "urgentes") + (c.extra ? ", " + c.extra + " se der tempo" : "") }) : null,
+        el("div", { "class": "wid-lista" }, pend.slice(0, 3).map(function (it) {
         return linhaW({ k: "w-tar:" + it.id, on: { click: function () { abrirItem(it); } } }, [el("span", { "class": "wt" }, [el("span", { "class": "w1", text: it.titulo }),
           el("span", { "class": "w2" + (it.prioridade === "urgente" ? " urg" : ""), text: (it.prioridade === "urgente" ? "Urgente. " : "") + (it.motivo || NOME_PRIO[it.prioridade]) })])]);
-      })) : vazioW("Nenhuma tarefa pendente."));
+      }))]) : vazioW("Nenhuma tarefa pendente."));
 
     /* e-mail: quem espera resposta, quem espera mais primeiro */
     var grupo = (caixa.grupos || []).filter(function (g) { return g.chave === "precisa"; })[0];
@@ -1020,16 +1020,18 @@ TELAS.inicio = function () {
           el("span", { "class": "w2", text: cv.assunto })]), el("span", { "class": "wd", text: cv.espera_real ? cv.espera_real.rotulo.replace("Espera há ", "há ") : cv.quando_rotulo })]);
       })) : vazioW("Ninguém esperando resposta."));
 
-    /* agenda: as próximas horas do dia (compromissos e blocos de tarefa); o número conta só os compromissos */
-    var fixos = D.linhas.filter(function (b) { return b.tipo === "fixo" && b.ini + b.dur > D.agoraM; });
-    var proximas = D.linhas.filter(function (b) { return b.ini + b.dur > D.agoraM; });
-    var wAg = widget("w-agenda", "agenda", "Agenda", fixos.length, false, "#/agenda", "w-abrir-agenda",
-      proximas.length ? el("div", { "class": "wid-lista" }, proximas.slice(0, 3).map(function (b) {
-        var it = b.itens[0] || {}, fixo = b.tipo === "fixo", n = fixo ? 0 : D.pend(b).length;
-        return linhaW({ href: fixo ? "#/agenda" : "#/hoje", k: "w-ev:" + b.id }, [el("span", { "class": "wh", text: hh(b.ini) }),
-          el("span", { "class": "wt" }, [el("span", { "class": "w1", text: b.titulo }),
-            el("span", { "class": "w2", text: fixo ? "Compromisso" + (it.motivo ? ", " + it.motivo : "") : plural(n, "tarefa", "tarefas") + ", " + dur(b.dur) })])]);
-      })) : vazioW("Nada mais na agenda de hoje."));
+    /* agenda: os compromissos de hoje (reuniões e eventos), como na tela Agenda; blocos de tarefa ficam em Tarefas.
+       09/12 17h (item 8b): antes mostrava blocos de tarefa e só contava os compromissos. Sem registro vem primeiro. */
+    var diaAg = (ag && ag.dias || []).filter(function (d) { return d.hoje; })[0] || { eventos: [] };
+    var comp = ordenarEventos(diaAg.eventos.filter(function (e) { return e.tipo !== "bloco" && (!e.passado || e.registrar); }));
+    comp = comp.filter(function (e) { return e.registrar; }).concat(comp.filter(function (e) { return !e.registrar; }));
+    var wAg = widget("w-agenda", "agenda", "Agenda", comp.length, false, "#/agenda", "w-abrir-agenda",
+      comp.length ? el("div", { "class": "wid-lista" }, comp.slice(0, 3).map(function (e) {
+        var quem = [e.cliente ? e.cliente.pessoa : null, e.local].filter(Boolean).join(", ");
+        return linhaW({ href: e.registrar ? "#/reunioes/" + e.id : "#/agenda", k: "w-ev:" + e.id }, [el("span", { "class": "wh", text: e.inicio }),
+          el("span", { "class": "wt" }, [el("span", { "class": "w1", text: e.titulo }),
+            el("span", { "class": "w2" + (e.registrar ? " urg" : ""), text: e.registrar ? "Falta registrar a reunião" : (quem || "Até " + e.fim) })])]);
+      })) : vazioW("Nenhum compromisso no resto do dia."));
 
     /* clientes: retornos atrasados primeiro, depois os próximos */
     var lista = (cli.clientes || []).filter(function (x) { return !x.encerrado && x.proximo_data; });

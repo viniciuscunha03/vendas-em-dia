@@ -348,9 +348,9 @@ function dicaNaTela() {
   else if (ESTADO.dicaGuardada) { ESTADO.dicaGuardada = false; proximaDica(); }
 }
 var DICAS = [
-  "O cartão Agora mostra a próxima ação. Dê o resultado e a seguinte sobe.",
+  "O cartão Agora mostra a próxima ação. Dê o resultado e vem a seguinte.",
   "Toque no nome do cliente para abrir a ficha, com pedidos e histórico.",
-  "Depois de uma reunião, traga a transcrição: o painel sugere o que gravar e os combinados. Nada é gravado sem você confirmar."
+  "Depois da reunião, traga a transcrição. O painel sugere o que gravar e só grava com o seu sim."
 ];
 function proximaDica() {
   var d = document.getElementById("dica");
