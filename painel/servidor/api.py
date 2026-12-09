@@ -14,6 +14,8 @@ ROTAS = [
     ("GET", r"/api/contadores", lambda p, q, c: p.contadores()),
     ("POST", r"/api/preferencias", lambda p, q, c: p.preferencias(c)),
     ("POST", r"/api/sincronizar", lambda p, q, c: (p.sincronizar(), {"ok": True, "mensagem": "Atualizado"})[1]),
+    ("GET", r"/api/bem-estar", lambda p, q, c: p.bem_estar()),
+    ("POST", r"/api/bem-estar", lambda p, q, c: p.mudar_bem_estar(c)),
     ("GET", r"/api/hoje", lambda p, q, c: p.plano_hoje()),
     ("POST", r"/api/hoje", lambda p, q, c: p.mudar_plano(c)),
     ("GET", r"/api/caixa", lambda p, q, c: p.caixa()),

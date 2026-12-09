@@ -6,7 +6,7 @@ Os dois devolvem o mesmo formato (conferido por testes/test_paridade.py).
 import json
 import os
 import time
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from . import espera as esp_
 from . import giro
@@ -25,6 +25,20 @@ NOME_ORIGEM = {"painel": "Painel", "gmail": "Gmail", "agenda": "Google Agenda", 
                "bling": "Bling", "ia": "Assistente", "hubspot": "HubSpot", "mao": "Marcado à mão"}
 CANAIS_ESCREVEU = {"whatsapp": "WhatsApp", "ligacao": "ligação", "email": "e-mail"}  # o painel não lê WhatsApp: a espera é marcada à mão
 CAMPOS_POS = ["resumo", "quer", "objecoes", "combinados", "etapa", "tarefa", "email"]
+# Bem-estar: uma dica curta por dia (igual em web/demo/backend-demo.js) e o lembrete de conversa a cada 15 dias
+DICAS_DIA = [
+    "Comece pelo cliente que mais espera. O resto fica mais leve.",
+    "Antes de ligar, anote uma pergunta só. A conversa rende mais.",
+    "Fale mais devagar no telefone. O cliente entende e confia.",
+    "Beba água entre uma ligação e outra.",
+    "A cada hora, levante e ande um pouco.",
+    "Ouça até o fim antes de responder a uma objeção.",
+    "Feche o dia anotando o primeiro passo de amanhã.",
+    "Desconto não é a única saída: pergunte o que pesa para o cliente.",
+    "Respire fundo três vezes antes de uma ligação difícil.",
+    "No almoço, deixe o celular de lado por alguns minutos.",
+]
+DIAS_CONVERSA = 15
 GRUPOS_CAIXA = [("precisa", "Precisa de resposta"), ("aguardando", "Aguardando cliente"), ("outros", "Outros")]
 
 
@@ -533,6 +547,32 @@ class Painel(Reunioes):
                 raise Erro("Tema inválido.")
             self.reg.definir_pref("tema", corpo["tema"])
         return {"ok": True}
+
+    # ================================================================ Bem-estar (só da vendedora)
+    # Guarda só duas preferências: se a dica do dia está ligada e a data da última conversa marcada.
+    # Nada de humor, sono, sintoma ou pergunta sobre como ela se sente.
+    def bem_estar(self):
+        hoje = self.hoje()
+        ligada = bool(self.reg.pref("dica_dia", True))
+        n = (date.fromisoformat(hoje) - date(1970, 1, 1)).days
+        ultima = self.reg.pref("conversa_em", "")
+        dias = u.dias_entre(ultima, hoje) if ultima else None
+        lembrar = dias is None or dias >= DIAS_CONVERSA
+        return {"jornada": self.jornada,
+                "dica": {"ligada": ligada, "texto": DICAS_DIA[n % len(DICAS_DIA)] if ligada else ""},
+                "conversa": {"lembrar": lembrar, "faltam": 0 if lembrar else DIAS_CONVERSA - dias}}
+
+    def mudar_bem_estar(self, corpo):
+        if set(corpo) - {"dica", "conversa"} or not corpo:
+            raise Erro("Pedido inválido.")
+        if "dica" in corpo:
+            self.reg.definir_pref("dica_dia", bool(corpo["dica"]))
+        if "conversa" in corpo:
+            if corpo["conversa"] != "feito":
+                raise Erro("Pedido inválido.")
+            self.reg.definir_pref("conversa_em", self.hoje())
+        return {"ok": True, "mensagem": ("Dica do dia ligada" if corpo.get("dica") else "Dica do dia desligada") if "dica" in corpo
+                else "Combinado. Lembro de novo em %d dias." % DIAS_CONVERSA}
 
     # ================================================================ Caixa de entrada
     def _resumo_conversa(self, cv):

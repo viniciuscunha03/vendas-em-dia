@@ -509,6 +509,37 @@
     guardar(); return { ok: true };
   }
 
+  /* ------------------------------------------------------------ Bem-estar (só da vendedora; igual a servidor/nucleo.py)
+     Guarda só se a dica do dia está ligada e a data da última conversa marcada. Nenhum dado de saúde. */
+  var DICAS_DIA = [
+    "Comece pelo cliente que mais espera. O resto fica mais leve.",
+    "Antes de ligar, anote uma pergunta só. A conversa rende mais.",
+    "Fale mais devagar no telefone. O cliente entende e confia.",
+    "Beba água entre uma ligação e outra.",
+    "A cada hora, levante e ande um pouco.",
+    "Ouça até o fim antes de responder a uma objeção.",
+    "Feche o dia anotando o primeiro passo de amanhã.",
+    "Desconto não é a única saída: pergunte o que pesa para o cliente.",
+    "Respire fundo três vezes antes de uma ligação difícil.",
+    "No almoço, deixe o celular de lado por alguns minutos."
+  ];
+  var DIAS_CONVERSA = 15;
+  function bemEstar() {
+    var h = hoje(), ligada = !!pref("dica_dia", true), n = diasEntre("1970-01-01", h);
+    var ultima = pref("conversa_em", ""), dias = ultima ? diasEntre(ultima, h) : null;
+    var lembrar = dias === null || dias >= DIAS_CONVERSA;
+    return { jornada: J, dica: { ligada: ligada, texto: ligada ? DICAS_DIA[((n % DICAS_DIA.length) + DICAS_DIA.length) % DICAS_DIA.length] : "" },
+      conversa: { lembrar: lembrar, faltam: lembrar ? 0 : DIAS_CONVERSA - dias } };
+  }
+  function mudarBemEstar(c) {
+    var ks = Object.keys(c);
+    if (!ks.length || ks.some(function (k) { return k !== "dica" && k !== "conversa"; })) throw new Erro("Pedido inválido.");
+    if ("dica" in c) S.prefs.dica_dia = !!c.dica;
+    if ("conversa" in c) { if (c.conversa !== "feito") throw new Erro("Pedido inválido."); S.prefs.conversa_em = hoje(); }
+    guardar();
+    return { ok: true, mensagem: "dica" in c ? (c.dica ? "Dica do dia ligada" : "Dica do dia desligada") : "Combinado. Lembro de novo em " + DIAS_CONVERSA + " dias." };
+  }
+
   /* ------------------------------------------------------------ Caixa */
   function resumoConversa(cv) {
     var h = hoje(), cid = primeiro("conversa", cv.id, "contato"), cli = resumoCliente(cid);
@@ -1559,6 +1590,8 @@
     ["GET", /^\/api\/contadores$/, function () { return contadores(); }],
     ["POST", /^\/api\/preferencias$/, function (q, c) { return preferencias(c); }],
     ["POST", /^\/api\/sincronizar$/, function () { sincronizar(); return { ok: true, mensagem: "Atualizado" }; }],
+    ["GET", /^\/api\/bem-estar$/, function () { return bemEstar(); }],
+    ["POST", /^\/api\/bem-estar$/, function (q, c) { return mudarBemEstar(c); }],
     ["GET", /^\/api\/hoje$/, function () { return planoHoje(); }],
     ["POST", /^\/api\/hoje$/, function (q, c) { return mudarPlano(c); }],
     ["GET", /^\/api\/caixa$/, function () { return caixa(); }],
