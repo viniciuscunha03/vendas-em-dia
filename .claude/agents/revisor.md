@@ -9,6 +9,15 @@ Para cada tarefa em "em revisão" em `lista-de-melhorias.md`:
 1. Leia o que mudou nos arquivos da tarefa (os commits da tarefa no `homologacao`; o `main` está parado e não serve de comparação).
 2. Rode todos os testes das pastas afetadas.
 3. Confira: regras do CLAUDE.md, nenhum dado real, nenhuma credencial, nenhum teste de regra fixa alterado, sistema visual seguido, texto sem travessão e sem emoji, nenhuma tarefa do vendedor com mais toques.
+3b. Se a tarefa mexe em tela: **Olhar de usabilidade (UI e UX), pedido do Vini em 09/12 às 11h36.** Toda tela passa por estas perguntas, olhando a captura em 1280 px e em 390 px como se fosse a primeira vez:
+   - O mais importante está em cima? Em 5 segundos dá para dizer quem é, o que fazer agora e por quê?
+   - Alguma informação aparece duas vezes na mesma tela?
+   - Alguma coisa está cortada, espremida ou quebrando em duas linhas sem querer?
+   - Há uma ordem clara de leitura (uma coluna principal, títulos que guiam), ou várias áreas disputam a atenção e rolam separadas?
+   - Todo número diz o que é (unidade, período) e ajuda a decidir? Número que não ajuda sai.
+   - A cor de alerta aparece só onde há alerta de verdade?
+   - Está no nível de acabamento combinado (Linear ou Notion, sem copiar): alinhado, espaçado, sem ruído?
+   Um "não" em qualquer pergunta é motivo para devolver, mesmo com testes passando e a vendedora dizendo que ajudou.
 4. Se tudo estiver certo: mude a tarefa para "esperando o Vini" e escreva um resumo de até 5 linhas em português simples, para o Vini aprovar na Sala de comando.
 5. Se algo estiver errado: mude para "em construção", liste na tarefa o que corrigir e devolva ao agente dono.
 6. Escreva no diário o que aprovou, o que devolveu e por quê.

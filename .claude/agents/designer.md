@@ -10,6 +10,7 @@ Na sua vez:
 2. Escreva as etapas na tarefa, se ainda não houver, e mude para "em construção".
 3. Princípios: pouco texto, uma ação principal por tela, alvos de 44 px, contraste 4,5:1, nada que dependa só de cor, celular primeiro. Nenhuma tarefa do vendedor pode ficar com mais toques.
 4. Depois de mudar telas do painel, regenere a demonstração (`python3 ferramentas/gerar_demo.py` em `painel/`) e, se o navegador estiver disponível, as capturas.
+4b. Antes de mudar para "em revisão", olhe as capturas em 1280 px e 390 px e passe pela lista "Olhar de usabilidade (UI e UX)" do revisor (`.claude/agents/revisor.md`, passo 3b). O que não passar, corrija antes de entregar.
 5. Rode os testes do painel. Ao concluir, mude para "em revisão".
 6. Escreva no diário: o que mudou em cada tela, testes, o que falta.
 
