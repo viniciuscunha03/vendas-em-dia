@@ -3,7 +3,9 @@
 (a) a lista começa pelo grupo "Retorno atrasado", do mais atrasado ao menos;
 (b) em 1280 px, ao abrir Clientes, a ficha do mais atrasado já aparece;
 (c) na ficha estão Registrar contato, WhatsApp, Tarefa e Antes de ligar;
-(d) em 390 px a lista ocupa a tela e 1 toque abre a ficha.
+(d) em 390 px a lista ocupa a tela e 1 toque abre a ficha;
+(e) 09/12 15h, devolução do Vini: ficha numa coluna só e uma rolagem só (nenhuma coluna rola por conta própria),
+    telefone no cabeçalho, à vista sem rolar; último pedido uma vez só; etapa uma vez só; botões sem quebrar linha.
 Uso: python3 testes/navegador_clientes.py"""
 import os
 import sys
@@ -78,11 +80,45 @@ def conferir(pg, base, nome, largo):
         pg.wait_for_selector("[data-k=f-registrar]", timeout=5000)
         if pg.locator("#titulo-tela").inner_text().strip() != atr[0]["nome"]:
             f.append("%s %s: o toque não abriu a ficha de %s" % (nome, tam, atr[0]["nome"]))
+    # (e) disposição nova
+    f += disposicao(pg, nome, tam)
     # (c) as ações da ficha
     for sel, rot in ACOES:
         loc = pg.locator(sel)
         if not loc.count() or not loc.first.is_visible():
             f.append("%s %s: ficha sem %s" % (nome, tam, rot))
+    return f
+
+
+def disposicao(pg, nome, tam):
+    f = []
+    rola = pg.evaluate("""() => [...document.querySelectorAll('main *')].filter(e => {
+        const s = getComputedStyle(e); return /(auto|scroll)/.test(s.overflowY) && e.scrollHeight > e.clientHeight + 1
+          && e.tagName !== 'TEXTAREA'; }).map(e => e.className)""")
+    if rola:
+        f.append("%s %s: área com rolagem própria: %s" % (nome, tam, rola))
+    if pg.locator(".ficha-col").count() != 1:
+        f.append("%s %s: ficha não está numa coluna só" % (nome, tam))
+    tel = pg.locator(".cl-cab .cl-tel")
+    if not tel.count() or not tel.first.is_visible():
+        f.append("%s %s: telefone fora do cabeçalho" % (nome, tam))
+    else:
+        cx = tel.first.bounding_box()
+        alt = pg.viewport_size["height"]
+        if cx["y"] < 0 or cx["y"] + cx["height"] > alt:
+            f.append("%s %s: telefone fora da primeira tela: %s" % (nome, tam, cx))
+    txt = pg.locator(".ficha-col").first.inner_text()
+    if txt.count("Último pedido") + txt.count("Pedido em aberto") > 1:
+        f.append("%s %s: último pedido aparece mais de uma vez" % (nome, tam))
+    etapa = pg.locator(".selo-etapa").first.inner_text() if pg.locator(".selo-etapa").count() else ""
+    if etapa and txt.count(etapa) > 1:
+        f.append("%s %s: etapa %r aparece mais de uma vez" % (nome, tam, etapa))
+    for k in ("f-registrar", "f-whats", "f-email", "f-tarefa"):
+        b = pg.locator("[data-k=%s]" % k).first.bounding_box()
+        if b and b["height"] > 56:
+            f.append("%s %s: botão %s quebrou em duas linhas" % (nome, tam, k))
+    if pg.evaluate("document.documentElement.scrollWidth") > pg.viewport_size["width"]:
+        f.append("%s %s: página mais larga que a tela" % (nome, tam))
     return f
 
 
@@ -132,7 +168,7 @@ def main():
         print("\n".join(falhas))
         sys.exit(1)
     print("OK: Clientes começa pelo retorno mais atrasado; em 1280 px a ficha dele já abre; ficha com Registrar contato, "
-          "WhatsApp, Tarefa e Antes de ligar; em 390 px lista em tela cheia e 1 toque abre a ficha. Demonstração e aplicativo.")
+          "WhatsApp, Tarefa e Antes de ligar; ficha numa coluna só, sem rolagem própria, telefone à vista e nada repetido; em 390 px lista em tela cheia e 1 toque abre a ficha. Demonstração e aplicativo.")
 
 
 if __name__ == "__main__":

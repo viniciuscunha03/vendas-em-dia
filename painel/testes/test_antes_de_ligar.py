@@ -21,7 +21,9 @@ class TestAntesDeLigarNoCodigo(unittest.TestCase):
         for texto in (ler("web", "app.js"), ler("demo", "painel-demo.html")):
             self.assertIn("function blocoAntesDeLigar", texto)
             self.assertIn('"Antes de ligar"', texto)
-            self.assertIn("blocoAntesDeLigar(f), proximo", texto)
+            # 09/12 15h (devolução do Vini): "Por que falar hoje" vem antes de "Antes de ligar", numa coluna só
+            self.assertIn("pedidosAntes(f, blocoAntesDeLigar(f))", texto)
+            self.assertLess(texto.index("blocoPorQue(f"), texto.index("pedidosAntes(f, blocoAntesDeLigar(f))"))
 
     def test_sem_travessao(self):
         js = ler("web", "js", "04-clientes.js")
@@ -65,10 +67,10 @@ class TestNavegador390(unittest.TestCase):
                 self.assertIn("Caixa para presente", texto)
                 self.assertIn("100 por mês", texto)
                 self.assertNotIn("contou", texto)  # o que a pessoa contou espera a tarefa 8
-                # o bloco vem antes do botão principal, e o botão continua na primeira tela
+                # 09/12 15h: o botão principal vem antes do bloco e continua na primeira tela
                 caixa_b = bloco.bounding_box()
                 caixa_r = pg.locator("[data-k=f-registrar]").bounding_box()
-                self.assertLess(caixa_b["y"], caixa_r["y"])
+                self.assertLess(caixa_r["y"], caixa_b["y"])
                 self.assertLess(caixa_r["y"] + caixa_r["height"], 844)
                 self.assertLessEqual(pg.evaluate("document.documentElement.scrollWidth"), 390)
                 saida = os.environ.get("CAPTURA_ANTES")
@@ -201,7 +203,7 @@ class TestEtapas12e13NoNavegador(unittest.TestCase):
         bloco.wait_for(state="visible", timeout=8000)
         pg.wait_for_timeout(500)
         self.assertFalse(pg.locator("#dica").is_visible())
-        prox = pg.locator("section.proximo-f").bounding_box()
+        prox = pg.locator("section.porque-f").bounding_box()
         self.assertIsNotNone(prox)
         # etapa 13a: o combinado do cenário dela aparece
         texto = bloco.inner_text()

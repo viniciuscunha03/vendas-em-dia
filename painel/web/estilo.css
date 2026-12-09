@@ -962,26 +962,35 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .lin.cli.atrasado{box-shadow:inset 3px 0 0 var(--urgente)}
 .lin.cli + .lin.cli,.cl-corpo .lista li + li{border-top:1px solid var(--traco)}
 .cl-total{font-size:var(--t-meta);color:var(--suave);padding:0 var(--e3)}
+/* 09/12 15h: ficha numa coluna só e uma rolagem só (a da página); nada de colunas rolando por conta própria */
+.ficha-col{display:grid;gap:var(--e3);max-width:760px;min-width:0}
+.cl-cab{gap:var(--e3)}
+.cl-quem{font-size:var(--t-item);font-weight:var(--p-medio)}
+.cl-contato{display:flex;flex-wrap:wrap;gap:var(--e2) var(--e5);align-items:center;font-size:var(--t-corpo)}
+.cl-contato > span{display:inline-flex;align-items:center;gap:var(--e2);min-width:0;overflow-wrap:anywhere}
+.cl-contato svg{flex:none;color:var(--suave)}
+.cl-tel .ligacao{min-height:var(--alvo);padding:0 var(--e2)}
+.cl-etapa{display:flex;flex-wrap:wrap;gap:var(--e2) var(--e4);align-items:center;font-size:var(--t-corpo);border-top:1px solid var(--traco);padding-top:var(--e3)}
+.selo-etapa{background:var(--faixa);color:var(--tinta);border-radius:999px;padding:var(--e1) var(--e3);font-size:var(--t-meta);font-weight:var(--p-medio)}
+.cl-etapa .ligacao{min-height:var(--alvo);display:inline-flex;align-items:center}
+.porque-f{gap:var(--e3)}
+.porque-f > .bt.quieto:not(.pequeno){justify-self:start}
+.porque-f .proximo .tx > div:first-child{font-size:var(--t-item);font-weight:var(--p-medio)}
+.acoes-ficha .bt{white-space:nowrap;hyphens:none}
+.antes-ano{font-size:var(--t-corpo);border-top:1px solid var(--traco);padding-top:var(--e2)}
 @media (min-width:900px){
-  .cl-ferramenta{gap:0;grid-template-columns:minmax(280px,320px) minmax(0,1fr);background:var(--papel);border:1px solid var(--cartao-borda);border-radius:var(--cartao-raio);box-shadow:var(--cartao-sombra);overflow:hidden;align-items:stretch;min-height:calc(100vh - 150px)}
-  .cl-ferramenta > .lado-lista{top:0;position:sticky;align-self:start;max-height:calc(100vh - 110px);border-right:1px solid var(--traco);padding:var(--e3) 0 0;gap:var(--e2)}
+  .cl-ferramenta{gap:0;grid-template-columns:minmax(280px,320px) minmax(0,1fr);background:var(--papel);border:1px solid var(--cartao-borda);border-radius:var(--cartao-raio);box-shadow:var(--cartao-sombra);overflow:hidden;align-items:stretch}
+  .cl-ferramenta > .lado-lista{position:static;max-height:none;overflow:visible;border-right:1px solid var(--traco);padding:var(--e3) 0 0;gap:var(--e2)}
   .cl-ferramenta > .lado-lista .busca-caixa{margin:0 var(--e3)}
   .cl-ferramenta > .lado-lista .cl-grupo{padding-left:var(--e3);padding-right:var(--e3)}
   .cl-ferramenta > .lado-lista .lista{border-radius:0;border-top:1px solid var(--traco)}
   .cl-ferramenta > .lado-lista .vazio{border:0;box-shadow:none;margin:0 var(--e3)}
   .cl-ferramenta > .papel.vazio{border:0;box-shadow:none;align-self:center;justify-self:center}
   .cl-ficha{padding:var(--e4) var(--e5) var(--e5);background:var(--fundo);min-width:0}
-  .cl-ficha > .ficha-grade{max-width:760px}
+  .acoes-ficha{grid-template-columns:auto 1fr 1fr 1fr}
 }
-/* até 1399 px, a ficha ao lado da lista fica numa coluna só (como no celular): linha do tempo por último */
-@media (min-width:900px) and (max-width:1399px){
-  .cl-ficha{display:flex;flex-direction:column;gap:var(--e3)}
-  .cl-ficha .ficha-grade,.cl-ficha .ficha-grade > .sec{display:contents}
-  .cl-ficha .ficha-grade > .sec > .bloco-f[aria-label="Linha do tempo"]{order:9}
-  .cl-ficha .ficha-grade > .sec > *{max-width:760px;width:100%}
-}
-@media (min-width:1400px){
-  .cl-ficha .ficha-grade{grid-template-columns:minmax(0,1fr) 320px;gap:var(--e4)}
+@media (max-width:899px){
+  main > .ficha-col{max-width:none}
 }
 
 /* Caixa no celular (tarefa 14): resposta e Enviar presos acima da barra de abas, à vista sem rolar em telas de 667 px */

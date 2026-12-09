@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-unOir0zJuL8+NUnPODp+v9MbX4oTp9/h6Ig12/touEo='; style-src 'sha256-uQZiqAitg5rQupExVZhy8ouIUfpzg/F6R961ocjTYm8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-W9UPKxhufmgmxgzBcI6bgzM3rTOZXoxn5Z7bQ7Q5oZY='; style-src 'sha256-5L/JTaM8U2hiifUxfHjuZbWips++i+3mmTCMq9W2DY0='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -972,26 +972,35 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .lin.cli.atrasado{box-shadow:inset 3px 0 0 var(--urgente)}
 .lin.cli + .lin.cli,.cl-corpo .lista li + li{border-top:1px solid var(--traco)}
 .cl-total{font-size:var(--t-meta);color:var(--suave);padding:0 var(--e3)}
+/* 09/12 15h: ficha numa coluna só e uma rolagem só (a da página); nada de colunas rolando por conta própria */
+.ficha-col{display:grid;gap:var(--e3);max-width:760px;min-width:0}
+.cl-cab{gap:var(--e3)}
+.cl-quem{font-size:var(--t-item);font-weight:var(--p-medio)}
+.cl-contato{display:flex;flex-wrap:wrap;gap:var(--e2) var(--e5);align-items:center;font-size:var(--t-corpo)}
+.cl-contato > span{display:inline-flex;align-items:center;gap:var(--e2);min-width:0;overflow-wrap:anywhere}
+.cl-contato svg{flex:none;color:var(--suave)}
+.cl-tel .ligacao{min-height:var(--alvo);padding:0 var(--e2)}
+.cl-etapa{display:flex;flex-wrap:wrap;gap:var(--e2) var(--e4);align-items:center;font-size:var(--t-corpo);border-top:1px solid var(--traco);padding-top:var(--e3)}
+.selo-etapa{background:var(--faixa);color:var(--tinta);border-radius:999px;padding:var(--e1) var(--e3);font-size:var(--t-meta);font-weight:var(--p-medio)}
+.cl-etapa .ligacao{min-height:var(--alvo);display:inline-flex;align-items:center}
+.porque-f{gap:var(--e3)}
+.porque-f > .bt.quieto:not(.pequeno){justify-self:start}
+.porque-f .proximo .tx > div:first-child{font-size:var(--t-item);font-weight:var(--p-medio)}
+.acoes-ficha .bt{white-space:nowrap;hyphens:none}
+.antes-ano{font-size:var(--t-corpo);border-top:1px solid var(--traco);padding-top:var(--e2)}
 @media (min-width:900px){
-  .cl-ferramenta{gap:0;grid-template-columns:minmax(280px,320px) minmax(0,1fr);background:var(--papel);border:1px solid var(--cartao-borda);border-radius:var(--cartao-raio);box-shadow:var(--cartao-sombra);overflow:hidden;align-items:stretch;min-height:calc(100vh - 150px)}
-  .cl-ferramenta > .lado-lista{top:0;position:sticky;align-self:start;max-height:calc(100vh - 110px);border-right:1px solid var(--traco);padding:var(--e3) 0 0;gap:var(--e2)}
+  .cl-ferramenta{gap:0;grid-template-columns:minmax(280px,320px) minmax(0,1fr);background:var(--papel);border:1px solid var(--cartao-borda);border-radius:var(--cartao-raio);box-shadow:var(--cartao-sombra);overflow:hidden;align-items:stretch}
+  .cl-ferramenta > .lado-lista{position:static;max-height:none;overflow:visible;border-right:1px solid var(--traco);padding:var(--e3) 0 0;gap:var(--e2)}
   .cl-ferramenta > .lado-lista .busca-caixa{margin:0 var(--e3)}
   .cl-ferramenta > .lado-lista .cl-grupo{padding-left:var(--e3);padding-right:var(--e3)}
   .cl-ferramenta > .lado-lista .lista{border-radius:0;border-top:1px solid var(--traco)}
   .cl-ferramenta > .lado-lista .vazio{border:0;box-shadow:none;margin:0 var(--e3)}
   .cl-ferramenta > .papel.vazio{border:0;box-shadow:none;align-self:center;justify-self:center}
   .cl-ficha{padding:var(--e4) var(--e5) var(--e5);background:var(--fundo);min-width:0}
-  .cl-ficha > .ficha-grade{max-width:760px}
+  .acoes-ficha{grid-template-columns:auto 1fr 1fr 1fr}
 }
-/* até 1399 px, a ficha ao lado da lista fica numa coluna só (como no celular): linha do tempo por último */
-@media (min-width:900px) and (max-width:1399px){
-  .cl-ficha{display:flex;flex-direction:column;gap:var(--e3)}
-  .cl-ficha .ficha-grade,.cl-ficha .ficha-grade > .sec{display:contents}
-  .cl-ficha .ficha-grade > .sec > .bloco-f[aria-label="Linha do tempo"]{order:9}
-  .cl-ficha .ficha-grade > .sec > *{max-width:760px;width:100%}
-}
-@media (min-width:1400px){
-  .cl-ficha .ficha-grade{grid-template-columns:minmax(0,1fr) 320px;gap:var(--e4)}
+@media (max-width:899px){
+  main > .ficha-col{max-width:none}
 }
 
 /* Caixa no celular (tarefa 14): resposta e Enviar presos acima da barra de abas, à vista sem rolar em telas de 667 px */
@@ -4206,63 +4215,78 @@ TELAS.clientes = function (args) {
 };
 
 var ICONE_TIPO = { anotacao: "nota", reuniao: "reuniao", ligacao: "tel", email: "email", whatsapp: "whats", tarefa: "tarefa", pedido: "pedido" };
+function reaisBR(v) { return "R$ " + Number(v || 0).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+/* 09/12 15h (devolução do Vini): a ficha é uma coluna só, de cima para baixo, e cada dado aparece uma vez.
+   1. Cabeçalho: pessoa, telefone, e-mail, etapa e valor em aberto (antes ficavam numa coluna à direita).
+   2. Por que falar hoje: próximo passo (vermelho só se atrasado, com triângulo e texto) e as ações numa linha.
+   3. Antes de ligar: último pedido, o que costuma comprar e os pedidos anteriores (junta o antigo bloco Pedidos).
+   4. Tarefas e linha do tempo (sem os pedidos, que já estão em Antes de ligar). */
+function cabecalhoFicha(f) {
+  var quem = [f.nome !== f.pessoa ? f.pessoa + (f.cargo ? ", " + f.cargo.toLowerCase() : "") : (f.roteiro === "consumidor" ? "Consumidor" : ""),
+    f.empresa && f.empresa.nome !== f.nome ? f.empresa.nome : "", f.cidade || ""].filter(Boolean).join(", ");
+  var aberto = f.negocios.reduce(function (s, n) { return s + Number(n.valor || 0); }, 0);
+  var dias = f.negocios.length === 1 ? f.negocios[0].dias_na_etapa : null;
+  return el("section", { "class": "bloco-f cl-cab", "aria-label": "Contato" }, [
+    quem ? el("p", { "class": "cl-quem", text: quem }) : null,
+    el("div", { "class": "cl-contato" }, [
+      el("span", { "class": "cl-tel" }, f.telefone ? [icone("tel", 18), el("b", { text: f.telefone }),
+        el("button", { type: "button", "class": "ligacao", k: "f-copiar", "aria-label": "Copiar telefone", on: { click: function () { copiar(f.telefone); } } }, "Copiar")] : [icone("tel", 18), "Sem telefone"]),
+      el("span", { "class": "cl-mail" }, [icone("email", 18), el("span", { text: f.email || "Sem e-mail" })])]),
+    el("div", { "class": "cl-etapa" }, [
+      el("span", { "class": "selo-etapa", text: f.encerrado ? "Não chamar" : f.etapa }),
+      f.negocios.length ? el("span", null, ["Em aberto ", el("b", { text: reaisBR(aberto) }), dias != null ? ", há " + plural(dias, "dia", "dias") + " nesta etapa" : ""]) : null,
+      f.negocios.length ? link("Ver no funil", "#/funil", { "class": "ligacao", k: "f-funil" }) : null])]);
+}
+function blocoPorQue(f, escreveu) {
+  var acoes = el("div", { "class": "acoes-ficha" }, [
+    botao([icone("registrar", 20), "Registrar contato"], { "class": "bt cheio", k: "f-registrar" }, function () { folhaRegistrar(f); }),
+    botao([icone("whats", 20), "WhatsApp"], { "class": "bt quieto", k: "f-whats", disabled: f.whatsapp ? null : true }, function () { folhaWhatsApp(f.id); }),
+    botao([icone("email", 20), "E-mail"], { "class": "bt quieto", k: "f-email", disabled: f.email ? null : true }, function () { folhaEmail(f); }),
+    botao([icone("tarefa", 20), "Tarefa"], { "class": "bt quieto", k: "f-tarefa" }, function () { folhaTarefa("/api/clientes/" + f.id + "/tarefa", ""); })
+  ]);
+  var pr = f.proxima_reuniao;
+  return el("section", { "class": "bloco-f porque-f", "aria-label": "Por que falar hoje" }, [
+    el("h2", { text: f.encerrado ? "Não chamar" : "Por que falar hoje" }),
+    el("div", { "class": "proximo" }, [el("div", { "class": "tx" }, [
+      el("div", { text: f.proximo_passo || "Nenhum próximo passo combinado" }),
+      f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, f.proximo_rotulo]) : null]),
+      botao("Mudar", { "class": "bt quieto pequeno", k: "f-proximo", "aria-label": "Mudar o próximo passo" }, function () { folhaProximo(f); })]),
+    acoes, escreveu,
+    pr ? link([icone("reuniao", 18), "Preparar a reunião de " + pr.data_rotulo + ", " + pr.inicio], "#/reunioes/" + pr.id, { "class": "bt quieto pequeno", k: "f-preparar" }) : null]);
+}
+/* pedidos dentro de Antes de ligar: total do ano e os anteriores ao último (o último já está no alto do bloco) */
+function pedidosAntes(f, bloco) {
+  var pd = f.pedidos, ant = pd.lista.slice(1), partes = [];
+  if (!pd.ultimo) return bloco;
+  partes.push(el("p", { "class": "antes-ano" }, ["Nos últimos 12 meses: ", el("b", { text: pd.total_rotulo }), " em " + plural(pd.quantidade, "pedido", "pedidos") + "."]));
+  if (ant.length) partes.push(el("details", { "class": "dobra" }, [el("summary", { k: "f-pedidos" }, "Ver " + (ant.length === 1 ? "o pedido anterior" : "os " + ant.length + " pedidos anteriores")),
+    el("ul", { "class": "pedidos-l" }, ant.map(function (p) { return el("li", null, [el("span", { text: p.data_rotulo + ", nº " + p.numero }), el("b", { text: p.valor_rotulo })]); }))]));
+  if (!bloco) bloco = el("section", { "class": "bloco-f antes", "aria-label": "Antes de ligar", k: "f-antes" }, [el("h2", { text: "Antes de ligar" }),
+    el("p", { "class": "antes-ped" }, [el("b", { text: "Último pedido" }), ", " + pd.ultimo.data_rotulo + ", " + pd.ultimo.valor_rotulo])]);
+  junta(bloco, partes);
+  return bloco;
+}
 function telaFicha(id, lado) {
   return api("GET", "/api/clientes/" + id).then(function (f) {
     var cab = topo(f.nome, null, lado ? null : { href: "#/clientes", rot: "Clientes" });
-    var acoes = el("div", { "class": "acoes-ficha" }, [
-      botao([icone("registrar", 20), "Registrar contato"], { "class": "bt cheio", k: "f-registrar" }, function () { folhaRegistrar(f); }),
-      botao([icone("whats", 20), "WhatsApp"], { "class": "bt quieto", k: "f-whats", disabled: f.whatsapp ? null : true }, function () { folhaWhatsApp(f.id); }),
-      botao([icone("email", 20), "E-mail"], { "class": "bt quieto", k: "f-email", disabled: f.email ? null : true }, function () { folhaEmail(f); }),
-      botao([icone("tarefa", 20), "Tarefa"], { "class": "bt quieto", k: "f-tarefa" }, function () { folhaTarefa("/api/clientes/" + f.id + "/tarefa", ""); })
-    ]);
-    var proximo = el("section", { "class": "bloco-f proximo-f", "aria-label": "Próximo passo" }, [
-      el("h2", { text: "Próximo passo" }),
-      el("div", { "class": "proximo" }, [el("div", { "class": "tx" }, [
-        el("div", { text: f.proximo_passo || "Nenhum combinado" }),
-        f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, f.proximo_rotulo]) : null]),
-        botao("Mudar", { "class": "bt quieto pequeno", k: "f-proximo" }, function () { folhaProximo(f); })])
-    ]);
-    var espera = blocoEspera(f);
     var tarefas = f.tarefas.length ? el("section", { "class": "bloco-f", "aria-label": "Tarefas" }, [el("h2", null, ["Tarefas", el("span", { "class": "dir", text: String(f.tarefas.length) })])].concat(f.tarefas.map(function (t) {
       return el("div", { "class": "tarefa-l" }, [el("div", { "class": "tx" }, [el("b", { text: t.titulo }), el("div", { "class": "nota", text: t.vence ? "Para " + t.vence_rotulo.toLowerCase() : "" })]),
         el("button", { type: "button", "class": "marca", role: "checkbox", "aria-checked": "false", "aria-label": "Feito: " + t.titulo, k: "tarefa:" + t.id,
           on: { click: function () { agir("POST", "/api/tarefas/" + t.id, { feito: true }); } } }, el("i", null, icone("check", 20)))]);
     }))) : null;
-    var linha = el("section", { "class": "bloco-f", "aria-label": "Linha do tempo" }, [el("h2", null, ["Linha do tempo", el("span", { "class": "dir", text: "todas as fontes" })]),
-      f.linha.length ? el("ol", { "class": "tempo" }, f.linha.map(function (a) {
+    var evs = f.linha.filter(function (a) { return a.tipo !== "pedido"; });
+    var linha = el("section", { "class": "bloco-f", "aria-label": "Linha do tempo" }, [el("h2", { text: "Linha do tempo" }),
+      evs.length ? el("ol", { "class": "tempo" }, evs.map(function (a) {
         return el("li", { "class": "ev-t" }, [el("span", { "class": "ic" }, icone(ICONE_TIPO[a.tipo] || "nota", 18)),
           el("div", { "class": "l1" }, [el("b", { text: a.titulo }), el("span", { "class": "q", text: a.quando_rotulo })]),
           a.corpo ? el("div", { "class": "c", text: a.corpo }) : null,
           el("div", { "class": "o", text: a.tipo_rotulo + ", " + a.origem_rotulo })]);
-      })) : el("p", { "class": "nota", text: "Nada registrado ainda." })]);
-    var dados = el("section", { "class": "bloco-f", "aria-label": "Contato" }, [el("h2", { text: "Contato" }), el("dl", { "class": "dl" }, [
-      el("dt", { text: "Pessoa" }), el("dd", { text: f.pessoa + (f.cargo ? ", " + f.cargo.toLowerCase() : "") }),
-      f.empresa ? el("dt", { text: "Empresa" }) : null, f.empresa ? el("dd", { text: f.empresa.nome }) : null,
-      el("dt", { text: "Telefone" }), el("dd", null, f.telefone ? [f.telefone, " ", el("button", { type: "button", "class": "ligacao", k: "f-copiar", on: { click: function () { copiar(f.telefone); } } }, "Copiar")] : "Sem telefone"),
-      el("dt", { text: "E-mail" }), el("dd", { text: f.email || "Sem e-mail" }),
-      el("dt", { text: "Cidade" }), el("dd", { text: f.cidade || "" }),
-      el("dt", { text: "Etapa" }), el("dd", { text: f.etapa + (f.encerrado ? ". Não chamar" : "") })
-    ])]);
-    var negocios = el("section", { "class": "bloco-f", "aria-label": "Negócios abertos" }, [el("h2", null, ["Negócios abertos", el("span", { "class": "dir", text: String(f.negocios.length) })]),
-      f.negocios.length ? el("ul", null, f.negocios.map(function (n) {
-        return el("li", { "class": "tarefa-l" }, [el("div", { "class": "tx" }, [el("b", { text: n.titulo }), el("div", { "class": "nota", text: n.etapa + ", há " + plural(n.dias_na_etapa, "dia", "dias") })]), el("b", { text: n.valor_rotulo })]);
-      })) : el("p", { "class": "nota", text: "Nenhum negócio aberto." }),
-      f.negocios.length ? link("Ver no funil", "#/funil", { "class": "ligacao" }) : null]);
-    var pd = f.pedidos;
-    var pedidos = el("section", { "class": "bloco-f", "aria-label": "Pedidos do Bling" }, [el("h2", null, ["Pedidos", el("span", { "class": "dir", text: "do Bling" })]),
-      pd.ultimo ? el("dl", { "class": "dl" }, [el("dt", { text: "12 meses" }), el("dd", null, [el("b", { text: pd.total_rotulo }), " em " + plural(pd.quantidade, "pedido", "pedidos")]),
-        el("dt", { text: "Último" }), el("dd", { text: pd.ultimo.data_rotulo + ", " + pd.ultimo.valor_rotulo + " (há " + plural(pd.ultimo.dias, "dia", "dias") + ")" })]) : el("p", { "class": "nota", text: "Nenhum pedido no Bling." }),
-      pd.lista.length ? el("details", { "class": "dobra" }, [el("summary", { k: "f-pedidos" }, "Ver os " + plural(pd.lista.length, "pedido", "pedidos")),
-        el("ul", { "class": "pedidos-l" }, pd.lista.map(function (p) { return el("li", null, [el("span", { text: p.data_rotulo + ", nº " + p.numero }), el("b", { text: p.valor_rotulo })]); }))]) : null]);
-    var sub = f.nome !== f.pessoa ? f.pessoa : (f.roteiro === "consumidor" ? "Consumidor" : "");
+      })) : el("p", { "class": "nota", text: "Nenhum contato registrado ainda." })]);
     var pr = f.proxima_reuniao;
     var combs = blocoCombinados(f.combinados, pr ? "Combinados abertos antes da reunião de " + pr.data_rotulo : "Combinados", !!pr);
-    var reu = pr ? link([icone("reuniao", 18), "Preparar a reunião de " + pr.data_rotulo + ", " + pr.inicio], "#/reunioes/" + pr.id, { "class": "bt quieto pequeno", k: "f-preparar" }) : null;
-    var esq = el("div", { "class": "sec" }, [sub ? el("div", { "class": "ficha-cab" }, el("p", { "class": "p", text: sub })) : null, blocoAntesDeLigar(f), proximo, acoes, espera, combs, reu, tarefas, linha]);
-    var dir = el("div", { "class": "sec" }, [dados, negocios, pedidos]);
-    var grade = el("div", { "class": "ficha-grade" }, [esq, dir]);
-    if (lado) return [cab, el("main", null, el("div", { "class": "dois-paineis cl-ferramenta" }, [lado, el("div", { "class": "cl-ficha", "aria-label": "Ficha de " + f.nome, role: "region" }, grade)]))];
-    return [cab, el("main", null, grade)];
+    var col = el("div", { "class": "ficha-col" }, [cabecalhoFicha(f)].concat(f.espera ? [blocoPorQue(f, null), blocoEspera(f)] : [blocoPorQue(f, blocoEspera(f))]).concat([ pedidosAntes(f, blocoAntesDeLigar(f)), combs, tarefas, linha]));
+    if (lado) return [cab, el("main", null, el("div", { "class": "dois-paineis cl-ferramenta" }, [lado, el("div", { "class": "cl-ficha", "aria-label": "Ficha de " + f.nome, role: "region" }, col)]))];
+    return [cab, el("main", null, col)];
   });
 }
 
@@ -4302,12 +4326,12 @@ function blocoAntesDeLigar(f) {
       }
       return el("tr", null, [
         el("th", { scope: "row", text: i.produto }),
-        el("td", { "class": "q" }, [el("b", { text: numBR(q) }),
+        el("td", { "class": "q" }, [el("b", { text: numBR(q) + (i.unidade ? " " + (i.unidade === "un" ? "un." : i.unidade) : "") }),
           razao > 2 ? el("span", { "class": "acima" }, [icone("alerta", 14), vezesBR(razao) + " vezes"]) : null]),
-        el("td", { "class": "g", text: pm ? numBR(pm) + " por mês" : "Só 1 pedido" })]);
+        el("td", { "class": "g", text: pm ? numBR(pm) + " por mês" : g && g.pedidos === 1 ? "Primeira vez" : "Sem média" })]);
     });
     partes.push(el("p", { "class": "antes-ped" }, [el("b", { text: aberto ? "Pedido em aberto" : "Último pedido" }),
-      ", " + ult.data_rotulo + (typeof ult.dias === "number" ? " (há " + plural(ult.dias, "dia", "dias") + ")" : "")]));
+      ", " + ult.data_rotulo + (ult.valor_rotulo ? ", " + ult.valor_rotulo : "") + (typeof ult.dias === "number" ? " (há " + plural(ult.dias, "dia", "dias") + ")" : "")]));
     partes.push(el("table", { "class": "antes-t" }, [
       el("thead", null, el("tr", null, [el("th", { scope: "col", text: "Produto" }), el("th", { scope: "col", "class": "q", text: "Pediu" }),
         el("th", { scope: "col", "class": "g", text: "Costuma pedir" })])),
