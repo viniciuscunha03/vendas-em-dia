@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ohzZFPSZRN9/wjC97Yt7f/SDzwUIwU1DpAwF0L8jGf4='; style-src 'sha256-WZV90SxBLgH35SzUSEdTPItK9uCE9wvhe18qJtRZTUo='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-D0jpqEeTLhUMpoagU8e1F768N/6oDDIvLqi/vB2LmXs='; style-src 'sha256-wTHKB1F0laj4/0T9zXcYcf/hN7LlvykB5R0N05xhKyU='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -135,7 +135,7 @@ main{padding:var(--e2) var(--e4) var(--e5);display:grid;grid-template-columns:mi
 .falta{font-size:var(--t-meta);color:var(--suave);margin-top:var(--e2);display:flex;justify-content:space-between;align-items:center;gap:var(--e2);padding-right:var(--e2)}
 .falta b{font-weight:var(--p-forte);color:var(--tinta)}
 .falta{flex-wrap:wrap}
-.falta [data-k=topo-fechar]{margin:-8px 0 -8px auto}
+.falta [data-k=topo-fechar]{margin:0 0 0 auto}
 .falta .nao-cabe{color:var(--urgente);font-weight:var(--p-medio);min-height:var(--alvo);margin:-12px 0;text-decoration:underline}
 
 /* botões: um cheio por tela ou cartão, o resto quieto */
@@ -143,6 +143,8 @@ main{padding:var(--e2) var(--e4) var(--e5);display:grid;grid-template-columns:mi
 .bt:active{transform:scale(.98)}
 .bt.cheio{background:var(--acao);color:var(--sobre-acao);font-weight:var(--p-forte)}
 .bt.quieto{background:transparent;color:var(--destaque)}
+/* contorno: ação secundária que precisa parecer botão (Fechar o dia no topo de Tarefas, tarefa 14) */
+.bt.contorno{background:var(--papel);color:var(--destaque);box-shadow:inset 0 0 0 1.5px var(--destaque);font-weight:var(--p-forte)}
 .bt.perigo{background:var(--urgente-fundo);color:var(--urgente)}
 .bt.largo{width:100%;justify-content:flex-start}
 .bt.largo .sub{margin-left:auto;font-weight:var(--p-normal);color:var(--suave);font-size:var(--t-meta)}
@@ -916,6 +918,47 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 @media (min-width:900px){
   .bem-grade{grid-template-columns:repeat(2,minmax(0,1fr))}
   .bem-rodape{grid-column:1/-1}
+}
+
+/* =============================================================== CAIXA COM CARA DE E-MAIL (tarefa 14)
+   Lista: quem, loja e assunto, prévia de uma linha, hora. "Espera resposta" = bolinha + negrito + texto para leitor.
+   Leitura: assunto no alto, cada mensagem como um e-mail inteiro (não balão), resposta embaixo. */
+.lin.conv{align-items:flex-start;gap:var(--e2);padding-left:var(--e3)}
+.lin.conv .marca-conv{flex:none;width:8px;height:8px;margin-top:9px;border-radius:50%}
+.lin.conv.espera .marca-conv{background:var(--destaque)}
+.lin.conv .nome{font-weight:var(--p-medio)}
+.lin.conv.espera .nome{font-weight:var(--p-forte)}
+.lin.conv.espera .q{color:var(--tinta);font-weight:var(--p-medio)}
+.lin.conv .loja{display:flex;gap:6px;font-size:var(--t-meta);min-width:0;white-space:nowrap;overflow:hidden}
+.lin.conv .loja .lj{color:var(--suave);flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis}
+.lin.conv .loja .lj::after{content:" ·";color:var(--suave)}
+.lin.conv .loja .as{color:var(--tinta);overflow:hidden;text-overflow:ellipsis;font-weight:var(--p-medio)}
+.lin.conv.espera .loja .as{font-weight:var(--p-forte)}
+.lin.conv .b{font-size:var(--t-meta)}
+.leitor-conv{gap:var(--e3)}
+.leitor-conv .conv-cab{display:grid;gap:var(--e1);padding:var(--e1) 2px var(--e2)}
+.conv-assunto{font-size:var(--t-tela);font-weight:var(--p-forte);line-height:1.25;overflow-wrap:anywhere}
+.conv-de{display:flex;flex-wrap:wrap;gap:var(--e2);align-items:center;font-size:var(--t-meta);color:var(--suave)}
+.conv-de .chips{display:flex;gap:6px;flex-wrap:wrap}
+.conv-email{overflow-wrap:anywhere}
+.leitor-conv .msgs{gap:0;background:var(--papel);border:1px solid var(--cartao-borda);border-radius:var(--cartao-raio);overflow:hidden}
+.leitor-conv .msg{max-width:none;border-radius:0;padding:var(--e4);background:transparent;border:0;box-shadow:none}
+.leitor-conv .msg + .msg{border-top:1px solid var(--traco)}
+.leitor-conv .msg.minha{background:var(--toque)}
+.leitor-conv .msg .quem{justify-content:flex-start;align-items:center;gap:var(--e2);color:var(--suave)}
+.leitor-conv .msg .quem b{color:var(--tinta);font-weight:var(--p-forte);font-size:var(--t-corpo);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.leitor-conv .msg .av{flex:none;width:32px;height:32px;border-radius:50%;display:inline-grid;place-items:center;background:var(--destaque-fundo);color:var(--destaque);font-weight:var(--p-forte);font-size:var(--t-meta)}
+.leitor-conv .msg .corpo{margin-top:var(--e2);line-height:var(--entrelinha)}
+@media (min-width:900px){
+  .caixa-email{gap:0;background:var(--papel);border:1px solid var(--cartao-borda);border-radius:var(--cartao-raio);box-shadow:var(--cartao-sombra);overflow:hidden;align-items:stretch;min-height:calc(100vh - 150px)}
+  .caixa-email > .lado-lista{top:0;position:sticky;align-self:start;max-height:calc(100vh - 150px);border-right:1px solid var(--traco);padding:var(--e3) 0 0}
+  .caixa-email > .lado-lista .segs{margin:0 var(--e3)}
+  .caixa-email > .lado-lista .lista{border:0;border-radius:0;box-shadow:none;border-top:1px solid var(--traco)}
+  .caixa-email > .lado-lista .vazio{border:0;box-shadow:none}
+  .caixa-email > .sec{max-width:none;padding:var(--e5) var(--e6)}
+  .caixa-email > .papel.vazio{border:0;box-shadow:none;align-self:center;justify-self:center}
+  .caixa-email .leitor-conv .msgs{max-width:820px}
+  .caixa-email .compor{max-width:820px}
 }
 </style>
 </head>
@@ -3551,7 +3594,7 @@ TELAS.hoje = function () {
           agir("POST", "/api/hoje", { estados: e, rotulo: "O que não coube foi para amanhã" });
         } } }, plural(D.naoCabe.length, "bloco não cabe", "blocos não cabem") + ": para amanhã") : null,
         /* fechar o dia sem rolar: no celular o bloco do fechamento fica no fim da agenda */
-        p.estado.fechado ? null : botao("Fechar o dia", { "class": "bt quieto pequeno", k: "topo-fechar" }, folhaFecharDia)])
+        p.estado.fechado ? null : botao("Fechar o dia", { "class": "bt contorno pequeno", k: "topo-fechar" }, folhaFecharDia)])
     ]));
     var px = proximaAcao(D); H.px = px;
     var agora = cartaoAgora(D, p);
@@ -3699,14 +3742,20 @@ TELAS.inicio = function () {
 /* ---- 03-caixa-agenda.js ---- */
 /* ===================================================================== CAIXA DE ENTRADA */
 var CX = { grupo: "precisa" };
+/* tarefa 14: linha com cara de e-mail. Quem escreveu, a loja, a prévia em uma linha e a hora.
+   A marca "espera resposta" é bolinha + nome em negrito + texto para leitor de tela (nunca só cor). */
 function linhaConversa(c, ativa) {
-  return el("li", null, el("a", { "class": "lin" + (ativa ? " ativa" : ""), href: "#/caixa/" + c.id, "aria-current": ativa ? "true" : null, k: "conv:" + c.id }, [
+  var espera = c.estado === "precisa";
+  var pessoa = c.cliente && c.cliente.pessoa && c.cliente.pessoa !== c.de ? c.cliente.pessoa : null;
+  return el("li", null, el("a", { "class": "lin conv" + (ativa ? " ativa" : "") + (espera ? " espera" : ""), href: "#/caixa/" + c.id, "aria-current": ativa ? "true" : null, k: "conv:" + c.id }, [
+    el("span", { "class": "marca-conv", "aria-hidden": "true" }),
     el("div", { "class": "tx" }, [
-      el("div", { "class": "t1" }, [el("span", { "class": "nome", text: c.de }), el("span", { "class": "q", text: c.quando_rotulo })]),
-      el("div", { "class": "a", text: c.assunto }),
+      el("div", { "class": "t1" }, [espera ? el("span", { "class": "so-leitor", text: "Espera resposta: " }) : null,
+        el("span", { "class": "nome", text: pessoa || c.de }), el("span", { "class": "q", text: c.quando_rotulo })]),
+      el("div", { "class": "loja" }, [pessoa ? el("span", { "class": "lj", text: c.de }) : null, el("span", { "class": "as", text: c.assunto })]),
       el("div", { "class": "b", text: c.trecho }),
       chipsConversa(c)
-    ]), icone("seta", 18)]));
+    ])]));
 }
 /* tarefa 10: no "Precisa de resposta", quanto tempo o cliente espera (horas de expediente) e quantas mensagens mandou seguidas, escrito */
 function chipsConversa(c) {
@@ -3744,10 +3793,11 @@ function telaConversa(c) {
     ? link([icone("clientes", 18), c.cliente.nome], "#/clientes/" + c.cliente.id, { "class": "bt quieto pequeno", k: "conv-ficha" })
     : botao("Ligar ao cliente", { "class": "bt quieto pequeno", k: "ligar-cliente" }, function () { folhaLigarCliente(c); });
   var simul = DEMO || (ESTADO.inicio && ESTADO.inicio.simulado);
-  return el("section", { "class": "sec", "aria-label": "Conversa" }, [
-    el("div", { "class": "conv-cab" }, [el("b", { text: c.assunto }), el("span", { text: c.para })]),
+  return el("section", { "class": "sec leitor-conv", "aria-label": "Conversa" }, [
+    el("div", { "class": "conv-cab" }, [el("h2", { "class": "conv-assunto", text: c.assunto }),
+      el("div", { "class": "conv-de" }, [el("span", { "class": "conv-email", text: c.para }), chipsConversa(c)])]),
     el("div", { "class": "msgs" }, c.mensagens.map(function (m) {
-      return el("article", { "class": "msg" + (m.minha ? " minha" : "") }, [el("div", { "class": "quem" }, [el("span", { text: m.nome }), el("span", { text: m.quando_rotulo })]), el("div", { "class": "corpo", text: m.corpo })]);
+      return el("article", { "class": "msg" + (m.minha ? " minha" : "") }, [el("div", { "class": "quem" }, [el("span", { "class": "av", "aria-hidden": "true", text: iniciaisConv(m.nome) }), el("b", { text: m.nome }), el("span", { text: m.quando_rotulo })]), el("div", { "class": "corpo", text: m.corpo })]);
     })),
     el("div", { "class": "compor" }, [
       el("h2", null, el("label", { "for": "resposta", text: "Resposta" })),
@@ -3759,6 +3809,10 @@ function telaConversa(c) {
       el("p", { "class": "nota sim", text: simul ? "Simulação: o e-mail não sai do computador. Fica gravado na conversa e na ficha." : "Só envia quando você toca em Enviar." })
     ])
   ]);
+}
+function iniciaisConv(nome) {
+  var p = String(nome || "?").replace(/[^A-Za-zÀ-ÿ ]/g, " ").trim().split(/\s+/);
+  return ((p[0] || "?").charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : "")).toUpperCase();
 }
 function folhaLigarCliente(c) {
   var q = el("input", { type: "search", id: "ligar-q", placeholder: "Nome ou loja", autocomplete: "off" });
@@ -3803,7 +3857,7 @@ TELAS.caixa = function (args) {
     }
     var cab = topo("Caixa de entrada", el("p", { "class": "sub-topo", text: n ? plural(n, "conversa precisa", "conversas precisam") + " de resposta" : "Nada esperando resposta" }));
     if (!largo) return [cab, el("main", null, listaCaixa(lista, null))];
-    return [cab, el("main", null, el("div", { "class": "dois-paineis" }, [
+    return [cab, el("main", null, el("div", { "class": "dois-paineis caixa-email" }, [
       el("div", { "class": "lado-lista" }, listaCaixa(lista, conv ? conv.id : null)),
       conv ? telaConversa(conv) : el("div", { "class": "papel vazio", role: "status" }, [el("b", { text: "Nenhuma conversa aqui" }), "Escolha outro grupo à esquerda."])
     ]))];

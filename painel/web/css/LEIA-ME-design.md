@@ -59,6 +59,7 @@ Contraste medido em Python (08/12, 19h): todo texto fica em 5,0:1 ou mais sobre 
 - `.bt.cheio`: ação principal (só um por tela ou cartão).
 - `.bt` simples: ação secundária, fundo `--toque`.
 - `.bt.quieto`: ação terciária, só texto em `--destaque`.
+- `.bt.contorno`: ação secundária que precisa parecer botão fora de um cartão (Fechar o dia no topo de Tarefas). Fundo `--papel`, contorno e texto em `--destaque`.
 - `.bt.perigo`: apagar ou desfazer algo sério.
 - `.bt.pequeno`: dentro de listas e cabeçalhos de seção (ainda 44 de altura).
 
@@ -90,6 +91,13 @@ Escura nos dois temas (`--lateral-*`), item ativo com fundo `--lateral-ativo` e 
 ## Módulos (próximas rodadas)
 
 Cada módulo segue o jeito que aquele tipo de ferramenta costuma funcionar (agenda com cara de agenda, e-mail com cara de e-mail), sempre com estas variáveis e componentes. Não copiar a cara de Gmail, RD Station ou HubSpot.
+
+## Caixa de entrada (com cara de e-mail)
+
+- Linha da conversa: quem escreveu (pessoa), a loja e o assunto, a prévia em uma linha, a hora e os selos (espera, rascunho, sem cliente). Conversa que espera resposta tem bolinha, nome e assunto em negrito e o texto "Espera resposta" para leitor de tela.
+- Computador (900 px ou mais): lista e conversa na mesma superfície (`.caixa-email`), lista à esquerda, conversa aberta à direita.
+- Celular: a lista primeiro; ao tocar, a conversa em tela cheia, com Voltar para a Caixa no alto.
+- Conversa: assunto grande, e-mail de quem escreveu, cada mensagem como e-mail inteiro (iniciais, nome, hora, texto), a sua com fundo `--toque`; a resposta embaixo com Enviar, Criar tarefa e a ficha do cliente (ou Ligar ao cliente).
 
 ## Regras que continuam
 

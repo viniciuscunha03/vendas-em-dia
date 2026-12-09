@@ -56,7 +56,10 @@ class TestFecharSemRolar(unittest.TestCase):
         topo = tela[tela.index('var cab = el("header"'):tela.index("var px = proximaAcao(D)")]
         self.assertIn('k: "topo-fechar" }, folhaFecharDia)', topo)          # no topo, perto do resumo do dia
         self.assertIn('p.estado.fechado ? null : botao("Fechar o dia"', topo)  # some depois de fechado
-        self.assertIn('"bt quieto pequeno"', topo[topo.index("topo-fechar") - 80:])  # quieto: o Agora segue como ação principal
+        # tarefa 14 (09/12): com cara de botão (contorno), mas nunca cheio: o Agora segue como ação principal
+        perto = topo[topo.index("topo-fechar") - 80:]
+        self.assertIn('"bt contorno pequeno"', perto)
+        self.assertNotIn("cheio", perto)
 
 
 ATALHO = r"""
