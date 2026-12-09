@@ -528,8 +528,31 @@
     var h = hoje(), ligada = !!pref("dica_dia", true), n = diasEntre("1970-01-01", h);
     var ultima = pref("conversa_em", ""), dias = ultima ? diasEntre(ultima, h) : null;
     var lembrar = dias === null || dias >= DIAS_CONVERSA;
-    return { jornada: J, dica: { ligada: ligada, texto: ligada ? DICAS_DIA[((n % DICAS_DIA.length) + DICAS_DIA.length) % DICAS_DIA.length] : "" },
+    return { jornada: J, dia: diaCabe(), dica: { ligada: ligada, texto: ligada ? DICAS_DIA[((n % DICAS_DIA.length) + DICAS_DIA.length) % DICAS_DIA.length] : "" },
       conversa: { lembrar: lembrar, faltam: lembrar ? 0 : DIAS_CONVERSA - dias } };
+  }
+  /* o que falta cabe de agora até o fim do dia? (igual a _dia_cabe em servidor/nucleo.py) */
+  function diaCabe() {
+    var p = planoHoje(), ini = minutos(J.inicio), fim = minutos(J.fim), comeco = Math.max(minutos(p.agora), ini), ocupado = [], pend = [];
+    if (J.almoco) ocupado.push([minutos(J.almoco.inicio), minutos(J.almoco.fim)]);
+    p.blocos.forEach(function (b) {
+      b.itens.forEach(function (it) {
+        if (b.tipo === "fixo") { if (it.estado === "pendente" && b.fim != null) ocupado.push([b.pede, b.fim]); }
+        else if (it.estado === "pendente" && it.acao.tipo !== "fechar") pend.push(it);
+      });
+    });
+    var livre = 0, cursor = comeco;
+    ocupado.map(function (o) { return [Math.max(o[0], comeco), Math.min(o[1], fim)]; })
+      .sort(function (x, y) { return (x[0] - y[0]) || (x[1] - y[1]); })
+      .forEach(function (o) { if (o[1] <= o[0]) return; if (o[0] > cursor) livre += o[0] - cursor; cursor = Math.max(cursor, o[1]); });
+    livre += Math.max(0, fim - cursor);
+    var precisa = 0; pend.forEach(function (it) { precisa += it.duracao; });
+    var ordem = { se_der_tempo: 0, hoje: 1 }, adiar = [], sobra = precisa - livre;
+    pend.map(function (it, i) { return [ordem[it.prioridade], i, it]; }).filter(function (x) { return x[0] != null; })
+      .sort(function (x, y) { return (x[0] - y[0]) || (x[1] - y[1]); })
+      .forEach(function (x) { if (sobra <= 0) return; adiar.push({ id: x[2].id, titulo: x[2].titulo }); sobra -= x[2].duracao; });
+    return { cabe: precisa <= livre, precisa: precisa, livre: livre, itens: pend.length,
+      urgentes: pend.filter(function (it) { return it.prioridade === "urgente"; }).length, adiar: adiar };
   }
   function mudarBemEstar(c) {
     var ks = Object.keys(c);

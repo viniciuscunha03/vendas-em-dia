@@ -97,5 +97,54 @@ class TestBemEstar(unittest.TestCase):
             self.assertEqual(normal(a), normal(b), "passo %d: %s %s" % (i, PASSOS[i][0], PASSOS[i][1]))
 
 
+def painel_as(h, m):
+    c = apoio.config()
+    c.setdefault("pasta_reunioes", apoio.pasta_temporaria())
+    c.setdefault("atraso_analise", 0)
+    return apoio.montar(config=c, caminho_db=":memory:", relogio=lambda: apoio.datetime(2026, 12, 7, h, m))
+
+
+class TestDiaQueNaoCabe(unittest.TestCase):
+    """A vendedora, às 17:20, viu "Seu dia cabe" com 19 itens e 3 urgentes: a conta tem de ir só de agora até o fim."""
+
+    def test_as_17h20_nao_cabe(self):
+        st, r = apoio.chamar(painel_as(17, 20), "GET", "/api/bem-estar")
+        d = r["dia"]
+        self.assertEqual(st, 200)
+        self.assertLessEqual(d["livre"], 40)  # 17:20 até 18:00, nada antes de agora
+        self.assertGreater(d["precisa"], d["livre"])
+        self.assertFalse(d["cabe"])
+        self.assertTrue(d["adiar"])
+        ids = {x["id"] for x in d["adiar"]}
+        self.assertNotIn("fechar", ids)
+
+    def test_de_manha_conta_o_dia_todo_menos_almoco(self):
+        d = apoio.chamar(painel_as(8, 0), "GET", "/api/bem-estar")[1]["dia"]
+        self.assertLessEqual(d["livre"], 9 * 60)  # 8h às 18h menos 1 h de almoço e os compromissos
+
+    def test_depois_do_fim_nao_sobra_tempo(self):
+        d = apoio.chamar(painel_as(19, 0), "GET", "/api/bem-estar")[1]["dia"]
+        self.assertEqual(d["livre"], 0)
+
+    @unittest.skipUnless(shutil.which("node"), "Node não instalado")
+    def test_as_17h20_igual_na_demonstracao(self):
+        py = apoio.chamar(painel_as(17, 20), "GET", "/api/bem-estar")[1]
+        js = subprocess.run(["node", "-e", NODE_1720, apoio.RAIZ], capture_output=True, text=True, timeout=60, check=True).stdout
+        self.assertEqual(normal(py), normal(json.loads(js)["dados"]))
+
+
+# a demonstração começa às 10:40 do relógio fictício; adianta 6 h 40 min, como a vendedora fez
+NODE_1720 = """
+var fs = require("fs"), path = require("path"), raiz = process.argv[1];
+var t0 = Date.now(), desloc = 0;
+Date.now = function () { return t0 + desloc; };
+global.window = { DADOS_FICTICIOS: JSON.parse(fs.readFileSync(path.join(raiz, "dados", "ficticios.json"), "utf8")),
+  DESCRICOES_CONEXOES: JSON.parse(fs.readFileSync(path.join(raiz, "conectores", "descricoes.json"), "utf8")), console: console, ATRASO_ANALISE: 0 };
+require(path.join(raiz, "web", "demo", "backend-demo.js"));
+desloc = (6 * 60 + 40) * 60000;
+process.stdout.write(JSON.stringify(window.BackendDemo.tratarSincrono("GET", "/api/bem-estar", {})));
+"""
+
+
 if __name__ == "__main__":
     unittest.main()

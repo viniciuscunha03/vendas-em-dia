@@ -558,9 +558,46 @@ class Painel(Reunioes):
         ultima = self.reg.pref("conversa_em", "")
         dias = u.dias_entre(ultima, hoje) if ultima else None
         lembrar = dias is None or dias >= DIAS_CONVERSA
-        return {"jornada": self.jornada,
+        return {"jornada": self.jornada, "dia": self._dia_cabe(),
                 "dica": {"ligada": ligada, "texto": DICAS_DIA[n % len(DICAS_DIA)] if ligada else ""},
                 "conversa": {"lembrar": lembrar, "faltam": 0 if lembrar else DIAS_CONVERSA - dias}}
+
+    def _dia_cabe(self):
+        """O que falta fazer cabe do horário de agora até o fim do dia? Fora o almoço e os compromissos fixos.
+        Se não cabe, sugere adiar primeiro o "se der tempo", depois o "hoje"; urgente nunca."""
+        p = self.plano_hoje()
+        J = self.jornada
+        ini, fim = u.minutos(J["inicio"]), u.minutos(J["fim"])
+        comeco = max(u.minutos(p["agora"]), ini)
+        ocupado = []
+        if J.get("almoco"):
+            ocupado.append([u.minutos(J["almoco"]["inicio"]), u.minutos(J["almoco"]["fim"])])
+        pend = []
+        for b in p["blocos"]:
+            for it in b["itens"]:
+                if b["tipo"] == "fixo":
+                    if it["estado"] == "pendente" and b["fim"] is not None:
+                        ocupado.append([b["pede"], b["fim"]])
+                elif it["estado"] == "pendente" and it["acao"]["tipo"] != "fechar":
+                    pend.append(it)
+        livre, cursor = 0, comeco
+        for a, z in sorted([max(a, comeco), min(z, fim)] for a, z in ocupado):
+            if z <= a:
+                continue
+            if a > cursor:
+                livre += a - cursor
+            cursor = max(cursor, z)
+        livre += max(0, fim - cursor)
+        precisa = sum(it["duracao"] for it in pend)
+        adiar, sobra = [], precisa - livre
+        ordem = {"se_der_tempo": 0, "hoje": 1}
+        for _, _, it in sorted((ordem[it["prioridade"]], i, it) for i, it in enumerate(pend) if it["prioridade"] in ordem):
+            if sobra <= 0:
+                break
+            adiar.append({"id": it["id"], "titulo": it["titulo"]})
+            sobra -= it["duracao"]
+        return {"cabe": precisa <= livre, "precisa": precisa, "livre": livre, "itens": len(pend),
+                "urgentes": sum(1 for it in pend if it["prioridade"] == "urgente"), "adiar": adiar}
 
     def mudar_bem_estar(self, corpo):
         if set(corpo) - {"dica", "conversa"} or not corpo:
