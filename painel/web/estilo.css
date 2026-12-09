@@ -1096,3 +1096,5 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .origem.com-fontes{align-items:flex-start}
 .origem.com-fontes svg{flex:none;margin-top:2px}
 .origem.com-fontes > span{white-space:normal;overflow:visible}
+
+@media (min-width:900px){ .caixa-email #resposta{min-height:72px} }

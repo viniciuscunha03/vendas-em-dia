@@ -1130,13 +1130,17 @@ function telaConversa(c) {
   /* tarefa 14: no celular, a resposta (sugestão e Enviar) aparece sem rolar: só a última mensagem aberta
      (as anteriores num toque) e a caixa de texto um pouco menor */
   var celular = !window.matchMedia("(min-width:900px)").matches;
-  /* entre 900 e 1199 px também (pedido da vendedora, 09/12 19h): só a última mensagem aberta, para a resposta e o Enviar caberem */
-  var estreito = celular || !window.matchMedia("(min-width:1200px)").matches;
-  var ocultas = estreito && CX.todas !== c.id ? c.mensagens.length - 1 : 0;
+  /* desde 09/12 19h30 (revisor) vale em toda largura: o Enviar à vista sem rolar em todas as conversas */
+  var ocultas = CX.todas !== c.id ? c.mensagens.length - 1 : 0;
   var texto = el("textarea", { id: "resposta", k: "resposta", rows: celular ? "5" : "8", value: c.rascunho_texto || (c.sugestao ? c.sugestao.conteudo.corpo : "") });
   /* no computador a caixa cresce com o texto: a sugestão aparece inteira, sem rolar dentro dela */
   if (!celular) {
-    var crescer = function () { texto.style.height = "auto"; texto.style.height = (texto.scrollHeight + 2) + "px"; };
+    /* cresce até o limite em que o Enviar ainda cabe na tela; texto maior rola dentro da caixa */
+    var crescer = function () {
+      texto.style.height = "auto";
+      var teto = Math.max(72, window.innerHeight - texto.getBoundingClientRect().top - 96);
+      texto.style.height = Math.min(texto.scrollHeight + 2, teto) + "px";
+    };
     texto.addEventListener("input", crescer);
     requestAnimationFrame(crescer);
   }
