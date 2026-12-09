@@ -2,7 +2,7 @@
 
 Este caderno é para o Claude que faz o papel de **gerente do projeto** numa conversa com o Vini (fora das rodadas). Os 8 agentes não precisam ler. Quem gerencia lê inteiro antes de responder e atualiza no fim de cada mudança (seção "Decisões" e "Pendências" sempre).
 
-Última atualização: 09/12/2026, 10h42.
+Última atualização: 09/12/2026, 11h16.
 
 ## Quem é o Vini e como falar com ele
 
@@ -72,15 +72,15 @@ Ritmo combinado: construção 4h a 7h, Vini aprova até 9h, ajustes 10h e 11h. R
 - 08/12, 18h49: tarefa 14, redesenho com padrão visual próprio (dashboard inicial, módulos com formato próprio, sem carrossel estilo Netflix, design system antes das telas, documentado para o Fábio ajustar depois com o designer). Substitui o sistema visual antigo.
 - 09/12, 10h02: pedido #2 (redesenho da madrugada) aprovado e no main. Orquestrador liberado para juntar ao main o que o Vini aprovar na Sala.
 - 09/12, 10h36: main parado; só homologacao até ficar perfeito. Sem pedidos de aprovação nem merge. Pendência "trancar o main" saiu.
+- 09/12, 11h14: correção da Sala (tarefa 4, etapas 3 e 4) vem antes do módulo Agenda. O sim chegou com a rodada das 11h já em andamento: recado na Sala e prioridade na lista.
 - 09/12: a Sala tem que mostrar o que cada agente faz em cada momento, com pouco texto (status, barra, uma linha "Agora").
 
 ## Pendências
 
-- Tarefa 14 em construção: faltam os módulos Clientes, Agenda, Funil em colunas e Tarefas em duas colunas.
+- Tarefa 14 em construção: Clientes pronto no homologacao (10h de 09/12); faltam Agenda, Funil em colunas e Tarefas em duas colunas.
 - Tarefas 8 (filtro de dado sensível) e 12 (ficha antes de ligar) voltam depois da 14. Também a fazer: 10, 11, 6, 1.
 - Tarefa 3 (Google de verdade): falta o Vini fazer a autorização da conta de teste uma vez (uns 10 minutos, guiado).
 - Avaliação de consumo: semana em 16% às 18h53 de 08/12 (sessão 29%). Rodadas duram em média 41 min. Avaliar modelo mais leve para vendedora, clientes e auditor quando houver mais dados.
-- Recomendado ao Vini às 10h33, sem resposta ainda: rodada das 11h começar pela correção da Sala (3 perguntas velhas como pendentes, estado das tarefas errado, minutos a mais), antes do módulo Agenda.
 - Código das tarefas 8 e 12, pela metade, já está no main (veio nos pedidos #1 e #2, escondido da tela). Antes de qualquer ida futura ao main, separar o pronto do não pronto.
 - Opção oferecida e não decidida: o orquestrador registrar no diário um resumo das conversas entre agentes a cada rodada.
 

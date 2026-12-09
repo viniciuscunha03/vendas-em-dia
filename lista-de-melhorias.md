@@ -37,7 +37,7 @@ Horário de Brasília.
 
 ### 14. Redesenho do Vendas em Dia (PRIORIDADE MÁXIMA, pedido do Vini em 08/12 às 18h49)
 - Agente: orquestrador conduz; designer é dono do design system; construtor, integracoes, vendedora e revisor juntos
-- Estado: em construção (a parte da madrugada foi aprovada pelo Vini e entrou no main às 10h02 de 09/12, pedido #2); módulo Clientes pronto no homologacao na rodada das 10h; faltam os módulos Agenda, Funil em colunas e Tarefas em duas colunas
+- Estado: em construção (a parte da madrugada foi aprovada pelo Vini e entrou no main às 10h02 de 09/12, pedido #2); módulo Clientes pronto no homologacao na rodada das 10h; faltam os módulos Agenda, Funil em colunas e Tarefas em duas colunas (depois da correção da Sala, tarefa 4 etapas 3 e 4, decisão do Vini em 09/12 às 11h14)
 - Rodada das 10h de 09/12 (ajustes, no homologacao, revisor aprovou com ressalva): módulo Clientes com lista e ficha lado a lado no computador, começando por quem tem retorno atrasado, ficha do mais atrasado já aberta, texto do atraso inteiro em até 2 linhas; Caixa com resposta e Enviar visíveis sem rolar também em celular pequeno (667 px); testes de navegador novos para a Caixa sem rolar e para o Clientes. Próximo: módulo Agenda; depois Funil em colunas e Tarefas em duas colunas.
 - Feito na rodada das 19h de 08/12 (no homologacao, revisor aprovou): design system novo em variáveis num lugar só (topo de `painel/web/estilo.css`) com LEIA-ME novo; tela inicial com resumo das 5 áreas em cartões, na ordem da vendedora; demonstração republicada.
 - Rodada das 19h30 de 08/12 (o Vini achou a primeira versão fraca e escolheu: tela inicial só com painel de resumo, cara de sistema de gestão, acabamento nível Linear ou Notion): tela Início nova com widgets por área, barra lateral escura, Hoje passa a se chamar Tarefas. No homologacao.
@@ -198,7 +198,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 4. Sala de comando: melhoria contínua
 - Agente: designer (dono), com o revisor testando e sugerindo
-- Estado: em construção (contínua)
+- Estado: em construção (contínua). PRIORIDADE (decisão do Vini em 09/12 às 11h14): as etapas 3 e 4 vêm antes de qualquer outra coisa na próxima rodada, antes do módulo Agenda da tarefa 14
 - Objetivo: a Sala de comando (`sala-de-comando/`, ver o LEIA-ME de lá) é o painel do Vini: status de cada agente, quanto falta em cada rodada, o que espera por ele, com pouco texto e sempre verdade. Desde 08/12 ela lê o repositório ao vivo. O revisor acrescenta aqui as etapas que sugerir; o designer faz, testa e publica.
 - Etapas: (o revisor acrescenta)
   1. Sugestão do revisor em 08/12, 16h30: mostrar a rodada pelo horário agendado (o registro chama a rodada das 15h de "14h26")
