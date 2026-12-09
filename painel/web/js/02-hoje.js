@@ -391,7 +391,7 @@ function cartaoArea(k, ic, titulo, num, frase, destino, urgente) {
 }
 function resumoAreas(D) {
   var ct = ESTADO.contadores || {}, c = D.conta, px = proximaAcao(D);
-  var falta = c.urgente + c.hoje;
+  var falta = totalTarefas(c);   /* mesma conta do menu e do Início */
   var fixos = D.linhas.filter(function (b) { return b.tipo === "fixo" && b.ini + b.dur > D.agoraM; });
   var prox = fixos[0];
   return el("nav", { "class": "resumo", "aria-label": "Resumo das áreas" }, [

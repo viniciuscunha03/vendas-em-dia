@@ -61,7 +61,7 @@ TELAS.inicio = function () {
     /* tarefas: as 3 primeiras pendentes, urgentes antes */
     var pend = D.todos.filter(function (it) { var b = D.blocoDe(it); return it.estado === "pendente" && b && b.tipo !== "fixo"; })
       .sort(function (x, y) { return ORDEM_PRIO[x.prioridade] - ORDEM_PRIO[y.prioridade]; });
-    var wTar = widget("w-tarefas", "tarefa", "Tarefas", c.urgente + c.hoje + c.extra, c.urgente > 0, "#/hoje", "w-abrir-hoje",
+    var wTar = widget("w-tarefas", "tarefa", "Tarefas", totalTarefas(c), c.urgente > 0, "#/hoje", "w-abrir-hoje",
       pend.length ? el("div", null, [
         /* o único lugar do Início com a conta de urgentes (antes repetida no cartão Seu dia) */
         /* 09/12 17h (revisor): as três partes somam o selo; o selo mais os feitos dá o total do "0 de N feitos" do Seu dia */
