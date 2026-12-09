@@ -71,6 +71,7 @@ var ICONES = {
   citar: "M5 5h14v10H10l-5 4z",
   cima: "M6 15l6-6 6 6",
   inicio: "M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z",
+  bem: "M5 19C5 10 11 5 20 4c-1 9-6 15-15 15zM5 19l8-8",
   sino: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"
 };
 function icone(nome, tam) {
@@ -210,7 +211,8 @@ var NAV = [
   { r: "agenda", rot: "Agenda", ic: "agenda", conta: "agenda" },
   { r: "reunioes", rot: "Reuniões", ic: "reuniao", conta: "agenda" },
   { r: "clientes", rot: "Clientes", ic: "clientes", conta: "clientes", alerta: true },
-  { r: "funil", rot: "Funil", ic: "funil", conta: "funil", alerta: true }
+  { r: "funil", rot: "Funil", ic: "funil", conta: "funil", alerta: true },
+  { r: "bem-estar", rot: "Bem-estar", ic: "bem" }
 ];
 var NAV_MAIS = [{ r: "numeros", rot: "Números do mês", ic: "numeros" }, { r: "conexoes", rot: "Conexões", ic: "conexoes" }];
 var NOME_CONTA = { hoje: ["pendência", "pendências"], caixa: ["para responder", "para responder"], agenda: ["reunião para registrar", "reuniões para registrar"],
@@ -2299,3 +2301,86 @@ function folhaRelogio() {
       d ? opcao("Voltar ao começo", "", function () { mudar(0); }, { k: "relogio-zero" }) : null
     ])]);
 }
+
+/* ---- 08-bem-estar.js ---- */
+/* ===================================================================== BEM-ESTAR
+   Tarefa 14, pedido do Vini (princípio 12 e itens 21 a 24 do documento do produto). Só da vendedora.
+   Na ordem dela: fim do dia e fechamento em três linhas; dia que não cabe e almoço protegido;
+   uma dica por dia, que ela desliga; lembrete de conversa a cada 15 dias.
+   Nada de saúde: o painel não pergunta como ela se sente e não guarda humor, sono ou sintoma.
+   Reaproveita o Meu dia (montarDia, resolvidosDoDia, folhaFecharDia). Uma ação principal por vez. */
+function cartaoBem(ic, titulo, k, filhos) {
+  return el("section", { "class": "wid bem", "aria-label": titulo, k: k }, [
+    el("div", { "class": "wid-cab" }, [icone(ic, 18), el("h2", { text: titulo })]),
+    el("div", { "class": "bem-c" }, filhos)
+  ]);
+}
+function somaPend(D, blocos) {
+  var s = 0;
+  blocos.forEach(function (b) { D.pend(b).forEach(function (it) { s += it.duracao; }); });
+  return s;
+}
+
+TELAS["bem-estar"] = function () {
+  var p;
+  return api("GET", "/api/hoje").then(function (x) { p = x; return api("GET", "/api/bem-estar"); }).then(function (bem) {
+    H.plano = p;
+    var D = montarDia(p); H.D = D;
+    var r = resolvidosDoDia(D), fechado = p.estado.fechado, J = D.J;
+    var passou = D.agoraM >= J.fim, fechamento = passou || !!fechado;
+    var cheio = "bt cheio", quieto = "bt quieto";
+
+    /* 1. fim do dia e, depois dele, o fechamento em até três linhas */
+    var horario = el("p", null, ["Das ", el("b", { text: hh(J.ini) }), " às ", el("b", { text: hh(J.fim) }), "."]);
+    var dia = fechamento ? [
+      horario,
+      el("p", { "class": "bem-t", text: frasePronto(r) }),
+      r.total ? listaResolvidos(r, 3) : null,
+      fechado ? el("p", { "class": "bem-m", text: "Dia fechado às " + fechado + "." })
+        : botao("Fechar o dia", { "class": cheio, k: "bem-fechar" }, folhaFecharDia)
+    ] : [
+      horario,
+      el("p", { "class": "bem-m", text: "Faltam " + dur(J.fim - D.agoraM) + ". Depois, aqui aparece o que você resolveu hoje." })
+    ];
+
+    /* 2. dia que não cabe (só antes do fim) e almoço protegido */
+    /* o fechamento do dia não é tarefa para adiar */
+    var sobra = fechamento ? [] : D.naoCabe.filter(function (b) { return b.categoria !== "fechar_dia"; });
+    var almoco = J.a0 != null ? el("p", null, ["Almoço das ", el("b", { text: hh(J.a0) }), " às ", el("b", { text: hh(J.a1) }), ", sem tarefa."]) : null;
+    var cabe = sobra.length ? [
+      el("p", { "class": "bem-aviso", role: "status" }, [selo("urgente", "Não cabe"), el("span", { text: " Sobram " + dur(somaPend(D, sobra)) + " de tarefas." })]),
+      el("p", { "class": "bem-m", text: "Sugestão: passar para amanhã" }),
+      el("ul", { "class": "bem-lista" }, sobra.slice(0, 3).map(function (b) { return el("li", { text: b.titulo }); })
+        .concat(sobra.length > 3 ? [el("li", { "class": "mais", text: "e mais " + (sobra.length - 3) })] : [])),
+      botao("Passar para amanhã", { "class": cheio, k: "bem-adiar" }, function () {
+        var e = {}; sobra.forEach(function (b) { D.pend(b).forEach(function (it) { e[it.id] = "amanha"; }); });
+        agir("POST", "/api/hoje", { estados: e, rotulo: "O que não coube foi para amanhã" });
+      }),
+      almoco
+    ] : [fechamento ? el("p", { "class": "bem-m", text: "Depois das " + hh(J.fim) + ", o painel não sugere mais tarefa." })
+      : el("p", null, [selo("ok", "Cabe"), el("span", { text: " Seu dia cabe no horário." })]), almoco];
+
+    /* 3. dica do dia, que ela desliga */
+    var dica = bem.dica.ligada ? [
+      el("p", { "class": "bem-t", text: bem.dica.texto }),
+      botao("Desligar a dica", { "class": quieto, k: "bem-dica" }, function () { agir("POST", "/api/bem-estar", { dica: false }); })
+    ] : [
+      el("p", { "class": "bem-m", text: "Dica desligada." }),
+      botao("Ligar a dica", { "class": quieto, k: "bem-dica" }, function () { agir("POST", "/api/bem-estar", { dica: true }); })
+    ];
+
+    /* 4. conversa com alguém de confiança, a cada 15 dias (o painel lembra; não conversa no lugar) */
+    var conversa = bem.conversa.lembrar ? [
+      el("p", { "class": "bem-t", text: "Que tal conversar com alguém de confiança sobre como vai o trabalho?" }),
+      botao("Já conversei", { "class": quieto, k: "bem-conversa" }, function () { agir("POST", "/api/bem-estar", { conversa: "feito" }); })
+    ] : [el("p", { "class": "bem-m", text: "Próximo lembrete em " + plural(bem.conversa.faltam, "dia", "dias") + "." })];
+
+    return [topo("Bem-estar"), el("main", { "class": "bem-grade" }, [
+      cartaoBem("relogio", fechamento ? "Fechamento do dia" : "Seu horário", "bem-dia", dia),
+      cartaoBem("hoje", "Cabe no dia?", "bem-cabe", cabe),
+      cartaoBem("nota", "Dica do dia", "bem-dica-c", dica),
+      cartaoBem("clientes", "Conversa", "bem-conversa-c", conversa),
+      el("p", { "class": "bem-rodape", text: "O que está aqui é só seu." })
+    ])];
+  });
+};

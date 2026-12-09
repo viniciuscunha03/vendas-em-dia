@@ -91,8 +91,8 @@ main{padding:var(--e2) var(--e4) var(--e5);display:grid;grid-template-columns:mi
 @keyframes carrega{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
 
 /* barra de abas (celular) */
-.abas{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--papel);box-shadow:0 -1px 0 var(--traco);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:var(--e1) 2px calc(var(--e1) + env(safe-area-inset-bottom))}
-.aba{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--suave);border-radius:var(--raio);position:relative;text-decoration:none}
+.abas{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--papel);box-shadow:0 -1px 0 var(--traco);display:flex;padding:var(--e1) 2px calc(var(--e1) + env(safe-area-inset-bottom))}
+.aba{flex:1 1 auto;min-width:var(--alvo);min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--suave);border-radius:var(--raio);position:relative;text-decoration:none}
 .aba .rot{white-space:nowrap}
 .aba[aria-current="page"]{color:var(--destaque)}
 .aba[aria-current="page"] .rot{font-weight:var(--p-forte)}
@@ -851,7 +851,7 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
   .painel-ini > .w-email,.painel-ini > .w-agenda,.painel-ini > .w-tarefas{grid-column:span 2}
   .painel-ini > .w-clientes,.painel-ini > .w-funil{grid-column:span 3;order:1}
 }
-@media (max-width:429px){ .aba{font-size:12px} .aba .rot{letter-spacing:-.02em} }
+@media (max-width:429px){ .aba{font-size:11px} .aba .rot{letter-spacing:-.02em} }
 .mini-n{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--e2);padding:0 var(--e4) var(--e4);margin-top:auto}
 .mini-n .mn{display:flex;flex-direction:column;gap:2px;padding:var(--e2) var(--e3);min-height:var(--alvo);border-radius:var(--raio);background:var(--toque);color:var(--tinta);text-decoration:none}
 .mini-n .mn b{font-size:var(--t-item);font-weight:var(--p-forte);line-height:1.15}
@@ -884,3 +884,22 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .ini-agora .agora{flex:1;display:flex;flex-direction:column}
 .ini-agora .agora .agora-botoes{margin-top:auto;padding-top:var(--e4)}
 .dia-w .leg b{color:var(--tinta);font-size:var(--t-corpo);font-weight:var(--p-forte)}
+
+/* =============================================================== BEM-ESTAR (só da vendedora)
+   Quatro cartões do mesmo widget do Início, em uma coluna no celular e duas no computador. */
+.bem-grade{display:grid;gap:var(--e4);grid-template-columns:minmax(0,1fr);align-items:start}
+.bem-c{display:grid;gap:var(--e3);padding:var(--e3) var(--e4) var(--e4)}
+.bem-c .bt{min-height:var(--alvo);justify-self:start}
+.bem-t{font-size:var(--t-item);font-weight:var(--p-medio);line-height:1.35}
+.bem-m{font-size:var(--t-meta);color:var(--suave)}
+.bem-aviso{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e1)}
+.bem-lista{display:grid;gap:var(--e1)}
+.bem-lista li{padding-left:var(--e3);border-left:3px solid var(--traco)}
+.bem-lista .mais,.bem-c .resolvidos .mais{color:var(--suave);font-size:var(--t-meta)}
+.bem-rodape{font-size:var(--t-meta);color:var(--suave);text-align:center}
+@media (min-width:900px){
+  .bem-grade{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bem-rodape{grid-column:1/-1}
+}
+/* com 8 abas, telas de até 374 px apertam um pouco mais o rótulo para nada encostar */
+@media (max-width:374px){ .abas{padding-inline:0} .aba{font-size:10.5px} .aba .rot,.aba[aria-current="page"] .rot{letter-spacing:-.03em;font-weight:var(--p-medio)} }

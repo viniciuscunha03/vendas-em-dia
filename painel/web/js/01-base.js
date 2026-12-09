@@ -70,6 +70,7 @@ var ICONES = {
   citar: "M5 5h14v10H10l-5 4z",
   cima: "M6 15l6-6 6 6",
   inicio: "M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z",
+  bem: "M5 19C5 10 11 5 20 4c-1 9-6 15-15 15zM5 19l8-8",
   sino: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"
 };
 function icone(nome, tam) {
@@ -209,7 +210,8 @@ var NAV = [
   { r: "agenda", rot: "Agenda", ic: "agenda", conta: "agenda" },
   { r: "reunioes", rot: "Reuniões", ic: "reuniao", conta: "agenda" },
   { r: "clientes", rot: "Clientes", ic: "clientes", conta: "clientes", alerta: true },
-  { r: "funil", rot: "Funil", ic: "funil", conta: "funil", alerta: true }
+  { r: "funil", rot: "Funil", ic: "funil", conta: "funil", alerta: true },
+  { r: "bem-estar", rot: "Bem-estar", ic: "bem" }
 ];
 var NAV_MAIS = [{ r: "numeros", rot: "Números do mês", ic: "numeros" }, { r: "conexoes", rot: "Conexões", ic: "conexoes" }];
 var NOME_CONTA = { hoje: ["pendência", "pendências"], caixa: ["para responder", "para responder"], agenda: ["reunião para registrar", "reuniões para registrar"],
