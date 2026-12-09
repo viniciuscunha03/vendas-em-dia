@@ -234,6 +234,9 @@ button.h{border-radius:var(--raio);width:100%;text-align:right}
 /* Tarefas (09/12 18h): na agenda do dia a linha de selos pode descer em vez de cortar ("2 penden..." em 390 px) */
 .linha > .l > .cx > .cab .m{white-space:normal}
 .m .nw{white-space:nowrap}
+.tel-curto{display:flex;align-items:center;justify-content:space-between;gap:var(--e2);padding:0 var(--e2)}
+.tel-curto[hidden]{display:none}
+.tel-curto .bt{min-height:var(--alvo)}
 .m .selo{margin-right:6px}
 .seta{transition:transform var(--rapido);color:var(--suave)}
 [aria-expanded="true"] .seta{transform:rotate(180deg)}

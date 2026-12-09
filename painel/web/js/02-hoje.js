@@ -6,6 +6,8 @@ var ORDEM_PRIO = { urgente: 0, hoje: 1, se_der_tempo: 2 };
 var NOME_PRIO = { urgente: "Urgente", hoje: "Hoje", se_der_tempo: "Se der tempo" };
 var H = { filtro: null, aberto: {}, plano: null };
 
+/* 09/12 18h (revisor): o bloco que o servidor chama "Tarefas" tinha o mesmo nome da tela; aqui ele diz o que é */
+function nomeBloco(t) { return t === "Tarefas" ? "Tarefas avulsas" : t; }
 function montarDia(p) {
   var J = { ini: min(p.jornada.inicio), fim: min(p.jornada.fim), a0: p.jornada.almoco ? min(p.jornada.almoco.inicio) : null, a1: p.jornada.almoco ? min(p.jornada.almoco.fim) : null };
   var est = p.estado, agoraM = min(p.agora), ITEM = {}, B = [];
@@ -18,7 +20,7 @@ function montarDia(p) {
         B.push({ id: "i:" + it.id, tipo: "sugestao", categoria: b.categoria, titulo: it.titulo, pede: est.pede["i:" + it.id], mov: est.mov["i:" + it.id] || 0, unico: true, itens: [it] });
       } else resto.push(it);
     });
-    if (resto.length) B.push({ id: b.id, tipo: b.tipo, categoria: b.categoria, titulo: b.titulo, pede: est.pede[b.id] != null ? est.pede[b.id] : b.pede, fim: b.fim, mov: est.mov[b.id] || 0, unico: b.unico, itens: resto });
+    if (resto.length) B.push({ id: b.id, tipo: b.tipo, categoria: b.categoria, titulo: nomeBloco(b.titulo), pede: est.pede[b.id] != null ? est.pede[b.id] : b.pede, fim: b.fim, mov: est.mov[b.id] || 0, unico: b.unico, itens: resto });
   });
   B.forEach(function (b) { b.itens.sort(function (x, y) { return ORDEM_PRIO[x.prioridade] - ORDEM_PRIO[y.prioridade]; }); });
   var ref = est.ref != null ? est.ref : agoraM;
@@ -260,7 +262,7 @@ function cartaoAgora(D, p) {
       botao("Depois", { k: "ag-depois", disabled: b.tipo === "fixo" ? true : null }, function () { folhaDepois(D, it); })
     ]);
   }
-  var de = b.unico ? null : b.titulo;
+  var de = b.unico || b.titulo === "Tarefas" ? null : b.titulo;   /* rótulo igual ao nome da tela não diz nada */
   card = el("section", { "class": "agora" + (urg ? " urgente" : "") + (H.entra ? " entra" : ""), "aria-label": "Agora" }, [
     atraso >= 10 ? el("div", { "class": "atraso", role: "status" }, [el("span", { text: "Atrasou " + dur(atraso) }),
       botao("Reencaixar", { k: "ag-reencaixar" }, function () { agir("POST", "/api/hoje", { ref: D.agoraM, rotulo: "Reencaixado a partir de agora" }); })]) : null,
@@ -328,7 +330,9 @@ function agendaDoDia(D) {
   var L = [];
   D.linhas.forEach(function (b) { L.push({ t: b.ini, no: linhaBloco(D, b) }); });
   if (D.J.a0 != null && D.J.a1 > D.base) L.push({ t: D.J.a0, no: el("li", { "class": "l almoco" }, [el("div", { "class": "h", text: hh(D.J.a0) }), el("div", { "class": "vago" }, el("span", { text: "Almoço" }))]) });
-  D.livres.forEach(function (l) { L.push({ t: l[0] + 0.5, no: el("li", { "class": "l livre" }, [el("div", { "class": "h", text: hh(l[0]) }), el("div", { "class": "vago", text: "Livre até " + hh(l[1]) })]) }); });
+  /* a faixa Livre que começa onde um compromisso termina não repete a hora (ela já aparece embaixo do compromisso) */
+  var fins = {}; D.linhas.forEach(function (b) { if (b.tipo === "fixo") fins[b.ini + b.dur] = 1; });
+  D.livres.forEach(function (l) { L.push({ t: l[0] + 0.5, no: el("li", { "class": "l livre" }, [el("div", { "class": "h", text: fins[l[0]] ? "" : hh(l[0]) }), el("div", { "class": "vago", text: "Livre até " + hh(l[1]) })]) }); });
   L.sort(function (a, b) { return a.t - b.t; });
   return el("ol", { "class": "linha", "aria-label": "Agenda de hoje" }, L.map(function (x) { return x.no; }));
 }
@@ -373,6 +377,17 @@ function fichaCurta(cid) {
       link("Abrir ficha completa", "#/clientes/" + cid, { "class": "ligacao", k: "abrir-ficha" })
     ]);
   }, function () { limpar(dentro); });
+  return caixa;
+}
+/* celular (pedido da vendedora, 09/12 18h): só o telefone do cliente do Agora e Copiar número, numa linha */
+function linhaTelefone(cid) {
+  var caixa = el("div", { "class": "tel-curto", hidden: true });
+  api("GET", "/api/clientes/" + cid).then(function (f) {
+    if (!f.telefone) return;
+    junta(caixa, [el("span", null, [el("span", { "class": "nota", text: "Telefone " }), el("b", { text: f.telefone })]),
+      botao("Copiar número", { "class": "bt quieto pequeno", k: "copiar-tel" }, function () { copiar(f.telefone); })]);
+    caixa.hidden = false;
+  }, function () {});
   return caixa;
 }
 function copiar(texto) {
@@ -447,7 +462,7 @@ TELAS.hoje = function () {
         el("button", { type: "button", "class": "bt quieto pequeno", k: "reorganizar", on: { click: function () { folhaReorganizar(D); } } }, "Reorganizar")]),
       H.filtro ? listaFiltrada(D) : agendaDoDia(D)
     ]);
-    var dir = el("div", { "class": "hoje-dir" }, [agora, linhasAux, px && px.it.acao.contato_id && window.matchMedia("(min-width:900px)").matches ? fichaCurta(px.it.acao.contato_id) : null]);
+    var dir = el("div", { "class": "hoje-dir" }, [agora, linhasAux, px && px.it.acao.contato_id ? (window.matchMedia("(min-width:900px)").matches ? fichaCurta(px.it.acao.contato_id) : linhaTelefone(px.it.acao.contato_id)) : null]);
     return [cab, el("main", null, el("div", { "class": "hoje-grade" }, [
       dir, agenda
     ]))];
