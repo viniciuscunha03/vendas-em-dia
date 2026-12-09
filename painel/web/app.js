@@ -803,7 +803,8 @@ function linhaBloco(D, b) {
         on: { click: function () { H.aberto[b.id] = !aberto; pintar(); } } }, [
         el("span", { "class": "tx" }, [el("span", { "class": "t", text: b.titulo }),
           el("span", { "class": "m" }, [eAgora ? selo("sim", "Agora") : null, pr === "urgente" ? selo("urgente", "Urgente") : (pr === "se_der_tempo" ? selo("se_der_tempo", "Se der tempo") : null),
-            eAgora ? H.px.it.titulo + ". " + plural(p.length, "pendente", "pendentes") : plural(p.length, "pendente", "pendentes")])]),
+            /* o nome da tarefa de agora já está no cartão Agora: aqui só o selo e quantas faltam */
+            el("span", { "class": "nw", text: plural(p.length, "pendente", "pendentes") })])]),
         el("span", { "class": "icb" }, icone("baixo", 20))]),
       dentro
     ]);
@@ -913,7 +914,7 @@ TELAS.hoje = function () {
           : (function () { var b = contador(D, "feito", "feito", "Feito", c.feito, el("small", { text: " de " + c.total })); b.appendChild(el("span", { "class": "barra-dia", "aria-hidden": "true" }, barraI)); return b; })()
       ]),
       el("div", { "class": "falta" }, [p.estado.fechado ? el("span", null, ["Dia fechado às ", el("b", { text: p.estado.fechado })])
-          : el("span", null, ["Faltam ", el("b", { text: dur(c.falta) })]),
+          : el("span", null, ["Faltam ", el("b", { text: dur(c.falta) }), " de tarefas"]),
         !p.estado.fechado && D.naoCabe.length ? el("button", { type: "button", "class": "nao-cabe", k: "nao-cabe", on: { click: function () {
           var e = {}; D.naoCabe.forEach(function (b) { D.pend(b).forEach(function (it) { e[it.id] = "amanha"; }); });
           agir("POST", "/api/hoje", { estados: e, rotulo: "O que não coube foi para amanhã" });
