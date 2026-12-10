@@ -1,29 +1,41 @@
 /* ===================================================================== NÚMEROS DO MÊS */
+/* 10/12 10h (tarefa 14, passada de usabilidade): etapa sem negócio não ganha barra nem "R$ 0,00, 0 negócios";
+   as vazias ficam juntas numa linha. Valor e quantidade na mesma linha do nome no computador. */
 function barrasFunil(f) {
-  var maior = Math.max.apply(null, f.etapas.map(function (e) { return e.valor; }).concat([1]));
-  return el("ul", { "class": "barras", "aria-label": "Funil " + (NOME_FUNIL[f.funil] || f.funil) + " em valores" }, f.etapas.map(function (e) {
+  var cheias = f.etapas.filter(function (e) { return e.quantidade > 0; });
+  var vazias = f.etapas.filter(function (e) { return !e.quantidade; });
+  var maior = Math.max.apply(null, cheias.map(function (e) { return e.valor; }).concat([1]));
+  var lista = el("ul", { "class": "barras", "aria-label": "Funil " + (NOME_FUNIL[f.funil] || f.funil) + " em valores" }, cheias.map(function (e) {
     var i = el("i"); i.style.width = (e.valor ? Math.max(1, Math.round(100 * e.valor / maior)) : 0) + "%";
-    return el("li", { "class": /Ativo|Comprou|Encerrado/.test(e.nome) ? "fim" : null, title: e.nome + ": " + e.valor_rotulo + ", " + plural(e.quantidade, "negócio", "negócios") }, [
+    return el("li", { "class": /Ativo|Comprou|Encerrado/.test(e.nome) ? "fim" : null }, [
       el("span", { "class": "bn", text: e.nome }), el("span", { "class": "trilho", "aria-hidden": "true" }, i),
-      el("span", { "class": "bv", text: e.valor_rotulo + ", " + plural(e.quantidade, "negócio", "negócios") })]);
+      el("span", { "class": "bv", text: plural(e.quantidade, "negócio", "negócios") + ", " + e.valor_rotulo })]);
   }));
+  return [cheias.length ? lista : el("p", { "class": "nota", text: "Nenhum negócio neste funil." }),
+    vazias.length && cheias.length ? el("p", { "class": "nota sem-neg", text: "Sem negócios: " + vazias.map(function (e) { return e.nome; }).join(", ") + "." }) : null];
+}
+/* o número grande já diz a unidade quando o nome começa por ela ("9" e "Clientes ativos", não "9 clientes" e "Clientes ativos") */
+function unidadeNum(n) {
+  var u = n.valor === 1 ? n.unidade.replace(/s$/, "") : n.unidade;
+  return n.nome.toLowerCase().indexOf(n.unidade.replace(/s$/, "")) === 0 ? null : el("small", { text: u });
 }
 TELAS.numeros = function () {
   return api("GET", "/api/numeros").then(function (r) {
     return [topo(r.titulo, el("p", { "class": "sub-topo", text: r.periodo })), el("main", null, [
       el("ul", { "class": "nums" }, r.numeros.map(function (n, i) {
         return el("li", { "class": "num" }, [
-          el("div", { "class": "v" }, [String(n.valor), el("small", { text: n.valor === 1 ? n.unidade.replace(/s$/, "") : n.unidade })]),
+          el("div", { "class": "v" }, [String(n.valor), unidadeNum(n)]),
           el("h2", { "class": "nm", text: n.nome }), el("p", { "class": "cmp", text: n.comparacao }),
           el("details", { "class": "dobra" }, [el("summary", { k: "como-" + i }, "Como se conta"), el("p", { "class": "nota", text: n.definicao })])
         ]);
       })),
       el("p", { "class": "nota", text: "Os números mostram o que foi medido. Não provam que a rotina causou a mudança." }),
-      el("h2", { "class": "sec-t", text: "Funil em valores" })
-    ].concat(r.funis.map(function (f) {
-      return el("section", { "class": "bloco-f", "aria-label": "Funil " + (NOME_FUNIL[f.funil] || f.funil) }, [
-        el("h2", null, [NOME_FUNIL[f.funil] || f.funil, el("span", { "class": "dir", text: "em aberto: " + f.aberto_rotulo })]), barrasFunil(f)]);
-    })))];
+      el("h2", { "class": "sec-t", text: "Funil em valores" }),
+      el("div", { "class": "funis-v" }, r.funis.map(function (f) {
+        return el("section", { "class": "bloco-f", "aria-label": "Funil " + (NOME_FUNIL[f.funil] || f.funil) }, [
+          el("h2", null, [NOME_FUNIL[f.funil] || f.funil, el("span", { "class": "dir", text: "em aberto: " + f.aberto_rotulo })])].concat(barrasFunil(f)));
+      }))
+    ])];
   });
 };
 
