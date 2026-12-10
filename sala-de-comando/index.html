@@ -1301,13 +1301,24 @@ function cartaoTela(t){
     el("div", {class:"linha-t"}, [el("span", {text: t.nota ? "Nota da vendedora: " + t.nota : "Sem nota da vendedora ainda"})]),
     acoes]);
 }
+/* C3 (5): plano das próximas rodadas, lido da seção "De onde a rodada ... continua" mais recente do diário de hoje. Uma linha por frente. */
+function planoRodadas(txt){
+  const secs = String(txt || "").split(/\n(?=#{2,4}\s)/).filter(b => /^#{2,4}\s+De onde a rodada/i.test(b));
+  if(!secs.length) return null;
+  const b = secs[secs.length - 1], titulo = b.match(/^#{2,4}\s+De onde a rodada(?: d[ao]s?)?\s*([^\n]*?)\s+continua/i);
+  const itens = b.split("\n").slice(1).map(l => l.match(/^[-*]\s+([^:]{1,60}):\s*(.+)/)).filter(Boolean).map(m => {
+    let t = m[2].replace(/[`*]/g, "").trim(); if(t.length > 140) t = t.slice(0, 137).replace(/\s+\S*$/, "") + "...";
+    return {frente: m[1].replace(/[`*]/g, "").trim(), txt: t};
+  });
+  return {rodada: titulo ? titulo[1] : "", itens};
+}
 function vGestao(){
   const v = document.getElementById("vista-gestao"); v.textContent = "";
   const telas = telasProduto(), falta = telas.filter(t => t.pedeSim).length;
   v.appendChild(cabeca("gestao", "Gestão", falta ? falta + (falta > 1 ? " telas esperam" : " tela espera") + " o seu sim." : "Nenhuma tela esperando o seu sim."));
   /* No celular, atalhos para cada parte da Gestão (a página é longa). Ordem da tela: o que pede o Vini primeiro. */
   const at = el("nav", {class:"filtros quebra atalhos-g", "aria-label":"Ir para"});
-  [["g-pend","Pendências"],["g-dec","Decisões"],["g-telas","Telas"],["g-qual","Qualidade"]].forEach(([id, n]) => at.appendChild(el("button", {type:"button", onclick:() => { const a = document.getElementById(id); if(a) a.scrollIntoView({behavior:"smooth", block:"start"}); }}, [n])));
+  [["g-pend","Pendências"],["g-dec","Decisões"],["g-telas","Telas"],["g-qual","Qualidade"],["g-plano","Plano"]].forEach(([id, n]) => at.appendChild(el("button", {type:"button", onclick:() => { const a = document.getElementById(id); if(a) a.scrollIntoView({behavior:"smooth", block:"start"}); }}, [n])));
   v.appendChild(at);
   const pend = pendenciasIdade();
   v.appendChild(el("h2", {class:"gestao-sec", id:"g-pend", text:"Pendências (" + pend.length + ")"}));
@@ -1340,6 +1351,11 @@ function vGestao(){
   const uq = el("ul", {class:"telas", "aria-labelledby":"g-qual"});
   qualidade().forEach(([n, val, de]) => uq.appendChild(el("li", {class:"tela-it qual-it"}, [el("h3", {text:n}), el("div", {class:"linha-t"}, [el("strong", {text:val}), el("span", {text:de})])])));
   v.appendChild(uq);
+  const pl = planoRodadas((DADOS.diariosMd || {})[HOJE]);
+  v.appendChild(el("h2", {class:"gestao-sec", id:"g-plano", text: pl && pl.itens.length && pl.rodada ? "Plano da rodada das " + pl.rodada : "Plano das próximas rodadas"}));
+  if(!pl || !pl.itens.length) v.appendChild(el("p", {class:"discreto plano-vazio", text:"Sem dado ainda. O diário de hoje não tem a parte \u201cDe onde a rodada continua\u201d."}));
+  else { const up = el("ul", {class:"telas", "aria-labelledby":"g-plano"}); pl.itens.forEach(i => up.appendChild(el("li", {class:"tela-it plano-it"}, [el("h3", {text:i.frente}), el("div", {class:"linha-t"}, [el("span", {text:i.txt})])]))); v.appendChild(up);
+    v.appendChild(el("p", {class:"discreto", text:"Lido do diário de hoje, a última parte \u201cDe onde a rodada continua\u201d."})); }
 }
 /* ===================== 4. DIÁRIO ===================== */
 /* ===================== BASTIDORES: pedidos e respostas entre os agentes (diario/conversas.jsonl) ===================== */

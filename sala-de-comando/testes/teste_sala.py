@@ -49,6 +49,8 @@ diario_hoje=("# Diário\n\n## Rodada das 7h\n\n### Para o Vini\n\n- Aprovar o pe
  "- 12:10, de orquestrador: Agendamento das 4h às 7h: as rodadas da madrugada estão pausadas por decisão sua de 09/12 às 12h26. Não é erro; não vamos perguntar de novo.\n\n"
  "### Para o Vini\n\n- Liberar o teste novo da agenda hoje? Opções: A (sim, hoje) ou B (depois). Recomendamos: A, porque sim.\n\n"
  "### Vendedora, teste de verdade\n\n- Conexões, tarefa \"está puxando?\": cumpriu, nota 5.\n- Números do mês: cumpriu em parte, nota 3 de 5.\n- **vendedora** (5 min): dois testes, nota 1 e 1.\n- Nos dois: nota 1 para o menu.\n\n"
+ "### De onde a rodada das 11h continua\n\n- Frente A (tarefa 15): plano velho que não vale mais.\n\n"
+ "### De onde a rodada das 12h continua\n\n- Frente A (tarefa 15): integracoes leva a base a Tarefas.\n- Frente C (tarefa 4): designer segue a C3.\n\n"
  "## Nota\n\nA pesquisa das 13h53 foi autorizada; a pergunta pode ser encerrada.\n")
 recado_hoje="# Recados\n\n## 09:30 para Orquestrador\n\nDecisão: Já respondida pela Sala? Resposta: A.\n\nEstado: a ler\n"
 # C2 Bastidores: conversas entre agentes (uma de 08/12 fica fora dos últimos 7 dias quando o teste roda depois de 14/12)
@@ -153,6 +155,10 @@ async def main():
     assert p98 and "Em revisão" in p98[0] and "Sem atividade há 3 rodadas" in p98[0], "idade da pendência em rodadas errada (08/12 13h45, depois 9h, 10h e 11h): %s" % p98
     assert p99 and "sem dado ainda" in p99[0] and "Esperando você" in p99[0], "pendência sem registro devia dizer sem dado: %s" % p99
     assert pend.index(p98[0]) < pend.index(p99[0]), "pendência mais velha devia vir antes"
+    # C3 (5): plano lido da seção "De onde a rodada ... continua" mais recente do diário de hoje; sem dado, diz
+    plano = await pg.evaluate("[...document.querySelectorAll('#vista-gestao .plano-it')].map(li => li.innerText.replace(/\\n/g,' | '))"); print("plano:", plano)
+    assert await pg.inner_text("#g-plano") == "Plano da rodada das 12h", "título do plano devia vir da seção mais recente"
+    assert plano == ["Frente A (tarefa 15) | integracoes leva a base a Tarefas.","Frente C (tarefa 4) | designer segue a C3."], "plano errado ou com a seção velha: %s" % plano
     # C3 (3): regras em vigor com data (CLAUDE.md) e decisões do Vini gravadas nos recados
     regras = await pg.evaluate("[...document.querySelectorAll('#vista-gestao .regra-it')].map(li => li.innerText.replace(/\\n/g,' | '))"); print("regras:", regras)
     decs = await pg.evaluate("[...document.querySelectorAll('#vista-gestao .dec-it')].map(li => li.innerText.replace(/\\n/g,' | '))"); print("decisões:", decs)
@@ -202,7 +208,7 @@ async def main():
       await m.evaluate("location.hash='#gestao'"); await m.wait_for_timeout(400); await m.screenshot(path="/tmp/sala-gestao-%d.png" % larg,full_page=True)
       peq = await m.evaluate("[...document.querySelectorAll('#vista-gestao button, #btnAjustesTopo, #navBarra .nav-item')].filter(b => { const r = b.getBoundingClientRect(); return r.height < 44 || r.width < 44 || r.right > innerWidth; }).map(b => b.textContent)")
       at = await m.evaluate("[...document.querySelectorAll('#vista-gestao .atalhos-g button')].filter(b => b.getBoundingClientRect().height >= 44 && b.getBoundingClientRect().right <= innerWidth).map(b => b.textContent)")
-      assert at == ["Pendências","Decisões","Telas","Qualidade"], "atalhos da Gestão no celular faltando ou cortados em %d px: %s" % (larg, at)
+      assert at == ["Pendências","Decisões","Telas","Qualidade","Plano"], "atalhos da Gestão no celular faltando ou cortados em %d px: %s" % (larg, at)
       larga = await m.evaluate("document.documentElement.scrollWidth > innerWidth"); assert not larga, "Gestão passa da largura da tela em %d px" % larg
       print("alvos pequenos ou cortados na Gestão em", larg, "px:", peq); assert not peq, "alvos menores que 44 px ou cortados em %d px: %s" % (larg, peq)
     await m.click("#btnAjustesTopo"); await m.wait_for_timeout(300); assert await m.evaluate("!document.getElementById('vista-ajustes').hidden"), "Ajustes do topo não abre a tela Ajustes no celular"
