@@ -8,7 +8,7 @@
 - Esperado: a Bia reconhece o erro, a troca ganha data firme e a cliente volta a cooperar.
 
 ## Vai para a ficha do cliente
-- Reclamação: troca das 40 caixas para doces amassadas (pedido de 22/10, reclamação de 27/10), prometida para a semana de 04/11 e não feita. A Bia pediu desculpas na ligação.
+- Reclamação: troca das 40 caixas para doces amassadas (pedido de 22/10, reclamação de 27/10), prometida em 04/11 para a semana seguinte e não feita. A Bia pediu desculpas na ligação.
 - Novo prazo da troca: sai 11/12 e chega até 15/12. O problema continua aberto até a confirmação da chegada.
 - O que mais incomodou: falta de aviso e a mensagem de rotina "alegre" que ignorou o problema. Lembrete para a Bia: não mandar mensagem genérica enquanto a troca não chegar.
 - Pediu desconto no próximo pedido pela troca atrasada; a Bia vai ver com o dono. Não prometido. A Gio não quer "desconto de mentirinha".
