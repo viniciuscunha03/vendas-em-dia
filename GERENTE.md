@@ -2,7 +2,7 @@
 
 Este caderno é para o Claude que faz o papel de **gerente do projeto** numa conversa com o Vini (fora das rodadas). Os 8 agentes não precisam ler. Quem gerencia lê inteiro antes de responder e atualiza no fim de cada mudança (seção "Decisões" e "Pendências" sempre).
 
-Última atualização: 10/12/2026, 12h52.
+Última atualização: 10/12/2026, 12h55.
 
 ## Quem é o Vini e como falar com ele
 
@@ -33,6 +33,8 @@ Este caderno é para o Claude que faz o papel de **gerente do projeto** numa con
 
 Rodadas extras de 09/12 (pedido do Vini às 11h56), uma vez só, janela de :03 a :55, seguindo a ordem da tarefa 14 (Sala, Clientes, passada de usabilidade com Agenda primeiro); só a das 21h faz auditoria e boletim, com aviso no celular:
 15h trig_019p5BDVe4LQXj7bwuiMbogD, 16h trig_01SvULhNbwYAXTRkUoqzA498, 17h trig_01P8LJDs8e6yej14PoHqukfZ, 18h trig_01N8tDyX7isuRiBfwNcADvwK, 19h trig_017USHDG9TNmfsbvKLybPTeM, 20h trig_01HkZZNA2FMY5YWNfNfGGK7X, 21h trig_01LktFiF8ktZDc3AfQHt94oh.
+
+Rodadas extras de 10/12 (3 frentes em paralelo), janela :03 a :55, boletim só às 18h com aviso no celular: 14h trig_01C1UyWQAsxKJ6E5nByrEcrx, 15h trig_012HPENUKz8tNDvgrpMnX3E3, 16h trig_014kcPDEM7T9yfqiTpFvkrfF, 17h trig_012kP3J8Gd2Xatuuz7t46rNN, 18h trig_01MfEbVSeFsQjC1xXV1b8oXi. Rodada do construtor 12h08 trig_01TRP8K5pmurC4kBicpEsY4B. Conferência do gerente às 13h05 (send_later trig_015gp8AxbJagAJAi1eJhgSJB).
 
 Ritmo combinado: construção 4h a 7h, Vini aprova até 9h, ajustes 10h e 11h. Rodadas extras só com pedido do Vini, como agendamento de uma vez só (`run_once_at`) com a janela escrita no texto. Ao disparar fora de hora, NÃO usar o disparo manual da tarefa da madrugada com texto extra (em 08/12 o agente ignorou o texto e disparou duas rodadas em paralelo): crie um agendamento único com o texto completo.
 
