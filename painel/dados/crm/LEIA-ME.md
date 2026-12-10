@@ -4,6 +4,8 @@ Dados fictícios. Nenhuma pessoa, loja, telefone ou e-mail é real. A empresa é
 
 Como ainda não temos CRM, o sistema lê estes arquivos como se fossem um CRM de verdade. Os clientes CLI-001 a CLI-025 são os mesmos 25 contatos de `painel/dados/ficticios.json` (mesma ordem, nome, loja, cidade, telefone, e-mail e etapa). Os clientes CLI-026 a CLI-030 são novos.
 
+Pedidos vêm só do Bling simulado (`painel/dados/ficticios.json`). O CRM não guarda pedidos: guarda contatos, reuniões, relacionamento e próximos passos. Assim não há duas fontes para o mesmo pedido.
+
 ## Formato
 
 - Planilha CSV, separador vírgula, UTF-8, cabeçalho na primeira linha.
@@ -34,13 +36,11 @@ Como ainda não temos CRM, o sistema lê estes arquivos como se fossem um CRM de
 - Aniversário traz só dia e mês do ano corrente (2026), nunca o ano de nascimento.
 - Times citados são fictícios.
 
-### historico.csv (contatos, reuniões e pedidos)
-- `id`, `data`, `tipo` (contato, reuniao ou pedido), `resumo`, `produto`, `quantidade` (unidades), `valor` (reais).
-- Pedido com vários produtos vira uma linha por produto, com o mesmo resumo e a mesma data.
-- `produto`, `quantidade` e `valor` só são preenchidos em pedido. Proposta e cotação ficam no resumo.
-- Período: setembro a 10/12/2026. Pedidos mais antigos continuam no Bling simulado (`ficticios.json`).
-- Pendência conhecida: os pedidos do histórico ainda não batem com os pedidos do Bling simulado (`ficticios.json`) e serão alinhados na próxima rodada.
-- Preços de tabela usados: sacola com alça 2.40; caixa para presente 4.80; saco para pão 0.45; caixa kraft média 3.90; papel de seda 0.35; pote de vidro 250 ml 4.20; fita de cetim 6.50; etiqueta adesiva 0.12; caixa para doces 1.90; embalagem para delivery 1.60.
+### historico.csv (contatos e reuniões)
+- `id`, `data`, `tipo` (contato ou reuniao), `resumo`, `produto`, `quantidade`, `valor`.
+- As colunas `produto`, `quantidade` e `valor` continuam no cabeçalho, mas ficam vazias: o histórico não guarda pedidos. Proposta, cotação e oferta ficam só no resumo.
+- Período: setembro a 10/12/2026.
+- Preços de tabela usados nas propostas: sacola com alça 2.40; caixa para presente 4.80; saco para pão 0.45; caixa kraft média 3.90; papel de seda 0.35; pote de vidro 250 ml 4.20; fita de cetim 6.50; etiqueta adesiva 0.12; caixa para doces 1.90; embalagem para delivery 1.60.
 
 ### proximos-passos.csv
 - `id`, `o_que`, `quando` (AAAA-MM-DD), `quem` (Bia ou Estoque).

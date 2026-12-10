@@ -161,7 +161,7 @@ class TestRecusa(unittest.TestCase):
                              (p.ultimo_contato(cid), c["proximo_passo"], c["proximo_data"]), troca)
 
     def test_recusa_id_que_nao_existe(self):
-        self._trocar("historico.csv", "CLI-001,2026-09-14", "CLI-099,2026-09-14")
+        self._trocar("historico.csv", "CLI-001,2026-11-26", "CLI-099,2026-11-26")
         with self.assertRaisesRegex(DadoForaDoPadrao, "CLI-099"):
             Adaptador(pasta=self.pasta).listar_clientes()
 

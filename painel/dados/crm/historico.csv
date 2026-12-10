@@ -1,120 +1,44 @@
 id,data,tipo,resumo,produto,quantidade,valor
-CLI-001,2026-09-14,pedido,Reposição mensal de setembro,Sacola de papel com alça,300,720.00
-CLI-001,2026-09-14,pedido,Reposição mensal de setembro,Caixa para presente,100,480.00
-CLI-001,2026-09-14,pedido,Reposição mensal de setembro,Saco de papel para pão,500,225.00
-CLI-001,2026-10-13,pedido,Reposição mensal de outubro (fechada na terça por causa do feriado),Sacola de papel com alça,300,720.00
-CLI-001,2026-10-13,pedido,Reposição mensal de outubro (fechada na terça por causa do feriado),Caixa para presente,100,480.00
-CLI-001,2026-10-13,pedido,Reposição mensal de outubro (fechada na terça por causa do feriado),Saco de papel para pão,500,225.00
-CLI-001,2026-11-23,pedido,Reposição mensal de novembro com entrega prevista para 27/11,Sacola de papel com alça,300,720.00
-CLI-001,2026-11-23,pedido,Reposição mensal de novembro com entrega prevista para 27/11,Caixa para presente,100,480.00
-CLI-001,2026-11-23,pedido,Reposição mensal de novembro com entrega prevista para 27/11,Saco de papel para pão,500,225.00
 CLI-001,2026-11-26,reuniao,Reunião de novembro: gostou dos potes de vidro para a linha de geleias da loja e quer tabela nova em dezembro,,,
 CLI-001,2026-11-27,contato,Avisou que a entrega de 27/11 atrasou; Bia ficou de verificar e dar retorno,,,
 CLI-001,2026-12-02,contato,Reclamou que o pedido chegou incompleto: faltaram 50 caixas para presente; ainda sem retorno da Bia,,,
-CLI-001,2026-12-07,contato,Pediu cotação de 1000 caixas para presente para o Natal (R$ 4800.00); bem acima das 100 que costuma comprar por mês,,,
-CLI-002,2026-09-22,pedido,Pedido de setembro,Caixa para presente,120,576.00
-CLI-002,2026-09-22,pedido,Pedido de setembro,Papel de seda,1500,525.00
-CLI-002,2026-10-20,pedido,Pedido de outubro,Fita de cetim,100,650.00
-CLI-002,2026-10-20,pedido,Pedido de outubro,Caixa para doces,300,570.00
-CLI-002,2026-11-18,pedido,Pedido de novembro,Caixa para presente,150,720.00
+CLI-001,2026-12-07,contato,Pediu cotação de 1000 caixas para presente para o Natal (R$ 4800.00); bem acima do que costuma comprar por mês,,,
 CLI-002,2026-12-02,contato,Pediu ideias para montar uma linha de presentes de Natal,,,
 CLI-002,2026-12-08,reuniao,Reunião sobre a linha de presentes: quer kit com caixa e papel de seda e fita; valor estimado R$ 3200.00,,,
 CLI-003,2026-10-06,contato,Pediu informação sobre embalagens para delivery,,,
 CLI-003,2026-11-10,reuniao,Visita ao bistrô: fazem uns 60 pedidos de delivery por dia; a decisão final é do dono,,,
 CLI-003,2026-11-24,contato,Proposta enviada por e-mail: 1950 embalagens para delivery por R$ 3120.00,,,
 CLI-003,2026-12-03,contato,Mensagem cobrando retorno da proposta; sem resposta,,,
-CLI-004,2026-09-03,pedido,Último pedido antes de sumir,Caixa para presente,80,384.00
-CLI-004,2026-09-03,pedido,Último pedido antes de sumir,Etiqueta adesiva,2000,240.00
 CLI-004,2026-10-15,contato,Mensagem de rotina; sem resposta,,,
 CLI-004,2026-11-20,contato,Mensagem de retomada; respondeu pedindo para chamar no começo de dezembro,,,
-CLI-005,2026-09-15,pedido,Reposição mensal,Sacola de papel com alça,400,960.00
-CLI-005,2026-09-15,pedido,Reposição mensal,Caixa para doces,400,760.00
-CLI-005,2026-10-16,pedido,Reposição mensal,Sacola de papel com alça,350,840.00
-CLI-005,2026-10-16,pedido,Reposição mensal,Pote de vidro 250 ml,150,630.00
 CLI-005,2026-11-17,contato,Ligação: reposição de novembro combinada,,,
-CLI-005,2026-11-17,pedido,Reposição mensal,Sacola de papel com alça,400,960.00
-CLI-005,2026-11-17,pedido,Reposição mensal,Caixa kraft média,200,780.00
-CLI-006,2026-09-28,pedido,Pedido de setembro,Saco de papel para pão,800,360.00
-CLI-006,2026-09-28,pedido,Pedido de setembro,Caixa kraft média,60,234.00
-CLI-006,2026-10-26,pedido,Pedido de outubro,Papel de seda,700,245.00
-CLI-006,2026-10-26,pedido,Pedido de outubro,Caixa para presente,50,240.00
 CLI-006,2026-11-27,contato,Ligação: entrega combinada para a próxima semana; ficou de confirmar a data,,,
-CLI-006,2026-11-30,pedido,Pedido de novembro ainda sem data de entrega,Saco de papel para pão,800,360.00
-CLI-006,2026-11-30,pedido,Pedido de novembro ainda sem data de entrega,Embalagem para delivery,150,240.00
-CLI-007,2026-09-08,pedido,Último pedido,Caixa para doces,300,570.00
-CLI-007,2026-09-08,pedido,Último pedido,Embalagem para delivery,400,640.00
 CLI-007,2026-10-20,contato,Mensagem de rotina; sem resposta,,,
 CLI-007,2026-11-23,contato,Mensagem de retomada com a tabela atual; pediu a tabela nova no dia 7 de dezembro,,,
-CLI-008,2026-09-10,pedido,Último pedido,Saco de papel para pão,1100,495.00
-CLI-008,2026-09-10,pedido,Último pedido,Caixa para presente,70,336.00
 CLI-008,2026-11-03,contato,Mensagem de rotina; sem resposta,,,
 CLI-008,2026-11-30,contato,Mensagem de retomada oferecendo R$ 900.00 em sacos para pão de fim de ano; sem resposta,,,
-CLI-009,2026-09-04,pedido,Último pedido,Embalagem para delivery,120,192.00
-CLI-009,2026-09-04,pedido,Último pedido,Fita de cetim,25,162.50
 CLI-009,2026-10-29,contato,Mensagem perguntando sobre a reposição; sem resposta,,,
-CLI-010,2026-09-11,pedido,Último pedido (cliente grande),Sacola de papel com alça,450,1080.00
-CLI-010,2026-09-11,pedido,Último pedido (cliente grande),Papel de seda,3000,1050.00
 CLI-010,2026-10-14,contato,Disse que estava testando outro fornecedor por causa do preço,,,
 CLI-010,2026-11-12,contato,Mensagem de retomada; sem resposta,,,
-CLI-011,2026-09-17,pedido,Último pedido,Embalagem para delivery,400,640.00
-CLI-011,2026-09-17,pedido,Último pedido,Caixa para doces,350,665.00
 CLI-011,2026-11-05,contato,Mensagem de rotina; sem resposta,,,
-CLI-012,2026-09-21,pedido,Último pedido,Embalagem para delivery,80,128.00
-CLI-012,2026-09-21,pedido,Último pedido,Fita de cetim,20,130.00
 CLI-012,2026-11-09,contato,Mensagem de rotina; sem resposta,,,
-CLI-013,2026-09-24,pedido,Pedido de setembro,Saco de papel para pão,1500,675.00
-CLI-013,2026-09-24,pedido,Pedido de setembro,Caixa para presente,140,672.00
-CLI-013,2026-10-22,pedido,Pedido de outubro,Caixa para doces,250,475.00
-CLI-013,2026-10-22,pedido,Pedido de outubro,Fita de cetim,60,390.00
 CLI-013,2026-10-27,contato,Reclamou que 40 caixas para doces chegaram amassadas e pediu troca,,,
 CLI-013,2026-11-04,contato,Bia prometeu a troca para a semana seguinte; a troca não foi enviada,,,
 CLI-013,2026-11-25,contato,Mensagem de rotina; sem resposta; cliente esfriou depois da troca não feita,,,
-CLI-014,2026-09-09,pedido,Último pedido,Caixa para presente,40,192.00
-CLI-014,2026-09-09,pedido,Último pedido,Caixa para doces,100,190.00
 CLI-014,2026-10-28,contato,Mensagem de rotina; sem resposta,,,
-CLI-015,2026-09-02,pedido,Último pedido,Saco de papel para pão,900,405.00
-CLI-015,2026-09-02,pedido,Último pedido,Embalagem para delivery,240,384.00
 CLI-015,2026-10-21,contato,Disse que o movimento caiu e que chamava quando precisasse,,,
 CLI-016,2026-12-04,contato,Pedido de informação por e-mail sobre caixas para presente para a loja nova; ainda sem resposta,,,
-CLI-017,2026-09-18,pedido,Pedido de setembro,Papel de seda,1300,455.00
-CLI-017,2026-09-18,pedido,Pedido de setembro,Fita de cetim,70,455.00
-CLI-017,2026-10-19,pedido,Pedido de outubro,Sacola de papel com alça,150,360.00
-CLI-017,2026-10-19,pedido,Pedido de outubro,Etiqueta adesiva,2500,300.00
-CLI-017,2026-11-20,pedido,Pedido de novembro,Papel de seda,1400,490.00
-CLI-017,2026-11-20,pedido,Pedido de novembro,Caixa para presente,80,384.00
 CLI-017,2026-12-01,contato,Agradeceu a entrega rápida de novembro,,,
-CLI-018,2026-09-25,pedido,Pedido de setembro,Caixa kraft média,140,546.00
-CLI-018,2026-09-25,pedido,Pedido de setembro,Fita de cetim,90,585.00
-CLI-018,2026-10-23,pedido,Pedido de outubro,Papel de seda,2200,770.00
-CLI-018,2026-10-23,pedido,Pedido de outubro,Sacola de papel com alça,250,600.00
-CLI-018,2026-11-24,pedido,Pedido de novembro,Caixa para doces,300,570.00
-CLI-018,2026-11-24,pedido,Pedido de novembro,Caixa kraft média,130,507.00
-CLI-019,2026-09-29,pedido,Pedido de setembro,Pote de vidro 250 ml,90,378.00
-CLI-019,2026-09-29,pedido,Pedido de setembro,Sacola de papel com alça,140,336.00
-CLI-019,2026-10-30,pedido,Pedido de outubro,Pote de vidro 250 ml,80,336.00
-CLI-019,2026-10-30,pedido,Pedido de outubro,Caixa kraft média,100,390.00
-CLI-019,2026-11-27,pedido,Pedido de novembro,Papel de seda,1000,350.00
-CLI-019,2026-11-27,pedido,Pedido de novembro,Sacola de papel com alça,150,360.00
 CLI-019,2026-12-09,contato,Perguntou se tem pote de vidro maior para a linha de chás de Natal,,,
 CLI-020,2026-09-16,contato,Avisou que a loja de Cidade C ia fechar,,,
 CLI-020,2026-10-02,contato,Fechou a loja e pediu para não receber mais mensagens,,,
 CLI-021,2026-11-30,contato,Perguntou por um kit de presente para o Natal da família,,,
 CLI-021,2026-12-03,contato,Oferta enviada com fotos do kit presente de Natal por R$ 380.00; sem resposta desde então,,,
-CLI-022,2026-09-12,pedido,Caixas para os doces da semana,Caixa para doces,200,380.00
-CLI-022,2026-10-10,pedido,Caixas para encomenda de casamento,Caixa para doces,200,380.00
-CLI-022,2026-10-10,pedido,Caixas para encomenda de casamento,Fita de cetim,10,65.00
-CLI-022,2026-11-07,pedido,Pedido de novembro,Caixa para presente,50,240.00
-CLI-022,2026-11-07,pedido,Pedido de novembro,Caixa para doces,250,475.00
 CLI-022,2026-11-12,contato,Avisou que 5 caixas chegaram amassadas; Bia trocou em 2 dias e ele agradeceu,,,
-CLI-022,2026-12-05,pedido,Pedido de dezembro,Caixa para doces,300,570.00
 CLI-022,2026-12-09,contato,Mensagem às 21h40 perguntando o prazo de 100 caixas para presente para encomenda de Natal; ainda sem resposta,,,
-CLI-023,2026-09-19,pedido,Único pedido no período,Saco de papel para pão,300,135.00
 CLI-023,2026-11-02,contato,Mensagem de oferta; sem resposta,,,
-CLI-024,2026-10-03,pedido,Pedido de outubro,Caixa kraft média,40,156.00
-CLI-024,2026-11-21,pedido,Pedido de novembro,Caixa para presente,60,288.00
-CLI-024,2026-11-30,contato,Pedido de 21/11 atrasou 5 dias e ninguém avisou; chegou em 30/11,,,
+CLI-024,2026-11-30,contato,O último pedido atrasou 5 dias e ninguém avisou; chegou em 30/11,,,
 CLI-024,2026-12-08,contato,Respondeu a pesquisa NPS com nota 4: atraso na entrega sem aviso,,,
-CLI-025,2026-09-05,pedido,Último pedido,Caixa kraft média,60,234.00
 CLI-025,2026-10-24,contato,Perguntou preço de papel de seda e não respondeu à oferta,,,
 CLI-026,2026-12-08,contato,Primeira mensagem pelo site pedindo a tabela de caixas e fitas,,,
 CLI-027,2026-10-08,contato,Pediu orçamento de embalagens para delivery e sacolas,,,
@@ -125,9 +49,4 @@ CLI-028,2026-11-18,contato,Indicação do Mercado Sol; pediu a tabela de sacolas
 CLI-028,2026-11-25,reuniao,Primeira visita: usa umas 500 sacolas por mês e quer testar um lote,,,
 CLI-028,2026-12-01,contato,Enviada amostra de 20 sacolas com alça,,,
 CLI-029,2026-12-09,contato,Mensagem às 19h12 pedindo preço de 80 caixas para presente; mandou de novo às 20h05; sem resposta,,,
-CLI-030,2026-09-23,pedido,Pedido de setembro,Sacola de papel com alça,500,1200.00
-CLI-030,2026-09-23,pedido,Pedido de setembro,Caixa para presente,100,480.00
-CLI-030,2026-10-21,pedido,Pedido de outubro,Sacola de papel com alça,500,1200.00
-CLI-030,2026-10-21,pedido,Pedido de outubro,Saco de papel para pão,1000,450.00
-CLI-030,2026-11-25,pedido,Pedido de novembro: chegaram só 300 das 500 sacolas,Sacola de papel com alça,500,1200.00
 CLI-030,2026-11-30,contato,Reclamou do pedido incompleto; Bia prometeu repor as 200 sacolas até 11/12,,,
