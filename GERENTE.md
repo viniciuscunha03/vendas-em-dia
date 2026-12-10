@@ -2,7 +2,7 @@
 
 Este caderno é para o Claude que faz o papel de **gerente do projeto** numa conversa com o Vini (fora das rodadas). Os 8 agentes não precisam ler. Quem gerencia lê inteiro antes de responder e atualiza no fim de cada mudança (seção "Decisões" e "Pendências" sempre).
 
-Última atualização: 10/12/2026, 13h06.
+Última atualização: 10/12/2026, 18h45.
 
 ## Quem é o Vini e como falar com ele
 
@@ -92,6 +92,7 @@ Ritmo combinado: construção 4h a 7h, Vini aprova até 9h, ajustes 10h e 11h. R
 
 ## Pendências
 
+- Piloto com cliente em janeiro de 2027 (reunião de 08/12 com o Fábio): checklist, ajustes de dashboard para o Fábio e roteiro da demonstração no Claude Doc "Vendas em Dia: pronto para o piloto de janeiro" (https://claude.ai/artifact/Q5pPSJ6A2mN5Sr4g2rTdge), feito em 10/12 às 18h45. Em aberto com o Vini: data e cliente do piloto, congelar uma cópia da demonstração uma semana antes, religar ou não a madrugada até lá. Nada mudou nas rodadas.
 - Tarefa 14 em construção: ordem Sala, Clientes (devolvido), passada de usabilidade em todas as telas (Agenda primeiro, devolvida), com Funil em colunas e Tarefas em duas colunas.
 - Tarefas 8 (filtro de dado sensível) e 12 (ficha antes de ligar) voltam depois da 14. Também a fazer: 10, 11, 6, 1.
 - Tarefa 3 (Google de verdade): falta o Vini fazer a autorização da conta de teste uma vez (uns 10 minutos, guiado).
