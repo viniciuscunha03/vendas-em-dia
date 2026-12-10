@@ -626,6 +626,10 @@ mark.atual{background:var(--destaque);color:var(--sobre-acao)}
 .cnx{grid-template-rows:auto 1fr auto;align-content:stretch}
 .cnx > .dl{align-self:start}
 .cnx > .bt{justify-self:start}
+/* revisor 10/12 10h: título numa linha só; se não couber com o selo, o selo desce (títulos da mesma linha ficam na mesma altura) */
+.cnx-cab{flex-wrap:wrap;row-gap:var(--e1)}
+.cnx-cab h2{white-space:nowrap}
+.cnx-nota .ligacao{margin:-12px 0;padding:0 var(--e1)}
 .cnx-cab{display:flex;align-items:center;gap:var(--e3)}
 .cnx-cab h2{font-size:var(--t-item);flex:1}
 .estado{display:inline-flex;align-items:center;gap:6px;font-size:var(--t-meta);font-weight:var(--p-medio);padding:2px var(--e2);border-radius:6px;background:var(--toque);color:var(--suave)}

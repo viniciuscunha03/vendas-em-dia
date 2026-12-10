@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Teste no Chromium (tarefa 14, passada de usabilidade de Conexões, 10/12 10h), na demonstração.
 
-Em 1280x800, 960x800, 390x844 e 360x740: sem rolar para o lado; a dica de uso não aparece em Conexões
+Em 1280x800, 960x800, 900x800, 390x844 e 360x740: sem rolar para o lado; a dica de uso não aparece em Conexões
 (ela falava do cartão Agora, que não existe aqui) e volta na tela seguinte; cada conexão mostra o estado em
-texto e um Conectar de 44 px; no computador, cartões da mesma linha com título e Conectar na mesma altura.
+texto e um Conectar de 44 px; o link "Como vai funcionar" tem 44 px de toque;
+título da conexão em uma linha (revisor, 10/12 10h); no computador, cartões da mesma linha com título e Conectar na mesma altura.
 
 Uso: python3 testes/navegador_conexoes.py
 """
@@ -27,7 +28,7 @@ def principal():
     falhas = []
     with sync_playwright() as pw:
         b = pw.chromium.launch()
-        for w, h in ((1280, 800), (960, 800), (390, 844), (360, 740)):
+        for w, h in ((1280, 800), (960, 800), (900, 800), (390, 844), (360, 740)):
             c = b.new_context(viewport={"width": w, "height": h}, has_touch=w < 900, is_mobile=w < 900,
                               locale="pt-BR", timezone_id="America/Sao_Paulo")
             pg = c.new_page()
@@ -40,9 +41,11 @@ def principal():
             pg.wait_for_selector(".cnx")
             pg.wait_for_timeout(300)
             x = pg.evaluate("""() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
+              link: Math.round(document.querySelector("[data-k='docs-topo']").getBoundingClientRect().height),
               cartoes: [...document.querySelectorAll('.cnx')].map(c => { const r = c.getBoundingClientRect();
                 const t = c.querySelector('h2').getBoundingClientRect(); const bt = c.querySelector('.bt').getBoundingClientRect();
-                return { y: Math.round(r.top), tit: Math.round(t.top), bt: Math.round(bt.top), bth: Math.round(bt.height),
+                const h2 = c.querySelector('h2'); const lh = parseFloat(getComputedStyle(h2).lineHeight) || 24;
+                return { umalinha: h2.getBoundingClientRect().height < lh * 1.5, y: Math.round(r.top), tit: Math.round(t.top), bt: Math.round(bt.top), bth: Math.round(bt.height),
                   estado: (c.querySelector('.estado') || {}).textContent || '' }; }) })""")
             nome = str(w)
             if x["sw"] > x["cw"]:
@@ -51,7 +54,11 @@ def principal():
                 falhas.append("%s: dica de uso aberta em Conexões" % nome)
             if not x["cartoes"]:
                 falhas.append("%s: nenhuma conexão na tela" % nome)
+            if x["link"] < 44:
+                falhas.append("%s: link Como vai funcionar com %d px de toque" % (nome, x["link"]))
             for k in x["cartoes"]:
+                if not k["umalinha"]:
+                    falhas.append("%s: título da conexão quebra em duas linhas" % nome)
                 if not k["estado"].strip():
                     falhas.append("%s: conexão sem estado em texto" % nome)
                 if k["bth"] < 44:
@@ -79,8 +86,8 @@ def principal():
     if falhas:
         print("FALHOU:\n" + "\n".join(falhas))
         sys.exit(1)
-    print("OK: Conexões sem rolar para o lado, sem dica de uso (volta na tela seguinte), estado em texto, Conectar de 44 px,"
-          " títulos e Conectar alinhados por linha no computador. 1280, 960, 390 e 360 px.")
+    print("OK: Conexões sem rolar para o lado, sem dica de uso (volta na tela seguinte), estado em texto, Conectar e link de 44 px, título em uma linha,"
+          " títulos e Conectar alinhados por linha no computador. 1280, 960, 900, 390 e 360 px.")
 
 
 if __name__ == "__main__":

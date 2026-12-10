@@ -51,8 +51,8 @@ function folhaConectar(s) {
 TELAS.conexoes = function () {
   return api("GET", "/api/conexoes").then(function (r) {
     return [topo("Conexões", el("p", { "class": "sub-topo", text: "Tudo simulado: nada sai deste computador." })), el("main", null, [
-      el("p", { "class": "nota" }, ["Cada conexão pode ser trocada pela real, uma de cada vez. ",
-        link("Como vai funcionar", DEMO ? "../docs/conexoes.md" : "/docs/conexoes.md", { k: "docs-topo" })]),
+      el("p", { "class": "nota cnx-nota" }, ["Cada conexão pode ser trocada pela real, uma de cada vez. ",
+        link("Como vai funcionar", DEMO ? "../docs/conexoes.md" : "/docs/conexoes.md", { "class": "ligacao", k: "docs-topo" })]),
       el("ul", { "class": "conexoes" }, r.sistemas.map(function (s) {
         return el("li", { "class": "cnx" }, [
           el("div", { "class": "cnx-cab" }, [el("h2", { text: s.sistema }), el("span", { "class": "estado " + s.estado, text: NOME_ESTADO[s.estado] || s.estado })]),
