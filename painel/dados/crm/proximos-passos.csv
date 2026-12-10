@@ -1,5 +1,5 @@
 id,o_que,quando,quem
-CLI-001,Dar retorno sobre a entrega atrasada e as 50 caixas que faltaram,2026-12-10,Bia
+CLI-001,Dar retorno sobre a entrega atrasada do pedido 1011 e as 50 caixas que faltaram,2026-12-10,Bia
 CLI-001,Responder a cotação de 1000 caixas para presente sugerindo a quantidade que a loja gira,2026-12-14,Bia
 CLI-002,Enviar a proposta da linha de presentes de Natal,2026-12-11,Bia
 CLI-003,Cobrar resposta da proposta de delivery,2026-12-09,Bia
@@ -28,5 +28,5 @@ CLI-026,Mandar a tabela e marcar uma visita,2026-12-10,Bia
 CLI-027,Pedir uma conversa rápida com a sócia Cecília sobre a proposta,2026-12-11,Bia
 CLI-028,Perguntar o que achou da amostra e fechar o lote de teste,2026-12-14,Bia
 CLI-029,Responder o preço das 80 caixas para presente,2026-12-10,Bia
-CLI-030,Entregar as 200 sacolas que faltaram,2026-12-11,Estoque
-CLI-030,Ligar para confirmar que as sacolas chegaram,2026-12-11,Bia
+CLI-030,Enviar a proposta das 200 sacolas com alça que ficou prometida,2026-12-11,Bia
+CLI-030,Ligar para confirmar que a proposta chegou e pedir desculpa pela demora,2026-12-11,Bia

@@ -4,7 +4,7 @@ Dados fictícios. Nenhuma pessoa, loja, telefone ou e-mail é real. A empresa é
 
 Como ainda não temos CRM, o sistema lê estes arquivos como se fossem um CRM de verdade. Os clientes CLI-001 a CLI-025 são os mesmos 25 contatos de `painel/dados/ficticios.json` (mesma ordem, nome, loja, cidade, telefone, e-mail e etapa). Os clientes CLI-026 a CLI-030 são novos.
 
-Pedidos vêm só do Bling simulado (`painel/dados/ficticios.json`). O CRM não guarda pedidos: guarda contatos, reuniões, relacionamento e próximos passos. Assim não há duas fontes para o mesmo pedido.
+Pedidos vêm só do Bling simulado (`painel/dados/ficticios.json`). O CRM não guarda pedidos: guarda contatos, reuniões, relacionamento e próximos passos. Assim não há duas fontes para o mesmo pedido. Quando um texto do CRM cita um pedido, ele usa o número que existe no Bling simulado (ex.: pedido 1011 da Marta, 1082 da Giovana, 1118 do Rafael). Os clientes CLI-026 a CLI-030 ainda não têm pedido no Bling.
 
 ## Formato
 
@@ -52,8 +52,8 @@ Pedidos vêm só do Bling simulado (`painel/dados/ficticios.json`). O CRM não g
 |---|---|
 | Fiéis | CLI-002, 005, 006, 017, 018, 019, 022 |
 | Sumidos (parados ou em retomada) | CLI-004, 007, 008, 009, 010, 011, 012, 014, 015, 023, 025 |
-| Novos | CLI-016, 026, 028, 029 |
-| Com reclamação | CLI-001 (entrega atrasada e incompleta), 013 (troca prometida e não feita), 024 (detrator, nota 4), 030 (pedido incompleto) |
+| Novos | CLI-016, 026, 028, 029, 030 |
+| Com reclamação | CLI-001 (pedido 1011 atrasado e incompleto), 013 (troca do pedido 1082 prometida e não feita), 024 (detrator, nota 4), 030 (proposta prometida na visita e não enviada) |
 | Proposta parada | CLI-003, 021, 027 |
 | Encerrado, não chamar | CLI-020 |
 
