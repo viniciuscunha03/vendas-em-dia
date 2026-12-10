@@ -1,0 +1,79 @@
+"""CRM simulado em planilhas: lê a base fictícia de painel/dados/crm/ (tarefa 15) como leria um CRM de verdade.
+
+Só leitura. Nada sai do computador. Os quatro arquivos CSV se ligam pelo campo `id` (CLI-001 a CLI-030);
+o formato está em painel/dados/crm/LEIA-ME.md. Dado fora do padrão fictício (telefone que não seja
+(00) 90000-xxxx ou e-mail que não termine em .example) faz a leitura parar com erro, para nunca
+entrar dado real por engano.
+"""
+import csv
+import os
+import re
+
+PASTA_PADRAO = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "dados", "crm")
+ARQUIVOS = ("clientes.csv", "relacionamento.csv", "historico.csv", "proximos-passos.csv")
+TELEFONE = re.compile(r"^\(00\) 90000-\d{4}$")
+EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.example$")
+DATA = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+class DadoForaDoPadrao(ValueError):
+    """A base tem algo que não parece fictício ou não se liga aos outros arquivos."""
+
+
+def _ler(pasta, nome):
+    with open(os.path.join(pasta, nome), encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def _num(txt, tipo):
+    return tipo(txt) if txt not in (None, "") else None
+
+
+class Adaptador:
+    """Leitor da base de clientes. `listar_clientes()` devolve os clientes completos, na ordem do arquivo."""
+    estado = "simulado"
+    sistema = "Base de clientes (planilhas)"
+
+    def __init__(self, pasta=None, **_):
+        self.pasta = pasta or PASTA_PADRAO
+
+    def listar_clientes(self):
+        clientes = _ler(self.pasta, "clientes.csv")
+        por_id = {}
+        for c in clientes:
+            cid = c["id"]
+            if cid in por_id:
+                raise DadoForaDoPadrao("id repetido em clientes.csv: %s" % cid)
+            if not TELEFONE.match(c["telefone"]):
+                raise DadoForaDoPadrao("%s: telefone fora do padrão fictício (00) 90000-xxxx" % cid)
+            if not EMAIL.match(c["email"]):
+                raise DadoForaDoPadrao("%s: e-mail precisa terminar em .example" % cid)
+            c["valor_em_aberto"] = _num(c["valor_em_aberto"], float) or 0.0
+            c.update(relacionamento=[], historico=[], proximos_passos=[])
+            por_id[cid] = c
+        for nome, campo in (("relacionamento.csv", "relacionamento"), ("historico.csv", "historico"),
+                            ("proximos-passos.csv", "proximos_passos")):
+            for linha in _ler(self.pasta, nome):
+                cid = linha.pop("id")
+                if cid not in por_id:
+                    raise DadoForaDoPadrao("%s cita %s, que não está em clientes.csv" % (nome, cid))
+                for chave in ("data", "quando"):
+                    if linha.get(chave) and not DATA.match(linha[chave]):
+                        raise DadoForaDoPadrao("%s, %s: data fora do formato AAAA-MM-DD" % (nome, cid))
+                if campo == "historico":
+                    linha["quantidade"] = _num(linha["quantidade"], int)
+                    linha["valor"] = _num(linha["valor"], float)
+                por_id[cid][campo].append(linha)
+        for c in clientes:
+            c["historico"].sort(key=lambda h: h["data"])
+            c["proximos_passos"].sort(key=lambda p: p["quando"])
+            contatos = [h["data"] for h in c["historico"]]
+            c["ultimo_contato"] = contatos[-1] if contatos else ""
+            c["proximo_passo"] = c["proximos_passos"][0] if c["proximos_passos"] else None
+        return clientes
+
+    def cliente(self, cid):
+        for c in self.listar_clientes():
+            if c["id"] == cid:
+                return c
+        return None
