@@ -1,0 +1,57 @@
+id,tipo,detalhe,data
+CLI-001,aniversario,Aniversário da Marta,2026-03-18
+CLI-001,abertura_loja,Empório Aurora abriu em agosto de 2015,2015-08-03
+CLI-001,filhos,Filho Tiago faz faculdade de engenharia,
+CLI-001,gosto,Gosta de café coado sem açúcar,
+CLI-001,time,Torce para o time da cidade e comenta o jogo na segunda,
+CLI-001,assunto_retomar,Quer potes de vidro para a linha de geleias da loja,2026-12-07
+CLI-002,aniversario,Aniversário da Renata,2026-12-15
+CLI-002,hobby,Faz cerâmica aos sábados,
+CLI-002,filhos,Filha Lara aprendeu a andar de bicicleta,
+CLI-003,time,Torce para o Tigre da Serra (time fictício da cidade),
+CLI-003,hobby,Corre aos domingos de manhã,
+CLI-004,abertura_loja,Casa Pimenta abriu em abril de 2019,2019-04-10
+CLI-004,assunto_retomar,Ia reformar a vitrine em novembro; perguntar como ficou,2026-12-01
+CLI-005,filhos,Tem dois filhos gêmeos: Pedro e Lucas,
+CLI-005,aniversario,Aniversário do Sérgio,2026-07-22
+CLI-005,gosto,Prefere ligação a mensagem,
+CLI-006,abertura_loja,Quitanda do Ipê abriu em fevereiro de 2012,2012-02-01
+CLI-006,hobby,Cuida de uma horta em casa,
+CLI-006,gosto,Prefere receber entrega de manhã cedo,
+CLI-007,aniversario,Aniversário da Rita,2026-12-20
+CLI-007,viagem,Foi visitar a irmã no litoral em outubro,
+CLI-008,assunto_retomar,Pensava em abrir uma segunda unidade em 2027,
+CLI-008,time,Gosta de futebol de várzea,
+CLI-009,hobby,Fotografa as vitrines do café para as redes da loja,
+CLI-010,assunto_retomar,Estava testando outro fornecedor por preço; perguntar como foi,2026-10-14
+CLI-010,filhos,Filha Marina estuda música,
+CLI-011,abertura_loja,Mercearia da Ponte fez 18 anos em junho,2008-06-15
+CLI-012,hobby,Pesca nos fins de semana,
+CLI-013,gosto,Gosta de ser chamada de Gio,
+CLI-013,abertura_loja,Cantina da Nonna abriu em setembro de 2017,2017-09-09
+CLI-013,assunto_retomar,Troca das 40 caixas amassadas prometida e não feita,2026-11-04
+CLI-014,aniversario,Aniversário da Clara,2026-01-12
+CLI-014,hobby,Faz bolos para concursos de confeitaria,
+CLI-015,time,Comenta o jogo do time da cidade em toda conversa,
+CLI-015,filhos,O primeiro neto nasceu em setembro,
+CLI-016,abertura_loja,Loja Ninho abriu em novembro de 2026 com artigos para bebê,2026-11-14
+CLI-017,aniversario,Aniversário da Beatriz,2026-09-30
+CLI-017,gosto,Prefere e-mail para orçamento e WhatsApp para entrega,
+CLI-018,hobby,Coleciona canetas-tinteiro,
+CLI-018,filhos,Filho Bruno começa na escola em fevereiro,
+CLI-019,gosto,Adora chá de hibisco,
+CLI-019,viagem,Viaja de 26/12 a 05/01; loja fica com a sobrinha,2026-12-26
+CLI-021,data_especial,O kit é presente para a família no Natal,2026-12-24
+CLI-022,abertura_loja,Começou o negócio de doces na cozinha de casa em março de 2024,2024-03-01
+CLI-022,data_especial,Mais movimento em dezembro e em maio por causa de casamentos,
+CLI-022,assunto_retomar,Quer caixa com visor para brigadeiro gourmet,
+CLI-023,filhos,Filho Davi estuda na escola do bairro,
+CLI-024,data_especial,Comprou caixas para os presentes do aniversário de casamento,2026-11-28
+CLI-025,hobby,Faz artesanato em papel para vender em feiras,
+CLI-026,abertura_loja,Ateliê Margarida abriu em maio de 2021,2021-05-20
+CLI-027,time,Torce para o Tigre da Serra (time fictício da cidade),
+CLI-027,assunto_retomar,Quer trocar o fornecedor de delivery em dezembro,2026-12-01
+CLI-028,assunto_retomar,Foi indicado pelo Sérgio do Mercado Sol,
+CLI-029,data_especial,As caixas são para as lembrancinhas do casamento dela em janeiro,2027-01-23
+CLI-030,aniversario,Aniversário do Luiz,2026-12-12
+CLI-030,hobby,Gosta de conversar sobre trilhas na serra,

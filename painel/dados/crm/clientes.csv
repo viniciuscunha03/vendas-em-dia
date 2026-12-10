@@ -1,0 +1,31 @@
+id,loja,pessoa,cargo,quem_decide,cidade,telefone,email,segmento,porte,etapa_funil,valor_em_aberto
+CLI-001,Empório Aurora,Marta Lins,Compradora,Marta Lins,Cidade A,(00) 90000-0101,marta@emporioaurora.example,Empório,pequeno,Ativo,4800.00
+CLI-002,Bela Casa Presentes,Renata Prado,Sócia,Renata Prado,Cidade B,(00) 90000-0102,renata@belacasapresentes.example,Loja de presentes,pequeno,Ativo,3200.00
+CLI-003,Bistrô do Vale,Caio Rezende,Gerente,Hugo Rezende (dono),Cidade B,(00) 90000-0103,caio@bistrodovale.example,Restaurante,pequeno,Proposta enviada,3120.00
+CLI-004,Casa Pimenta,Joana Pimentel,Dona,Joana Pimentel,Cidade B,(00) 90000-0104,joana@casapimenta.example,Loja de presentes,micro,Em retomada,2000.00
+CLI-005,Mercado Sol,Sérgio Alves,Comprador,Sérgio Alves,Cidade A,(00) 90000-0105,sergio@mercadosol.example,Mercado,médio,Ativo,1840.00
+CLI-006,Quitanda do Ipê,Lúcia Moraes,Dona,Lúcia Moraes,Cidade A,(00) 90000-0106,lucia@quitandadoipe.example,Quitanda,micro,Ativo,0.00
+CLI-007,Armazém Dona Rita,Rita Campos,Dona,Rita Campos,Cidade C,(00) 90000-0107,rita@armazemdonarita.example,Armazém,pequeno,Em retomada,0.00
+CLI-008,Padaria Trigal,André Matos,Sócio,André Matos,Cidade A,(00) 90000-0108,andre@padariatrigal.example,Padaria,pequeno,Parado,900.00
+CLI-009,Café da Estação,Paula Neves,Gerente,Paula Neves,Cidade B,(00) 90000-0109,paula@cafedaestacao.example,Café,micro,Parado,0.00
+CLI-010,Empório Figueira,Hélio Rocha,Comprador,Hélio Rocha,Cidade D,(00) 90000-0110,helio@emporiofigueira.example,Empório,médio,Parado,0.00
+CLI-011,Mercearia da Ponte,Tânia Souza,Dona,Tânia Souza,Cidade A,(00) 90000-0111,tania@merceariadaponte.example,Mercearia,pequeno,Parado,0.00
+CLI-012,Sabor do Campo,Davi Lopes,Sócio,Davi Lopes,Cidade C,(00) 90000-0112,davi@sabordocampo.example,Restaurante,micro,Parado,0.00
+CLI-013,Cantina da Nonna,Giovana Bellini,Dona,Giovana Bellini,Cidade D,(00) 90000-0113,giovana@cantinadanonna.example,Restaurante,pequeno,Parado,0.00
+CLI-014,Doceria Lume,Clara Teles,Dona,Clara Teles,Cidade A,(00) 90000-0114,clara@docerialume.example,Doceria,micro,Parado,0.00
+CLI-015,Venda do Zé,José Barros,Dono,José Barros,Cidade C,(00) 90000-0115,jose@vendadoze.example,Mercearia,micro,Parado,0.00
+CLI-016,Loja Ninho,Fernanda Reis,Sócia,Fernanda Reis,Cidade A,(00) 90000-0116,fernanda@lojaninho.example,Loja de presentes,micro,Novo contato,1500.00
+CLI-017,Floricultura Jasmim,Beatriz Kato,Dona,Beatriz Kato,Cidade B,(00) 90000-0117,beatriz@floriculturajasmim.example,Floricultura,pequeno,Ativo,0.00
+CLI-018,Papelaria Traço,Otávio Lima,Comprador,Otávio Lima,Cidade A,(00) 90000-0118,otavio@papelariatraco.example,Papelaria,pequeno,Ativo,0.00
+CLI-019,Casa do Chá Serena,Yara Mendes,Dona,Yara Mendes,Cidade D,(00) 90000-0119,yara@casadochaserena.example,Casa de chá,micro,Ativo,0.00
+CLI-020,Feira Fina,Rogério Paiva,Gerente,Rogério Paiva,Cidade C,(00) 90000-0120,rogerio@feirafina.example,Empório,pequeno,Encerrado,0.00
+CLI-021,,Camila Duarte,Consumidora,Camila Duarte,Cidade A,(00) 90000-0121,camila.duarte@correio.example,Consumidor final,pessoa,Oferta enviada,380.00
+CLI-022,Doces do Rafa,Rafael Tavares,Consumidor,Rafael Tavares,Cidade B,(00) 90000-0122,rafael.tavares@correio.example,Consumidor final,pessoa,Comprou,0.00
+CLI-023,,Helena Prates,Consumidora,Helena Prates,Cidade A,(00) 90000-0123,helena.prates@correio.example,Consumidor final,pessoa,Parado,0.00
+CLI-024,,Marcos Vieira,Consumidor,Marcos Vieira,Cidade C,(00) 90000-0124,marcos.vieira@correio.example,Consumidor final,pessoa,Comprou,0.00
+CLI-025,,Lívia Arantes,Consumidora,Lívia Arantes,Cidade B,(00) 90000-0125,livia.arantes@correio.example,Consumidor final,pessoa,Parado,0.00
+CLI-026,Ateliê Margarida,Simone Farias,Dona,Simone Farias,Cidade D,(00) 90000-0126,simone@ateliemargarida.example,Loja de presentes,micro,Novo contato,0.00
+CLI-027,Restaurante Boa Mesa,Wagner Pires,Gerente,Cecília Pires (sócia),Cidade C,(00) 90000-0127,wagner@restauranteboamesa.example,Restaurante,médio,Proposta enviada,5400.00
+CLI-028,Mercadinho Bom Preço,Edson Ramos,Dono,Edson Ramos,Cidade B,(00) 90000-0128,edson@mercadinhobompreco.example,Mercado,pequeno,Em conversa,1200.00
+CLI-029,,Júlia Fontes,Consumidora,Júlia Fontes,Cidade A,(00) 90000-0129,julia.fontes@correio.example,Consumidor final,pessoa,Novo contato,0.00
+CLI-030,Empório Serrano,Luiz Carvalho,Dono,Luiz Carvalho,Cidade D,(00) 90000-0130,luiz@emporioserrano.example,Empório,médio,Ativo,480.00
