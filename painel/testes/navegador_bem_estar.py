@@ -46,6 +46,8 @@ def estados(pg, nome):
             falhas.append("%s: ação principal esperada %r, veio %r" % (n, acao, x["cheios"]))
         if modo == "naocabe" and ("Não cabe" not in x["dia"] or "Termina em" in x["dia"]):
             falhas.append("%s: tempo repetido ou aviso faltando: %r" % (n, x["dia"]))
+        if modo == "naocabe" and "7\u00a0h\u00a020" not in x["dia"]:
+            falhas.append("%s: o tempo pode quebrar no meio da linha (sem espaço que não quebra)" % n)
         if modo == "fecha" and ("Fechamento do dia" not in x["dia"] or "Termina em" in x["dia"]):
             falhas.append("%s: fechamento fora do esperado: %r" % (n, x["dia"]))
         if x["sw"] > x["cw"]:

@@ -191,7 +191,8 @@ function dataMais(d, n) { var x = new Date(d + "T12:00:00"); x.setDate(x.getDate
 function rotuloDia(d) { var x = new Date(d + "T12:00:00"); return DIAS_C[x.getDay()] + ", " + x.getDate() + " " + MESES_C[x.getMonth()]; }
 function min(h) { var p = String(h || "").split(":"); return (parseInt(p[0], 10) || 0) * 60 + (parseInt(p[1], 10) || 0); }
 function hh(m) { m = Math.max(0, Math.round(m)); var a = Math.floor(m / 60), b = m % 60; return (a < 10 ? "0" : "") + a + ":" + (b < 10 ? "0" : "") + b; }
-function dur(m) { if (m < 60) return m + " min"; var a = Math.floor(m / 60), b = m % 60; return a + " h" + (b ? " " + (b < 10 ? "0" : "") + b : ""); }
+/* espaço que não quebra (\u00a0): "7 h 20" e "30 min" nunca partem no meio da linha (revisor, 21h25) */
+function dur(m) { var e = "\u00a0"; if (m < 60) return m + e + "min"; var a = Math.floor(m / 60), b = m % 60; return a + e + "h" + (b ? e + (b < 10 ? "0" : "") + b : ""); }
 function teto(m) { return Math.ceil(m / 5) * 5; }
 function dataCurta(d) { if (!d) return ""; var p = String(d).split("-"); return p.length === 3 ? parseInt(p[2], 10) + "/" + parseInt(p[1], 10) : d; }
 function semMovimento() { return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
