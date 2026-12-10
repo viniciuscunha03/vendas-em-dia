@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Teste no Chromium (tarefa 14, passada de usabilidade de Números do mês, 10/12 10h), na demonstração.
 
-Em 1280x800, 960x800 e 390x844: sem rolar para o lado; a dica de uso não aparece em Números do mês
+Em 1280x800, 960x800, 390x844 e 360x740: sem rolar para o lado; a dica de uso não aparece em Números do mês
 (ela falava do cartão Agora, que não existe aqui) e volta na tela seguinte; etapa sem negócio não tem barra
 nem "R$ 0,00, 0 negócios" (as vazias ficam numa linha "Sem negócios: ..."); cada etapa com barra diz
 "N negócio(s), R$ ..."; no computador todas as barras de um funil têm o mesmo comprimento; o número grande
-não repete a palavra do nome ("9 clientes" e "Clientes ativos").
+não repete a palavra do nome ("9 clientes" e "Clientes ativos"); os dois funis um embaixo do outro;
+o valor em reais nunca parte entre linhas (revisor, 10/12 10h).
 
 Uso: python3 testes/navegador_numeros.py
 """
@@ -27,7 +28,7 @@ def principal():
     falhas = []
     with sync_playwright() as pw:
         b = pw.chromium.launch()
-        for w, h in ((1280, 800), (960, 800), (390, 844)):
+        for w, h in ((1280, 800), (960, 800), (390, 844), (360, 740)):
             c = b.new_context(viewport={"width": w, "height": h}, has_touch=w < 900, is_mobile=w < 900,
                               locale="pt-BR", timezone_id="America/Sao_Paulo")
             pg = c.new_page()
@@ -44,6 +45,11 @@ def principal():
               const blocos = [...document.querySelectorAll('.funis-v .bloco-f')].map(b => ({
                 trilhos: [...b.querySelectorAll('.barras .trilho')].map(t => Math.round(t.getBoundingClientRect().width)),
                 bv: [...b.querySelectorAll('.barras .bv')].map(e => e.textContent),
+                larg: Math.round(b.querySelector('.barras') ? b.querySelector('.barras').getBoundingClientRect().width : 0),
+                parte: [...b.querySelectorAll('.barras .bv, h2 .dir')].filter(e => {
+                  const r = document.createRange(); const t = e.firstChild; if (!t) return false;
+                  const i = t.textContent.indexOf('R$'); if (i < 0) return false;
+                  r.setStart(t, i); r.setEnd(t, t.textContent.length); return r.getClientRects().length > 1; }).map(e => e.textContent),
                 sem: (b.querySelector('.sem-neg') || {}).textContent || '' }));
               const nums = [...document.querySelectorAll('.num')].map(n => ({ v: n.querySelector('.v').textContent,
                 nm: n.querySelector('.nm').textContent }));
@@ -62,8 +68,12 @@ def principal():
                 for v in bl["bv"]:
                     if "negócio" not in v or "R$" not in v:
                         falhas.append("%s funil %d: número da etapa não diz o que é: %r" % (nome, i, v))
+                if bl["parte"]:
+                    falhas.append("%s funil %d: valor em reais parte no meio da linha: %s" % (nome, i, bl["parte"]))
                 if w >= 900 and len(set(bl["trilhos"])) > 1:
                     falhas.append("%s funil %d: barras de comprimentos diferentes %s" % (nome, i, bl["trilhos"]))
+            if len(x["blocos"]) == 2 and x["blocos"][0]["larg"] and x["blocos"][0]["larg"] != x["blocos"][1]["larg"]:
+                falhas.append("%s: funis lado a lado (barras curtas); devem ficar um embaixo do outro" % nome)
             if not any(bl["sem"].startswith("Sem negócios:") for bl in x["blocos"]):
                 falhas.append("%s: etapas vazias não aparecem juntas em 'Sem negócios: ...'" % nome)
             for n in x["nums"]:
@@ -85,7 +95,7 @@ def principal():
         print("FALHOU:\n" + "\n".join(falhas))
         sys.exit(1)
     print("OK: Números do mês sem rolar para o lado, sem dica de uso (volta na tela seguinte), sem etapa vazia"
-          " com barra, números com rótulo, barras do mesmo comprimento no computador. 1280, 960 e 390 px.")
+          " com barra, números com rótulo, barras do mesmo comprimento no computador, funis um embaixo do outro, valor em reais sem partir. 1280, 960, 390 e 360 px.")
 
 
 if __name__ == "__main__":

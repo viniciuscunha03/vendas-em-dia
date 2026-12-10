@@ -192,6 +192,8 @@ function rotuloDia(d) { var x = new Date(d + "T12:00:00"); return DIAS_C[x.getDa
 function min(h) { var p = String(h || "").split(":"); return (parseInt(p[0], 10) || 0) * 60 + (parseInt(p[1], 10) || 0); }
 function hh(m) { m = Math.max(0, Math.round(m)); var a = Math.floor(m / 60), b = m % 60; return (a < 10 ? "0" : "") + a + ":" + (b < 10 ? "0" : "") + b; }
 /* espaço que não quebra (\u00a0): "7 h 20" e "30 min" nunca partem no meio da linha (revisor, 21h25) */
+/* 10/12 10h (revisor): o mesmo para dinheiro, "R$ 1.500,00" nunca parte entre o "R$" e o número */
+function reais(t) { return String(t).replace(/R\$ /g, "R$\u00a0"); }
 function dur(m) { var e = "\u00a0"; if (m < 60) return m + e + "min"; var a = Math.floor(m / 60), b = m % 60; return a + e + "h" + (b ? e + (b < 10 ? "0" : "") + b : ""); }
 function teto(m) { return Math.ceil(m / 5) * 5; }
 function dataCurta(d) { if (!d) return ""; var p = String(d).split("-"); return p.length === 3 ? parseInt(p[2], 10) + "/" + parseInt(p[1], 10) : d; }

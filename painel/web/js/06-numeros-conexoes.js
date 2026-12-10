@@ -9,7 +9,7 @@ function barrasFunil(f) {
     var i = el("i"); i.style.width = (e.valor ? Math.max(1, Math.round(100 * e.valor / maior)) : 0) + "%";
     return el("li", { "class": /Ativo|Comprou|Encerrado/.test(e.nome) ? "fim" : null }, [
       el("span", { "class": "bn", text: e.nome }), el("span", { "class": "trilho", "aria-hidden": "true" }, i),
-      el("span", { "class": "bv", text: plural(e.quantidade, "negócio", "negócios") + ", " + e.valor_rotulo })]);
+      el("span", { "class": "bv", text: plural(e.quantidade, "negócio", "negócios") + ", " + reais(e.valor_rotulo) })]);
   }));
   return [cheias.length ? lista : el("p", { "class": "nota", text: "Nenhum negócio neste funil." }),
     vazias.length && cheias.length ? el("p", { "class": "nota sem-neg", text: "Sem negócios: " + vazias.map(function (e) { return e.nome; }).join(", ") + "." }) : null];
@@ -33,7 +33,7 @@ TELAS.numeros = function () {
       el("h2", { "class": "sec-t", text: "Funil em valores" }),
       el("div", { "class": "funis-v" }, r.funis.map(function (f) {
         return el("section", { "class": "bloco-f", "aria-label": "Funil " + (NOME_FUNIL[f.funil] || f.funil) }, [
-          el("h2", null, [NOME_FUNIL[f.funil] || f.funil, el("span", { "class": "dir", text: "em aberto: " + f.aberto_rotulo })])].concat(barrasFunil(f)));
+          el("h2", null, [NOME_FUNIL[f.funil] || f.funil, el("span", { "class": "dir", text: "em aberto: " + reais(f.aberto_rotulo) })])].concat(barrasFunil(f)));
       }))
     ])];
   });
