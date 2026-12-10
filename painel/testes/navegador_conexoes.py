@@ -7,6 +7,8 @@ texto e um Conectar de 44 px; o link "Como vai funcionar" tem 44 px de toque;
 título da conexão em uma linha (revisor, 10/12 10h); no computador, cartões da mesma linha com título e Conectar na mesma altura.
 10/12 11h (8b): cada cartão com uma frase só, de até 10 palavras, e sem a lista Lê/Grava/IA; o botão diz o que faz
 ("Ver como conectar") e a folha mostra o que lê, grava e passa pela IA, com o aviso de simulação.
+10/12 14h: cada cartão diz em palavras se funciona ("Funcionando" ou o problema); no WhatsApp, a linha de situação
+não usa a palavra "leitura".
 
 Uso: python3 testes/navegador_conexoes.py
 """
@@ -50,7 +52,8 @@ def principal():
                 return { umalinha: h2.getBoundingClientRect().height < lh * 1.5, y: Math.round(r.top), tit: Math.round(t.top), bt: Math.round(bt.top), bth: Math.round(bt.height),
                   estado: (c.querySelector('.estado') || {}).textContent || '',
                   resumo: ((c.querySelector('.cnx-resumo') || {}).textContent || '').trim(), dl: !!c.querySelector('dl'),
-                  rotulo: c.querySelector('.bt').textContent.trim(),
+                  rotulo: c.querySelector('.bt').textContent.trim(), chave: (c.querySelector('.bt').dataset.k || '').replace('conectar-', ''),
+                  funciona: ((c.querySelector('.cnx-funciona') || {}).textContent || '').trim(),
                   sit: (() => { const p = c.querySelector('.cnx-situacao'); if (!p) return null;
                     const lh = parseFloat(getComputedStyle(p).lineHeight) || 20;
                     return { txt: p.textContent.trim(), umalinha: p.getBoundingClientRect().height < lh * 1.5 }; })() }; }) })""")
@@ -81,8 +84,13 @@ def principal():
                 else:
                     if not k["sit"]["umalinha"] and w == 360:
                         falhas.append("%s: linha de situação quebra em duas linhas: %r" % (nome, k["sit"]["txt"]))
+                    if k["chave"] == "mensageria" and "leitura" in k["sit"]["txt"].lower():
+                        falhas.append("%s: WhatsApp fala em leitura (confunde com abrir a conversa): %r" % (nome, k["sit"]["txt"]))
                     if "Conectado" in k["sit"]["txt"]:
                         falhas.append("%s: linha de situação diz Conectado: %r" % (nome, k["sit"]["txt"]))
+                # 10/12 14h: diz em palavras se funciona, ou qual é o problema
+                if k["funciona"] not in ("Funcionando", "Ainda não usada", "Desligada", "Ainda não respondeu"):
+                    falhas.append("%s: cartão %s não diz se funciona: %r" % (nome, k["chave"], k["funciona"]))
                 if k["bth"] < 44:
                     falhas.append("%s: Conectar com %d px de altura" % (nome, k["bth"]))
             linhas = {}

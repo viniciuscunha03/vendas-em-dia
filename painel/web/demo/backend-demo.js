@@ -281,6 +281,8 @@
   function sufixo(tipo) { return CON[tipo].estado === "simulado" ? " (simulação)" : ""; }
 
   /* ------------------------------------------------------------ sincronização */
+  /* 10/12 14h: hora da última vez que cada conexão respondeu (cada uma a sua), igual a servidor/nucleo.py */
+  function lido(chave) { if (!S.lidos) S.lidos = {}; S.lidos[chave] = agora(); }
   function sincronizar() {
     var h = hoje();
     semDiario(function () {
@@ -291,9 +293,10 @@
         var pid; if (at) { atualizar("pedidos", at.id, campos); pid = at.id; } else pid = inserir("pedidos", campos);
         if (c) associar("pedido", pid, "contato", c.id);
       });
-      CON.email.listar_conversas(maisDias(h, -60)).forEach(sincConversa);
-      CON.agenda.listar_eventos(maisDias(h, -14) + "T00:00", maisDias(h, 28) + "T00:00").forEach(sincEvento);
-      SUG.listar().forEach(guardarSugestao);
+      lido("pedidos");
+      CON.email.listar_conversas(maisDias(h, -60)).forEach(sincConversa); lido("email");
+      CON.agenda.listar_eventos(maisDias(h, -14) + "T00:00", maisDias(h, 28) + "T00:00").forEach(sincEvento); lido("agenda");
+      SUG.listar().forEach(guardarSugestao); lido("sugestoes");
     });
     S.sincronizado_em = agora();
     guardar();
@@ -812,7 +815,9 @@
   }
   function whatsappAbrir(cid, b) {
     var c = contato(cid); if (c.nao_chamar) throw new Erro("Este cliente pediu para não ser chamado.");
-    return CON.mensageria.preparar(c.telefone, limpo(b.texto, 1500, true, "texto da mensagem"));
+    var r = CON.mensageria.preparar(c.telefone, limpo(b.texto, 1500, true, "texto da mensagem"));
+    lido("mensageria");   /* o WhatsApp não lê nada: guarda a última conversa aberta */
+    return r;
   }
   function whatsappMandei(cid, b) {
     var c = contato(cid), texto = limpo(b.texto, 1500, true, "texto da mensagem"), prom = null;
@@ -976,14 +981,18 @@
   function conexoes() {
     var s = ["pedidos", "email", "agenda", "mensageria", "crm_externo"].map(function (k) { var d = DESC[k]; return { chave: k, sistema: d.sistema, resumo: d.resumo, estado: CON[k].estado, le: d.le, grava: d.grava, ia: d.ia, passos: d.passos }; });
     var d = DESC.sugestoes; s.push({ chave: "sugestoes", sistema: d.sistema, resumo: d.resumo, estado: SUG.estado, le: d.le, grava: d.grava, ia: d.ia, passos: d.passos });
-    /* 10/12 (sobra d): cada cartão diz se a conexão funciona hoje e quando leu pela última vez; tudo simulado */
-    var lido = S.sincronizado_em || "", quando = lido ? (lido.slice(0, 10) === hoje() ? "hoje, " : ddmm(lido.slice(0, 10)) + ", ") + lido.slice(11, 16) : "";
-    s.forEach(function (x) {
-      if (x.estado === "desligado") x.situacao = "Não lê nada.";
-      else if (x.estado === "simulado") x.situacao = quando ? "Última leitura de teste: " + quando : "Ainda sem leitura de teste.";
-      else x.situacao = quando ? "Última leitura: " + quando : "Ainda sem leitura.";
-    });
+    /* 10/12 14h (vendedora, 12h): cada cartão diz em palavras se funciona e a hora da SUA última resposta */
+    s.forEach(function (x) { var r = situacaoConexao(x.chave, x.estado); x.funciona = r[0]; x.situacao = r[1]; });
     return { sistemas: s, sincronizado_em: (S.sincronizado_em || "").slice(11, 16), docs: "docs/conexoes.md" };
+  }
+  function situacaoConexao(chave, estado) {
+    var l = (S.lidos || {})[chave] || "", quando = l ? (l.slice(0, 10) === hoje() ? "hoje, " : ddmm(l.slice(0, 10)) + ", ") + l.slice(11, 16) : "";
+    var teste = estado === "simulado" ? " de teste" : "";
+    if (estado === "desligado") return ["Desligada", "Não lê nada."];
+    if (chave === "crm_externo") return ["Ainda não usada", "Não lê nem grava nada por enquanto."];
+    if (chave === "mensageria") return ["Funcionando", quando ? "Última conversa aberta: " + quando : "Ainda nenhuma conversa aberta."];
+    if (!quando) return ["Ainda não respondeu", "Ainda sem leitura" + teste + "."];
+    return ["Funcionando", "Última leitura" + teste + ": " + quando];
   }
   function busca(q) {
     q = semAcento(q).trim();
@@ -1345,7 +1354,8 @@
     if (GRUPO !== null) return;
     var abertos = {}; todos("analises", function (a) { return a.estado === "analisando"; }).forEach(function (a) { abertos[a.codigo] = a; });
     if (!Object.keys(abertos).length) return;
-    SUG.respostas().forEach(function (s) {
+    var respostas = SUG.respostas(); lido("sugestoes");
+    respostas.forEach(function (s) {
       var a = abertos[s.pedido]; if (!a) return;
       var conteudo = SENSIVEL.conteudo(s.conteudo)[0];  // segunda conferência: o que volta da IA
       semDiario(function () {

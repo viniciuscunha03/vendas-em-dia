@@ -626,6 +626,9 @@ mark.atual{background:var(--destaque);color:var(--sobre-acao)}
 .cnx{grid-template-rows:auto 1fr auto;align-content:stretch}
 .cnx > .cnx-resumo{align-self:start}
 .cnx > .bt{justify-self:start}
+/* 10/12 14h: a palavra que diz se funciona ("Funcionando" ou o problema), colada na hora da última resposta */
+.cnx-funciona{font-size:var(--t-meta);font-weight:var(--p-medio)}
+.cnx-funciona + .cnx-situacao{margin-top:calc(-1 * var(--e2))}
 /* revisor 10/12 10h: título numa linha só; se não couber com o selo, o selo desce (títulos da mesma linha ficam na mesma altura) */
 .cnx-cab{flex-wrap:wrap;row-gap:var(--e1)}
 .cnx-cab h2{white-space:nowrap}

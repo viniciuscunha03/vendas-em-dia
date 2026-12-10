@@ -241,7 +241,10 @@ class Reunioes:
         abertos = {a["codigo"]: a for a in self.reg.todos("analises", "estado='analisando'")}
         if not abertos:
             return
-        for s in self.sug.respostas():
+        respostas = self.sug.respostas()
+        if hasattr(self, "lidos"):
+            self.lidos["sugestoes"] = self.agora()
+        for s in respostas:
             a = abertos.get(s.get("pedido"))
             if not a:
                 continue

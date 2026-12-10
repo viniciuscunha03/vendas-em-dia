@@ -1,36 +1,77 @@
-"""Conexões (sobra d, 10/12): cada cartão diz se a conexão funciona hoje e quando leu pela última vez.
-Tudo simulado: o texto diz "leitura de teste"; o selo e o aviso "Tudo simulado" já dizem o resto."""
+"""Conexões: cada cartão diz em palavras se a conexão funciona ("Funcionando" ou o problema) e a hora da SUA
+última resposta (10/12 14h, pedido da vendedora às 12h: antes todas mostravam a mesma hora, igual ao rodapé, e
+nenhuma dizia "está funcionando"). No WhatsApp, sem a palavra "leitura" (confunde com abrir a conversa).
+Tudo simulado: o texto diz "de teste"; o selo e o aviso "Tudo simulado" já dizem o resto."""
 import unittest
+from datetime import datetime, timedelta
 
 from testes import apoio
 
 
-class TestConexoesSituacao(unittest.TestCase):
-    def test_cada_conexao_diz_estado_e_ultima_leitura(self):
-        p = apoio.painel()   # relógio em 07/12/2026 às 10:40
-        _, r = apoio.chamar(p, "GET", "/api/conexoes")
-        hora = p.sincronizado_em[11:16]
-        self.assertTrue(hora)
-        for s in r["sistemas"]:
-            self.assertEqual(s["estado"], "simulado", s["chave"])
-            self.assertEqual(s["situacao"], "Última leitura de teste: hoje, %s" % hora, s["chave"])
-            self.assertNotIn("—", s["situacao"])
-            self.assertNotIn("–", s["situacao"])
-            self.assertNotIn("Simulado", s["situacao"])
+def sistemas(p):
+    _, r = apoio.chamar(p, "GET", "/api/conexoes")
+    return {s["chave"]: s for s in r["sistemas"]}
 
-    def test_desligada_diz_que_nao_le(self):
+
+class TestConexoesSituacao(unittest.TestCase):
+    def test_lidas_dizem_funcionando_e_a_propria_hora(self):
+        p = apoio.painel()   # relógio em 07/12/2026 às 10:40
+        r = sistemas(p)
+        for chave in ("pedidos", "email", "agenda", "sugestoes"):
+            s = r[chave]
+            self.assertEqual(s["estado"], "simulado", chave)
+            self.assertEqual(s["funciona"], "Funcionando", chave)
+            self.assertEqual(s["situacao"], "Última leitura de teste: hoje, %s" % p.lidos[chave][11:16], chave)
+        for s in r.values():
+            for t in (s["funciona"], s["situacao"]):
+                self.assertNotIn("—", t)
+                self.assertNotIn("–", t)
+                self.assertNotIn("Simulado", t)
+
+    def test_cada_conexao_tem_a_sua_hora(self):
+        p = apoio.painel()
+        p.lidos["email"] = "2026-12-07T09:15:00"
+        p.lidos["agenda"] = "2026-12-06T18:02:00"
+        r = sistemas(p)
+        self.assertEqual(r["email"]["situacao"], "Última leitura de teste: hoje, 09:15")
+        self.assertEqual(r["agenda"]["situacao"], "Última leitura de teste: 06/12, 18:02")
+        self.assertNotEqual(r["email"]["situacao"], r["pedidos"]["situacao"])
+
+    def test_whatsapp_sem_leitura_e_com_a_hora_da_ultima_conversa_aberta(self):
+        p = apoio.painel()
+        w = sistemas(p)["mensageria"]
+        self.assertEqual(w["funciona"], "Funcionando")
+        self.assertEqual(w["situacao"], "Ainda nenhuma conversa aberta.")
+        self.assertNotIn("leitura", w["situacao"].lower())
+        # abrir uma conversa mais tarde muda só a hora do WhatsApp
+        cid = [c for c in p.reg.todos("contatos") if c["telefone"] and not c["nao_chamar"]][0]["id"]
+        p.desloc_dias = 0
+        base = p.relogio
+        p.relogio = lambda: base() + timedelta(minutes=17)
+        p.whatsapp_abrir(cid, {"texto": "Oi, tudo bem?"})
+        r = sistemas(p)
+        self.assertEqual(r["mensageria"]["situacao"], "Última conversa aberta: hoje, 10:57")
+        self.assertNotIn("leitura", r["mensageria"]["situacao"].lower())
+        self.assertEqual(r["pedidos"]["situacao"], "Última leitura de teste: hoje, 10:40")
+
+    def test_hubspot_diz_que_ainda_nao_e_usada(self):
+        s = sistemas(apoio.painel())["crm_externo"]
+        self.assertEqual(s["funciona"], "Ainda não usada")
+        self.assertEqual(s["situacao"], "Não lê nem grava nada por enquanto.")
+
+    def test_desligada_diz_o_problema(self):
         p = apoio.painel()
         p.con["email"].estado = "desligado"
-        _, r = apoio.chamar(p, "GET", "/api/conexoes")
-        s = [x for x in r["sistemas"] if x["chave"] == "email"][0]
-        self.assertEqual(s["situacao"], "Não lê nada.")
+        s = sistemas(p)["email"]
+        self.assertEqual((s["funciona"], s["situacao"]), ("Desligada", "Não lê nada."))
 
-    def test_sem_leitura_ainda(self):
+    def test_sem_resposta_ainda_diz_o_problema(self):
         p = apoio.painel()
-        p.sincronizado_em = ""
-        _, r = apoio.chamar(p, "GET", "/api/conexoes")
-        for s in r["sistemas"]:
-            self.assertEqual(s["situacao"], "Ainda sem leitura de teste.")
+        p.lidos = {}
+        r = sistemas(p)
+        for chave in ("pedidos", "email", "agenda", "sugestoes"):
+            self.assertEqual(r[chave]["funciona"], "Ainda não respondeu", chave)
+            self.assertEqual(r[chave]["situacao"], "Ainda sem leitura de teste.", chave)
 
 
 if __name__ == "__main__":

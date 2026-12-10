@@ -71,6 +71,7 @@ class Painel(Reunioes):
         pasta = config.get("pasta_reunioes", "reunioes")
         self.con.setdefault("reunioes", PastaReunioes(pasta if os.path.isabs(pasta) else os.path.join(RAIZ, pasta)))
         self.sincronizado_em = ""
+        self.lidos = {}   # 10/12 14h: hora da última vez que cada conexão respondeu (cada uma a sua)
 
     # ================================================================ básicos
     def agora(self):
@@ -171,12 +172,16 @@ class Painel(Reunioes):
                     pid = self.reg.inserir("pedidos", campos)
                 if c:
                     self.reg.associar("pedido", pid, "contato", c["id"])
+            self.lidos["pedidos"] = self.agora()
             for t in self.con["email"].listar_conversas(u.mais_dias(hoje, -60)):
                 self._sincronizar_conversa(t)
+            self.lidos["email"] = self.agora()
             for e in self.con["agenda"].listar_eventos(u.mais_dias(hoje, -14) + "T00:00", u.mais_dias(hoje, 28) + "T00:00"):
                 self._sincronizar_evento(e)
+            self.lidos["agenda"] = self.agora()
             for s in self.sug.listar():
                 self._guardar_sugestao(s)
+            self.lidos["sugestoes"] = self.agora()
         self.sincronizado_em = self.agora()
 
     def _sincronizar_conversa(self, t):
@@ -995,7 +1000,9 @@ class Painel(Reunioes):
         if c["nao_chamar"]:
             raise Erro("Este cliente pediu para não ser chamado.")
         texto = u.limpo(corpo.get("texto"), 1500, True, "texto da mensagem")
-        return self.con["mensageria"].preparar(c["telefone"], texto)
+        r = self.con["mensageria"].preparar(c["telefone"], texto)
+        self.lidos["mensageria"] = self.agora()   # o WhatsApp não lê nada: guarda a última conversa aberta
+        return r
 
     def whatsapp_mandei(self, cid, corpo):
         c = self.contato(cid)
@@ -1269,17 +1276,25 @@ class Painel(Reunioes):
         d = DESCRICOES["sugestoes"]
         sistemas.append({"chave": "sugestoes", "sistema": d["sistema"], "resumo": d["resumo"], "estado": getattr(self.sug, "estado", "desligado"),
                          "le": d["le"], "grava": d["grava"], "ia": d["ia"], "passos": d["passos"]})
-        # 10/12 (sobra d): cada cartão diz se a conexão funciona hoje e quando leu pela última vez; tudo simulado
-        lido = self.sincronizado_em
-        quando = ("hoje, " if lido[:10] == self.hoje() else u.ddmm(lido[:10]) + ", ") + lido[11:16] if lido else ""
-        for s in sistemas:
-            if s["estado"] == "desligado":
-                s["situacao"] = "Não lê nada."
-            elif s["estado"] == "simulado":
-                s["situacao"] = "Última leitura de teste: %s" % quando if quando else "Ainda sem leitura de teste."
-            else:
-                s["situacao"] = "Última leitura: %s" % quando if quando else "Ainda sem leitura."
+        # 10/12 14h (vendedora, 12h): cada cartão diz em palavras se funciona ("Funcionando" ou o problema)
+        # e a hora da SUA última resposta, não a mesma do rodapé; no WhatsApp, sem a palavra "leitura"
+        for x in sistemas:
+            x["funciona"], x["situacao"] = self._situacao_conexao(x["chave"], x["estado"])
         return {"sistemas": sistemas, "sincronizado_em": self.sincronizado_em[11:16], "docs": "docs/conexoes.md"}
+
+    def _situacao_conexao(self, chave, estado):
+        lido = getattr(self, "lidos", {}).get(chave, "")
+        quando = (("hoje, " if lido[:10] == self.hoje() else u.ddmm(lido[:10]) + ", ") + lido[11:16]) if lido else ""
+        teste = " de teste" if estado == "simulado" else ""
+        if estado == "desligado":
+            return "Desligada", "Não lê nada."
+        if chave == "crm_externo":   # o painel ainda não chama o HubSpot em lugar nenhum
+            return "Ainda não usada", "Não lê nem grava nada por enquanto."
+        if chave == "mensageria":
+            return "Funcionando", ("Última conversa aberta: %s" % quando) if quando else "Ainda nenhuma conversa aberta."
+        if not quando:
+            return "Ainda não respondeu", "Ainda sem leitura%s." % teste
+        return "Funcionando", "Última leitura%s: %s" % (teste, quando)
 
     # ================================================================ Busca
     def busca(self, q):

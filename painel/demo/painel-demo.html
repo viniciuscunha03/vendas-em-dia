@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-solYviRUJSNY8vlqh89uWMX1bB84fhyZ4+JO5UOF72s='; style-src 'sha256-bcLAwGZTukIze6U9MNO7Pi5nyWKsA/aK6kOQLodGHZc='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-63om3tZiKRWj1z5uiGblLdLoQnqNzmSPn1iZunhUb28='; style-src 'sha256-0QXDn3qULr3MMUrO253i/BL7s+7NRTzIdNAQhs8Yyyc='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -636,6 +636,9 @@ mark.atual{background:var(--destaque);color:var(--sobre-acao)}
 .cnx{grid-template-rows:auto 1fr auto;align-content:stretch}
 .cnx > .cnx-resumo{align-self:start}
 .cnx > .bt{justify-self:start}
+/* 10/12 14h: a palavra que diz se funciona ("Funcionando" ou o problema), colada na hora da última resposta */
+.cnx-funciona{font-size:var(--t-meta);font-weight:var(--p-medio)}
+.cnx-funciona + .cnx-situacao{margin-top:calc(-1 * var(--e2))}
 /* revisor 10/12 10h: título numa linha só; se não couber com o selo, o selo desce (títulos da mesma linha ficam na mesma altura) */
 .cnx-cab{flex-wrap:wrap;row-gap:var(--e1)}
 .cnx-cab h2{white-space:nowrap}
@@ -1428,6 +1431,8 @@ window.DESCRICOES_CONEXOES={"pedidos":{"sistema":"Bling","resumo":"Mostra quem c
   function sufixo(tipo) { return CON[tipo].estado === "simulado" ? " (simulação)" : ""; }
 
   /* ------------------------------------------------------------ sincronização */
+  /* 10/12 14h: hora da última vez que cada conexão respondeu (cada uma a sua), igual a servidor/nucleo.py */
+  function lido(chave) { if (!S.lidos) S.lidos = {}; S.lidos[chave] = agora(); }
   function sincronizar() {
     var h = hoje();
     semDiario(function () {
@@ -1438,9 +1443,10 @@ window.DESCRICOES_CONEXOES={"pedidos":{"sistema":"Bling","resumo":"Mostra quem c
         var pid; if (at) { atualizar("pedidos", at.id, campos); pid = at.id; } else pid = inserir("pedidos", campos);
         if (c) associar("pedido", pid, "contato", c.id);
       });
-      CON.email.listar_conversas(maisDias(h, -60)).forEach(sincConversa);
-      CON.agenda.listar_eventos(maisDias(h, -14) + "T00:00", maisDias(h, 28) + "T00:00").forEach(sincEvento);
-      SUG.listar().forEach(guardarSugestao);
+      lido("pedidos");
+      CON.email.listar_conversas(maisDias(h, -60)).forEach(sincConversa); lido("email");
+      CON.agenda.listar_eventos(maisDias(h, -14) + "T00:00", maisDias(h, 28) + "T00:00").forEach(sincEvento); lido("agenda");
+      SUG.listar().forEach(guardarSugestao); lido("sugestoes");
     });
     S.sincronizado_em = agora();
     guardar();
@@ -1959,7 +1965,9 @@ window.DESCRICOES_CONEXOES={"pedidos":{"sistema":"Bling","resumo":"Mostra quem c
   }
   function whatsappAbrir(cid, b) {
     var c = contato(cid); if (c.nao_chamar) throw new Erro("Este cliente pediu para não ser chamado.");
-    return CON.mensageria.preparar(c.telefone, limpo(b.texto, 1500, true, "texto da mensagem"));
+    var r = CON.mensageria.preparar(c.telefone, limpo(b.texto, 1500, true, "texto da mensagem"));
+    lido("mensageria");   /* o WhatsApp não lê nada: guarda a última conversa aberta */
+    return r;
   }
   function whatsappMandei(cid, b) {
     var c = contato(cid), texto = limpo(b.texto, 1500, true, "texto da mensagem"), prom = null;
@@ -2123,14 +2131,18 @@ window.DESCRICOES_CONEXOES={"pedidos":{"sistema":"Bling","resumo":"Mostra quem c
   function conexoes() {
     var s = ["pedidos", "email", "agenda", "mensageria", "crm_externo"].map(function (k) { var d = DESC[k]; return { chave: k, sistema: d.sistema, resumo: d.resumo, estado: CON[k].estado, le: d.le, grava: d.grava, ia: d.ia, passos: d.passos }; });
     var d = DESC.sugestoes; s.push({ chave: "sugestoes", sistema: d.sistema, resumo: d.resumo, estado: SUG.estado, le: d.le, grava: d.grava, ia: d.ia, passos: d.passos });
-    /* 10/12 (sobra d): cada cartão diz se a conexão funciona hoje e quando leu pela última vez; tudo simulado */
-    var lido = S.sincronizado_em || "", quando = lido ? (lido.slice(0, 10) === hoje() ? "hoje, " : ddmm(lido.slice(0, 10)) + ", ") + lido.slice(11, 16) : "";
-    s.forEach(function (x) {
-      if (x.estado === "desligado") x.situacao = "Não lê nada.";
-      else if (x.estado === "simulado") x.situacao = quando ? "Última leitura de teste: " + quando : "Ainda sem leitura de teste.";
-      else x.situacao = quando ? "Última leitura: " + quando : "Ainda sem leitura.";
-    });
+    /* 10/12 14h (vendedora, 12h): cada cartão diz em palavras se funciona e a hora da SUA última resposta */
+    s.forEach(function (x) { var r = situacaoConexao(x.chave, x.estado); x.funciona = r[0]; x.situacao = r[1]; });
     return { sistemas: s, sincronizado_em: (S.sincronizado_em || "").slice(11, 16), docs: "docs/conexoes.md" };
+  }
+  function situacaoConexao(chave, estado) {
+    var l = (S.lidos || {})[chave] || "", quando = l ? (l.slice(0, 10) === hoje() ? "hoje, " : ddmm(l.slice(0, 10)) + ", ") + l.slice(11, 16) : "";
+    var teste = estado === "simulado" ? " de teste" : "";
+    if (estado === "desligado") return ["Desligada", "Não lê nada."];
+    if (chave === "crm_externo") return ["Ainda não usada", "Não lê nem grava nada por enquanto."];
+    if (chave === "mensageria") return ["Funcionando", quando ? "Última conversa aberta: " + quando : "Ainda nenhuma conversa aberta."];
+    if (!quando) return ["Ainda não respondeu", "Ainda sem leitura" + teste + "."];
+    return ["Funcionando", "Última leitura" + teste + ": " + quando];
   }
   function busca(q) {
     q = semAcento(q).trim();
@@ -2492,7 +2504,8 @@ window.DESCRICOES_CONEXOES={"pedidos":{"sistema":"Bling","resumo":"Mostra quem c
     if (GRUPO !== null) return;
     var abertos = {}; todos("analises", function (a) { return a.estado === "analisando"; }).forEach(function (a) { abertos[a.codigo] = a; });
     if (!Object.keys(abertos).length) return;
-    SUG.respostas().forEach(function (s) {
+    var respostas = SUG.respostas(); lido("sugestoes");
+    respostas.forEach(function (s) {
       var a = abertos[s.pedido]; if (!a) return;
       var conteudo = SENSIVEL.conteudo(s.conteudo)[0];  // segunda conferência: o que volta da IA
       semDiario(function () {
@@ -5052,7 +5065,8 @@ TELAS.conexoes = function () {
         return el("li", { "class": "cnx" }, [
           el("div", { "class": "cnx-cab" }, [el("h2", { text: s.sistema }), el("span", { "class": "estado " + s.estado, text: NOME_ESTADO[s.estado] || s.estado })]),
           el("p", { "class": "cnx-resumo", text: s.resumo }),
-          /* 10/12 (sobra d): se funciona hoje e quando leu pela última vez (simulado, dito no texto) */
+          /* 10/12 14h: em palavras se funciona ("Funcionando" ou o problema) e a hora da última resposta desta conexão */
+          s.funciona ? el("p", { "class": "cnx-funciona" + (s.funciona === "Funcionando" ? " ok" : ""), text: s.funciona }) : null,
           s.situacao ? el("p", { "class": "nota cnx-situacao", text: s.situacao }) : null,
           /* "Ver como conectar": diz antes do toque que abre o passo a passo, sem conectar nada */
           botao("Ver como conectar", { "class": "bt quieto pequeno", k: "conectar-" + s.chave }, function () { folhaConectar(s); })

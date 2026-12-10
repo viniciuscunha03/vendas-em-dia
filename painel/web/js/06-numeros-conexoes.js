@@ -61,7 +61,8 @@ TELAS.conexoes = function () {
         return el("li", { "class": "cnx" }, [
           el("div", { "class": "cnx-cab" }, [el("h2", { text: s.sistema }), el("span", { "class": "estado " + s.estado, text: NOME_ESTADO[s.estado] || s.estado })]),
           el("p", { "class": "cnx-resumo", text: s.resumo }),
-          /* 10/12 (sobra d): se funciona hoje e quando leu pela última vez (simulado, dito no texto) */
+          /* 10/12 14h: em palavras se funciona ("Funcionando" ou o problema) e a hora da última resposta desta conexão */
+          s.funciona ? el("p", { "class": "cnx-funciona" + (s.funciona === "Funcionando" ? " ok" : ""), text: s.funciona }) : null,
           s.situacao ? el("p", { "class": "nota cnx-situacao", text: s.situacao }) : null,
           /* "Ver como conectar": diz antes do toque que abre o passo a passo, sem conectar nada */
           botao("Ver como conectar", { "class": "bt quieto pequeno", k: "conectar-" + s.chave }, function () { folhaConectar(s); })
