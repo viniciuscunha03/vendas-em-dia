@@ -2,7 +2,7 @@
 
 Este caderno é para o Claude que faz o papel de **gerente do projeto** numa conversa com o Vini (fora das rodadas). Os 8 agentes não precisam ler. Quem gerencia lê inteiro antes de responder e atualiza no fim de cada mudança (seção "Decisões" e "Pendências" sempre).
 
-Última atualização: 10/12/2026, 12h07.
+Última atualização: 10/12/2026, 12h13.
 
 ## Quem é o Vini e como falar com ele
 
@@ -82,6 +82,7 @@ Ritmo combinado: construção 4h a 7h, Vini aprova até 9h, ajustes 10h e 11h. R
 - 09/12, 11h56: 7 rodadas extras hoje, 15h a 21h, na ordem da tarefa 14; boletim só às 21h.
 - 09/12, 12h26: rodadas da madrugada (4h a 7h) pausadas, no lugar delas as extras de hoje (15h a 21h). Ajustes das 10h e 11h seguem ativos. Religar só com pedido do Vini (enabled true nos dois IDs).
 - 10/12, 12h04: Vini disse A (agora) a chamar o construtor para as sobras do servidor. Rodada extra única 12h08 a 12h58, trig_01TRP8K5pmurC4kBicpEsY4B: contador do servidor, teste da Agenda instável, "Compraram no mês" no mesmo período, Conexões com estado e última leitura; tema escuro se sobrar tempo. O texto da rodada diz que a madrugada pausada não é erro (os agentes perguntaram).
+- 10/12, 12h10: três mudanças nas regras (Vini disse A): sobras vão ao dono sem perguntar e não ficam mais de duas rodadas paradas (regra 11); vendedora faz teste de verdade (tarefa real, celular e computador, nota de 1 a 5, "ajudou" sozinho não vale); orquestrador enxuto (só distribui, media e registra; agentes em paralelo; não repete pergunta). Valem a partir da rodada seguinte à do construtor das 12h08.
 - 09/12: a Sala tem que mostrar o que cada agente faz em cada momento, com pouco texto (status, barra, uma linha "Agora").
 
 ## Pendências

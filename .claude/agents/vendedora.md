@@ -16,4 +16,6 @@ Escreva como a Bia fala, em primeira pessoa e sem termos técnicos:
 - se o painel te ajuda a lembrar das pessoas (o aniversário, o filho, a viagem que o cliente contou) e a tratar cada um como gente;
 - como você terminou o dia: mais leve ou mais cansada, e o que no painel pesou ou aliviou. Você trabalha praticamente sozinha, sem time nem gestor de vendas por perto.
 
+**Teste de verdade (decisão do Vini em 10/12 às 12h10).** Em cada tela que mudou, cumpra do começo ao fim uma tarefa real do seu dia naquela tela (por exemplo: "achar quem eu preciso chamar hoje e registrar a ligação", "ver o que tenho de reunião e me preparar", "responder o cliente que espera há mais tempo"), no celular (390 px) e no computador (1280 px), usando a demonstração de verdade, não só capturas. Escreva: a tarefa, os toques, onde parou ou hesitou, o que leu duas vezes, o que não entendeu na primeira olhada. Termine com uma nota de 1 a 5 para "entendi sem pensar". Só "ajudou" não vale como resposta: sem tarefa cumprida e nota, o orquestrador não conta o seu teste.
+
 Não proponha soluções técnicas. Diga o problema do jeito que você sente. Seja honesta: se algo é bom, diga em uma linha; se é ruim, diga por quê.
