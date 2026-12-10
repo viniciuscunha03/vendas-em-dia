@@ -34,6 +34,8 @@ reg_hoje=[linha("11h","designer",14,0,3,"11:04",0,"11:04"),linha("11h","designer
  json.dumps({"data":HOJE,"rodada":"10h","agente":"integracoes","tarefa":3,"etapas_concluidas":2,"etapas_total":2,"hora":"10:12","agora":"Terminou","testes":"unittest 0 falhas, sem erros","entregou":True,"inicio":"10:06","fim":"10:12","minutos":6,"travado":None})]
 reg='\n'.join([json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"vendedora","tarefa":0,"etapas_concluidas":1,"etapas_total":3,"testes":"","entregou":False,"inicio":"13:50","fim":"14:10","minutos":20,"travado":None}),
  *reg_hoje, json.dumps({"data":HOJE,"rodada":"10h","agente":"designer","tarefa":4,"etapas_concluidas":1,"etapas_total":2,"hora":"10:14","agora":"Desenhando o modulo Agenda com a semana em colunas","testes":"passando","entregou":False,"inicio":"10:06","fim":None,"minutos":8,"travado":None}),
+ # C3 (6): trecho de 08/12 com o campo "tela" (custo por tela)
+ json.dumps({"data":"2026-12-08","rodada":"9h","agente":"designer","tarefa":14,"tela":"Agenda","etapas_concluidas":1,"etapas_total":1,"testes":"passando","entregou":False,"inicio":"09:01","fim":"09:11","minutos":10,"travado":None}),
  json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"construtor","tarefa":98,"etapas_concluidas":1,"etapas_total":1,"testes":"passando","entregou":True,"inicio":"13:46","fim":"13:58","minutos":12,"travado":None}),
  json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"cliente-lojista","tarefa":5,"etapas_concluidas":2,"etapas_total":4,"testes":"passando","entregou":True,"inicio":"13:46","fim":"13:58","minutos":12,"travado":None})])
 diario="# Diário 08/12\n\n## Rodada 13h45\n- vendedora: viveu o dia\n\n## Respostas aos recados\n- 14:20, designer: Combinado, aumento o botão.\n\n## Boletim do dia\n- Descoberta feita, proposta pronta.\n"
@@ -159,6 +161,12 @@ async def main():
     plano = await pg.evaluate("[...document.querySelectorAll('#vista-gestao .plano-it')].map(li => li.innerText.replace(/\\n/g,' | '))"); print("plano:", plano)
     assert await pg.inner_text("#g-plano") == "Plano da rodada das 12h", "título do plano devia vir da seção mais recente"
     assert plano == ["Frente A (tarefa 15) | integracoes leva a base a Tarefas.","Frente C (tarefa 4) | designer segue a C3."], "plano errado ou com a seção velha: %s" % plano
+    # C3 (6): custo em minutos por tarefa (todos os trechos, última linha de cada) e por tela
+    custo = await pg.evaluate("Object.fromEntries([...document.querySelectorAll('#vista-gestao .custo-it')].map(li => [li.querySelector('h3').textContent.split('.')[0], li.innerText.replace(/\\n/g,' | ')]))"); print("custo:", custo)
+    assert "33 min" in custo.get("Tarefa 14","") and "3 trechos" in custo["Tarefa 14"], "custo da tarefa 14 errado (21 + 2 + 10): %s" % custo
+    assert "29 min" in custo.get("Tarefa 4","") and "2 agentes" in custo["Tarefa 4"], "custo da tarefa 4 errado (8 + 16 + 5): %s" % custo
+    assert "20 min" in custo.get("Sem número de tarefa",""), "trecho sem tarefa devia aparecer: %s" % custo
+    ct = await pg.inner_text("#vista-gestao .custo-tela"); assert "Agenda: 10 min" in ct and "Sem dado" not in ct, "custo por tela errado: " + ct
     # C3 (3): regras em vigor com data (CLAUDE.md) e decisões do Vini gravadas nos recados
     regras = await pg.evaluate("[...document.querySelectorAll('#vista-gestao .regra-it')].map(li => li.innerText.replace(/\\n/g,' | '))"); print("regras:", regras)
     decs = await pg.evaluate("[...document.querySelectorAll('#vista-gestao .dec-it')].map(li => li.innerText.replace(/\\n/g,' | '))"); print("decisões:", decs)
@@ -208,7 +216,7 @@ async def main():
       await m.evaluate("location.hash='#gestao'"); await m.wait_for_timeout(400); await m.screenshot(path="/tmp/sala-gestao-%d.png" % larg,full_page=True)
       peq = await m.evaluate("[...document.querySelectorAll('#vista-gestao button, #btnAjustesTopo, #navBarra .nav-item')].filter(b => { const r = b.getBoundingClientRect(); return r.height < 44 || r.width < 44 || r.right > innerWidth; }).map(b => b.textContent)")
       at = await m.evaluate("[...document.querySelectorAll('#vista-gestao .atalhos-g button')].filter(b => b.getBoundingClientRect().height >= 44 && b.getBoundingClientRect().right <= innerWidth).map(b => b.textContent)")
-      assert at == ["Pendências","Decisões","Telas","Qualidade","Plano"], "atalhos da Gestão no celular faltando ou cortados em %d px: %s" % (larg, at)
+      assert at == ["Pendências","Decisões","Telas","Qualidade","Plano","Custo"], "atalhos da Gestão no celular faltando ou cortados em %d px: %s" % (larg, at)
       larga = await m.evaluate("document.documentElement.scrollWidth > innerWidth"); assert not larga, "Gestão passa da largura da tela em %d px" % larg
       print("alvos pequenos ou cortados na Gestão em", larg, "px:", peq); assert not peq, "alvos menores que 44 px ou cortados em %d px: %s" % (larg, peq)
     await m.click("#btnAjustesTopo"); await m.wait_for_timeout(300); assert await m.evaluate("!document.getElementById('vista-ajustes').hidden"), "Ajustes do topo não abre a tela Ajustes no celular"

@@ -79,6 +79,7 @@ p{margin:0}
 .gestao-sec{font-size:var(--t3);font-weight:600;margin:24px 0 10px}
 .tela-it .linha-t{display:flex;flex-wrap:wrap;gap:6px 14px;overflow-wrap:anywhere;font-size:var(--t2);color:var(--tinta-2)}
 .tela-it .acoes-t{display:flex;flex-wrap:wrap;gap:8px}
+.custo-tela{margin-top:10px}
 .recolhe-t{margin-top:10px;width:100%;justify-content:flex-start;min-height:44px;white-space:normal;text-align:left}.recolhe-t[aria-expanded=true] svg{transform:rotate(180deg)}
 #g-telas-aprov:not([hidden]){margin-top:10px}
 @media (min-width:700px){.telas{grid-template-columns:1fr 1fr}}
@@ -1312,13 +1313,26 @@ function planoRodadas(txt){
   });
   return {rodada: titulo ? titulo[1] : "", itens};
 }
+/* C3 (6): custo em minutos por entrega (tarefa) e por tela, somado do registro inteiro. Cada trecho (dia, rodada, agente, início)
+   vale pela sua última linha, que traz o total do trecho; os trechos somam. Tela só quando a linha traz o campo "tela". */
+function custoMinutos(){
+  const reg = DADOS.registroBruto || [], ult = {};
+  reg.forEach((r, i) => { ult[r.data + "|" + (r.rodada || "") + "|" + r.agente + "|" + (r.inicio || "")] = i; });
+  const porTarefa = {}, porTela = {};
+  Object.values(ult).forEach(i => { const r = reg[i], m = +r.minutos || 0; if(m <= 0) return;
+    const k = r.tarefa === null || r.tarefa === undefined || r.tarefa === "" || +r.tarefa === 0 ? "0" : String(+r.tarefa);
+    const a = porTarefa[k] = porTarefa[k] || {min:0, trechos:0, agentes:new Set()}; a.min += m; a.trechos++; a.agentes.add(r.agente);
+    if(r.tela){ const t = String(r.tela); porTela[t] = (porTela[t] || 0) + m; } });
+  const tarefas = Object.keys(porTarefa).map(k => Object.assign({n:+k}, porTarefa[k])).sort((a, b) => b.min - a.min);
+  return {tarefas, total: tarefas.reduce((s, t) => s + t.min, 0), telas: Object.keys(porTela).map(t => ({tela:t, min:porTela[t]})).sort((a, b) => b.min - a.min)};
+}
 function vGestao(){
   const v = document.getElementById("vista-gestao"); v.textContent = "";
   const telas = telasProduto(), falta = telas.filter(t => t.pedeSim).length;
   v.appendChild(cabeca("gestao", "Gestão", falta ? falta + (falta > 1 ? " telas esperam" : " tela espera") + " o seu sim." : "Nenhuma tela esperando o seu sim."));
   /* No celular, atalhos para cada parte da Gestão (a página é longa). Ordem da tela: o que pede o Vini primeiro. */
   const at = el("nav", {class:"filtros quebra atalhos-g", "aria-label":"Ir para"});
-  [["g-pend","Pendências"],["g-dec","Decisões"],["g-telas","Telas"],["g-qual","Qualidade"],["g-plano","Plano"]].forEach(([id, n]) => at.appendChild(el("button", {type:"button", onclick:() => { const a = document.getElementById(id); if(a) a.scrollIntoView({behavior:"smooth", block:"start"}); }}, [n])));
+  [["g-pend","Pendências"],["g-dec","Decisões"],["g-telas","Telas"],["g-qual","Qualidade"],["g-plano","Plano"],["g-custo","Custo"]].forEach(([id, n]) => at.appendChild(el("button", {type:"button", onclick:() => { const a = document.getElementById(id); if(a) a.scrollIntoView({behavior:"smooth", block:"start"}); }}, [n])));
   v.appendChild(at);
   const pend = pendenciasIdade();
   v.appendChild(el("h2", {class:"gestao-sec", id:"g-pend", text:"Pendências (" + pend.length + ")"}));
@@ -1356,6 +1370,19 @@ function vGestao(){
   if(!pl || !pl.itens.length) v.appendChild(el("p", {class:"discreto plano-vazio", text:"Sem dado ainda. O diário de hoje não tem a parte \u201cDe onde a rodada continua\u201d."}));
   else { const up = el("ul", {class:"telas", "aria-labelledby":"g-plano"}); pl.itens.forEach(i => up.appendChild(el("li", {class:"tela-it plano-it"}, [el("h3", {text:i.frente}), el("div", {class:"linha-t"}, [el("span", {text:i.txt})])]))); v.appendChild(up);
     v.appendChild(el("p", {class:"discreto", text:"Lido do diário de hoje, a última parte \u201cDe onde a rodada continua\u201d."})); }
+  const cu = custoMinutos(), fmtMin = n => n.toLocaleString("pt-BR") + " min";
+  v.appendChild(el("h2", {class:"gestao-sec", id:"g-custo", text:"Custo em minutos"}));
+  if(!cu.tarefas.length) v.appendChild(el("p", {class:"discreto", text:"Por entrega: sem dado ainda."}));
+  else { const uc = el("ul", {class:"telas", "aria-labelledby":"g-custo"});
+    cu.tarefas.slice(0, 6).forEach(c => { const t = (DADOS.tarefas || []).find(x => x.n === c.n);
+      uc.appendChild(el("li", {class:"tela-it custo-it"}, [el("h3", {text: c.n ? "Tarefa " + c.n + (t ? ". " + t.titulo : "") : "Sem número de tarefa"}),
+        el("div", {class:"linha-t"}, [el("strong", {text:fmtMin(c.min)}), el("span", {text:c.trechos + (c.trechos > 1 ? " trechos de trabalho, " : " trecho de trabalho, ") + c.agentes.size + (c.agentes.size > 1 ? " agentes" : " agente")})])])); });
+    v.appendChild(uc);
+    const resto = cu.tarefas.slice(6);
+    v.appendChild(el("p", {class:"discreto", text:"Total: " + fmtMin(cu.total) + (resto.length ? ". Mais " + resto.length + (resto.length > 1 ? " tarefas" : " tarefa") + " com " + fmtMin(resto.reduce((s, c) => s + c.min, 0)) : "") + ". Somado do registro; trecho ainda aberto conta só o que já foi anotado."})); }
+  v.appendChild(el("div", {class:"tela-it custo-tela"}, [el("h3", {text:"Por tela"}), el("div", {class:"linha-t"}, cu.telas.length
+    ? cu.telas.map(t => el("span", {text:t.tela + ": " + fmtMin(t.min)}))
+    : [el("strong", {text:"Sem dado ainda"}), el("span", {text:"O registro não diz em que tela cada agente trabalhou."})])]));
 }
 /* ===================== 4. DIÁRIO ===================== */
 /* ===================== BASTIDORES: pedidos e respostas entre os agentes (diario/conversas.jsonl) ===================== */
