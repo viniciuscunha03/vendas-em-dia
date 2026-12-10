@@ -925,7 +925,8 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .dia-w .leg b{color:var(--tinta);font-size:var(--t-corpo);font-weight:var(--p-forte)}
 
 /* =============================================================== BEM-ESTAR (só da vendedora)
-   Quatro cartões do mesmo widget do Início, em uma coluna no celular e duas no computador. */
+   Três cartões do mesmo widget do Início (Seu dia, Dica do dia, Conversa), em uma coluna no celular;
+   no computador Seu dia à esquerda e os outros dois empilhados à direita (09/12 21h, passada de usabilidade). */
 .bem-grade{display:grid;gap:var(--e4);grid-template-columns:minmax(0,1fr);align-items:start}
 .bem-c{display:grid;gap:var(--e3);padding:var(--e3) var(--e4) var(--e4)}
 .bem-c .bt{min-height:var(--alvo);justify-self:start}
@@ -938,6 +939,7 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .bem-rodape{font-size:var(--t-meta);color:var(--suave);text-align:center}
 @media (min-width:900px){
   .bem-grade{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bem-grade .bem-dia{grid-row:span 2}
   .bem-rodape{grid-column:1/-1}
 }
 

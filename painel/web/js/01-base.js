@@ -340,7 +340,8 @@ function abrirBusca() {
    se já estava aberta, some sem contar como vista e volta na próxima tela. Nenhum toque a mais. */
 /* 09/12 16h (tarefa 14, item 8a): na Agenda a dica tomava o topo da tela e falava de outras telas; lá ela também
    fica guardada e volta na tela seguinte, sem contar como vista. */
-function naFicha() { return /^clientes\/\d+/.test(ESTADO.rota || "") || /^agenda/.test(ESTADO.rota || ""); }
+/* 09/12 21h: o mesmo na Bem-estar, que já tem a Dica do dia (duas dicas empilhadas, e a de uso fala de outra tela). */
+function naFicha() { return /^clientes\/\d+/.test(ESTADO.rota || "") || /^(agenda|bem-estar)/.test(ESTADO.rota || ""); }
 function dicaNaTela() {
   var d = document.getElementById("dica");
   if (!d) return;
