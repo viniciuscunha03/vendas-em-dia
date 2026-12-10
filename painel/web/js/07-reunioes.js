@@ -300,6 +300,10 @@ function telaReuniao(id) {
     } else if (est === "sugestao" && RE.auto === id) {
       /* pediu "Guardar e analisar": a revisão abre sozinha quando a análise chega */
       RE.auto = null;
+      /* 10/12 17h (vendedora): o aviso "Transcrição guardada. Análise pedida" já cumpriu o papel e, no celular,
+         cobria a revisão (o Resumo); some quando a revisão abre */
+      var tor = document.getElementById("torrada");
+      if (tor && !tor.hidden && /^Transcrição guardada/.test(tor.textContent)) { tor.hidden = true; clearTimeout(TORRADA_T); }
       setTimeout(function () { if (ESTADO.rota === "reunioes/" + id) location.replace("#/pos/" + id); }, 0);
       corpo.push(el("div", { "class": "papel vazio passo", role: "status" }, [seloEstado(est, r.estado_rotulo), el("b", { text: "A sugestão chegou" }),
         link("Revisar e registrar", "#/pos/" + ev.id, { "class": "bt cheio", k: "revisar" })]));

@@ -1312,7 +1312,8 @@ class Painel(Reunioes):
              "comparacao": "Em %d de %s: %s." % (int(ant_ate[8:10]), mes_ant, u.plural(ativos_ant, "cliente", "clientes")) + diferenca(ativos, ativos_ant),
              "definicao": "Clientes diferentes com pelo menos um pedido nos últimos %d dias, contados até hoje." % self.regras["dias_parado"]},
             {"nome": "Compraram no mês", "valor": comp, "unidade": "clientes",
-             "comparacao": "%s: %s" % (periodo_ant, u.plural(comp_ant, "cliente", "clientes")),
+             # 10/12 17h (vendedora): diz também Igual, a mais ou a menos, como Clientes ativos e Contatos
+             "comparacao": "%s: %s." % (periodo_ant, u.plural(comp_ant, "cliente", "clientes")) + diferenca(comp, comp_ant),
              "definicao": "Clientes diferentes com pelo menos um pedido de 01/%s até hoje." % hoje[5:7]},
             {"nome": "Contatos registrados", "valor": cont, "unidade": "contatos",
              "comparacao": "%s: %s." % (periodo_ant, u.plural(cont_ant, "contato", "contatos")) + diferenca(cont, cont_ant),
@@ -1351,16 +1352,14 @@ class Painel(Reunioes):
         def juntar(nomes):
             return nomes[0] if len(nomes) == 1 else ", ".join(nomes[:-1]) + " e " + nomes[-1]
         atencao = [x for x in sistemas if x["funciona"] in ("Desligada", "Ainda não respondeu")]
-        sem_uso = [x["sistema"] for x in sistemas if x["funciona"] == "Ainda não usada"]
         if atencao:
             n = len(atencao)
             texto = "%d %s de atenção: %s." % (n, "conexão precisa" if n == 1 else "conexões precisam",
                                                juntar(["%s (%s)" % (x["sistema"], x["funciona"].lower()) for x in atencao]))
             return {"ok": False, "texto": texto}
-        texto = "Tudo funcionando hoje."
-        if sem_uso:
-            texto += " %s ainda não %s." % (juntar(sem_uso), "é usado" if len(sem_uso) == 1 else "são usados")
-        return {"ok": True, "texto": texto}
+        # 10/12 17h (vendedora, parada desde as 15h): sem "HubSpot ainda não é usado", que confundia; a conexão que
+        # não é usada fica só no cartão dela
+        return {"ok": True, "texto": "Tudo funcionando hoje."}
 
     def _situacao_conexao(self, chave, estado):
         lido = getattr(self, "lidos", {}).get(chave, "")

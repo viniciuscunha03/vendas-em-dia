@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PHaBLmIxYSQ9/2b20bnDtswNyj6UdLZgQ41yQL2qrdk='; style-src 'sha256-IzvWptYrEAS3evlYlgX1P+KXiNZ6EyTUjUtPyfd1+Mk='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Vut4VRJJoFvyEDAHH250BwxJhNQyrgOMZaayMO8oFbo='; style-src 'sha256-IzvWptYrEAS3evlYlgX1P+KXiNZ6EyTUjUtPyfd1+Mk='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2164,7 +2164,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var nums = [
       { nome: "Vendido no mês", valor: dinheiro(vend), unidade: "", comparacao: periodoAnt + ": " + dinheiro(vendAnt) + ". " + difVendido(vend, vendAnt), definicao: "Soma dos valores dos pedidos de 01/" + h.slice(5, 7) + " até hoje." },
       { nome: "Clientes ativos", valor: ativos(h), unidade: "clientes", comparacao: "Em " + (+aa.slice(8, 10)) + " de " + ma + ": " + plural(ativos(aa), "cliente", "clientes") + "." + difQtd(ativos(h), ativos(aa)), definicao: "Clientes diferentes com pelo menos um pedido nos últimos " + REGRAS.dias_parado + " dias, contados até hoje." },
-      { nome: "Compraram no mês", valor: compraram(mi, h), unidade: "clientes", comparacao: periodoAnt + ": " + plural(compraram(ai, aa), "cliente", "clientes"), definicao: "Clientes diferentes com pelo menos um pedido de 01/" + h.slice(5, 7) + " até hoje." },
+      { nome: "Compraram no mês", valor: compraram(mi, h), unidade: "clientes", comparacao: periodoAnt + ": " + plural(compraram(ai, aa), "cliente", "clientes") + "." + difQtd(compraram(mi, h), compraram(ai, aa)), definicao: "Clientes diferentes com pelo menos um pedido de 01/" + h.slice(5, 7) + " até hoje." },
       { nome: "Contatos registrados", valor: contatosN(mi, h), unidade: "contatos", comparacao: periodoAnt + ": " + plural(contatosN(ai, aa), "contato", "contatos") + "." + difQtd(contatosN(mi, h), contatosN(ai, aa)), definicao: "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês." }];
     return { titulo: "Números de " + mes, periodo: "De " + ddmmaaaa(mi) + " a " + ddmmaaaa(h), numeros: nums, vendido_rotulo: dinheiro(vend), vendido_ant_rotulo: dinheiro(vendAnt),
       funis: Object.keys(FUNIS).map(function (nome) { var f = funil(nome); return { funil: nome, aberto_rotulo: f.aberto_rotulo, etapas: f.etapas.map(function (e) { return { nome: e.nome, valor: e.valor, valor_rotulo: e.valor_rotulo, quantidade: e.quantidade }; }) }; }) };
@@ -2180,12 +2180,10 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
   function resumoConexoes(s) {
     function juntar(n) { return n.length === 1 ? n[0] : n.slice(0, -1).join(", ") + " e " + n[n.length - 1]; }
     var at = s.filter(function (x) { return x.funciona === "Desligada" || x.funciona === "Ainda não respondeu"; });
-    var semUso = s.filter(function (x) { return x.funciona === "Ainda não usada"; }).map(function (x) { return x.sistema; });
     if (at.length) return { ok: false, texto: at.length + " " + (at.length === 1 ? "conexão precisa" : "conexões precisam") + " de atenção: " +
       juntar(at.map(function (x) { return x.sistema + " (" + x.funciona.toLowerCase() + ")"; })) + "." };
-    var t = "Tudo funcionando hoje.";
-    if (semUso.length) t += " " + juntar(semUso) + " ainda não " + (semUso.length === 1 ? "é usado" : "são usados") + ".";
-    return { ok: true, texto: t };
+    /* 10/12 17h (vendedora, parada desde as 15h): sem "HubSpot ainda não é usado", que confundia; a conexão que não é usada fica só no cartão dela */
+    return { ok: true, texto: "Tudo funcionando hoje." };
   }
   /* 10/12 15h: sem o selo "Simulado" ao lado de "Funcionando"; a palavra diz as duas coisas uma vez só */
   function situacaoConexao(chave, estado) {
@@ -4584,17 +4582,19 @@ function cabecalhoFicha(f) {
     f.empresa && f.empresa.nome !== f.nome ? f.empresa.nome : "", f.cidade || ""].filter(Boolean).join(", ");
   var aberto = f.negocios.reduce(function (s, n) { return s + Number(n.valor || 0); }, 0);
   var dias = f.negocios.length === 1 ? f.negocios[0].dias_na_etapa : null;
+  /* 10/12 17h (vendedora, 16h30): quem pediu para não ser chamado tem UMA etiqueta só, "Pediu para não ser chamado",
+     no lugar da etapa; o telefone fica sem Ligar e sem Copiar */
+  var nc = f.nao_chamar || f.pode_ligar === false;
   return el("section", { "class": "bloco-f cl-cab", "aria-label": "Contato" }, [
     quem ? el("p", { "class": "cl-quem", text: quem }) : null,
     el("div", { "class": "cl-contato" }, [
       el("span", { "class": "cl-tel" }, f.telefone ? [icone("tel", 18), el("b", { text: f.telefone }),
-        /* 10/12 (vendedora, 15h24): quem pediu para não ser chamado fica sem Ligar */
-        f.pode_ligar === false ? el("span", { "class": "selo", k: "f-nao-chamar", text: "Pediu para não ser chamado" })
-          : link("Ligar", "tel:" + f.telefone.replace(/[^\d+]/g, ""), { "class": "ligacao", k: "f-ligar", "aria-label": "Ligar para " + f.telefone }),
-        el("button", { type: "button", "class": "ligacao", k: "f-copiar", "aria-label": "Copiar telefone", on: { click: function () { copiar(f.telefone); } } }, "Copiar")] : [icone("tel", 18), "Sem telefone"]),
+        /* 10/12 (vendedora, 15h24): quem pediu para não ser chamado fica sem Ligar (e, desde as 17h, sem Copiar) */
+        nc ? null : link("Ligar", "tel:" + f.telefone.replace(/[^\d+]/g, ""), { "class": "ligacao", k: "f-ligar", "aria-label": "Ligar para " + f.telefone }),
+        nc ? null : el("button", { type: "button", "class": "ligacao", k: "f-copiar", "aria-label": "Copiar telefone", on: { click: function () { copiar(f.telefone); } } }, "Copiar")] : [icone("tel", 18), "Sem telefone"]),
       el("span", { "class": "cl-mail" }, [icone("email", 18), el("span", { text: f.email || "Sem e-mail" })])]),
     el("div", { "class": "cl-etapa" }, [
-      el("span", { "class": "selo-etapa", text: f.encerrado ? "Não chamar" : f.etapa }),
+      nc ? el("span", { "class": "selo-etapa", k: "f-nao-chamar", text: "Pediu para não ser chamado" }) : el("span", { "class": "selo-etapa", text: f.encerrado ? "Não chamar" : f.etapa }),
       f.negocios.length ? el("span", null, ["Em aberto ", el("b", { text: reaisBR(aberto) }), dias != null ? ", há " + plural(dias, "dia", "dias") + " nesta etapa" : ""]) : null,
       f.negocios.length ? link("Ver no funil", "#/funil", { "class": "ligacao", k: "f-funil" }) : null])]);
 }
@@ -4608,13 +4608,13 @@ function blocoPorQue(f, escreveu) {
   ]);
   var pr = f.proxima_reuniao;
   return el("section", { "class": "bloco-f porque-f", "aria-label": "Por que falar hoje" }, [
-    el("h2", { text: f.encerrado ? "Não chamar" : "Por que falar hoje" }),
+    el("h2", { text: f.nao_chamar ? "Próximo passo" : f.encerrado ? "Não chamar" : "Por que falar hoje" }),
     el("div", { "class": "proximo" }, [el("div", { "class": "tx" }, [
       el("div", { text: f.proximo_passo || "Nenhum próximo passo combinado" }),
       f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, rotuloRetorno(f.proximo_rotulo, f.atrasado)]) : null]),
       el("div", { "class": "proximo-bts" }, [botao("Mudar", { "class": "bt quieto pequeno", k: "f-proximo", "aria-label": "Mudar o próximo passo" }, function () { folhaProximo(f); }), escreveu])]),
     acoes,
-    f.nao_chamar ? el("p", { "class": "nota", k: "f-nao-chamar-nota", text: "Pediu para não ser chamado: ligação, WhatsApp e e-mail ficam desligados." }) : null,
+    f.nao_chamar ? el("p", { "class": "nota", k: "f-nao-chamar-nota", text: "Ligação, WhatsApp e e-mail ficam desligados." }) : null,
     pr ? link([icone("reuniao", 18), "Preparar a reunião de " + pr.data_rotulo + ", " + pr.inicio], "#/reunioes/" + pr.id, { "class": "bt quieto pequeno", k: "f-preparar" }) : null]);
 }
 /* pedidos dentro de Antes de ligar: total do ano e os anteriores ao último (o último já está no alto do bloco) */
@@ -4647,7 +4647,7 @@ function telaFicha(id, lado) {
       })) : el("p", { "class": "nota", text: "Nenhum contato registrado ainda." })]);
     var pr = f.proxima_reuniao;
     var combs = blocoCombinados(f.combinados, pr ? "Combinados abertos antes da reunião de " + pr.data_rotulo : "Combinados", !!pr);
-    var col = el("div", { "class": "ficha-col" }, [cabecalhoFicha(f)].concat(f.espera ? [blocoPorQue(f, null), blocoEspera(f)] : [blocoPorQue(f, blocoEspera(f))]).concat([ pedidosAntes(f, blocoAntesDeLigar(f)), combs, tarefas, linha]));
+    var col = el("div", { "class": "ficha-col" }, [cabecalhoFicha(f)].concat(f.espera ? [blocoPorQue(f, null), blocoEspera(f)] : [blocoPorQue(f, blocoEspera(f))]).concat([f.nao_chamar || f.pode_ligar === false ? null : pedidosAntes(f, blocoAntesDeLigar(f)), combs, tarefas, linha]));
     if (lado) return [cab, el("main", null, el("div", { "class": "dois-paineis cl-ferramenta" }, [lado, el("div", { "class": "cl-ficha", "aria-label": "Ficha de " + f.nome, role: "region" }, col)]))];
     return [cab, el("main", null, col)];
   });
@@ -5562,6 +5562,10 @@ function telaReuniao(id) {
     } else if (est === "sugestao" && RE.auto === id) {
       /* pediu "Guardar e analisar": a revisão abre sozinha quando a análise chega */
       RE.auto = null;
+      /* 10/12 17h (vendedora): o aviso "Transcrição guardada. Análise pedida" já cumpriu o papel e, no celular,
+         cobria a revisão (o Resumo); some quando a revisão abre */
+      var tor = document.getElementById("torrada");
+      if (tor && !tor.hidden && /^Transcrição guardada/.test(tor.textContent)) { tor.hidden = true; clearTimeout(TORRADA_T); }
       setTimeout(function () { if (ESTADO.rota === "reunioes/" + id) location.replace("#/pos/" + id); }, 0);
       corpo.push(el("div", { "class": "papel vazio passo", role: "status" }, [seloEstado(est, r.estado_rotulo), el("b", { text: "A sugestão chegou" }),
         link("Revisar e registrar", "#/pos/" + ev.id, { "class": "bt cheio", k: "revisar" })]));

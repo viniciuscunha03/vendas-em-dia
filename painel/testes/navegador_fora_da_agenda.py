@@ -73,6 +73,12 @@ def rodar(b, largo, falhas):
     r.toque("label.consente")
     r.toque("[data-k=tx-guardar-analisar]")
     pg.wait_for_selector("[data-k=pos-conferir]", timeout=15000)  # a revisão abre sozinha
+    # 10/12 17h (vendedora): o aviso "Transcrição guardada" não fica por cima da revisão no celular
+    if pg.locator("#torrada").is_visible() and "Transcrição guardada" in pg.locator("#torrada").inner_text():
+        falhas.append("%s: o aviso Transcrição guardada continua por cima da revisão" % nome)
+    # 10/12 17h: a demonstração traz a análise de exemplo do Ateliê, tirada da conversa (tarefa 16, etapa 5)
+    if "R$ 680,00" not in pg.locator("main").inner_text():
+        falhas.append("%s: a revisão do Ateliê não traz a análise de exemplo (proposta de R$ 680,00)" % nome)
     # 16h30 (vendedora): a reunião fica com a data da conversa (10/12); a revisão não acusa data diferente
     if pg.locator("[data-k=conf-data]").count() and "não bate" in pg.locator("[data-k=conf-data]").inner_text():
         falhas.append("%s: a reunião registrada não ficou com a data da conversa: %r" % (nome, pg.locator("[data-k=conf-data]").inner_text()))

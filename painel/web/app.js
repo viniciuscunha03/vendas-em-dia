@@ -1526,17 +1526,19 @@ function cabecalhoFicha(f) {
     f.empresa && f.empresa.nome !== f.nome ? f.empresa.nome : "", f.cidade || ""].filter(Boolean).join(", ");
   var aberto = f.negocios.reduce(function (s, n) { return s + Number(n.valor || 0); }, 0);
   var dias = f.negocios.length === 1 ? f.negocios[0].dias_na_etapa : null;
+  /* 10/12 17h (vendedora, 16h30): quem pediu para não ser chamado tem UMA etiqueta só, "Pediu para não ser chamado",
+     no lugar da etapa; o telefone fica sem Ligar e sem Copiar */
+  var nc = f.nao_chamar || f.pode_ligar === false;
   return el("section", { "class": "bloco-f cl-cab", "aria-label": "Contato" }, [
     quem ? el("p", { "class": "cl-quem", text: quem }) : null,
     el("div", { "class": "cl-contato" }, [
       el("span", { "class": "cl-tel" }, f.telefone ? [icone("tel", 18), el("b", { text: f.telefone }),
-        /* 10/12 (vendedora, 15h24): quem pediu para não ser chamado fica sem Ligar */
-        f.pode_ligar === false ? el("span", { "class": "selo", k: "f-nao-chamar", text: "Pediu para não ser chamado" })
-          : link("Ligar", "tel:" + f.telefone.replace(/[^\d+]/g, ""), { "class": "ligacao", k: "f-ligar", "aria-label": "Ligar para " + f.telefone }),
-        el("button", { type: "button", "class": "ligacao", k: "f-copiar", "aria-label": "Copiar telefone", on: { click: function () { copiar(f.telefone); } } }, "Copiar")] : [icone("tel", 18), "Sem telefone"]),
+        /* 10/12 (vendedora, 15h24): quem pediu para não ser chamado fica sem Ligar (e, desde as 17h, sem Copiar) */
+        nc ? null : link("Ligar", "tel:" + f.telefone.replace(/[^\d+]/g, ""), { "class": "ligacao", k: "f-ligar", "aria-label": "Ligar para " + f.telefone }),
+        nc ? null : el("button", { type: "button", "class": "ligacao", k: "f-copiar", "aria-label": "Copiar telefone", on: { click: function () { copiar(f.telefone); } } }, "Copiar")] : [icone("tel", 18), "Sem telefone"]),
       el("span", { "class": "cl-mail" }, [icone("email", 18), el("span", { text: f.email || "Sem e-mail" })])]),
     el("div", { "class": "cl-etapa" }, [
-      el("span", { "class": "selo-etapa", text: f.encerrado ? "Não chamar" : f.etapa }),
+      nc ? el("span", { "class": "selo-etapa", k: "f-nao-chamar", text: "Pediu para não ser chamado" }) : el("span", { "class": "selo-etapa", text: f.encerrado ? "Não chamar" : f.etapa }),
       f.negocios.length ? el("span", null, ["Em aberto ", el("b", { text: reaisBR(aberto) }), dias != null ? ", há " + plural(dias, "dia", "dias") + " nesta etapa" : ""]) : null,
       f.negocios.length ? link("Ver no funil", "#/funil", { "class": "ligacao", k: "f-funil" }) : null])]);
 }
@@ -1550,13 +1552,13 @@ function blocoPorQue(f, escreveu) {
   ]);
   var pr = f.proxima_reuniao;
   return el("section", { "class": "bloco-f porque-f", "aria-label": "Por que falar hoje" }, [
-    el("h2", { text: f.encerrado ? "Não chamar" : "Por que falar hoje" }),
+    el("h2", { text: f.nao_chamar ? "Próximo passo" : f.encerrado ? "Não chamar" : "Por que falar hoje" }),
     el("div", { "class": "proximo" }, [el("div", { "class": "tx" }, [
       el("div", { text: f.proximo_passo || "Nenhum próximo passo combinado" }),
       f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, rotuloRetorno(f.proximo_rotulo, f.atrasado)]) : null]),
       el("div", { "class": "proximo-bts" }, [botao("Mudar", { "class": "bt quieto pequeno", k: "f-proximo", "aria-label": "Mudar o próximo passo" }, function () { folhaProximo(f); }), escreveu])]),
     acoes,
-    f.nao_chamar ? el("p", { "class": "nota", k: "f-nao-chamar-nota", text: "Pediu para não ser chamado: ligação, WhatsApp e e-mail ficam desligados." }) : null,
+    f.nao_chamar ? el("p", { "class": "nota", k: "f-nao-chamar-nota", text: "Ligação, WhatsApp e e-mail ficam desligados." }) : null,
     pr ? link([icone("reuniao", 18), "Preparar a reunião de " + pr.data_rotulo + ", " + pr.inicio], "#/reunioes/" + pr.id, { "class": "bt quieto pequeno", k: "f-preparar" }) : null]);
 }
 /* pedidos dentro de Antes de ligar: total do ano e os anteriores ao último (o último já está no alto do bloco) */
@@ -1589,7 +1591,7 @@ function telaFicha(id, lado) {
       })) : el("p", { "class": "nota", text: "Nenhum contato registrado ainda." })]);
     var pr = f.proxima_reuniao;
     var combs = blocoCombinados(f.combinados, pr ? "Combinados abertos antes da reunião de " + pr.data_rotulo : "Combinados", !!pr);
-    var col = el("div", { "class": "ficha-col" }, [cabecalhoFicha(f)].concat(f.espera ? [blocoPorQue(f, null), blocoEspera(f)] : [blocoPorQue(f, blocoEspera(f))]).concat([ pedidosAntes(f, blocoAntesDeLigar(f)), combs, tarefas, linha]));
+    var col = el("div", { "class": "ficha-col" }, [cabecalhoFicha(f)].concat(f.espera ? [blocoPorQue(f, null), blocoEspera(f)] : [blocoPorQue(f, blocoEspera(f))]).concat([f.nao_chamar || f.pode_ligar === false ? null : pedidosAntes(f, blocoAntesDeLigar(f)), combs, tarefas, linha]));
     if (lado) return [cab, el("main", null, el("div", { "class": "dois-paineis cl-ferramenta" }, [lado, el("div", { "class": "cl-ficha", "aria-label": "Ficha de " + f.nome, role: "region" }, col)]))];
     return [cab, el("main", null, col)];
   });
@@ -2504,6 +2506,10 @@ function telaReuniao(id) {
     } else if (est === "sugestao" && RE.auto === id) {
       /* pediu "Guardar e analisar": a revisão abre sozinha quando a análise chega */
       RE.auto = null;
+      /* 10/12 17h (vendedora): o aviso "Transcrição guardada. Análise pedida" já cumpriu o papel e, no celular,
+         cobria a revisão (o Resumo); some quando a revisão abre */
+      var tor = document.getElementById("torrada");
+      if (tor && !tor.hidden && /^Transcrição guardada/.test(tor.textContent)) { tor.hidden = true; clearTimeout(TORRADA_T); }
       setTimeout(function () { if (ESTADO.rota === "reunioes/" + id) location.replace("#/pos/" + id); }, 0);
       corpo.push(el("div", { "class": "papel vazio passo", role: "status" }, [seloEstado(est, r.estado_rotulo), el("b", { text: "A sugestão chegou" }),
         link("Revisar e registrar", "#/pos/" + ev.id, { "class": "bt cheio", k: "revisar" })]));

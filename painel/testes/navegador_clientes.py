@@ -151,6 +151,16 @@ def nao_chamar_e_novos(pg, base, nome, tam):
         f.append("%s %s: ficha de quem pediu para não ser chamado tem E-mail ativo" % (nome, tam))
     if "Pediu para não ser chamado" not in pg.locator("main").inner_text():
         f.append("%s %s: falta a frase Pediu para não ser chamado na ficha" % (nome, tam))
+    # 10/12 17h (vendedora, 16h30): uma etiqueta só, sem Antes de ligar e sem Copiar telefone
+    # o topo da ficha (contato e próximo passo); a linha do tempo pode ter a anotação antiga com a mesma frase
+    texto = "\n".join(pg.locator("main .cl-cab").all_inner_texts() + pg.locator("main .porque-f").all_inner_texts())
+    if texto.count("Pediu para não ser chamado") != 1 or "Não chamar" in texto:
+        f.append("%s %s: a ficha de quem pediu para não ser chamado deve ter uma etiqueta só (veio %d vezes a frase%s)"
+                 % (nome, tam, texto.count("Pediu para não ser chamado"), ", e Não chamar" if "Não chamar" in texto else ""))
+    if pg.locator("[data-k=f-copiar]").count():
+        f.append("%s %s: ficha de quem pediu para não ser chamado ainda tem Copiar telefone" % (nome, tam))
+    if pg.locator("[data-k=f-antes]").count():
+        f.append("%s %s: ficha de quem pediu para não ser chamado ainda tem Antes de ligar" % (nome, tam))
     return f
 
 

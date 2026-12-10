@@ -90,7 +90,9 @@ class TestConexoesResumo(unittest.TestCase):
     def test_tudo_certo(self):
         r = self.resumo(apoio.painel())
         self.assertTrue(r["ok"])
-        self.assertEqual(r["texto"], "Tudo funcionando hoje. HubSpot ainda não é usado.")
+        # 10/12 17h (vendedora): "HubSpot ainda não é usado" confundia; a frase do topo não fala da conexão sem uso
+        self.assertEqual(r["texto"], "Tudo funcionando hoje.")
+        self.assertNotIn("HubSpot", r["texto"])
 
     def test_uma_precisa_de_atencao(self):
         p = apoio.painel()
