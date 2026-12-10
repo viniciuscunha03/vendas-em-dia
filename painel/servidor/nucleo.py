@@ -1209,6 +1209,9 @@ class Painel(Reunioes):
         ant_ini = ant_fim[:8] + "01"
         mes = u.MESES_LONGOS[int(hoje[5:7]) - 1]
         mes_ant = u.MESES_LONGOS[int(ant_fim[5:7]) - 1]
+        # mesmo período do mês anterior: do dia 1 até o mesmo dia de hoje (ou o último dia, se o mês for mais curto)
+        ant_ate = min(ant_ini[:8] + hoje[8:10], ant_fim)
+        periodo_ant = ("1 de %s" % mes_ant) if ant_ate[8:10] == "01" else ("1 a %d de %s" % (int(ant_ate[8:10]), mes_ant))
         pedidos = self.reg.todos("pedidos")
         dono = {}
         for p in pedidos:
@@ -1228,14 +1231,14 @@ class Painel(Reunioes):
             return sum(p["valor"] for p in pedidos if a <= p["data"] <= b)
 
         ativos, ativos_ant = ativos_em(hoje), ativos_em(ant_fim)
-        comp, comp_ant = compraram(mes_ini, hoje), compraram(ant_ini, ant_fim)
+        comp, comp_ant = compraram(mes_ini, hoje), compraram(ant_ini, ant_ate)
         cont, cont_ant = contatos(mes_ini, hoje), contatos(ant_ini, ant_fim)
         numeros = [
             {"nome": "Clientes ativos", "valor": ativos, "unidade": "clientes",
              "comparacao": "Em %s: %d" % (u.ddmm(ant_fim), ativos_ant),
              "definicao": "Clientes diferentes com pelo menos um pedido nos últimos %d dias, contados até hoje." % self.regras["dias_parado"]},
             {"nome": "Compraram no mês", "valor": comp, "unidade": "clientes",
-             "comparacao": "%s inteiro: %d" % (mes_ant.capitalize(), comp_ant),
+             "comparacao": "%s: %d" % (periodo_ant, comp_ant),
              "definicao": "Clientes diferentes com pelo menos um pedido de 01/%s até hoje." % hoje[5:7]},
             {"nome": "Contatos registrados", "valor": cont, "unidade": "contatos",
              "comparacao": "%s inteiro: %d" % (mes_ant.capitalize(), cont_ant),
