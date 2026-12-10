@@ -379,7 +379,7 @@ details.bloco[open] > summary{margin-bottom:6px}
 details.bloco{padding:16px 20px}
 @media (max-width:480px){.bloco{padding:16px}.tab-ag td,.tab-ag th{padding:6px 2px}.tab-ag .abre{padding:0 2px;gap:6px}.tab-ag .estado{padding:4px 8px 4px 6px}.rolagem-ag{margin:0 -6px}}
 
-/* Configurações */
+/* Ajustes */
 .campos{display:grid;gap:14px}
 @media (min-width:700px){.campos.dois{grid-template-columns:1fr 1fr}}
 .opcao{display:flex;gap:12px;align-items:center;justify-content:space-between;min-height:56px;padding:8px 0}
@@ -869,7 +869,7 @@ async function recadosDaSala(){
 }
 
 /* ===================== NAVEGAÇÃO ===================== */
-const VISTAS = [["geral","Visão geral","Geral"],["tarefas","Tarefas","Tarefas"],["gestao","Gestão","Gestão"],["conversa","Conversa","Conversa"],["bastidores","Equipe","Equipe"],["diario","Diário","Diário"],["consumo","Consumo do plano","Consumo"],["ajustes","Configurações","Ajustes"]];
+const VISTAS = [["geral","Visão geral","Geral"],["tarefas","Tarefas","Tarefas"],["gestao","Gestão","Gestão"],["conversa","Conversa","Conversa"],["bastidores","Equipe","Equipe"],["diario","Diário","Diário"],["consumo","Consumo do plano","Consumo"],["ajustes","Ajustes","Ajustes"]];
 function montarNav(){
   const lat = document.getElementById("navLateral"), bar = document.getElementById("navBarra"); lat.textContent = ""; bar.textContent = "";
   const n = pendencias().length;
@@ -1202,7 +1202,9 @@ function telaNoTexto(txt, nome){ return new RegExp("(^|[^\\wÀ-ú])" + nome.repl
 function telasProduto(){
   const b = blocoTarefa(DADOS.listaMd, 14), est = (b.match(/^- Estado[^\n]*/m) || [""])[0];
   const aprov = est.match(/APROVADA pelo Vini[^.;]*?em (\d{2}\/\d{2})(?:[^.;]*?recado das (\d{1,2}h\d{2}))?/i);
-  const listaAprov = (est.match(/aprovadas pelo revisor:([^.]*)\./i) || ["",""])[1];
+  /* A lista é contada do mais novo para o mais antigo ("Antes: ..."): as telas que o Vini aprovou são as da primeira lista "aprovadas pelo revisor:" escrita DEPOIS da frase de aprovação (o estado anterior a ela). */
+  const depois = aprov ? est.slice(est.search(/APROVADA pelo Vini/i)) : "";
+  const listaAprov = (depois.match(/aprovadas pelo revisor:([^.]*)\./i) || ["",""])[1];
   const novo = (est.match(/Novo esperando o Vini:(.*?)(?:\. Antes:|$)/i) || ["",""])[1];
   const rec = DADOS.recadosTexto || "";
   return TELAS.map(([nome, rota]) => {
@@ -1367,7 +1369,7 @@ function grafico(dias){
 /* ===================== 6. CONFIGURAÇÕES ===================== */
 function vAjustes(){
   const v = document.getElementById("vista-ajustes"); v.textContent = "";
-  v.appendChild(cabeca("ajustes", "Configurações", "O que está valendo agora. Para mudar, me peça na conversa do Claude ou mande um recado ao Orquestrador."));
+  v.appendChild(cabeca("ajustes", "Ajustes", "O que está valendo agora. Para mudar, me peça na conversa do Claude ou mande um recado ao Orquestrador."));
   const h = el("div", {class:"bloco"}, [el("h2", {text:"Rodadas agendadas"}), el("p", {class:"discreto", style:"margin:-8px 0 12px", text:"Horário de Brasília. Lidas das suas tarefas agendadas."})]);
   const ul = el("ol", {class:"backlog"});
   DADOS.rodadas.forEach(r => { const prox = r.enabled && r.next_run_at ? new Date(r.next_run_at) : null, u = r.last_run;

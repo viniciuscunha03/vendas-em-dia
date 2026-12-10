@@ -11,9 +11,9 @@ lista=open(repo+"/lista-de-melhorias.md",encoding="utf-8").read()
 # Tarefa de teste: estado "esperando o Vini" com "revisor" e "em construção" depois (deve ir para Esperando)
 lista+="\n### 99. Tarefa de teste da Sala\n- Agente: designer\n- Estado: esperando o Vini (aprovada pelo revisor; antes estava em construção)\n- Objetivo: teste.\n- Etapas:\n  1. Uma etapa\n"
 # C3 Gestão: tarefa 14 fixa no teste (a real é renomeada para não ser lida)
-lista=lista.replace("### 14. ","### 14x. ",1)+("\n### 14. Redesenho de teste\n- Agente: designer\n- Estado (10/12, 12h): APROVADA pelo Vini pela Sala em 10/12 (recado das 12h02) nas telas prontas até as 11h. "
+lista=lista.replace("### 14. ","### 14x. ",1)+("\n### 14. Redesenho de teste\n- Agente: designer\n- Estado (10/12, 12h): (10/12, 15h29) sobras ESPERANDO O VINI, aprovadas pelo revisor: Conexões com uma frase no topo; Números do mês comparando com o mês anterior. Antes: APROVADA pelo Vini pela Sala em 10/12 (recado das 12h02) nas telas prontas até as 11h. "
  "Novo esperando o Vini: sobras (Números do mês comparando com o mês anterior; Conexões com a última leitura), todas aprovadas pelo revisor. "
- "Antes: esperando o Vini nas telas prontas, aprovadas pelo revisor: Sala (tarefa 4), Clientes, Agenda, Início, Tarefas, Caixa de entrada, Reuniões, Funil, Números do mês e Conexões. O botão vale.\n"
+ "Antes: esperando o Vini nas telas prontas, aprovadas pelo revisor: Sala (tarefa 4), Clientes, Agenda, Início, Tarefas, Caixa de entrada, Reuniões, Funil, Bem-estar, Números do mês e Conexões. O botão vale.\n"
  "- Rodada de teste: nota da vendedora para Agenda: 4\n")
 HOJE=__import__("datetime").date.today().isoformat()
 # Registro de hoje parecido com o real: várias linhas por agente na mesma rodada, minutos acumulados
@@ -100,6 +100,12 @@ async def main():
     # C2a: mais novo em cima; C2b: nome Equipe no computador e no celular
     prim = await pg.evaluate("document.querySelector('#vista-bastidores .bast-lista li p').textContent"); print("primeira conversa:", prim)
     assert prim.startswith("Decidi manter"), "Bastidores não mostra o mais novo em cima"
+    # Devolução do revisor (10/12, 15h29): um nome só para Ajustes no computador e no celular
+    assert await pg.inner_text("#navLateral [data-vista=ajustes] span") == "Ajustes" == await pg.inner_text("#btnAjustesTopo"), "menu do computador e topo do celular com nomes diferentes para Ajustes"
+    await pg.evaluate("location.hash='#ajustes'"); await pg.wait_for_timeout(300)
+    assert await pg.inner_text("#h-ajustes") == "Ajustes", "título da tela diferente de Ajustes"
+    assert "Configurações" not in await pg.evaluate("document.querySelector('nav.lateral').innerText + document.querySelector('.faixa').innerText"), "Configurações ainda no menu"
+    await pg.evaluate("location.hash='#bastidores'"); await pg.wait_for_timeout(300)
     assert await pg.inner_text("#h-bastidores") == "Equipe" and await pg.inner_text("#navLateral [data-vista=bastidores] span") == "Equipe", "tela de conversas da equipe com nome diferente de Equipe"
     await pg.click("#vista-bastidores .filtros button:has-text('Devoluções')"); await pg.wait_for_timeout(300)
     bast = await pg.inner_text("#vista-bastidores")
@@ -114,7 +120,9 @@ async def main():
     assert "Mudança nova esperando você" in ges["Números do mês"] and "Aprovar Números do mês" in ges["Números do mês"], "tela com mudança nova sem botão de aprovar"
     assert "Aprovada por você em 10/12" in ges["Agenda"] and "Aprovar" not in ges["Agenda"].replace("aprovou",""), "tela já aprovada mostra botão de aprovar"
     assert "Nota da vendedora: 4" in ges["Agenda"] and "Sem nota da vendedora ainda" in ges["Clientes"], "nota da vendedora inventada ou faltando"
-    assert "Sem situação escrita" in ges["Bem-estar"] and "Aprovar" not in ges["Bem-estar"], "Bem-estar fora da lista de aprovadas e sem novidade devia dizer que não há situação escrita"
+    # Devolução do revisor (10/12, 15h29): com uma lista mais nova "aprovadas pelo revisor:" antes da aprovação, valem as telas da lista anterior a ela
+    assert "Aprovada por você em 10/12" in ges["Bem-estar"] and "Aprovar" not in ges["Bem-estar"].replace("aprovou",""), "Bem-estar aprovada pelo Vini às 12h02 e a Gestão não reconhece: " + ges["Bem-estar"]
+    assert not any("Sem situação escrita" in t for t in ges.values()), "tela sem situação, mas todas estão na lista aprovada: %s" % ges
     await pg.click("#vista-gestao button:has-text('Aprovar Números do mês')"); await pg.wait_for_timeout(800)
     aprovTela = await pg.evaluate("Object.values(window.__DB).some(r => (r.texto||'').startsWith('Aprovado pelo Vini: tela Números do mês (tarefa 14)') && r.para === 'orquestrador' && r.estado === 'a ler')")
     print("aprovacao de tela gravada:", aprovTela); assert aprovTela, "a aprovação da tela não foi gravada nos recados"
@@ -158,7 +166,7 @@ async def main():
       await m.evaluate("location.hash='#gestao'"); await m.wait_for_timeout(400); await m.screenshot(path="/tmp/sala-gestao-%d.png" % larg,full_page=True)
       peq = await m.evaluate("[...document.querySelectorAll('#vista-gestao button, #btnAjustesTopo, #navBarra .nav-item')].filter(b => { const r = b.getBoundingClientRect(); return r.height < 44 || r.width < 44 || r.right > innerWidth; }).map(b => b.textContent)")
       print("alvos pequenos ou cortados na Gestão em", larg, "px:", peq); assert not peq, "alvos menores que 44 px ou cortados em %d px: %s" % (larg, peq)
-    await m.click("#btnAjustesTopo"); await m.wait_for_timeout(300); assert await m.evaluate("!document.getElementById('vista-ajustes').hidden"), "Ajustes do topo não abre Configurações no celular"
+    await m.click("#btnAjustesTopo"); await m.wait_for_timeout(300); assert await m.evaluate("!document.getElementById('vista-ajustes').hidden"), "Ajustes do topo não abre a tela Ajustes no celular"
     agora_txt = await pg.evaluate("[...document.querySelectorAll('.agora-txt')].map(x=>x.textContent).join(' | ')"); print("agora:", agora_txt)
     assert "Desenhando o modulo Agenda" in agora_txt, "o agora do agente nao apareceu"
     print("tarefas:", await pg.evaluate("document.querySelectorAll('.agente .tarefa-atual')[4].textContent"));print("faixa:", await pg.inner_text("#faixaTxt")); print("erros:",erros)
