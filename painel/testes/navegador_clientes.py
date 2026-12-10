@@ -80,6 +80,22 @@ def conferir(pg, base, nome, largo):
         pg.wait_for_selector("[data-k=f-registrar]", timeout=5000)
         if pg.locator("#titulo-tela").inner_text().strip() != atr[0]["nome"]:
             f.append("%s %s: o toque não abriu a ficha de %s" % (nome, tam, atr[0]["nome"]))
+        # 10/12 18h (vendedora, 17h24): a ficha abre do topo, mesmo tocando num cliente lá embaixo da lista
+        pg.go_back()
+        pg.wait_for_selector("main a.cli")
+        pg.locator("main a.cli").last.scroll_into_view_if_needed()
+        pg.wait_for_timeout(100)
+        if pg.evaluate("window.scrollY") < 100:
+            f.append("%s %s: a lista não rolou para o teste da ficha" % (nome, tam))
+        pg.locator("main a.cli").last.click()
+        pg.wait_for_selector("[data-k=f-registrar]", timeout=5000)
+        pg.wait_for_timeout(150)
+        if pg.evaluate("window.scrollY") > 0:
+            f.append("%s %s: a ficha abriu rolada (%d px), não do topo" % (nome, tam, pg.evaluate("window.scrollY")))
+        pg.go_back()
+        pg.wait_for_selector("main a.cli")
+        pg.click("main a.cli >> nth=0")
+        pg.wait_for_selector("[data-k=f-registrar]", timeout=5000)
     # (e) disposição nova
     f += disposicao(pg, nome, tam)
     # (c) as ações da ficha

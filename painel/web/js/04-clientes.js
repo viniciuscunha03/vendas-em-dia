@@ -54,7 +54,9 @@ function listaClientes(r, ativa) {
 TELAS.clientes = function (args) {
   var id = args[0] ? parseInt(args[0], 10) : null;
   var largo = window.matchMedia("(min-width:900px)").matches;
-  if (id && !largo) return telaFicha(id);
+  /* 10/12 18h (vendedora, 17h24): no celular a ficha abre do topo, mesmo tocando num cliente lá embaixo da lista */
+  if (id && !largo) { if (CL.aberto !== id) { CL.aberto = id; window.scrollTo(0, 0); } return telaFicha(id); }
+  if (!id && !largo) CL.aberto = null;
   return api("GET", "/api/clientes" + qs({ q: CL.q })).then(function (r) {
     if (!largo) return [topo("Clientes", el("p", { "class": "sub-topo", id: "cl-total", text: resumoClientes(r) })), el("main", null, listaClientes(r, null))];
     /* no computador, sem cliente escolhido, a ficha do retorno mais atrasado já vem aberta */
