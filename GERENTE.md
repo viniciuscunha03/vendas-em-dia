@@ -2,7 +2,7 @@
 
 Este caderno é para o Claude que faz o papel de **gerente do projeto** numa conversa com o Vini (fora das rodadas). Os 8 agentes não precisam ler. Quem gerencia lê inteiro antes de responder e atualiza no fim de cada mudança (seção "Decisões" e "Pendências" sempre).
 
-Última atualização: 10/12/2026, 12h06.
+Última atualização: 10/12/2026, 12h07.
 
 ## Quem é o Vini e como falar com ele
 
@@ -91,6 +91,7 @@ Ritmo combinado: construção 4h a 7h, Vini aprova até 9h, ajustes 10h e 11h. R
 - Tarefa 3 (Google de verdade): falta o Vini fazer a autorização da conta de teste uma vez (uns 10 minutos, guiado).
 - Avaliação de consumo: semana em 16% às 18h53 de 08/12 (sessão 29%). Rodadas duram em média 41 min. Avaliar modelo mais leve para vendedora, clientes e auditor quando houver mais dados.
 - Código das tarefas 8 e 12, pela metade, já está no main (veio nos pedidos #1 e #2, escondido da tela). Antes de qualquer ida futura ao main, separar o pronto do não pronto.
+- 10/12: depois do resumo da rodada do construtor (por volta de 13h), perguntar ao Vini se agenda uma segunda rodada para o que sobrou (ele escolheu ver o resultado antes, 12h06).
 - Opção oferecida e não decidida: o orquestrador registrar no diário um resumo das conversas entre agentes a cada rodada.
 
 ## Erros que já aconteceram (não repetir)
