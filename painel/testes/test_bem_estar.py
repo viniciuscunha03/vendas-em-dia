@@ -140,6 +140,12 @@ var t0 = Date.now(), desloc = 0;
 Date.now = function () { return t0 + desloc; };
 global.window = { DADOS_FICTICIOS: JSON.parse(fs.readFileSync(path.join(raiz, "dados", "ficticios.json"), "utf8")),
   DESCRICOES_CONEXOES: JSON.parse(fs.readFileSync(path.join(raiz, "conectores", "descricoes.json"), "utf8")), console: console, ATRASO_ANALISE: 0 };
+// a base de clientes que a demonstração leva embutida (tarefa 15), como em testes/paridade_runner.js
+var py = function (codigo, entrada) { return JSON.parse(require("child_process").execFileSync("python3", ["-c",
+  "import json, sys; sys.path.insert(0, sys.argv[1]); from conectores.simulado_crm_planilhas import Adaptador; " + codigo, raiz],
+  { encoding: "utf8", input: JSON.stringify(entrada) })); };
+window.CRM_BASE = py("print(json.dumps(Adaptador().resumo_por_email(json.load(sys.stdin))))", window.DADOS_FICTICIOS.registro);
+window.DADOS_FICTICIOS.registro = py("print(json.dumps(Adaptador().completar_registro(json.load(sys.stdin))))", window.DADOS_FICTICIOS.registro);
 require(path.join(raiz, "web", "demo", "backend-demo.js"));
 desloc = (6 * 60 + 40) * 60000;
 process.stdout.write(JSON.stringify(window.BackendDemo.tratarSincrono("GET", "/api/bem-estar", {})));

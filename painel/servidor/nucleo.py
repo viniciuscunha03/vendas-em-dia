@@ -352,7 +352,15 @@ class Painel(Reunioes):
         bloco("b-cobrar", "cobranca", "Cobrar clientes", ini + 15, its)
 
         # 3. e-mails (antes dos retornos: responder o e-mail resolve o retorno) que precisam de resposta
-        contatos = [c for c in self.reg.todos("contatos", ordem="proximo_data, id") if not c["nao_chamar"] and c["etapa"] != "Encerrado"]
+        # próximo passo de cada cliente: o do registro, ou o da base de clientes quando o registro não tem
+        contatos = []
+        for c in self.reg.todos("contatos", ordem="id"):
+            if self.nao_chamar(c) or c["etapa"] == "Encerrado":
+                continue
+            c = dict(c)
+            c["proximo_passo"], c["proximo_data"] = self.proximo_do_cliente(c)
+            contatos.append(c)
+        contatos.sort(key=lambda c: (c["proximo_data"], c["id"]))
         its = []
         for cv in self.reg.todos("conversas", "estado='precisa' OR (estado='aguardando' AND substr(ultima_em,1,10)=?)", (hoje,), "ultima_em DESC, id"):
             cid = self.reg.primeiro("conversa", cv["id"], "contato")
@@ -538,7 +546,12 @@ class Painel(Reunioes):
         registrar = sum(1 for ev in self.reg.todos("eventos", "registrado=0 AND fim<=? AND tipo<>'bloco'", (agora,))
                         if self._evento_cliente(ev) and u.dias_entre(ev["fim"], agora) <= 7)
         hoje = self.hoje()
-        atrasados = sum(1 for c in self.reg.todos("contatos", "proximo_data<>'' AND proximo_data<? AND nao_chamar=0", (hoje,)))
+        atrasados = 0
+        for c in self.reg.todos("contatos"):
+            if self.nao_chamar(c):
+                continue
+            data = self.proximo_do_cliente(c)[1]
+            atrasados += bool(data and data < hoje)
         parados = sum(1 for n in self.reg.todos("negocios", "etapa NOT IN ('Ativo','Comprou','Encerrado')")
                       if u.dias_entre(n["etapa_desde"], hoje) >= self.regras["dias_sem_movimento"])
         return {"hoje": pend, "caixa": caixa, "agenda": registrar, "clientes": atrasados, "funil": parados}
@@ -793,19 +806,28 @@ class Painel(Reunioes):
         base = self.crm.get((c["email"] or "").lower())
         return bool(c["nao_chamar"]) or bool(base and base.get("nao_chamar"))
 
+    def proximo_do_cliente(self, c):
+        """Próximo passo do cliente: primeiro o registro; se vazio, a base de clientes que simula o CRM.
+        Encerrado e quem pediu para não ser chamado não ganham nada da base. Usado em Clientes, Tarefas e Início."""
+        passo, data = c["proximo_passo"], c["proximo_data"]
+        if data or self.nao_chamar(c) or c["etapa"] == "Encerrado":
+            return passo, data
+        base = self.crm.get((c["email"] or "").lower())
+        if base and base["proximo_data"]:
+            return base["proximo_passo"], base["proximo_data"]
+        return passo, data
+
     def _linha_cliente(self, c):
         hoje = self.hoje()
         ult = self.ultimo_contato(c["id"])
-        passo, data = c["proximo_passo"], c["proximo_data"]
+        passo, data = self.proximo_do_cliente(c)
         base = self.crm.get((c["email"] or "").lower())
         nao_chamar = self.nao_chamar(c)
         if base and not nao_chamar and c["etapa"] != "Encerrado":
-            # a base de clientes completa o que o registro ainda não tem: contato mais recente e próximo passo
+            # a base de clientes completa o que o registro ainda não tem: contato mais recente
             antes = [d for d in base["contatos"] if d <= hoje]
             if antes and antes[-1] > (ult or ""):
                 ult = antes[-1]
-            if not data and base["proximo_data"]:
-                passo, data = base["proximo_passo"], base["proximo_data"]
         atrasado = bool(data and data < hoje)
         if atrasado:
             prox = "Atrasado " + u.plural(u.dias_entre(data, hoje), "dia", "dias")

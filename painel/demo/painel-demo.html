@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xqi6FP5IDKqMKdxFDrx3fdabH2jEkL2Hd/etiR31u5Y='; style-src 'sha256-IzvWptYrEAS3evlYlgX1P+KXiNZ6EyTUjUtPyfd1+Mk='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PHaBLmIxYSQ9/2b20bnDtswNyj6UdLZgQ41yQL2qrdk='; style-src 'sha256-IzvWptYrEAS3evlYlgX1P+KXiNZ6EyTUjUtPyfd1+Mk='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -1549,7 +1549,10 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       usados[c.id] = 1;
     });
     bloco("b-cobrar", "cobranca", "Cobrar clientes", ini + 15, its);
-    var contatos = todos("contatos", function (c) { return !c.nao_chamar && c.etapa !== "Encerrado"; }, porChaves("proximo_data", "id"));
+    // próximo passo de cada cliente: o do registro, ou o da base de clientes quando o registro não tem
+    var contatos = todos("contatos", function (c) { return !naoChamarDe(c) && c.etapa !== "Encerrado"; }).map(function (c) {
+      var x = Object.assign({}, c), pr = proximoDoCliente(c); x.proximo_passo = pr[0]; x.proximo_data = pr[1]; return x;
+    }).sort(porChaves("proximo_data", "id"));
     its = [];
     todos("conversas", function (c) { return c.estado === "precisa" || (c.estado === "aguardando" && c.ultima_em.slice(0, 10) === h); }, porChaves("-ultima_em", "id")).forEach(function (cv) {
       var cid = primeiro("conversa", cv.id, "contato"), cli = resumoCliente(cid), c = cid ? um("contatos", cid) : null;
@@ -1656,7 +1659,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       hoje: pend,
       caixa: todos("conversas", function (c) { return c.estado === "precisa"; }).length,
       agenda: todos("eventos", function (e) { return !e.registrado && e.fim <= ag && e.tipo !== "bloco"; }).filter(function (e) { return eventoCliente(e) && diasEntre(e.fim, ag) <= 7; }).length,
-      clientes: todos("contatos", function (c) { return c.proximo_data !== "" && c.proximo_data < h && !c.nao_chamar; }).length,
+      clientes: todos("contatos", function (c) { if (naoChamarDe(c)) return false; var d = proximoDoCliente(c)[1]; return d !== "" && d < h; }).length,
       funil: todos("negocios", function (n) { return ["Ativo", "Comprou", "Encerrado"].indexOf(n.etapa) < 0; }).filter(function (n) { return diasEntre(n.etapa_desde, h) >= REGRAS.dias_sem_movimento; }).length
     };
   }
@@ -1837,15 +1840,22 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
   /* ------------------------------------------------------------ Clientes */
   /* pediu para não ser chamado, no registro ou na base de clientes (igual a servidor/nucleo.py, nao_chamar) */
   function naoChamarDe(c) { var b = (window.CRM_BASE || {})[(c.email || "").toLowerCase()]; return !!c.nao_chamar || !!(b && b.nao_chamar); }
+  /* próximo passo do cliente: primeiro o registro; se vazio, a base de clientes. Encerrado e não chamar não ganham nada
+     da base (igual a servidor/nucleo.py, proximo_do_cliente). Usado em Clientes, Tarefas e Início. */
+  function proximoDoCliente(c) {
+    if (c.proximo_data || naoChamarDe(c) || c.etapa === "Encerrado") return [c.proximo_passo, c.proximo_data];
+    var b = (window.CRM_BASE || {})[(c.email || "").toLowerCase()];
+    if (b && b.proximo_data) return [b.proximo_passo, b.proximo_data];
+    return [c.proximo_passo, c.proximo_data];
+  }
   function linhaCliente(c) {
-    var h = hoje(), ult = ultimoContato(c.id), passo = c.proximo_passo, data = c.proximo_data;
+    var h = hoje(), ult = ultimoContato(c.id), pr = proximoDoCliente(c), passo = pr[0], data = pr[1];
     var base = (window.CRM_BASE || {})[(c.email || "").toLowerCase()];
     var naoChamar = naoChamarDe(c);
     if (base && !naoChamar && c.etapa !== "Encerrado") {
-      // a base de clientes completa o que o registro ainda não tem: contato mais recente e próximo passo
+      // a base de clientes completa o que o registro ainda não tem: contato mais recente
       var antes = base.contatos.filter(function (d) { return d <= h; });
       if (antes.length && antes[antes.length - 1] > (ult || "")) ult = antes[antes.length - 1];
-      if (!data && base.proximo_data) { passo = base.proximo_passo; data = base.proximo_data; }
     }
     var atrasado = !!(data && data < h);
     var prox = atrasado ? "Atrasado " + plural(diasEntre(data, h), "dia", "dias") : rotuloData(data, h);
