@@ -55,7 +55,10 @@ TELAS.inicio = function () {
          o cartão Tarefas já mostra quantas são e quais são urgentes, e "feitos" está na barra acima. */
       /* atalho da aba Bem-estar no celular, sem passar de 7 abas na barra de baixo (no computador ela está na lateral) */
       linhaW({ href: "#/bem-estar", "class": "wl w-bem", k: "w-bem" }, [icone("bem", 18), el("span", { "class": "wt" }, [el("span", { "class": "w1", text: "Bem-estar" }),
-        el("span", { "class": "w2", text: fraseAtalhoBem(D, p) })]), icone("seta", 18)])
+        el("span", { "class": "w2", text: fraseAtalhoBem(D, p) })]), icone("seta", 18)]),
+      /* 10/12 15h (sobra da vendedora): Números do mês achável no celular sem abrir o menu (no computador está na lateral) */
+      linhaW({ href: "#/numeros", "class": "wl w-bem w-num", k: "w-numeros" }, [icone("numeros", 18), el("span", { "class": "wt" }, [el("span", { "class": "w1", text: "Números do mês" }),
+        el("span", { "class": "w2", text: "Quanto vendeu e quem comprou" })]), icone("seta", 18)])
     ]));
 
     /* tarefas: as 3 primeiras pendentes, urgentes antes */

@@ -188,7 +188,14 @@ def percorrer(pg, nome, largo):
         pg.wait_for_timeout(150)
 
     r.comeca("ver os números")
-    r.nav("numeros")
+    if largo:
+        r.nav("numeros")
+    else:
+        # 10/12 15h: no celular, atalho no Início (sem abrir o menu); 2 toques no máximo, contando ir ao Início
+        r.toque("[data-k=aba-inicio]")
+        assert pg.locator("[data-k=w-numeros]").is_visible(), "atalho Números do mês não aparece no Início do celular"
+        r.toque("[data-k=w-numeros]")
+        pg.wait_for_selector("#titulo-tela")
     assert "Números de dezembro" in pg.locator("#titulo-tela").inner_text()
     assert pg.locator(".num").count() == 4   # 10/12 14h: "Vendido no mês" em reais entrou primeiro
     assert pg.locator(".num .nm").first.inner_text() == "Vendido no mês"

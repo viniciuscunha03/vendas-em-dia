@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6vShDnj0Ya9tdRJII/q9qsnteICh1naqQzyKx0Oz9p8='; style-src 'sha256-IzvWptYrEAS3evlYlgX1P+KXiNZ6EyTUjUtPyfd1+Mk='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cK+xL572XN79fEYdxey+ZE83URxGp07fA/uKtg36pFY='; style-src 'sha256-IzvWptYrEAS3evlYlgX1P+KXiNZ6EyTUjUtPyfd1+Mk='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -3952,7 +3952,10 @@ TELAS.inicio = function () {
          o cartão Tarefas já mostra quantas são e quais são urgentes, e "feitos" está na barra acima. */
       /* atalho da aba Bem-estar no celular, sem passar de 7 abas na barra de baixo (no computador ela está na lateral) */
       linhaW({ href: "#/bem-estar", "class": "wl w-bem", k: "w-bem" }, [icone("bem", 18), el("span", { "class": "wt" }, [el("span", { "class": "w1", text: "Bem-estar" }),
-        el("span", { "class": "w2", text: fraseAtalhoBem(D, p) })]), icone("seta", 18)])
+        el("span", { "class": "w2", text: fraseAtalhoBem(D, p) })]), icone("seta", 18)]),
+      /* 10/12 15h (sobra da vendedora): Números do mês achável no celular sem abrir o menu (no computador está na lateral) */
+      linhaW({ href: "#/numeros", "class": "wl w-bem w-num", k: "w-numeros" }, [icone("numeros", 18), el("span", { "class": "wt" }, [el("span", { "class": "w1", text: "Números do mês" }),
+        el("span", { "class": "w2", text: "Quanto vendeu e quem comprou" })]), icone("seta", 18)])
     ]));
 
     /* tarefas: as 3 primeiras pendentes, urgentes antes */
