@@ -470,6 +470,9 @@ body.arrasto{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .combinado input[type=date]{max-width:180px}
 .tx-botoes{display:grid;grid-template-columns:2fr 1fr;gap:var(--e2)}
 .conferir{padding:var(--e3);display:grid;gap:var(--e2);font-size:var(--t-meta)}
+.ficha-sugere{display:flex;flex-direction:column;gap:var(--e2)}
+.ficha-sugere .ficha-grupo ul{margin:var(--e1) 0 0;padding-left:var(--e4)}
+.ficha-sugere .ficha-grupo b{font-weight:var(--p-forte)}
 .conf-exemplo{display:flex;gap:var(--e2);align-items:flex-start;background:var(--destaque-fundo);border-radius:var(--raio);padding:var(--e2) var(--e3)}
 .conf-exemplo svg{color:var(--destaque);flex:none;margin-top:1px}
 .conf-exemplo b,.conf-motivos b{font-weight:var(--p-forte)}

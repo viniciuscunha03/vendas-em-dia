@@ -911,7 +911,8 @@
       });
       if (c.tarefa && typeof c.tarefa === "object" && !Array.isArray(c.tarefa)) c.tarefa = { titulo: String(c.tarefa.titulo == null ? "" : c.tarefa.titulo), data: String(c.tarefa.data || ""), falas: it["tarefa:0"] || [] };
     }
-    return { evento: { id: ev.id, titulo: ev.titulo, data_rotulo: rotuloDia(ev.inicio), inicio: ev.inicio.slice(11, 16), fim: ev.fim.slice(11, 16), local: ev.local, registrado: !!ev.registrado, passado: jaAconteceu(ev) },
+    return { ficha: fichaDaAnalise(s ? s.conteudo : null, cid ? um("contatos", cid) : null, n), transcricao_origem: t ? t.origem : "",
+      evento: { id: ev.id, titulo: ev.titulo, data_rotulo: rotuloDia(ev.inicio), inicio: ev.inicio.slice(11, 16), fim: ev.fim.slice(11, 16), local: ev.local, registrado: !!ev.registrado, passado: jaAconteceu(ev) },
       cliente: resumoCliente(cid), negocio: n ? { id: n.id, titulo: n.titulo, etapa: n.etapa, funil: n.funil } : null, etapas: n ? FUNIS[n.funil] : [], campos: CAMPOS_POS, sugestao: s,
       transcricao: !!t, proposta_livre: primeiroLivre(maisDias(hoje(), 7), 45), criados: todos("combinados", function (k) { return k.evento_id === id; }, porChaves("id")).map(combT), conferencia: conf };
   }
@@ -1606,6 +1607,16 @@
       adicionarTranscricao(eid, Object.assign({}, c, { origem: c.origem || "pasta" }));
     });
     return { ok: true, mensagem: "Conversa registrada", desfazer: true, id: eid };
+  }
+  /* tarefa 16, item 4: o que a análise sugere para a ficha (só mostra, não grava); igual ao servidor */
+  function fichaDaAnalise(c, co, n) {
+    if (!c || typeof c !== "object") return null;
+    function textos(l) { return (Array.isArray(l) ? l : []).filter(function (x) { return x && typeof x === "object" && String(x.texto == null ? "" : x.texto).trim(); }).map(function (x) { return String(x.texto); }); }
+    var etapa = !n && co && c.etapa && c.etapa !== co.etapa ? { atual: co.etapa, sugerida: String(c.etapa) } : null;
+    var ta = c.tarefa_antiga && typeof c.tarefa_antiga === "object" && !Array.isArray(c.tarefa_antiga) ? c.tarefa_antiga : null;
+    var f = { etapa: etapa, pessoal: textos(c.pessoal_itens), lembretes: textos(c.lembretes),
+      tarefa_antiga: ta ? { titulo: String(ta.titulo == null ? "" : ta.titulo), nota: String(ta.nota == null ? "" : ta.nota) } : null };
+    return f.etapa || f.pessoal.length || f.lembretes.length || f.tarefa_antiga ? f : null;
   }
   function conferencia(ev, cid, s, falas) {
     if (!s || !falas.length) return null;

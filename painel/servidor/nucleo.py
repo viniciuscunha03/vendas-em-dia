@@ -1143,7 +1143,10 @@ class Painel(Reunioes):
                 c["tarefa"] = {"titulo": str(c["tarefa"].get("titulo", "")), "data": str(c["tarefa"].get("data", "") or ""),
                                "falas": itens.get("tarefa:0", [])}
         criados = [self._comb(k) for k in self.reg.todos("combinados", "evento_id=?", (eid,), "id")]
-        return {"evento": {"id": ev["id"], "titulo": ev["titulo"], "data_rotulo": u.rotulo_dia(ev["inicio"]),
+        co = self.reg.um("contatos", cid) if cid else None
+        return {"ficha": self.ficha_da_analise(s["conteudo"] if s else None, co, n),
+                "transcricao_origem": t["origem"] if t else "",
+                "evento": {"id": ev["id"], "titulo": ev["titulo"], "data_rotulo": u.rotulo_dia(ev["inicio"]),
                            "inicio": ev["inicio"][11:16], "fim": ev["fim"][11:16], "local": ev["local"],
                            "registrado": bool(ev["registrado"]), "passado": self.ja_aconteceu(ev)},
                 "cliente": self.resumo_cliente(cid),
@@ -1151,6 +1154,22 @@ class Painel(Reunioes):
                 "etapas": self.funis[n["funil"]] if n else [], "campos": CAMPOS_POS, "sugestao": s,
                 "transcricao": bool(t), "proposta_livre": self.primeiro_livre(u.mais_dias(self.hoje(), 7), 45),
                 "criados": criados, "conferencia": conferencia}
+
+    def ficha_da_analise(self, c, co, n):
+        """Tarefa 16, item 4: o que a análise sugere para a ficha e que a vendedora confere (só mostra, não grava).
+        Etapa do cliente quando a reunião não tem negócio, lado pessoal "a confirmar", lembretes (não são tarefas)
+        e o que mudou numa tarefa que já estava aberta. Igual na demonstração."""
+        if not isinstance(c, dict):
+            return None
+        def textos(lista):
+            return [str(x.get("texto", "")) for x in (lista or []) if isinstance(x, dict) and str(x.get("texto", "")).strip()]
+        etapa = None
+        if not n and co and c.get("etapa") and c.get("etapa") != co["etapa"]:
+            etapa = {"atual": co["etapa"], "sugerida": str(c["etapa"])}
+        ta = c.get("tarefa_antiga") if isinstance(c.get("tarefa_antiga"), dict) else None
+        f = {"etapa": etapa, "pessoal": textos(c.get("pessoal_itens")), "lembretes": textos(c.get("lembretes")),
+             "tarefa_antiga": {"titulo": str(ta.get("titulo", "")), "nota": str(ta.get("nota", ""))} if ta else None}
+        return f if (f["etapa"] or f["pessoal"] or f["lembretes"] or f["tarefa_antiga"]) else None
 
     def pos_confirmar(self, eid, corpo):
         dados = self.pos(eid)

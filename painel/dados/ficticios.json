@@ -5277,7 +5277,19 @@
        "fala": "f37"
       }
      }
-    ]
+    ],
+    "lembretes": [
+     {
+      "texto": "Promoção de aniversário em 18/12: vale falar de embalagem especial na visita de 17/12",
+      "trecho": {
+       "fala": "f43"
+      }
+     }
+    ],
+    "tarefa_antiga": {
+     "titulo": "Mandar a tabela e marcar uma visita",
+     "nota": "A visita já foi marcada para 17/12. A tabela continua pendente, até 11/12."
+    }
    }
   }
  ],

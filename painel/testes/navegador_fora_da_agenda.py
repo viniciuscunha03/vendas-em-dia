@@ -82,6 +82,17 @@ def rodar(b, largo, falhas):
     # 16h30 (vendedora): a reunião fica com a data da conversa (10/12); a revisão não acusa data diferente
     if pg.locator("[data-k=conf-data]").count() and "não bate" in pg.locator("[data-k=conf-data]").inner_text():
         falhas.append("%s: a reunião registrada não ficou com a data da conversa: %r" % (nome, pg.locator("[data-k=conf-data]").inner_text()))
+    # 10/12 18h (tarefa 16, item 4): o que vai para a ficha aparece na revisão, e o aviso não fala em texto colado
+    ficha = pg.locator("[data-k=pos-ficha-sugere]")
+    if not ficha.count():
+        falhas.append("%s: a revisão não mostra o bloco Para conferir na ficha" % nome)
+    else:
+        tf = ficha.inner_text()
+        for esperado in ("Em conversa", "Alice", "já foi marcada para 17/12", "não é tarefa", "18/12"):
+            if esperado not in tf:
+                falhas.append("%s: falta %r no bloco da ficha" % (nome, esperado))
+    if "texto colado" in pg.locator("[data-k=pos-exemplo]").inner_text():
+        falhas.append("%s: o aviso fala em texto colado, mas a conversa veio da pasta" % nome)
     t = r.toques[r.tarefa] + r.campos[r.tarefa]
     print(nome, "toques até a revisão:", t)
     if t > META_TOQUES:

@@ -1884,14 +1884,29 @@ function metaComb(x) {
 /* "Bia e Marta", "Bia, Marta e Seu Dito" */
 function nomesComE(l) { return l.length > 1 ? l.slice(0, -1).join(", ") + " e " + l[l.length - 1] : l.join(""); }
 /* conferência: a análise é desta conversa? Data, quem fala e trechos colados. Se não bater, "Confirmar tudo" fica desligado. */
-function blocoConferencia(id, k) {
+/* tarefa 16, item 4: o que a análise sugere para a ficha e a vendedora confere lá (aqui só mostra, nada é gravado) */
+function blocoFicha(f) {
+  if (!f) return null;
+  function grupo(rot, itens, k) {
+    return itens.length ? el("div", { "class": "ficha-grupo", k: k }, [el("b", { text: rot }), el("ul", null, itens.map(function (t) { return el("li", { text: t }); }))]) : null;
+  }
+  return el("section", { "class": "papel ficha-sugere", "aria-label": "Para conferir na ficha", k: "pos-ficha-sugere" }, [
+    el("h2", { "class": "rot", text: "Para conferir na ficha do cliente" }),
+    el("p", { "class": "nota", text: "Nada disto é gravado sozinho. Confira com a cliente e anote na ficha." }),
+    f.etapa ? grupo("Etapa", ["Está em " + f.etapa.atual + ". A conversa sugere " + f.etapa.sugerida + "."], "ficha-etapa") : null,
+    f.tarefa_antiga ? grupo("Tarefa que já estava aberta", [f.tarefa_antiga.titulo + ". " + f.tarefa_antiga.nota], "ficha-tarefa-antiga") : null,
+    grupo("Lado pessoal, a confirmar", f.pessoal, "ficha-pessoal"),
+    grupo("Lembrete (não é tarefa)", f.lembretes, "ficha-lembretes")]);
+}
+function blocoConferencia(id, k, origemTexto) {
   if (!k) return null;
   var falt = k.bate ? null : el("div", { "class": "conf-motivos", role: "alert" }, [el("b", null, [icone("alerta", 18), "A análise não bate com a conversa colada"]),
     el("ul", null, k.motivos.map(function (m) { return el("li", { text: m }); })),
     el("p", { "class": "nota", text: "Confira na conversa. Você ainda pode corrigir e confirmar campo por campo." })]);
   return el("section", { "class": "papel conferir" + (k.bate ? "" : " nao-bate"), "aria-label": "Conferir com a conversa", k: "pos-conferir" }, [
     k.exemplo ? el("p", { "class": "conf-exemplo", k: "pos-exemplo" }, [icone("sugestao", 18), el("span", null, [el("b", { text: "Análise de exemplo. " }),
-      "Nesta demonstração o assistente não lê o texto colado: confira com a conversa antes de gravar."])]) : null,
+      origemTexto === "colado" ? "Nesta demonstração o assistente não lê o texto colado: confira com a conversa antes de gravar."
+        : "Nesta demonstração o assistente não lê a conversa: esta análise foi preparada para a conversa de teste. Confira antes de gravar."])]) : null,
     falt,
     el("dl", { "class": "conf-dados" }, [
       el("dt", { text: "Data" }), el("dd", { k: "conf-data", text: k.data_reuniao + ". " + (k.data_conversa ? "Na conversa: " + k.data_conversa +
@@ -2109,10 +2124,11 @@ TELAS.pos = function (args) {
     mostrarDepois.forEach(function (f) { f(); }); /* todos os campos já existem: a prévia sai do valor atual */
     return [cab, el("main", { "class": "pos-main" }, [
       origem,
-      blocoConferencia(id, s ? r.conferencia : null),
+      blocoConferencia(id, s ? r.conferencia : null, r.transcricao_origem),
       r.transcricao ? link([icone("transcricao", 18), "Ler a conversa inteira"], "#/reunioes/" + id + "/leitura", { "class": "ligacao ler-tudo", k: "pos-ler",
         on: { click: function () { POS.salvar(); RE.volta = { id: id, href: "#/pos/" + id, rot: "Sugestão" }; } } }) : null,
       el("ul", { "class": "revisao", "aria-label": "Revisão da reunião" }, linhas),
+      blocoFicha(r.ficha),
       erro,
       naoBate ? el("p", { "class": "conf-desligado", id: "pos-tudo-motivo", k: "pos-tudo-motivo", text: "Confirmar tudo desligado: " + r.conferencia.motivos[0] }) : null,
       el("div", { "class": "pe-fixo" }, [
