@@ -963,11 +963,14 @@
     function compraram(a, b) { return conjunto(function (p) { return a <= p.data && p.data <= b; }); }
     function contatosN(a, b) { return todos("atividades", function (x) { return TIPOS_CONTATO[x.tipo] && x.feito; }).filter(function (x) { var d = x.quando.slice(0, 10); return a <= d && d <= b && x.titulo.slice(0, 6) !== "Etapa:" && x.origem !== "bling"; }).length; }
     function vendido(a, b) { var s = 0; peds.forEach(function (p) { if (a <= p.data && p.data <= b) s += p.valor; }); return s; }
+    /* 10/12 14h (sobra da vendedora): o valor vendido em reais vem primeiro, contra o MESMO período do mês anterior */
+    var vend = vendido(mi, h), vendAnt = vendido(ai, aa);
     var nums = [
+      { nome: "Vendido no mês", valor: dinheiro(vend), unidade: "", comparacao: periodoAnt + ": " + dinheiro(vendAnt), definicao: "Soma dos valores dos pedidos de 01/" + h.slice(5, 7) + " até hoje." },
       { nome: "Clientes ativos", valor: ativos(h), unidade: "clientes", comparacao: "Em " + ddmm(af) + ": " + ativos(af), definicao: "Clientes diferentes com pelo menos um pedido nos últimos " + REGRAS.dias_parado + " dias, contados até hoje." },
       { nome: "Compraram no mês", valor: compraram(mi, h), unidade: "clientes", comparacao: periodoAnt + ": " + compraram(ai, aa), definicao: "Clientes diferentes com pelo menos um pedido de 01/" + h.slice(5, 7) + " até hoje." },
       { nome: "Contatos registrados", valor: contatosN(mi, h), unidade: "contatos", comparacao: periodoAnt + ": " + contatosN(ai, aa), definicao: "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês." }];
-    return { titulo: "Números de " + mes, periodo: "De " + ddmmaaaa(mi) + " a " + ddmmaaaa(h), numeros: nums, vendido_rotulo: dinheiro(vendido(mi, h)), vendido_ant_rotulo: dinheiro(vendido(ai, af)),
+    return { titulo: "Números de " + mes, periodo: "De " + ddmmaaaa(mi) + " a " + ddmmaaaa(h), numeros: nums, vendido_rotulo: dinheiro(vend), vendido_ant_rotulo: dinheiro(vendAnt),
       funis: Object.keys(FUNIS).map(function (nome) { var f = funil(nome); return { funil: nome, aberto_rotulo: f.aberto_rotulo, etapas: f.etapas.map(function (e) { return { nome: e.nome, valor: e.valor, valor_rotulo: e.valor_rotulo, quantidade: e.quantidade }; }) }; }) };
   }
   function conexoes() {

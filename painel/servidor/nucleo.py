@@ -1233,7 +1233,12 @@ class Painel(Reunioes):
         ativos, ativos_ant = ativos_em(hoje), ativos_em(ant_fim)
         comp, comp_ant = compraram(mes_ini, hoje), compraram(ant_ini, ant_ate)
         cont, cont_ant = contatos(mes_ini, hoje), contatos(ant_ini, ant_ate)
+        # 10/12 14h (sobra da vendedora): o valor vendido em reais vem primeiro, contra o MESMO período do mês anterior
+        vend, vend_ant = vendido(mes_ini, hoje), vendido(ant_ini, ant_ate)
         numeros = [
+            {"nome": "Vendido no mês", "valor": u.dinheiro(vend), "unidade": "",
+             "comparacao": "%s: %s" % (periodo_ant, u.dinheiro(vend_ant)),
+             "definicao": "Soma dos valores dos pedidos de 01/%s até hoje." % hoje[5:7]},
             {"nome": "Clientes ativos", "valor": ativos, "unidade": "clientes",
              "comparacao": "Em %s: %d" % (u.ddmm(ant_fim), ativos_ant),
              "definicao": "Clientes diferentes com pelo menos um pedido nos últimos %d dias, contados até hoje." % self.regras["dias_parado"]},
@@ -1250,8 +1255,8 @@ class Painel(Reunioes):
                           "etapas": [{"nome": e["nome"], "valor": e["valor"], "valor_rotulo": e["valor_rotulo"], "quantidade": e["quantidade"]}
                                      for e in f["etapas"]]})
         return {"titulo": "Números de " + mes, "periodo": "De %s a %s" % (u.ddmmaaaa(mes_ini), u.ddmmaaaa(hoje)),
-                "numeros": numeros, "vendido_rotulo": u.dinheiro(vendido(mes_ini, hoje)),
-                "vendido_ant_rotulo": u.dinheiro(vendido(ant_ini, ant_fim)), "funis": funis}
+                "numeros": numeros, "vendido_rotulo": u.dinheiro(vend),
+                "vendido_ant_rotulo": u.dinheiro(vend_ant), "funis": funis}
 
     # ================================================================ Conexões
     def conexoes(self):

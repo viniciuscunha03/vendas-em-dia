@@ -776,7 +776,7 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
   .acoes-ficha .cheio{grid-column:auto}
   .funil{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
   .coluna{min-height:140px}
-  .nums{grid-template-columns:repeat(3,1fr)}
+  .nums{grid-template-columns:repeat(2,1fr)}
   .conexoes{grid-template-columns:repeat(2,1fr)}
   .semana{grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--e3)}
   .semana .ev{grid-template-columns:1fr;gap:var(--e1)}

@@ -6,7 +6,8 @@ Em 1280x800, 960x800, 390x844 e 360x740: sem rolar para o lado; a dica de uso n�
 nem "R$ 0,00, 0 negócios" (as vazias ficam numa linha "Sem negócios: ..."); cada etapa com barra diz
 "N negócio(s), R$ ..."; no computador todas as barras de um funil têm o mesmo comprimento; o número grande
 não repete a palavra do nome ("9 clientes" e "Clientes ativos"); os dois funis um embaixo do outro;
-o valor em reais nunca parte entre linhas (revisor, 10/12 10h).
+o valor em reais nunca parte entre linhas (revisor, 10/12 10h); o primeiro número é "Vendido no mês" em reais,
+comparado com o mesmo período do mês anterior, sem partir (10/12 14h).
 
 Uso: python3 testes/navegador_numeros.py
 """
@@ -52,7 +53,9 @@ def principal():
                   r.setStart(t, i); r.setEnd(t, t.textContent.length); return r.getClientRects().length > 1; }).map(e => e.textContent),
                 sem: (b.querySelector('.sem-neg') || {}).textContent || '' }));
               const nums = [...document.querySelectorAll('.num')].map(n => ({ v: n.querySelector('.v').textContent,
-                nm: n.querySelector('.nm').textContent }));
+                nm: n.querySelector('.nm').textContent, cmp: n.querySelector('.cmp').textContent,
+                linhas: (() => { const r = document.createRange(); r.selectNodeContents(n.querySelector('.v'));
+                  return new Set([...r.getClientRects()].map(q => Math.round(q.top))).size; })() }));
               return { sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
                 dica: !!d && !d.hidden, blocos: blocos, nums: nums, texto: document.querySelector('main').innerText }; }""")
             nome = str(w)
@@ -76,6 +79,13 @@ def principal():
                 falhas.append("%s: funis lado a lado (barras curtas); devem ficar um embaixo do outro" % nome)
             if not any(bl["sem"].startswith("Sem negócios:") for bl in x["blocos"]):
                 falhas.append("%s: etapas vazias não aparecem juntas em 'Sem negócios: ...'" % nome)
+            # 10/12 14h: o valor vendido em reais vem primeiro, contra o mesmo período do mês anterior, sem partir
+            if not x["nums"] or x["nums"][0]["nm"] != "Vendido no mês" or not x["nums"][0]["v"].startswith("R$ "):
+                falhas.append("%s: o primeiro número não é o valor vendido em reais: %r" % (nome, x["nums"][:1]))
+            elif not x["nums"][0]["cmp"].startswith("1 a ") or "R$ " not in x["nums"][0]["cmp"]:
+                falhas.append("%s: valor vendido sem comparação com o mesmo período: %r" % (nome, x["nums"][0]["cmp"]))
+            elif x["nums"][0]["linhas"] > 1:
+                falhas.append("%s: valor vendido parte em duas linhas" % nome)
             for n in x["nums"]:
                 pal = n["nm"].split()[0].lower()
                 if pal in n["v"].lower():
@@ -95,7 +105,7 @@ def principal():
         print("FALHOU:\n" + "\n".join(falhas))
         sys.exit(1)
     print("OK: Números do mês sem rolar para o lado, sem dica de uso (volta na tela seguinte), sem etapa vazia"
-          " com barra, números com rótulo, barras do mesmo comprimento no computador, funis um embaixo do outro, valor em reais sem partir. 1280, 960, 390 e 360 px.")
+          " com barra, números com rótulo, barras do mesmo comprimento no computador, funis um embaixo do outro, valor em reais sem partir, vendido no mês em reais primeiro. 1280, 960, 390 e 360 px.")
 
 
 if __name__ == "__main__":
