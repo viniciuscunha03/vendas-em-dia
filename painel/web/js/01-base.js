@@ -344,8 +344,8 @@ function abrirBusca() {
 /* 09/12 16h (tarefa 14, item 8a): na Agenda a dica tomava o topo da tela e falava de outras telas; lá ela também
    fica guardada e volta na tela seguinte, sem contar como vista. */
 /* 09/12 21h: o mesmo na Bem-estar, que já tem a Dica do dia (duas dicas empilhadas, e a de uso fala de outra tela). */
-/* 10/12 10h: o mesmo em Números do mês (a dica falava do cartão Agora, que não existe lá, e ficava acima do título). */
-function naFicha() { return /^clientes\/\d+/.test(ESTADO.rota || "") || /^(agenda|bem-estar|numeros)/.test(ESTADO.rota || ""); }
+/* 10/12 10h: o mesmo em Números do mês e Conexões (a dica falava do cartão Agora, que não existe lá, e ficava acima do título). */
+function naFicha() { return /^clientes\/\d+/.test(ESTADO.rota || "") || /^(agenda|bem-estar|numeros|conexoes)/.test(ESTADO.rota || ""); }
 function dicaNaTela() {
   var d = document.getElementById("dica");
   if (!d) return;

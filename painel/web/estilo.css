@@ -621,6 +621,11 @@ mark.atual{background:var(--destaque);color:var(--sobre-acao)}
 /* =============================================================== CONEXÕES */
 .conexoes{display:grid;gap:var(--e3)}
 .cnx{background:var(--papel);border-radius:var(--raio);padding:var(--e4);display:grid;gap:var(--e2)}
+/* 10/12 10h: no computador os cartões da mesma linha têm a mesma altura; o conteúdo fica em cima e o Conectar embaixo,
+   alinhados entre os cartões (antes o espaço sobrando ia para o meio e título e Conectar ficavam em alturas diferentes) */
+.cnx{grid-template-rows:auto 1fr auto;align-content:stretch}
+.cnx > .dl{align-self:start}
+.cnx > .bt{justify-self:start}
 .cnx-cab{display:flex;align-items:center;gap:var(--e3)}
 .cnx-cab h2{font-size:var(--t-item);flex:1}
 .estado{display:inline-flex;align-items:center;gap:6px;font-size:var(--t-meta);font-weight:var(--p-medio);padding:2px var(--e2);border-radius:6px;background:var(--toque);color:var(--suave)}

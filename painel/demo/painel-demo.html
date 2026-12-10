@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rXurX/FVvx8z50XtXZ65GIlL/qm1k/FXoKbmcc9MO8U='; style-src 'sha256-0+lIpzn0+NxnmZP2mXiB1gT5mdNQ9o4Kk25cm20CHg8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-G8jfxddKNTCxzPAFQRCryZvZmfdEqD+wCaKnoUQL4PI='; style-src 'sha256-iBwK7Y+6B6oTdMhNrPeK/1mIDsefkY5WCiJk8kLmBUU='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -631,6 +631,11 @@ mark.atual{background:var(--destaque);color:var(--sobre-acao)}
 /* =============================================================== CONEXÕES */
 .conexoes{display:grid;gap:var(--e3)}
 .cnx{background:var(--papel);border-radius:var(--raio);padding:var(--e4);display:grid;gap:var(--e2)}
+/* 10/12 10h: no computador os cartões da mesma linha têm a mesma altura; o conteúdo fica em cima e o Conectar embaixo,
+   alinhados entre os cartões (antes o espaço sobrando ia para o meio e título e Conectar ficavam em alturas diferentes) */
+.cnx{grid-template-rows:auto 1fr auto;align-content:stretch}
+.cnx > .dl{align-self:start}
+.cnx > .bt{justify-self:start}
 .cnx-cab{display:flex;align-items:center;gap:var(--e3)}
 .cnx-cab h2{font-size:var(--t-item);flex:1}
 .estado{display:inline-flex;align-items:center;gap:6px;font-size:var(--t-meta);font-weight:var(--p-medio);padding:2px var(--e2);border-radius:6px;background:var(--toque);color:var(--suave)}
@@ -3198,8 +3203,8 @@ function abrirBusca() {
 /* 09/12 16h (tarefa 14, item 8a): na Agenda a dica tomava o topo da tela e falava de outras telas; lá ela também
    fica guardada e volta na tela seguinte, sem contar como vista. */
 /* 09/12 21h: o mesmo na Bem-estar, que já tem a Dica do dia (duas dicas empilhadas, e a de uso fala de outra tela). */
-/* 10/12 10h: o mesmo em Números do mês (a dica falava do cartão Agora, que não existe lá, e ficava acima do título). */
-function naFicha() { return /^clientes\/\d+/.test(ESTADO.rota || "") || /^(agenda|bem-estar|numeros)/.test(ESTADO.rota || ""); }
+/* 10/12 10h: o mesmo em Números do mês e Conexões (a dica falava do cartão Agora, que não existe lá, e ficava acima do título). */
+function naFicha() { return /^clientes\/\d+/.test(ESTADO.rota || "") || /^(agenda|bem-estar|numeros|conexoes)/.test(ESTADO.rota || ""); }
 function dicaNaTela() {
   var d = document.getElementById("dica");
   if (!d) return;
