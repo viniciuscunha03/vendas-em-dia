@@ -50,7 +50,10 @@ def principal():
                 return { umalinha: h2.getBoundingClientRect().height < lh * 1.5, y: Math.round(r.top), tit: Math.round(t.top), bt: Math.round(bt.top), bth: Math.round(bt.height),
                   estado: (c.querySelector('.estado') || {}).textContent || '',
                   resumo: ((c.querySelector('.cnx-resumo') || {}).textContent || '').trim(), dl: !!c.querySelector('dl'),
-                  rotulo: c.querySelector('.bt').textContent.trim() }; }) })""")
+                  rotulo: c.querySelector('.bt').textContent.trim(),
+                  sit: (() => { const p = c.querySelector('.cnx-situacao'); if (!p) return null;
+                    const lh = parseFloat(getComputedStyle(p).lineHeight) || 20;
+                    return { txt: p.textContent.trim(), umalinha: p.getBoundingClientRect().height < lh * 1.5 }; })() }; }) })""")
             nome = str(w)
             if x["sw"] > x["cw"]:
                 falhas.append("%s: rola para o lado (%d/%d)" % (nome, x["sw"], x["cw"]))
@@ -73,6 +76,13 @@ def principal():
                     falhas.append("%s: cartão ainda com a lista Lê/Grava/IA (vai na folha)" % nome)
                 if k["rotulo"] != "Ver como conectar":
                     falhas.append("%s: botão do cartão diz %r, não diz o que faz" % (nome, k["rotulo"]))
+                if not k["sit"] or not k["sit"]["txt"]:
+                    falhas.append("%s: cartão sem a linha de situação (funciona hoje e última leitura)" % nome)
+                else:
+                    if not k["sit"]["umalinha"] and w == 360:
+                        falhas.append("%s: linha de situação quebra em duas linhas: %r" % (nome, k["sit"]["txt"]))
+                    if "Conectado" in k["sit"]["txt"]:
+                        falhas.append("%s: linha de situação diz Conectado: %r" % (nome, k["sit"]["txt"]))
                 if k["bth"] < 44:
                     falhas.append("%s: Conectar com %d px de altura" % (nome, k["bth"]))
             linhas = {}
@@ -106,7 +116,7 @@ def principal():
     if falhas:
         print("FALHOU:\n" + "\n".join(falhas))
         sys.exit(1)
-    print("OK: Conexões sem rolar para o lado, sem dica de uso (volta na tela seguinte), estado em texto, Conectar e link de 44 px, título em uma linha,"
+    print("OK: Conexões com linha de situação em cada cartão (uma linha em 360 px, sem Conectado), sem rolar para o lado, sem dica de uso (volta na tela seguinte), estado em texto, Conectar e link de 44 px, título em uma linha,"
           " títulos e Conectar alinhados por linha no computador; cartões com uma frase de até 10 palavras, botão Ver como conectar,"
           " folha com Lê, Grava, Passa pela IA e passos. 1280, 960, 900, 390 e 360 px.")
 

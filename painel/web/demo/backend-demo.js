@@ -976,8 +976,8 @@
     /* 10/12 (sobra d): cada cartão diz se a conexão funciona hoje e quando leu pela última vez; tudo simulado */
     var lido = S.sincronizado_em || "", quando = lido ? (lido.slice(0, 10) === hoje() ? "hoje, " : ddmm(lido.slice(0, 10)) + ", ") + lido.slice(11, 16) : "";
     s.forEach(function (x) {
-      if (x.estado === "desligado") x.situacao = "Desligada. Não lê nada.";
-      else if (x.estado === "simulado") x.situacao = quando ? "Simulado. Última leitura de teste: " + quando : "Simulado. Ainda sem leitura de teste.";
+      if (x.estado === "desligado") x.situacao = "Não lê nada.";
+      else if (x.estado === "simulado") x.situacao = quando ? "Última leitura de teste: " + quando : "Ainda sem leitura de teste.";
       else x.situacao = quando ? "Última leitura: " + quando : "Ainda sem leitura.";
     });
     return { sistemas: s, sincronizado_em: (S.sincronizado_em || "").slice(11, 16), docs: "docs/conexoes.md" };

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kHlVdp316J/Su+qlyH39kzFUlQLhTZsxE2ymdzyRUG8='; style-src 'sha256-ZCf6XouS3AVJVjnW2dzg0NcmvFZUNJOUO66cRAZhy6E='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RB+VhRenfE8n6LO9r3cvlImQdodOJGQi8lpoqlgwSE4='; style-src 'sha256-ZCf6XouS3AVJVjnW2dzg0NcmvFZUNJOUO66cRAZhy6E='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2123,8 +2123,8 @@ window.DESCRICOES_CONEXOES={"pedidos":{"sistema":"Bling","resumo":"Mostra quem c
     /* 10/12 (sobra d): cada cartão diz se a conexão funciona hoje e quando leu pela última vez; tudo simulado */
     var lido = S.sincronizado_em || "", quando = lido ? (lido.slice(0, 10) === hoje() ? "hoje, " : ddmm(lido.slice(0, 10)) + ", ") + lido.slice(11, 16) : "";
     s.forEach(function (x) {
-      if (x.estado === "desligado") x.situacao = "Desligada. Não lê nada.";
-      else if (x.estado === "simulado") x.situacao = quando ? "Simulado. Última leitura de teste: " + quando : "Simulado. Ainda sem leitura de teste.";
+      if (x.estado === "desligado") x.situacao = "Não lê nada.";
+      else if (x.estado === "simulado") x.situacao = quando ? "Última leitura de teste: " + quando : "Ainda sem leitura de teste.";
       else x.situacao = quando ? "Última leitura: " + quando : "Ainda sem leitura.";
     });
     return { sistemas: s, sincronizado_em: (S.sincronizado_em || "").slice(11, 16), docs: "docs/conexoes.md" };

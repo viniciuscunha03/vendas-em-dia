@@ -1269,9 +1269,9 @@ class Painel(Reunioes):
         quando = ("hoje, " if lido[:10] == self.hoje() else u.ddmm(lido[:10]) + ", ") + lido[11:16] if lido else ""
         for s in sistemas:
             if s["estado"] == "desligado":
-                s["situacao"] = "Desligada. Não lê nada."
+                s["situacao"] = "Não lê nada."
             elif s["estado"] == "simulado":
-                s["situacao"] = "Simulado. Última leitura de teste: %s" % quando if quando else "Simulado. Ainda sem leitura de teste."
+                s["situacao"] = "Última leitura de teste: %s" % quando if quando else "Ainda sem leitura de teste."
             else:
                 s["situacao"] = "Última leitura: %s" % quando if quando else "Ainda sem leitura."
         return {"sistemas": sistemas, "sincronizado_em": self.sincronizado_em[11:16], "docs": "docs/conexoes.md"}
