@@ -1123,7 +1123,7 @@ class Painel(Reunioes):
         criados = [self._comb(k) for k in self.reg.todos("combinados", "evento_id=?", (eid,), "id")]
         return {"evento": {"id": ev["id"], "titulo": ev["titulo"], "data_rotulo": u.rotulo_dia(ev["inicio"]),
                            "inicio": ev["inicio"][11:16], "fim": ev["fim"][11:16], "local": ev["local"],
-                           "registrado": bool(ev["registrado"]), "passado": ev["fim"] <= self.agora()},
+                           "registrado": bool(ev["registrado"]), "passado": self.ja_aconteceu(ev)},
                 "cliente": self.resumo_cliente(cid),
                 "negocio": {"id": n["id"], "titulo": n["titulo"], "etapa": n["etapa"], "funil": n["funil"]} if n else None,
                 "etapas": self.funis[n["funil"]] if n else [], "campos": CAMPOS_POS, "sugestao": s,

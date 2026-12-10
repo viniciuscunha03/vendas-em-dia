@@ -20,6 +20,7 @@ from .util import Erro
 ESTADOS = {"sem": "Sem transcrição", "recebida": "Transcrição recebida", "analisando": "Analisando",
            "sugestao": "Sugestão pronta", "registrada": "Registrada"}
 ORIGENS = {"arquivo": "Arquivo escolhido", "colado": "Texto colado", "pasta": "Pasta de reuniões"}
+FORA_DA_AGENDA = "Fora da agenda"
 CONSENTIMENTO = "Os participantes concordaram com a gravação"
 PRIVACIDADE = "Para analisar, o texto da transcrição é lido pelo assistente de IA. Nomes e trechos da conversa passam por ele."
 RE_DATA = re.compile(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b|\b(\d{4}-\d{2}-\d{2})\b")
@@ -101,6 +102,18 @@ def data_da_conversa(falas, nome=""):
             return "%s-%02d-%02d" % (m.group(3), int(m.group(2)), int(m.group(1))) if m.group(1) else m.group(4)
     m = RE_DATA_NOME.search(nome or "")
     return "%s-%s-%s" % m.groups() if m else ""
+
+
+RE_HORA_CAB = re.compile(r"\b([01]?\d|2[0-3])\s*(?:h|:)\s*([0-5]\d)?\b", re.I)
+
+
+def hora_da_conversa(falas):
+    """Hora escrita no cabeçalho ("às 10h05", "10:05"), sem contar a data. Vazio se não há."""
+    for f in cabecalho(falas):
+        m = RE_HORA_CAB.search(RE_DATA.sub("", f["texto"]))
+        if m:
+            return "%02d:%s" % (int(m.group(1)), m.group(2) or "00")
+    return ""
 
 
 def titulo_da_conversa(falas):
@@ -217,6 +230,10 @@ class Reunioes:
     def analise_de(self, eid):
         a = self.reg.todos("analises", "evento_id=?", (eid,), "id DESC")
         return a[0] if a else None
+
+    def ja_aconteceu(self, ev):
+        """Passou, ou é conversa gravada registrada fora da agenda (já aconteceu, mesmo com data depois de hoje no painel)."""
+        return ev["fim"] <= self.agora() or ev.get("local") == FORA_DA_AGENDA
 
     def _e_reuniao(self, ev):
         return ev.get("tipo", "") != "bloco" and bool(self._evento_cliente(ev))
@@ -336,14 +353,14 @@ class Reunioes:
         abertos = sum(1 for c in self.reg.todos("combinados", "contato_id=?", (cid,)) if not self._comb(c)["cumprido"]) if cid else 0
         return {"id": ev["id"], "titulo": ev["titulo"], "data": ev["inicio"][:10], "data_rotulo": u.rotulo_dia(ev["inicio"]),
                 "inicio": ev["inicio"][11:16], "fim": ev["fim"][11:16], "cliente": self.resumo_cliente(cid),
-                "passado": ev["fim"] <= self.agora(), "estado": est, "estado_rotulo": ESTADOS[est], "abertos": abertos}
+                "passado": self.ja_aconteceu(ev), "estado": est, "estado_rotulo": ESTADOS[est], "abertos": abertos}
 
     def reunioes(self):
         self.receber_analises()
         agora, hoje = self.agora(), self.hoje()
         evs = [e for e in self.reg.todos("eventos", ordem="inicio, id") if self._e_reuniao(e)]
-        passadas = [self._linha_reuniao(e) for e in evs if e["fim"] <= agora and u.dias_entre(e["inicio"], hoje) <= 7]
-        proximas = [self._linha_reuniao(e) for e in evs if e["fim"] > agora and u.dias_entre(hoje, e["inicio"]) <= 14]
+        passadas = [self._linha_reuniao(e) for e in evs if self.ja_aconteceu(e) and u.dias_entre(e["inicio"], hoje) <= 7]
+        proximas = [self._linha_reuniao(e) for e in evs if not self.ja_aconteceu(e) and u.dias_entre(hoje, e["inicio"]) <= 14]
         passadas.reverse()
         return {"passadas": passadas, "proximas": proximas, "pasta_novos": len(self.pasta().listar())}
 
@@ -368,7 +385,7 @@ class Reunioes:
         est = self.estado_reuniao(ev)
         decididos = [self._comb(c) for c in self.reg.todos("combinados", "evento_id=?", (eid,), "quem DESC, data, id")]
         return {"evento": {"id": ev["id"], "titulo": ev["titulo"], "data_rotulo": u.rotulo_dia(ev["inicio"]), "inicio": ev["inicio"][11:16],
-                           "fim": ev["fim"][11:16], "local": ev["local"], "passado": ev["fim"] <= self.agora(), "convite": ev["convite"]},
+                           "fim": ev["fim"][11:16], "local": ev["local"], "passado": self.ja_aconteceu(ev), "convite": ev["convite"]},
                 "cliente": self.resumo_cliente(cid), "negocio": {"id": n["id"], "titulo": n["titulo"], "etapa": n["etapa"]} if n else None,
                 "estado": est, "estado_rotulo": ESTADOS[est], "transcricao": self._resumo_transcricao(t) if t else None,
                 "analise": {"hora": a["pedido_em"][11:16], "estado": a["estado"]} if a else None,
@@ -452,24 +469,21 @@ class Reunioes:
             raise Erro("Escolha o cliente da conversa.")
         cid = self.contato(int(corpo["cliente_id"]))["id"]
         nome, falas = self._ler_conversa(corpo)
-        hoje, agora = self.hoje(), self.agora()
-        data = data_da_conversa(falas, nome)
-        aviso = ""
-        if data and data > hoje:
-            aviso = "A conversa é de %s, depois de hoje no painel; ficou com a data de hoje." % u.ddmmaaaa(data)
-        if not data or data > hoje:
-            data = hoje
+        # 10/12 16h30 (vendedora): a reunião fica com a data e a hora da conversa, mesmo depois de hoje no painel;
+        # sem data na conversa, hoje; sem hora, 9h
+        data = data_da_conversa(falas, nome) or self.hoje()
+        hora = hora_da_conversa(falas) or ("09:00" if data != self.hoje() else "")
         dur = max(30, int(tr.duracao(falas) / 60 + 0.5))
-        if data == hoje:
-            fim = u.parse_iso(agora)
-            ini = fim - timedelta(minutes=dur)
-        else:
-            ini = u.parse_iso(data + "T09:00")
+        if hora:
+            ini = u.parse_iso(data + "T" + hora)
             fim = ini + timedelta(minutes=dur)
+        else:
+            fim = u.parse_iso(self.agora())
+            ini = fim - timedelta(minutes=dur)
         titulo = titulo_da_conversa(falas) or "Conversa com " + self.nome_cliente(self.contato(cid))
         with self.reg.grupo("Conversa registrada fora da agenda"):
             eid = self.reg.inserir("eventos", {"titulo": titulo, "inicio": u.agora_iso(ini), "fim": u.agora_iso(fim),
-                                               "local": "Fora da agenda", "registrado": 0, "tipo": "", "convite": ""})
+                                               "local": FORA_DA_AGENDA, "registrado": 0, "tipo": "", "convite": ""})
             self.reg.associar("evento", eid, "contato", cid)
             for nid in self.reg.associados("contato", cid, "negocio"):
                 n = self.reg.um("negocios", nid)
@@ -477,13 +491,13 @@ class Reunioes:
                     self.reg.associar("evento", eid, "negocio", nid)
                     break
             self.adicionar_transcricao(eid, dict(corpo, origem=corpo.get("origem") or "pasta"))
-        return {"ok": True, "mensagem": "Conversa registrada" + (". " + aviso if aviso else ""), "desfazer": True, "id": eid}
+        return {"ok": True, "mensagem": "Conversa registrada", "desfazer": True, "id": eid}
 
     def adicionar_transcricao(self, eid, corpo):
         ev = self.reg.um("eventos", eid)
         if not ev or not self._e_reuniao(ev):
             raise Erro("Reunião não encontrada.", 404)
-        if ev["fim"] > self.agora():
+        if not self.ja_aconteceu(ev):
             raise Erro("A reunião ainda não aconteceu.")
         if corpo.get("consentimento") is not True:
             raise Erro("Confirme que os participantes concordaram com a gravação. Sem isso, a transcrição não é guardada.")

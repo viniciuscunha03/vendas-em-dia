@@ -73,12 +73,17 @@ def rodar(b, largo, falhas):
     r.toque("label.consente")
     r.toque("[data-k=tx-guardar-analisar]")
     pg.wait_for_selector("[data-k=pos-conferir]", timeout=15000)  # a revisão abre sozinha
+    # 16h30 (vendedora): a reunião fica com a data da conversa (10/12); a revisão não acusa data diferente
+    if pg.locator("[data-k=conf-data]").count() and "não bate" in pg.locator("[data-k=conf-data]").inner_text():
+        falhas.append("%s: a reunião registrada não ficou com a data da conversa: %r" % (nome, pg.locator("[data-k=conf-data]").inner_text()))
     t = r.toques[r.tarefa] + r.campos[r.tarefa]
     print(nome, "toques até a revisão:", t)
     if t > META_TOQUES:
         falhas.append("%s: passou da meta: %d toques" % (nome, t))
     pg.evaluate("location.hash = '#/reunioes'")
     pg.wait_for_selector("text=Ateliê Margarida")
+    if "10 dez" not in pg.locator("[data-k^='reu:']", has_text="Ateliê Margarida").first.inner_text():
+        falhas.append("%s: na lista, a reunião do Ateliê não está em 10 dez" % nome)
 
     # escolher na busca um cliente que não é da conversa avisa
     r.toque("[data-k=reg-pasta]")

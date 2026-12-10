@@ -899,7 +899,7 @@
       });
       if (c.tarefa && typeof c.tarefa === "object" && !Array.isArray(c.tarefa)) c.tarefa = { titulo: String(c.tarefa.titulo == null ? "" : c.tarefa.titulo), data: String(c.tarefa.data || ""), falas: it["tarefa:0"] || [] };
     }
-    return { evento: { id: ev.id, titulo: ev.titulo, data_rotulo: rotuloDia(ev.inicio), inicio: ev.inicio.slice(11, 16), fim: ev.fim.slice(11, 16), local: ev.local, registrado: !!ev.registrado, passado: ev.fim <= agora() },
+    return { evento: { id: ev.id, titulo: ev.titulo, data_rotulo: rotuloDia(ev.inicio), inicio: ev.inicio.slice(11, 16), fim: ev.fim.slice(11, 16), local: ev.local, registrado: !!ev.registrado, passado: jaAconteceu(ev) },
       cliente: resumoCliente(cid), negocio: n ? { id: n.id, titulo: n.titulo, etapa: n.etapa, funil: n.funil } : null, etapas: n ? FUNIS[n.funil] : [], campos: CAMPOS_POS, sugestao: s,
       transcricao: !!t, proposta_livre: primeiroLivre(maisDias(hoje(), 7), 45), criados: todos("combinados", function (k) { return k.evento_id === id; }, porChaves("id")).map(combT), conferencia: conf };
   }
@@ -1408,14 +1408,14 @@
     var cid = eventoCliente(ev), est = estadoReuniao(ev);
     var ab = cid ? todos("combinados", function (c) { return c.contato_id === cid; }).filter(function (c) { return !combT(c).cumprido; }).length : 0;
     return { id: ev.id, titulo: ev.titulo, data: ev.inicio.slice(0, 10), data_rotulo: rotuloDia(ev.inicio), inicio: ev.inicio.slice(11, 16), fim: ev.fim.slice(11, 16),
-      cliente: resumoCliente(cid), passado: ev.fim <= agora(), estado: est, estado_rotulo: ESTADOS[est], abertos: ab };
+      cliente: resumoCliente(cid), passado: jaAconteceu(ev), estado: est, estado_rotulo: ESTADOS[est], abertos: ab };
   }
   function reunioes() {
     receberAnalises();
     var ag = agora(), h = hoje();
     var evs = todos("eventos", null, porChaves("inicio", "id")).filter(eReuniao);
-    var passadas = evs.filter(function (e) { return e.fim <= ag && diasEntre(e.inicio, h) <= 7; }).map(linhaReuniao).reverse();
-    var proximas = evs.filter(function (e) { return e.fim > ag && diasEntre(h, e.inicio) <= 14; }).map(linhaReuniao);
+    var passadas = evs.filter(function (e) { return jaAconteceu(e) && diasEntre(e.inicio, h) <= 7; }).map(linhaReuniao).reverse();
+    var proximas = evs.filter(function (e) { return !jaAconteceu(e) && diasEntre(h, e.inicio) <= 14; }).map(linhaReuniao);
     return { passadas: passadas, proximas: proximas, pasta_novos: CON.reunioes.listar().length };
   }
   function resumoTranscricao(t) {
@@ -1428,7 +1428,7 @@
     var ev = um("eventos", eid); if (!ev || !eReuniao(ev)) throw new Erro("Reunião não encontrada.", 404);
     var cid = eventoCliente(ev), nid = primeiro("evento", eid, "negocio"), n = nid ? um("negocios", nid) : null, t = transcricaoDe(eid), a = analiseDe(eid), est = estadoReuniao(ev);
     var dec = todos("combinados", function (c) { return c.evento_id === eid; }, porChaves("-quem", "data", "id")).map(combT);
-    return { evento: { id: ev.id, titulo: ev.titulo, data_rotulo: rotuloDia(ev.inicio), inicio: ev.inicio.slice(11, 16), fim: ev.fim.slice(11, 16), local: ev.local, passado: ev.fim <= agora(), convite: ev.convite },
+    return { evento: { id: ev.id, titulo: ev.titulo, data_rotulo: rotuloDia(ev.inicio), inicio: ev.inicio.slice(11, 16), fim: ev.fim.slice(11, 16), local: ev.local, passado: jaAconteceu(ev), convite: ev.convite },
       cliente: resumoCliente(cid), negocio: n ? { id: n.id, titulo: n.titulo, etapa: n.etapa } : null, estado: est, estado_rotulo: ESTADOS[est],
       transcricao: t ? resumoTranscricao(t) : null, analise: a ? { hora: a.pedido_em.slice(11, 16), estado: a.estado } : null,
       privacidade: PRIVACIDADE, assistente: SUG.estado, decididos: dec, abertos: cid ? combinadosDoCliente(cid) : null };
@@ -1441,7 +1441,7 @@
   }
   function adicionarTranscricao(eid, c) {
     var ev = um("eventos", eid); if (!ev || !eReuniao(ev)) throw new Erro("Reunião não encontrada.", 404);
-    if (ev.fim > agora()) throw new Erro("A reunião ainda não aconteceu.");
+    if (!jaAconteceu(ev)) throw new Erro("A reunião ainda não aconteceu.");
     if (c.consentimento !== true) throw new Erro("Confirme que os participantes concordaram com a gravação. Sem isso, a transcrição não é guardada.");
     if (transcricaoDe(eid)) throw new Erro("Esta reunião já tem transcrição. Apague a atual para trocar.");
     var origem = c.origem, nome = limpo(c.nome || "", 120, false, "nome do arquivo"), r;
@@ -1520,6 +1520,16 @@
     var n = /(\d{4})-(\d{2})-(\d{2})/.exec(nome || "");
     return n ? n[1] + "-" + n[2] + "-" + n[3] : "";
   }
+  function horaDaConversa(falas) {
+    var cab = cabecalho(falas);
+    for (var i = 0; i < cab.length; i++) {
+      var m = /\b([01]?\d|2[0-3])\s*(?:h|:)\s*([0-5]\d)?\b/i.exec(cab[i].texto.replace(new RegExp(RE_DATA.source, "g"), ""));
+      if (m) return ("0" + parseInt(m[1], 10)).slice(-2) + ":" + (m[2] || "00");
+    }
+    return "";
+  }
+  /* passou, ou é conversa gravada registrada fora da agenda (já aconteceu), igual ao servidor */
+  function jaAconteceu(ev) { return ev.fim <= agora() || ev.local === "Fora da agenda"; }
   function tituloDaConversa(falas) {
     var cab = cabecalho(falas);
     for (var i = 0; i < cab.length; i++) {
@@ -1570,14 +1580,13 @@
   function registrarConversa(c) {
     if (c.consentimento !== true) throw new Erro("Confirme que os participantes concordaram com a gravação. Sem isso, a transcrição não é guardada.");
     if (!c.cliente_id) throw new Erro("Escolha o cliente da conversa.");
-    var cid = contato(parseInt(c.cliente_id, 10)).id, lido = lerConversa(c), nome = lido[0], falas = lido[1], h = hoje(), ag = agora();
-    var data = dataDaConversa(falas, nome), aviso = "";
-    if (data && data > h) aviso = "A conversa é de " + ddmmaaaa(data) + ", depois de hoje no painel; ficou com a data de hoje.";
-    if (!data || data > h) data = h;
+    var cid = contato(parseInt(c.cliente_id, 10)).id, lido = lerConversa(c), nome = lido[0], falas = lido[1];
+    /* 10/12 16h30 (vendedora): a reunião fica com a data e a hora da conversa, mesmo depois de hoje no painel */
+    var data = dataDaConversa(falas, nome) || hoje(), hora = horaDaConversa(falas) || (data !== hoje() ? "09:00" : "");
     var dur = Math.max(30, Math.floor(TR.duracao(falas) / 60 + 0.5)), ini, fim;
     function iso(ms) { return new Date(ms).toISOString().slice(0, 16); }
-    if (data === h) { fim = ag; ini = iso(Date.parse(ag + ":00Z") - dur * 60000); }
-    else { ini = data + "T09:00"; fim = iso(Date.parse(ini + ":00Z") + dur * 60000); }
+    if (hora) { ini = data + "T" + hora; fim = iso(Date.parse(ini + ":00Z") + dur * 60000); }
+    else { fim = agora(); ini = iso(Date.parse(fim + ":00Z") - dur * 60000); }
     var titulo = tituloDaConversa(falas) || "Conversa com " + nomeCliente(contato(cid)), eid;
     grupo("Conversa registrada fora da agenda", function () {
       eid = inserir("eventos", { titulo: titulo, inicio: ini, fim: fim, local: "Fora da agenda", registrado: 0, tipo: "", convite: "" });
@@ -1586,7 +1595,7 @@
       if (negs.length) associar("evento", eid, "negocio", negs[0].id);
       adicionarTranscricao(eid, Object.assign({}, c, { origem: c.origem || "pasta" }));
     });
-    return { ok: true, mensagem: "Conversa registrada" + (aviso ? ". " + aviso : ""), desfazer: true, id: eid };
+    return { ok: true, mensagem: "Conversa registrada", desfazer: true, id: eid };
   }
   function conferencia(ev, cid, s, falas) {
     if (!s || !falas.length) return null;

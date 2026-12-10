@@ -54,12 +54,19 @@ class TestForaDaAgenda(unittest.TestCase):
         self.assertEqual(nova["titulo"], "Visita Ateliê Margarida")
         self.assertTrue(nova["passado"])
         self.assertEqual(nova["estado"], "recebida")
-        # a conversa é de 10/12 e o painel está em 07/12: fica com a data de hoje e avisa
-        self.assertEqual(nova["data"], "2026-12-07")
-        self.assertIn("10/12/2026", r["mensagem"])
+        # 16h30 (vendedora): a conversa é de 10/12 e o painel está em 07/12; a reunião fica com a data da conversa,
+        # conta como já acontecida e a conferência da análise não acusa data diferente
+        self.assertEqual(nova["data"], "2026-12-10")
+        self.assertEqual(nova["inicio"], "09:00")
+        self.assertEqual(chamar(self.p, "GET", "/api/reunioes/%d" % r["id"])[1]["evento"]["passado"], True)
+        self.assertEqual(r["mensagem"], "Conversa registrada")
         self.assertNotIn(ATELIE, [a["nome"] for a in chamar(self.p, "GET", "/api/reunioes/pasta")[1]["arquivos"]])
         # dali segue o fluxo de sempre: analisar
         self.assertEqual(chamar(self.p, "POST", "/api/reunioes/%d/analisar" % r["id"], {})[0], 200)
+        pos = chamar(self.p, "GET", "/api/pos/%d" % r["id"])[1]
+        self.assertTrue(pos["evento"]["passado"])
+        conf = pos.get("conferencia") or {}
+        self.assertFalse(any("reunião é de" in m for m in conf.get("motivos", [])), conf)
 
     def test_desfazer_tira_a_reuniao_e_devolve_o_arquivo(self):
         r = chamar(self.p, "POST", "/api/reunioes/registrar", {"nome": ATELIE, "cliente_id": self.atelie, "consentimento": True})[1]
@@ -76,7 +83,15 @@ class TestForaDaAgenda(unittest.TestCase):
         r = chamar(p, "POST", "/api/reunioes/registrar", {"nome": "atelie.txt", "cliente_id": self.atelie, "consentimento": True})[1]
         nova = [x for x in chamar(p, "GET", "/api/reunioes")[1]["passadas"] if x["id"] == r["id"]][0]
         self.assertEqual(nova["data"], "2026-12-03")
-        self.assertEqual(r["mensagem"], "Conversa registrada")
+        self.assertEqual(nova["inicio"], "09:00")
+
+    def test_hora_do_cabecalho(self):
+        p = apoio.painel()
+        with open(os.path.join(p.pasta().entrada, "x.txt"), "w", encoding="utf-8") as f:
+            f.write("Transcrição: Visita Ateliê Margarida, 10/12/2026, às 14h30\n\n[00:00:03] Bia: Bom dia, Simone!\n[00:40:00] Simone Farias: Até mais.\n")
+        r = chamar(p, "POST", "/api/reunioes/registrar", {"nome": "x.txt", "cliente_id": self.atelie, "consentimento": True})[1]
+        nova = [x for x in chamar(p, "GET", "/api/reunioes")[1]["passadas"] if x["id"] == r["id"]][0]
+        self.assertEqual((nova["data"], nova["inicio"], nova["fim"]), ("2026-12-10", "14:30", "15:10"))
 
     def test_sem_consentimento_ou_sem_cliente_nao_grava(self):
         st, r = chamar(self.p, "POST", "/api/reunioes/registrar", {"nome": ATELIE, "cliente_id": self.atelie})
