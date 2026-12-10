@@ -14,7 +14,13 @@ HOJE=__import__("datetime").date.today().isoformat()
 # Registro de hoje parecido com o real: várias linhas por agente na mesma rodada, minutos acumulados
 def linha(rod,ag,tar,feitas,total,hora,mins,ini): return json.dumps({"data":HOJE,"rodada":rod,"agente":ag,"tarefa":tar,"etapas_concluidas":feitas,"etapas_total":total,"hora":hora,"agora":"Passo "+str(feitas)+" de "+ag,"testes":"passando","entregou":False,"inicio":ini,"fim":None,"minutos":mins,"travado":None})
 reg_hoje=[linha("11h","designer",14,0,3,"11:04",0,"11:04"),linha("11h","designer",14,1,3,"11:10",6,"11:04"),linha("11h","designer",14,3,3,"11:25",21,"11:04"),
- linha("11h","revisor",4,0,2,"11:04",0,"11:04"),linha("11h","revisor",4,2,2,"11:20",16,"11:04")]
+ linha("11h","revisor",4,0,2,"11:04",0,"11:04"),linha("11h","revisor",4,2,2,"11:20",16,"11:04"),
+ # C1 item 12: segundo trecho do revisor na mesma rodada (outro início) soma aos minutos
+ linha("11h","revisor",4,1,1,"11:30",5,"11:25"),
+ # C1: vendedora numa rodada que já passou, sem fim: não pode aparecer Trabalhando
+ linha("11h","vendedora",14,0,2,"11:06",2,"11:06"),
+ # C1: integracoes terminou o trecho na rodada atual (10h): Concluiu, não Trabalhando
+ json.dumps({"data":HOJE,"rodada":"10h","agente":"integracoes","tarefa":3,"etapas_concluidas":2,"etapas_total":2,"hora":"10:12","agora":"Terminou","testes":"passando","entregou":True,"inicio":"10:06","fim":"10:12","minutos":6,"travado":None})]
 reg='\n'.join([json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"vendedora","tarefa":0,"etapas_concluidas":1,"etapas_total":3,"testes":"","entregou":False,"inicio":"13:50","fim":"14:10","minutos":20,"travado":None}),
  *reg_hoje, json.dumps({"data":HOJE,"rodada":"10h","agente":"designer","tarefa":4,"etapas_concluidas":1,"etapas_total":2,"hora":"10:14","agora":"Desenhando o modulo Agenda com a semana em colunas","testes":"passando","entregou":False,"inicio":"10:06","fim":None,"minutos":8,"travado":None}),
  json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"cliente-lojista","tarefa":5,"etapas_concluidas":2,"etapas_total":4,"testes":"passando","entregou":True,"inicio":"13:46","fim":"13:58","minutos":12,"travado":None})])
@@ -24,6 +30,10 @@ diario_hoje=("# Diário\n\n## Rodada das 7h\n\n### Para o Vini\n\n- Aprovar o pe
  "- Liberar a pesquisa feita às 13h53? Opções: sim ou não. Recomendamos: sim, porque o Vini pediu.\n- Já respondida pela Sala? Opções: A ou B. Recomendamos: A, porque sim.\n\n"
  "## Rodada das 8h\n\n- Fora da seção: Pergunta solta? Opções: A ou B. Recomendamos: A, porque sim.\n\n### Para o Vini\n\nNenhuma pergunta nesta rodada.\n\n"
  "## Rodada das 9h\n\n### Para o Vini\n\n- Pergunta ainda aberta? Opções: A ou B. Recomendamos: A, porque sim.\n\n"
+ "## Rodada das 10h\n\n### Para o Vini\n\n- Pergunta já decidida no diário? Opções: A ou B. Recomendamos: A, porque sim.\n"
+ "- Liberar o teste novo da agenda amanhã cedo? Opções: A ou B. Recomendamos: A, porque sim.\n\n"
+ "## Rodada das 11h\n\n### Respostas aos recados\n\n- 11:05, de orquestrador: Resposta \"Pergunta já decidida no diário?\": A, feito.\n\n"
+ "### Para o Vini\n\n- Liberar o teste novo da agenda hoje? Opções: A (sim, hoje) ou B (depois). Recomendamos: A, porque sim.\n\n"
  "## Nota\n\nA pesquisa das 13h53 foi autorizada; a pergunta pode ser encerrada.\n")
 recado_hoje="# Recados\n\n## 09:30 para Orquestrador\n\nDecisão: Já respondida pela Sala? Resposta: A.\n\nEstado: a ler\n"
 fs={"diario/"+HOJE+".md":diario_hoje,"recados/"+HOJE+".md":recado_hoje,"painel/demo/painel-demo.html":open(repo+"/painel/demo/painel-demo.html",encoding="utf-8").read(),"lista-de-melhorias.md":lista,"diario/registro.jsonl":reg,"diario/2026-12-08.md":diario,"recados/2026-12-08.md":recado,"documento-do-produto.md":"# Doc\n\nTexto **forte**."}
@@ -48,16 +58,30 @@ async def main():
     await pg.screenshot(path="/tmp/sala-geral.png",full_page=True)
     # Etapa 4: minutos pela última linha de cada agente em cada rodada
     md = await pg.evaluate("['designer','revisor'].map(id => document.querySelector('article.agente[aria-labelledby=ag-'+id+'] .ultima').textContent)"); print("minutos hoje (designer, revisor):", md)
-    assert md == ["%d min hoje" % (21+8), "16 min hoje"], "minutos somados a mais: %s" % md
+    assert md == ["%d min hoje" % (21+8), "%d min hoje" % (16+5)], "minutos errados (somar todos os trechos, sem repetir linha): %s" % md
+    # C1: só Trabalhando quem tem linha sem fim na rodada atual (10h); tarefa antiga parada não aparece
+    est = await pg.evaluate("Object.fromEntries(['designer','vendedora','integracoes','construtor'].map(id => { const a = document.querySelector('article.agente[aria-labelledby=ag-'+id+']'); return [id, a.querySelector('.estado').textContent + ' | ' + a.querySelector('.tarefa-atual').textContent]; }))"); print("estados:", est)
+    assert est["designer"].startswith("Trabalhando"), "designer com linha aberta na rodada atual devia estar Trabalhando"
+    assert not est["vendedora"].startswith("Trabalhando"), "vendedora sem linha na rodada atual aparece Trabalhando"
+    assert est["integracoes"].startswith("Concluiu"), "integracoes terminou o trecho e devia aparecer Concluiu"
+    assert not est["construtor"].startswith("Trabalhando") and "Filtro de dado sensível" not in est["construtor"], "construtor aparece numa tarefa antiga: " + est["construtor"]
     await pg.evaluate("location.hash='#tarefas'"); await pg.wait_for_timeout(400)
     col = await pg.inner_text("section.coluna[aria-labelledby=col-esperando]"); print("coluna Esperando tem a tarefa 99:", "Tarefa de teste da Sala" in col)
     assert "Tarefa de teste da Sala" in col, "estado esperando o Vini lido errado"
     await pg.evaluate("location.hash='#geral'"); await pg.wait_for_timeout(400)
     espera = await pg.inner_text("#vista-geral")
+    assert await pg.inner_text("#h-geral") == "Rodada em andamento", "há rodada em andamento e o topo diz outra coisa"
     for velha in ["pedido velho","13h53","Já respondida","Pergunta solta"]: assert velha not in espera, "pergunta velha no Espera por você: " + velha
     assert "Pergunta ainda aberta?" in espera and "Tarefa de teste da Sala" in espera, "faltou pendencia valida no Espera por você"
+    # C1: respondida no diário sai; repetida fica só a mais nova; opção com vírgula fica inteira
+    assert "Pergunta já decidida no diário" not in espera, "pergunta respondida no diário continua no Esperando você"
+    assert "amanhã cedo" not in espera and "agenda hoje?" in espera, "pergunta repetida aparece duas vezes ou sumiu a mais nova"
+    assert "A (sim, hoje)" in espera, "opção com vírgula foi partida em dois botões"
     for v in ["tarefas","conversa","diario","consumo","ajustes"]:
       await pg.evaluate(f"location.hash='#{v}'"); await pg.wait_for_timeout(400); await pg.screenshot(path=f"/tmp/sala-{v}.png",full_page=True)
+    ajustes = await pg.inner_text("#vista-ajustes")
+    assert "Nada entra no principal sem sua aprovação" not in ajustes and "Principal parado" in ajustes, "Configurações não dizem que o principal está parado"
+    assert "até 17h" not in ajustes and "madrugada estão pausadas" in ajustes, "Configurações com horário de boletim antigo"
     await pg.evaluate("location.hash='#conversa'"); await pg.wait_for_timeout(300)
     await pg.click("text=Recado ao agente"); await pg.fill("#campoMsg","teste de recado"); await pg.click("#btnEnviarMsg"); await pg.wait_for_timeout(800)
     await pg.evaluate("location.hash='#geral'"); await pg.wait_for_timeout(500)

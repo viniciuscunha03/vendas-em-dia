@@ -630,8 +630,9 @@ function montar(lista, registro, diarios, recados, prs, rodadas){
   const {tarefas, ritmo} = lerLista(lista);
   const reg = registro.filter(r => r && r.agente).map(r => Object.assign({}, r, {agente: /^cliente-/.test(r.agente) ? "clientes" : r.agente === "supervisor-sala" ? "revisor" : r.agente}));
   DADOS.listaMd = lista; DADOS.registroBruto = reg;
-  // Minutos: cada linha traz o total da rodada até ali; vale só a última linha de cada agente em cada rodada.
-  const chaveR = r => r.data + "|" + (r.rodada || r.inicio || "") + "|" + r.agente, ultimaDe = {};
+  // Minutos: cada linha traz o total do trecho até ali (o trecho é marcado pelo início). Vale a última linha de cada trecho,
+  // e os trechos de um agente na mesma rodada somam.
+  const chaveR = r => r.data + "|" + (r.rodada || "") + "|" + r.agente + "|" + (r.inicio || ""), ultimaDe = {};
   reg.forEach((r, i) => { ultimaDe[chaveR(r)] = i; });
   const minR = (r, i) => ultimaDe[chaveR(r)] === i ? (+r.minutos || 0) : 0;
   DADOS.ritmo = ritmo; DADOS.prs = prs; DADOS.rodadas = rodadas; DADOS.diariosMd = diarios;
@@ -681,22 +682,28 @@ function montar(lista, registro, diarios, recados, prs, rodadas){
   // Estado de cada agente
   const vivoR = rodadas.find(r => r.last_run && /RUNNING|PENDING/.test(r.last_run.status)), rodando = !!vivoR;
   const desde = vivoR && vivoR.last_run.fired_at ? " desde " + hhmm(new Date(vivoR.last_run.fired_at)) : "";
-  const iniR = vivoR && vivoR.last_run.fired_at ? hhmm(new Date(vivoR.last_run.fired_at)) : "00:00";
+  // Rodada atual: a da linha mais recente de hoje no registro, e só se há rodada em andamento nas tarefas agendadas.
+  const deHoje = reg.filter(r => r.data === HOJE), rodadaAtual = rodando && deHoje.length ? deHoje[deHoje.length - 1].rodada : null;
+  DADOS.rodadaAtual = rodadaAtual;
   DADOS.agentes.forEach(a => {
     const minhas = DADOS.tarefas.filter(t => t.agente === a.id && t.coluna !== "entregue");
-    const t = minhas.find(x => x.coluna === "construcao" || x.coluna === "revisao") || minhas.find(x => x.travada || x.coluna === "esperando") || minhas[0];
+    // Tarefa mostrada: a da última linha do agente hoje; sem linha hoje, só a que espera você (nada de tarefa antiga parada).
+    const minhaHoje = deHoje.filter(r => r.agente === a.id).slice(-1)[0];
+    const tHoje = minhaHoje ? DADOS.tarefas.find(x => x.n === +minhaHoje.tarefa) : null;
+    const t = tHoje || minhas.find(x => x.travada || x.coluna === "esperando");
     a.tarefa = t ? t.id : "";
-    const meus = reg.filter(r => r.agente === a.id && r.data === HOJE && (!rodando || String(r.fim || r.inicio || "") >= iniR)), ul = meus[meus.length - 1];
+    const meus = rodadaAtual ? deHoje.filter(r => r.agente === a.id && r.rodada === rodadaAtual) : [], ul = meus[meus.length - 1];
+    const aberto = !!ul && !ul.fim && !ul.entregou;
     a.prog = ul && +ul.etapas_total ? {feitas: Math.min(+ul.etapas_concluidas || 0, +ul.etapas_total), total: +ul.etapas_total, tarefa: ul.tarefa} : {feitas:0, total:0};
     const s = (ritmo[a.id] || "").toLowerCase(), u = reg.filter(r => r.agente === a.id).slice(-1)[0];
     a.ultima = u ? (DADOS.diario[reg.indexOf(u)] || [])[3] || "" : "Ainda não registrou trabalho.";
     if(/paus/.test(s)){ a.estado = "parado"; a.detalheEstado = "Pausado"; }
+    else if(aberto){ a.estado = "trabalhando"; a.detalheEstado = "Na rodada" + desde; }
     else if(t && t.travada){ a.estado = "travado"; a.detalheEstado = t.pergunta ? "Esperando sua resposta" : "Travado"; }
     else if(t && t.coluna === "esperando"){ a.estado = "esperando"; a.detalheEstado = "Esperando sua aprovação"; }
-    else if(rodando && (t || a.id === "orquestrador" || a.id === "revisor" || a.id === "vendedora")){ a.estado = "trabalhando"; a.detalheEstado = "Na rodada" + desde; }
-    else if(rodando){ a.estado = "parado"; a.detalheEstado = a.id === "auditor" ? "Entra no fechamento do bloco" : "Não entra nesta rodada"; }
-    else { a.estado = "parado"; a.detalheEstado = t ? "Volta na próxima rodada" : "Sem tarefa agora"; }
-    if(a.estado === "trabalhando" && a.prog && a.prog.total && a.prog.feitas >= a.prog.total){ a.estado = "concluiu"; a.detalheEstado = "Fez a parte dele nesta rodada; aguarda a próxima tarefa"; }
+    else if(ul){ a.estado = "concluiu"; a.detalheEstado = "Fez a parte dele nesta rodada"; }
+    else if(rodando){ a.estado = "parado"; a.detalheEstado = "Não entrou nesta rodada"; }
+    else { a.estado = "parado"; a.detalheEstado = "Sem rodada agora"; }
   });
   DADOS.carregado = true;
 }
@@ -710,6 +717,12 @@ function lerDecisoes(textos, recados, prsAbertos){
   const FECHOU = /respondid|encerrad|resolvid|não é preciso perguntar|~~/i;
   const marcas = l => (l.match(/\d{1,2}h\d{2}|#\d+|tarefa \d+/gi) || []).map(x => x.toLowerCase());
   const vistas = new Set(), out = [];
+  // Perguntas já respondidas no diário: as que aparecem entre aspas na seção "Respostas aos recados".
+  const respostasDiario = [];
+  textos.forEach(([origem, txt]) => { if(!/^diário/.test(origem)) return;
+    (txt || "").split(/^#{1,6}\s*Respostas aos recados.*$/mi).slice(1).forEach(sec => { const corpo = sec.split(/\n#{1,6}\s/)[0];
+      (corpo.match(/"[^"\n]+\?"|“[^”\n]+\?”/g) || []).forEach(q => respostasDiario.push(q.slice(1, -1))); }); });
+  textos = textos.slice().sort((a, b) => String(a[0]).localeCompare(String(b[0])));
   textos.forEach(([origem, txt]) => {
     const linhas = (txt || "").split("\n"), doDiario = /^diário/.test(origem);
     let naSecao = !doDiario;
@@ -723,12 +736,19 @@ function lerDecisoes(textos, recados, prsAbertos){
       const mq = marcas(l); if(mq.length && linhas.slice(i + 1).some(o => FECHOU.test(o) && marcas(o).some(x => mq.includes(x)))) return;
       const pergunta = m[1].replace(/\*\*/g, "").trim(); if(vistas.has(pergunta)) return; vistas.add(pergunta);
       if(respondidas.includes("Decisão: " + pergunta)) return;
-      const opcoes = m[2].split(/\s*,\s*|\s+ou\s+/i).map(s => s.trim()).filter(Boolean).slice(0, 4);
+      let opcoes = m[2].split(/\s+ou\s+/i).map(s => s.trim()).filter(Boolean); if(opcoes.length < 2) opcoes = m[2].split(/\s*,\s*/).map(s => s.trim()).filter(Boolean); opcoes = opcoes.slice(0, 4);
+      if(respostasDiario.some(q => parecida(q, pergunta))) return;
       if(opcoes.length >= 2) out.push({pergunta, opcoes, recomenda:m[3].trim(), origem});
     });
   });
-  return out.slice(0, 3);
+  // Pergunta repetida (outra parecida feita depois): fica só a mais nova.
+  return out.filter((d, i) => !out.slice(i + 1).some(o => parecida(o.pergunta, d.pergunta))).slice(0, 3);
 }
+function palavrasDe(s){ return new Set(nomeSemAcento(String(s)).replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(w => w.length > 3)); }
+// Parecidas: iguais, ou com pelo menos 3 palavras em comum e 60% das palavras da menor.
+function parecida(a, b){ const x = palavrasDe(a), y = palavrasDe(b); if(!x.size || !y.size) return false;
+  if([...x].join(" ") === [...y].join(" ")) return true;
+  const comuns = [...x].filter(w => y.has(w)).length; return comuns >= 3 && comuns / Math.min(x.size, y.size) >= 0.6; }
 async function decidir(d, opcao, botao){
   botao.disabled = true;
   try{ await gravarRecado("orquestrador", "Decisão: " + d.pergunta + " Resposta: " + opcao + "."); avisar("Decisão gravada. A equipe aplica na próxima rodada."); await atualizar(); }
@@ -849,8 +869,8 @@ function vGeral(){
   const prox = proximaRodada(), hs = horariosHoje(), AG = agoraMin();
   const hero = el("div", {class:"hero"}, [
     el("p", {class:"data", text: capital(dataLonga(HOJE)) + ", " + hhmm(new Date())}),
-    el("h1", {id:"h-geral", text: prox ? "Próxima rodada " + (prox.hoje ? "às " + prox.hora : "em " + fmtData(prox.data) + " às " + prox.hora) : "Sem rodada agendada"}),
-    el("p", {class:"linha2", text: prox ? capital(faltamTexto(prox.faltam)) + "." : "Confira as tarefas agendadas em claude.ai/code."}),
+    el("h1", {id:"h-geral", text: vivaAgora() ? "Rodada em andamento" : prox ? "Próxima rodada " + (prox.hoje ? "às " + prox.hora : "em " + fmtData(prox.data) + " às " + prox.hora) : "Sem rodada agendada"}),
+    el("p", {class:"linha2", text: vivaAgora() ? (vivaAgora().last_run.fired_at ? "Começou às " + hhmm(new Date(vivaAgora().last_run.fired_at)) + "." : "Começou há pouco.") : prox ? capital(faltamTexto(prox.faltam)) + "." : "Confira as tarefas agendadas em claude.ai/code."}),
     el("div", {class:"hero-sis"}, [el("a", {class:"btn primario", href:SISTEMA_URL, target:"_blank", rel:"noopener"}, [icone("avancar"), "Abrir o Vendas em Dia"]), (vivaAgora() ? el("a", {class:"btn", href:"https://claude.ai/code/" + String(vivaAgora().last_run.session_id || "").replace(/^cse_/, "session_"), target:"_blank", rel:"noopener"}, [icone("trabalhando"), "Assistir ao vivo"]) : null)])
   ]);
   const pos = m => (m/1440*100).toFixed(2) + "%";
@@ -1252,10 +1272,10 @@ function vAjustes(){
   if(!DADOS.rodadas.length) ul.appendChild(el("li", {}, [el("span", {class:"t", text:"Não consegui ler as tarefas agendadas. Confira se a conexão Claude Code Remote está ligada para esta página."})]));
   h.appendChild(ul); h.appendChild(el("p", {class:"miudo", style:"margin-top:10px"}, ["Para ver uma rodada ao vivo: ", el("a", {href:"https://claude.ai/code", target:"_blank", rel:"noopener", text:"claude.ai/code"}), "."]));
   v.appendChild(h);
-  const b = el("div", {class:"bloco"}, [el("h2", {text:"Boletim"}), el("p", {class:"discreto", text:"Chega no celular ao fim de cada bloco: até 8h (madrugada) e até 12h (ajustes). Hoje, até 17h."})]);
+  const b = el("div", {class:"bloco"}, [el("h2", {text:"Boletim"}), el("p", {class:"discreto", text:"Às 18h, no fim da última rodada do dia. As rodadas da madrugada estão pausadas."})]);
   v.appendChild(b);
   const r = el("div", {class:"bloco"}, [el("h2", {text:"Regras fixas"})]);
-  [["Só dados fictícios na homologação","Nenhum dado real de cliente, senha ou chave entra no repositório."],["Nada entra no principal sem sua aprovação","Os agentes trabalham no ramo de homologação e nunca fazem o merge."],["Testes de regras fixas não mudam","Os testes de privacidade e de regras do painel são protegidos."]]
+  [["Só dados fictícios na homologação","Nenhum dado real de cliente, senha ou chave entra no repositório."],["Principal parado desde 09/12 às 10h36","Por sua decisão, nada vai ao principal. Os agentes trabalham só na homologação. Quando voltar, só entra o que você aprovar aqui."],["Testes de regras fixas não mudam","Os testes de privacidade e de regras do painel são protegidos."]]
     .forEach(([n, d]) => r.appendChild(el("div", {class:"regra-fixa"}, [icone("travado"), el("div", {class:"txt"}, [el("strong", {text:n}), el("span", {class:"miudo", style:"display:block", text:d})])])));
   v.appendChild(r);
   const bl = el("div", {class:"bloco"}, [el("div", {class:"titulo-linha"}, [el("h2", {id:"tit-backlog", text:"Lista de melhorias"}), el("span", {class:"discreto", text:"Ordem do repositório"})])]);
