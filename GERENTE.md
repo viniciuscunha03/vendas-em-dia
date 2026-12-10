@@ -27,8 +27,8 @@ Este caderno é para o Claude que faz o papel de **gerente do projeto** numa con
 
 | Nome | ID | Quando | Aviso no celular |
 | --- | --- | --- | --- |
-| Construção da madrugada (PAUSADA desde 09/12, 12h26) | trig_015iFB4uVxcW9CX77vDTUGgj | 4h03, 5h03, 6h03 todo dia | não |
-| Construção das 7h e boletim (PAUSADA desde 09/12, 12h26) | trig_01FSSt6d4rXwp9uFgc6G8YUe | 7h03 todo dia (fecha o bloco, auditoria e boletim até 8h) | sim |
+| Construção da madrugada (religada em 10/12, 20h14) | trig_015iFB4uVxcW9CX77vDTUGgj | 4h03, 5h03, 6h03 todo dia | não |
+| Construção das 7h e boletim (religada em 10/12, 20h14) | trig_01FSSt6d4rXwp9uFgc6G8YUe | 7h03 todo dia (fecha o bloco, auditoria e boletim até 8h) | sim |
 | Ajustes da manhã | trig_0165kwtTpyo9HLkgNVhm5uC7 | 10h03 e 11h03 todo dia (11h fecha com boletim até 12h) | sim |
 
 Rodadas extras de 09/12 (pedido do Vini às 11h56), uma vez só, janela de :03 a :55, seguindo a ordem da tarefa 14 (Sala, Clientes, passada de usabilidade com Agenda primeiro); só a das 21h faz auditoria e boletim, com aviso no celular:
@@ -89,6 +89,7 @@ Ritmo combinado: construção 4h a 7h, Vini aprova até 9h, ajustes 10h e 11h. R
 - 10/12, 12h56: uma das 3 reuniões do teste (tarefa 16) será bagunçada de propósito, para a homologação cobrar parte do que a vida real cobra. Homologação é o primeiro filtro; depois, teste com reunião gravada de verdade (sugerido ao Vini).
 - 10/12, 13h05: rodada do construtor entregou as 4 sobras e mais "Contatos registrados" (revisor aprovou, 1 devolução em Conexões). Teste de verdade da vendedora já funcionou: nota 3 em Números do mês e em Conexões. Sobras novas (tema escuro, menu lateral claro sobre claro, Conexões dizer "funciona", valor vendido em reais) vão às rodadas das 14h pela regra 11, sem rodada a mais. Vini aprovou as tarefas 4 e 14 pela Sala antes das 12h10 (marcadas, main parado).
 - 10/12, 18h09: Vini escolheu testar o Figma antes de criar um agente externo. Teste feito pelo gerente (não pelos agentes; regra 13 mantida): arquivo "Vendas em Dia - teste de tela Clientes" https://www.figma.com/design/g28jw9nyoLxIQFO6EYq5Gq , tela Clientes em 1280 e ficha no celular 390, dados fictícios, com bloco novo "O que ela contou". Conta Figma: plano starter, assento de visualização; criar arquivo em rascunho funcionou. Esperando a avaliação do Vini para decidir o agente externo.
+- 10/12, 20h14: Vini religou as rodadas da madrugada (4h, 5h, 6h e 7h com boletim), todo dia. Elas seguem a lista (frentes A, B e C) e as regras novas pelo homologacao.
 - 09/12: a Sala tem que mostrar o que cada agente faz em cada momento, com pouco texto (status, barra, uma linha "Agora").
 
 ## Pendências
