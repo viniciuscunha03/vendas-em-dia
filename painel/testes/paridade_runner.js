@@ -8,6 +8,10 @@ Date.now = function () { return agoraFixo; };  // relógio parado, como no teste
 global.window = { DADOS_FICTICIOS: JSON.parse(fs.readFileSync(path.join(raiz, "dados", "ficticios.json"), "utf8")),
   DESCRICOES_CONEXOES: JSON.parse(fs.readFileSync(path.join(raiz, "conectores", "descricoes.json"), "utf8")), console: console,
   ATRASO_ANALISE: 0 };
+// base de clientes que simula o CRM (tarefa 15): o mesmo resumo que a demonstração leva embutido
+window.CRM_BASE = JSON.parse(require("child_process").execFileSync("python3", ["-c",
+  "import json, sys; sys.path.insert(0, sys.argv[1]); from conectores.simulado_crm_planilhas import Adaptador; "
+  + "print(json.dumps(Adaptador().resumo_por_email()))", raiz], { encoding: "utf8" }));
 require(path.join(raiz, "web", "demo", "backend-demo.js"));
 var pedidos = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 var saida = pedidos.map(function (p) { return window.BackendDemo.tratarSincrono(p[0], p[1], p[2] || {}); });

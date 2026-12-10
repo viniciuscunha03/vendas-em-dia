@@ -678,9 +678,17 @@
 
   /* ------------------------------------------------------------ Clientes */
   function linhaCliente(c) {
-    var h = hoje(), ult = ultimoContato(c.id), atrasado = !!(c.proximo_data && c.proximo_data < h);
-    var prox = atrasado ? "Atrasado " + plural(diasEntre(c.proximo_data, h), "dia", "dias") : rotuloData(c.proximo_data, h);
-    return { id: c.id, nome: nomeCliente(c), pessoa: c.nome, roteiro: c.roteiro, etapa: c.etapa, proximo_passo: c.proximo_passo, proximo_data: c.proximo_data, proximo_rotulo: prox,
+    var h = hoje(), ult = ultimoContato(c.id), passo = c.proximo_passo, data = c.proximo_data;
+    var base = (window.CRM_BASE || {})[(c.email || "").toLowerCase()];
+    if (base && !c.nao_chamar && c.etapa !== "Encerrado") {
+      // a base de clientes completa o que o registro ainda não tem: contato mais recente e próximo passo
+      var antes = base.contatos.filter(function (d) { return d <= h; });
+      if (antes.length && antes[antes.length - 1] > (ult || "")) ult = antes[antes.length - 1];
+      if (!data && base.proximo_data) { passo = base.proximo_passo; data = base.proximo_data; }
+    }
+    var atrasado = !!(data && data < h);
+    var prox = atrasado ? "Atrasado " + plural(diasEntre(data, h), "dia", "dias") : rotuloData(data, h);
+    return { id: c.id, nome: nomeCliente(c), pessoa: c.nome, roteiro: c.roteiro, etapa: c.etapa, proximo_passo: passo, proximo_data: data, proximo_rotulo: prox,
       atrasado: atrasado, ultimo_contato: ult, ultimo_rotulo: rotuloHa(ult, h), encerrado: c.etapa === "Encerrado" || !!c.nao_chamar };
   }
   function clientes(q) {

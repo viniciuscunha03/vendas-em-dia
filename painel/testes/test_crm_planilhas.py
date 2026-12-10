@@ -85,5 +85,39 @@ class TestRecusa(unittest.TestCase):
             Adaptador(pasta=self.pasta).listar_clientes()
 
 
+class TestTelaClientes(unittest.TestCase):
+    """O servidor usa a base para o último contato e o próximo passo da lista e da ficha de Clientes."""
+
+    @classmethod
+    def setUpClass(cls):
+        from testes import apoio
+        cls.p = apoio.painel()
+        cls.base = Adaptador().resumo_por_email()
+
+    def test_lista_vem_viva(self):
+        linhas = self.p.clientes()["clientes"]
+        ativos = [l for l in linhas if not l["encerrado"]]
+        self.assertTrue(ativos)
+        self.assertTrue(all(l["ultimo_contato"] for l in ativos))
+        sem_passo = [l for l in ativos if not (l["proximo_passo"] and l["proximo_data"])]
+        self.assertLessEqual(len(sem_passo), 1)  # um cliente da base está sem próximo passo de propósito
+
+    def test_encerrado_nao_ganha_proximo_passo_da_base(self):
+        for c in self.p.reg.todos("contatos"):
+            if c["etapa"] == "Encerrado" or c["nao_chamar"]:
+                l = self.p._linha_cliente(c)
+                self.assertEqual((l["proximo_passo"], l["proximo_data"]), (c["proximo_passo"], c["proximo_data"]))
+
+    def test_ficha_usa_o_mesmo(self):
+        for c in self.p.reg.todos("contatos"):
+            b = self.base.get(c["email"].lower())
+            if b and not c["proximo_data"] and not c["nao_chamar"] and c["etapa"] != "Encerrado":
+                f = self.p.ficha(c["id"])
+                texto = repr(f)
+                self.assertIn(b["proximo_passo"], texto)
+                return
+        self.fail("nenhum cliente sem próximo passo no registro para conferir")
+
+
 if __name__ == "__main__":
     unittest.main()

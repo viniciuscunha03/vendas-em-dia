@@ -77,3 +77,14 @@ class Adaptador:
             if c["id"] == cid:
                 return c
         return None
+
+    def resumo_por_email(self):
+        """O que as telas de Clientes usam, por e-mail: {email: {contatos, ultimo_contato, proximo_passo, proximo_data}}.
+        `contatos` traz as datas do histórico em ordem, para a tela pegar a mais recente até o dia de hoje."""
+        r = {}
+        for c in self.listar_clientes():
+            p = c["proximo_passo"] or {}
+            r[c["email"].lower()] = {"contatos": sorted(set(h["data"] for h in c["historico"])),
+                                     "ultimo_contato": c["ultimo_contato"], "proximo_passo": p.get("o_que", ""),
+                                     "proximo_data": p.get("quando", "")}
+        return r

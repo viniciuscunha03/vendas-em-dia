@@ -50,6 +50,11 @@ class Painel(Reunioes):
         self.f = ficticios
         self.cfg = config
         self.demo = demo
+        try:  # base de clientes que simula o CRM (tarefa 15); sem ela, as telas seguem só com o registro
+            from conectores.simulado_crm_planilhas import Adaptador as _Crm
+            self.crm = _Crm().resumo_por_email()
+        except (ImportError, OSError):
+            self.crm = {}
         self.regras = ficticios.get("regras", {"dias_parado": 60, "dias_proposta_aberta": 7, "dias_sem_movimento": 10,
                                                "intervalo_contatos": 15})
         self.funis = ficticios["funis"]
@@ -786,13 +791,22 @@ class Painel(Reunioes):
     def _linha_cliente(self, c):
         hoje = self.hoje()
         ult = self.ultimo_contato(c["id"])
-        atrasado = bool(c["proximo_data"] and c["proximo_data"] < hoje)
+        passo, data = c["proximo_passo"], c["proximo_data"]
+        base = self.crm.get((c["email"] or "").lower())
+        if base and not c["nao_chamar"] and c["etapa"] != "Encerrado":
+            # a base de clientes completa o que o registro ainda não tem: contato mais recente e próximo passo
+            antes = [d for d in base["contatos"] if d <= hoje]
+            if antes and antes[-1] > (ult or ""):
+                ult = antes[-1]
+            if not data and base["proximo_data"]:
+                passo, data = base["proximo_passo"], base["proximo_data"]
+        atrasado = bool(data and data < hoje)
         if atrasado:
-            prox = "Atrasado " + u.plural(u.dias_entre(c["proximo_data"], hoje), "dia", "dias")
+            prox = "Atrasado " + u.plural(u.dias_entre(data, hoje), "dia", "dias")
         else:
-            prox = u.rotulo_data(c["proximo_data"], hoje)
+            prox = u.rotulo_data(data, hoje)
         return {"id": c["id"], "nome": self.nome_cliente(c), "pessoa": c["nome"], "roteiro": c["roteiro"], "etapa": c["etapa"],
-                "proximo_passo": c["proximo_passo"], "proximo_data": c["proximo_data"], "proximo_rotulo": prox,
+                "proximo_passo": passo, "proximo_data": data, "proximo_rotulo": prox,
                 "atrasado": atrasado, "ultimo_contato": ult, "ultimo_rotulo": u.rotulo_ha(ult, hoje),
                 "encerrado": c["etapa"] == "Encerrado" or bool(c["nao_chamar"])}
 
