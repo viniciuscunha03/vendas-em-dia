@@ -53,7 +53,7 @@ conversas='\n'.join(json.dumps(x) for x in [
  {"data":HOJE,"rodada":"14h","hora":"14:04","de":"orquestrador","para":"designer","tipo":"pedido","tarefa":4,"texto":"C1: tirar o que é falso da Sala"},
  {"data":HOJE,"rodada":"14h","hora":"14:12","de":"revisor","para":"designer","tipo":"devolucao","tarefa":4,"texto":"Devolvi: a ficha mostra o aniversário duas vezes."},
  {"data":HOJE,"rodada":"14h","hora":"14:15","de":"designer","para":"orquestrador","tipo":"decisao","tarefa":4,"texto":"Decidi manter o filtro em quatro botões."}])+'\nlinha quebrada\n'
-fs={"diario/conversas.jsonl":conversas,"diario/"+HOJE+".md":diario_hoje,"recados/"+HOJE+".md":recado_hoje,"painel/demo/painel-demo.html":open(repo+"/painel/demo/painel-demo.html",encoding="utf-8").read(),"lista-de-melhorias.md":lista,"diario/registro.jsonl":reg,"diario/2026-12-08.md":diario,"recados/2026-12-08.md":recado,"documento-do-produto.md":"# Doc\n\nTexto **forte**."}
+fs={"diario/conversas.jsonl":conversas,"diario/"+HOJE+".md":diario_hoje,"recados/"+HOJE+".md":recado_hoje,"painel/demo/painel-demo.html":open(repo+"/painel/demo/painel-demo.html",encoding="utf-8").read(),"lista-de-melhorias.md":lista,"diario/registro.jsonl":reg,"diario/2026-12-08.md":diario,"recados/2026-12-08.md":recado,"documento-do-produto.md":"# Doc\n\nTexto **forte**.","CLAUDE.md":open(repo+"/CLAUDE.md",encoding="utf-8").read()}
 dirs={"diario":[{"name":HOJE+".md","type":"file","path":"diario/"+HOJE+".md"},{"name":"2026-12-08.md","type":"file","path":"diario/2026-12-08.md"},{"name":"registro.jsonl","type":"file","path":"diario/registro.jsonl"}],"recados":[{"name":HOJE+".md","type":"file","path":"recados/"+HOJE+".md"},{"name":"2026-12-08.md","type":"file","path":"recados/2026-12-08.md"}],"descoberta":[{"name":"2026-12-08","type":"dir","path":"descoberta/2026-12-08"}],"cenarios/lojista":[],"cenarios/consumidor":[]}
 trig={"data":[{"name":"Vendas em Dia: rodadas de hora em hora","enabled":True,"cron_expression":"3 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23 * * *","next_run_at":"2026-12-08T18:00:00Z"},{"name":"Vendas em Dia: construção de hoje (15h)","enabled":True,"next_run_at":"2026-12-08T18:00:00Z","run_once_at":"2026-12-08T18:00:00Z"},{"name":"Vendas em Dia: descoberta de hoje (13h45)","enabled":False,"run_once_at":"2026-12-08T16:45:00Z","last_run":{"status":"ROUTINE_RUN_STATUS_PENDING"}}]}
 mock="""window.__FS=%s;window.__DIRS=%s;window.__TRIG=%s;window.__ESCRITO=[];
@@ -140,6 +140,12 @@ async def main():
     assert p98 and "Em revisão" in p98[0] and "Sem atividade há 3 rodadas" in p98[0], "idade da pendência em rodadas errada (08/12 13h45, depois 9h, 10h e 11h): %s" % p98
     assert p99 and "sem dado ainda" in p99[0] and "Esperando você" in p99[0], "pendência sem registro devia dizer sem dado: %s" % p99
     assert pend.index(p98[0]) < pend.index(p99[0]), "pendência mais velha devia vir antes"
+    # C3 (3): regras em vigor com data (CLAUDE.md) e decisões do Vini gravadas nos recados
+    regras = await pg.evaluate("[...document.querySelectorAll('#vista-gestao .regra-it')].map(li => li.innerText.replace(/\\n/g,' | '))"); print("regras:", regras)
+    decs = await pg.evaluate("[...document.querySelectorAll('#vista-gestao .dec-it')].map(li => li.innerText.replace(/\\n/g,' | '))"); print("decisões:", decs)
+    assert any(r.startswith("Regra 13") and "08/12" in r for r in regras), "regra 13 (conectores, decisão de 08/12) não aparece com data"
+    assert not any(r.startswith("Regra 2 ") or r.startswith("Regra 2 |") for r in regras), "regra sem data apareceu"
+    assert any("09:30" in d and "Decisão: Já respondida pela Sala?" in d for d in decs) and not any("Aumente o botão" in d for d in decs), "decisões do Vini erradas: %s" % decs
     await pg.click("#vista-gestao button:has-text('Aprovar Números do mês')"); await pg.wait_for_timeout(800)
     aprovTela = await pg.evaluate("Object.values(window.__DB).some(r => (r.texto||'').startsWith('Aprovado pelo Vini: tela Números do mês (tarefa 14)') && r.para === 'orquestrador' && r.estado === 'a ler')")
     print("aprovacao de tela gravada:", aprovTela); assert aprovTela, "a aprovação da tela não foi gravada nos recados"
@@ -182,6 +188,7 @@ async def main():
       assert await m.inner_text("#navBarra [data-vista=bastidores] span") == "Equipe"
       await m.evaluate("location.hash='#gestao'"); await m.wait_for_timeout(400); await m.screenshot(path="/tmp/sala-gestao-%d.png" % larg,full_page=True)
       peq = await m.evaluate("[...document.querySelectorAll('#vista-gestao button, #btnAjustesTopo, #navBarra .nav-item')].filter(b => { const r = b.getBoundingClientRect(); return r.height < 44 || r.width < 44 || r.right > innerWidth; }).map(b => b.textContent)")
+      larga = await m.evaluate("document.documentElement.scrollWidth > innerWidth"); assert not larga, "Gestão passa da largura da tela em %d px" % larg
       print("alvos pequenos ou cortados na Gestão em", larg, "px:", peq); assert not peq, "alvos menores que 44 px ou cortados em %d px: %s" % (larg, peq)
     await m.click("#btnAjustesTopo"); await m.wait_for_timeout(300); assert await m.evaluate("!document.getElementById('vista-ajustes').hidden"), "Ajustes do topo não abre a tela Ajustes no celular"
     agora_txt = await pg.evaluate("[...document.querySelectorAll('.agora-txt')].map(x=>x.textContent).join(' | ')"); print("agora:", agora_txt)

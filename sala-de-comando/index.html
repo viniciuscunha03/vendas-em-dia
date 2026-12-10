@@ -76,7 +76,7 @@ p{margin:0}
 .tela-it{background:var(--superficie);border-radius:14px;padding:14px 16px;box-shadow:var(--sombra);display:grid;gap:8px}
 .tela-it h3{font-size:var(--t3);font-weight:600}
 .gestao-sec{font-size:var(--t3);font-weight:600;margin:24px 0 10px}
-.tela-it .linha-t{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:var(--t2);color:var(--tinta-2)}
+.tela-it .linha-t{display:flex;flex-wrap:wrap;gap:6px 14px;overflow-wrap:anywhere;font-size:var(--t2);color:var(--tinta-2)}
 .tela-it .acoes-t{display:flex;flex-wrap:wrap;gap:8px}
 @media (min-width:700px){.telas{grid-template-columns:1fr 1fr}}
 .barra{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--superficie);box-shadow:0 -1px 0 var(--grade);display:grid;grid-template-columns:repeat(7,1fr);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
@@ -1256,6 +1256,29 @@ function pendenciasIdade(){
     return {t, idade, rotulo: t.travada ? "Travada" : t.coluna === "esperando" ? "Esperando você" : "Em revisão"};
   }).sort((a, b) => (b.idade === null ? -1 : b.idade) - (a.idade === null ? -1 : a.idade));
 }
+/* C3 (3): regras em vigor com data (CLAUDE.md) e decisões do Vini gravadas nos recados. */
+function regrasComData(){
+  const out = []; let semData = 0;
+  String(DADOS.claudeMd || "").split("\n").forEach(l => {
+    const m = l.match(/^(\d+)\.\s+(.*)/); if(!m) return;
+    const d = m[2].match(/\((?:decis[ãa]o|pedido)[^)]*?(?:do Vini|dele)[^)]*?em (\d{2}\/\d{2})(?: às (\d{1,2}h\d{2}))?\)/i) || m[2].match(/Desde (\d{2}\/\d{2})(?: às (\d{1,2}h\d{2}))?/);
+    if(!d){ semData++; return; }
+    const frases = m[2].split(/(?<=\.)\s+(?=[A-ZÀ-Ú])/), fr = frases.find(f => f.includes(d[0])) || frases[0];
+    let txt = fr.replace(d[0], "").replace(/\s+([:.,])/g, "$1").replace(/\s{2,}/g, " ").replace(/[`*]/g, "").trim();
+    txt = txt.charAt(0).toUpperCase() + txt.slice(1); if(txt.length > 110) txt = txt.slice(0, 107).replace(/\s+\S*$/, "") + "...";
+    out.push({n:+m[1], txt, pedido: /pedido/i.test(d[0]), quando: d[1] + (d[2] ? " às " + d[2] : "")});
+  });
+  return {regras: out, semData};
+}
+function decisoesDoVini(){
+  const out = [];
+  (DADOS.recadosDias || []).forEach(([dia, txt]) => String(txt || "").split(/\n(?=## )/).forEach(sec => {
+    const m = sec.match(/^##\s+(\d{1,2}:\d{2})\s+para\s+.+\n\s*((?:Decisão|Aprovado pelo Vini)\s*:[^\n]*)/); if(!m) return;
+    let t = m[2].trim(); if(t.length > 110) t = t.slice(0, 107).replace(/\s+\S*$/, "") + "...";
+    out.push({chave: dia + " " + m[1].padStart(5, "0"), quando: fmtData(dia) + " às " + m[1], txt: t});
+  }));
+  return out.sort((a, b) => b.chave.localeCompare(a.chave)).slice(0, 5);
+}
 async function aprovarTela(t, botao){
   if(botao) botao.disabled = true;
   try{ await gravarRecado("orquestrador", "Aprovado pelo Vini: tela " + t.nome + " (tarefa 14). Orquestrador: aplique a aprovação desta tela na próxima rodada."); avisar("Tela " + t.nome + " aprovada. O orquestrador aplica na próxima rodada."); await atualizar(); return true; }
@@ -1284,6 +1307,13 @@ function vGestao(){
   else { const up = el("ul", {class:"telas", "aria-labelledby":"g-pend"}); pend.forEach(p => up.appendChild(el("li", {class:"tela-it pend-it"}, [
     el("h3", {text:"Tarefa " + p.t.n + ". " + p.t.titulo}),
     el("div", {class:"linha-t"}, [el("strong", {text:p.rotulo}), el("span", {text: p.idade === null ? "Idade: sem dado ainda" : p.idade === 0 ? "Mexida na última rodada" : "Sem atividade há " + p.idade + (p.idade > 1 ? " rodadas" : " rodada")})])]))); v.appendChild(up); }
+  const dec = decisoesDoVini(), rg = regrasComData();
+  v.appendChild(el("h2", {class:"gestao-sec", id:"g-dec", text:"Suas decisões e regras em vigor"}));
+  const ud = el("ul", {class:"telas", "aria-labelledby":"g-dec"});
+  dec.forEach(d => ud.appendChild(el("li", {class:"tela-it dec-it"}, [el("h3", {text:"Decisão pela Sala"}), el("div", {class:"linha-t"}, [el("strong", {text:d.quando}), el("span", {text:d.txt})])])));
+  rg.regras.forEach(r => ud.appendChild(el("li", {class:"tela-it regra-it"}, [el("h3", {text:"Regra " + r.n}), el("div", {class:"linha-t"}, [el("strong", {text:(r.pedido ? "Seu pedido de " : "Sua decisão de ") + r.quando}), el("span", {text:r.txt})])])));
+  if(dec.length || rg.regras.length) v.appendChild(ud);
+  v.appendChild(el("p", {class:"discreto", text: (dec.length || rg.regras.length ? "" : "Sem dado ainda. ") + "Regras lidas do CLAUDE.md" + (rg.semData ? "; " + rg.semData + " regras sem data não aparecem." : ".") + " Decisões: as 5 últimas gravadas aqui na Sala."}));
   v.appendChild(el("h2", {class:"gestao-sec", id:"g-qual", text:"Qualidade"}));
   const uq = el("ul", {class:"telas", "aria-labelledby":"g-qual"});
   qualidade().forEach(([n, val, de]) => uq.appendChild(el("li", {class:"tela-it qual-it"}, [el("h3", {text:n}), el("div", {class:"linha-t"}, [el("strong", {text:val}), el("span", {text:de})])])));
@@ -1479,6 +1509,7 @@ async function atualizar(){
     const propostas = await Promise.all(dirsDesc.map(async d => ["proposta " + d, (await arquivo("descoberta/" + d + "/proposta.md")).texto]));
     const recadosTodos = recados.concat(await recadosDaSala());
     montar(lista.texto, registro, diarios, recadosTodos, prs, rodadas);
+    DADOS.claudeMd = (await arquivo("CLAUDE.md")).texto || ""; DADOS.recadosDias = recadosTodos;
     DADOS.recadosTexto = recadosTodos.map(r => r[1] || "").join("\n");
     DADOS.decisoes = lerDecisoes(propostas.concat(Object.entries(diarios).map(([d, x]) => ["diário " + d, x])), recadosTodos, prs);
     const ui = estado.ui; estado = estadoInicial(); estado.ui = ui;
