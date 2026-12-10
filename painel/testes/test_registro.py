@@ -195,7 +195,9 @@ class TestHoje(unittest.TestCase):
         for b in ("ev-1", "pos-1", "b-emails", "b-atrasados", "b-parados-1", "b-fechar"):
             self.assertIn(b, ids)
         itens = {i["id"]: i for b in h["blocos"] for i in b["itens"]}
-        self.assertEqual(itens["c-4"]["selo"], "6 dias de atraso")
+        # desde 10/12 às 18h as datas da base de clientes (dia de referência 10/12) andam 3 dias para o dia de exemplo
+        # (07/12): o retorno da Casa Pimenta, 01/12 na base, fica 28/11, com 9 dias de atraso
+        self.assertEqual(itens["c-4"]["selo"], "9 dias de atraso")
         self.assertEqual(itens["ev-1"]["estado"], "feito")  # reunião das 09:00 já passou
         clientes = [i["acao"].get("contato_id") for i in itens.values() if i["acao"]["tipo"] in ("contato", "email") and i["acao"].get("contato_id")]
         self.assertEqual(len(clientes), len(set(clientes)))  # cliente não aparece duas vezes

@@ -397,16 +397,18 @@
     var contatos = todos("contatos", function (c) { return !naoChamarDe(c) && c.etapa !== "Encerrado"; }).map(function (c) {
       var x = Object.assign({}, c), pr = proximoDoCliente(c); x.proximo_passo = pr[0]; x.proximo_data = pr[1]; return x;
     }).sort(porChaves("proximo_data", "id"));
-    its = [];
+    its = []; var emailAtrasado = [];
     todos("conversas", function (c) { return c.estado === "precisa" || (c.estado === "aguardando" && c.ultima_em.slice(0, 10) === h); }, porChaves("-ultima_em", "id")).forEach(function (cv) {
       var cid = primeiro("conversa", cv.id, "contato"), cli = resumoCliente(cid), c = cid ? um("contatos", cid) : null;
-      var atraso = c && c.proximo_data && c.proximo_data < h ? diasEntre(c.proximo_data, h) : 0;
-      its.push(item("m-" + cv.id, cli ? cli.nome : (cv.outro_nome || cv.outro_email), cv.assunto, atraso ? "urgente" : "hoje", 5, { tipo: "email", conversa_id: cv.id, contato_id: cid }, atraso ? plural(atraso, "dia de atraso", "dias de atraso") : ""));
+      var pdata = c ? proximoDoCliente(c)[1] : "";
+      var atraso = pdata && pdata < h && !usados[cid] ? diasEntre(pdata, h) : 0, nome = cli ? cli.nome : (cv.outro_nome || cv.outro_email);
+      /* retorno atrasado com e-mail esperando: fica em Retornos atrasados (mesma conta do Início) */
+      if (atraso) emailAtrasado.push(item("m-" + cv.id, nome, "Retorno combinado para " + ddmm(pdata) + ". E-mail: " + cv.assunto, "urgente", 5, { tipo: "email", conversa_id: cv.id, contato_id: cid }, plural(atraso, "dia de atraso", "dias de atraso")));
+      else its.push(item("m-" + cv.id, nome, cv.assunto, "hoje", 5, { tipo: "email", conversa_id: cv.id, contato_id: cid }, ""));
       if (cid) usados[cid] = 1;
     });
-    its = its.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return ((a[0].prioridade === "urgente" ? 0 : 1) - (b[0].prioridade === "urgente" ? 0 : 1)) || (a[1] - b[1]); }).map(function (x) { return x[0]; });
     bloco("b-emails", "email", "Responder e-mails", ini + 30, its);
-    its = [];
+    its = emailAtrasado;
     contatos.forEach(function (c) {
       if (c.proximo_data && c.proximo_data < h && !usados[c.id]) {
         var atraso = diasEntre(c.proximo_data, h); usados[c.id] = 1;
@@ -422,6 +424,8 @@
         its.push(item("c-" + c.id, nomeCliente(c), c.proximo_passo || "Retorno de hoje", "hoje", 10, { tipo: "contato", contato_id: c.id }, "", true));
       }
     });
+    /* o que tem prazo de horas vem primeiro (igual ao servidor) */
+    its = its.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return ((a[0].motivo.indexOf(PRAZO_CURTO) >= 0 ? 0 : 1) - (b[0].motivo.indexOf(PRAZO_CURTO) >= 0 ? 0 : 1)) || (a[1] - b[1]); }).map(function (x) { return x[0]; });
     bloco("b-retorno-hoje", "retorno_hoje", "Retornos de hoje", ini + 60, its);
     its = [];
     todos("negocios", function (n) { return n.etapa === "Proposta enviada" || n.etapa === "Oferta enviada"; }, porChaves("etapa_desde", "id")).forEach(function (n) {
@@ -687,10 +691,22 @@
   /* próximo passo do cliente: primeiro o registro; se vazio, a base de clientes. Encerrado e não chamar não ganham nada
      da base (igual a servidor/nucleo.py, proximo_do_cliente). Usado em Clientes, Tarefas e Início. */
   function proximoDoCliente(c) {
-    if (c.proximo_data || naoChamarDe(c) || c.etapa === "Encerrado") return [c.proximo_passo, c.proximo_data];
+    if (naoChamarDe(c) || c.etapa === "Encerrado") return [c.proximo_passo, c.proximo_data];
     var b = (window.CRM_BASE || {})[(c.email || "").toLowerCase()];
-    if (b && b.proximo_data) return [b.proximo_passo, b.proximo_data];
+    /* a base vale quando o registro está vazio ou ainda igual ao de exemplo (a vendedora não mudou no painel) */
+    var s = ((F.registro || {}).contatos || []).filter(function (x) { return x.id === c.id; })[0];
+    var igualExemplo = s && (s.proximo_passo || "") === c.proximo_passo && (s.proximo_data || "") === c.proximo_data;
+    if (b && b.proximo_data && (!c.proximo_data || igualExemplo)) return [b.proximo_passo, dataDaBase(b.proximo_data)];
     return [c.proximo_passo, c.proximo_data];
+  }
+  /* a base de clientes foi escrita com o dia de referência 10/12; o registro de exemplo, com o dia do relógio de
+     exemplo (07/12). A data da base anda a mesma distância (igual a servidor/nucleo.py, data_da_base). */
+  var DATA_BASE_CRM = "2026-12-10", PRAZO_CURTO = " horas";
+  function dataDaBase(d) {
+    if (!d) return d;
+    var ref = (F.relogio || DATA_BASE_CRM).slice(0, 10);
+    var desl = Math.round((Date.parse(ref + "T00:00:00Z") - Date.parse(DATA_BASE_CRM + "T00:00:00Z")) / 86400000);
+    return new Date(Date.parse(d + "T00:00:00Z") + desl * 86400000).toISOString().slice(0, 10);
   }
   function linhaCliente(c) {
     var h = hoje(), ult = ultimoContato(c.id), pr = proximoDoCliente(c), passo = pr[0], data = pr[1];

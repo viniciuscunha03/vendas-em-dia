@@ -110,7 +110,7 @@ def percorrer(pg, nome, largo):
     r.nav("clientes")
     r.toque("[data-k='cli:4']")
     assert pg.locator("#titulo-tela").inner_text() == "Casa Pimenta"
-    assert pg.get_by_text("Atrasado 6 dias").first.is_visible()
+    assert pg.get_by_text("Atrasado 9 dias").first.is_visible()  # 01/12 na base, 28/11 no dia de exemplo (10/12 18h)
 
     r.comeca("mover um negócio no funil")
     r.nav("funil")

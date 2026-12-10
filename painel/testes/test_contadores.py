@@ -29,10 +29,12 @@ class TestContadorTarefas(unittest.TestCase):
         c = conta_da_tela(plano)
         _, ct = apoio.chamar(p, "GET", "/api/contadores")
         self.assertEqual(ct["hoje"], sum(c.values()))
-        self.assertEqual(c, {"urgente": 3, "hoje": 9, "se_der_tempo": 0})
-        self.assertEqual(ct["hoje"], 12)
+        # desde 10/12 às 18h as datas da base andam para o dia de exemplo: 4 retornos de hoje entram (Marcos, Rafael,
+        # Júlia, Ateliê) e Bistrô do Vale e Armazém Dona Rita viram atrasados
+        self.assertEqual(c, {"urgente": 6, "hoje": 10, "se_der_tempo": 0})
+        self.assertEqual(ct["hoje"], 16)
         _, ini = apoio.chamar(p, "GET", "/api/inicio")
-        self.assertEqual(ini["contadores"]["hoje"], 12)
+        self.assertEqual(ini["contadores"]["hoje"], 16)
 
     def test_se_der_tempo_entra_na_conta(self):
         p = apoio.painel()
@@ -51,9 +53,9 @@ class TestContadorTarefas(unittest.TestCase):
                   if i["prioridade"] == "urgente" and i["estado"] == "pendente")
         st, _ = apoio.chamar(p, "POST", "/api/hoje", {"estados": {it["id"]: "feito"}, "rotulo": "Feito"})
         self.assertEqual(st, 200)
-        self.assertEqual(apoio.chamar(p, "GET", "/api/contadores")[1]["hoje"], 11)
+        self.assertEqual(apoio.chamar(p, "GET", "/api/contadores")[1]["hoje"], 15)
         apoio.chamar(p, "POST", "/api/hoje", {"estados": {"fechar": "feito"}, "rotulo": "Fechar"})
-        self.assertEqual(apoio.chamar(p, "GET", "/api/contadores")[1]["hoje"], 11)   # Fechar o dia não é tarefa
+        self.assertEqual(apoio.chamar(p, "GET", "/api/contadores")[1]["hoje"], 15)   # Fechar o dia não é tarefa
 
     def test_tela_nao_recalcula(self):
         pasta = os.path.join(apoio.RAIZ, "web", "js")
