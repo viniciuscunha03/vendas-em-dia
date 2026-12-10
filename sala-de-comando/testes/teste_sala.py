@@ -161,6 +161,13 @@ async def main():
     plano = await pg.evaluate("[...document.querySelectorAll('#vista-gestao .plano-it')].map(li => li.innerText.replace(/\\n/g,' | '))"); print("plano:", plano)
     assert await pg.inner_text("#g-plano") == "Plano da rodada das 12h", "título do plano devia vir da seção mais recente"
     assert plano == ["Frente A (tarefa 15) | integracoes leva a base a Tarefas.","Frente C (tarefa 4) | designer segue a C3."], "plano errado ou com a seção velha: %s" % plano
+    # C3 (5), sem dado: diário de hoje sem a parte "De onde a rodada continua" não inventa plano
+    sp=await b.new_page(viewport={"width":1200,"height":900}); await sp.add_init_script(mock)
+    await sp.add_init_script("window.__FS['diario/'+%s+'.md']='# Diário\\n\\n## Rodada das 7h\\n\\n- nada de plano\\n';" % json.dumps(HOJE))
+    await sp.goto(""+PAGINA+"#gestao"); await sp.wait_for_timeout(1500)
+    sd = await sp.evaluate("() => ({tit: (document.getElementById('g-plano') || {}).textContent, itens: document.querySelectorAll('#vista-gestao .plano-it').length, vazio: (document.querySelector('#vista-gestao .plano-vazio') || {}).textContent || ''})"); print("plano sem dado:", sd)
+    await sp.close()
+    assert sd["itens"] == 0 and sd["tit"] == "Plano das próximas rodadas" and sd["vazio"].startswith("Sem dado ainda"), "plano sem dado devia dizer Sem dado ainda: %s" % sd
     # C3 (6): custo em minutos por tarefa (todos os trechos, última linha de cada) e por tela
     custo = await pg.evaluate("Object.fromEntries([...document.querySelectorAll('#vista-gestao .custo-it')].map(li => [li.querySelector('h3').textContent.split('.')[0], li.innerText.replace(/\\n/g,' | ')]))"); print("custo:", custo)
     assert "33 min" in custo.get("Tarefa 14","") and "3 trechos" in custo["Tarefa 14"], "custo da tarefa 14 errado (21 + 2 + 10): %s" % custo

@@ -11,6 +11,8 @@ Formato de cada linha do `registro.jsonl`:
 
 Campos obrigatórios desde 09/12 (pedido do Vini): `hora` (HH:MM em que a linha foi gravada) e `agora` (até 12 palavras, em português simples, dizendo o que o agente está fazendo ou acabou de fazer, sem jargão: "Testando a busca de clientes no celular", não "refatorando o seletor"). A Sala de comando mostra o `agora` no cartão de cada agente e a lista do dia ao abrir o agente.
 
+Campo opcional `tela` (desde 10/12): o nome da tela do painel em que o agente trabalhou no trecho, igual ao nome da tela na tarefa 14 (por exemplo `"tela": "Agenda"`). A Sala de comando soma os minutos por tela na Gestão, parte Custo em minutos. Linha sem `tela` não entra nessa soma; sem nenhuma, a Sala diz "Sem dado ainda". Não invente a tela: se o trecho não foi numa tela só, deixe o campo de fora.
+
 ## Conversas entre agentes (`conversas.jsonl`, pedido do Vini em 10/12)
 
 Toda vez que o orquestrador passa um pedido a um agente, ou recebe a resposta, ou um agente devolve, discorda ou decide algo, grava uma linha curta (no máximo 2 linhas de texto, português simples, sem jargão). A Sala de comando mostra isso na tela Bastidores. Só resumos: nunca a conversa inteira.
