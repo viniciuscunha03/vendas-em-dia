@@ -14,7 +14,8 @@ lista+="\n### 99. Tarefa de teste da Sala\n- Agente: designer\n- Estado: esperan
 lista=lista.replace("### 14. ","### 14x. ",1)+("\n### 14. Redesenho de teste\n- Agente: designer\n- Estado (10/12, 12h): (10/12, 15h29) sobras ESPERANDO O VINI, aprovadas pelo revisor: Conexões com uma frase no topo; Números do mês comparando com o mês anterior. Antes: APROVADA pelo Vini pela Sala em 10/12 (recado das 12h02) nas telas prontas até as 11h. "
  "Novo esperando o Vini: sobras (Números do mês comparando com o mês anterior; Conexões com a última leitura), todas aprovadas pelo revisor. "
  "Antes: esperando o Vini nas telas prontas, aprovadas pelo revisor: Sala (tarefa 4), Clientes, Agenda, Início, Tarefas, Caixa de entrada, Reuniões, Funil, Bem-estar, Números do mês e Conexões. O botão vale.\n"
- "- Rodada de teste: nota da vendedora para Agenda: 4\n")
+ "- Rodada de teste: nota da vendedora para Agenda: 4\n"
+ "\n### 98. Revisão antiga de teste\n- Agente: construtor\n- Estado: em revisão (desde 08/12)\n- Objetivo: teste.\n")
 HOJE=__import__("datetime").date.today().isoformat()
 # Registro de hoje parecido com o real: várias linhas por agente na mesma rodada, minutos acumulados
 def linha(rod,ag,tar,feitas,total,hora,mins,ini): return json.dumps({"data":HOJE,"rodada":rod,"agente":ag,"tarefa":tar,"etapas_concluidas":feitas,"etapas_total":total,"hora":hora,"agora":"Passo "+str(feitas)+" de "+ag,"testes":"passando","entregou":False,"inicio":ini,"fim":None,"minutos":mins,"travado":None})
@@ -24,10 +25,13 @@ reg_hoje=[linha("11h","designer",14,0,3,"11:04",0,"11:04"),linha("11h","designer
  linha("11h","revisor",4,1,1,"11:30",5,"11:25"),
  # C1: vendedora numa rodada que já passou, sem fim: não pode aparecer Trabalhando
  linha("11h","vendedora",14,0,2,"11:06",2,"11:06"),
+ # C3 (2): construtor terminou na rodada das 9h com teste falhando (conta em "Testes hoje")
+ json.dumps({"data":HOJE,"rodada":"9h","agente":"construtor","tarefa":1,"etapas_concluidas":1,"etapas_total":2,"hora":"09:20","agora":"Parou","testes":"painel 2 falhando","entregou":False,"inicio":"09:05","fim":"09:20","minutos":15,"travado":None}),
  # C1: integracoes terminou o trecho na rodada atual (10h): Concluiu, não Trabalhando
  json.dumps({"data":HOJE,"rodada":"10h","agente":"integracoes","tarefa":3,"etapas_concluidas":2,"etapas_total":2,"hora":"10:12","agora":"Terminou","testes":"passando","entregou":True,"inicio":"10:06","fim":"10:12","minutos":6,"travado":None})]
 reg='\n'.join([json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"vendedora","tarefa":0,"etapas_concluidas":1,"etapas_total":3,"testes":"","entregou":False,"inicio":"13:50","fim":"14:10","minutos":20,"travado":None}),
  *reg_hoje, json.dumps({"data":HOJE,"rodada":"10h","agente":"designer","tarefa":4,"etapas_concluidas":1,"etapas_total":2,"hora":"10:14","agora":"Desenhando o modulo Agenda com a semana em colunas","testes":"passando","entregou":False,"inicio":"10:06","fim":None,"minutos":8,"travado":None}),
+ json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"construtor","tarefa":98,"etapas_concluidas":1,"etapas_total":1,"testes":"passando","entregou":True,"inicio":"13:46","fim":"13:58","minutos":12,"travado":None}),
  json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"cliente-lojista","tarefa":5,"etapas_concluidas":2,"etapas_total":4,"testes":"passando","entregou":True,"inicio":"13:46","fim":"13:58","minutos":12,"travado":None})])
 diario="# Diário 08/12\n\n## Rodada 13h45\n- vendedora: viveu o dia\n\n## Respostas aos recados\n- 14:20, designer: Combinado, aumento o botão.\n\n## Boletim do dia\n- Descoberta feita, proposta pronta.\n"
 recado="# Recados do Vini em 08/12/2026\n\n## 13:55 para Designer\n\nAumente o botão.\n\nEstado: lido na rodada das 14h\n"
@@ -41,6 +45,7 @@ diario_hoje=("# Diário\n\n## Rodada das 7h\n\n### Para o Vini\n\n- Aprovar o pe
  "## Rodada das 11h\n\n### Respostas aos recados\n\n- 11:05, de orquestrador: Resposta \"Pergunta já decidida no diário?\": A, feito.\n"
  "- 12:10, de orquestrador: Agendamento das 4h às 7h: as rodadas da madrugada estão pausadas por decisão sua de 09/12 às 12h26. Não é erro; não vamos perguntar de novo.\n\n"
  "### Para o Vini\n\n- Liberar o teste novo da agenda hoje? Opções: A (sim, hoje) ou B (depois). Recomendamos: A, porque sim.\n\n"
+ "### Vendedora, teste de verdade\n\n- Conexões, tarefa \"está puxando?\": cumpriu, nota 5.\n- Números do mês: cumpriu em parte, nota 3 de 5.\n- **vendedora** (5 min): dois testes, nota 1 e 1.\n- Nos dois: nota 1 para o menu.\n\n"
  "## Nota\n\nA pesquisa das 13h53 foi autorizada; a pergunta pode ser encerrada.\n")
 recado_hoje="# Recados\n\n## 09:30 para Orquestrador\n\nDecisão: Já respondida pela Sala? Resposta: A.\n\nEstado: a ler\n"
 # C2 Bastidores: conversas entre agentes (uma de 08/12 fica fora dos últimos 7 dias quando o teste roda depois de 14/12)
@@ -113,8 +118,8 @@ async def main():
     await pg.click("#vista-bastidores .filtros button:has-text('Tudo')"); await pg.wait_for_timeout(200)
     # C3: Gestão tela por tela, lida da tarefa 14
     await pg.evaluate("location.hash='#gestao'"); await pg.wait_for_timeout(400); await pg.screenshot(path="/tmp/sala-gestao.png",full_page=True)
-    ges = await pg.evaluate("Object.fromEntries([...document.querySelectorAll('#vista-gestao .tela-it')].map(li => [li.querySelector('h2').textContent, li.innerText.replace(/\\n/g,' | ')]))"); print("gestao:", ges)
-    ordem = await pg.evaluate("[...document.querySelectorAll('#vista-gestao .tela-it h2')].slice(0,2).map(h => h.textContent)")
+    ges = await pg.evaluate("Object.fromEntries([...document.querySelectorAll('#vista-gestao .tela-prod')].map(li => [li.querySelector('h3').textContent, li.innerText.replace(/\\n/g,' | ')]))"); print("gestao:", ges)
+    ordem = await pg.evaluate("[...document.querySelectorAll('#vista-gestao .tela-prod h3')].slice(0,2).map(h => h.textContent)")
     assert sorted(ordem) == ["Conexões","Números do mês"], "telas que esperam o sim deviam vir primeiro: %s" % ordem
     assert len(ges) == 10, "Gestão devia listar as 10 telas do produto"
     assert "Mudança nova esperando você" in ges["Números do mês"] and "Aprovar Números do mês" in ges["Números do mês"], "tela com mudança nova sem botão de aprovar"
@@ -123,6 +128,18 @@ async def main():
     # Devolução do revisor (10/12, 15h29): com uma lista mais nova "aprovadas pelo revisor:" antes da aprovação, valem as telas da lista anterior a ela
     assert "Aprovada por você em 10/12" in ges["Bem-estar"] and "Aprovar" not in ges["Bem-estar"].replace("aprovou",""), "Bem-estar aprovada pelo Vini às 12h02 e a Gestão não reconhece: " + ges["Bem-estar"]
     assert not any("Sem situação escrita" in t for t in ges.values()), "tela sem situação, mas todas estão na lista aprovada: %s" % ges
+    # C3 (2) qualidade e (4) pendências com idade, lidas do repositório
+    qual = await pg.evaluate("Object.fromEntries([...document.querySelectorAll('#vista-gestao .qual-it')].map(li => [li.querySelector('h3').textContent, li.innerText.replace(/\\n/g,' | ')]))"); print("qualidade:", qual)
+    assert "1 hoje, 1 nos últimos 7 dias" in qual.get("Devoluções do revisor",""), "devoluções do revisor erradas: %s" % qual
+    nota = [v for k,v in qual.items() if "entendi sem pensar" in k]
+    assert nota and "Média 4,0 de 5" in nota[0] and "2 testes" in nota[0], "nota média da vendedora errada (Conexões 5 e Números 3): %s" % nota
+    assert "Falhando: Construtor" in qual.get("Testes hoje","") and "1 falhando" in qual["Testes hoje"], "testes de hoje errados: %s" % qual
+    assert "Nota da vendedora: 5 (teste de" in ges["Conexões"], "nota do teste de verdade no diário não aparece na tela: " + ges["Conexões"]
+    pend = await pg.evaluate("[...document.querySelectorAll('#vista-gestao .pend-it')].map(li => li.innerText.replace(/\\n/g,' | '))"); print("pendências:", pend)
+    p98 = [x for x in pend if "Revisão antiga de teste" in x]; p99 = [x for x in pend if "Tarefa de teste da Sala" in x]
+    assert p98 and "Em revisão" in p98[0] and "Sem atividade há 3 rodadas" in p98[0], "idade da pendência em rodadas errada (08/12 13h45, depois 9h, 10h e 11h): %s" % p98
+    assert p99 and "sem dado ainda" in p99[0] and "Esperando você" in p99[0], "pendência sem registro devia dizer sem dado: %s" % p99
+    assert pend.index(p98[0]) < pend.index(p99[0]), "pendência mais velha devia vir antes"
     await pg.click("#vista-gestao button:has-text('Aprovar Números do mês')"); await pg.wait_for_timeout(800)
     aprovTela = await pg.evaluate("Object.values(window.__DB).some(r => (r.texto||'').startsWith('Aprovado pelo Vini: tela Números do mês (tarefa 14)') && r.para === 'orquestrador' && r.estado === 'a ler')")
     print("aprovacao de tela gravada:", aprovTela); assert aprovTela, "a aprovação da tela não foi gravada nos recados"

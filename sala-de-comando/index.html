@@ -74,7 +74,8 @@ p{margin:0}
 .filtros.quebra{flex-wrap:wrap;overflow:visible}
 .telas{list-style:none;padding:0;margin:0;display:grid;gap:10px}
 .tela-it{background:var(--superficie);border-radius:14px;padding:14px 16px;box-shadow:var(--sombra);display:grid;gap:8px}
-.tela-it h2{font-size:var(--t3);font-weight:600}
+.tela-it h3{font-size:var(--t3);font-weight:600}
+.gestao-sec{font-size:var(--t3);font-weight:600;margin:24px 0 10px}
 .tela-it .linha-t{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:var(--t2);color:var(--tinta-2)}
 .tela-it .acoes-t{display:flex;flex-wrap:wrap;gap:8px}
 @media (min-width:700px){.telas{grid-template-columns:1fr 1fr}}
@@ -1211,7 +1212,9 @@ function telasProduto(){
     const minha = rec.includes("Aprovado pelo Vini: tela " + nome + " (tarefa 14)");
     const antiga = !!aprov && telaNoTexto(listaAprov, nome);
     const nova = telaNoTexto(novo, nome);
-    const nota = (b.match(new RegExp("nota da vendedora (?:para|n[ao]s?) " + nome + ":?\\s*(\\d+(?:[,.]\\d+)?)", "i")) || [])[1] || "";
+    const notaLista = (b.match(new RegExp("nota da vendedora (?:para|n[ao]s?) " + nome + ":?\\s*(\\d+(?:[,.]\\d+)?)", "i")) || [])[1] || "";
+    const nd = notasVendedora().filter(x => x.tela === nome).slice(-1)[0];
+    const nota = notaLista || (nd ? nd.nota + " (teste de " + fmtData(nd.dia) + ")" : "");
     const quando = antiga ? " em " + aprov[1] : "";
     let situacao = "Sem situação escrita na tarefa 14", detalhe = "";
     if(minha) situacao = "Aprovada por você nesta Sala";
@@ -1219,6 +1222,39 @@ function telasProduto(){
     else if(nova){ situacao = "Mudança nova esperando você"; detalhe = antiga ? "A versão anterior você aprovou" + quando + "." : ""; }
     return {nome, rota, situacao, detalhe, aprovada: minha || (antiga && !nova), nova, nota, pedeSim: nova && !minha};
   }).sort((a, b) => (b.pedeSim ? 1 : 0) - (a.pedeSim ? 1 : 0));
+}
+/* C3 (2) e (4): qualidade e pendências, lidas só do repositório. Sem dado, a tela diz "Sem dado ainda". */
+const escRe = x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function notasVendedora(){
+  /* Teste de verdade da vendedora no diário: linha que começa pelo nome da tela e traz "nota N" (de 1 a 5). */
+  const alt = TELAS.map(t => escRe(t[0]).replace(/ /g, "\\s+")).join("|"), re = new RegExp("^[-*]\\s*(" + alt + ")\\s*[,:].*?\\bnota\\s+([1-5])\\b", "i"), out = [];
+  Object.keys(DADOS.diariosMd || {}).sort().forEach(dia => String(DADOS.diariosMd[dia] || "").split("\n").forEach(l => {
+    const m = l.match(re); if(!m) return;
+    const tela = TELAS.map(t => t[0]).find(n => nomeSemAcento(n) === nomeSemAcento(m[1].replace(/\s+/g, " ")));
+    if(tela) out.push({tela, nota:+m[2], dia});
+  }));
+  return out;
+}
+function classeTeste(t){ const x = String(t == null ? "" : t); return /falh|erro|fail/i.test(x) ? "falhando" : /pass|\bok\b/i.test(x) ? "passando" : ""; }
+function qualidade(){
+  const dev = (DADOS.conversasEquipe || []).filter(c => c.tipo === "devolucao" && c.de === "revisor");
+  const devHoje = dev.filter(c => c.data === HOJE).length;
+  const notas = notasVendedora(), media = notas.length ? notas.reduce((s, x) => s + x.nota, 0) / notas.length : null;
+  const ult = {}; (DADOS.registroBruto || []).filter(r => r.data === HOJE && classeTeste(r.testes)).forEach(r => { ult[r.agente] = classeTeste(r.testes); });
+  const falham = Object.keys(ult).filter(a => ult[a] === "falhando"), passam = Object.keys(ult).length - falham.length;
+  return [
+    ["Devoluções do revisor", dev.length ? devHoje + " hoje, " + dev.length + " nos últimos 7 dias" : "Sem dado ainda", "Lido da Equipe."],
+    ["Nota \u201centendi sem pensar\u201d", media === null ? "Sem dado ainda" : "Média " + media.toFixed(1).replace(".", ",") + " de 5", notas.length ? notas.length + (notas.length > 1 ? " testes" : " teste") + " da vendedora nos últimos 7 dias." : "Lido do diário."],
+    ["Testes hoje", Object.keys(ult).length ? passam + " passando, " + falham.length + " falhando" : "Sem dado ainda", falham.length ? "Falhando: " + falham.map(nomeDe).join(", ") + "." : "Último teste de cada agente no registro."]];
+}
+function chaveRodada(d, r){ const m = String(r || "").match(/^(\d{1,2})h(\d{2})?/); return d + "|" + (m ? String(+m[1] * 60 + (+m[2] || 0)).padStart(4, "0") : "9999" + r); }
+function pendenciasIdade(){
+  const reg = DADOS.registroBruto || [], rods = [...new Set(reg.map(r => chaveRodada(r.data, r.rodada)))].sort();
+  return (DADOS.tarefas || []).filter(t => t.travada || t.coluna === "esperando" || t.coluna === "revisao").map(t => {
+    const minhas = reg.filter(r => +r.tarefa === t.n).map(r => chaveRodada(r.data, r.rodada)).sort(), ult = minhas[minhas.length - 1];
+    const idade = ult ? rods.filter(k => k > ult).length : null;
+    return {t, idade, rotulo: t.travada ? "Travada" : t.coluna === "esperando" ? "Esperando você" : "Em revisão"};
+  }).sort((a, b) => (b.idade === null ? -1 : b.idade) - (a.idade === null ? -1 : a.idade));
 }
 async function aprovarTela(t, botao){
   if(botao) botao.disabled = true;
@@ -1234,14 +1270,24 @@ function vGestao(){
     const acoes = el("div", {class:"acoes-t"});
     if(t.pedeSim) acoes.appendChild(el("button", {class:"btn primario", type:"button", onclick:(ev) => aprovarTela(t, ev.currentTarget)}, [icone("check"), "Aprovar " + t.nome]));
     acoes.appendChild(el("button", {class:"btn", type:"button", "aria-label":"Ver " + t.nome + " na demonstração", onclick:() => abrirSistema(t.rota)}, ["Ver tela"]));
-    ul.appendChild(el("li", {class:"tela-it"}, [
-      el("h2", {text:t.nome}),
+    ul.appendChild(el("li", {class:"tela-it tela-prod"}, [
+      el("h3", {text:t.nome}),
       el("div", {class:"linha-t"}, [el("strong", {text:t.situacao}), t.detalhe ? el("span", {text:t.detalhe}) : null]),
       el("div", {class:"linha-t"}, [el("span", {text: t.nota ? "Nota da vendedora: " + t.nota : "Sem nota da vendedora ainda"})]),
       acoes]));
   });
   v.appendChild(ul);
   v.appendChild(el("p", {class:"discreto", style:"margin-top:16px", text:"Lido da tarefa 14 da lista de melhorias. Aprovar grava um recado para o orquestrador."}));
+  const pend = pendenciasIdade();
+  v.appendChild(el("h2", {class:"gestao-sec", id:"g-pend", text:"Pendências (" + pend.length + ")"}));
+  if(!pend.length) v.appendChild(el("p", {class:"discreto", text:"Nenhuma tarefa esperando revisão ou você."}));
+  else { const up = el("ul", {class:"telas", "aria-labelledby":"g-pend"}); pend.forEach(p => up.appendChild(el("li", {class:"tela-it pend-it"}, [
+    el("h3", {text:"Tarefa " + p.t.n + ". " + p.t.titulo}),
+    el("div", {class:"linha-t"}, [el("strong", {text:p.rotulo}), el("span", {text: p.idade === null ? "Idade: sem dado ainda" : p.idade === 0 ? "Mexida na última rodada" : "Sem atividade há " + p.idade + (p.idade > 1 ? " rodadas" : " rodada")})])]))); v.appendChild(up); }
+  v.appendChild(el("h2", {class:"gestao-sec", id:"g-qual", text:"Qualidade"}));
+  const uq = el("ul", {class:"telas", "aria-labelledby":"g-qual"});
+  qualidade().forEach(([n, val, de]) => uq.appendChild(el("li", {class:"tela-it qual-it"}, [el("h3", {text:n}), el("div", {class:"linha-t"}, [el("strong", {text:val}), el("span", {text:de})])])));
+  v.appendChild(uq);
 }
 /* ===================== 4. DIÁRIO ===================== */
 /* ===================== BASTIDORES: pedidos e respostas entre os agentes (diario/conversas.jsonl) ===================== */
