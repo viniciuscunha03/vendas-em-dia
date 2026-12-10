@@ -967,8 +967,8 @@
       funis: Object.keys(FUNIS).map(function (nome) { var f = funil(nome); return { funil: nome, aberto_rotulo: f.aberto_rotulo, etapas: f.etapas.map(function (e) { return { nome: e.nome, valor: e.valor, valor_rotulo: e.valor_rotulo, quantidade: e.quantidade }; }) }; }) };
   }
   function conexoes() {
-    var s = ["pedidos", "email", "agenda", "mensageria", "crm_externo"].map(function (k) { var d = DESC[k]; return { chave: k, sistema: d.sistema, estado: CON[k].estado, le: d.le, grava: d.grava, ia: d.ia, passos: d.passos }; });
-    var d = DESC.sugestoes; s.push({ chave: "sugestoes", sistema: d.sistema, estado: SUG.estado, le: d.le, grava: d.grava, ia: d.ia, passos: d.passos });
+    var s = ["pedidos", "email", "agenda", "mensageria", "crm_externo"].map(function (k) { var d = DESC[k]; return { chave: k, sistema: d.sistema, resumo: d.resumo, estado: CON[k].estado, le: d.le, grava: d.grava, ia: d.ia, passos: d.passos }; });
+    var d = DESC.sugestoes; s.push({ chave: "sugestoes", sistema: d.sistema, resumo: d.resumo, estado: SUG.estado, le: d.le, grava: d.grava, ia: d.ia, passos: d.passos });
     return { sistemas: s, sincronizado_em: (S.sincronizado_em || "").slice(11, 16), docs: "docs/conexoes.md" };
   }
   function busca(q) {

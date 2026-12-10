@@ -1254,10 +1254,10 @@ class Painel(Reunioes):
         sistemas = []
         for chave in ("pedidos", "email", "agenda", "mensageria", "crm_externo"):
             d = DESCRICOES[chave]
-            sistemas.append({"chave": chave, "sistema": d["sistema"], "estado": getattr(self.con[chave], "estado", "desligado"),
+            sistemas.append({"chave": chave, "sistema": d["sistema"], "resumo": d["resumo"], "estado": getattr(self.con[chave], "estado", "desligado"),
                              "le": d["le"], "grava": d["grava"], "ia": d["ia"], "passos": d["passos"]})
         d = DESCRICOES["sugestoes"]
-        sistemas.append({"chave": "sugestoes", "sistema": d["sistema"], "estado": getattr(self.sug, "estado", "desligado"),
+        sistemas.append({"chave": "sugestoes", "sistema": d["sistema"], "resumo": d["resumo"], "estado": getattr(self.sug, "estado", "desligado"),
                          "le": d["le"], "grava": d["grava"], "ia": d["ia"], "passos": d["passos"]})
         return {"sistemas": sistemas, "sincronizado_em": self.sincronizado_em[11:16], "docs": "docs/conexoes.md"}
 

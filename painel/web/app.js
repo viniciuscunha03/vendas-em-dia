@@ -2152,9 +2152,13 @@ TELAS.numeros = function () {
 
 /* ===================================================================== CONEXÕES */
 var NOME_ESTADO = { simulado: "Simulado", desligado: "Desligado", conectado: "Conectado" };
+/* 10/12 11h (tarefa 14, 8b): o cartão diz numa frase o que a conexão traz; o que lê, grava e passa pela IA
+   veio para esta folha, junto do passo a passo (nada se perde, nada se repete no cartão) */
 function folhaConectar(s) {
-  abrirFolha("Conectar " + s.sistema, [
+  abrirFolha("Como conectar " + s.sistema, [
     el("p", { "class": "simulacao" }, [el("b", { text: "No protótipo, nada é conectado." }), el("span", { text: " Este é o passo a passo que vai valer quando a conexão real existir." })]),
+    el("dl", { "class": "dl cnx-dl" }, [el("dt", { text: "Lê" }), el("dd", { text: s.le.join(". ") }), el("dt", { text: "Grava" }), el("dd", { text: s.grava.join(". ") }),
+      el("dt", { text: "Passa pela IA" }), el("dd", { text: s.ia })]),
     el("ol", { "class": "opcoes" }, s.passos.map(function (p, i) { return el("li", { "class": "papel vazio" }, [el("b", { text: "Passo " + (i + 1) }), p]); })),
     link("Ler o racional completo das conexões", DEMO ? "../docs/conexoes.md" : "/docs/conexoes.md", { "class": "ligacao", k: "docs-conexoes" })
   ]);
@@ -2167,9 +2171,9 @@ TELAS.conexoes = function () {
       el("ul", { "class": "conexoes" }, r.sistemas.map(function (s) {
         return el("li", { "class": "cnx" }, [
           el("div", { "class": "cnx-cab" }, [el("h2", { text: s.sistema }), el("span", { "class": "estado " + s.estado, text: NOME_ESTADO[s.estado] || s.estado })]),
-          el("dl", { "class": "dl" }, [el("dt", { text: "Lê" }), el("dd", { text: s.le.join(". ") }), el("dt", { text: "Grava" }), el("dd", { text: s.grava.join(". ") }),
-            el("dt", { text: "Passa pela IA" }), el("dd", { text: s.ia })]),
-          botao("Conectar", { "class": "bt quieto pequeno", k: "conectar-" + s.chave }, function () { folhaConectar(s); })
+          el("p", { "class": "cnx-resumo", text: s.resumo }),
+          /* "Ver como conectar": diz antes do toque que abre o passo a passo, sem conectar nada */
+          botao("Ver como conectar", { "class": "bt quieto pequeno", k: "conectar-" + s.chave }, function () { folhaConectar(s); })
         ]);
       })),
       r.sincronizado_em ? el("p", { "class": "nota", text: "Dados atualizados às " + r.sincronizado_em + "." }) : null

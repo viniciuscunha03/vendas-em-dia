@@ -5,6 +5,8 @@ Em 1280x800, 960x800, 900x800, 390x844 e 360x740: sem rolar para o lado; a dica 
 (ela falava do cartão Agora, que não existe aqui) e volta na tela seguinte; cada conexão mostra o estado em
 texto e um Conectar de 44 px; o link "Como vai funcionar" tem 44 px de toque;
 título da conexão em uma linha (revisor, 10/12 10h); no computador, cartões da mesma linha com título e Conectar na mesma altura.
+10/12 11h (8b): cada cartão com uma frase só, de até 10 palavras, e sem a lista Lê/Grava/IA; o botão diz o que faz
+("Ver como conectar") e a folha mostra o que lê, grava e passa pela IA, com o aviso de simulação.
 
 Uso: python3 testes/navegador_conexoes.py
 """
@@ -46,7 +48,9 @@ def principal():
                 const t = c.querySelector('h2').getBoundingClientRect(); const bt = c.querySelector('.bt').getBoundingClientRect();
                 const h2 = c.querySelector('h2'); const lh = parseFloat(getComputedStyle(h2).lineHeight) || 24;
                 return { umalinha: h2.getBoundingClientRect().height < lh * 1.5, y: Math.round(r.top), tit: Math.round(t.top), bt: Math.round(bt.top), bth: Math.round(bt.height),
-                  estado: (c.querySelector('.estado') || {}).textContent || '' }; }) })""")
+                  estado: (c.querySelector('.estado') || {}).textContent || '',
+                  resumo: ((c.querySelector('.cnx-resumo') || {}).textContent || '').trim(), dl: !!c.querySelector('dl'),
+                  rotulo: c.querySelector('.bt').textContent.trim() }; }) })""")
             nome = str(w)
             if x["sw"] > x["cw"]:
                 falhas.append("%s: rola para o lado (%d/%d)" % (nome, x["sw"], x["cw"]))
@@ -61,6 +65,14 @@ def principal():
                     falhas.append("%s: título da conexão quebra em duas linhas" % nome)
                 if not k["estado"].strip():
                     falhas.append("%s: conexão sem estado em texto" % nome)
+                palavras = len(k["resumo"].split())
+                frases = len([f for f in k["resumo"].replace(";", ".").split(".") if f.strip()])
+                if not k["resumo"] or palavras > 10 or k["resumo"].count(".") > 1:
+                    falhas.append("%s: descrição do cartão com %d palavras (máximo 10, uma frase): %r" % (nome, palavras, k["resumo"]))
+                if k["dl"]:
+                    falhas.append("%s: cartão ainda com a lista Lê/Grava/IA (vai na folha)" % nome)
+                if k["rotulo"] != "Ver como conectar":
+                    falhas.append("%s: botão do cartão diz %r, não diz o que faz" % (nome, k["rotulo"]))
                 if k["bth"] < 44:
                     falhas.append("%s: Conectar com %d px de altura" % (nome, k["bth"]))
             linhas = {}
@@ -72,6 +84,14 @@ def principal():
                         falhas.append("%s: títulos da linha em alturas diferentes %s" % (nome, [k["tit"] for k in ks]))
                     if len({k["bt"] for k in ks}) > 1:
                         falhas.append("%s: Conectar da linha em alturas diferentes %s" % (nome, [k["bt"] for k in ks]))
+            pg.locator("[data-k='conectar-agenda']").click()
+            pg.wait_for_selector("dialog[open]")
+            folha = pg.locator("dialog[open]").inner_text()
+            for t in ("Como conectar Google Agenda", "No protótipo, nada é conectado.", "Lê", "Grava", "Passa pela IA", "Passo 1"):
+                if t not in folha:
+                    falhas.append("%s: a folha de conectar não mostra %r" % (nome, t))
+            pg.keyboard.press("Escape")
+            pg.wait_for_timeout(300)
             if antes:
                 pg.evaluate("location.hash = '#/clientes'")
                 pg.wait_for_timeout(500)
@@ -87,7 +107,8 @@ def principal():
         print("FALHOU:\n" + "\n".join(falhas))
         sys.exit(1)
     print("OK: Conexões sem rolar para o lado, sem dica de uso (volta na tela seguinte), estado em texto, Conectar e link de 44 px, título em uma linha,"
-          " títulos e Conectar alinhados por linha no computador. 1280, 960, 900, 390 e 360 px.")
+          " títulos e Conectar alinhados por linha no computador; cartões com uma frase de até 10 palavras, botão Ver como conectar,"
+          " folha com Lê, Grava, Passa pela IA e passos. 1280, 960, 900, 390 e 360 px.")
 
 
 if __name__ == "__main__":

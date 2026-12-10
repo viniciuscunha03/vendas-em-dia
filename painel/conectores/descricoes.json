@@ -1,6 +1,7 @@
 {
  "pedidos": {
   "sistema": "Bling",
+  "resumo": "Mostra quem comprou, quando e quanto.",
   "le": [
    "Pedidos de venda: data, valor, situação e itens",
    "Contato de cada pedido, sem CPF ou CNPJ"
@@ -17,6 +18,7 @@
  },
  "email": {
   "sistema": "Gmail",
+  "resumo": "Traz as conversas com clientes e envia suas respostas.",
   "le": [
    "Conversas recentes: remetente, assunto e texto"
   ],
@@ -32,6 +34,7 @@
  },
  "agenda": {
   "sistema": "Google Agenda",
+  "resumo": "Mostra suas reuniões e marca as novas.",
   "le": [
    "Eventos da semana: horário, local e participantes"
   ],
@@ -49,6 +52,7 @@
  },
  "mensageria": {
   "sistema": "WhatsApp Business",
+  "resumo": "Abre a conversa no WhatsApp com a mensagem pronta.",
   "le": [
    "Nada"
   ],
@@ -64,6 +68,7 @@
  },
  "crm_externo": {
   "sistema": "HubSpot",
+  "resumo": "Deixa clientes e negócios iguais nos dois sistemas.",
   "le": [
    "Contatos, empresas, negócios e atividades alterados lá"
   ],
@@ -79,6 +84,7 @@
  },
  "sugestoes": {
   "sistema": "Assistente de IA",
+  "resumo": "Sugere mensagens e o pós-reunião; você confirma.",
   "le": [
    "Sugestões que o agente grava na pasta do painel",
    "Transcrição de reunião, só quando você toca em Analisar"

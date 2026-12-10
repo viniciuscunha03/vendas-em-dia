@@ -624,7 +624,7 @@ mark.atual{background:var(--destaque);color:var(--sobre-acao)}
 /* 10/12 10h: no computador os cartões da mesma linha têm a mesma altura; o conteúdo fica em cima e o Conectar embaixo,
    alinhados entre os cartões (antes o espaço sobrando ia para o meio e título e Conectar ficavam em alturas diferentes) */
 .cnx{grid-template-rows:auto 1fr auto;align-content:stretch}
-.cnx > .dl{align-self:start}
+.cnx > .cnx-resumo{align-self:start}
 .cnx > .bt{justify-self:start}
 /* revisor 10/12 10h: título numa linha só; se não couber com o selo, o selo desce (títulos da mesma linha ficam na mesma altura) */
 .cnx-cab{flex-wrap:wrap;row-gap:var(--e1)}
@@ -638,8 +638,8 @@ mark.atual{background:var(--destaque);color:var(--sobre-acao)}
 .estado.conectado{background:var(--feito-fundo);color:var(--feito)}
 .estado.conectado::before{border-style:solid;background:currentColor;border-radius:50%}
 .estado.desligado::before{border:0;border-radius:0;height:2px;width:10px;background:currentColor}
-.cnx .dl{font-size:var(--t-meta);grid-template-columns:96px 1fr;align-items:start}
-.cnx .dl dd{font-size:var(--t-meta)}
+.cnx-dl{font-size:var(--t-meta);grid-template-columns:96px 1fr;align-items:start}
+.cnx-dl dd{font-size:var(--t-meta)}
 .cnx > .bt{justify-self:start;margin-left:calc(-1 * var(--e3))}
 
 /* =============================================================== FOLHA (diálogo) */
