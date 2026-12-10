@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KD/pcxzgO5j/NY31znCaa2bi0wi8+kJuzNvqi2KGrk0='; style-src 'sha256-ZCf6XouS3AVJVjnW2dzg0NcmvFZUNJOUO66cRAZhy6E='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kHlVdp316J/Su+qlyH39kzFUlQLhTZsxE2ymdzyRUG8='; style-src 'sha256-ZCf6XouS3AVJVjnW2dzg0NcmvFZUNJOUO66cRAZhy6E='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2120,6 +2120,13 @@ window.DESCRICOES_CONEXOES={"pedidos":{"sistema":"Bling","resumo":"Mostra quem c
   function conexoes() {
     var s = ["pedidos", "email", "agenda", "mensageria", "crm_externo"].map(function (k) { var d = DESC[k]; return { chave: k, sistema: d.sistema, resumo: d.resumo, estado: CON[k].estado, le: d.le, grava: d.grava, ia: d.ia, passos: d.passos }; });
     var d = DESC.sugestoes; s.push({ chave: "sugestoes", sistema: d.sistema, resumo: d.resumo, estado: SUG.estado, le: d.le, grava: d.grava, ia: d.ia, passos: d.passos });
+    /* 10/12 (sobra d): cada cartão diz se a conexão funciona hoje e quando leu pela última vez; tudo simulado */
+    var lido = S.sincronizado_em || "", quando = lido ? (lido.slice(0, 10) === hoje() ? "hoje, " : ddmm(lido.slice(0, 10)) + ", ") + lido.slice(11, 16) : "";
+    s.forEach(function (x) {
+      if (x.estado === "desligado") x.situacao = "Desligada. Não lê nada.";
+      else if (x.estado === "simulado") x.situacao = quando ? "Simulado. Última leitura de teste: " + quando : "Simulado. Ainda sem leitura de teste.";
+      else x.situacao = quando ? "Última leitura: " + quando : "Ainda sem leitura.";
+    });
     return { sistemas: s, sincronizado_em: (S.sincronizado_em || "").slice(11, 16), docs: "docs/conexoes.md" };
   }
   function busca(q) {
@@ -5042,6 +5049,8 @@ TELAS.conexoes = function () {
         return el("li", { "class": "cnx" }, [
           el("div", { "class": "cnx-cab" }, [el("h2", { text: s.sistema }), el("span", { "class": "estado " + s.estado, text: NOME_ESTADO[s.estado] || s.estado })]),
           el("p", { "class": "cnx-resumo", text: s.resumo }),
+          /* 10/12 (sobra d): se funciona hoje e quando leu pela última vez (simulado, dito no texto) */
+          s.situacao ? el("p", { "class": "nota cnx-situacao", text: s.situacao }) : null,
           /* "Ver como conectar": diz antes do toque que abre o passo a passo, sem conectar nada */
           botao("Ver como conectar", { "class": "bt quieto pequeno", k: "conectar-" + s.chave }, function () { folhaConectar(s); })
         ]);

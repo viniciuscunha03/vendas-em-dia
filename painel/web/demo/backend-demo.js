@@ -973,6 +973,13 @@
   function conexoes() {
     var s = ["pedidos", "email", "agenda", "mensageria", "crm_externo"].map(function (k) { var d = DESC[k]; return { chave: k, sistema: d.sistema, resumo: d.resumo, estado: CON[k].estado, le: d.le, grava: d.grava, ia: d.ia, passos: d.passos }; });
     var d = DESC.sugestoes; s.push({ chave: "sugestoes", sistema: d.sistema, resumo: d.resumo, estado: SUG.estado, le: d.le, grava: d.grava, ia: d.ia, passos: d.passos });
+    /* 10/12 (sobra d): cada cartão diz se a conexão funciona hoje e quando leu pela última vez; tudo simulado */
+    var lido = S.sincronizado_em || "", quando = lido ? (lido.slice(0, 10) === hoje() ? "hoje, " : ddmm(lido.slice(0, 10)) + ", ") + lido.slice(11, 16) : "";
+    s.forEach(function (x) {
+      if (x.estado === "desligado") x.situacao = "Desligada. Não lê nada.";
+      else if (x.estado === "simulado") x.situacao = quando ? "Simulado. Última leitura de teste: " + quando : "Simulado. Ainda sem leitura de teste.";
+      else x.situacao = quando ? "Última leitura: " + quando : "Ainda sem leitura.";
+    });
     return { sistemas: s, sincronizado_em: (S.sincronizado_em || "").slice(11, 16), docs: "docs/conexoes.md" };
   }
   function busca(q) {
