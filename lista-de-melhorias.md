@@ -44,7 +44,7 @@ Horário de Brasília.
 - Etapas:
   1. Clientes: estrutura dos 4 arquivos e LEIA-ME em `painel/dados/crm/`
   2. Clientes: os 30 clientes com histórico e relacionamento
-  3. Integracoes: servidor e demonstração leem a base; testes
+  3. Integracoes: servidor e demonstração leem a base; testes. Feito na rodada extra das 14h de 10/12, em revisão: (3a) leitor `painel/conectores/simulado_crm_planilhas.py` lê os 4 arquivos, liga pelo id e para com erro se aparecer telefone fora de (00) 90000-xxxx, e-mail sem .example, id que não existe ou data fora do formato (feito); (3b) lista e ficha de Clientes, no servidor e na demonstração, completam o último contato (só contatos e reuniões, até o dia de hoje; pedidos ficam no Bling, como pediu o revisor às 14h25) e o próximo passo quando o registro não tem; encerrado e "não chamar" não ganham nada da base (feito); testes em `painel/testes/test_crm_planilhas.py`. Falta: os 5 clientes novos (CLI-026 a 030) ainda não entram na lista; Tarefas e Início ainda usam só o registro; ler a coluna nao_chamar quando o clientes a criar
   4. Revisor: confere coerência, privacidade e se as telas ficaram mais vivas
 
 ### 16. Teste de reunião com gabarito (FRENTE B, decisão do Vini em 10/12 às 12h47)

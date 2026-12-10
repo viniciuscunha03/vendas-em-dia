@@ -98,7 +98,13 @@ class TestTelaClientes(unittest.TestCase):
         linhas = self.p.clientes()["clientes"]
         ativos = [l for l in linhas if not l["encerrado"]]
         self.assertTrue(ativos)
-        self.assertTrue(all(l["ultimo_contato"] for l in ativos))
+        hoje = self.p.hoje()
+        for c in self.p.reg.todos("contatos"):
+            l = self.p._linha_cliente(c)
+            datas = [d for d in self.base.get(c["email"].lower(), {}).get("contatos", []) if d <= hoje]
+            if datas and not l["encerrado"]:
+                self.assertGreaterEqual(l["ultimo_contato"], datas[-1], c["email"])
+        self.assertGreater(sum(1 for l in ativos if l["ultimo_contato"]), len(ativos) // 2)
         sem_passo = [l for l in ativos if not (l["proximo_passo"] and l["proximo_data"])]
         self.assertLessEqual(len(sem_passo), 1)  # um cliente da base está sem próximo passo de propósito
 

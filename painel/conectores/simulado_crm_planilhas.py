@@ -80,11 +80,12 @@ class Adaptador:
 
     def resumo_por_email(self):
         """O que as telas de Clientes usam, por e-mail: {email: {contatos, ultimo_contato, proximo_passo, proximo_data}}.
-        `contatos` traz as datas do histórico em ordem, para a tela pegar a mais recente até o dia de hoje."""
+        `contatos` traz as datas de contato e reunião do histórico, em ordem, para a tela pegar a mais recente até hoje.
+        Pedidos ficam de fora: por ora a fonte dos pedidos é o Bling simulado (revisor, 10/12 às 14h25)."""
         r = {}
         for c in self.listar_clientes():
             p = c["proximo_passo"] or {}
-            r[c["email"].lower()] = {"contatos": sorted(set(h["data"] for h in c["historico"])),
+            r[c["email"].lower()] = {"contatos": sorted(set(h["data"] for h in c["historico"] if h["tipo"] != "pedido")),
                                      "ultimo_contato": c["ultimo_contato"], "proximo_passo": p.get("o_que", ""),
                                      "proximo_data": p.get("quando", "")}
         return r
