@@ -202,11 +202,23 @@ def seguidos(pg, base, nome, hoje):
         pg.evaluate("(x) => api('POST', '/api/agenda', x)", {"titulo": t, "data": hoje, "inicio": a, "fim": b, "local": "Loja"})
     evs = pg.evaluate("(d) => api('GET', '/api/agenda?inicio=' + d + '&dias=1')", hoje)["dias"][0]["eventos"]
     ids = [[e["id"] for e in evs if e["titulo"] == t][0] for t in ("Teste seguido A", "Teste seguido B")]
-    pg.goto(base + "#/clientes")
-    pg.wait_for_selector("#titulo-tela")
-    pg.goto(base + "#/agenda")
+    # 10/12: trocar de tela rápido. A resposta de Clientes chega depois da de Agenda (atrasada de propósito);
+    # a tela certa é a última pedida, a Agenda. Antes, às vezes Clientes cobria a Agenda e o teste esgotava o tempo.
+    pg.evaluate("""() => { window.__api = api; window.api = function (m, c, b) {
+        var r = window.__api(m, c, b);
+        return c.indexOf('/api/clientes') === 0 ? r.then(x => new Promise(ok => setTimeout(() => ok(x), 600))) : r; };
+      location.hash = '#/clientes'; setTimeout(() => { location.hash = '#/agenda'; }, 50); }""")
     pg.wait_for_selector("main [data-k='li-ev:%s']" % ids[1])
-    pg.wait_for_timeout(300)
+    pg.wait_for_timeout(900)   # a resposta atrasada de Clientes já chegou
+    pg.evaluate("() => { window.api = window.__api; delete window.__api; }")
+    if not pg.locator("main [data-k='li-ev:%s']" % ids[1]).count():
+        f.append("%s 1280: trocar de tela rápido deixou a tela anterior por cima da Agenda" % nome)
+        # volta à Agenda com calma (sem a correção, a corrida de telas também pegaria esta volta)
+        pg.goto(base + "#/inicio")
+        pg.wait_for_timeout(1500)
+        pg.goto(base + "#/agenda")
+        pg.wait_for_timeout(1500)
+        return f
     a, b = [pg.locator("main [data-k='li-ev:%s']" % i).first.bounding_box() for i in ids]
     if abs(a["x"] - b["x"]) > 1 or abs(a["width"] - b["width"]) > 1:
         f.append("%s 1280: eventos seguidos lado a lado (x %.0f e %.0f)" % (nome, a["x"], b["x"]))

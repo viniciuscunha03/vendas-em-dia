@@ -427,19 +427,25 @@ function desenhar(tela, args) {
   ESTADO.tela = function () { return tela(args || []); };
   return pintar();
 }
+/* 10/12 12h: só a tela pedida por último é desenhada. Sem isso, trocar de tela rápido (Clientes e logo Agenda)
+   deixava a resposta mais lenta, de uma tela já deixada, cobrir a tela certa. */
+var PINTURA = 0;
 function pintar() {
   desenharCasca();
-  var tela = document.getElementById("tela");
+  var tela = document.getElementById("tela"), vez = ++PINTURA;
   /* carregamento: só aparece se demorar mais de 200 ms, para não piscar */
   var espera = setTimeout(function () { tela.classList.add("carregando"); tela.setAttribute("aria-busy", "true"); }, 200);
   function pronto() { clearTimeout(espera); tela.classList.remove("carregando"); tela.removeAttribute("aria-busy"); }
+  function velha() { if (vez === PINTURA) return false; clearTimeout(espera); return true; }
   return Promise.resolve(ESTADO.tela()).then(function (no) {
+    if (velha()) return;
     pronto();
     var m = limpar(tela);
     junta(m, no);
     document.title = (document.getElementById("titulo-tela") || { textContent: "Painel" }).textContent + ", Vendas em Dia";
     if (ESTADO.foco) { ESTADO.foco = false; var t = document.getElementById("titulo-tela"); if (t) t.focus({ preventScroll: true }); }
   }, function (e) {
+    if (velha()) return;
     pronto();
     var m = limpar(tela);
     m.appendChild(topo("Não deu certo"));
