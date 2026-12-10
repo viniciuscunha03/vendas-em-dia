@@ -70,7 +70,7 @@ class Adaptador:
         for c in clientes:
             c["historico"].sort(key=lambda h: h["data"])
             c["proximos_passos"].sort(key=lambda p: p["quando"])
-            contatos = [h["data"] for h in c["historico"]]
+            contatos = [h["data"] for h in c["historico"] if h["tipo"] != "pedido"]  # pedidos ficam no Bling simulado
             c["ultimo_contato"] = contatos[-1] if contatos else ""
             c["proximo_passo"] = c["proximos_passos"][0] if c["proximos_passos"] else None
         return clientes

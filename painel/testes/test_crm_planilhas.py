@@ -31,8 +31,9 @@ class TestBaseReal(unittest.TestCase):
 
     def test_ultimo_contato_e_proximo_passo(self):
         for c in self.clientes:
-            if c["historico"]:
-                self.assertEqual(c["ultimo_contato"], max(h["data"] for h in c["historico"]))
+            contatos = [h["data"] for h in c["historico"] if h["tipo"] != "pedido"]
+            if contatos:
+                self.assertEqual(c["ultimo_contato"], max(contatos))
             if c["proximos_passos"]:
                 self.assertEqual(c["proximo_passo"]["quando"], min(p["quando"] for p in c["proximos_passos"]))
 
@@ -123,6 +124,41 @@ class TestRecusa(unittest.TestCase):
         self.assertTrue(l["encerrado"] and l["nao_chamar"])
         self.assertEqual((l["proximo_passo"], l["proximo_data"]), (c["proximo_passo"], c["proximo_data"]))
         self.assertFalse(p.ficha(c["id"])["whatsapp"])
+
+    def test_pedido_nao_vira_ultimo_contato(self):
+        caminho = os.path.join(self.pasta, "historico.csv")
+        with open(caminho, "a", encoding="utf-8") as f:
+            f.write("CLI-002,2026-12-07,pedido,Pedido de teste,Caixa para presente,10,48.00\n")
+        a = Adaptador(pasta=self.pasta)
+        c = [c for c in a.listar_clientes() if c["id"] == "CLI-002"][0]
+        self.assertIn("2026-12-07", [h["data"] for h in c["historico"]])
+        self.assertNotEqual(c["ultimo_contato"], "2026-12-07")
+        r = a.resumo_por_email()["renata@belacasapresentes.example"]
+        self.assertNotIn("2026-12-07", r["contatos"])
+        from testes import apoio
+        p = apoio.painel()
+        p.crm = a.resumo_por_email()
+        c = [c for c in p.reg.todos("contatos") if c["email"] == "renata@belacasapresentes.example"][0]
+        self.assertNotEqual(p._linha_cliente(c)["ultimo_contato"], "2026-12-07")  # hoje nos testes é 07/12
+
+    def test_encerrado_e_nao_chamar_do_registro_nao_ganham_nada_da_base(self):
+        from testes import apoio
+        p = apoio.painel()
+        alvos = []
+        for c in p.reg.todos("contatos"):  # clientes que hoje ganham algo da base (contato mais recente ou próximo passo)
+            l = p._linha_cliente(c)
+            if c["etapa"] != "Encerrado" and not c["nao_chamar"] and (
+                    l["ultimo_contato"] != p.ultimo_contato(c["id"]) or l["proximo_data"] != c["proximo_data"]):
+                alvos.append(c["id"])
+        self.assertGreaterEqual(len(alvos), 2)
+        for cid, troca in ((alvos[0], {"etapa": "Encerrado"}), (alvos[1], {"nao_chamar": 1})):
+            with p.reg.sem_diario():
+                p.reg.atualizar("contatos", cid, troca)
+            c = p.reg.um("contatos", cid)
+            l = p._linha_cliente(c)
+            self.assertTrue(l["encerrado"], troca)
+            self.assertEqual((l["ultimo_contato"], l["proximo_passo"], l["proximo_data"]),
+                             (p.ultimo_contato(cid), c["proximo_passo"], c["proximo_data"]), troca)
 
     def test_recusa_id_que_nao_existe(self):
         self._trocar("historico.csv", "CLI-001,2026-09-14", "CLI-099,2026-09-14")
