@@ -2,7 +2,7 @@
 
 Este caderno é para o Claude que faz o papel de **gerente do projeto** numa conversa com o Vini (fora das rodadas). Os 8 agentes não precisam ler. Quem gerencia lê inteiro antes de responder e atualiza no fim de cada mudança (seção "Decisões" e "Pendências" sempre).
 
-Última atualização: 10/12/2026, 12h57.
+Última atualização: 10/12/2026, 13h06.
 
 ## Quem é o Vini e como falar com ele
 
@@ -87,6 +87,7 @@ Ritmo combinado: construção 4h a 7h, Vini aprova até 9h, ajustes 10h e 11h. R
 - 10/12, 12h10: três mudanças nas regras (Vini disse A): sobras vão ao dono sem perguntar e não ficam mais de duas rodadas paradas (regra 11); vendedora faz teste de verdade (tarefa real, celular e computador, nota de 1 a 5, "ajudou" sozinho não vale); orquestrador enxuto (só distribui, media e registra; agentes em paralelo; não repete pergunta). Valem a partir da rodada seguinte à do construtor das 12h08.
 - 10/12, 12h47: plano em 3 frentes paralelas aprovado. A: base de clientes simulando CRM, dentro do projeto (tarefa 15, `painel/dados/crm/`); o gerente publica uma cópia em planilha (tipo Sheets) para o Vini ver e editar. B: teste de reunião com gabarito (tarefa 16). C: Sala, na ordem C1 tirar o que é falso, C2 Bastidores (`diario/conversas.jsonl`), C3 tela de Gestão e aprovação tela por tela (tarefa 4). Visual com carinhas DEPOIS, só com pedido dele, como maquete com 2 estilos. Rodadas extras hoje 14h a 18h, boletim às 18h.
 - 10/12, 12h56: uma das 3 reuniões do teste (tarefa 16) será bagunçada de propósito, para a homologação cobrar parte do que a vida real cobra. Homologação é o primeiro filtro; depois, teste com reunião gravada de verdade (sugerido ao Vini).
+- 10/12, 13h05: rodada do construtor entregou as 4 sobras e mais "Contatos registrados" (revisor aprovou, 1 devolução em Conexões). Teste de verdade da vendedora já funcionou: nota 3 em Números do mês e em Conexões. Sobras novas (tema escuro, menu lateral claro sobre claro, Conexões dizer "funciona", valor vendido em reais) vão às rodadas das 14h pela regra 11, sem rodada a mais. Vini aprovou as tarefas 4 e 14 pela Sala antes das 12h10 (marcadas, main parado).
 - 09/12: a Sala tem que mostrar o que cada agente faz em cada momento, com pouco texto (status, barra, uma linha "Agora").
 
 ## Pendências
@@ -96,7 +97,6 @@ Ritmo combinado: construção 4h a 7h, Vini aprova até 9h, ajustes 10h e 11h. R
 - Tarefa 3 (Google de verdade): falta o Vini fazer a autorização da conta de teste uma vez (uns 10 minutos, guiado).
 - Avaliação de consumo: semana em 16% às 18h53 de 08/12 (sessão 29%). Rodadas duram em média 41 min. Avaliar modelo mais leve para vendedora, clientes e auditor quando houver mais dados.
 - Código das tarefas 8 e 12, pela metade, já está no main (veio nos pedidos #1 e #2, escondido da tela). Antes de qualquer ida futura ao main, separar o pronto do não pronto.
-- 10/12: depois do resumo da rodada do construtor (por volta de 13h), perguntar ao Vini se agenda uma segunda rodada para o que sobrou (ele escolheu ver o resultado antes, 12h06).
 - Pendente do gerente: publicar a cópia em planilha da base de clientes (tarefa 15) quando a etapa 2 ficar pronta.
 - Pendente: visual da Sala com carinhas dos agentes, maquete com 2 estilos, quando o Vini pedir.
 
