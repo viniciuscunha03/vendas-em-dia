@@ -235,7 +235,8 @@
       apagar: function (arq) { S.sim.processadas = S.sim.processadas.filter(function (x) { return x.nome !== arq; }); } }
   };
   /* sugestões simuladas: a análise de reunião chega alguns segundos depois do pedido (window.ATRASO_ANALISE, em segundos) */
-  var ANALISES = {}; (F.analises || []).forEach(function (s) { ANALISES[s.alvo.google_event_id] = s; });
+  /* pela reunião da agenda (google_event_id) ou, na conversa registrada fora da agenda, pelo nome do arquivo (igual a sugestoes/simulado.py) */
+  var ANALISES = {}; (F.analises || []).forEach(function (s) { ANALISES[s.alvo.google_event_id ? "evento:" + s.alvo.google_event_id : "arquivo:" + (s.alvo.arquivo || "")] = s; });
   var SUG = { estado: "simulado", listar: function () { return copia(F.sugestoes); },
     pedir_analise: function (pedido) { S.sim.pedidos[pedido.codigo] = { pedido: copia(pedido), t0: Date.now() }; },
     cancelar_pedido: function (o) { delete S.sim.pedidos[o.codigo]; },
@@ -243,7 +244,8 @@
       var atraso = (window.ATRASO_ANALISE == null ? 3 : window.ATRASO_ANALISE) * 1000, saida = [];
       Object.keys(S.sim.pedidos).forEach(function (codigo) {
         var x = S.sim.pedidos[codigo]; if (Date.now() - x.t0 < atraso) return;
-        var base = ANALISES[x.pedido.reuniao.google_event_id], s;
+        var gid = x.pedido.reuniao.google_event_id, arq = (x.pedido.transcricao || {}).arquivo, s;
+        var base = (gid && ANALISES["evento:" + gid]) || (arq && ANALISES["arquivo:" + arq]);
         if (base) s = copia(base);
         else { var neg = x.pedido.reuniao.negocio || {}; s = { tipo: "pos_reuniao", alvo: { tipo: "evento", google_event_id: x.pedido.reuniao.google_event_id }, origem: "Assistente (simulado)", fontes: ["Transcrição da reunião"],
           conteudo: { resumo: "No simulado, só as reuniões de exemplo têm análise. Escreva aqui o resumo.", quer: "", objecoes: "", combinados: [], etapa: neg.etapa || "", tarefa: { titulo: "", data: "" }, email: { assunto: "", corpo: "" } } }; }
@@ -1669,7 +1671,7 @@
     var pedido = { formato: "vendas-em-dia/pedido-analise@1", tipo: "analise_reuniao", codigo: codigo, pedido_em: q,
       reuniao: { evento_id: eid, google_event_id: ev.google_event_id, titulo: SENSIVEL.texto(ev.titulo)[0], inicio: ev.inicio, fim: ev.fim,
         cliente: { codigo: "C" + ("000" + cid).slice(-4), nome: nomeCliente(c), pessoa: c.nome }, negocio: neg ? { titulo: neg.titulo, etapa: neg.etapa, etapas: FUNIS[neg.funil] } : null },
-      empresa: F.empresa, vendedor: F.vendedor, hoje: hoje(), transcricao: { caminho: "reunioes/analise/" + codigo + ".txt", formato: t.formato, falas: falas.length, consentimento: t.consentimento },
+      empresa: F.empresa, vendedor: F.vendedor, hoje: hoje(), transcricao: { caminho: "reunioes/analise/" + codigo + ".txt", arquivo: SENSIVEL.texto(t.nome)[0], formato: t.formato, falas: falas.length, consentimento: t.consentimento },
       responder_em: "sugestoes/entrada/" + codigo + ".json" };
     grupo("Análise pedida", function () {
       inserir("analises", { evento_id: eid, codigo: codigo, pedido_em: q, estado: "analisando" });

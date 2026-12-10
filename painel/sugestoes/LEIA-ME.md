@@ -2,7 +2,7 @@
 
 O painel não chama nenhuma API de IA. As sugestões chegam por um adaptador, escolhido em `config/conectores.json` (chave `"sugestoes"`):
 
-- `simulado`: sugestões fictícias de `dados/ficticios.json`. A análise de reunião chega alguns segundos depois do pedido (`"atraso_analise"`, em segundos; padrão 3). Só as duas reuniões de exemplo têm análise fictícia.
+- `simulado`: sugestões fictícias de `dados/ficticios.json`. A análise de reunião chega alguns segundos depois do pedido (`"atraso_analise"`, em segundos; padrão 3). Só as duas reuniões de exemplo têm análise fictícia, e a conversa de teste do Ateliê Margarida, achada pelo nome do arquivo (`transcricao.arquivo` do pedido), porque é registrada fora da agenda.
 - `arquivo`: o agente do Claude Code lê os pedidos em `sugestoes/pedidos/` e grava as respostas em `sugestoes/entrada/`.
 
 O painel só lê as respostas. Nada é gravado no registro, na agenda ou enviado sem o toque da vendedora em Confirmar. Arquivo com mais de 64 KB, fora do formato, com CPF ou CNPJ, ou que seja atalho é ignorado.
@@ -32,7 +32,7 @@ Quando a vendedora toca em **Analisar** numa reunião com transcrição, o paine
                 "cliente": {"codigo": "C0001", "nome": "Empório Aurora", "pessoa": "Marta Lins"},
                 "negocio": {"titulo": "Pedido de dezembro", "etapa": "Em conversa", "etapas": ["Novo contato", "..."]}},
     "empresa": "Serra Clara", "vendedor": "Bia", "hoje": "2026-12-07",
-    "transcricao": {"caminho": "reunioes/analise/R1-20261207T1040.txt", "formato": "vtt", "falas": 64,
+    "transcricao": {"caminho": "reunioes/analise/R1-20261207T1040.txt", "arquivo": "aurora-2026-12-07.vtt", "formato": "vtt", "falas": 64,
                     "consentimento": "Os participantes concordaram com a gravação. Confirmado por Bia em 07/12 às 10:40."},
     "responder_em": "sugestoes/entrada/R1-20261207T1040.json"
    }

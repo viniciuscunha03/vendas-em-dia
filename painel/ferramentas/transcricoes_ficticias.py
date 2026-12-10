@@ -221,7 +221,50 @@ def sugestoes():
             "tarefa": {"titulo": "Confirmar reposição de dezembro", "data": "2026-12-15"},
             "email": {"assunto": "Reposição de dezembro",
                       "corpo": "Oi, Sérgio, tudo bem?\n\nObrigada pela conversa. Até terça te mando o orçamento das caixas para presente, e até quarta confirmo a entrega em duas vezes. O preço da sacola fica o antigo para a lista.\n\nBia, Serra Clara"}}}
-    return [aurora, sol]
+    return [aurora, sol, atelie()]
+
+
+def atelie():
+    """Análise de exemplo da conversa de teste do Ateliê Margarida (tarefa 16), tirada só do que está escrito em
+    reunioes/entrada/atelie-margarida-2026-12-10.txt e conferida com cenarios/gabaritos/2026-12-10-atelie-margarida.md.
+    A reunião é registrada fora da agenda (sem evento do Google): o assistente simulado acha a análise pelo nome do arquivo.
+    Trechos pelo identificador da fala (f1 é o título da conversa). O lado pessoal vem marcado "a confirmar"."""
+    f = lambda *ids: {"fala": ids[0]} if len(ids) == 1 else {"falas": list(ids)}  # noqa: E731
+    return {
+        "tipo": "pos_reuniao", "alvo": {"tipo": "evento", "arquivo": "atelie-margarida-2026-12-10.txt"},
+        "origem": "Assistente (simulado)", "fontes": ["Transcrição da reunião (Simone concordou em gravar)"],
+        "criado_em": "2026-12-10T10:00",
+        "conteudo": {
+            "resumo": "Primeira visita ao Ateliê Margarida: peças de cerâmica, vende na loja e numa feira aos sábados.\n"
+                      "A caixa de hoje não tem o tamanho certo, a peça fica solta e já quebrou no caminho; metade das vendas é presente.\n"
+                      "Usa cerca de 60 caixas por mês; dobra em dezembro e no Dia das Mães.\n"
+                      "Proposta conversada, ainda não enviada: 100 caixas para presente (R$ 480,00), 20 fitas (R$ 130,00) e 200 folhas de papel de seda (R$ 70,00), total R$ 680,00.\n"
+                      "Fica abaixo do mínimo de R$ 1.500,00: depende de exceção do dono, ainda não confirmada.",
+            "quer": "Caixa para presente no tamanho da peça, em dois tamanhos.\nPapel de seda cor de barro, se tiver (a Bia confirma).\n"
+                    "Fita de cetim, inclusive a verde.\nFalar pelo WhatsApp, quase não abre e-mail.\nVisita à tarde, de manhã fica no forno.",
+            "quer_itens": [{"texto": "Caixa para presente no tamanho da peça, em dois tamanhos", "trecho": f("f10", "f12")},
+                           {"texto": "Papel de seda cor de barro, se tiver (a Bia confirma)", "trecho": f("f13", "f14")},
+                           {"texto": "Fita de cetim, inclusive a verde", "trecho": f("f12", "f35")},
+                           {"texto": "Falar pelo WhatsApp, quase não abre e-mail", "trecho": f("f25")},
+                           {"texto": "Visita à tarde, de manhã fica no forno", "trecho": f("f33")}],
+            "objecoes": "Pedido mínimo de R$ 1.500,00 é estoque de quatro meses para ela; sem a exceção, não fecha agora.",
+            "objecoes_itens": [{"texto": "Pedido mínimo de R$ 1.500,00 é estoque de quatro meses para ela", "trecho": f("f21", "f22", "f23")}],
+            "combinados": [
+                {"quem": "Nós", "tipo": "tarefa", "texto": "Mandar a tabela completa pelo WhatsApp", "data": "2026-12-11", "trecho": f("f26", "f46")},
+                {"quem": "Nós", "tipo": "tarefa", "texto": "Responder se o primeiro pedido pode ficar abaixo do mínimo, depois de falar com o dono", "data": "2026-12-11", "trecho": f("f22", "f24")},
+                {"quem": "Nós", "tipo": "tarefa", "texto": "Confirmar se tem papel de seda cor de barro", "data": "2026-12-11", "trecho": f("f14", "f46")},
+                {"quem": "Cliente", "tipo": "aguardando", "texto": "Mandar as medidas, altura e largura, das três peças que mais vende", "data": "2026-12-14", "trecho": f("f28", "f29")},
+                {"quem": "Nós", "tipo": "tarefa", "texto": "Conferir se as medidas chegaram e indicar a caixa", "data": "2026-12-14", "trecho": f("f28", "f29")},
+                {"quem": "Nós", "tipo": "reuniao", "texto": "Visita no ateliê com amostras das duas caixas e da fita verde", "data": "2026-12-17", "hora": "15:00", "trecho": f("f32", "f33", "f34", "f35")}],
+            "etapa": "Em conversa",
+            "tarefa": {"titulo": "Mandar a tabela e a resposta sobre o pedido mínimo pelo WhatsApp", "data": "2026-12-11", "trecho": f("f24", "f46")},
+            # ela prefere WhatsApp: nada de e-mail pronto
+            "email": {"assunto": "", "corpo": ""},
+            # lado pessoal que a cliente contou: só sugestão, a vendedora confirma antes de ir para a ficha (tarefa 16, item 4)
+            "pessoal_itens": [
+                {"texto": "Aniversário da Simone em 18/12; ela faz uma promoção no ateliê nesse dia", "a_confirmar": True, "trecho": f("f43")},
+                {"texto": "A filha, Alice, vende as primeiras peças na feira de sábado, 12/12; perguntar como foi na visita de 17/12", "a_confirmar": True, "trecho": f("f39", "f42")},
+                {"texto": "O ateliê começou na garagem de casa", "a_confirmar": True, "trecho": f("f37")}]}}
 
 
 ARQUIVOS = {"aurora-2026-12-07.vtt": lambda: vtt(AURORA), "mercado-sol-2026-12-04.txt": lambda: txt(SOL)}

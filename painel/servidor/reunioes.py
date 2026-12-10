@@ -676,7 +676,7 @@ class Reunioes:
                         "cliente": {"codigo": "C%04d" % cid, "nome": self.nome_cliente(c), "pessoa": c["nome"]},
                         "negocio": ({"titulo": neg["titulo"], "etapa": neg["etapa"], "etapas": self.funis[neg["funil"]]} if neg else None)},
             "empresa": self.empresa, "vendedor": self.vendedor, "hoje": self.hoje(),
-            "transcricao": {"caminho": "reunioes/analise/%s.txt" % codigo,
+            "transcricao": {"caminho": "reunioes/analise/%s.txt" % codigo, "arquivo": sensivel.limpar_texto(t["nome"])[0],
                             "formato": t["formato"], "falas": len(falas), "consentimento": t["consentimento"]},
             "responder_em": "sugestoes/entrada/%s.json" % codigo}
         texto = "\n".join("%s%s%s%s" % (f["id"], " [%s]" % f["inicio"] if f["inicio"] else "", " " + f["falante"] + ":" if f["falante"] else "",

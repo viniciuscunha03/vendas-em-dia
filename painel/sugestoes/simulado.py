@@ -1,11 +1,15 @@
 """Sugestões simuladas: prontas e fictícias, vindas de dados/ficticios.json.
 
 A análise de reunião chega alguns segundos depois do pedido (config "atraso_analise", em segundos). Só as reuniões
-de exemplo têm análise fictícia; as outras recebem uma sugestão vazia, para a vendedora preencher."""
+de exemplo (e a conversa de teste do Ateliê Margarida, pelo nome do arquivo) têm análise fictícia; as outras recebem uma sugestão vazia, para a vendedora preencher."""
 import copy
 import time
 
 from . import FonteSugestoes, valida
+
+
+def _chave(gid, arquivo):
+    return ("evento", gid) if gid else (("arquivo", arquivo) if arquivo else None)
 
 
 class Adaptador(FonteSugestoes):
@@ -15,7 +19,9 @@ class Adaptador(FonteSugestoes):
     def __init__(self, ficticios=None, config=None, **_):
         f = ficticios or {}
         self._s = [dict(s) for s in f.get("sugestoes", []) if valida(s)]
-        self._analises = {s["alvo"].get("google_event_id"): s for s in f.get("analises", []) if valida(s)}
+        # pela reunião da agenda (google_event_id) ou, na conversa registrada fora da agenda, pelo nome do arquivo
+        self._analises = {_chave(s["alvo"].get("google_event_id"), s["alvo"].get("arquivo")): s
+                          for s in f.get("analises", []) if valida(s)}
         self.atraso = float((config or {}).get("atraso_analise", 3))
         self._pedidos = {}
 
@@ -33,7 +39,8 @@ class Adaptador(FonteSugestoes):
         for codigo, (pedido, t0) in self._pedidos.items():
             if time.monotonic() - t0 < self.atraso:
                 continue
-            base = self._analises.get(pedido["reuniao"]["google_event_id"])
+            base = (self._analises.get(_chave(pedido["reuniao"]["google_event_id"], None))
+                    or self._analises.get(_chave(None, (pedido.get("transcricao") or {}).get("arquivo"))))
             if base:
                 s = copy.deepcopy(base)
             else:
