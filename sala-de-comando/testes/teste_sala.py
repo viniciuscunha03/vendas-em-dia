@@ -29,10 +29,12 @@ recado="# Recados do Vini em 08/12/2026\n\n## 13:55 para Designer\n\nAumente o b
 diario_hoje=("# Diário\n\n## Rodada das 7h\n\n### Para o Vini\n\n- Aprovar o pedido velho (pedido #7) no main? Opções: A aprovar ou B devolver. Recomendamos: A, porque passou.\n"
  "- Liberar a pesquisa feita às 13h53? Opções: sim ou não. Recomendamos: sim, porque o Vini pediu.\n- Já respondida pela Sala? Opções: A ou B. Recomendamos: A, porque sim.\n\n"
  "## Rodada das 8h\n\n- Fora da seção: Pergunta solta? Opções: A ou B. Recomendamos: A, porque sim.\n\n### Para o Vini\n\nNenhuma pergunta nesta rodada.\n\n"
- "## Rodada das 9h\n\n### Para o Vini\n\n- Pergunta ainda aberta? Opções: A ou B. Recomendamos: A, porque sim.\n\n"
+ "## Rodada das 9h\n\n### Para o Vini\n\n- Pergunta ainda aberta? Opções: A ou B. Recomendamos: A, porque sim.\n"
+ "- As rodadas das 4h às 7h de hoje não rodaram; conferir o agendamento? Opções: A (sim, você confere) ou B (ignorar). Recomendamos: A, porque quatro rodadas sumiram sem aviso.\n\n"
  "## Rodada das 10h\n\n### Para o Vini\n\n- Pergunta já decidida no diário? Opções: A ou B. Recomendamos: A, porque sim.\n"
  "- Liberar o teste novo da agenda amanhã cedo? Opções: A ou B. Recomendamos: A, porque sim.\n\n"
- "## Rodada das 11h\n\n### Respostas aos recados\n\n- 11:05, de orquestrador: Resposta \"Pergunta já decidida no diário?\": A, feito.\n\n"
+ "## Rodada das 11h\n\n### Respostas aos recados\n\n- 11:05, de orquestrador: Resposta \"Pergunta já decidida no diário?\": A, feito.\n"
+ "- 12:10, de orquestrador: Agendamento das 4h às 7h: as rodadas da madrugada estão pausadas por decisão sua de 09/12 às 12h26. Não é erro; não vamos perguntar de novo.\n\n"
  "### Para o Vini\n\n- Liberar o teste novo da agenda hoje? Opções: A (sim, hoje) ou B (depois). Recomendamos: A, porque sim.\n\n"
  "## Nota\n\nA pesquisa das 13h53 foi autorizada; a pergunta pode ser encerrada.\n")
 recado_hoje="# Recados\n\n## 09:30 para Orquestrador\n\nDecisão: Já respondida pela Sala? Resposta: A.\n\nEstado: a ler\n"
@@ -79,6 +81,7 @@ async def main():
     for velha in ["pedido velho","13h53","Já respondida","Pergunta solta"]: assert velha not in espera, "pergunta velha no Espera por você: " + velha
     assert "Pergunta ainda aberta?" in espera and "Tarefa de teste da Sala" in espera, "faltou pendencia valida no Espera por você"
     # C1: respondida no diário sai; repetida fica só a mais nova; opção com vírgula fica inteira
+    assert "conferir o agendamento" not in espera, "pergunta respondida sem aspas no diário continua no Esperando você"
     assert "Pergunta já decidida no diário" not in espera, "pergunta respondida no diário continua no Esperando você"
     assert "amanhã cedo" not in espera and "agenda hoje?" in espera, "pergunta repetida aparece duas vezes ou sumiu a mais nova"
     assert "A (sim, hoje)" in espera, "opção com vírgula foi partida em dois botões"

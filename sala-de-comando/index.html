@@ -725,16 +725,27 @@ function lerDecisoes(textos, recados, prsAbertos){
   const FECHOU = /respondid|encerrad|resolvid|não é preciso perguntar|~~/i;
   const marcas = l => (l.match(/\d{1,2}h\d{2}|#\d+|tarefa \d+/gi) || []).map(x => x.toLowerCase());
   const vistas = new Set(), out = [];
-  // Perguntas já respondidas no diário: as que aparecem entre aspas na seção "Respostas aos recados".
-  const respostasDiario = [];
-  textos.forEach(([origem, txt]) => { if(!/^diário/.test(origem)) return;
-    (txt || "").split(/^#{1,6}\s*Respostas aos recados.*$/mi).slice(1).forEach(sec => { const corpo = sec.split(/\n#{1,6}\s/)[0];
-      (corpo.match(/"[^"\n]+\?"|“[^”\n]+\?”/g) || []).forEach(q => respostasDiario.push(q.slice(1, -1))); }); });
+  // Perguntas já respondidas no diário, na seção "Respostas aos recados": as citadas entre aspas (em qualquer lugar)
+  // e as respostas sem aspas cujo assunto (o texto antes do primeiro ":") repete as palavras principais da pergunta,
+  // desde que a resposta venha depois da pergunta.
   textos = textos.slice().sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+  const respostasDiario = [], assuntos = []; let pos = 0;
+  textos.forEach(([origem, txt]) => { const doDiario = /^diário/.test(origem); let naResp = false;
+    (txt || "").split("\n").forEach(l => { pos++; if(!doDiario) return;
+      if(/^#{1,6}\s/.test(l)){ naResp = /^#{1,6}\s*Respostas aos recados/i.test(l); return; }
+      if(!naResp) return;
+      (l.match(/"[^"\n]+\?"|“[^”\n]+\?”/g) || []).forEach(q => respostasDiario.push(q.slice(1, -1)));
+      const m = l.match(/^[-*]\s*(?:\d{1,2}[:h]\d{2},?\s*)?(?:de\s+|para\s+)?[a-z-]+\s*:\s*([^:"“]{3,80}):/i);
+      if(m) assuntos.push([pos, m[1]]); }); });
+  const chaves = s => new Set(nomeSemAcento(String(s)).replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(w => w.length > 3 || /^\d+h\d*$/.test(w)));
+  const respondidaDepois = (pergunta, p) => { const q = chaves(pergunta);
+    return assuntos.some(([pa, a]) => { if(pa <= p) return false; const k = chaves(a); if(!k.size) return false;
+      const comuns = [...k].filter(w => q.has(w)).length; return comuns >= 2 && comuns / k.size >= 0.6; }); };
+  pos = 0;
   textos.forEach(([origem, txt]) => {
     const linhas = (txt || "").split("\n"), doDiario = /^diário/.test(origem);
     let naSecao = !doDiario;
-    linhas.forEach((l, i) => {
+    linhas.forEach((l, i) => { pos++; const aqui = pos;
       if(doDiario && /^#{1,6}\s/.test(l)){ naSecao = /^#{1,6}\s*Para o Vini/i.test(l); return; }
       if(!naSecao) return;
       const m = l.match(/^\s*(?:\d+[.)]|[-*])\s+(.+?\?)\s*Op[çc][õo]es:\s*(.+?)\.\s*Recomendamos:\s*(.+?)\s*$/i); if(!m) return;
@@ -745,7 +756,7 @@ function lerDecisoes(textos, recados, prsAbertos){
       const pergunta = m[1].replace(/\*\*/g, "").trim(); if(vistas.has(pergunta)) return; vistas.add(pergunta);
       if(respondidas.includes("Decisão: " + pergunta)) return;
       let opcoes = m[2].split(/\s+ou\s+/i).map(s => s.trim()).filter(Boolean); if(opcoes.length < 2) opcoes = m[2].split(/\s*,\s*/).map(s => s.trim()).filter(Boolean); opcoes = opcoes.slice(0, 4);
-      if(respostasDiario.some(q => parecida(q, pergunta))) return;
+      if(respostasDiario.some(q => parecida(q, pergunta)) || respondidaDepois(pergunta, aqui)) return;
       if(opcoes.length >= 2) out.push({pergunta, opcoes, recomenda:m[3].trim(), origem});
     });
   });
