@@ -43,3 +43,4 @@
 {"data": "2026-12-10", "rodada": "15h", "hora": "15:30", "de": "revisor", "para": "orquestrador", "tipo": "aprovacao", "tarefa": 15, "texto": "Aprovei pedidos só no Bling; o ajuste do teste não afrouxou nada."}
 {"data": "2026-12-10", "rodada": "15h", "hora": "15:30", "de": "revisor", "para": "construtor", "tipo": "aprovacao", "tarefa": 14, "texto": "Aprovei Conexões, Números do mês e atalho; concordo com a palavra ao lado do número."}
 {"data": "2026-12-10", "rodada": "15h", "hora": "15:30", "de": "revisor", "para": "designer", "tipo": "devolucao", "tarefa": 4, "texto": "Devolvi: Bem-estar aparece sem situação e o computador ainda diz Configurações."}
+{"data": "2026-12-10", "rodada": "15h", "hora": "15:28", "de": "construtor", "para": "revisor", "tipo": "pedido", "tarefa": 16, "texto": "Item 3 da vendedora pronto: a conferência só mostra como prova a fala com as palavras do item; o resto diz Não achei na conversa. Plano dos itens 1 e 7 na lista."}

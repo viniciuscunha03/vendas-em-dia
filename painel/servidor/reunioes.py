@@ -58,6 +58,27 @@ def dm(d):
     return "%d/%d" % (int(d[8:10]), int(d[5:7]))
 
 
+
+PALAVRAS_FRACAS = set("""a o as os um uma uns umas de do da dos das em no na nos nas por para pra pro com sem que se ao aos e ou mas
+mais menos muito muita bem ate sobre entre como quando onde isso essa esse esta este ela ele elas eles voce voces nos gente
+vai vou ver fazer faz ter tem tinha ficar fica ficou dia dias semana hoje amanha cliente nossa nosso sua seu suas seus""".split())
+
+
+def palavras_principais(texto):
+    """Palavras que carregam o sentido (sem acento, 4 letras ou mais, fora as palavras fracas), cortadas em 5 letras
+    para casar plural e tempo do verbo (pedido, pedidos; enviar, enviamos)."""
+    ws = re.findall(r"[a-z0-9]+", u.sem_acento(str(texto or "")).lower())
+    return {w[:5] for w in ws if (len(w) >= 4 or w.isdigit()) and w not in PALAVRAS_FRACAS}
+
+
+def fala_prova_item(fala, item):
+    """A fala prova o item se tem pelo menos uma das palavras principais dele (duas, se o item tiver cinco ou mais)."""
+    p = palavras_principais(item)
+    if not p:
+        return False
+    return len(p & palavras_principais(fala)) >= (2 if len(p) >= 5 else 1)
+
+
 class PastaReunioes:
     """A pasta reunioes/ do computador: entrada/ (onde as ferramentas de reunião salvam) e processadas/."""
     estado = "local"
@@ -435,15 +456,19 @@ class Reunioes:
         if pessoa and falantes and not any(u.sem_acento(x).split()[0] == u.sem_acento(pessoa) for x in falantes if x.split()):
             motivos.append("%s, cliente desta reunião, não fala na conversa colada." % pessoa)
         itens = self.itens_com_trecho(c, falas)
-        achados = [i for i in itens if i["falas"]]
+        por_id = {f["id"]: f for f in falas}
+        # prova só vale se a fala tem as palavras principais do item; fala apontada sem relação não conta
+        for i in itens:
+            i["prova"] = next((x for x in i["falas"] if x in por_id and fala_prova_item(por_id[x]["texto"], i["texto"])), None)
+        achados = [i for i in itens if i["prova"]]
         if itens and not achados:
             motivos.append("Nenhum item da análise aparece na conversa colada.")
-        por_id = {f["id"]: f for f in falas}
-        trechos = [{"rotulo": i["rotulo"], "texto": i["texto"], "fala": i["falas"][0], "falante": por_id[i["falas"][0]]["falante"],
-                    "trecho": por_id[i["falas"][0]]["texto"][:160]} for i in achados[:3]]
+        trechos = [{"rotulo": i["rotulo"], "texto": i["texto"], "fala": i["prova"], "falante": por_id[i["prova"]]["falante"],
+                    "trecho": por_id[i["prova"]]["texto"][:160]} for i in achados[:3]]
+        nao_achei = [{"rotulo": i["rotulo"], "texto": i["texto"]} for i in itens if not i["prova"]]
         return {"exemplo": "simulado" in str(s.get("origem", "")).lower(), "bate": not motivos, "motivos": motivos,
                 "data_reuniao": u.rotulo_dia(ev["inicio"]), "data_conversa": data_conversa, "falantes": falantes,
-                "itens": len(itens), "achados": len(achados), "trechos": trechos}
+                "itens": len(itens), "achados": len(achados), "trechos": trechos, "nao_achei": nao_achei}
 
     def leitura(self, eid):
         self.receber_analises()

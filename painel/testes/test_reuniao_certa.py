@@ -20,6 +20,8 @@ DATA_ERRADA = ("Reunião Empório Aurora, 05/12/2026\n[00:00:02] Bia: Bom dia, M
                "[00:00:06] Marta Lins: Pode gravar.\n")
 # falas com hora que cobrem os trechos da análise, mas quem fala é outro cliente
 OUTRO_CLIENTE = "".join("[00:%02d:00] %s: Fala de teste número %d.\n" % (m, "Bia" if m % 2 else "Sérgio Alves", m) for m in range(0, 12))
+# tarefa 16, item 3: a Marta fala e as horas cobrem os trechos, mas nenhuma fala tem as palavras dos itens (não é prova)
+SEM_RELACAO = "".join("[00:%02d:00] %s: Fala de teste número %d.\n" % (m, "Bia" if m % 2 else "Marta Lins", m) for m in range(0, 12))
 
 # conversa do cenário da Marta (08/12): data no cabeçalho, hora colada ao nome de quem fala
 CENARIO = ("# Reunião de fim de ano: Marta (Empório Aurora) e Bia (Serra Clara)\n\n"
@@ -90,6 +92,27 @@ class TestConferencia(unittest.TestCase):
         k = colar(self.p, OUTRO_CLIENTE)["conferencia"]
         self.assertFalse(k["bate"])
         self.assertIn("Marta, cliente desta reunião, não fala na conversa colada.", k["motivos"])
+
+    def test_fala_sem_as_palavras_do_item_nao_vira_prova(self):
+        k = colar(self.p, SEM_RELACAO)["conferencia"]
+        self.assertGreater(k["itens"], 0)
+        self.assertEqual(k["achados"], 0, k["trechos"])
+        self.assertEqual(k["trechos"], [])
+        self.assertEqual(len(k["nao_achei"]), k["itens"])
+        self.assertFalse(k["bate"])
+        self.assertIn("Nenhum item da análise aparece na conversa colada.", k["motivos"])
+
+    def test_conversa_certa_nao_tem_item_sem_prova(self):
+        chamar(self.p, "POST", "/api/reunioes/1/transcricao", {"origem": "pasta", "nome": "aurora-2026-12-07.vtt", "consentimento": True})
+        chamar(self.p, "POST", "/api/reunioes/1/analisar")
+        k = chamar(self.p, "GET", "/api/pos/1")[1]["conferencia"]
+        self.assertEqual(k["nao_achei"], [])
+
+    def test_palavras_principais_do_item(self):
+        from servidor.reunioes import fala_prova_item
+        self.assertTrue(fala_prova_item("Marta Lins: Me manda a tabela de preços nova?", "Enviar tabela de preços"))
+        self.assertFalse(fala_prova_item("Marta Lins: Bom dia, tudo bem com vocês?", "Enviar tabela de preços"))
+        self.assertFalse(fala_prova_item("qualquer coisa", "de para com"))
 
     def test_confirmar_tudo_bloqueado_mas_campo_a_campo_pode(self):
         colar(self.p, OUTRA)
@@ -171,6 +194,9 @@ ROTEIRO = [
     ["POST", "/api/reunioes/1/analisar"], ["GET", "/api/pos/1"],
     ["POST", "/api/reunioes/1/transcricao/apagar"],
     ["POST", "/api/reunioes/1/transcricao", {"origem": "colado", "texto": OUTRO_CLIENTE, "consentimento": True}],
+    ["POST", "/api/reunioes/1/analisar"], ["GET", "/api/pos/1"],
+    ["POST", "/api/reunioes/1/transcricao/apagar"],
+    ["POST", "/api/reunioes/1/transcricao", {"origem": "colado", "texto": SEM_RELACAO, "consentimento": True}],
     ["POST", "/api/reunioes/1/analisar"], ["GET", "/api/pos/1"],
     ["POST", "/api/reunioes/1/transcricao/apagar"],
     ["POST", "/api/reunioes/1/transcricao", {"origem": "colado", "texto": CENARIO, "consentimento": True}],

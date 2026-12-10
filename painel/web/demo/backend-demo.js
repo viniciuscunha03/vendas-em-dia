@@ -1514,12 +1514,29 @@
     var pessoa = co && co.nome.split(/\s+/).filter(Boolean).length ? co.nome.split(/\s+/).filter(Boolean)[0] : "";
     if (pessoa && fal.length && !fal.some(function (x) { var p = semAcento(x).split(/\s+/).filter(Boolean); return p.length && p[0] === semAcento(pessoa); }))
       motivos.push(pessoa + ", cliente desta reunião, não fala na conversa colada.");
-    var itens = itensComTrecho(c, falas), achados = itens.filter(function (x) { return x.falas.length; });
-    if (itens.length && !achados.length) motivos.push("Nenhum item da análise aparece na conversa colada.");
     var porId = {}; falas.forEach(function (f) { porId[f.id] = f; });
+    /* prova só vale se a fala tem as palavras principais do item; fala apontada sem relação não conta (igual ao servidor) */
+    var itens = itensComTrecho(c, falas);
+    itens.forEach(function (x) { x.prova = null; for (var j = 0; j < x.falas.length; j++) { if (porId[x.falas[j]] && falaProvaItem(porId[x.falas[j]].texto, x.texto)) { x.prova = x.falas[j]; break; } } });
+    var achados = itens.filter(function (x) { return x.prova; });
+    if (itens.length && !achados.length) motivos.push("Nenhum item da análise aparece na conversa colada.");
     return { exemplo: String(s.origem || "").toLowerCase().indexOf("simulado") >= 0, bate: !motivos.length, motivos: motivos,
       data_reuniao: rotuloDia(ev.inicio), data_conversa: dataConversa, falantes: fal, itens: itens.length, achados: achados.length,
-      trechos: achados.slice(0, 3).map(function (x) { var f = porId[x.falas[0]]; return { rotulo: x.rotulo, texto: x.texto, fala: x.falas[0], falante: f.falante, trecho: f.texto.slice(0, 160) }; }) };
+      trechos: achados.slice(0, 3).map(function (x) { var f = porId[x.prova]; return { rotulo: x.rotulo, texto: x.texto, fala: x.prova, falante: f.falante, trecho: f.texto.slice(0, 160) }; }),
+      nao_achei: itens.filter(function (x) { return !x.prova; }).map(function (x) { return { rotulo: x.rotulo, texto: x.texto }; }) };
+  }
+  var PALAVRAS_FRACAS = {};
+  ("a o as os um uma uns umas de do da dos das em no na nos nas por para pra pro com sem que se ao aos e ou mas " +
+   "mais menos muito muita bem ate sobre entre como quando onde isso essa esse esta este ela ele elas eles voce voces nos gente " +
+   "vai vou ver fazer faz ter tem tinha ficar fica ficou dia dias semana hoje amanha cliente nossa nosso sua seu suas seus").split(" ").forEach(function (w) { PALAVRAS_FRACAS[w] = 1; });
+  function palavrasPrincipais(t) {
+    var r = {}; (semAcento(t).match(/[a-z0-9]+/g) || []).forEach(function (w) { if ((w.length >= 4 || /^[0-9]+$/.test(w)) && !PALAVRAS_FRACAS[w]) r[w.slice(0, 5)] = 1; });
+    return r;
+  }
+  function falaProvaItem(fala, item) {
+    var p = Object.keys(palavrasPrincipais(item)); if (!p.length) return false;
+    var f = palavrasPrincipais(fala), n = p.filter(function (w) { return f[w]; }).length;
+    return n >= (p.length >= 5 ? 2 : 1);
   }
   function leitura(eid) {
     receberAnalises();

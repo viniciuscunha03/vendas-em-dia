@@ -1896,6 +1896,9 @@ function blocoConferencia(id, k) {
         on: { click: function (ev) { ev.preventDefault(); if (POS.salvar) POS.salvar(); irConversa(id, x.fala); } } }, [
         el("span", { "class": "m", text: x.rotulo + ": " + x.texto }),
         el("q", { text: (x.falante ? x.falante + ": " : "") + x.trecho })]));
+    })) : null,
+    (k.nao_achei || []).length ? el("ul", { "class": "conf-trechos conf-sem-prova", k: "conf-sem-prova" }, k.nao_achei.map(function (x) {
+      return el("li", null, [el("span", { "class": "m", text: x.rotulo + ": " + x.texto }), el("span", { "class": "nota", text: "Não achei na conversa." })]);
     })) : null]);
 }
 TELAS.pos = function (args) {
