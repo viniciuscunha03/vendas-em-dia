@@ -69,6 +69,15 @@ p{margin:0}
 .cabeca .sub{color:var(--tinta-2);font-size:var(--t2);margin-top:4px}
 
 /* Barra inferior (celular) */
+.so-celular{display:inline-flex;align-items:center;justify-content:center}
+@media (min-width:900px){.so-celular{display:none!important}}
+.filtros.quebra{flex-wrap:wrap;overflow:visible}
+.telas{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.tela-it{background:var(--superficie);border-radius:14px;padding:14px 16px;box-shadow:var(--sombra);display:grid;gap:8px}
+.tela-it h2{font-size:var(--t3);font-weight:600}
+.tela-it .linha-t{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:var(--t2);color:var(--tinta-2)}
+.tela-it .acoes-t{display:flex;flex-wrap:wrap;gap:8px}
+@media (min-width:700px){.telas{grid-template-columns:1fr 1fr}}
 .barra{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--superficie);box-shadow:0 -1px 0 var(--grade);display:grid;grid-template-columns:repeat(7,1fr);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
 .nav-item{appearance:none;border:0;background:none;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:var(--t1);color:var(--tinta-2);border-radius:10px;cursor:pointer;position:relative;padding:4px 0}
 .nav-item[aria-current="page"]{color:var(--destaque);font-weight:600}
@@ -399,6 +408,7 @@ details.bloco{padding:16px 20px}
 
 .faixa{background:var(--destaque-suave);color:var(--destaque)}
 .faixa button{font:inherit;font-weight:600;color:inherit;background:none;border:1px solid currentColor;border-radius:8px;padding:2px 10px;min-height:28px;cursor:pointer}
+@media (max-width:899px){.faixa button{min-height:44px;min-width:44px;flex:none}}
 .md h1,.md h2{font-size:var(--t4);margin:18px 0 8px}.md h3,.md h4{font-size:var(--t3);margin:14px 0 6px}.md p{margin:6px 0}.md ul{margin:6px 0;padding-left:22px}
 .md table{border-collapse:collapse;width:100%;font-size:var(--t2);margin:8px 0}.md td,.md th{border:1px solid var(--grade);padding:6px 8px;text-align:left;vertical-align:top}
 .md code{background:var(--fundo-2);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}.md pre{background:var(--fundo-2);padding:10px;border-radius:8px;overflow-x:auto;font-size:var(--t1)}
@@ -418,16 +428,18 @@ details.bloco{padding:16px 20px}
 <div class="faixa" role="status">
   <span id="faixaTxt">Conectando ao repositório...</span>
   <button type="button" id="btnAtualizar">Atualizar</button>
+  <button type="button" id="btnAjustesTopo" class="so-celular">Ajustes</button>
 </div>
 <div class="app">
   <nav class="lateral" aria-label="Seções">
     <div class="marca"><strong>Sala de comando</strong><span>Vendas em Dia</span></div>
     <div id="navLateral" style="display:contents"></div>
-    <p class="rodape">Teclas <kbd>1</kbd> a <kbd>7</kbd> trocam de tela.</p>
+    <p class="rodape">Teclas <kbd>1</kbd> a <kbd>8</kbd> trocam de tela.</p>
   </nav>
   <main class="conteudo" id="principal" tabindex="-1">
     <section class="vista" id="vista-geral" aria-labelledby="h-geral"></section>
     <section class="vista" id="vista-tarefas" aria-labelledby="h-tarefas" hidden></section>
+    <section class="vista" id="vista-gestao" aria-labelledby="h-gestao" hidden></section>
     <section class="vista" id="vista-conversa" aria-labelledby="h-conversa" hidden></section>
     <section class="vista" id="vista-bastidores" aria-labelledby="h-bastidores" hidden></section>
     <section class="vista" id="vista-diario" aria-labelledby="h-diario" hidden></section>
@@ -502,7 +514,7 @@ function el(tag, props, filhos){
 const NS = "http://www.w3.org/2000/svg";
 function svgEl(tag, attrs, filhos){ const n = document.createElementNS(NS, tag); for(const k in (attrs||{})) n.setAttribute(k, String(attrs[k])); (filhos||[]).forEach(f => f && n.appendChild(f)); return n; }
 const ICONES = {
-  geral:"M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", tarefas:"M4 4h4v16H4zM10 4h4v11h-4zM16 4h4v7h-4z",
+  geral:"M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", tarefas:"M4 4h4v16H4zM10 4h4v11h-4zM16 4h4v7h-4z", gestao:"M4 6h3M4 12h3M4 18h3M10 6h10M10 12h10M10 18h10",
   conversa:"M4 5h16v11H10l-6 4z", bastidores:"M3 4h12v8H8l-5 3zM18 8h3v9l-3-2h-7v-1", diario:"M6 3h12v18H6zM9 7h6M9 11h6M9 15h3", consumo:"M4 18a8 8 0 1 1 16 0M12 18l4-6",
   ajustes:"M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4", trabalhando:"M8 5l11 7-11 7z", parado:"M9 6v12M15 6v12",
   esperando:"M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5l3 2", travado:"M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
@@ -857,11 +869,11 @@ async function recadosDaSala(){
 }
 
 /* ===================== NAVEGAÇÃO ===================== */
-const VISTAS = [["geral","Visão geral","Geral"],["tarefas","Tarefas","Tarefas"],["conversa","Conversa","Conversa"],["bastidores","Bastidores","Equipe"],["diario","Diário","Diário"],["consumo","Consumo do plano","Consumo"],["ajustes","Configurações","Ajustes"]];
+const VISTAS = [["geral","Visão geral","Geral"],["tarefas","Tarefas","Tarefas"],["gestao","Gestão","Gestão"],["conversa","Conversa","Conversa"],["bastidores","Equipe","Equipe"],["diario","Diário","Diário"],["consumo","Consumo do plano","Consumo"],["ajustes","Configurações","Ajustes"]];
 function montarNav(){
   const lat = document.getElementById("navLateral"), bar = document.getElementById("navBarra"); lat.textContent = ""; bar.textContent = "";
   const n = pendencias().length;
-  VISTAS.forEach(([id, longo, curto], i) => { [[lat, longo], [bar, curto]].forEach(([alvo, rot]) => {
+  VISTAS.forEach(([id, longo, curto], i) => { [[lat, longo], [bar, curto]].forEach(([alvo, rot]) => { if(alvo === bar && id === "ajustes") return;
     const b = el("button", {class:"nav-item", type:"button", "data-vista":id, "aria-keyshortcuts": alvo === lat ? String(i+1) : false, "aria-current": estado.ui.vista === id ? "page" : false, onclick:() => irPara(id)}, [icone(id), el("span", {text:rot})]);
     if(id === "geral" && n) b.appendChild(el("span", {class:"selo", "aria-label": n + " esperando você", text:String(n)}));
     alvo.appendChild(b); }); });
@@ -876,7 +888,7 @@ function irPara(id, opts){
 function renderizar(id){
   const v = document.getElementById("vista-" + id);
   if(!DADOS.carregado){ v.textContent = ""; v.appendChild(cabeca(id, nomeVista(id))); v.appendChild(el("p", {class:"carregando", text: mcp === false ? "Esta página precisa da sua conexão do GitHub. Abra no claude.ai, com a sua conta, e aceite o acesso quando ela pedir." : "Lendo o repositório..."})); return; }
-  ({geral:vGeral, tarefas:vTarefas, conversa:vConversa, bastidores:vBastidores, diario:vDiario, consumo:vConsumo, ajustes:vAjustes})[id]();
+  ({geral:vGeral, tarefas:vTarefas, gestao:vGestao, conversa:vConversa, bastidores:vBastidores, diario:vDiario, consumo:vConsumo, ajustes:vAjustes})[id]();
 }
 function cabeca(id, titulo, sub, acao){ return el("div", {class:"cabeca"}, [el("div", {}, [el("h1", {id:"h-" + id, text:titulo}), sub ? el("p", {class:"sub", text:sub}) : null]), acao || null]); }
 function nomeVista(id){ return VISTAS.find(v => v[0] === id)[1]; }
@@ -994,7 +1006,7 @@ async function abrirDoc(path, nome){
 }
 
 let sisUltimoFoco = null;
-async function abrirSistema(){
+async function abrirSistema(rota){
   sisUltimoFoco = document.activeElement;
   const d = document.getElementById("dlgSistema"); d.textContent = "";
   const info = el("span", {class:"miudo", text:"Carregando a versão mais recente..."});
@@ -1004,7 +1016,7 @@ async function abrirSistema(){
     corpo.textContent = "";
     if(!r.texto || !/<html|<!doctype/i.test(r.texto)){ corpo.appendChild(el("p", {class:"carregando", style:"padding:24px", text:"Não consegui ler a demonstração agora. Toque em Recarregar."})); info.textContent = ""; return; }
     const f = el("iframe", {title:"Vendas em Dia, demonstração", sandbox:"allow-scripts allow-same-origin allow-forms allow-modals"});
-    f.srcdoc = r.texto; corpo.appendChild(f);
+    f.srcdoc = r.texto; if(rota) f.addEventListener("load", () => { try{ f.contentWindow.location.hash = rota; }catch(e){} }, {once:true}); corpo.appendChild(f);
     info.textContent = "Versão do repositório, lida às " + hhmm(new Date()) + ". Dados fictícios; o que você fizer fica só neste navegador.";
   };
   d.appendChild(el("div", {class:"sis-topo"}, [
@@ -1183,15 +1195,61 @@ async function enviarConversa(){
   catch(e){ avisar("Não consegui gravar no repositório: " + motivo(e) + ". Tente de novo."); b.disabled = false; }
 }
 
+/* ===================== GESTÃO: progresso do produto tela por tela (tarefa 14 da lista) ===================== */
+const TELAS = [["Início","#/inicio"],["Tarefas","#/hoje"],["Caixa de entrada","#/caixa"],["Agenda","#/agenda"],["Reuniões","#/reunioes"],["Clientes","#/clientes"],["Funil","#/funil"],["Bem-estar","#/bem-estar"],["Números do mês","#/numeros"],["Conexões","#/conexoes"]];
+function blocoTarefa(md, n){ const m = String(md || "").split(/\n(?=### )/).find(b => new RegExp("^### " + n + "\\.").test(b)); return m || ""; }
+function telaNoTexto(txt, nome){ return new RegExp("(^|[^\\wÀ-ú])" + nome.replace(/ /g, "\\s+") + "([^\\wÀ-ú]|$)", "i").test(txt || ""); }
+function telasProduto(){
+  const b = blocoTarefa(DADOS.listaMd, 14), est = (b.match(/^- Estado[^\n]*/m) || [""])[0];
+  const aprov = est.match(/APROVADA pelo Vini[^.;]*?em (\d{2}\/\d{2})(?:[^.;]*?recado das (\d{1,2}h\d{2}))?/i);
+  const listaAprov = (est.match(/aprovadas pelo revisor:([^.]*)\./i) || ["",""])[1];
+  const novo = (est.match(/Novo esperando o Vini:(.*?)(?:\. Antes:|$)/i) || ["",""])[1];
+  const rec = DADOS.recadosTexto || "";
+  return TELAS.map(([nome, rota]) => {
+    const minha = rec.includes("Aprovado pelo Vini: tela " + nome + " (tarefa 14)");
+    const antiga = !!aprov && telaNoTexto(listaAprov, nome);
+    const nova = telaNoTexto(novo, nome);
+    const nota = (b.match(new RegExp("nota da vendedora (?:para|n[ao]s?) " + nome + ":?\\s*(\\d+(?:[,.]\\d+)?)", "i")) || [])[1] || "";
+    const quando = antiga ? " em " + aprov[1] : "";
+    let situacao = "Sem situação escrita na tarefa 14", detalhe = "";
+    if(minha) situacao = "Aprovada por você nesta Sala";
+    else if(antiga && !nova) situacao = "Aprovada por você" + quando;
+    else if(nova){ situacao = "Mudança nova esperando você"; detalhe = antiga ? "A versão anterior você aprovou" + quando + "." : ""; }
+    return {nome, rota, situacao, detalhe, aprovada: minha || (antiga && !nova), nova, nota, pedeSim: nova && !minha};
+  }).sort((a, b) => (b.pedeSim ? 1 : 0) - (a.pedeSim ? 1 : 0));
+}
+async function aprovarTela(t, botao){
+  if(botao) botao.disabled = true;
+  try{ await gravarRecado("orquestrador", "Aprovado pelo Vini: tela " + t.nome + " (tarefa 14). Orquestrador: aplique a aprovação desta tela na próxima rodada."); avisar("Tela " + t.nome + " aprovada. O orquestrador aplica na próxima rodada."); await atualizar(); return true; }
+  catch(e){ avisar("Não consegui gravar: " + motivo(e) + ". Tente de novo."); if(botao) botao.disabled = false; return false; }
+}
+function vGestao(){
+  const v = document.getElementById("vista-gestao"); v.textContent = "";
+  const telas = telasProduto(), falta = telas.filter(t => t.pedeSim).length;
+  v.appendChild(cabeca("gestao", "Gestão", falta ? falta + (falta > 1 ? " telas esperam" : " tela espera") + " o seu sim." : "Nenhuma tela esperando o seu sim."));
+  const ul = el("ul", {class:"telas"});
+  telas.forEach(t => {
+    const acoes = el("div", {class:"acoes-t"});
+    if(t.pedeSim) acoes.appendChild(el("button", {class:"btn primario", type:"button", onclick:(ev) => aprovarTela(t, ev.currentTarget)}, [icone("check"), "Aprovar " + t.nome]));
+    acoes.appendChild(el("button", {class:"btn", type:"button", "aria-label":"Ver " + t.nome + " na demonstração", onclick:() => abrirSistema(t.rota)}, ["Ver tela"]));
+    ul.appendChild(el("li", {class:"tela-it"}, [
+      el("h2", {text:t.nome}),
+      el("div", {class:"linha-t"}, [el("strong", {text:t.situacao}), t.detalhe ? el("span", {text:t.detalhe}) : null]),
+      el("div", {class:"linha-t"}, [el("span", {text: t.nota ? "Nota da vendedora: " + t.nota : "Sem nota da vendedora ainda"})]),
+      acoes]));
+  });
+  v.appendChild(ul);
+  v.appendChild(el("p", {class:"discreto", style:"margin-top:16px", text:"Lido da tarefa 14 da lista de melhorias. Aprovar grava um recado para o orquestrador."}));
+}
 /* ===================== 4. DIÁRIO ===================== */
 /* ===================== BASTIDORES: pedidos e respostas entre os agentes (diario/conversas.jsonl) ===================== */
 const TIPOS_CONV = {pedido:"Pedido", resposta:"Resposta", devolucao:"Devolução", discordancia:"Discordância", decisao:"Decisão", aviso:"Aviso"};
 const FILTROS_BAST = [["todos","Tudo"],["discordancia","Discordâncias"],["devolucao","Devoluções"],["decisao","Decisões"]];
 function vBastidores(){
   const v = document.getElementById("vista-bastidores"); v.textContent = "";
-  v.appendChild(cabeca("bastidores", "Bastidores", "O que a equipe pede, responde e decide entre si. Últimos 7 dias."));
+  v.appendChild(cabeca("bastidores", "Equipe", "O que os agentes pedem, respondem e decidem entre si. Mais novo em cima."));
   const todas = DADOS.conversasEquipe || [], f = TIPOS_CONV[estado.ui.filtroBast] ? estado.ui.filtroBast : "todos";
-  const fil = el("div", {class:"filtros", role:"group", "aria-label":"Mostrar"});
+  const fil = el("div", {class:"filtros quebra", role:"group", "aria-label":"Mostrar"});
   FILTROS_BAST.forEach(([id, n]) => { const q = id === "todos" ? todas.length : todas.filter(c => c.tipo === id).length;
     fil.appendChild(el("button", {type:"button", "aria-pressed": f === id ? "true" : "false", onclick:() => { estado.ui.filtroBast = id; salvar(); vBastidores(); }}, [n + " (" + q + ")"])); });
   v.appendChild(fil);
@@ -1201,7 +1259,7 @@ function vBastidores(){
   dias.forEach(dia => {
     v.appendChild(el("h2", {class:"bast-dia", text: dia === HOJE ? "Hoje" : capital(dataLonga(dia))}));
     const ol = el("ol", {class:"bast-lista"});
-    lista.filter(c => c.data === dia).forEach(c => {
+    lista.filter(c => c.data === dia).reverse().forEach(c => {
       const forte = c.tipo === "discordancia" || c.tipo === "devolucao";
       ol.appendChild(el("li", {class:"msg agente-m" + (forte ? " forte" : "")}, [
         el("div", {class:"de"}, [ponto(c.de), el("span", {class:"tipo-m", text: TIPOS_CONV[c.tipo] || "Aviso"}), el("span", {text: nomeDe(c.de) + (c.para ? " para " + nomeDe(c.para) : "")}),
@@ -1390,6 +1448,7 @@ document.getElementById("dlgAgente").addEventListener("close", () => { if(!algum
 document.getElementById("dlgSistema").addEventListener("close", () => { if(!algumAberto() && sisUltimoFoco && document.contains(sisUltimoFoco)) sisUltimoFoco.focus(); });
 document.getElementById("dlgDoc").addEventListener("close", () => { if(!algumAberto() && docUltimoFoco && document.contains(docUltimoFoco)) docUltimoFoco.focus(); });
 document.getElementById("btnAtualizar").addEventListener("click", atualizar);
+document.getElementById("btnAjustesTopo").addEventListener("click", () => irPara("ajustes"));
 document.addEventListener("keydown", (e) => { if(e.ctrlKey || e.metaKey || e.altKey || algumAberto()) return; const alvo = e.target; if(alvo && alvo.closest("input,textarea,select,[contenteditable]")) return; const n = Number(e.key); if(n >= 1 && n <= VISTAS.length){ e.preventDefault(); irPara(VISTAS[n-1][0]); } });
 const inicial = (location.hash || "").slice(1);
 irPara(VISTAS.some(v => v[0] === inicial) ? inicial : estado.ui.vista || "geral", {semFoco:true});
