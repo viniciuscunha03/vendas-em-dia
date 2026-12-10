@@ -46,6 +46,8 @@ ROTAS = [
     ("POST", r"/api/pos/(\d+)/concluir", lambda p, q, c, i: p.pos_concluir(i)),
     ("GET", r"/api/reunioes", lambda p, q, c: p.reunioes()),
     ("GET", r"/api/reunioes/pasta", lambda p, q, c: p.pasta_arquivos()),
+    ("POST", r"/api/reunioes/pasta/conferir", lambda p, q, c: p.conferir_conversa(c)),
+    ("POST", r"/api/reunioes/registrar", lambda p, q, c: p.registrar_conversa(c)),
     ("GET", r"/api/reunioes/(\d+)", lambda p, q, c, i: p.reuniao(i)),
     ("GET", r"/api/reunioes/(\d+)/transcricao", lambda p, q, c, i: p.leitura(i)),
     ("POST", r"/api/reunioes/(\d+)/transcricao", lambda p, q, c, i: p.adicionar_transcricao(i, c)),

@@ -10,6 +10,7 @@ import json
 import os
 import re
 import shutil
+from datetime import timedelta
 
 from . import sensivel
 from . import transcricao as tr
@@ -77,6 +78,52 @@ def fala_prova_item(fala, item):
     if not p:
         return False
     return len(p & palavras_principais(fala)) >= (2 if len(p) >= 5 else 1)
+
+
+RE_DATA_NOME = re.compile(r"(\d{4})-(\d{2})-(\d{2})")
+
+
+def cabecalho(falas):
+    """Linhas antes da primeira fala de gente (título e data da conversa)."""
+    saida = []
+    for f in falas:
+        if f.get("falante") and not parece_titulo(RE_HORA_NOME.sub("", f["falante"]).strip() or f["falante"]):
+            break
+        saida.append(f)
+    return saida
+
+
+def data_da_conversa(falas, nome=""):
+    """Tarefa 16: a data escrita no cabeçalho da conversa ou, sem ela, a do nome do arquivo (AAAA-MM-DD). Vazio se não há."""
+    for f in cabecalho(falas):
+        m = RE_DATA.search(f["texto"])
+        if m:
+            return "%s-%02d-%02d" % (m.group(3), int(m.group(2)), int(m.group(1))) if m.group(1) else m.group(4)
+    m = RE_DATA_NOME.search(nome or "")
+    return "%s-%s-%s" % m.groups() if m else ""
+
+
+def titulo_da_conversa(falas):
+    """"Transcrição: Visita Ateliê Margarida, 10/12/2026" vira "Visita Ateliê Margarida"."""
+    for f in cabecalho(falas):
+        t = re.sub(r"^\s*transcri[cç][aã]o\s*:\s*", "", f["texto"], flags=re.I)
+        t = RE_DATA.sub("", t).strip(" ,.-")
+        if t:
+            return t[:80]
+    return ""
+
+
+def _nome_simples(t):
+    return " %s " % " ".join(re.findall(r"[a-z0-9]+", u.sem_acento(t)))
+
+
+def loja_aparece(loja, texto):
+    """O nome da loja aparece no texto (sem acento). Sem a primeira palavra também vale ("Boa Mesa" de "Restaurante Boa Mesa")."""
+    if not loja:
+        return False
+    n, t = _nome_simples(loja), _nome_simples(texto)
+    resto = " " + n.strip().split(" ", 1)[-1] + " " if " " in n.strip() else ""
+    return n in t or (len(resto.strip()) >= 5 and resto in t)
 
 
 class PastaReunioes:
@@ -335,6 +382,102 @@ class Reunioes:
         return {"pasta": "reunioes/entrada", "arquivos": [{"nome": a["nome"], "formato": a["nome"].rsplit(".", 1)[-1].lower(),
                                                            "tamanho_rotulo": "%d KB" % max(1, int(a["tamanho"] / 1024 + 0.5))} for a in arqs],
                 "hoje": hoje}
+
+    # ------------------------------------------------------------ tarefa 16: conversa da pasta, conferida e fora da agenda
+    def _ler_conversa(self, corpo):
+        origem = corpo.get("origem") or "pasta"
+        nome = u.limpo(corpo.get("nome") or "", 120, False, "nome do arquivo")
+        if origem == "pasta":
+            _, falas = tr.converter_arquivo(nome, self.pasta().ler(nome))
+        elif origem == "arquivo":
+            try:
+                dados = base64.b64decode(str(corpo.get("conteudo") or ""), validate=True)
+            except (binascii.Error, ValueError):
+                raise Erro("Não deu para ler o arquivo.")
+            _, falas = tr.converter_arquivo(nome or "arquivo.txt", dados)
+        else:
+            raise Erro("Escolha de onde vem a transcrição.")
+        falas, _ = sensivel.limpar_falas(falas)
+        return nome, falas
+
+    def _conversa_do_cliente(self, cid, falas, nome):
+        """A pessoa do cliente fala na conversa, ou o nome da loja aparece no texto ou no nome do arquivo."""
+        c = self.contato(cid)
+        pessoa = u.sem_acento(c["nome"]).split()
+        fal = [u.sem_acento(x).split() for x in nomes_falantes(falas)]
+        if pessoa and any(x and x[0] == pessoa[0] for x in fal):
+            return True
+        e = self.empresa_de(cid)
+        texto = nome.replace("-", " ").replace("_", " ") + " " + " ".join(f["texto"] for f in falas)
+        return bool(e) and loja_aparece(e["nome"], texto)
+
+    def cliente_da_conversa(self, falas, nome):
+        """Cliente sugerido: quem fala com o nome completo da pessoa, ou a loja no nome do arquivo ou no texto."""
+        fal = {_nome_simples(x).strip() for x in nomes_falantes(falas)}
+        texto = nome.replace("-", " ").replace("_", " ") + " " + " ".join(f["texto"] for f in cabecalho(falas))
+        melhor, nota = None, 0
+        for c in self.reg.todos("contatos", ordem="id"):
+            e = self.empresa_de(c["id"])
+            n = (3 if _nome_simples(c["nome"]).strip() in fal else 0) + (2 if e and loja_aparece(e["nome"], texto) else 0)
+            if n > nota:
+                melhor, nota = c["id"], n
+        return self.resumo_cliente(melhor) if melhor else None
+
+    def conferir_conversa(self, corpo):
+        """Antes de ligar a conversa: a data e o cliente batem? Com evento_id, confere com a reunião; com cliente_id, com o cliente."""
+        nome, falas = self._ler_conversa(corpo)
+        data = data_da_conversa(falas, nome)
+        ev, cid = None, int(corpo["cliente_id"]) if corpo.get("cliente_id") else None
+        if corpo.get("evento_id"):
+            ev = self.reg.um("eventos", int(corpo["evento_id"]))
+            if not ev or not self._e_reuniao(ev):
+                raise Erro("Reunião não encontrada.", 404)
+            cid = self._evento_cliente(ev)
+        motivos = []
+        if ev and data and data != ev["inicio"][:10]:
+            motivos.append("A conversa é de %s e a reunião é de %s." % (u.ddmmaaaa(data), u.ddmmaaaa(ev["inicio"][:10])))
+        if cid and not self._conversa_do_cliente(cid, falas, nome):
+            r = self.resumo_cliente(cid)
+            motivos.append("%s não fala na conversa e o nome %s não aparece." % (r["pessoa"], r["nome"]) if r["nome"] != r["pessoa"]
+                           else "%s não fala na conversa." % r["pessoa"])
+        return {"nome": nome, "data": data, "data_rotulo": u.ddmmaaaa(data) if data else "", "falantes": nomes_falantes(falas),
+                "sugerido": self.cliente_da_conversa(falas, nome), "motivos": motivos, "bate": not motivos}
+
+    def registrar_conversa(self, corpo):
+        """Reunião fora da agenda: cria o evento passado com a data da conversa, ligado ao cliente escolhido, e guarda a
+        transcrição (mesmas regras de consentimento e de dado sensível). Entra no Desfazer inteiro."""
+        if corpo.get("consentimento") is not True:
+            raise Erro("Confirme que os participantes concordaram com a gravação. Sem isso, a transcrição não é guardada.")
+        if not corpo.get("cliente_id"):
+            raise Erro("Escolha o cliente da conversa.")
+        cid = self.contato(int(corpo["cliente_id"]))["id"]
+        nome, falas = self._ler_conversa(corpo)
+        hoje, agora = self.hoje(), self.agora()
+        data = data_da_conversa(falas, nome)
+        aviso = ""
+        if data and data > hoje:
+            aviso = "A conversa é de %s, depois de hoje no painel; ficou com a data de hoje." % u.ddmmaaaa(data)
+        if not data or data > hoje:
+            data = hoje
+        dur = max(30, int(tr.duracao(falas) / 60 + 0.5))
+        if data == hoje:
+            fim = u.parse_iso(agora)
+            ini = fim - timedelta(minutes=dur)
+        else:
+            ini = u.parse_iso(data + "T09:00")
+            fim = ini + timedelta(minutes=dur)
+        titulo = titulo_da_conversa(falas) or "Conversa com " + self.nome_cliente(self.contato(cid))
+        with self.reg.grupo("Conversa registrada fora da agenda"):
+            eid = self.reg.inserir("eventos", {"titulo": titulo, "inicio": u.agora_iso(ini), "fim": u.agora_iso(fim),
+                                               "local": "Fora da agenda", "registrado": 0, "tipo": "", "convite": ""})
+            self.reg.associar("evento", eid, "contato", cid)
+            for nid in self.reg.associados("contato", cid, "negocio"):
+                n = self.reg.um("negocios", nid)
+                if n and n["etapa"] != "Encerrado":
+                    self.reg.associar("evento", eid, "negocio", nid)
+                    break
+            self.adicionar_transcricao(eid, dict(corpo, origem=corpo.get("origem") or "pasta"))
+        return {"ok": True, "mensagem": "Conversa registrada" + (". " + aviso if aviso else ""), "desfazer": True, "id": eid}
 
     def adicionar_transcricao(self, eid, corpo):
         ev = self.reg.um("eventos", eid)

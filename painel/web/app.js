@@ -2270,12 +2270,76 @@ function telaListaReunioes() {
         itens.length ? el("ul", { "class": "lista" }, itens.map(linhaReuniaoL)) : vazio]);
     }
     return [cab, el("main", { "class": "estreita" }, [
-      r.pasta_novos ? el("p", { "class": "aviso-pasta" }, [icone("pasta", 18), el("span", { text: plural(r.pasta_novos, "transcrição nova", "transcrições novas") + " na pasta. Abra a reunião e toque em Adicionar transcrição." })]) : null,
+      r.pasta_novos ? el("p", { "class": "aviso-pasta" }, [icone("pasta", 18), el("span", { text: plural(r.pasta_novos, "transcrição nova", "transcrições novas") + " na pasta. Abra a reunião e toque em Adicionar transcrição, ou registre uma conversa que não está na agenda." })]) : null,
+      r.pasta_novos ? botao([icone("pasta", 18), "Registrar conversa da pasta"], { "class": "bt quieto", k: "reg-pasta" }, folhaRegistrarPasta) : null,
       secao("t-registrar", "Para registrar", pend, null),
       secao("t-proximas", "Próximas", r.proximas, el("div", { "class": "papel vazio" }, [el("b", { text: "Nada marcado" }), "Reuniões novas aparecem aqui."])),
       secao("t-registradas", "Registradas, últimos 7 dias", feitas, null)
     ])];
   });
+}
+
+/* tarefa 16, item 1 da vendedora: reunião que não está na agenda. Ela escolhe o arquivo da pasta e o cliente (sugerido
+   pelo nome do arquivo e por quem fala); o painel cria a reunião passada com a data da conversa e segue o fluxo de sempre.
+   Toques: Registrar conversa da pasta, arquivo, cliente, consentimento, Guardar e analisar. */
+function folhaRegistrarPasta() {
+  var corpo = el("div", { "class": "sec" });
+  function arquivos() {
+    api("GET", "/api/reunioes/pasta").then(function (p) {
+      limpar(corpo);
+      if (!p.arquivos.length) { junta(corpo, [el("div", { "class": "vazio" }, [el("b", { text: "Nenhum arquivo novo" }), "Salve a transcrição em " + p.pasta + " e volte aqui."])]); return; }
+      junta(corpo, [el("p", { "class": "nota", text: "Escolha a conversa. Arquivos novos em " + p.pasta + "." }), el("div", { "class": "opcoes" }, p.arquivos.map(function (a) {
+        return opcao(a.nome, a.formato + ", " + a.tamanho_rotulo, function () { cliente(a.nome); }, { k: "reg-arq:" + a.nome });
+      }))]);
+      var b = corpo.querySelector("button"); if (b) b.focus();
+    }, function (e) { avisar(e.message, false); });
+  }
+  function cabArquivo(cf) {
+    return el("p", { "class": "arq-escolhido" }, [icone("pasta", 18), el("span", { text: cf.nome + (cf.data_rotulo ? ", conversa de " + cf.data_rotulo : "") })]);
+  }
+  function cliente(nome) {
+    api("POST", "/api/reunioes/pasta/conferir", { origem: "pasta", nome: nome }).then(function (cf) {
+      var busca = el("input", { type: "search", autocomplete: "off", k: "reg-busca", placeholder: "Nome da loja ou da pessoa" });
+      var achados = el("div", { "class": "opcoes" });
+      var tq = null;
+      busca.addEventListener("input", function () {
+        clearTimeout(tq);
+        tq = setTimeout(function () {
+          var q = busca.value.trim();
+          if (q.length < 2) { limpar(achados); return; }
+          api("GET", "/api/clientes?q=" + encodeURIComponent(q)).then(function (l) {
+            junta(limpar(achados), l.clientes.slice(0, 6).map(function (c) {
+              return opcao(c.nome, c.pessoa !== c.nome ? c.pessoa : "", function () { conferirCliente(nome, c); }, { k: "reg-cli:" + c.id });
+            }));
+            if (!l.clientes.length) achados.appendChild(el("p", { "class": "nota", text: "Nenhum cliente com esse nome." }));
+          });
+        }, 150);
+      });
+      junta(limpar(corpo), [cabArquivo(cf),
+        cf.falantes.length ? el("p", { "class": "nota", text: "Quem fala: " + cf.falantes.join(", ") + "." }) : null,
+        el("h3", { text: "De qual cliente é a conversa?" }),
+        cf.sugerido ? el("div", { "class": "opcoes" }, [opcao(cf.sugerido.nome, (cf.sugerido.pessoa !== cf.sugerido.nome ? cf.sugerido.pessoa + ". " : "") + "Sugerido pela conversa", function () { conferirCliente(nome, cf.sugerido); }, { k: "reg-sugerido" })]) : null,
+        campo(cf.sugerido ? "Ou busque outro cliente" : "Busque o cliente", busca), achados,
+        botao("Escolher outro arquivo", { "class": "bt quieto pequeno", k: "reg-voltar" }, arquivos)]);
+      var b = corpo.querySelector("[data-k=reg-sugerido]") || busca; b.focus();
+    }, function (e) { avisar(e.message, false); });
+  }
+  function conferirCliente(nome, cli) {
+    api("POST", "/api/reunioes/pasta/conferir", { origem: "pasta", nome: nome, cliente_id: cli.id }).then(function (cf) {
+      function seguir() {
+        junta(limpar(corpo), [cabArquivo(cf), el("p", { "class": "nota", text: "Cliente: " + cli.nome + ". A reunião entra na lista com a data da conversa." })].concat(
+          blocoConsentimento(function () { return { origem: "pasta", nome: nome, cliente_id: cli.id }; },
+            "Para analisar, o texto da transcrição é lido pelo assistente de IA. Nomes e trechos da conversa passam por ele.",
+            function (c) { return api("POST", "/api/reunioes/registrar", c).then(function (x) { return x.id; }); })));
+        var b = corpo.querySelector("#tx-ok"); if (b) b.focus();
+      }
+      if (cf.bate) { seguir(); return; }
+      junta(limpar(corpo), [cabArquivo(cf), avisoConversa(cf, arquivos, seguir)]);
+      var b = corpo.querySelector("[data-k=aviso-outro]"); if (b) b.focus();
+    }, function (e) { avisar(e.message, false); });
+  }
+  abrirFolha("Registrar conversa da pasta", [el("p", { "class": "nota", text: "Para a conversa que não está na agenda." }), corpo]);
+  arquivos();
 }
 
 /* ---------------------------------------------------------------- trazer a transcrição */
@@ -2284,37 +2348,70 @@ function paraBase64(buf) {
   for (var i = 0; i < b.length; i += passo) s += String.fromCharCode.apply(null, b.subarray(i, i + passo));
   return btoa(s);
 }
+/* consentimento e os dois botões; salvar(c) grava e devolve a reunião (usado na reunião da agenda e na conversa fora da agenda) */
+function blocoConsentimento(montar, privacidade, salvar) {
+  var ok = el("input", { type: "checkbox", id: "tx-ok", k: "tx-ok" });
+  var erro = erroCampo();
+  function pegar() { if (!ok.checked) return null; var c = montar(); if (!c) return null; c.consentimento = true; return c; }
+  var tudo = botao("Guardar e analisar", { "class": "bt cheio", k: "tx-guardar-analisar", disabled: true }, function () {
+    var c = pegar(); if (!c) return;
+    tudo.disabled = true; guardar.disabled = true; erro.textContent = "";
+    var eid;
+    salvar(c).then(function (id) {
+      eid = id; return api("POST", "/api/reunioes/" + id + "/analisar", {});
+    }).then(function (x) {
+      fecharFolha(); RE.auto = eid;
+      avisar("Transcrição guardada. " + x.mensagem, false);
+      if (ESTADO.rota !== "reunioes/" + eid) { location.hash = "#/reunioes/" + eid; return null; }
+      return atualizar();
+    }, function (e) { tudo.disabled = !ok.checked; guardar.disabled = !ok.checked; erro.textContent = e.message; atualizar(); });
+  });
+  var guardar = botao("Só guardar", { "class": "bt quieto", k: "tx-guardar", disabled: true }, function () {
+    var c = pegar(); if (!c) return;
+    guardar.disabled = true; tudo.disabled = true; erro.textContent = "";
+    salvar(c).then(function (id) {
+      fecharFolha(); avisar("Transcrição guardada", true);
+      if (ESTADO.rota !== "reunioes/" + id) { location.hash = "#/reunioes/" + id; return null; }
+      return atualizar();
+    }, function (e) { guardar.disabled = !ok.checked; tudo.disabled = !ok.checked; erro.textContent = e.message; });
+  });
+  ok.addEventListener("change", function () { guardar.disabled = !ok.checked; tudo.disabled = !ok.checked; });
+  return [el("label", { "class": "consente", "for": "tx-ok" }, [ok, el("span", { text: "Os participantes concordaram com a gravação" })]),
+    el("p", { "class": "nota", text: "Sem essa confirmação, nada é guardado. A transcrição fica só neste computador." }),
+    el("p", { "class": "nota", text: privacidade }),
+    erro, el("div", { "class": "tx-botoes" }, [tudo, guardar])];
+}
+/* tarefa 16, item 7: antes de ligar a conversa, avisa se ela parece ser de outra reunião ou de outro cliente */
+function avisoConversa(cf, outro, mesmoAssim) {
+  return el("div", { "class": "conf-motivos", role: "alert", k: "aviso-conversa" }, [
+    el("b", { text: "Esta conversa parece ser de outra reunião ou de outro cliente." }),
+    el("ul", null, cf.motivos.map(function (m) { return el("li", { text: m }); })),
+    cf.falantes.length ? el("p", { "class": "nota", text: "Quem fala: " + cf.falantes.join(", ") + "." }) : null,
+    botao("Escolher outro arquivo", { "class": "bt cheio", k: "aviso-outro" }, outro),
+    botao("Usar mesmo assim", { "class": "bt quieto", k: "aviso-usar" }, mesmoAssim)]);
+}
 /* meta da tarefa 7: no celular, colando o texto, no máximo 6 toques da lista de reuniões até a reunião registrada:
    reunião, Adicionar transcrição, colar, consentimento, Guardar e analisar (a revisão abre sozinha quando a análise chega), Confirmar tudo */
 function folhaAdicionar(r) {
   var corpo = el("div", { "class": "sec" });
   var entrada = el("input", { type: "file", accept: ".vtt,.srt,.txt,.md,.docx", "class": "so-leitor", tabindex: "-1", "aria-hidden": "true", k: "tx-arquivo" });
   function confirmacao(montar) {
-    var ok = el("input", { type: "checkbox", id: "tx-ok", k: "tx-ok" });
-    var erro = erroCampo();
-    function pegar() { if (!ok.checked) return null; var c = montar(); if (!c) return null; c.consentimento = true; return c; }
-    var tudo = botao("Guardar e analisar", { "class": "bt cheio", k: "tx-guardar-analisar", disabled: true }, function () {
-      var c = pegar(); if (!c) return;
-      tudo.disabled = true; guardar.disabled = true; erro.textContent = "";
-      api("POST", "/api/reunioes/" + r.evento.id + "/transcricao", c).then(function () {
-        return api("POST", "/api/reunioes/" + r.evento.id + "/analisar", {});
-      }).then(function (x) {
-        fecharFolha(); RE.auto = r.evento.id;
-        avisar("Transcrição guardada. " + x.mensagem, false); return atualizar();
-      }, function (e) { tudo.disabled = !ok.checked; guardar.disabled = !ok.checked; erro.textContent = e.message; atualizar(); });
+    return blocoConsentimento(montar, r.privacidade, function (c) {
+      return api("POST", "/api/reunioes/" + r.evento.id + "/transcricao", c).then(function () { return r.evento.id; });
     });
-    var guardar = botao("Só guardar", { "class": "bt quieto", k: "tx-guardar", disabled: true }, function () {
-      var c = pegar(); if (!c) return;
-      enviarFolha(guardar, erro, "POST", "/api/reunioes/" + r.evento.id + "/transcricao", c);
-    });
-    ok.addEventListener("change", function () { guardar.disabled = !ok.checked; tudo.disabled = !ok.checked; });
-    return [el("label", { "class": "consente", "for": "tx-ok" }, [ok, el("span", { text: "Os participantes concordaram com a gravação" })]),
-      el("p", { "class": "nota", text: "Sem essa confirmação, nada é guardado. A transcrição fica só neste computador." }),
-      el("p", { "class": "nota", text: r.privacidade }),
-      erro, el("div", { "class": "tx-botoes" }, [tudo, guardar])];
   }
   function passo2(descricao, montar) {
     junta(limpar(corpo), [descricao].concat(confirmacao(montar)));
+  }
+  /* item 7 da vendedora (tarefa 16): a conferência roda no arquivo antes de ligar a conversa à reunião */
+  function conferirAntes(c, descricao, outro) {
+    function seguir() { passo2(descricao, function () { return c; }); }
+    if (/\.docx$/i.test(c.nome)) { seguir(); return; }
+    api("POST", "/api/reunioes/pasta/conferir", Object.assign({ evento_id: r.evento.id }, c)).then(function (cf) {
+      if (cf.bate) { seguir(); return; }
+      junta(limpar(corpo), [descricao, avisoConversa(cf, outro, seguir)]);
+      var b = corpo.querySelector("[data-k=aviso-outro]"); if (b) b.focus();
+    }, function (e) { avisar(e.message, false); });
   }
   entrada.addEventListener("change", function () {
     var f = entrada.files && entrada.files[0];
@@ -2323,8 +2420,8 @@ function folhaAdicionar(r) {
     var leitor = new FileReader();
     leitor.onload = function () {
       var b64 = paraBase64(leitor.result);
-      passo2(el("p", { "class": "arq-escolhido" }, [icone("arquivo", 18), el("span", { text: f.name + ", " + Math.max(1, Math.round(f.size / 1024)) + " KB" })]),
-        function () { return { origem: "arquivo", nome: f.name, conteudo: b64 }; });
+      var desc = el("p", { "class": "arq-escolhido" }, [icone("arquivo", 18), el("span", { text: f.name + ", " + Math.max(1, Math.round(f.size / 1024)) + " KB" })]);
+      conferirAntes({ origem: "arquivo", nome: f.name, conteudo: b64 }, desc, function () { entrada.value = ""; entrada.click(); });
     };
     leitor.onerror = function () { avisar("Não deu para ler o arquivo.", false); };
     leitor.readAsArrayBuffer(f);
@@ -2335,7 +2432,7 @@ function folhaAdicionar(r) {
       if (!p.arquivos.length) { junta(corpo, [el("div", { "class": "vazio" }, [el("b", { text: "Nenhum arquivo novo" }), "Salve a transcrição em " + p.pasta + " e volte aqui."])]); return; }
       junta(corpo, [el("p", { "class": "nota", text: "Arquivos novos em " + p.pasta + "." }), el("div", { "class": "opcoes" }, p.arquivos.map(function (a) {
         return opcao(a.nome, a.formato + ", " + a.tamanho_rotulo, function () {
-          passo2(el("p", { "class": "arq-escolhido" }, [icone("pasta", 18), el("span", { text: a.nome })]), function () { return { origem: "pasta", nome: a.nome }; });
+          conferirAntes({ origem: "pasta", nome: a.nome }, el("p", { "class": "arq-escolhido" }, [icone("pasta", 18), el("span", { text: a.nome })]), pasta);
         }, { k: "pasta:" + a.nome });
       }))]);
       var b = corpo.querySelector("button"); if (b) b.focus();

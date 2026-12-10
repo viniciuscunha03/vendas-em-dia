@@ -39,6 +39,13 @@ def gerar():
     from conectores.simulado_crm_planilhas import Adaptador as Crm  # base de clientes que simula o CRM (tarefa 15)
     crm = Crm().resumo_por_email(dados["registro"])  # antes de completar: marca os novos da base
     dados["registro"] = Crm().completar_registro(dados["registro"])  # os clientes novos da base entram na demonstração
+    # tarefa 16: as conversas fictícias de teste da pasta reunioes/entrada/ também ficam na pasta da demonstração
+    ja = {a["nome"] for a in dados.get("reunioes_entrada", [])}
+    entrada = os.path.join(RAIZ, "reunioes", "entrada")
+    for nome in sorted(os.listdir(entrada)) if os.path.isdir(entrada) else []:
+        if nome not in ja and nome.rsplit(".", 1)[-1].lower() in ("vtt", "srt", "txt", "md"):
+            with open(os.path.join(entrada, nome), encoding="utf-8") as f:
+                dados.setdefault("reunioes_entrada", []).append({"nome": nome, "conteudo": f.read()})
     js = ("window.DADOS_FICTICIOS=%s;\nwindow.DESCRICOES_CONEXOES=%s;\nwindow.CRM_BASE=%s;\n%s\n%s"
           % (json_no_script(dados), json_no_script(desc), json_no_script(crm), ler("web", "demo", "backend-demo.js"), app))
     if "</script" in js.lower() or "</style" in css.lower():

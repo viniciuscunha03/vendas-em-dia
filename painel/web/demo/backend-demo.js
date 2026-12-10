@@ -1498,6 +1498,94 @@
     var p = nome.split(/\s+/).filter(Boolean);
     return p.length > 1 && eMaiuscula(p[0].charAt(0)) && p.slice(1).some(function (w) { return eMinuscula(w.charAt(0)) && LIGA_NOME.indexOf(w.toLowerCase()) < 0; });
   }
+  /* ------------------------------------------------------------ tarefa 16: conversa da pasta, conferida e fora da agenda (igual a servidor/reunioes.py) */
+  function nomesFalantes(falas) {
+    var fal = [];
+    TR.falantes(falas).forEach(function (x) { var n = x.replace(RE_HORA_NOME, "").trim() || x; if (fal.indexOf(n) < 0 && !pareceTitulo(n)) fal.push(n); });
+    return fal;
+  }
+  function cabecalho(falas) {
+    var saida = [];
+    for (var i = 0; i < falas.length; i++) { var f = falas[i]; if (f.falante && !pareceTitulo(f.falante.replace(RE_HORA_NOME, "").trim() || f.falante)) break; saida.push(f); }
+    return saida;
+  }
+  function dataDaConversa(falas, nome) {
+    var cab = cabecalho(falas);
+    for (var i = 0; i < cab.length; i++) {
+      var m = RE_DATA.exec(cab[i].texto);
+      if (m) return m[1] ? m[3] + "-" + ("0" + parseInt(m[2], 10)).slice(-2) + "-" + ("0" + parseInt(m[1], 10)).slice(-2) : m[4];
+    }
+    var n = /(\d{4})-(\d{2})-(\d{2})/.exec(nome || "");
+    return n ? n[1] + "-" + n[2] + "-" + n[3] : "";
+  }
+  function tituloDaConversa(falas) {
+    var cab = cabecalho(falas);
+    for (var i = 0; i < cab.length; i++) {
+      var t = cab[i].texto.replace(/^\s*transcri[cç][aã]o\s*:\s*/i, "").replace(new RegExp(RE_DATA.source, "g"), "").replace(/^[\s,.\-]+|[\s,.\-]+$/g, "");
+      if (t) return t.slice(0, 80);
+    }
+    return "";
+  }
+  function nomeSimples(t) { return " " + (semAcento(t).match(/[a-z0-9]+/g) || []).join(" ") + " "; }
+  function lojaAparece(loja, texto) {
+    if (!loja) return false;
+    var n = nomeSimples(loja), t = nomeSimples(texto), nn = n.trim(), resto = nn.indexOf(" ") >= 0 ? " " + nn.slice(nn.indexOf(" ") + 1) + " " : "";
+    return t.indexOf(n) >= 0 || (resto.trim().length >= 5 && t.indexOf(resto) >= 0);
+  }
+  function lerConversa(c) {
+    var origem = c.origem || "pasta", nome = limpo(c.nome || "", 120, false, "nome do arquivo"), r;
+    if (origem === "pasta") r = TR.arquivo(nome, CON.reunioes.ler(nome));
+    else if (origem === "arquivo") r = TR.arquivo(nome || "arquivo.txt", TR.deBase64(c.conteudo), c._texto_docx);
+    else throw new Erro("Escolha de onde vem a transcrição.");
+    return [nome, SENSIVEL.falas(r[1])[0]];
+  }
+  function conversaDoCliente(cid, falas, nome) {
+    var c = contato(cid), pessoa = semAcento(c.nome).split(/\s+/).filter(Boolean);
+    if (pessoa.length && nomesFalantes(falas).some(function (x) { var p = semAcento(x).split(/\s+/).filter(Boolean); return p.length && p[0] === pessoa[0]; })) return true;
+    var e = empresaDe(cid), texto = nome.replace(/[-_]/g, " ") + " " + falas.map(function (f) { return f.texto; }).join(" ");
+    return !!e && lojaAparece(e.nome, texto);
+  }
+  function clienteDaConversa(falas, nome) {
+    var fal = nomesFalantes(falas).map(function (x) { return nomeSimples(x).trim(); });
+    var texto = nome.replace(/[-_]/g, " ") + " " + cabecalho(falas).map(function (f) { return f.texto; }).join(" ");
+    var melhor = null, nota = 0;
+    todos("contatos").forEach(function (c) {
+      var e = empresaDe(c.id), n = (fal.indexOf(nomeSimples(c.nome).trim()) >= 0 ? 3 : 0) + (e && lojaAparece(e.nome, texto) ? 2 : 0);
+      if (n > nota) { melhor = c.id; nota = n; }
+    });
+    return melhor ? resumoCliente(melhor) : null;
+  }
+  function conferirConversa(c) {
+    var lido = lerConversa(c), nome = lido[0], falas = lido[1], data = dataDaConversa(falas, nome), ev = null, cid = c.cliente_id ? parseInt(c.cliente_id, 10) : null, motivos = [];
+    if (c.evento_id) { ev = um("eventos", parseInt(c.evento_id, 10)); if (!ev || !eReuniao(ev)) throw new Erro("Reunião não encontrada.", 404); cid = eventoCliente(ev); }
+    if (ev && data && data !== ev.inicio.slice(0, 10)) motivos.push("A conversa é de " + ddmmaaaa(data) + " e a reunião é de " + ddmmaaaa(ev.inicio.slice(0, 10)) + ".");
+    if (cid && !conversaDoCliente(cid, falas, nome)) {
+      var r = resumoCliente(cid);
+      motivos.push(r.nome !== r.pessoa ? r.pessoa + " não fala na conversa e o nome " + r.nome + " não aparece." : r.pessoa + " não fala na conversa.");
+    }
+    return { nome: nome, data: data, data_rotulo: data ? ddmmaaaa(data) : "", falantes: nomesFalantes(falas), sugerido: clienteDaConversa(falas, nome), motivos: motivos, bate: !motivos.length };
+  }
+  function registrarConversa(c) {
+    if (c.consentimento !== true) throw new Erro("Confirme que os participantes concordaram com a gravação. Sem isso, a transcrição não é guardada.");
+    if (!c.cliente_id) throw new Erro("Escolha o cliente da conversa.");
+    var cid = contato(parseInt(c.cliente_id, 10)).id, lido = lerConversa(c), nome = lido[0], falas = lido[1], h = hoje(), ag = agora();
+    var data = dataDaConversa(falas, nome), aviso = "";
+    if (data && data > h) aviso = "A conversa é de " + ddmmaaaa(data) + ", depois de hoje no painel; ficou com a data de hoje.";
+    if (!data || data > h) data = h;
+    var dur = Math.max(30, Math.floor(TR.duracao(falas) / 60 + 0.5)), ini, fim;
+    function iso(ms) { return new Date(ms).toISOString().slice(0, 16); }
+    if (data === h) { fim = ag; ini = iso(Date.parse(ag + ":00Z") - dur * 60000); }
+    else { ini = data + "T09:00"; fim = iso(Date.parse(ini + ":00Z") + dur * 60000); }
+    var titulo = tituloDaConversa(falas) || "Conversa com " + nomeCliente(contato(cid)), eid;
+    grupo("Conversa registrada fora da agenda", function () {
+      eid = inserir("eventos", { titulo: titulo, inicio: ini, fim: fim, local: "Fora da agenda", registrado: 0, tipo: "", convite: "" });
+      associar("evento", eid, "contato", cid);
+      var negs = associados("contato", cid, "negocio").map(function (i) { return um("negocios", i); }).filter(function (n) { return n && n.etapa !== "Encerrado"; });
+      if (negs.length) associar("evento", eid, "negocio", negs[0].id);
+      adicionarTranscricao(eid, Object.assign({}, c, { origem: c.origem || "pasta" }));
+    });
+    return { ok: true, mensagem: "Conversa registrada" + (aviso ? ". " + aviso : ""), desfazer: true, id: eid };
+  }
   function conferencia(ev, cid, s, falas) {
     if (!s || !falas.length) return null;
     var c = s.conteudo, dia = ev.inicio.slice(0, 10), motivos = [], dataConversa = "";
@@ -1728,6 +1816,8 @@
     ["POST", /^\/api\/pos\/(\d+)\/concluir$/, function (q, c, i) { return posConcluir(i); }],
     ["GET", /^\/api\/reunioes$/, function () { return reunioes(); }],
     ["GET", /^\/api\/reunioes\/pasta$/, function () { return pastaArquivos(); }],
+    ["POST", /^\/api\/reunioes\/pasta\/conferir$/, function (q, c) { return conferirConversa(c); }],
+    ["POST", /^\/api\/reunioes\/registrar$/, function (q, c) { return registrarConversa(c); }],
     ["GET", /^\/api\/reunioes\/(\d+)$/, function (q, c, i) { return reuniao(i); }],
     ["GET", /^\/api\/reunioes\/(\d+)\/transcricao$/, function (q, c, i) { return leitura(i); }],
     ["POST", /^\/api\/reunioes\/(\d+)\/transcricao$/, function (q, c, i) { return adicionarTranscricao(i, c); }],

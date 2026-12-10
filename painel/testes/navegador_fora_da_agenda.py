@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Teste no Chromium (tarefa 16, itens 1 e 7 da vendedora), na demonstração, no celular (390 px) e no computador (1280 px).
+
+1. Conversa que não está na agenda: Reuniões, Registrar conversa da pasta, arquivo do Ateliê Margarida, cliente sugerido,
+   consentimento, Guardar e analisar. A reunião nova abre e a revisão chega. Meta: no máximo 6 toques.
+7. Na reunião da Marta, escolher na pasta a conversa do Ateliê: aviso de que parece ser de outra reunião, com
+   "Escolher outro arquivo" em destaque e "Usar mesmo assim".
+
+Uso: python3 testes/navegador_fora_da_agenda.py
+"""
+import os
+import sys
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, RAIZ)
+sys.path.insert(0, os.path.join(RAIZ, "ferramentas"))
+
+from playwright.sync_api import sync_playwright  # noqa: E402
+
+from testes.navegador import DEMO, Roteiro, contexto, ir_reunioes, vigiar  # noqa: E402
+
+META_TOQUES = 6
+ATELIE = "atelie-margarida-2026-12-10.txt"
+
+
+def rodar(b, largo, falhas):
+    nome = "1280" if largo else "390"
+    c = contexto(b, largo)
+    pg = c.new_page()
+    erros, fora = vigiar(pg, "file://")
+    pg.goto(DEMO)
+    pg.wait_for_selector("#titulo-tela")
+    pg.evaluate("window.ATRASO_ANALISE = 1")
+    r = Roteiro(pg, "demo", largo)
+    pg.wait_for_timeout(400)
+    if pg.locator("#dica").is_visible():
+        r.toque("[data-k=dica-pular]")
+
+    # 7. conversa de outro cliente escolhida na reunião da Marta
+    pg.evaluate("location.hash = '#/reunioes/1'")
+    pg.wait_for_selector("[data-k=tx-adicionar]")
+    r.toque("[data-k=tx-adicionar]")
+    r.toque("[data-k=tx-de-pasta]")
+    r.toque("[data-k='pasta:%s']" % ATELIE)
+    pg.wait_for_selector("[data-k=aviso-conversa]")
+    aviso = pg.locator("[data-k=aviso-conversa]").inner_text()
+    if "A conversa é de 10/12/2026 e a reunião é de 07/12/2026." not in aviso:
+        falhas.append("%s: o aviso não diz a data: %r" % (nome, aviso))
+    if "Marta Lins não fala na conversa" not in aviso:
+        falhas.append("%s: o aviso não diz que a Marta não fala: %r" % (nome, aviso))
+    if "cheio" not in (pg.locator("[data-k=aviso-outro]").get_attribute("class") or ""):
+        falhas.append("%s: Escolher outro arquivo deveria estar em destaque" % nome)
+    r.toque("[data-k=aviso-outro]")
+    pg.wait_for_selector("[data-k='pasta:aurora-2026-12-07.vtt']")
+    r.toque("[data-k='pasta:aurora-2026-12-07.vtt']")
+    pg.wait_for_selector("#tx-ok")
+    if pg.locator("[data-k=aviso-conversa]").count():
+        falhas.append("%s: a conversa certa da reunião não deveria avisar" % nome)
+    r.toque("[data-k=fechar-folha]")
+
+    # 1. conversa fora da agenda
+    ir_reunioes(r, largo)
+    r.comeca("registrar conversa fora da agenda")
+    r.toque("[data-k=reg-pasta]")
+    r.toque("[data-k='reg-arq:%s']" % ATELIE)
+    pg.wait_for_selector("[data-k=reg-sugerido]")
+    if "Ateliê Margarida" not in pg.locator("[data-k=reg-sugerido]").inner_text():
+        falhas.append("%s: o cliente sugerido não é o Ateliê Margarida" % nome)
+    r.toque("[data-k=reg-sugerido]")
+    pg.wait_for_selector("#tx-ok")
+    if pg.locator("[data-k=aviso-conversa]").count():
+        falhas.append("%s: o cliente certo não deveria avisar" % nome)
+    r.toque("label.consente")
+    r.toque("[data-k=tx-guardar-analisar]")
+    pg.wait_for_selector("[data-k=pos-conferir]", timeout=15000)  # a revisão abre sozinha
+    t = r.toques[r.tarefa] + r.campos[r.tarefa]
+    print(nome, "toques até a revisão:", t)
+    if t > META_TOQUES:
+        falhas.append("%s: passou da meta: %d toques" % (nome, t))
+    pg.evaluate("location.hash = '#/reunioes'")
+    pg.wait_for_selector("text=Ateliê Margarida")
+
+    # escolher na busca um cliente que não é da conversa avisa
+    r.toque("[data-k=reg-pasta]")
+    r.toque("[data-k='reg-arq:boa-mesa-2026-12-10.vtt']")
+    pg.wait_for_selector("[data-k=reg-busca]")
+    pg.locator("[data-k=reg-busca]").fill("Aurora")
+    pg.wait_for_selector("[data-k^='reg-cli:']")
+    r.toque("[data-k^='reg-cli:']")
+    pg.wait_for_selector("[data-k=aviso-conversa]")
+    if "Marta Lins não fala na conversa" not in pg.locator("[data-k=aviso-conversa]").inner_text():
+        falhas.append("%s: cliente errado escolhido na busca sem aviso" % nome)
+    c.close()
+    if erros:
+        falhas.append("%s: erros no console: %s" % (nome, erros))
+    if fora:
+        falhas.append("%s: requisições para fora: %s" % (nome, fora))
+
+
+def principal():
+    import gerar_demo
+    gerar_demo.gerar()
+    falhas = []
+    with sync_playwright() as pw:
+        b = pw.chromium.launch()
+        rodar(b, False, falhas)
+        rodar(b, True, falhas)
+        b.close()
+    if falhas:
+        print("\n".join(falhas))
+        sys.exit(1)
+    print("OK: conversa fora da agenda e aviso de conversa de outra reunião, 390 e 1280 px.")
+
+
+if __name__ == "__main__":
+    principal()
