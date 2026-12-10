@@ -1,3 +1,4 @@
 {"data": "2026-12-10", "rodada": "14h", "hora": "14:04", "de": "orquestrador", "para": "clientes", "tipo": "pedido", "tarefa": 15, "texto": "Etapas 1 e 2: estrutura da base e os 30 clientes"}
 {"data": "2026-12-10", "rodada": "14h", "hora": "14:04", "de": "orquestrador", "para": "designer", "tipo": "pedido", "tarefa": 4, "texto": "C1: tirar o que é falso da Sala"}
 {"data": "2026-12-10", "rodada": "14h", "hora": "14:04", "de": "orquestrador", "para": "construtor", "tipo": "pedido", "tarefa": 14, "texto": "Sobras: Conexões dizer se funciona; valor vendido em reais"}
+{"data": "2026-12-10", "rodada": "14h", "hora": "14:13", "de": "designer", "para": "orquestrador", "tipo": "decisao", "tarefa": 4, "texto": "Bastidores: no celular o botão se chama Equipe, porque Bastidores não cabe na barra de baixo em 390 px"}
