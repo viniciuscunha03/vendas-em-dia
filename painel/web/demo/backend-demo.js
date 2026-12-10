@@ -1027,7 +1027,7 @@
       { nome: "Clientes ativos", valor: ativos(h), unidade: "clientes", comparacao: "Em " + (+aa.slice(8, 10)) + " de " + ma + ": " + plural(ativos(aa), "cliente", "clientes") + "." + difQtd(ativos(h), ativos(aa)), definicao: "Clientes diferentes com pelo menos um pedido nos últimos " + REGRAS.dias_parado + " dias, contados até hoje." },
       { nome: "Compraram no mês", valor: compraram(mi, h), unidade: "clientes", comparacao: periodoAnt + ": " + plural(compraram(ai, aa), "cliente", "clientes") + "." + difQtd(compraram(mi, h), compraram(ai, aa)), definicao: "Clientes diferentes com pelo menos um pedido de 01/" + h.slice(5, 7) + " até hoje." },
       { nome: "Contatos registrados", valor: contatosN(mi, h), unidade: "contatos", comparacao: periodoAnt + ": " + plural(contatosN(ai, aa), "contato", "contatos") + "." + difQtd(contatosN(mi, h), contatosN(ai, aa)), definicao: "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês." }];
-    return { titulo: "Números de " + mes, periodo: "De " + ddmmaaaa(mi) + " a " + ddmmaaaa(h), numeros: nums, vendido_rotulo: dinheiro(vend), vendido_ant_rotulo: dinheiro(vendAnt),
+    return { titulo: "Números de " + mes, periodo: "De " + ddmmaaaa(mi) + " a " + ddmmaaaa(h) + ". Compara com " + periodoAnt + ".", numeros: nums, vendido_rotulo: dinheiro(vend), vendido_ant_rotulo: dinheiro(vendAnt),
       funis: Object.keys(FUNIS).map(function (nome) { var f = funil(nome); return { funil: nome, aberto_rotulo: f.aberto_rotulo, etapas: f.etapas.map(function (e) { return { nome: e.nome, valor: e.valor, valor_rotulo: e.valor_rotulo, quantidade: e.quantidade }; }) }; }) };
   }
   function conexoes() {

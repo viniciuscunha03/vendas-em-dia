@@ -1365,7 +1365,7 @@ class Painel(Reunioes):
             funis.append({"funil": nome, "aberto_rotulo": f["aberto_rotulo"],
                           "etapas": [{"nome": e["nome"], "valor": e["valor"], "valor_rotulo": e["valor_rotulo"], "quantidade": e["quantidade"]}
                                      for e in f["etapas"]]})
-        return {"titulo": "Números de " + mes, "periodo": "De %s a %s" % (u.ddmmaaaa(mes_ini), u.ddmmaaaa(hoje)),
+        return {"titulo": "Números de " + mes, "periodo": "De %s a %s. Compara com %s." % (u.ddmmaaaa(mes_ini), u.ddmmaaaa(hoje), periodo_ant),
                 "numeros": numeros, "vendido_rotulo": u.dinheiro(vend),
                 "vendido_ant_rotulo": u.dinheiro(vend_ant), "funis": funis}
 

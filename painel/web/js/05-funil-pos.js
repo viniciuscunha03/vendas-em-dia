@@ -23,6 +23,7 @@ function cartaoNegocio(n, etapa) {
     el("div", { "class": "lado" }, [alca])
   ]);
 }
+var FORA_DO_ABERTO = ["Ativo", "Comprou", "Encerrado"];
 TELAS.funil = function () {
   return api("GET", "/api/funil" + qs({ funil: FN.funil })).then(function (r) {
     FN.dados = r;
@@ -34,12 +35,16 @@ TELAS.funil = function () {
         el("ul", { "class": "cards" }, e.negocios.length ? e.negocios.map(function (n) { return cartaoNegocio(n, e.nome); }) : el("li", { "class": "nota", text: "Nenhum negócio" }))
       ]);
     }));
+    /* 10/12 18h (vendedora): o em aberto não soma Ativo, Comprou e Encerrado; a tela diz isso */
     var cab = topo("Funil", el("p", { "class": "sub-topo", text: "Em aberto: " + r.aberto_rotulo + (parados ? ". " + plural(parados, "negócio sem movimento", "negócios sem movimento") : "") }));
+    var fora = FORA_DO_ABERTO.filter(function (n) { return r.etapas.some(function (e) { return e.nome === n; }); });
+    var notaAberto = fora.length ? el("p", { "class": "nota", k: "funil-aberto-nota", text: "O em aberto não soma " + nomesComE(fora) + ": ali o negócio já terminou." }) : null;
     return [cab, el("main", null, [
       el("div", { "class": "funil-topo" }, [el("div", { "class": "segs", role: "group", "aria-label": "Funil" }, r.funis.map(function (f) {
         return el("button", { type: "button", "class": "seg", "aria-pressed": f === r.funil ? "true" : "false", k: "funil-" + f, on: { click: function () { FN.funil = f; pintar(); } } }, NOME_FUNIL[f] || f);
       })),
       el("p", { "class": "nota", text: "Arraste pela alça ou toque nela para mudar de etapa." })]),
+      notaAberto,
       cols
     ])];
   });

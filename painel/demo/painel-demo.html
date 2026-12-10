@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MG4+6KK8wF4d2vfxJGgp2SAfyfwGQ5rOyf/sXTKw/kY='; style-src 'sha256-c7k2dIsIuqrY8e9qd5jIIlgrbREv09oW05lXjgLIaSM='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9flGI/u8qOdPM9NlTcXlny9/OeOZwmcxgy9hEx2L/7E='; style-src 'sha256-c7k2dIsIuqrY8e9qd5jIIlgrbREv09oW05lXjgLIaSM='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2186,7 +2186,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       { nome: "Clientes ativos", valor: ativos(h), unidade: "clientes", comparacao: "Em " + (+aa.slice(8, 10)) + " de " + ma + ": " + plural(ativos(aa), "cliente", "clientes") + "." + difQtd(ativos(h), ativos(aa)), definicao: "Clientes diferentes com pelo menos um pedido nos últimos " + REGRAS.dias_parado + " dias, contados até hoje." },
       { nome: "Compraram no mês", valor: compraram(mi, h), unidade: "clientes", comparacao: periodoAnt + ": " + plural(compraram(ai, aa), "cliente", "clientes") + "." + difQtd(compraram(mi, h), compraram(ai, aa)), definicao: "Clientes diferentes com pelo menos um pedido de 01/" + h.slice(5, 7) + " até hoje." },
       { nome: "Contatos registrados", valor: contatosN(mi, h), unidade: "contatos", comparacao: periodoAnt + ": " + plural(contatosN(ai, aa), "contato", "contatos") + "." + difQtd(contatosN(mi, h), contatosN(ai, aa)), definicao: "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês." }];
-    return { titulo: "Números de " + mes, periodo: "De " + ddmmaaaa(mi) + " a " + ddmmaaaa(h), numeros: nums, vendido_rotulo: dinheiro(vend), vendido_ant_rotulo: dinheiro(vendAnt),
+    return { titulo: "Números de " + mes, periodo: "De " + ddmmaaaa(mi) + " a " + ddmmaaaa(h) + ". Compara com " + periodoAnt + ".", numeros: nums, vendido_rotulo: dinheiro(vend), vendido_ant_rotulo: dinheiro(vendAnt),
       funis: Object.keys(FUNIS).map(function (nome) { var f = funil(nome); return { funil: nome, aberto_rotulo: f.aberto_rotulo, etapas: f.etapas.map(function (e) { return { nome: e.nome, valor: e.valor, valor_rotulo: e.valor_rotulo, quantidade: e.quantidade }; }) }; }) };
   }
   function conexoes() {
@@ -4641,7 +4641,8 @@ function cabecalhoFicha(f) {
 }
 function blocoPorQue(f, escreveu) {
   var acoes = el("div", { "class": "acoes-ficha" }, [
-    botao([icone("registrar", 20), "Registrar contato"], { "class": "bt cheio", k: "f-registrar" }, function () { folhaRegistrar(f); }),
+    /* 10/12 18h (vendedora, 17h24): quem pediu para não ser chamado não tem ação em destaque nem "Mudar" o próximo passo */
+    botao([icone("registrar", 20), "Registrar contato"], { "class": f.nao_chamar ? "bt quieto" : "bt cheio", k: "f-registrar" }, function () { folhaRegistrar(f); }),
     botao([icone("whats", 20), "WhatsApp"], { "class": "bt quieto", k: "f-whats", disabled: f.whatsapp ? null : true }, function () { folhaWhatsApp(f.id); }),
     botao([icone("email", 20), "E-mail"], { "class": "bt quieto", k: "f-email", disabled: f.email && f.pode_email !== false ? null : true,
       title: f.nao_chamar ? "Pediu para não ser chamado" : null }, function () { folhaEmail(f); }),
@@ -4653,7 +4654,7 @@ function blocoPorQue(f, escreveu) {
     el("div", { "class": "proximo" }, [el("div", { "class": "tx" }, [
       el("div", { text: f.proximo_passo || "Nenhum próximo passo combinado" }),
       f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, rotuloRetorno(f.proximo_rotulo, f.atrasado)]) : null]),
-      el("div", { "class": "proximo-bts" }, [botao("Mudar", { "class": "bt quieto pequeno", k: "f-proximo", "aria-label": "Mudar o próximo passo" }, function () { folhaProximo(f); }), escreveu])]),
+      el("div", { "class": "proximo-bts" }, [f.nao_chamar ? null : botao("Mudar", { "class": "bt quieto pequeno", k: "f-proximo", "aria-label": "Mudar o próximo passo" }, function () { folhaProximo(f); }), escreveu])]),
     acoes,
     f.nao_chamar ? el("p", { "class": "nota", k: "f-nao-chamar-nota", text: "Ligação, WhatsApp e e-mail ficam desligados." }) : null,
     pr ? link([icone("reuniao", 18), "Preparar a reunião de " + pr.data_rotulo + ", " + pr.inicio], "#/reunioes/" + pr.id, { "class": "bt quieto pequeno", k: "f-preparar" }) : null]);
@@ -4885,6 +4886,7 @@ function cartaoNegocio(n, etapa) {
     el("div", { "class": "lado" }, [alca])
   ]);
 }
+var FORA_DO_ABERTO = ["Ativo", "Comprou", "Encerrado"];
 TELAS.funil = function () {
   return api("GET", "/api/funil" + qs({ funil: FN.funil })).then(function (r) {
     FN.dados = r;
@@ -4896,12 +4898,16 @@ TELAS.funil = function () {
         el("ul", { "class": "cards" }, e.negocios.length ? e.negocios.map(function (n) { return cartaoNegocio(n, e.nome); }) : el("li", { "class": "nota", text: "Nenhum negócio" }))
       ]);
     }));
+    /* 10/12 18h (vendedora): o em aberto não soma Ativo, Comprou e Encerrado; a tela diz isso */
     var cab = topo("Funil", el("p", { "class": "sub-topo", text: "Em aberto: " + r.aberto_rotulo + (parados ? ". " + plural(parados, "negócio sem movimento", "negócios sem movimento") : "") }));
+    var fora = FORA_DO_ABERTO.filter(function (n) { return r.etapas.some(function (e) { return e.nome === n; }); });
+    var notaAberto = fora.length ? el("p", { "class": "nota", k: "funil-aberto-nota", text: "O em aberto não soma " + nomesComE(fora) + ": ali o negócio já terminou." }) : null;
     return [cab, el("main", null, [
       el("div", { "class": "funil-topo" }, [el("div", { "class": "segs", role: "group", "aria-label": "Funil" }, r.funis.map(function (f) {
         return el("button", { type: "button", "class": "seg", "aria-pressed": f === r.funil ? "true" : "false", k: "funil-" + f, on: { click: function () { FN.funil = f; pintar(); } } }, NOME_FUNIL[f] || f);
       })),
       el("p", { "class": "nota", text: "Arraste pela alça ou toque nela para mudar de etapa." })]),
+      notaAberto,
       cols
     ])];
   });
@@ -5275,7 +5281,8 @@ TELAS.numeros = function () {
       el("div", { "class": "funis-v" }, r.funis.map(function (f) {
         return el("section", { "class": "bloco-f", "aria-label": "Funil " + (NOME_FUNIL[f.funil] || f.funil) }, [
           el("h2", null, [NOME_FUNIL[f.funil] || f.funil, el("span", { "class": "dir", text: "em aberto: " + reais(f.aberto_rotulo) })])].concat(barrasFunil(f)));
-      }))
+      })),
+      el("p", { "class": "nota", k: "num-aberto-nota", text: "O em aberto não soma Ativo, Comprou e Encerrado: ali o negócio já terminou." })
     ])];
   });
 };

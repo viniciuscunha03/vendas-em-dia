@@ -34,7 +34,8 @@ TELAS.numeros = function () {
       el("div", { "class": "funis-v" }, r.funis.map(function (f) {
         return el("section", { "class": "bloco-f", "aria-label": "Funil " + (NOME_FUNIL[f.funil] || f.funil) }, [
           el("h2", null, [NOME_FUNIL[f.funil] || f.funil, el("span", { "class": "dir", text: "em aberto: " + reais(f.aberto_rotulo) })])].concat(barrasFunil(f)));
-      }))
+      })),
+      el("p", { "class": "nota", k: "num-aberto-nota", text: "O em aberto não soma Ativo, Comprou e Encerrado: ali o negócio já terminou." })
     ])];
   });
 };

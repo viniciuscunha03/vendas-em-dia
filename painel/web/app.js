@@ -1555,7 +1555,8 @@ function cabecalhoFicha(f) {
 }
 function blocoPorQue(f, escreveu) {
   var acoes = el("div", { "class": "acoes-ficha" }, [
-    botao([icone("registrar", 20), "Registrar contato"], { "class": "bt cheio", k: "f-registrar" }, function () { folhaRegistrar(f); }),
+    /* 10/12 18h (vendedora, 17h24): quem pediu para não ser chamado não tem ação em destaque nem "Mudar" o próximo passo */
+    botao([icone("registrar", 20), "Registrar contato"], { "class": f.nao_chamar ? "bt quieto" : "bt cheio", k: "f-registrar" }, function () { folhaRegistrar(f); }),
     botao([icone("whats", 20), "WhatsApp"], { "class": "bt quieto", k: "f-whats", disabled: f.whatsapp ? null : true }, function () { folhaWhatsApp(f.id); }),
     botao([icone("email", 20), "E-mail"], { "class": "bt quieto", k: "f-email", disabled: f.email && f.pode_email !== false ? null : true,
       title: f.nao_chamar ? "Pediu para não ser chamado" : null }, function () { folhaEmail(f); }),
@@ -1567,7 +1568,7 @@ function blocoPorQue(f, escreveu) {
     el("div", { "class": "proximo" }, [el("div", { "class": "tx" }, [
       el("div", { text: f.proximo_passo || "Nenhum próximo passo combinado" }),
       f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, rotuloRetorno(f.proximo_rotulo, f.atrasado)]) : null]),
-      el("div", { "class": "proximo-bts" }, [botao("Mudar", { "class": "bt quieto pequeno", k: "f-proximo", "aria-label": "Mudar o próximo passo" }, function () { folhaProximo(f); }), escreveu])]),
+      el("div", { "class": "proximo-bts" }, [f.nao_chamar ? null : botao("Mudar", { "class": "bt quieto pequeno", k: "f-proximo", "aria-label": "Mudar o próximo passo" }, function () { folhaProximo(f); }), escreveu])]),
     acoes,
     f.nao_chamar ? el("p", { "class": "nota", k: "f-nao-chamar-nota", text: "Ligação, WhatsApp e e-mail ficam desligados." }) : null,
     pr ? link([icone("reuniao", 18), "Preparar a reunião de " + pr.data_rotulo + ", " + pr.inicio], "#/reunioes/" + pr.id, { "class": "bt quieto pequeno", k: "f-preparar" }) : null]);
@@ -1799,6 +1800,7 @@ function cartaoNegocio(n, etapa) {
     el("div", { "class": "lado" }, [alca])
   ]);
 }
+var FORA_DO_ABERTO = ["Ativo", "Comprou", "Encerrado"];
 TELAS.funil = function () {
   return api("GET", "/api/funil" + qs({ funil: FN.funil })).then(function (r) {
     FN.dados = r;
@@ -1810,12 +1812,16 @@ TELAS.funil = function () {
         el("ul", { "class": "cards" }, e.negocios.length ? e.negocios.map(function (n) { return cartaoNegocio(n, e.nome); }) : el("li", { "class": "nota", text: "Nenhum negócio" }))
       ]);
     }));
+    /* 10/12 18h (vendedora): o em aberto não soma Ativo, Comprou e Encerrado; a tela diz isso */
     var cab = topo("Funil", el("p", { "class": "sub-topo", text: "Em aberto: " + r.aberto_rotulo + (parados ? ". " + plural(parados, "negócio sem movimento", "negócios sem movimento") : "") }));
+    var fora = FORA_DO_ABERTO.filter(function (n) { return r.etapas.some(function (e) { return e.nome === n; }); });
+    var notaAberto = fora.length ? el("p", { "class": "nota", k: "funil-aberto-nota", text: "O em aberto não soma " + nomesComE(fora) + ": ali o negócio já terminou." }) : null;
     return [cab, el("main", null, [
       el("div", { "class": "funil-topo" }, [el("div", { "class": "segs", role: "group", "aria-label": "Funil" }, r.funis.map(function (f) {
         return el("button", { type: "button", "class": "seg", "aria-pressed": f === r.funil ? "true" : "false", k: "funil-" + f, on: { click: function () { FN.funil = f; pintar(); } } }, NOME_FUNIL[f] || f);
       })),
       el("p", { "class": "nota", text: "Arraste pela alça ou toque nela para mudar de etapa." })]),
+      notaAberto,
       cols
     ])];
   });
@@ -2189,7 +2195,8 @@ TELAS.numeros = function () {
       el("div", { "class": "funis-v" }, r.funis.map(function (f) {
         return el("section", { "class": "bloco-f", "aria-label": "Funil " + (NOME_FUNIL[f.funil] || f.funil) }, [
           el("h2", null, [NOME_FUNIL[f.funil] || f.funil, el("span", { "class": "dir", text: "em aberto: " + reais(f.aberto_rotulo) })])].concat(barrasFunil(f)));
-      }))
+      })),
+      el("p", { "class": "nota", k: "num-aberto-nota", text: "O em aberto não soma Ativo, Comprou e Encerrado: ali o negócio já terminou." })
     ])];
   });
 };

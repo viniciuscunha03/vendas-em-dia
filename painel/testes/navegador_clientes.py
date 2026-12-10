@@ -161,6 +161,11 @@ def nao_chamar_e_novos(pg, base, nome, tam):
         f.append("%s %s: ficha de quem pediu para não ser chamado ainda tem Copiar telefone" % (nome, tam))
     if pg.locator("[data-k=f-antes]").count():
         f.append("%s %s: ficha de quem pediu para não ser chamado ainda tem Antes de ligar" % (nome, tam))
+    # 10/12 18h (vendedora, 17h24): sem ação em destaque e sem Mudar o próximo passo
+    if "cheio" in (pg.locator("[data-k=f-registrar]").first.get_attribute("class") or ""):
+        f.append("%s %s: ficha de quem pediu para não ser chamado tem Registrar contato em destaque" % (nome, tam))
+    if pg.locator("[data-k=f-proximo]").count():
+        f.append("%s %s: ficha de quem pediu para não ser chamado ainda tem Mudar" % (nome, tam))
     return f
 
 
