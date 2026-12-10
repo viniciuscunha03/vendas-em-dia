@@ -72,6 +72,7 @@ p{margin:0}
 .so-celular{display:inline-flex;align-items:center;justify-content:center}
 @media (min-width:900px){.so-celular{display:none!important}}
 .filtros.quebra{flex-wrap:wrap;overflow:visible}
+@media (min-width:900px){.atalhos-g{display:none!important}}
 .telas{list-style:none;padding:0;margin:0;display:grid;gap:10px}
 .tela-it{background:var(--superficie);border-radius:14px;padding:14px 16px;box-shadow:var(--sombra);display:grid;gap:8px}
 .tela-it h3{font-size:var(--t3);font-weight:600}
@@ -1235,7 +1236,11 @@ function notasVendedora(){
   }));
   return out;
 }
-function classeTeste(t){ const x = String(t == null ? "" : t); return /falh|erro|fail/i.test(x) ? "falhando" : /pass|\bok\b/i.test(x) ? "passando" : ""; }
+/* Falha só quando o texto diz FAILED, "falhando" sozinho, ou um número maior que zero logo antes de falha/erro ("2 falhando", "1 erro").
+   "3 testes novos falham sem a mudança", "0 falhas" e "sem erros" não são falha. */
+function classeTeste(t){ const x = String(t == null ? "" : t);
+  if(/FAILED/.test(x) || /^\s*falhando\s*$/i.test(x) || /(^|[^\d])0*[1-9]\d*\s+(falh|erro)/i.test(x)) return "falhando";
+  return /pass|\bok\b|\b0\s+(falh|erro)|sem\s+erro/i.test(x) ? "passando" : ""; }
 function qualidade(){
   const dev = (DADOS.conversasEquipe || []).filter(c => c.tipo === "devolucao" && c.de === "revisor");
   const devHoje = dev.filter(c => c.data === HOJE).length;
@@ -1288,7 +1293,11 @@ function vGestao(){
   const v = document.getElementById("vista-gestao"); v.textContent = "";
   const telas = telasProduto(), falta = telas.filter(t => t.pedeSim).length;
   v.appendChild(cabeca("gestao", "Gestão", falta ? falta + (falta > 1 ? " telas esperam" : " tela espera") + " o seu sim." : "Nenhuma tela esperando o seu sim."));
-  const ul = el("ul", {class:"telas"});
+  /* No celular, atalhos para cada parte da Gestão (a página é longa). */
+  const at = el("nav", {class:"filtros quebra atalhos-g", "aria-label":"Ir para"});
+  [["g-telas","Telas"],["g-pend","Pendências"],["g-dec","Decisões"],["g-qual","Qualidade"]].forEach(([id, n]) => at.appendChild(el("button", {type:"button", onclick:() => { const a = document.getElementById(id); if(a) a.scrollIntoView({behavior:"smooth", block:"start"}); }}, [n])));
+  v.appendChild(at);
+  const ul = el("ul", {class:"telas", id:"g-telas", "aria-label":"Telas do produto"});
   telas.forEach(t => {
     const acoes = el("div", {class:"acoes-t"});
     if(t.pedeSim) acoes.appendChild(el("button", {class:"btn primario", type:"button", onclick:(ev) => aprovarTela(t, ev.currentTarget)}, [icone("check"), "Aprovar " + t.nome]));

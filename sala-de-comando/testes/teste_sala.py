@@ -23,12 +23,15 @@ reg_hoje=[linha("11h","designer",14,0,3,"11:04",0,"11:04"),linha("11h","designer
  linha("11h","revisor",4,0,2,"11:04",0,"11:04"),linha("11h","revisor",4,2,2,"11:20",16,"11:04"),
  # C1 item 12: segundo trecho do revisor na mesma rodada (outro início) soma aos minutos
  linha("11h","revisor",4,1,1,"11:30",5,"11:25"),
+ json.dumps({"data":HOJE,"rodada":"11h","agente":"revisor","tarefa":4,"etapas_concluidas":1,"etapas_total":1,"hora":"11:31","agora":"Passo 1 de revisor","testes":"3 testes novos falham sem a mudança","entregou":False,"inicio":"11:25","fim":None,"minutos":5,"travado":None}),
  # C1: vendedora numa rodada que já passou, sem fim: não pode aparecer Trabalhando
  linha("11h","vendedora",14,0,2,"11:06",2,"11:06"),
+ # Devolução do revisor (16h29): só é falha "FAILED" ou número maior que zero antes de falha/erro
+ json.dumps({"data":HOJE,"rodada":"11h","agente":"vendedora","tarefa":14,"etapas_concluidas":0,"etapas_total":2,"hora":"11:07","agora":"Passo 0 de vendedora","testes":"FAILED (failures=1)","entregou":False,"inicio":"11:06","fim":None,"minutos":2,"travado":None}),
  # C3 (2): construtor terminou na rodada das 9h com teste falhando (conta em "Testes hoje")
  json.dumps({"data":HOJE,"rodada":"9h","agente":"construtor","tarefa":1,"etapas_concluidas":1,"etapas_total":2,"hora":"09:20","agora":"Parou","testes":"painel 2 falhando","entregou":False,"inicio":"09:05","fim":"09:20","minutos":15,"travado":None}),
  # C1: integracoes terminou o trecho na rodada atual (10h): Concluiu, não Trabalhando
- json.dumps({"data":HOJE,"rodada":"10h","agente":"integracoes","tarefa":3,"etapas_concluidas":2,"etapas_total":2,"hora":"10:12","agora":"Terminou","testes":"passando","entregou":True,"inicio":"10:06","fim":"10:12","minutos":6,"travado":None})]
+ json.dumps({"data":HOJE,"rodada":"10h","agente":"integracoes","tarefa":3,"etapas_concluidas":2,"etapas_total":2,"hora":"10:12","agora":"Terminou","testes":"unittest 0 falhas, sem erros","entregou":True,"inicio":"10:06","fim":"10:12","minutos":6,"travado":None})]
 reg='\n'.join([json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"vendedora","tarefa":0,"etapas_concluidas":1,"etapas_total":3,"testes":"","entregou":False,"inicio":"13:50","fim":"14:10","minutos":20,"travado":None}),
  *reg_hoje, json.dumps({"data":HOJE,"rodada":"10h","agente":"designer","tarefa":4,"etapas_concluidas":1,"etapas_total":2,"hora":"10:14","agora":"Desenhando o modulo Agenda com a semana em colunas","testes":"passando","entregou":False,"inicio":"10:06","fim":None,"minutos":8,"travado":None}),
  json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"construtor","tarefa":98,"etapas_concluidas":1,"etapas_total":1,"testes":"passando","entregou":True,"inicio":"13:46","fim":"13:58","minutos":12,"travado":None}),
@@ -129,11 +132,13 @@ async def main():
     assert "Aprovada por você em 10/12" in ges["Bem-estar"] and "Aprovar" not in ges["Bem-estar"].replace("aprovou",""), "Bem-estar aprovada pelo Vini às 12h02 e a Gestão não reconhece: " + ges["Bem-estar"]
     assert not any("Sem situação escrita" in t for t in ges.values()), "tela sem situação, mas todas estão na lista aprovada: %s" % ges
     # C3 (2) qualidade e (4) pendências com idade, lidas do repositório
+    assert not await pg.evaluate("[...document.querySelectorAll('#vista-gestao .atalhos-g')].some(n => n.offsetParent)"), "atalhos da Gestão deviam aparecer só no celular"
     qual = await pg.evaluate("Object.fromEntries([...document.querySelectorAll('#vista-gestao .qual-it')].map(li => [li.querySelector('h3').textContent, li.innerText.replace(/\\n/g,' | ')]))"); print("qualidade:", qual)
     assert "1 hoje, 1 nos últimos 7 dias" in qual.get("Devoluções do revisor",""), "devoluções do revisor erradas: %s" % qual
     nota = [v for k,v in qual.items() if "entendi sem pensar" in k]
     assert nota and "Média 4,0 de 5" in nota[0] and "2 testes" in nota[0], "nota média da vendedora errada (Conexões 5 e Números 3): %s" % nota
-    assert "Falhando: Construtor" in qual.get("Testes hoje","") and "1 falhando" in qual["Testes hoje"], "testes de hoje errados: %s" % qual
+    th = qual.get("Testes hoje","")
+    assert "2 falhando" in th and "Vendedora" in th and "Construtor" in th and "Revisor" not in th and "Integra" not in th, "testes de hoje errados (só FAILED ou número antes de falha conta): %s" % qual
     assert "Nota da vendedora: 5 (teste de" in ges["Conexões"], "nota do teste de verdade no diário não aparece na tela: " + ges["Conexões"]
     pend = await pg.evaluate("[...document.querySelectorAll('#vista-gestao .pend-it')].map(li => li.innerText.replace(/\\n/g,' | '))"); print("pendências:", pend)
     p98 = [x for x in pend if "Revisão antiga de teste" in x]; p99 = [x for x in pend if "Tarefa de teste da Sala" in x]
@@ -188,6 +193,8 @@ async def main():
       assert await m.inner_text("#navBarra [data-vista=bastidores] span") == "Equipe"
       await m.evaluate("location.hash='#gestao'"); await m.wait_for_timeout(400); await m.screenshot(path="/tmp/sala-gestao-%d.png" % larg,full_page=True)
       peq = await m.evaluate("[...document.querySelectorAll('#vista-gestao button, #btnAjustesTopo, #navBarra .nav-item')].filter(b => { const r = b.getBoundingClientRect(); return r.height < 44 || r.width < 44 || r.right > innerWidth; }).map(b => b.textContent)")
+      at = await m.evaluate("[...document.querySelectorAll('#vista-gestao .atalhos-g button')].filter(b => b.getBoundingClientRect().height >= 44 && b.getBoundingClientRect().right <= innerWidth).map(b => b.textContent)")
+      assert at == ["Telas","Pendências","Decisões","Qualidade"], "atalhos da Gestão no celular faltando ou cortados em %d px: %s" % (larg, at)
       larga = await m.evaluate("document.documentElement.scrollWidth > innerWidth"); assert not larga, "Gestão passa da largura da tela em %d px" % larg
       print("alvos pequenos ou cortados na Gestão em", larg, "px:", peq); assert not peq, "alvos menores que 44 px ou cortados em %d px: %s" % (larg, peq)
     await m.click("#btnAjustesTopo"); await m.wait_for_timeout(300); assert await m.evaluate("!document.getElementById('vista-ajustes').hidden"), "Ajustes do topo não abre a tela Ajustes no celular"
