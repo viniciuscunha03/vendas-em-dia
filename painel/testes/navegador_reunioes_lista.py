@@ -3,7 +3,7 @@
 
 Em 1280x800, 960x800 e 390x844: a lista começa por "Para registrar"; o título do evento não repete o nome do cliente;
 o topo não repete o número do menu; sem rolar para o lado; a lista começa na mesma linha do título no computador;
-no computador a dica aberta é uma faixa de uma linha (até 64 px), na lista e na reunião aberta.
+no computador a dica aberta é uma faixa de uma linha (até 64 px) na lista; na reunião aberta ela fica escondida.
 Na Agenda, o "N para registrar" do botão Reuniões não usa a cor de alerta (o menu mostra o mesmo número em neutro).
 
 Uso: python3 testes/navegador_reunioes_lista.py
@@ -54,11 +54,14 @@ def principal():
                 falhas.append("%d: lista fora da linha do título (%s)" % (w, x["esq"]))
             if w >= 900:
                 # a dica da primeira vez, aberta, é uma faixa de uma linha (revisor, 09/12 20h14: crescia para 176 a 240 px)
+                # 10/12 18h: cada dica só aparece na tela de que fala; a da transcrição (3 de 3) fica na lista
+                # de Reuniões e some na reunião aberta, que tem os próprios botões
+                pg.evaluate("() => { ESTADO.inicio.prefs.dicas = 2; ESTADO.dica = false; }")
                 for rota in ("#/reunioes", "#/reunioes/1"):
                     pg.evaluate("location.hash = '%s'" % rota)
                     pg.wait_for_timeout(400)
                     alt = pg.evaluate("() => { const d = document.getElementById('dica'); return d && !d.hidden ? d.getBoundingClientRect().height : -1; }")
-                    if alt < 0:
+                    if alt < 0 and rota == "#/reunioes":
                         falhas.append("%d %s: a dica da primeira vez não está aberta" % (w, rota))
                     elif alt > 64:
                         falhas.append("%d %s: dica aberta com %d px (mais de uma linha)" % (w, rota, alt))

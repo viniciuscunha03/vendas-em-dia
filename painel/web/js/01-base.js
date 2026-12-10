@@ -345,30 +345,41 @@ function abrirBusca() {
    fica guardada e volta na tela seguinte, sem contar como vista. */
 /* 09/12 21h: o mesmo na Bem-estar, que já tem a Dica do dia (duas dicas empilhadas, e a de uso fala de outra tela). */
 /* 10/12 10h: o mesmo em Números do mês e Conexões (a dica falava do cartão Agora, que não existe lá, e ficava acima do título). */
+/* 10/12 18h (recado do Vini: "ajustar as telas com a caixa de dicas"): a dica 1 falava do cartão Agora em todas as
+   telas, inclusive Caixa, Funil, Pós-venda, Clientes e Reuniões, que não têm esse cartão. Agora cada dica só aparece
+   na tela de que fala (Agora no Início e em Tarefas, nome do cliente em Clientes, transcrição em Reuniões); nas
+   outras ela espera, sem contar como vista, e aparece quando a vendedora chega à tela certa. Nenhum toque a mais. */
 function naFicha() { return /^clientes\/\d+/.test(ESTADO.rota || "") || /^(agenda|bem-estar|numeros|conexoes)/.test(ESTADO.rota || ""); }
+var DICAS = [
+  { t: "O cartão Agora mostra a próxima ação. Dê o resultado e vem a seguinte.", telas: /^(inicio|hoje)$/ },
+  { t: "Toque no nome do cliente para abrir a ficha, com pedidos e histórico.", telas: /^clientes$/ },
+  { t: "Depois da reunião, traga a transcrição. O painel sugere e só grava com o seu sim.", telas: /^reunioes$/ }
+];
+function dicaForaDaTela(n) {
+  if (naFicha()) return true;
+  var rota = (ESTADO.rota || "inicio").split("/");
+  return !DICAS[n].telas.test(rota[0]) || rota.length > 1 && rota[1] !== "";
+}
 function dicaNaTela() {
   var d = document.getElementById("dica");
-  if (!d) return;
-  if (naFicha()) { if (!d.hidden) { d.hidden = true; ESTADO.dica = false; ESTADO.dicaGuardada = true; } }
-  else if (ESTADO.dicaGuardada) { ESTADO.dicaGuardada = false; proximaDica(); }
+  if (!d || !ESTADO.inicio) return;
+  var n = ESTADO.inicio.prefs.dicas || 0;
+  if (n >= DICAS.length) return;
+  if (dicaForaDaTela(n)) { if (!d.hidden) { d.hidden = true; ESTADO.dica = false; } }
+  else proximaDica();
 }
-var DICAS = [
-  "O cartão Agora mostra a próxima ação. Dê o resultado e vem a seguinte.",
-  "Toque no nome do cliente para abrir a ficha, com pedidos e histórico.",
-  "Depois da reunião, traga a transcrição. O painel sugere o que gravar e só grava com o seu sim."
-];
 function proximaDica() {
   var d = document.getElementById("dica");
   if (!ESTADO.inicio) return;
   var n = ESTADO.inicio.prefs.dicas || 0;
   var torr = document.getElementById("torrada");
   if (n >= DICAS.length || !torr.hidden || ESTADO.dica) return;
-  if (naFicha()) { ESTADO.dicaGuardada = true; return; }
+  if (dicaForaDaTela(n)) return;
   ESTADO.dica = true;
   function guardar(v) { ESTADO.inicio.prefs.dicas = v; ESTADO.dica = false; d.hidden = true; api("POST", "/api/preferencias", { dicas: v }).catch(function () {}); }
   limpar(d);
   d.appendChild(el("p", { "class": "q", text: "Dica " + (n + 1) + " de " + DICAS.length }));
-  d.appendChild(el("p", { text: DICAS[n] }));
+  d.appendChild(el("p", { text: DICAS[n].t }));
   d.appendChild(el("div", { "class": "ac" }, [
     el("button", { type: "button", k: "dica-pular", on: { click: function () { guardar(DICAS.length); } } }, "Pular dicas"),
     el("button", { type: "button", k: "dica-ok", on: { click: function () { guardar(n + 1); } } }, "Entendi")
