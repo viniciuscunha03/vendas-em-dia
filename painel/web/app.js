@@ -2578,7 +2578,8 @@ TELAS["bem-estar"] = function () {
     /* 1. seu dia num cartão só (09/12 21h, passada de usabilidade): horário, se cabe, almoço; depois do fim, o fechamento.
        Uma ação principal por vez: Passar para amanhã (dia que não cabe) ou Fechar o dia (depois do fim), nunca as duas. */
     var horario = el("p", null, ["Das ", el("b", { text: hh(J.ini) }), " às ", el("b", { text: hh(J.fim) }),
-      fechamento ? "." : ". Termina em " + dur(J.fim - D.agoraM) + "."]);
+      fechamento || !bem.dia.cabe ? "." : ". Termina em " + dur(J.fim - D.agoraM) + "."]);
+    /* no "não cabe" o tempo que sobra já vem na linha do aviso; o horário não repete (revisor, 21h17) */
     var dc = bem.dia, adiar = dc.adiar;
     var almoco = J.a0 != null ? el("p", null, ["Almoço das ", el("b", { text: hh(J.a0) }), " às ", el("b", { text: hh(J.a1) }), ", sem tarefa."]) : null;
     var dia = fechamento ? [
