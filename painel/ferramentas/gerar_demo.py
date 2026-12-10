@@ -38,6 +38,7 @@ def gerar():
     sys.path.insert(0, RAIZ)
     from conectores.simulado_crm_planilhas import Adaptador as Crm  # base de clientes que simula o CRM (tarefa 15)
     crm = Crm().resumo_por_email()
+    dados["registro"] = Crm().completar_registro(dados["registro"])  # os clientes novos da base entram na demonstração
     js = ("window.DADOS_FICTICIOS=%s;\nwindow.DESCRICOES_CONEXOES=%s;\nwindow.CRM_BASE=%s;\n%s\n%s"
           % (json_no_script(dados), json_no_script(desc), json_no_script(crm), ler("web", "demo", "backend-demo.js"), app))
     if "</script" in js.lower() or "</style" in css.lower():

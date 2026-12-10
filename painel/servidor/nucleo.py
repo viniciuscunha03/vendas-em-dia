@@ -793,7 +793,8 @@ class Painel(Reunioes):
         ult = self.ultimo_contato(c["id"])
         passo, data = c["proximo_passo"], c["proximo_data"]
         base = self.crm.get((c["email"] or "").lower())
-        if base and not c["nao_chamar"] and c["etapa"] != "Encerrado":
+        nao_chamar = bool(c["nao_chamar"]) or bool(base and base.get("nao_chamar"))  # a base também pode dizer "não chamar"
+        if base and not nao_chamar and c["etapa"] != "Encerrado":
             # a base de clientes completa o que o registro ainda não tem: contato mais recente e próximo passo
             antes = [d for d in base["contatos"] if d <= hoje]
             if antes and antes[-1] > (ult or ""):
@@ -808,7 +809,7 @@ class Painel(Reunioes):
         return {"id": c["id"], "nome": self.nome_cliente(c), "pessoa": c["nome"], "roteiro": c["roteiro"], "etapa": c["etapa"],
                 "proximo_passo": passo, "proximo_data": data, "proximo_rotulo": prox,
                 "atrasado": atrasado, "ultimo_contato": ult, "ultimo_rotulo": u.rotulo_ha(ult, hoje),
-                "encerrado": c["etapa"] == "Encerrado" or bool(c["nao_chamar"])}
+                "encerrado": c["etapa"] == "Encerrado" or nao_chamar, "nao_chamar": nao_chamar}
 
     def clientes(self, q=""):
         q = u.sem_acento(q).strip()
@@ -866,7 +867,7 @@ class Painel(Reunioes):
                     linha=[x for x in linha if not (x["tipo"] == "tarefa" and not x["feito"])], tarefas=tarefas, conversas=convs,
                     combinados=self.combinados_do_cliente(cid), proxima_reuniao=self.proxima_reuniao(cid),
                     ultimo_combinado=self.ultimo_combinado(cid), problema_aberto=self.problema_aberto(cid),
-                    whatsapp=bool(c["telefone"]) and not c["nao_chamar"], espera=esp)
+                    whatsapp=bool(c["telefone"]) and not l["nao_chamar"], espera=esp)
 
     # ---------------------------------------------------------------- Tarefa 9: "Cliente escreveu" e "Respondeu?"
     def _espera_aberta(self, cid):

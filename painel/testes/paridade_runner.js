@@ -12,6 +12,10 @@ global.window = { DADOS_FICTICIOS: JSON.parse(fs.readFileSync(path.join(raiz, "d
 window.CRM_BASE = JSON.parse(require("child_process").execFileSync("python3", ["-c",
   "import json, sys; sys.path.insert(0, sys.argv[1]); from conectores.simulado_crm_planilhas import Adaptador; "
   + "print(json.dumps(Adaptador().resumo_por_email()))", raiz], { encoding: "utf8" }));
+window.DADOS_FICTICIOS.registro = JSON.parse(require("child_process").execFileSync("python3", ["-c",
+  "import json, sys; sys.path.insert(0, sys.argv[1]); from conectores.simulado_crm_planilhas import Adaptador; "
+  + "print(json.dumps(Adaptador().completar_registro(json.load(sys.stdin))))", raiz],
+  { encoding: "utf8", input: JSON.stringify(window.DADOS_FICTICIOS.registro) }));
 require(path.join(raiz, "web", "demo", "backend-demo.js"));
 var pedidos = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 var saida = pedidos.map(function (p) { return window.BackendDemo.tratarSincrono(p[0], p[1], p[2] || {}); });

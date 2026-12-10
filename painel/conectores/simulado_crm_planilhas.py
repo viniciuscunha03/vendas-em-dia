@@ -49,6 +49,9 @@ class Adaptador:
             if not EMAIL.match(c["email"]):
                 raise DadoForaDoPadrao("%s: e-mail precisa terminar em .example" % cid)
             c["valor_em_aberto"] = _num(c["valor_em_aberto"], float) or 0.0
+            if c.get("nao_chamar", "nao") not in ("sim", "nao", ""):
+                raise DadoForaDoPadrao("%s: nao_chamar precisa ser sim ou nao" % cid)
+            c["nao_chamar"] = c.get("nao_chamar") == "sim"
             c.update(relacionamento=[], historico=[], proximos_passos=[])
             por_id[cid] = c
         for nome, campo in (("relacionamento.csv", "relacionamento"), ("historico.csv", "historico"),
@@ -61,8 +64,8 @@ class Adaptador:
                     if linha.get(chave) and not DATA.match(linha[chave]):
                         raise DadoForaDoPadrao("%s, %s: data fora do formato AAAA-MM-DD" % (nome, cid))
                 if campo == "historico":
-                    linha["quantidade"] = _num(linha["quantidade"], int)
-                    linha["valor"] = _num(linha["valor"], float)
+                    linha["quantidade"] = _num(linha.get("quantidade"), int)
+                    linha["valor"] = _num(linha.get("valor"), float)
                 por_id[cid][campo].append(linha)
         for c in clientes:
             c["historico"].sort(key=lambda h: h["data"])
@@ -85,7 +88,36 @@ class Adaptador:
         r = {}
         for c in self.listar_clientes():
             p = c["proximo_passo"] or {}
+            if c["nao_chamar"]:  # pediu para não ser chamado: a base não sugere contato nem próximo passo
+                p = {}
             r[c["email"].lower()] = {"contatos": sorted(set(h["data"] for h in c["historico"] if h["tipo"] != "pedido")),
                                      "ultimo_contato": c["ultimo_contato"], "proximo_passo": p.get("o_que", ""),
-                                     "proximo_data": p.get("quando", "")}
+                                     "proximo_data": p.get("quando", ""), "nao_chamar": c["nao_chamar"]}
         return r
+
+    def completar_registro(self, registro):
+        """Devolve uma cópia do registro inicial com os clientes da base que ainda não estão nele (pelo e-mail).
+        Entram como contato (e empresa, se tiverem loja), sem próximo passo próprio: a tela completa pela base."""
+        novo = {k: list(v) for k, v in registro.items()}
+        emails = {(c.get("email") or "").lower() for c in novo.get("contatos", [])}
+        empresas = {e["nome"]: e["id"] for e in novo.get("empresas", [])}
+        prox_c = max([c["id"] for c in novo.get("contatos", [])] or [0]) + 1
+        prox_e = max([e["id"] for e in novo.get("empresas", [])] or [0]) + 1
+        for c in self.listar_clientes():
+            if c["email"].lower() in emails:
+                continue
+            consumidor = c["segmento"] == "Consumidor final"
+            novo.setdefault("contatos", []).append({
+                "id": prox_c, "nome": c["pessoa"], "cargo": c["cargo"], "email": c["email"], "telefone": c["telefone"],
+                "cidade": c["cidade"], "roteiro": "consumidor" if consumidor else "lojistas", "etapa": c["etapa_funil"],
+                "proximo_passo": "", "proximo_data": "", "nao_chamar": 1 if c["nao_chamar"] else 0,
+                "bling_id": "", "hubspot_id": ""})
+            if c["loja"]:
+                if c["loja"] not in empresas:
+                    novo.setdefault("empresas", []).append({"id": prox_e, "nome": c["loja"], "cidade": c["cidade"],
+                                                            "segmento": c["segmento"], "bling_id": "", "hubspot_id": ""})
+                    empresas[c["loja"]] = prox_e
+                    prox_e += 1
+                novo.setdefault("associacoes", []).append(["contato", prox_c, "empresa", empresas[c["loja"]]])
+            prox_c += 1
+        return novo

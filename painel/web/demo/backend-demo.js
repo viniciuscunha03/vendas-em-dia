@@ -680,7 +680,8 @@
   function linhaCliente(c) {
     var h = hoje(), ult = ultimoContato(c.id), passo = c.proximo_passo, data = c.proximo_data;
     var base = (window.CRM_BASE || {})[(c.email || "").toLowerCase()];
-    if (base && !c.nao_chamar && c.etapa !== "Encerrado") {
+    var naoChamar = !!c.nao_chamar || !!(base && base.nao_chamar);  // a base também pode dizer "não chamar"
+    if (base && !naoChamar && c.etapa !== "Encerrado") {
       // a base de clientes completa o que o registro ainda não tem: contato mais recente e próximo passo
       var antes = base.contatos.filter(function (d) { return d <= h; });
       if (antes.length && antes[antes.length - 1] > (ult || "")) ult = antes[antes.length - 1];
@@ -689,7 +690,7 @@
     var atrasado = !!(data && data < h);
     var prox = atrasado ? "Atrasado " + plural(diasEntre(data, h), "dia", "dias") : rotuloData(data, h);
     return { id: c.id, nome: nomeCliente(c), pessoa: c.nome, roteiro: c.roteiro, etapa: c.etapa, proximo_passo: passo, proximo_data: data, proximo_rotulo: prox,
-      atrasado: atrasado, ultimo_contato: ult, ultimo_rotulo: rotuloHa(ult, h), encerrado: c.etapa === "Encerrado" || !!c.nao_chamar };
+      atrasado: atrasado, ultimo_contato: ult, ultimo_rotulo: rotuloHa(ult, h), encerrado: c.etapa === "Encerrado" || naoChamar, nao_chamar: naoChamar };
   }
   function clientes(q) {
     q = semAcento(q).trim();
@@ -724,7 +725,7 @@
       linha: linha.filter(function (x) { return !(x.tipo === "tarefa" && !x.feito); }), tarefas: tarefas, combinados: combinadosDoCliente(cid), proxima_reuniao: proximaReuniao(cid),
       ultimo_combinado: ultimoCombinado(cid), problema_aberto: problemaAberto(cid),
       conversas: associados("contato", cid, "conversa").map(function (i) { return { id: i, assunto: um("conversas", i).assunto }; }),
-      whatsapp: !!c.telefone && !c.nao_chamar, espera: esp });
+      whatsapp: !!c.telefone && !l.nao_chamar, espera: esp });
   }
   /* tarefa 9: "Cliente escreveu" e "Respondeu?" (igual a servidor/nucleo.py, espera_de) */
   var CANAIS_ESCREVEU = { whatsapp: "WhatsApp", ligacao: "ligação", email: "e-mail" };

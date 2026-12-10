@@ -43,10 +43,39 @@ class TestBaseReal(unittest.TestCase):
         self.assertIsNone(c["proximo_passo"])
 
     def test_numeros_convertidos(self):
-        pedidos = [h for c in self.clientes for h in c["historico"] if h["tipo"] == "pedido"]
-        self.assertTrue(pedidos)
-        self.assertTrue(all(isinstance(p["quantidade"], int) and isinstance(p["valor"], float) for p in pedidos))
+        # pedidos ficam só no Bling simulado (decisão de 10/12 às 15h08); se algum aparecer, os números vêm convertidos
+        for h in (h for c in self.clientes for h in c["historico"]):
+            self.assertTrue(h["quantidade"] is None or isinstance(h["quantidade"], int))
+            self.assertTrue(h["valor"] is None or isinstance(h["valor"], float))
         self.assertIsInstance(self.por_id["CLI-001"]["valor_em_aberto"], float)
+
+    def test_nao_chamar_lido(self):
+        self.assertIs(self.por_id["CLI-020"]["nao_chamar"], True)
+        self.assertIs(self.por_id["CLI-001"]["nao_chamar"], False)
+        resumo = Adaptador().resumo_por_email()
+        r = resumo["rogerio@feirafina.example"]
+        self.assertTrue(r["nao_chamar"])
+        self.assertEqual((r["proximo_passo"], r["proximo_data"]), ("", ""))
+
+    def test_completar_registro_traz_os_novos(self):
+        import json
+        with open(os.path.join(os.path.dirname(PASTA_PADRAO), "ficticios.json"), encoding="utf-8") as f:
+            reg = json.load(f)["registro"]
+        novo = Adaptador().completar_registro(reg)
+        self.assertEqual(len(reg["contatos"]), 25)  # o original não muda
+        emails = [c["email"] for c in novo["contatos"]]
+        self.assertEqual(len(emails), 30)
+        self.assertEqual(len(set(emails)), 30)
+        self.assertEqual(len({c["id"] for c in novo["contatos"]}), 30)
+        for cid in ("CLI-026", "CLI-027", "CLI-028", "CLI-029", "CLI-030"):
+            self.assertIn(self.por_id[cid]["email"], emails)
+        julia = [c for c in novo["contatos"] if c["email"] == "julia.fontes@correio.example"][0]
+        self.assertEqual((julia["roteiro"], julia["etapa"]), ("consumidor", "Novo contato"))
+        simone = [c for c in novo["contatos"] if c["email"] == "simone@ateliemargarida.example"][0]
+        empresa = [b for a, i, t, b in novo["associacoes"] if a == "contato" and i == simone["id"] and t == "empresa"]
+        self.assertEqual([e["nome"] for e in novo["empresas"] if e["id"] in empresa], ["Ateliê Margarida"])
+        self.assertFalse([b for a, i, t, b in novo["associacoes"] if a == "contato" and i == julia["id"] and t == "empresa"])
+        self.assertEqual(Adaptador().completar_registro(novo)["contatos"], novo["contatos"])  # rodar de novo não duplica
 
 
 class TestRecusa(unittest.TestCase):
@@ -78,6 +107,22 @@ class TestRecusa(unittest.TestCase):
         self._trocar("clientes.csv", "marta@emporioaurora.example", "marta@emporioaurora.com.br")
         with self.assertRaisesRegex(DadoForaDoPadrao, "CLI-001.*example"):
             Adaptador(pasta=self.pasta).listar_clientes()
+
+    def test_recusa_nao_chamar_estranho(self):
+        self._trocar("clientes.csv", "Encerrado,0.00,sim", "Encerrado,0.00,talvez")
+        with self.assertRaisesRegex(DadoForaDoPadrao, "CLI-020.*nao_chamar"):
+            Adaptador(pasta=self.pasta).listar_clientes()
+
+    def test_nao_chamar_da_base_vale_na_tela(self):
+        self._trocar("clientes.csv", "Ativo,4800.00,nao", "Ativo,4800.00,sim")  # CLI-001 passa a pedir para não ser chamada
+        from testes import apoio
+        p = apoio.painel()
+        p.crm = Adaptador(pasta=self.pasta).resumo_por_email()
+        c = [c for c in p.reg.todos("contatos") if c["email"] == "marta@emporioaurora.example"][0]
+        l = p._linha_cliente(c)
+        self.assertTrue(l["encerrado"] and l["nao_chamar"])
+        self.assertEqual((l["proximo_passo"], l["proximo_data"]), (c["proximo_passo"], c["proximo_data"]))
+        self.assertFalse(p.ficha(c["id"])["whatsapp"])
 
     def test_recusa_id_que_nao_existe(self):
         self._trocar("historico.csv", "CLI-001,2026-09-14", "CLI-099,2026-09-14")
@@ -113,6 +158,18 @@ class TestTelaClientes(unittest.TestCase):
             if c["etapa"] == "Encerrado" or c["nao_chamar"]:
                 l = self.p._linha_cliente(c)
                 self.assertEqual((l["proximo_passo"], l["proximo_data"]), (c["proximo_passo"], c["proximo_data"]))
+
+    def test_clientes_novos_na_lista_e_na_ficha(self):
+        linhas = {l["pessoa"]: l for l in self.p.clientes()["clientes"]}
+        self.assertEqual(self.p.clientes()["total"], 30)
+        for pessoa in ("Simone Farias", "Wagner Pires", "Edson Ramos", "Júlia Fontes", "Luiz Carvalho"):
+            self.assertIn(pessoa, linhas)
+        w = linhas["Wagner Pires"]
+        self.assertEqual(w["nome"], "Restaurante Boa Mesa")
+        b = self.base["wagner@restauranteboamesa.example"]
+        self.assertEqual((w["proximo_passo"], w["proximo_data"]), (b["proximo_passo"], b["proximo_data"]))
+        f = self.p.ficha(w["id"])
+        self.assertEqual((f["email"], f["telefone"], f["cargo"]), ("wagner@restauranteboamesa.example", "(00) 90000-0127", "Gerente"))
 
     def test_ficha_usa_o_mesmo(self):
         for c in self.p.reg.todos("contatos"):

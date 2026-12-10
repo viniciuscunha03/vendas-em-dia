@@ -26,7 +26,7 @@ class TestRegistro(unittest.TestCase):
         self.p = apoio.painel()
 
     def test_carga_dos_dados_ficticios(self):
-        self.assertEqual(conta(self.p, "contatos"), 25)
+        self.assertEqual(conta(self.p, "contatos"), 30)  # 25 do registro + 5 novos da base (tarefa 15)
         self.assertEqual(conta(self.p, "negocios"), 8)
         self.assertEqual(conta(self.p, "conversas"), 12)
         self.assertEqual(len(self.p.eventos_do_dia("2026-12-07")), 2)
@@ -302,7 +302,7 @@ class TestDadosHostis(unittest.TestCase):
             p.reg.todos("usuario")
         st, _ = chamar(p, "GET", "/api/clientes", consulta={"q": "'; DROP TABLE contatos; --"})
         self.assertEqual(st, 200)
-        self.assertEqual(conta(p, "contatos"), 25)
+        self.assertEqual(conta(p, "contatos"), 30)
 
 
 if __name__ == "__main__":

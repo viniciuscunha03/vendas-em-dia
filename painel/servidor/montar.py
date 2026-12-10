@@ -11,6 +11,15 @@ from .registro import Registro
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
+def completar_com_base(registro):
+    """Clientes da base que simula o CRM (tarefa 15) que ainda não estão no registro inicial entram nele."""
+    try:
+        from conectores.simulado_crm_planilhas import Adaptador as Crm
+        return Crm().completar_registro(registro)
+    except (ImportError, OSError):
+        return registro
+
+
 def montar(config=None, caminho_db=None, relogio=None):
     cfg = config if config is not None else conectores.ler_config(os.path.join(RAIZ, "config", "conectores.json"))
     with open(os.path.join(RAIZ, cfg.get("dados_ficticios", "dados/ficticios.json")), encoding="utf-8") as f:
@@ -21,7 +30,7 @@ def montar(config=None, caminho_db=None, relogio=None):
     reg = Registro(caminho_db)
     novo = reg.vazio()
     if novo:
-        reg.importar(ficticios["registro"])
+        reg.importar(completar_com_base(ficticios["registro"]))
     ativos = conectores.carregar(cfg, RAIZ, ficticios)
     fonte = sugestoes.carregar(cfg, RAIZ, ficticios)
     painel = Painel(reg, ativos, fonte, ficticios, cfg, relogio=relogio)
