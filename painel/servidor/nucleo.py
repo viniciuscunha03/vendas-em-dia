@@ -1248,6 +1248,13 @@ class Painel(Reunioes):
             return sum(1 for x in self.reg.todos("atividades", "tipo IN ('ligacao','whatsapp','email','reuniao','anotacao') AND feito=1")
                        if a <= x["quando"][:10] <= b and x["titulo"][:6] != "Etapa:" and x["origem"] != "bling")
 
+        def diferenca_vendido(agora, antes):
+            # 10/12 14h (sobra da vendedora): a diferença em reais vem pronta, a Bia não faz conta
+            dif = (int(round(agora * 100)) - int(round(antes * 100))) / 100.0
+            if dif == 0:
+                return "Igual ao mesmo período."
+            return "%s %s." % (u.dinheiro(abs(dif)), "acima" if dif > 0 else "abaixo")
+
         def vendido(a, b):
             return sum(p["valor"] for p in pedidos if a <= p["data"] <= b)
 
@@ -1258,7 +1265,7 @@ class Painel(Reunioes):
         vend, vend_ant = vendido(mes_ini, hoje), vendido(ant_ini, ant_ate)
         numeros = [
             {"nome": "Vendido no mês", "valor": u.dinheiro(vend), "unidade": "",
-             "comparacao": "%s: %s" % (periodo_ant, u.dinheiro(vend_ant)),
+             "comparacao": "%s: %s. %s" % (periodo_ant, u.dinheiro(vend_ant), diferenca_vendido(vend, vend_ant)),
              "definicao": "Soma dos valores dos pedidos de 01/%s até hoje." % hoje[5:7]},
             {"nome": "Clientes ativos", "valor": ativos, "unidade": "clientes",
              "comparacao": "Em %s: %d" % (u.ddmm(ant_fim), ativos_ant),

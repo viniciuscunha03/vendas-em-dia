@@ -978,8 +978,14 @@
     function vendido(a, b) { var s = 0; peds.forEach(function (p) { if (a <= p.data && p.data <= b) s += p.valor; }); return s; }
     /* 10/12 14h (sobra da vendedora): o valor vendido em reais vem primeiro, contra o MESMO período do mês anterior */
     var vend = vendido(mi, h), vendAnt = vendido(ai, aa);
+    /* 10/12 14h (sobra da vendedora): a diferença em reais vem pronta, em centavos inteiros, igual ao servidor */
+    function difVendido(agora, antes) {
+      var d = (Math.round(agora * 100) - Math.round(antes * 100)) / 100;
+      if (d === 0) return "Igual ao mesmo período.";
+      return dinheiro(Math.abs(d)) + " " + (d > 0 ? "acima" : "abaixo") + ".";
+    }
     var nums = [
-      { nome: "Vendido no mês", valor: dinheiro(vend), unidade: "", comparacao: periodoAnt + ": " + dinheiro(vendAnt), definicao: "Soma dos valores dos pedidos de 01/" + h.slice(5, 7) + " até hoje." },
+      { nome: "Vendido no mês", valor: dinheiro(vend), unidade: "", comparacao: periodoAnt + ": " + dinheiro(vendAnt) + ". " + difVendido(vend, vendAnt), definicao: "Soma dos valores dos pedidos de 01/" + h.slice(5, 7) + " até hoje." },
       { nome: "Clientes ativos", valor: ativos(h), unidade: "clientes", comparacao: "Em " + ddmm(af) + ": " + ativos(af), definicao: "Clientes diferentes com pelo menos um pedido nos últimos " + REGRAS.dias_parado + " dias, contados até hoje." },
       { nome: "Compraram no mês", valor: compraram(mi, h), unidade: "clientes", comparacao: periodoAnt + ": " + compraram(ai, aa), definicao: "Clientes diferentes com pelo menos um pedido de 01/" + h.slice(5, 7) + " até hoje." },
       { nome: "Contatos registrados", valor: contatosN(mi, h), unidade: "contatos", comparacao: periodoAnt + ": " + contatosN(ai, aa), definicao: "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês." }];

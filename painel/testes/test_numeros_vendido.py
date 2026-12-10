@@ -43,7 +43,7 @@ class TestVendidoNoMes(unittest.TestCase):
         mesmo = soma(p, "2026-11-01", "2026-11-07")
         inteiro = soma(p, "2026-11-01", "2026-11-30")
         self.assertNotEqual(round(mesmo, 2), round(inteiro, 2))   # o dado fictício distingue as duas contas
-        self.assertEqual(n["comparacao"], "1 a 7 de novembro: %s" % u.dinheiro(mesmo))
+        self.assertTrue(n["comparacao"].startswith("1 a 7 de novembro: %s. " % u.dinheiro(mesmo)))
         self.assertEqual(numeros(p)["vendido_ant_rotulo"], u.dinheiro(mesmo))
 
     def test_mes_anterior_mais_curto_para_no_ultimo_dia(self):
@@ -60,3 +60,33 @@ class TestVendidoNoMes(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestDiferencaVendido(unittest.TestCase):
+    """10/12 14h (sobra da vendedora): a Bia teve que calcular sozinha que estava R$ 131,04 abaixo."""
+    def test_diz_diferenca_em_reais_e_se_esta_abaixo(self):
+        p = apoio.painel()
+        agora = soma(p, "2026-12-01", "2026-12-07")
+        antes = soma(p, "2026-11-01", "2026-11-07")
+        dif = round(agora - antes, 2)
+        self.assertLess(dif, 0)
+        self.assertTrue(vendido(p)["comparacao"].endswith("%s abaixo." % u.dinheiro(abs(dif))))
+
+    def test_demo_tem_a_mesma_frase(self):
+        import os
+        js = open(os.path.join(os.path.dirname(__file__), "..", "web", "demo", "backend-demo.js"), encoding="utf-8").read()
+        self.assertIn('"acima" : "abaixo"', js)
+        self.assertIn("difVendido(vend, vendAnt)", js)
+
+
+class TestCorConexoes(unittest.TestCase):
+    """10/12 14h (sobra do revisor): "Desligada" e "Ainda não respondeu" apareciam iguais a "Funcionando"."""
+    def test_problema_tem_estilo_diferente_de_funcionando(self):
+        import os, re
+        css = open(os.path.join(os.path.dirname(__file__), "..", "web", "estilo.css"), encoding="utf-8").read()
+        ok = re.search(r"\.cnx-funciona\.ok\{([^}]*)\}", css)
+        ruim = re.search(r"\.cnx-funciona:not\(\.ok\)\{([^}]*)\}", css)
+        self.assertTrue(ok and ruim)
+        self.assertIn("var(--feito)", ok.group(1))
+        self.assertIn("var(--aviso)", ruim.group(1))
+        self.assertIn("var(--aviso-fundo)", ruim.group(1))
