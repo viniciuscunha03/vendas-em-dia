@@ -11,7 +11,8 @@ global.window = { DADOS_FICTICIOS: JSON.parse(fs.readFileSync(path.join(raiz, "d
 // base de clientes que simula o CRM (tarefa 15): o mesmo resumo que a demonstração leva embutido
 window.CRM_BASE = JSON.parse(require("child_process").execFileSync("python3", ["-c",
   "import json, sys; sys.path.insert(0, sys.argv[1]); from conectores.simulado_crm_planilhas import Adaptador; "
-  + "print(json.dumps(Adaptador().resumo_por_email()))", raiz], { encoding: "utf8" }));
+  + "print(json.dumps(Adaptador().resumo_por_email(json.load(sys.stdin))))", raiz],
+  { encoding: "utf8", input: JSON.stringify(window.DADOS_FICTICIOS.registro) }));  // antes de completar: marca os novos
 window.DADOS_FICTICIOS.registro = JSON.parse(require("child_process").execFileSync("python3", ["-c",
   "import json, sys; sys.path.insert(0, sys.argv[1]); from conectores.simulado_crm_planilhas import Adaptador; "
   + "print(json.dumps(Adaptador().completar_registro(json.load(sys.stdin))))", raiz],

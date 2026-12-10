@@ -87,6 +87,7 @@ def conferir(pg, base, nome, largo):
         loc = pg.locator(sel)
         if not loc.count() or not loc.first.is_visible():
             f.append("%s %s: ficha sem %s" % (nome, tam, rot))
+    f += nao_chamar_e_novos(pg, base, nome, tam)
     return f
 
 
@@ -126,6 +127,30 @@ def disposicao(pg, nome, tam):
             f.append("%s %s: botão %s quebrou em duas linhas" % (nome, tam, k))
     if pg.evaluate("document.documentElement.scrollWidth") > pg.viewport_size["width"]:
         f.append("%s %s: página mais larga que a tela" % (nome, tam))
+    return f
+
+
+def nao_chamar_e_novos(pg, base, nome, tam):
+    """10/12 16h (vendedora, 15h24): CLI-020 sem Ligar e E-mail; CLI-026 a 030 com a marca Novo na lista."""
+    f = []
+    r = pg.evaluate("() => api('GET', '/api/clientes')")["clientes"]
+    rog = [x for x in r if x["pessoa"] == "Rogério Paiva"]
+    if not rog:
+        return ["%s %s: Rogério Paiva (CLI-020) não está na lista" % (nome, tam)]
+    pg.goto(base + "#/clientes")
+    pg.wait_for_selector("main a.cli")
+    novos = sorted(pg.eval_on_selector_all("main a.cli:has([data-k^='cli-novo:']) .nome", "xs => xs.map(x => x.textContent)"))
+    if len(novos) != 5:
+        f.append("%s %s: esperava 5 clientes com a marca Novo, vieram %d: %s" % (nome, tam, len(novos), novos))
+    pg.goto(base + "#/clientes/%d" % rog[0]["id"])
+    pg.wait_for_selector("[data-k=f-email]")
+    pg.wait_for_timeout(200)
+    if pg.locator("[data-k=f-ligar]").count():
+        f.append("%s %s: ficha de quem pediu para não ser chamado ainda tem Ligar" % (nome, tam))
+    if not pg.locator("[data-k=f-email]").first.is_disabled():
+        f.append("%s %s: ficha de quem pediu para não ser chamado tem E-mail ativo" % (nome, tam))
+    if "Pediu para não ser chamado" not in pg.locator("main").inner_text():
+        f.append("%s %s: falta a frase Pediu para não ser chamado na ficha" % (nome, tam))
     return f
 
 
@@ -175,7 +200,7 @@ def main():
         print("\n".join(falhas))
         sys.exit(1)
     print("OK: Clientes começa pelo retorno mais atrasado; em 1280 px a ficha dele já abre; ficha com Registrar contato, "
-          "WhatsApp, Tarefa e Antes de ligar; ficha numa coluna só, sem rolagem própria, telefone à vista e nada repetido; em 390 px lista em tela cheia e 1 toque abre a ficha. Demonstração e aplicativo.")
+          "WhatsApp, Tarefa e Antes de ligar; ficha numa coluna só, sem rolagem própria, telefone à vista e nada repetido; em 390 px lista em tela cheia e 1 toque abre a ficha; quem pediu para não ser chamado fica sem Ligar e E-mail; 5 clientes com a marca Novo. Demonstração e aplicativo.")
 
 
 if __name__ == "__main__":

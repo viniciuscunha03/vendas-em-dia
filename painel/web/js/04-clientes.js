@@ -9,7 +9,8 @@ function rotuloRetorno(r, atrasado) { return atrasado && /^Atrasado/.test(r) ? "
 function linhaCliente(x, ativa) {
   return el("li", null, el("a", { "class": "lin cli" + (ativa ? " ativa" : "") + (x.atrasado && !x.encerrado ? " atrasado" : ""), href: "#/clientes/" + x.id, k: "cli:" + x.id, "aria-current": ativa ? "true" : null }, [
     el("div", { "class": "tx" }, [
-      el("div", { "class": "t1" }, el("span", { "class": "nome", text: x.nome })),
+      el("div", { "class": "t1" }, [el("span", { "class": "nome", text: x.nome }),
+        x.novo ? el("span", { "class": "selo sim", k: "cli-novo:" + x.id, text: "Novo" }) : null]),
       el("div", { "class": "b", text: (x.nome !== x.pessoa ? x.pessoa + ", " : "") + ultimoContato(x.ultimo_rotulo) }),
       el("div", { "class": "b" + (x.atrasado && !x.encerrado ? " atrasado" : "") }, x.encerrado ? "Não chamar" : (x.proximo_passo || x.proximo_rotulo ? [x.atrasado ? icone("alerta", 14) : null, (x.proximo_rotulo ? rotuloRetorno(x.proximo_rotulo, x.atrasado) + ": " : "") + (x.proximo_passo || "próximo contato")] : "Sem próximo passo"))
     ]), icone("seta", 18)]));
@@ -82,7 +83,9 @@ function cabecalhoFicha(f) {
     quem ? el("p", { "class": "cl-quem", text: quem }) : null,
     el("div", { "class": "cl-contato" }, [
       el("span", { "class": "cl-tel" }, f.telefone ? [icone("tel", 18), el("b", { text: f.telefone }),
-        link("Ligar", "tel:" + f.telefone.replace(/[^\d+]/g, ""), { "class": "ligacao", k: "f-ligar", "aria-label": "Ligar para " + f.telefone }),
+        /* 10/12 (vendedora, 15h24): quem pediu para não ser chamado fica sem Ligar */
+        f.pode_ligar === false ? el("span", { "class": "selo", k: "f-nao-chamar", text: "Pediu para não ser chamado" })
+          : link("Ligar", "tel:" + f.telefone.replace(/[^\d+]/g, ""), { "class": "ligacao", k: "f-ligar", "aria-label": "Ligar para " + f.telefone }),
         el("button", { type: "button", "class": "ligacao", k: "f-copiar", "aria-label": "Copiar telefone", on: { click: function () { copiar(f.telefone); } } }, "Copiar")] : [icone("tel", 18), "Sem telefone"]),
       el("span", { "class": "cl-mail" }, [icone("email", 18), el("span", { text: f.email || "Sem e-mail" })])]),
     el("div", { "class": "cl-etapa" }, [
@@ -94,7 +97,8 @@ function blocoPorQue(f, escreveu) {
   var acoes = el("div", { "class": "acoes-ficha" }, [
     botao([icone("registrar", 20), "Registrar contato"], { "class": "bt cheio", k: "f-registrar" }, function () { folhaRegistrar(f); }),
     botao([icone("whats", 20), "WhatsApp"], { "class": "bt quieto", k: "f-whats", disabled: f.whatsapp ? null : true }, function () { folhaWhatsApp(f.id); }),
-    botao([icone("email", 20), "E-mail"], { "class": "bt quieto", k: "f-email", disabled: f.email ? null : true }, function () { folhaEmail(f); }),
+    botao([icone("email", 20), "E-mail"], { "class": "bt quieto", k: "f-email", disabled: f.email && f.pode_email !== false ? null : true,
+      title: f.nao_chamar ? "Pediu para não ser chamado" : null }, function () { folhaEmail(f); }),
     botao([icone("tarefa", 20), "Tarefa"], { "class": "bt quieto", k: "f-tarefa" }, function () { folhaTarefa("/api/clientes/" + f.id + "/tarefa", ""); })
   ]);
   var pr = f.proxima_reuniao;
@@ -105,6 +109,7 @@ function blocoPorQue(f, escreveu) {
       f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, rotuloRetorno(f.proximo_rotulo, f.atrasado)]) : null]),
       el("div", { "class": "proximo-bts" }, [botao("Mudar", { "class": "bt quieto pequeno", k: "f-proximo", "aria-label": "Mudar o próximo passo" }, function () { folhaProximo(f); }), escreveu])]),
     acoes,
+    f.nao_chamar ? el("p", { "class": "nota", k: "f-nao-chamar-nota", text: "Pediu para não ser chamado: ligação, WhatsApp e e-mail ficam desligados." }) : null,
     pr ? link([icone("reuniao", 18), "Preparar a reunião de " + pr.data_rotulo + ", " + pr.inicio], "#/reunioes/" + pr.id, { "class": "bt quieto pequeno", k: "f-preparar" }) : null]);
 }
 /* pedidos dentro de Antes de ligar: total do ano e os anteriores ao último (o último já está no alto do bloco) */

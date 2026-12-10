@@ -677,10 +677,12 @@
   }
 
   /* ------------------------------------------------------------ Clientes */
+  /* pediu para não ser chamado, no registro ou na base de clientes (igual a servidor/nucleo.py, nao_chamar) */
+  function naoChamarDe(c) { var b = (window.CRM_BASE || {})[(c.email || "").toLowerCase()]; return !!c.nao_chamar || !!(b && b.nao_chamar); }
   function linhaCliente(c) {
     var h = hoje(), ult = ultimoContato(c.id), passo = c.proximo_passo, data = c.proximo_data;
     var base = (window.CRM_BASE || {})[(c.email || "").toLowerCase()];
-    var naoChamar = !!c.nao_chamar || !!(base && base.nao_chamar);  // a base também pode dizer "não chamar"
+    var naoChamar = naoChamarDe(c);
     if (base && !naoChamar && c.etapa !== "Encerrado") {
       // a base de clientes completa o que o registro ainda não tem: contato mais recente e próximo passo
       var antes = base.contatos.filter(function (d) { return d <= h; });
@@ -690,7 +692,8 @@
     var atrasado = !!(data && data < h);
     var prox = atrasado ? "Atrasado " + plural(diasEntre(data, h), "dia", "dias") : rotuloData(data, h);
     return { id: c.id, nome: nomeCliente(c), pessoa: c.nome, roteiro: c.roteiro, etapa: c.etapa, proximo_passo: passo, proximo_data: data, proximo_rotulo: prox,
-      atrasado: atrasado, ultimo_contato: ult, ultimo_rotulo: rotuloHa(ult, h), encerrado: c.etapa === "Encerrado" || naoChamar, nao_chamar: naoChamar };
+      atrasado: atrasado, ultimo_contato: ult, ultimo_rotulo: rotuloHa(ult, h), encerrado: c.etapa === "Encerrado" || naoChamar, nao_chamar: naoChamar,
+      novo: !!(base && base.novo) };
   }
   function clientes(q) {
     q = semAcento(q).trim();
@@ -725,7 +728,8 @@
       linha: linha.filter(function (x) { return !(x.tipo === "tarefa" && !x.feito); }), tarefas: tarefas, combinados: combinadosDoCliente(cid), proxima_reuniao: proximaReuniao(cid),
       ultimo_combinado: ultimoCombinado(cid), problema_aberto: problemaAberto(cid),
       conversas: associados("contato", cid, "conversa").map(function (i) { return { id: i, assunto: um("conversas", i).assunto }; }),
-      whatsapp: !!c.telefone && !l.nao_chamar, espera: esp });
+      whatsapp: !!c.telefone && !l.nao_chamar, espera: esp,
+      pode_ligar: !!c.telefone && !l.nao_chamar, pode_email: !!c.email && !l.nao_chamar });
   }
   /* tarefa 9: "Cliente escreveu" e "Respondeu?" (igual a servidor/nucleo.py, espera_de) */
   var CANAIS_ESCREVEU = { whatsapp: "WhatsApp", ligacao: "ligação", email: "e-mail" };
@@ -797,6 +801,7 @@
   }
   function emailNovo(cid, b) {
     var c = contato(cid); if (!c.email) throw new Erro("Este cliente não tem e-mail no registro.");
+    if (naoChamarDe(c)) throw new Erro("Este cliente pediu para não ser chamado.");
     var assunto = limpo(b.assunto, 160, true, "assunto"), texto = limpo(b.corpo, 5000, true, "texto do e-mail");
     grupo("E-mail enviado", function () {
       var env = CON.email.enviar("", c.email, assunto, texto, agora());
@@ -823,7 +828,7 @@
     return { telefone: c.telefone, texto: "Oi, " + p + "! Aqui é a " + F.vendedor + ", da " + F.empresa + ". Passando para saber se posso te ajudar com alguma coisa. Quer ver o que chegou de novo?", origem: "Modelo de mensagem", fontes: ["Modelo C4"], hora: "" };
   }
   function whatsappAbrir(cid, b) {
-    var c = contato(cid); if (c.nao_chamar) throw new Erro("Este cliente pediu para não ser chamado.");
+    var c = contato(cid); if (naoChamarDe(c)) throw new Erro("Este cliente pediu para não ser chamado.");
     var r = CON.mensageria.preparar(c.telefone, limpo(b.texto, 1500, true, "texto da mensagem"));
     lido("mensageria");   /* o WhatsApp não lê nada: guarda a última conversa aberta */
     return r;

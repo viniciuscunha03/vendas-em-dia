@@ -52,7 +52,7 @@ class Painel(Reunioes):
         self.demo = demo
         try:  # base de clientes que simula o CRM (tarefa 15); sem ela, as telas seguem só com o registro
             from conectores.simulado_crm_planilhas import Adaptador as _Crm
-            self.crm = _Crm().resumo_por_email()
+            self.crm = _Crm().resumo_por_email(ficticios.get("registro"))
         except (ImportError, OSError):
             self.crm = {}
         self.regras = ficticios.get("regras", {"dias_parado": 60, "dias_proposta_aberta": 7, "dias_sem_movimento": 10,
@@ -788,12 +788,17 @@ class Painel(Reunioes):
         return " (simulação)" if getattr(self.con[tipo], "estado", "") == "simulado" else ""
 
     # ================================================================ Clientes
+    def nao_chamar(self, c):
+        """Pediu para não ser chamado, no registro ou na base de clientes que simula o CRM."""
+        base = self.crm.get((c["email"] or "").lower())
+        return bool(c["nao_chamar"]) or bool(base and base.get("nao_chamar"))
+
     def _linha_cliente(self, c):
         hoje = self.hoje()
         ult = self.ultimo_contato(c["id"])
         passo, data = c["proximo_passo"], c["proximo_data"]
         base = self.crm.get((c["email"] or "").lower())
-        nao_chamar = bool(c["nao_chamar"]) or bool(base and base.get("nao_chamar"))  # a base também pode dizer "não chamar"
+        nao_chamar = self.nao_chamar(c)
         if base and not nao_chamar and c["etapa"] != "Encerrado":
             # a base de clientes completa o que o registro ainda não tem: contato mais recente e próximo passo
             antes = [d for d in base["contatos"] if d <= hoje]
@@ -809,7 +814,8 @@ class Painel(Reunioes):
         return {"id": c["id"], "nome": self.nome_cliente(c), "pessoa": c["nome"], "roteiro": c["roteiro"], "etapa": c["etapa"],
                 "proximo_passo": passo, "proximo_data": data, "proximo_rotulo": prox,
                 "atrasado": atrasado, "ultimo_contato": ult, "ultimo_rotulo": u.rotulo_ha(ult, hoje),
-                "encerrado": c["etapa"] == "Encerrado" or nao_chamar, "nao_chamar": nao_chamar}
+                "encerrado": c["etapa"] == "Encerrado" or nao_chamar, "nao_chamar": nao_chamar,
+                "novo": bool(base and base.get("novo"))}
 
     def clientes(self, q=""):
         q = u.sem_acento(q).strip()
@@ -867,7 +873,9 @@ class Painel(Reunioes):
                     linha=[x for x in linha if not (x["tipo"] == "tarefa" and not x["feito"])], tarefas=tarefas, conversas=convs,
                     combinados=self.combinados_do_cliente(cid), proxima_reuniao=self.proxima_reuniao(cid),
                     ultimo_combinado=self.ultimo_combinado(cid), problema_aberto=self.problema_aberto(cid),
-                    whatsapp=bool(c["telefone"]) and not l["nao_chamar"], espera=esp)
+                    whatsapp=bool(c["telefone"]) and not l["nao_chamar"], espera=esp,
+                    # 10/12 (vendedora, 15h24): quem pediu para não ser chamado não tem Ligar nem E-mail ativos
+                    pode_ligar=bool(c["telefone"]) and not l["nao_chamar"], pode_email=bool(c["email"]) and not l["nao_chamar"])
 
     # ---------------------------------------------------------------- Tarefa 9: "Cliente escreveu" e "Respondeu?"
     def _espera_aberta(self, cid):
@@ -969,6 +977,8 @@ class Painel(Reunioes):
         c = self.contato(cid)
         if not c["email"]:
             raise Erro("Este cliente não tem e-mail no registro.")
+        if self.nao_chamar(c):
+            raise Erro("Este cliente pediu para não ser chamado.")
         assunto = u.limpo(corpo.get("assunto"), 160, True, "assunto")
         texto = u.limpo(corpo.get("corpo"), 5000, True, "texto do e-mail")
         with self.reg.grupo("E-mail enviado"):
@@ -1012,7 +1022,7 @@ class Painel(Reunioes):
 
     def whatsapp_abrir(self, cid, corpo):
         c = self.contato(cid)
-        if c["nao_chamar"]:
+        if self.nao_chamar(c):
             raise Erro("Este cliente pediu para não ser chamado.")
         texto = u.limpo(corpo.get("texto"), 1500, True, "texto da mensagem")
         r = self.con["mensageria"].preparar(c["telefone"], texto)
