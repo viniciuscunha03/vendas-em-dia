@@ -26,6 +26,7 @@ Como ainda não temos CRM, o sistema lê estes arquivos como se fossem um CRM de
 - `porte`: micro, pequeno, médio, ou "pessoa" para consumidor final.
 - `etapa_funil`: etapa no roteiro. Lojistas: Novo contato, Em conversa, Proposta enviada, Ativo, Parado, Em retomada, Encerrado. Consumidor: Novo contato, Em atendimento, Oferta enviada, Comprou, Parado, Em reativação, Encerrado.
 - `valor_em_aberto`: valor em reais de proposta, cotação ou reposição ainda não fechada. 0.00 quando não há.
+- `nao_chamar`: "sim" quando o cliente pediu para não ser chamado; "nao" nos demais. O sistema nunca sugere contato, mensagem ou tarefa para quem tem "sim". Hoje só o CLI-020 tem "sim".
 
 ### relacionamento.csv (o que o cliente contou e quer que lembremos)
 - `id`, `tipo`, `detalhe`, `data` (quando houver).
@@ -38,6 +39,7 @@ Como ainda não temos CRM, o sistema lê estes arquivos como se fossem um CRM de
 - Pedido com vários produtos vira uma linha por produto, com o mesmo resumo e a mesma data.
 - `produto`, `quantidade` e `valor` só são preenchidos em pedido. Proposta e cotação ficam no resumo.
 - Período: setembro a 10/12/2026. Pedidos mais antigos continuam no Bling simulado (`ficticios.json`).
+- Pendência conhecida: os pedidos do histórico ainda não batem com os pedidos do Bling simulado (`ficticios.json`) e serão alinhados na próxima rodada.
 - Preços de tabela usados: sacola com alça 2.40; caixa para presente 4.80; saco para pão 0.45; caixa kraft média 3.90; papel de seda 0.35; pote de vidro 250 ml 4.20; fita de cetim 6.50; etiqueta adesiva 0.12; caixa para doces 1.90; embalagem para delivery 1.60.
 
 ### proximos-passos.csv
@@ -62,4 +64,4 @@ Pontos de teste plantados: cotação acima do que o cliente gira (CLI-001); mens
 - Só dados inventados. Telefone (00) 90000-xxxx e e-mail .example.
 - Proibido em qualquer arquivo: CPF, CNPJ, endereço, saúde, religião, política, dinheiro pessoal ou dívida, idade de criança.
 - O relacionamento guarda só o que ajuda a tratar o cliente como gente (aniversário, família citada, gostos, datas da loja), para a Bia usar com a própria voz, nunca em mensagem automática.
-- Cliente encerrado que pediu para não ser chamado (CLI-020) fica sem relacionamento e sem próximo passo.
+- Cliente encerrado que pediu para não ser chamado (CLI-020) fica sem relacionamento e sem próximo passo, e tem `nao_chamar` = "sim" em clientes.csv.
