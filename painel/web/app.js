@@ -449,15 +449,13 @@ function pintar() {
   });
 }
 /* 09/12 17h (revisor): o número de Tarefas no menu é a mesma conta do cartão Tarefas do Início e da tela Tarefas:
-   pendentes de hoje (urgentes, para hoje e se der tempo), sem contar o Fechar o dia. Sai do plano do dia, no painel. */
+   pendentes de hoje (urgentes, para hoje e se der tempo), sem contar o Fechar o dia.
+   10/12 12h: a conta sai pronta do servidor (/api/contadores); a tela não recalcula mais. */
 function totalTarefas(c) { return c.urgente + c.hoje + c.extra; }
-function contaTarefas(ct) {
-  return api("GET", "/api/hoje").then(function (p) { ct.hoje = totalTarefas(montarDia(p).conta); return ct; }, function () { return ct; });
-}
 /* depois de cada ação: contadores e tela de novo, devolvendo o foco ao mesmo controle */
 function atualizar() {
   var ativo = document.activeElement, k = ativo && ativo.dataset ? ativo.dataset.k : null, y = window.scrollY;
-  return api("GET", "/api/contadores").then(contaTarefas).then(function (c) {
+  return api("GET", "/api/contadores").then(function (c) {
     ESTADO.contadores = c;
     if (!ESTADO.tela) return;
     return pintar().then(function () {
@@ -469,7 +467,7 @@ function atualizar() {
 
 function iniciar() {
   document.getElementById("app").hidden = false;
-  return api("GET", "/api/inicio").then(function (ini) { return contaTarefas(ini.contadores).then(function () { return ini; }); }).then(function (ini) {
+  return api("GET", "/api/inicio").then(function (ini) {
     ESTADO.inicio = ini; ESTADO.contadores = ini.contadores;
     aplicarTema(ini.prefs.tema);
     return irPara().then(function () { setTimeout(proximaDica, 300); });
@@ -1155,7 +1153,7 @@ function telaConversa(c) {
     api("POST", "/api/caixa/" + c.id + "/enviar", { corpo: texto.value }).then(function (r) {
       avisar(r.mensagem, true); CX.grupo = "precisa";
       /* no computador, segue para a próxima conversa que precisa de resposta */
-      if (window.matchMedia("(min-width:900px)").matches && ESTADO.rota !== "caixa") return api("GET", "/api/contadores").then(contaTarefas).then(function (n) { ESTADO.contadores = n; location.hash = "#/caixa"; });
+      if (window.matchMedia("(min-width:900px)").matches && ESTADO.rota !== "caixa") return api("GET", "/api/contadores").then(function (n) { ESTADO.contadores = n; location.hash = "#/caixa"; });
       return atualizar();
     }, function (e) { enviar.disabled = false; erro.textContent = e.message; });
   });

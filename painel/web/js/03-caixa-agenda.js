@@ -61,7 +61,7 @@ function telaConversa(c) {
     api("POST", "/api/caixa/" + c.id + "/enviar", { corpo: texto.value }).then(function (r) {
       avisar(r.mensagem, true); CX.grupo = "precisa";
       /* no computador, segue para a próxima conversa que precisa de resposta */
-      if (window.matchMedia("(min-width:900px)").matches && ESTADO.rota !== "caixa") return api("GET", "/api/contadores").then(contaTarefas).then(function (n) { ESTADO.contadores = n; location.hash = "#/caixa"; });
+      if (window.matchMedia("(min-width:900px)").matches && ESTADO.rota !== "caixa") return api("GET", "/api/contadores").then(function (n) { ESTADO.contadores = n; location.hash = "#/caixa"; });
       return atualizar();
     }, function (e) { enviar.disabled = false; erro.textContent = e.message; });
   });

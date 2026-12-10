@@ -487,9 +487,10 @@
     if (a.tipo === "tarefa") { atualizar("atividades", a.atividade_id, { feito: e === "feito" ? 1 : 0 }); tarefaMudou(a.atividade_id, e === "feito"); }
     if (a.tipo === "cobranca") atualizar("combinados", a.combinado_id, { cobrado_em: e === "feito" ? agora() : "" });
   }
+  /* Tarefas: a mesma conta do cartão do Início e da tela Tarefas (urgentes, para hoje e se der tempo, sem o Fechar o dia) */
   function contadores() {
     var p = planoHoje(), pend = 0, ag = agora(), h = hoje();
-    p.blocos.forEach(function (b) { if (b.tipo === "sugestao") b.itens.forEach(function (it) { if (it.estado === "pendente" && (it.prioridade === "urgente" || it.prioridade === "hoje")) pend++; }); });
+    p.blocos.forEach(function (b) { if (b.tipo === "sugestao") b.itens.forEach(function (it) { if (it.estado === "pendente" && it.acao.tipo !== "fechar") pend++; }); });
     return {
       hoje: pend,
       caixa: todos("conversas", function (c) { return c.estado === "precisa"; }).length,

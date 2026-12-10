@@ -519,8 +519,10 @@ class Painel(Reunioes):
     # ================================================================ contadores da navegação
     def contadores(self):
         plano = self.plano_hoje()
+        # Tarefas: a mesma conta do cartão do Início e da tela Tarefas. Pendentes de hoje (urgentes, para hoje e
+        # se der tempo), sem os compromissos fixos e sem o Fechar o dia.
         pend = sum(1 for b in plano["blocos"] if b["tipo"] == "sugestao" for it in b["itens"]
-                   if it["estado"] == "pendente" and it["prioridade"] in ("urgente", "hoje"))
+                   if it["estado"] == "pendente" and it["acao"]["tipo"] != "fechar")
         caixa = len(self.reg.todos("conversas", "estado='precisa'"))
         agora = self.agora()
         registrar = sum(1 for ev in self.reg.todos("eventos", "registrado=0 AND fim<=? AND tipo<>'bloco'", (agora,))
