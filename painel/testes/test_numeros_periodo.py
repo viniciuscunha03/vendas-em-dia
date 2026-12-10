@@ -34,7 +34,7 @@ class TestCompraramMesmoPeriodo(unittest.TestCase):
                    if "2026-11-01" <= x["data"] <= "2026-11-30"}
         inteiro.discard(None)
         self.assertNotEqual(len(donos), len(inteiro))   # o dado fictício distingue as duas contas
-        self.assertEqual(n["comparacao"], "1 a 7 de novembro: %d" % len(donos))
+        self.assertEqual(n["comparacao"], "1 a 7 de novembro: %d %s" % (len(donos), "cliente" if len(donos) == 1 else "clientes"))
 
     def test_mes_anterior_mais_curto_para_no_ultimo_dia(self):
         n = compraram(painel_em((2027, 3, 31)))

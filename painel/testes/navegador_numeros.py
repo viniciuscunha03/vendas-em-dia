@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Teste no Chromium (tarefa 14, passada de usabilidade de Números do mês, 10/12 10h), na demonstração.
 
+10/12 15h: palavra sempre ao lado do número e da comparação; Clientes ativos no mesmo dia do mês anterior.
 Em 1280x800, 960x800, 390x844 e 360x740: sem rolar para o lado; a dica de uso não aparece em Números do mês
 (ela falava do cartão Agora, que não existe aqui) e volta na tela seguinte; etapa sem negócio não tem barra
 nem "R$ 0,00, 0 negócios" (as vazias ficam numa linha "Sem negócios: ..."); cada etapa com barra diz
@@ -86,10 +87,16 @@ def principal():
                 falhas.append("%s: valor vendido sem comparação com o mesmo período: %r" % (nome, x["nums"][0]["cmp"]))
             elif x["nums"][0]["linhas"] > 1:
                 falhas.append("%s: valor vendido parte em duas linhas" % nome)
-            for n in x["nums"]:
-                pal = n["nm"].split()[0].lower()
-                if pal in n["v"].lower():
-                    falhas.append("%s: número repete a palavra do nome: %r e %r" % (nome, n["v"], n["nm"]))
+            # 10/12 15h (sobra da vendedora): a palavra fica ao lado do número e da comparação ("9 clientes", "2 contatos");
+            # sem ela, a Bia hesitou no 9 e no 2. Isto substitui a regra das 10h de não repetir a palavra do nome.
+            for n in x["nums"][1:]:
+                if not any(c.isalpha() for c in n["v"]):
+                    falhas.append("%s: número sem a palavra ao lado: %r (%s)" % (nome, n["v"], n["nm"]))
+                if n["cmp"].strip().rstrip(".")[-1:].isdigit():
+                    falhas.append("%s: comparação termina num número sem palavra: %r" % (nome, n["cmp"]))
+            ativos = [n for n in x["nums"] if n["nm"] == "Clientes ativos"]
+            if ativos and not ativos[0]["cmp"].startswith("Em 7 de novembro: "):
+                falhas.append("%s: Clientes ativos não compara com o mesmo dia do mês anterior: %r" % (nome, ativos[0]["cmp"]))
             if antes:
                 pg.evaluate("location.hash = '#/clientes'")
                 pg.wait_for_timeout(500)

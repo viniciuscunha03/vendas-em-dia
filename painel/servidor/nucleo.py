@@ -1259,7 +1259,9 @@ class Painel(Reunioes):
         def vendido(a, b):
             return sum(p["valor"] for p in pedidos if a <= p["data"] <= b)
 
-        ativos, ativos_ant = ativos_em(hoje), ativos_em(ant_fim)
+        # 10/12 15h (sobra da vendedora): "Clientes ativos" compara com o mesmo dia do mês anterior (antes, 30/11),
+        # igual aos outros números; e a comparação diz a palavra junto do número ("9 clientes", não só "9")
+        ativos, ativos_ant = ativos_em(hoje), ativos_em(ant_ate)
         comp, comp_ant = compraram(mes_ini, hoje), compraram(ant_ini, ant_ate)
         cont, cont_ant = contatos(mes_ini, hoje), contatos(ant_ini, ant_ate)
         # 10/12 14h (sobra da vendedora): o valor vendido em reais vem primeiro, contra o MESMO período do mês anterior
@@ -1269,13 +1271,13 @@ class Painel(Reunioes):
              "comparacao": "%s: %s. %s" % (periodo_ant, u.dinheiro(vend_ant), diferenca_vendido(vend, vend_ant)),
              "definicao": "Soma dos valores dos pedidos de 01/%s até hoje." % hoje[5:7]},
             {"nome": "Clientes ativos", "valor": ativos, "unidade": "clientes",
-             "comparacao": "Em %s: %d" % (u.ddmm(ant_fim), ativos_ant),
+             "comparacao": "Em %d de %s: %s" % (int(ant_ate[8:10]), mes_ant, u.plural(ativos_ant, "cliente", "clientes")),
              "definicao": "Clientes diferentes com pelo menos um pedido nos últimos %d dias, contados até hoje." % self.regras["dias_parado"]},
             {"nome": "Compraram no mês", "valor": comp, "unidade": "clientes",
-             "comparacao": "%s: %d" % (periodo_ant, comp_ant),
+             "comparacao": "%s: %s" % (periodo_ant, u.plural(comp_ant, "cliente", "clientes")),
              "definicao": "Clientes diferentes com pelo menos um pedido de 01/%s até hoje." % hoje[5:7]},
             {"nome": "Contatos registrados", "valor": cont, "unidade": "contatos",
-             "comparacao": "%s: %d" % (periodo_ant, cont_ant),
+             "comparacao": "%s: %s" % (periodo_ant, u.plural(cont_ant, "contato", "contatos")),
              "definicao": "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês."}]
         funis = []
         for nome in self.funis:

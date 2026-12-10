@@ -14,10 +14,10 @@ function barrasFunil(f) {
   return [cheias.length ? lista : el("p", { "class": "nota", text: "Nenhum negócio neste funil." }),
     vazias.length && cheias.length ? el("p", { "class": "nota sem-neg", text: "Sem negócios: " + vazias.map(function (e) { return e.nome; }).join(", ") + "." }) : null];
 }
-/* o número grande já diz a unidade quando o nome começa por ela ("9" e "Clientes ativos", não "9 clientes" e "Clientes ativos") */
+/* 10/12 15h (sobra da vendedora): a palavra fica sempre ao lado do número ("9 clientes"); sem ela, a Bia hesitava no 9 e no 2 */
 function unidadeNum(n) {
-  var u = n.valor === 1 ? n.unidade.replace(/s$/, "") : n.unidade;
-  return n.nome.toLowerCase().indexOf(n.unidade.replace(/s$/, "")) === 0 ? null : el("small", { text: u });
+  if (!n.unidade) return null;
+  return el("small", { text: n.valor === 1 ? n.unidade.replace(/s$/, "") : n.unidade });
 }
 TELAS.numeros = function () {
   return api("GET", "/api/numeros").then(function (r) {

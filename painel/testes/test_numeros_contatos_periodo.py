@@ -24,7 +24,7 @@ class TestContatosMesmoPeriodo(unittest.TestCase):
         periodo = contar(p.reg, "2026-11-01", "2026-11-07")
         inteiro = contar(p.reg, "2026-11-01", "2026-11-30")
         self.assertNotEqual(periodo, inteiro)   # o dado fictício distingue as duas contas
-        self.assertEqual(n["comparacao"], "1 a 7 de novembro: %d" % periodo)
+        self.assertEqual(n["comparacao"], "1 a 7 de novembro: %d %s" % (periodo, "contato" if periodo == 1 else "contatos"))
 
     def test_mes_anterior_mais_curto_para_no_ultimo_dia(self):
         n = contatos_reg(painel_em((2027, 3, 31)))
