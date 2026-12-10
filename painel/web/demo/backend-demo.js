@@ -952,7 +952,7 @@
   /* ------------------------------------------------------------ Números */
   function numeros() {
     var h = hoje(), mi = h.slice(0, 8) + "01", af = maisDias(mi, -1), ai = af.slice(0, 8) + "01";
-    var mes = MESES_L[+h.slice(5, 7) - 1], ma = MESES_L[+af.slice(5, 7) - 1], Ma = ma.charAt(0).toUpperCase() + ma.slice(1);
+    var mes = MESES_L[+h.slice(5, 7) - 1], ma = MESES_L[+af.slice(5, 7) - 1];
     /* mesmo período do mês anterior: do dia 1 até o mesmo dia de hoje (ou o último dia, se o mês for mais curto) */
     var aa = ai.slice(0, 8) + h.slice(8, 10); if (aa > af) aa = af;
     var periodoAnt = aa.slice(8, 10) === "01" ? "1 de " + ma : "1 a " + (+aa.slice(8, 10)) + " de " + ma;
@@ -966,7 +966,7 @@
     var nums = [
       { nome: "Clientes ativos", valor: ativos(h), unidade: "clientes", comparacao: "Em " + ddmm(af) + ": " + ativos(af), definicao: "Clientes diferentes com pelo menos um pedido nos últimos " + REGRAS.dias_parado + " dias, contados até hoje." },
       { nome: "Compraram no mês", valor: compraram(mi, h), unidade: "clientes", comparacao: periodoAnt + ": " + compraram(ai, aa), definicao: "Clientes diferentes com pelo menos um pedido de 01/" + h.slice(5, 7) + " até hoje." },
-      { nome: "Contatos registrados", valor: contatosN(mi, h), unidade: "contatos", comparacao: Ma + " inteiro: " + contatosN(ai, af), definicao: "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês." }];
+      { nome: "Contatos registrados", valor: contatosN(mi, h), unidade: "contatos", comparacao: periodoAnt + ": " + contatosN(ai, aa), definicao: "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês." }];
     return { titulo: "Números de " + mes, periodo: "De " + ddmmaaaa(mi) + " a " + ddmmaaaa(h), numeros: nums, vendido_rotulo: dinheiro(vendido(mi, h)), vendido_ant_rotulo: dinheiro(vendido(ai, af)),
       funis: Object.keys(FUNIS).map(function (nome) { var f = funil(nome); return { funil: nome, aberto_rotulo: f.aberto_rotulo, etapas: f.etapas.map(function (e) { return { nome: e.nome, valor: e.valor, valor_rotulo: e.valor_rotulo, quantidade: e.quantidade }; }) }; }) };
   }

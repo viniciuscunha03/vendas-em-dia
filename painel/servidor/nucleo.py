@@ -1232,7 +1232,7 @@ class Painel(Reunioes):
 
         ativos, ativos_ant = ativos_em(hoje), ativos_em(ant_fim)
         comp, comp_ant = compraram(mes_ini, hoje), compraram(ant_ini, ant_ate)
-        cont, cont_ant = contatos(mes_ini, hoje), contatos(ant_ini, ant_fim)
+        cont, cont_ant = contatos(mes_ini, hoje), contatos(ant_ini, ant_ate)
         numeros = [
             {"nome": "Clientes ativos", "valor": ativos, "unidade": "clientes",
              "comparacao": "Em %s: %d" % (u.ddmm(ant_fim), ativos_ant),
@@ -1241,7 +1241,7 @@ class Painel(Reunioes):
              "comparacao": "%s: %d" % (periodo_ant, comp_ant),
              "definicao": "Clientes diferentes com pelo menos um pedido de 01/%s até hoje." % hoje[5:7]},
             {"nome": "Contatos registrados", "valor": cont, "unidade": "contatos",
-             "comparacao": "%s inteiro: %d" % (mes_ant.capitalize(), cont_ant),
+             "comparacao": "%s: %d" % (periodo_ant, cont_ant),
              "definicao": "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês."}]
         funis = []
         for nome in self.funis:
