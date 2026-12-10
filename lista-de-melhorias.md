@@ -35,6 +35,29 @@ Horário de Brasília.
 
 ## Tarefas
 
+### 15. Base de clientes que simula o CRM (FRENTE A, decisão do Vini em 10/12 às 12h47)
+- Agente: clientes (dono dos dados), com integracoes (leitura pelo sistema) e revisor
+- Estado: a fazer
+- Objetivo: como não temos CRM, uma base de dados fictícia e rica, dentro do projeto, que o sistema lê como leria um CRM de verdade. Hoje 18 dos 25 clientes aparecem com "nenhum contato ainda, sem próximo passo", e os testes ficam rasos.
+- O que tem: uns 30 clientes da Serra Clara, coerentes entre si, em arquivos de planilha (CSV, uma linha por cliente) em `painel/dados/crm/`: `clientes.csv` (loja, pessoa, cargo, quem decide, cidade, telefone e e-mail fictícios, segmento, porte, etapa no funil, valor em aberto), `relacionamento.csv` (o que o cliente contou e quer que lembremos: aniversário, filhos, time, hobby, data de abertura da loja, assunto a retomar; nada de dado sensível), `historico.csv` (contatos, reuniões, pedidos com data, produto, quantidade em unidades e valor) e `proximos-passos.csv` (o que fazer, quando, quem). Variedade de propósito: clientes fiéis, sumidos, novos, com reclamação, com proposta parada.
+- Regras: só dados fictícios (telefone (00) 90000-xxxx, e-mail .example); o sistema e a demonstração passam a ler daí; o gerente publica uma cópia em planilha para o Vini ver e editar.
+- Etapas:
+  1. Clientes: estrutura dos 4 arquivos e LEIA-ME em `painel/dados/crm/`
+  2. Clientes: os 30 clientes com histórico e relacionamento
+  3. Integracoes: servidor e demonstração leem a base; testes
+  4. Revisor: confere coerência, privacidade e se as telas ficaram mais vivas
+
+### 16. Teste de reunião com gabarito (FRENTE B, decisão do Vini em 10/12 às 12h47)
+- Agente: clientes (transcrições e gabarito), vendedora (executa), construtor (o que faltar), revisor
+- Estado: a fazer (depende da etapa 2 da tarefa 15)
+- Objetivo: testar de ponta a ponta o que acontece depois de uma reunião: transcrição, resumo, o que vai para a ficha do cliente (registro de CRM), o lado pessoal que o cliente contou, tarefas, agenda e follow-up.
+- Etapas:
+  1. Clientes: 3 transcrições novas com clientes da base (primeira visita, cobrança de proposta parada, reclamação), em `painel/reunioes/entrada/`, com consentimento de gravação no começo. Uma delas traz de propósito um assunto de saúde, que o sistema deve descartar.
+  2. Clientes: para cada uma, um gabarito em `cenarios/gabaritos/`: o que deveria ir para a ficha, o que é pessoal e deve virar sugestão "a confirmar", quais tarefas e follow-ups com data, e o que NÃO pode aparecer.
+  3. Vendedora: faz o fluxo inteiro nas 3 (teste de verdade) e compara com o gabarito: acertou, errou, faltou, inventou. Tabela no diário.
+  4. Construtor: constrói o que faltar, nesta ordem: lado pessoal como sugestão "a confirmar" indo para a ficha (item 15 da descoberta, só com o sim da vendedora, dado sensível descartado na hora); follow-up agendado sozinho a partir do combinado; registro da reunião na linha do tempo do cliente.
+  5. Vendedora e revisor: repetem o teste até bater com o gabarito.
+
 ### 14. Redesenho do Vendas em Dia (PRIORIDADE MÁXIMA, pedido do Vini em 08/12 às 18h49)
 - Agente: orquestrador conduz; designer é dono do design system; construtor, integracoes, vendedora e revisor juntos
 - Estado (10/12, 12h): APROVADA pelo Vini pela Sala em 10/12 (recado das 12h02) nas telas prontas até as 11h; main parado, nada juntado. Novo esperando o Vini: sobras do servidor da rodada extra das 12h (contador de Tarefas igual no menu e no Início; troca rápida de tela sem cobrir a tela nova; Números do mês comparando com o mesmo período do mês anterior; Conexões com a última leitura de teste), todas aprovadas pelo revisor. Antes: esperando o Vini nas telas prontas, aprovadas pelo revisor: Sala (tarefa 4), Clientes, Agenda, Início, Tarefas, Caixa de entrada, Reuniões, Funil, Bem-estar, Números do mês e Conexões. O botão Aprovar da Sala vale para essas telas; a passada de usabilidade do item (3) terminou nas telas principais (sobras anotadas em cada rodada). Histórico: (a parte da madrugada foi aprovada pelo Vini e entrou no main às 10h02 de 09/12, pedido #2). Clientes (10h) e Agenda (11h) foram feitos no homologacao, mas o Vini devolveu os dois em 09/12 (Clientes às 11h33, Agenda às 11h52). Rodada das 15h: (1) Sala feita e (2) Clientes refeito, esperando o Vini. Rodada das 16h: item (3), Agenda pronta e esperando o Vini; Rodada das 17h: Início pronto e esperando o Vini (revisor aprovou às 17h31). Rodada das 18h: Tarefas em duas colunas pronta e esperando o Vini (revisor aprovou às 18h27). Rodada das 19h: Caixa de entrada pronta e esperando o Vini (revisor aprovou às 19h38). Rodada das 20h: Reuniões (revisor aprovou às 20h23, depois de uma devolução) e Funil em colunas (revisor aprovou às 20h33) prontos e esperando o Vini; a próxima rodada continua em Bem-estar. Ordem decidida pelo Vini: (1) correção da Sala, tarefa 4 etapas 3 e 4; (2) refazer Clientes; (3) passada de usabilidade em todas as telas, Agenda primeiro, incluindo Funil em colunas e Tarefas em duas colunas
@@ -234,6 +257,11 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   10. Sugestão do revisor em 09/12, 21h: mostrar há quanto tempo uma tarefa está "em revisão" (a tarefa 8 está assim desde 08/12 18h, e a 12 tem etapas esperando revisão desde 08/12 18h)
   11. Sugestão do revisor em 10/12, 11h: perguntas já respondidas, repetidas ou de pedido já juntado saem do "Esperando você" (hoje a do pedido #1 de 08/12 e a do construtor de 09/12 seguem lá; contador 6 em vez de 4)
   12. Sugestão do revisor em 10/12, 11h: somar os minutos de todos os trechos de cada agente na rodada (Sala mostra 42, o certo é 56) e mostrar "Trabalhando" para quem tem linha aberta; cartão da tarefa 14 diz "1 de 1 etapas" do orquestrador, o que não é verdade
+  FRENTE C (decisão do Vini em 10/12 às 12h47), nesta ordem, à frente das etapas antigas que ainda faltam:
+  C1. Tirar tudo o que mostra algo falso: pergunta do pedido #1 de 08/12 e a do construtor (já respondidas, e repetida) em "Esperando você"; agentes "Trabalhando" sem rodada em andamento; construtor numa tarefa antiga; Configurações dizendo "nada entra no principal sem sua aprovação" (o main está parado) e horários de boletim antigos; aprovação da tarefa 14 em bloco sem dizer quais telas.
+  C2. Bastidores: tela que mostra, como um grupo de conversa, os pedidos e respostas entre os agentes, lidos de `diario/conversas.jsonl` (formato em `diario/LEIA-ME.md`), com filtro por discordância, devolução e decisão.
+  C3. Tela de Gestão: (1) progresso do produto por tela: situação, aprovada pelo Vini ou não, nota da vendedora, link direto para a tela; (2) qualidade: devoluções do revisor, nota média "entendi sem pensar", testes; (3) decisões do Vini e regras em vigor, com data; (4) pendências com idade em rodadas; (5) plano das próximas rodadas; (6) custo em minutos por entrega e por tela. E aprovação tela por tela, cada uma com link.
+  Visual moderno com carinhas dos agentes: DEPOIS (decisão do Vini). Não começar sem pedido dele; virá como maquete com 2 estilos para ele escolher.
 
 ### 1. Juntar o painel ao agente de vendas com a trava do modo protegido
 - Agente: construtor

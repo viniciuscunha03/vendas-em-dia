@@ -2,7 +2,7 @@
 
 Este caderno é para o Claude que faz o papel de **gerente do projeto** numa conversa com o Vini (fora das rodadas). Os 8 agentes não precisam ler. Quem gerencia lê inteiro antes de responder e atualiza no fim de cada mudança (seção "Decisões" e "Pendências" sempre).
 
-Última atualização: 10/12/2026, 12h13.
+Última atualização: 10/12/2026, 12h52.
 
 ## Quem é o Vini e como falar com ele
 
@@ -83,6 +83,7 @@ Ritmo combinado: construção 4h a 7h, Vini aprova até 9h, ajustes 10h e 11h. R
 - 09/12, 12h26: rodadas da madrugada (4h a 7h) pausadas, no lugar delas as extras de hoje (15h a 21h). Ajustes das 10h e 11h seguem ativos. Religar só com pedido do Vini (enabled true nos dois IDs).
 - 10/12, 12h04: Vini disse A (agora) a chamar o construtor para as sobras do servidor. Rodada extra única 12h08 a 12h58, trig_01TRP8K5pmurC4kBicpEsY4B: contador do servidor, teste da Agenda instável, "Compraram no mês" no mesmo período, Conexões com estado e última leitura; tema escuro se sobrar tempo. O texto da rodada diz que a madrugada pausada não é erro (os agentes perguntaram).
 - 10/12, 12h10: três mudanças nas regras (Vini disse A): sobras vão ao dono sem perguntar e não ficam mais de duas rodadas paradas (regra 11); vendedora faz teste de verdade (tarefa real, celular e computador, nota de 1 a 5, "ajudou" sozinho não vale); orquestrador enxuto (só distribui, media e registra; agentes em paralelo; não repete pergunta). Valem a partir da rodada seguinte à do construtor das 12h08.
+- 10/12, 12h47: plano em 3 frentes paralelas aprovado. A: base de clientes simulando CRM, dentro do projeto (tarefa 15, `painel/dados/crm/`); o gerente publica uma cópia em planilha (tipo Sheets) para o Vini ver e editar. B: teste de reunião com gabarito (tarefa 16). C: Sala, na ordem C1 tirar o que é falso, C2 Bastidores (`diario/conversas.jsonl`), C3 tela de Gestão e aprovação tela por tela (tarefa 4). Visual com carinhas DEPOIS, só com pedido dele, como maquete com 2 estilos. Rodadas extras hoje 14h a 18h, boletim às 18h.
 - 09/12: a Sala tem que mostrar o que cada agente faz em cada momento, com pouco texto (status, barra, uma linha "Agora").
 
 ## Pendências
@@ -93,7 +94,8 @@ Ritmo combinado: construção 4h a 7h, Vini aprova até 9h, ajustes 10h e 11h. R
 - Avaliação de consumo: semana em 16% às 18h53 de 08/12 (sessão 29%). Rodadas duram em média 41 min. Avaliar modelo mais leve para vendedora, clientes e auditor quando houver mais dados.
 - Código das tarefas 8 e 12, pela metade, já está no main (veio nos pedidos #1 e #2, escondido da tela). Antes de qualquer ida futura ao main, separar o pronto do não pronto.
 - 10/12: depois do resumo da rodada do construtor (por volta de 13h), perguntar ao Vini se agenda uma segunda rodada para o que sobrou (ele escolheu ver o resultado antes, 12h06).
-- Opção oferecida e não decidida: o orquestrador registrar no diário um resumo das conversas entre agentes a cada rodada.
+- Pendente do gerente: publicar a cópia em planilha da base de clientes (tarefa 15) quando a etapa 2 ficar pronta.
+- Pendente: visual da Sala com carinhas dos agentes, maquete com 2 estilos, quando o Vini pedir.
 
 ## Erros que já aconteceram (não repetir)
 

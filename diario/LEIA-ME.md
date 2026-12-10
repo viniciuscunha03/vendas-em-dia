@@ -11,4 +11,14 @@ Formato de cada linha do `registro.jsonl`:
 
 Campos obrigatórios desde 09/12 (pedido do Vini): `hora` (HH:MM em que a linha foi gravada) e `agora` (até 12 palavras, em português simples, dizendo o que o agente está fazendo ou acabou de fazer, sem jargão: "Testando a busca de clientes no celular", não "refatorando o seletor"). A Sala de comando mostra o `agora` no cartão de cada agente e a lista do dia ao abrir o agente.
 
+## Conversas entre agentes (`conversas.jsonl`, pedido do Vini em 10/12)
+
+Toda vez que o orquestrador passa um pedido a um agente, ou recebe a resposta, ou um agente devolve, discorda ou decide algo, grava uma linha curta (no máximo 2 linhas de texto, português simples, sem jargão). A Sala de comando mostra isso na tela Bastidores. Só resumos: nunca a conversa inteira.
+
+```json
+{"data": "2026-12-10", "rodada": "14h", "hora": "14:12", "de": "revisor", "para": "designer", "tipo": "devolucao", "tarefa": 16, "texto": "Devolvi: a ficha mostra o aniversário duas vezes."}
+```
+
+`tipo`: pedido, resposta, devolucao, discordancia, decisao ou aviso.
+
 O consumo por agente é estimado pelos minutos de trabalho de cada um. O total real de uso do plano aparece nas configurações da sua conta Claude.
