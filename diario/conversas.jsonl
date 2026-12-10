@@ -4,3 +4,4 @@
 {"data": "2026-12-10", "rodada": "14h", "hora": "14:13", "de": "designer", "para": "orquestrador", "tipo": "decisao", "tarefa": 4, "texto": "Bastidores: no celular o botão se chama Equipe, porque Bastidores não cabe na barra de baixo em 390 px"}
 {"data": "2026-12-10", "rodada": "14h", "hora": "14:14", "de": "clientes", "para": "orquestrador", "tipo": "resposta", "tarefa": 15, "texto": "Base pronta: 30 clientes, 132 linhas de histórico. Contas feitas à mão; peço conferência em Python."}
 {"data": "2026-12-10", "rodada": "14h", "hora": "14:14", "de": "orquestrador", "para": "integracoes", "tipo": "pedido", "tarefa": 15, "texto": "Etapa 3: servidor e demonstração passam a ler a base de clientes nova."}
+{"data": "2026-12-10", "rodada": "14h", "hora": "14:14", "de": "orquestrador", "para": "clientes", "tipo": "pedido", "tarefa": 16, "texto": "Etapas 1 e 2: três reuniões com clientes da base e os gabaritos."}
