@@ -79,6 +79,8 @@ p{margin:0}
 .gestao-sec{font-size:var(--t3);font-weight:600;margin:24px 0 10px}
 .tela-it .linha-t{display:flex;flex-wrap:wrap;gap:6px 14px;overflow-wrap:anywhere;font-size:var(--t2);color:var(--tinta-2)}
 .tela-it .acoes-t{display:flex;flex-wrap:wrap;gap:8px}
+.recolhe-t{margin-top:10px;width:100%;justify-content:flex-start;min-height:44px;white-space:normal;text-align:left}.recolhe-t[aria-expanded=true] svg{transform:rotate(180deg)}
+#g-telas-aprov:not([hidden]){margin-top:10px}
 @media (min-width:700px){.telas{grid-template-columns:1fr 1fr}}
 .barra{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--superficie);box-shadow:0 -1px 0 var(--grade);display:grid;grid-template-columns:repeat(7,1fr);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
 .nav-item{appearance:none;border:0;background:none;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:var(--t1);color:var(--tinta-2);border-radius:10px;cursor:pointer;position:relative;padding:4px 0}
@@ -1289,27 +1291,24 @@ async function aprovarTela(t, botao){
   try{ await gravarRecado("orquestrador", "Aprovado pelo Vini: tela " + t.nome + " (tarefa 14). Orquestrador: aplique a aprovação desta tela na próxima rodada."); avisar("Tela " + t.nome + " aprovada. O orquestrador aplica na próxima rodada."); await atualizar(); return true; }
   catch(e){ avisar("Não consegui gravar: " + motivo(e) + ". Tente de novo."); if(botao) botao.disabled = false; return false; }
 }
+function cartaoTela(t){
+  const acoes = el("div", {class:"acoes-t"});
+  if(t.pedeSim) acoes.appendChild(el("button", {class:"btn primario", type:"button", onclick:(ev) => aprovarTela(t, ev.currentTarget)}, [icone("check"), "Aprovar " + t.nome]));
+  acoes.appendChild(el("button", {class:"btn", type:"button", "aria-label":"Ver " + t.nome + " na demonstração", onclick:() => abrirSistema(t.rota)}, ["Ver tela"]));
+  return el("li", {class:"tela-it tela-prod"}, [
+    el("h3", {text:t.nome}),
+    el("div", {class:"linha-t"}, [el("strong", {text:t.situacao}), t.detalhe ? el("span", {text:t.detalhe}) : null]),
+    el("div", {class:"linha-t"}, [el("span", {text: t.nota ? "Nota da vendedora: " + t.nota : "Sem nota da vendedora ainda"})]),
+    acoes]);
+}
 function vGestao(){
   const v = document.getElementById("vista-gestao"); v.textContent = "";
   const telas = telasProduto(), falta = telas.filter(t => t.pedeSim).length;
   v.appendChild(cabeca("gestao", "Gestão", falta ? falta + (falta > 1 ? " telas esperam" : " tela espera") + " o seu sim." : "Nenhuma tela esperando o seu sim."));
-  /* No celular, atalhos para cada parte da Gestão (a página é longa). */
+  /* No celular, atalhos para cada parte da Gestão (a página é longa). Ordem da tela: o que pede o Vini primeiro. */
   const at = el("nav", {class:"filtros quebra atalhos-g", "aria-label":"Ir para"});
-  [["g-telas","Telas"],["g-pend","Pendências"],["g-dec","Decisões"],["g-qual","Qualidade"]].forEach(([id, n]) => at.appendChild(el("button", {type:"button", onclick:() => { const a = document.getElementById(id); if(a) a.scrollIntoView({behavior:"smooth", block:"start"}); }}, [n])));
+  [["g-pend","Pendências"],["g-dec","Decisões"],["g-telas","Telas"],["g-qual","Qualidade"]].forEach(([id, n]) => at.appendChild(el("button", {type:"button", onclick:() => { const a = document.getElementById(id); if(a) a.scrollIntoView({behavior:"smooth", block:"start"}); }}, [n])));
   v.appendChild(at);
-  const ul = el("ul", {class:"telas", id:"g-telas", "aria-label":"Telas do produto"});
-  telas.forEach(t => {
-    const acoes = el("div", {class:"acoes-t"});
-    if(t.pedeSim) acoes.appendChild(el("button", {class:"btn primario", type:"button", onclick:(ev) => aprovarTela(t, ev.currentTarget)}, [icone("check"), "Aprovar " + t.nome]));
-    acoes.appendChild(el("button", {class:"btn", type:"button", "aria-label":"Ver " + t.nome + " na demonstração", onclick:() => abrirSistema(t.rota)}, ["Ver tela"]));
-    ul.appendChild(el("li", {class:"tela-it tela-prod"}, [
-      el("h3", {text:t.nome}),
-      el("div", {class:"linha-t"}, [el("strong", {text:t.situacao}), t.detalhe ? el("span", {text:t.detalhe}) : null]),
-      el("div", {class:"linha-t"}, [el("span", {text: t.nota ? "Nota da vendedora: " + t.nota : "Sem nota da vendedora ainda"})]),
-      acoes]));
-  });
-  v.appendChild(ul);
-  v.appendChild(el("p", {class:"discreto", style:"margin-top:16px", text:"Lido da tarefa 14 da lista de melhorias. Aprovar grava um recado para o orquestrador."}));
   const pend = pendenciasIdade();
   v.appendChild(el("h2", {class:"gestao-sec", id:"g-pend", text:"Pendências (" + pend.length + ")"}));
   if(!pend.length) v.appendChild(el("p", {class:"discreto", text:"Nenhuma tarefa esperando revisão ou você."}));
@@ -1323,6 +1322,20 @@ function vGestao(){
   rg.regras.forEach(r => ud.appendChild(el("li", {class:"tela-it regra-it"}, [el("h3", {text:"Regra " + r.n}), el("div", {class:"linha-t"}, [el("strong", {text:(r.pedido ? "Seu pedido de " : "Sua decisão de ") + r.quando}), el("span", {text:r.txt})])])));
   if(dec.length || rg.regras.length) v.appendChild(ud);
   v.appendChild(el("p", {class:"discreto", text: (dec.length || rg.regras.length ? "" : "Sem dado ainda. ") + "Regras lidas do CLAUDE.md" + (rg.semData ? "; " + rg.semData + " regras sem data não aparecem." : ".") + " Decisões: as 5 últimas gravadas aqui na Sala."}));
+  /* Telas: as que pedem o sim ou estão sem situação ficam abertas; as aprovadas sem mudança nova ficam recolhidas (um toque abre). */
+  v.appendChild(el("h2", {class:"gestao-sec", id:"g-telas", text:"Telas do produto"}));
+  const abertas = telas.filter(t => !t.aprovada), quietas = telas.filter(t => t.aprovada);
+  if(abertas.length){ const ul = el("ul", {class:"telas", "aria-label":"Telas que pedem atenção"}); abertas.forEach(t => ul.appendChild(cartaoTela(t))); v.appendChild(ul); }
+  if(quietas.length){
+    const aberto = !!estado.ui.telasAprovadasAbertas;
+    v.appendChild(el("button", {class:"btn recolhe-t", type:"button", id:"btnTelasAprov", "aria-expanded": aberto ? "true" : "false", "aria-controls":"g-telas-aprov",
+      onclick:() => { estado.ui.telasAprovadasAbertas = !aberto; salvar(); vGestao(); const b = document.getElementById("btnTelasAprov"); if(b) b.focus(); }},
+      [icone("baixo","p"), (aberto ? "Esconder " : "Ver ") + "aprovadas sem mudança nova (" + quietas.length + ")"]));
+    const uq = el("ul", {class:"telas", id:"g-telas-aprov", "aria-label":"Telas aprovadas sem mudança nova", hidden: !aberto});
+    if(aberto) quietas.forEach(t => uq.appendChild(cartaoTela(t)));
+    v.appendChild(uq);
+  }
+  v.appendChild(el("p", {class:"discreto", style:"margin-top:16px", text:"Lido da tarefa 14 da lista de melhorias. Aprovar grava um recado para o orquestrador."}));
   v.appendChild(el("h2", {class:"gestao-sec", id:"g-qual", text:"Qualidade"}));
   const uq = el("ul", {class:"telas", "aria-labelledby":"g-qual"});
   qualidade().forEach(([n, val, de]) => uq.appendChild(el("li", {class:"tela-it qual-it"}, [el("h3", {text:n}), el("div", {class:"linha-t"}, [el("strong", {text:val}), el("span", {text:de})])])));

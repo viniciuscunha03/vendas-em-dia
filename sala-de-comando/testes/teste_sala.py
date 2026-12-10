@@ -121,6 +121,14 @@ async def main():
     await pg.click("#vista-bastidores .filtros button:has-text('Tudo')"); await pg.wait_for_timeout(200)
     # C3: Gestão tela por tela, lida da tarefa 14
     await pg.evaluate("location.hash='#gestao'"); await pg.wait_for_timeout(400); await pg.screenshot(path="/tmp/sala-gestao.png",full_page=True)
+    # Sugestão do revisor (16h): Pendências e Decisões antes das telas; aprovadas sem mudança nova recolhidas, um toque abre
+    ordemSec = await pg.evaluate("[...document.querySelectorAll('#vista-gestao h2.gestao-sec')].map(h => h.id)"); print("ordem das partes:", ordemSec)
+    assert ordemSec[:3] == ["g-pend","g-dec","g-telas"], "Pendências e Decisões deviam vir antes das telas: %s" % ordemSec
+    vis = await pg.evaluate("[...document.querySelectorAll('#vista-gestao .tela-prod')].filter(li => li.offsetParent).map(li => li.querySelector('h3').textContent)"); print("telas abertas:", vis)
+    assert sorted(vis) == ["Conexões","Números do mês"], "telas aprovadas sem mudança nova deviam vir recolhidas: %s" % vis
+    btn = await pg.inner_text("#btnTelasAprov"); assert "aprovadas sem mudança nova (8)" in btn and await pg.get_attribute("#btnTelasAprov","aria-expanded") == "false", "botão de telas recolhidas errado: " + btn
+    await pg.click("#btnTelasAprov"); await pg.wait_for_timeout(300)
+    assert await pg.get_attribute("#btnTelasAprov","aria-expanded") == "true", "um toque devia abrir as telas aprovadas"
     ges = await pg.evaluate("Object.fromEntries([...document.querySelectorAll('#vista-gestao .tela-prod')].map(li => [li.querySelector('h3').textContent, li.innerText.replace(/\\n/g,' | ')]))"); print("gestao:", ges)
     ordem = await pg.evaluate("[...document.querySelectorAll('#vista-gestao .tela-prod h3')].slice(0,2).map(h => h.textContent)")
     assert sorted(ordem) == ["Conexões","Números do mês"], "telas que esperam o sim deviam vir primeiro: %s" % ordem
@@ -194,7 +202,7 @@ async def main():
       await m.evaluate("location.hash='#gestao'"); await m.wait_for_timeout(400); await m.screenshot(path="/tmp/sala-gestao-%d.png" % larg,full_page=True)
       peq = await m.evaluate("[...document.querySelectorAll('#vista-gestao button, #btnAjustesTopo, #navBarra .nav-item')].filter(b => { const r = b.getBoundingClientRect(); return r.height < 44 || r.width < 44 || r.right > innerWidth; }).map(b => b.textContent)")
       at = await m.evaluate("[...document.querySelectorAll('#vista-gestao .atalhos-g button')].filter(b => b.getBoundingClientRect().height >= 44 && b.getBoundingClientRect().right <= innerWidth).map(b => b.textContent)")
-      assert at == ["Telas","Pendências","Decisões","Qualidade"], "atalhos da Gestão no celular faltando ou cortados em %d px: %s" % (larg, at)
+      assert at == ["Pendências","Decisões","Telas","Qualidade"], "atalhos da Gestão no celular faltando ou cortados em %d px: %s" % (larg, at)
       larga = await m.evaluate("document.documentElement.scrollWidth > innerWidth"); assert not larga, "Gestão passa da largura da tela em %d px" % larg
       print("alvos pequenos ou cortados na Gestão em", larg, "px:", peq); assert not peq, "alvos menores que 44 px ou cortados em %d px: %s" % (larg, peq)
     await m.click("#btnAjustesTopo"); await m.wait_for_timeout(300); assert await m.evaluate("!document.getElementById('vista-ajustes').hidden"), "Ajustes do topo não abre a tela Ajustes no celular"
