@@ -36,7 +36,12 @@ diario_hoje=("# Diário\n\n## Rodada das 7h\n\n### Para o Vini\n\n- Aprovar o pe
  "### Para o Vini\n\n- Liberar o teste novo da agenda hoje? Opções: A (sim, hoje) ou B (depois). Recomendamos: A, porque sim.\n\n"
  "## Nota\n\nA pesquisa das 13h53 foi autorizada; a pergunta pode ser encerrada.\n")
 recado_hoje="# Recados\n\n## 09:30 para Orquestrador\n\nDecisão: Já respondida pela Sala? Resposta: A.\n\nEstado: a ler\n"
-fs={"diario/"+HOJE+".md":diario_hoje,"recados/"+HOJE+".md":recado_hoje,"painel/demo/painel-demo.html":open(repo+"/painel/demo/painel-demo.html",encoding="utf-8").read(),"lista-de-melhorias.md":lista,"diario/registro.jsonl":reg,"diario/2026-12-08.md":diario,"recados/2026-12-08.md":recado,"documento-do-produto.md":"# Doc\n\nTexto **forte**."}
+# C2 Bastidores: conversas entre agentes (uma de 08/12 fica fora dos últimos 7 dias quando o teste roda depois de 14/12)
+conversas='\n'.join(json.dumps(x) for x in [
+ {"data":HOJE,"rodada":"14h","hora":"14:04","de":"orquestrador","para":"designer","tipo":"pedido","tarefa":4,"texto":"C1: tirar o que é falso da Sala"},
+ {"data":HOJE,"rodada":"14h","hora":"14:12","de":"revisor","para":"designer","tipo":"devolucao","tarefa":4,"texto":"Devolvi: a ficha mostra o aniversário duas vezes."},
+ {"data":HOJE,"rodada":"14h","hora":"14:15","de":"designer","para":"orquestrador","tipo":"decisao","tarefa":4,"texto":"Decidi manter o filtro em quatro botões."}])+'\nlinha quebrada\n'
+fs={"diario/conversas.jsonl":conversas,"diario/"+HOJE+".md":diario_hoje,"recados/"+HOJE+".md":recado_hoje,"painel/demo/painel-demo.html":open(repo+"/painel/demo/painel-demo.html",encoding="utf-8").read(),"lista-de-melhorias.md":lista,"diario/registro.jsonl":reg,"diario/2026-12-08.md":diario,"recados/2026-12-08.md":recado,"documento-do-produto.md":"# Doc\n\nTexto **forte**."}
 dirs={"diario":[{"name":HOJE+".md","type":"file","path":"diario/"+HOJE+".md"},{"name":"2026-12-08.md","type":"file","path":"diario/2026-12-08.md"},{"name":"registro.jsonl","type":"file","path":"diario/registro.jsonl"}],"recados":[{"name":HOJE+".md","type":"file","path":"recados/"+HOJE+".md"},{"name":"2026-12-08.md","type":"file","path":"recados/2026-12-08.md"}],"descoberta":[{"name":"2026-12-08","type":"dir","path":"descoberta/2026-12-08"}],"cenarios/lojista":[],"cenarios/consumidor":[]}
 trig={"data":[{"name":"Vendas em Dia: rodadas de hora em hora","enabled":True,"cron_expression":"3 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23 * * *","next_run_at":"2026-12-08T18:00:00Z"},{"name":"Vendas em Dia: construção de hoje (15h)","enabled":True,"next_run_at":"2026-12-08T18:00:00Z","run_once_at":"2026-12-08T18:00:00Z"},{"name":"Vendas em Dia: descoberta de hoje (13h45)","enabled":False,"run_once_at":"2026-12-08T16:45:00Z","last_run":{"status":"ROUTINE_RUN_STATUS_PENDING"}}]}
 mock="""window.__FS=%s;window.__DIRS=%s;window.__TRIG=%s;window.__ESCRITO=[];
@@ -79,6 +84,15 @@ async def main():
     assert "A (sim, hoje)" in espera, "opção com vírgula foi partida em dois botões"
     for v in ["tarefas","conversa","diario","consumo","ajustes"]:
       await pg.evaluate(f"location.hash='#{v}'"); await pg.wait_for_timeout(400); await pg.screenshot(path=f"/tmp/sala-{v}.png",full_page=True)
+    # C2: Bastidores mostra as conversas, com filtro por tipo
+    await pg.evaluate("location.hash='#bastidores'"); await pg.wait_for_timeout(400); await pg.screenshot(path="/tmp/sala-bastidores.png",full_page=True)
+    bast = await pg.inner_text("#vista-bastidores"); print("bastidores:", bast.replace("\n"," / ")[:300])
+    assert "C1: tirar o que é falso da Sala" in bast and "aniversário duas vezes" in bast and "Decidi manter" in bast, "Bastidores não mostrou as conversas"
+    assert "Revisor para Designer" in bast and "Devolução" in bast, "Bastidores não diz quem falou com quem e o tipo"
+    await pg.click("#vista-bastidores .filtros button:has-text('Devoluções')"); await pg.wait_for_timeout(300)
+    bast = await pg.inner_text("#vista-bastidores")
+    assert "aniversário duas vezes" in bast and "C1: tirar" not in bast and "Decidi manter" not in bast, "filtro de devoluções mostra outros tipos"
+    await pg.click("#vista-bastidores .filtros button:has-text('Tudo')"); await pg.wait_for_timeout(200)
     ajustes = await pg.inner_text("#vista-ajustes")
     assert "Nada entra no principal sem sua aprovação" not in ajustes and "Principal parado" in ajustes, "Configurações não dizem que o principal está parado"
     assert "até 17h" not in ajustes and "madrugada estão pausadas" in ajustes, "Configurações com horário de boletim antigo"
@@ -106,6 +120,11 @@ async def main():
       sob = [(a,b) for i,a in enumerate(cx) for b in cx[i+1:] if a[0] < b[1] and b[0] < a[1] and a[2] < b[3] and b[2] < a[3]]
       print("rotulos da regua em", larg, "px:", len(cx), "sobrepostos:", len(sob)); assert not sob, "rotulos da regua um em cima do outro em %d px" % larg
     await m.set_viewport_size({"width":390,"height":844}); await m.reload(); await m.wait_for_timeout(1500); await m.screenshot(path="/tmp/sala-celular-topo.png")
+    for larg in (390, 320):
+      await m.set_viewport_size({"width":larg,"height":844}); await m.wait_for_timeout(300)
+      cort = await m.evaluate("[...document.querySelectorAll('#navBarra .nav-item')].filter(b => { const s = b.querySelector('span'); return s.scrollWidth > s.clientWidth + 1 || s.getBoundingClientRect().height > 20 || b.getBoundingClientRect().width < 44; }).map(b => b.querySelector('span').textContent)")
+      print("barra de baixo em", larg, "px, itens cortados ou estreitos:", cort); assert not cort, "barra de baixo com item cortado ou menor que 44 px em %d px: %s" % (larg, cort)
+    await m.evaluate("location.hash='#bastidores'"); await m.wait_for_timeout(400); await m.screenshot(path="/tmp/sala-bastidores-celular.png",full_page=True)
     agora_txt = await pg.evaluate("[...document.querySelectorAll('.agora-txt')].map(x=>x.textContent).join(' | ')"); print("agora:", agora_txt)
     assert "Desenhando o modulo Agenda" in agora_txt, "o agora do agente nao apareceu"
     print("tarefas:", await pg.evaluate("document.querySelectorAll('.agente .tarefa-atual')[4].textContent"));print("faixa:", await pg.inner_text("#faixaTxt")); print("erros:",erros)

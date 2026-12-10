@@ -69,7 +69,7 @@ p{margin:0}
 .cabeca .sub{color:var(--tinta-2);font-size:var(--t2);margin-top:4px}
 
 /* Barra inferior (celular) */
-.barra{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--superficie);box-shadow:0 -1px 0 var(--grade);display:grid;grid-template-columns:repeat(6,1fr);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
+.barra{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--superficie);box-shadow:0 -1px 0 var(--grade);display:grid;grid-template-columns:repeat(7,1fr);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
 .nav-item{appearance:none;border:0;background:none;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:var(--t1);color:var(--tinta-2);border-radius:10px;cursor:pointer;position:relative;padding:4px 0}
 .nav-item[aria-current="page"]{color:var(--destaque);font-weight:600}
 .nav-item[aria-current="page"]::before{content:"";position:absolute;top:2px;width:28px;height:3px;border-radius:3px;background:var(--destaque)}
@@ -284,6 +284,13 @@ label.rot{display:block;font-size:var(--t2);font-weight:600;margin-bottom:6px}
 .filtros{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:20px}
 .filtros button{appearance:none;border:0;background:var(--superficie);min-height:44px;padding:0 14px;border-radius:999px;font-size:var(--t2);font-weight:600;color:var(--tinta-2);display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap}
 .filtros button[aria-pressed="true"]{background:var(--tinta);color:var(--superficie)}
+.bast-dia{font-size:var(--t2);font-weight:700;margin:18px 0 8px}
+.bast-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.bast-lista .msg{max-width:min(640px,100%)}
+.bast-lista .msg.forte{box-shadow:inset 3px 0 0 var(--trava)}
+.tipo-m{font-weight:700;color:var(--tinta)}
+.barra .nav-item span{max-width:100%;text-align:center;white-space:nowrap}
+@media (max-width:359px){.barra{padding-left:0;padding-right:0}.barra .nav-item{font-size:11px;letter-spacing:-.02em}}
 .dia{background:var(--superficie);border-radius:var(--raio);box-shadow:var(--sombra);margin-bottom:12px;overflow:hidden}
 .dia-cabeca{appearance:none;border:0;background:none;width:100%;text-align:left;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:14px 16px;min-height:44px;color:var(--tinta)}
 .dia-cabeca:hover{background:var(--fundo-2)}
@@ -416,12 +423,13 @@ details.bloco{padding:16px 20px}
   <nav class="lateral" aria-label="Seções">
     <div class="marca"><strong>Sala de comando</strong><span>Vendas em Dia</span></div>
     <div id="navLateral" style="display:contents"></div>
-    <p class="rodape">Teclas <kbd>1</kbd> a <kbd>6</kbd> trocam de tela.</p>
+    <p class="rodape">Teclas <kbd>1</kbd> a <kbd>7</kbd> trocam de tela.</p>
   </nav>
   <main class="conteudo" id="principal" tabindex="-1">
     <section class="vista" id="vista-geral" aria-labelledby="h-geral"></section>
     <section class="vista" id="vista-tarefas" aria-labelledby="h-tarefas" hidden></section>
     <section class="vista" id="vista-conversa" aria-labelledby="h-conversa" hidden></section>
+    <section class="vista" id="vista-bastidores" aria-labelledby="h-bastidores" hidden></section>
     <section class="vista" id="vista-diario" aria-labelledby="h-diario" hidden></section>
     <section class="vista" id="vista-consumo" aria-labelledby="h-consumo" hidden></section>
     <section class="vista" id="vista-ajustes" aria-labelledby="h-ajustes" hidden></section>
@@ -495,7 +503,7 @@ const NS = "http://www.w3.org/2000/svg";
 function svgEl(tag, attrs, filhos){ const n = document.createElementNS(NS, tag); for(const k in (attrs||{})) n.setAttribute(k, String(attrs[k])); (filhos||[]).forEach(f => f && n.appendChild(f)); return n; }
 const ICONES = {
   geral:"M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", tarefas:"M4 4h4v16H4zM10 4h4v11h-4zM16 4h4v7h-4z",
-  conversa:"M4 5h16v11H10l-6 4z", diario:"M6 3h12v18H6zM9 7h6M9 11h6M9 15h3", consumo:"M4 18a8 8 0 1 1 16 0M12 18l4-6",
+  conversa:"M4 5h16v11H10l-6 4z", bastidores:"M3 4h12v8H8l-5 3zM18 8h3v9l-3-2h-7v-1", diario:"M6 3h12v18H6zM9 7h6M9 11h6M9 15h3", consumo:"M4 18a8 8 0 1 1 16 0M12 18l4-6",
   ajustes:"M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4", trabalhando:"M8 5l11 7-11 7z", parado:"M9 6v12M15 6v12",
   esperando:"M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5l3 2", travado:"M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
   check:"M5 12.5l4.5 4.5L19 7.5", x:"M6 6l12 12M18 6L6 18", semrodar:"M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM8 12h8",
@@ -508,7 +516,7 @@ const ICONES = {
 function icone(nome, cls){ const s = svgEl("svg", {viewBox:"0 0 24 24", class:"ic" + (cls ? " " + cls : ""), "aria-hidden":"true", focusable:"false"}); s.appendChild(svgEl("path", {d:ICONES[nome] || ICONES.info})); return s; }
 const SEM_TAREFA = {id:"", titulo:"Sem tarefa no momento", agente:"", etapas:[], testes:{estado:"semrodar", ok:0, total:0, detalhe:[]}};
 function agente(id){ return DADOS.agentes.find(a => a.id === id); }
-function nomeDe(id){ if(id === "voce") return "Você"; const a = agente(id); return a ? a.nome : (id || ""); }
+function nomeDe(id){ if(id === "voce" || id === "vini") return "Você"; const a = agente(id); return a ? a.nome : (id || ""); }
 function tarefaDados(id){ return DADOS.tarefas.find(t => t.id === id) || SEM_TAREFA; }
 function tarefaEstado(id){ return estado.tarefas.find(t => t.id === id) || {id:"", coluna:"afazer", feitas:0}; }
 function corAgente(id){ return "var(--s-" + id + ", var(--tinta-3))"; }
@@ -838,7 +846,7 @@ async function recadosDaSala(){
 }
 
 /* ===================== NAVEGAÇÃO ===================== */
-const VISTAS = [["geral","Visão geral","Geral"],["tarefas","Tarefas","Tarefas"],["conversa","Conversa","Conversa"],["diario","Diário","Diário"],["consumo","Consumo do plano","Consumo"],["ajustes","Configurações","Ajustes"]];
+const VISTAS = [["geral","Visão geral","Geral"],["tarefas","Tarefas","Tarefas"],["conversa","Conversa","Conversa"],["bastidores","Bastidores","Equipe"],["diario","Diário","Diário"],["consumo","Consumo do plano","Consumo"],["ajustes","Configurações","Ajustes"]];
 function montarNav(){
   const lat = document.getElementById("navLateral"), bar = document.getElementById("navBarra"); lat.textContent = ""; bar.textContent = "";
   const n = pendencias().length;
@@ -857,7 +865,7 @@ function irPara(id, opts){
 function renderizar(id){
   const v = document.getElementById("vista-" + id);
   if(!DADOS.carregado){ v.textContent = ""; v.appendChild(cabeca(id, nomeVista(id))); v.appendChild(el("p", {class:"carregando", text: mcp === false ? "Esta página precisa da sua conexão do GitHub. Abra no claude.ai, com a sua conta, e aceite o acesso quando ela pedir." : "Lendo o repositório..."})); return; }
-  ({geral:vGeral, tarefas:vTarefas, conversa:vConversa, diario:vDiario, consumo:vConsumo, ajustes:vAjustes})[id]();
+  ({geral:vGeral, tarefas:vTarefas, conversa:vConversa, bastidores:vBastidores, diario:vDiario, consumo:vConsumo, ajustes:vAjustes})[id]();
 }
 function cabeca(id, titulo, sub, acao){ return el("div", {class:"cabeca"}, [el("div", {}, [el("h1", {id:"h-" + id, text:titulo}), sub ? el("p", {class:"sub", text:sub}) : null]), acao || null]); }
 function nomeVista(id){ return VISTAS.find(v => v[0] === id)[1]; }
@@ -1165,6 +1173,33 @@ async function enviarConversa(){
 }
 
 /* ===================== 4. DIÁRIO ===================== */
+/* ===================== BASTIDORES: pedidos e respostas entre os agentes (diario/conversas.jsonl) ===================== */
+const TIPOS_CONV = {pedido:"Pedido", resposta:"Resposta", devolucao:"Devolução", discordancia:"Discordância", decisao:"Decisão", aviso:"Aviso"};
+const FILTROS_BAST = [["todos","Tudo"],["discordancia","Discordâncias"],["devolucao","Devoluções"],["decisao","Decisões"]];
+function vBastidores(){
+  const v = document.getElementById("vista-bastidores"); v.textContent = "";
+  v.appendChild(cabeca("bastidores", "Bastidores", "O que a equipe pede, responde e decide entre si. Últimos 7 dias."));
+  const todas = DADOS.conversasEquipe || [], f = TIPOS_CONV[estado.ui.filtroBast] ? estado.ui.filtroBast : "todos";
+  const fil = el("div", {class:"filtros", role:"group", "aria-label":"Mostrar"});
+  FILTROS_BAST.forEach(([id, n]) => { const q = id === "todos" ? todas.length : todas.filter(c => c.tipo === id).length;
+    fil.appendChild(el("button", {type:"button", "aria-pressed": f === id ? "true" : "false", onclick:() => { estado.ui.filtroBast = id; salvar(); vBastidores(); }}, [n + " (" + q + ")"])); });
+  v.appendChild(fil);
+  const lista = todas.filter(c => f === "todos" || c.tipo === f);
+  if(!lista.length){ v.appendChild(el("p", {class:"discreto", text: todas.length ? "Nada deste tipo nos últimos 7 dias." : "Nenhuma conversa registrada ainda."})); return; }
+  const dias = [...new Set(lista.map(c => c.data))].sort().reverse();
+  dias.forEach(dia => {
+    v.appendChild(el("h2", {class:"bast-dia", text: dia === HOJE ? "Hoje" : capital(dataLonga(dia))}));
+    const ol = el("ol", {class:"bast-lista"});
+    lista.filter(c => c.data === dia).forEach(c => {
+      const forte = c.tipo === "discordancia" || c.tipo === "devolucao";
+      ol.appendChild(el("li", {class:"msg agente-m" + (forte ? " forte" : "")}, [
+        el("div", {class:"de"}, [ponto(c.de), el("span", {class:"tipo-m", text: TIPOS_CONV[c.tipo] || "Aviso"}), el("span", {text: nomeDe(c.de) + (c.para ? " para " + nomeDe(c.para) : "")}),
+          el("span", {class:"num", text: c.hora || ""}), c.tarefa ? el("span", {text:"Tarefa " + c.tarefa}) : null]),
+        el("p", {text: c.texto})]));
+    });
+    v.appendChild(ol);
+  });
+}
 function vDiario(){
   const v = document.getElementById("vista-diario"); v.textContent = "";
   v.appendChild(cabeca("diario", "Diário"));
@@ -1314,6 +1349,10 @@ async function atualizar(){
     rodadas.sort((a,b) => String(a.next_run_at).localeCompare(String(b.next_run_at)));
     let commits = []; try{ const d = dados(await chamar("github", "list_commits", {owner:DONO, repo:REPO, sha:RAMO, perPage:12, fields:["sha","html_url","commit"]})); commits = Array.isArray(d) ? d : (d && (d.commits || d.items || d.data)) || []; }catch(e){ commits = []; }
     DADOS.commits = commits;
+    const conv = await arquivo("diario/conversas.jsonl"), semanaC = new Set(ultimos7());
+    DADOS.conversasEquipe = (conv.texto || "").split("\n").map(s => { try{ return JSON.parse(s); }catch(e){ return null; } })
+      .filter(c => c && c.texto && semanaC.has(c.data)).map(c => Object.assign({}, c, {de: /^cliente-/.test(c.de) ? "clientes" : c.de, para: /^cliente-/.test(c.para || "") ? "clientes" : c.para}))
+      .sort((a, b) => (a.data + (a.hora || "")).localeCompare(b.data + (b.hora || "")));
     const registro = reg.texto.split("\n").map(s => { try{ return JSON.parse(s); }catch(e){ return null; } }).filter(Boolean);
     DADOS.docs = [["documento-do-produto.md","Documento do produto"],["lista-de-melhorias.md","Lista de melhorias"]];
     dirDesc.filter(x => x.type === "dir").map(x => x.name).sort().reverse().forEach(d => DADOS.docs.push(["descoberta/" + d + "/proposta.md", "Proposta da descoberta de " + fmtData(d)]));
