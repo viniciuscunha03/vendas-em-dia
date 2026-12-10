@@ -1301,21 +1301,41 @@ class Painel(Reunioes):
         # e a hora da SUA última resposta, não a mesma do rodapé; no WhatsApp, sem a palavra "leitura"
         for x in sistemas:
             x["funciona"], x["situacao"] = self._situacao_conexao(x["chave"], x["estado"])
-        return {"sistemas": sistemas, "sincronizado_em": self.sincronizado_em[11:16], "docs": "docs/conexoes.md"}
+        return {"sistemas": sistemas, "resumo": self._resumo_conexoes(sistemas),
+                "sincronizado_em": self.sincronizado_em[11:16], "docs": "docs/conexoes.md"}
+
+    @staticmethod
+    def _resumo_conexoes(sistemas):
+        # 10/12 15h (sobra da vendedora): uma frase no topo diz se está tudo certo hoje, tirada dos mesmos cartões
+        def juntar(nomes):
+            return nomes[0] if len(nomes) == 1 else ", ".join(nomes[:-1]) + " e " + nomes[-1]
+        atencao = [x for x in sistemas if x["funciona"] in ("Desligada", "Ainda não respondeu")]
+        sem_uso = [x["sistema"] for x in sistemas if x["funciona"] == "Ainda não usada"]
+        if atencao:
+            n = len(atencao)
+            texto = "%d %s de atenção: %s." % (n, "conexão precisa" if n == 1 else "conexões precisam",
+                                               juntar(["%s (%s)" % (x["sistema"], x["funciona"].lower()) for x in atencao]))
+            return {"ok": False, "texto": texto}
+        texto = "Tudo funcionando hoje."
+        if sem_uso:
+            texto += " %s ainda não %s." % (juntar(sem_uso), "é usado" if len(sem_uso) == 1 else "são usados")
+        return {"ok": True, "texto": texto}
 
     def _situacao_conexao(self, chave, estado):
         lido = getattr(self, "lidos", {}).get(chave, "")
         quando = (("hoje, " if lido[:10] == self.hoje() else u.ddmm(lido[:10]) + ", ") + lido[11:16]) if lido else ""
-        teste = " de teste" if estado == "simulado" else ""
+        # 10/12 15h (sobra da vendedora): sem o selo "Simulado" ao lado de "Funcionando"; a palavra diz as duas coisas
+        # uma vez só ("Funcionando (dados de teste)") e a linha de baixo não repete "de teste"
+        funcionando = "Funcionando (dados de teste)" if estado == "simulado" else "Funcionando"
         if estado == "desligado":
             return "Desligada", "Não lê nada."
         if chave == "crm_externo":   # o painel ainda não chama o HubSpot em lugar nenhum
             return "Ainda não usada", "Não lê nem grava nada por enquanto."
         if chave == "mensageria":
-            return "Funcionando", ("Última conversa aberta: %s" % quando) if quando else "Ainda nenhuma conversa aberta."
+            return funcionando, ("Última conversa aberta: %s" % quando) if quando else "Ainda nenhuma conversa aberta."
         if not quando:
-            return "Ainda não respondeu", "Ainda sem leitura%s." % teste
-        return "Funcionando", "Última leitura%s: %s" % (teste, quando)
+            return "Ainda não respondeu", "Ainda sem leitura."
+        return funcionando, "Última leitura: %s" % quando
 
     # ================================================================ Busca
     def busca(self, q):

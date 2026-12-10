@@ -196,7 +196,9 @@ def percorrer(pg, nome, largo):
     r.comeca("ver as conexões")
     r.nav("conexoes")
     assert pg.locator(".cnx").count() == 6
-    assert pg.locator(".estado.simulado").count() >= 5
+    # 10/12 15h: sem selo "Simulado"; a linha diz "Funcionando (dados de teste)" e o topo diz se está tudo certo
+    assert pg.locator(".cnx-funciona", has_text="Funcionando (dados de teste)").count() >= 5
+    assert pg.locator(".cnx-geral").inner_text().startswith("Tudo funcionando hoje")
 
     r.comeca("desfazer o último")
     r.nav("clientes")

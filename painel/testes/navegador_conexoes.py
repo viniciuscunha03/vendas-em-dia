@@ -9,6 +9,8 @@ título da conexão em uma linha (revisor, 10/12 10h); no computador, cartões d
 ("Ver como conectar") e a folha mostra o que lê, grava e passa pela IA, com o aviso de simulação.
 10/12 14h: cada cartão diz em palavras se funciona ("Funcionando" ou o problema); no WhatsApp, a linha de situação
 não usa a palavra "leitura".
+10/12 15h: no topo, uma frase diz se está tudo certo hoje; o cartão não tem mais o selo "Simulado" ao lado de
+"Funcionando" (a linha diz "Funcionando (dados de teste)"), e "teste" aparece uma vez só no cartão.
 
 Uso: python3 testes/navegador_conexoes.py
 """
@@ -44,13 +46,16 @@ def principal():
             pg.evaluate("location.hash = '#/conexoes'")
             pg.wait_for_selector(".cnx")
             pg.wait_for_timeout(300)
-            x = pg.evaluate("""() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
+            x = pg.evaluate("""() => ({ geral: ((document.querySelector('main .cnx-geral') || {}).textContent || '').trim(),
+              geral_antes: (() => { const g = document.querySelector('main .cnx-geral'), l = document.querySelector('main .conexoes');
+                return !!g && !!l && !!(g.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING); })(),
+              sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
               link: Math.round(document.querySelector("[data-k='docs-topo']").getBoundingClientRect().height),
               cartoes: [...document.querySelectorAll('.cnx')].map(c => { const r = c.getBoundingClientRect();
                 const t = c.querySelector('h2').getBoundingClientRect(); const bt = c.querySelector('.bt').getBoundingClientRect();
                 const h2 = c.querySelector('h2'); const lh = parseFloat(getComputedStyle(h2).lineHeight) || 24;
                 return { umalinha: h2.getBoundingClientRect().height < lh * 1.5, y: Math.round(r.top), tit: Math.round(t.top), bt: Math.round(bt.top), bth: Math.round(bt.height),
-                  estado: (c.querySelector('.estado') || {}).textContent || '',
+                  selo: !!c.querySelector('.estado'), texto: c.innerText,
                   resumo: ((c.querySelector('.cnx-resumo') || {}).textContent || '').trim(), dl: !!c.querySelector('dl'),
                   rotulo: c.querySelector('.bt').textContent.trim(), chave: (c.querySelector('.bt').dataset.k || '').replace('conectar-', ''),
                   funciona: ((c.querySelector('.cnx-funciona') || {}).textContent || '').trim(),
@@ -62,6 +67,8 @@ def principal():
                 falhas.append("%s: rola para o lado (%d/%d)" % (nome, x["sw"], x["cw"]))
             if pg.evaluate(DICA):
                 falhas.append("%s: dica de uso aberta em Conexões" % nome)
+            if not (x["geral"].startswith("Tudo funcionando hoje") or "de atenção:" in x["geral"]) or not x["geral_antes"]:
+                falhas.append("%s: falta a frase do topo que diz se está tudo certo hoje: %r" % (nome, x["geral"]))
             if not x["cartoes"]:
                 falhas.append("%s: nenhuma conexão na tela" % nome)
             if x["link"] < 44:
@@ -69,8 +76,10 @@ def principal():
             for k in x["cartoes"]:
                 if not k["umalinha"]:
                     falhas.append("%s: título da conexão quebra em duas linhas" % nome)
-                if not k["estado"].strip():
-                    falhas.append("%s: conexão sem estado em texto" % nome)
+                if k["selo"] or "Simulado" in k["texto"]:
+                    falhas.append("%s: cartão %s ainda com o selo Simulado ao lado de Funcionando" % (nome, k["chave"]))
+                if k["texto"].lower().count("teste") > 1:
+                    falhas.append("%s: cartão %s repete a ideia de teste: %r" % (nome, k["chave"], k["texto"]))
                 palavras = len(k["resumo"].split())
                 frases = len([f for f in k["resumo"].replace(";", ".").split(".") if f.strip()])
                 if not k["resumo"] or palavras > 10 or k["resumo"].count(".") > 1:
@@ -89,7 +98,7 @@ def principal():
                     if "Conectado" in k["sit"]["txt"]:
                         falhas.append("%s: linha de situação diz Conectado: %r" % (nome, k["sit"]["txt"]))
                 # 10/12 14h: diz em palavras se funciona, ou qual é o problema
-                if k["funciona"] not in ("Funcionando", "Ainda não usada", "Desligada", "Ainda não respondeu"):
+                if k["funciona"] not in ("Funcionando (dados de teste)", "Ainda não usada", "Desligada", "Ainda não respondeu"):
                     falhas.append("%s: cartão %s não diz se funciona: %r" % (nome, k["chave"], k["funciona"]))
                 if k["bth"] < 44:
                     falhas.append("%s: Conectar com %d px de altura" % (nome, k["bth"]))

@@ -631,6 +631,9 @@ mark.atual{background:var(--destaque);color:var(--sobre-acao)}
 .cnx-funciona.ok{color:var(--feito)}
 .cnx-funciona:not(.ok){color:var(--aviso);background:var(--aviso-fundo);padding:2px var(--e2);border-radius:6px;justify-self:start;width:fit-content}
 .cnx-funciona + .cnx-situacao{margin-top:calc(-1 * var(--e2))}
+/* 10/12 15h: a frase do topo que diz se está tudo certo hoje */
+.cnx-geral{font-weight:var(--p-medio);padding:var(--e2) var(--e3);border-radius:var(--raio);background:var(--aviso-fundo);color:var(--aviso);margin-bottom:var(--e3)}
+.cnx-geral.ok{background:var(--feito-fundo);color:var(--feito)}
 /* revisor 10/12 10h: título numa linha só; se não couber com o selo, o selo desce (títulos da mesma linha ficam na mesma altura) */
 .cnx-cab{flex-wrap:wrap;row-gap:var(--e1)}
 .cnx-cab h2{white-space:nowrap}

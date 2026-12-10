@@ -20,8 +20,8 @@ class TestConexoesSituacao(unittest.TestCase):
         for chave in ("pedidos", "email", "agenda", "sugestoes"):
             s = r[chave]
             self.assertEqual(s["estado"], "simulado", chave)
-            self.assertEqual(s["funciona"], "Funcionando", chave)
-            self.assertEqual(s["situacao"], "Última leitura de teste: hoje, %s" % p.lidos[chave][11:16], chave)
+            self.assertEqual(s["funciona"], "Funcionando (dados de teste)", chave)
+            self.assertEqual(s["situacao"], "Última leitura: hoje, %s" % p.lidos[chave][11:16], chave)
         for s in r.values():
             for t in (s["funciona"], s["situacao"]):
                 self.assertNotIn("—", t)
@@ -33,14 +33,14 @@ class TestConexoesSituacao(unittest.TestCase):
         p.lidos["email"] = "2026-12-07T09:15:00"
         p.lidos["agenda"] = "2026-12-06T18:02:00"
         r = sistemas(p)
-        self.assertEqual(r["email"]["situacao"], "Última leitura de teste: hoje, 09:15")
-        self.assertEqual(r["agenda"]["situacao"], "Última leitura de teste: 06/12, 18:02")
+        self.assertEqual(r["email"]["situacao"], "Última leitura: hoje, 09:15")
+        self.assertEqual(r["agenda"]["situacao"], "Última leitura: 06/12, 18:02")
         self.assertNotEqual(r["email"]["situacao"], r["pedidos"]["situacao"])
 
     def test_whatsapp_sem_leitura_e_com_a_hora_da_ultima_conversa_aberta(self):
         p = apoio.painel()
         w = sistemas(p)["mensageria"]
-        self.assertEqual(w["funciona"], "Funcionando")
+        self.assertEqual(w["funciona"], "Funcionando (dados de teste)")
         self.assertEqual(w["situacao"], "Ainda nenhuma conversa aberta.")
         self.assertNotIn("leitura", w["situacao"].lower())
         # abrir uma conversa mais tarde muda só a hora do WhatsApp
@@ -52,7 +52,7 @@ class TestConexoesSituacao(unittest.TestCase):
         r = sistemas(p)
         self.assertEqual(r["mensageria"]["situacao"], "Última conversa aberta: hoje, 10:57")
         self.assertNotIn("leitura", r["mensageria"]["situacao"].lower())
-        self.assertEqual(r["pedidos"]["situacao"], "Última leitura de teste: hoje, 10:40")
+        self.assertEqual(r["pedidos"]["situacao"], "Última leitura: hoje, 10:40")
 
     def test_hubspot_diz_que_ainda_nao_e_usada(self):
         s = sistemas(apoio.painel())["crm_externo"]
@@ -71,7 +71,45 @@ class TestConexoesSituacao(unittest.TestCase):
         r = sistemas(p)
         for chave in ("pedidos", "email", "agenda", "sugestoes"):
             self.assertEqual(r[chave]["funciona"], "Ainda não respondeu", chave)
-            self.assertEqual(r[chave]["situacao"], "Ainda sem leitura de teste.", chave)
+            self.assertEqual(r[chave]["situacao"], "Ainda sem leitura.", chave)
+
+    # 10/12 15h (sobra da vendedora): "Simulado" e "Funcionando" juntos confundiam; a ideia de teste aparece uma vez só
+    def test_teste_dito_uma_vez_so(self):
+        for s in sistemas(apoio.painel()).values():
+            junto = (s["funciona"] + " " + s["situacao"]).lower()
+            self.assertLessEqual(junto.count("teste"), 1, s["chave"])
+            self.assertNotIn("simulado", junto)
+
+
+class TestConexoesResumo(unittest.TestCase):
+    """10/12 15h (sobra da vendedora): uma frase no topo diz se está tudo certo hoje, dos mesmos dados dos cartões."""
+
+    def resumo(self, p):
+        return apoio.chamar(p, "GET", "/api/conexoes")[1]["resumo"]
+
+    def test_tudo_certo(self):
+        r = self.resumo(apoio.painel())
+        self.assertTrue(r["ok"])
+        self.assertEqual(r["texto"], "Tudo funcionando hoje. HubSpot ainda não é usado.")
+
+    def test_uma_precisa_de_atencao(self):
+        p = apoio.painel()
+        p.con["email"].estado = "desligado"
+        r = self.resumo(p)
+        self.assertFalse(r["ok"])
+        nome = sistemas(p)["email"]["sistema"]
+        self.assertEqual(r["texto"], "1 conexão precisa de atenção: %s (desligada)." % nome)
+
+    def test_duas_precisam_de_atencao(self):
+        p = apoio.painel()
+        p.con["email"].estado = "desligado"
+        del p.lidos["agenda"]
+        r = self.resumo(p)
+        s = sistemas(p)
+        self.assertEqual(r["texto"], "2 conexões precisam de atenção: %s (desligada) e %s (ainda não respondeu)."
+                         % (s["email"]["sistema"], s["agenda"]["sistema"]))
+        for t in ("—", "–"):
+            self.assertNotIn(t, r["texto"])
 
 
 if __name__ == "__main__":

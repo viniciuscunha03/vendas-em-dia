@@ -40,7 +40,6 @@ TELAS.numeros = function () {
 };
 
 /* ===================================================================== CONEXÕES */
-var NOME_ESTADO = { simulado: "Simulado", desligado: "Desligado", conectado: "Conectado" };
 /* 10/12 11h (tarefa 14, 8b): o cartão diz numa frase o que a conexão traz; o que lê, grava e passa pela IA
    veio para esta folha, junto do passo a passo (nada se perde, nada se repete no cartão) */
 function folhaConectar(s) {
@@ -55,14 +54,17 @@ function folhaConectar(s) {
 TELAS.conexoes = function () {
   return api("GET", "/api/conexoes").then(function (r) {
     return [topo("Conexões", el("p", { "class": "sub-topo", text: "Tudo simulado: nada sai deste computador." })), el("main", null, [
+      /* 10/12 15h (sobra da vendedora): uma frase diz se está tudo certo hoje, tirada dos mesmos cartões */
+      r.resumo ? el("p", { "class": "cnx-geral" + (r.resumo.ok ? " ok" : ""), role: "status", text: r.resumo.texto }) : null,
       el("p", { "class": "nota cnx-nota" }, ["Cada conexão pode ser trocada pela real, uma de cada vez. ",
         link("Como vai funcionar", DEMO ? "../docs/conexoes.md" : "/docs/conexoes.md", { "class": "ligacao", k: "docs-topo" })]),
       el("ul", { "class": "conexoes" }, r.sistemas.map(function (s) {
         return el("li", { "class": "cnx" }, [
-          el("div", { "class": "cnx-cab" }, [el("h2", { text: s.sistema }), el("span", { "class": "estado " + s.estado, text: NOME_ESTADO[s.estado] || s.estado })]),
+          /* 10/12 15h: sem o selo "Simulado" ao lado de "Funcionando" (confundia); a linha de baixo diz "Funcionando (dados de teste)" */
+          el("div", { "class": "cnx-cab" }, [el("h2", { text: s.sistema })]),
           el("p", { "class": "cnx-resumo", text: s.resumo }),
           /* 10/12 14h: em palavras se funciona ("Funcionando" ou o problema) e a hora da última resposta desta conexão */
-          s.funciona ? el("p", { "class": "cnx-funciona" + (s.funciona === "Funcionando" ? " ok" : ""), text: s.funciona }) : null,
+          s.funciona ? el("p", { "class": "cnx-funciona" + (s.funciona.indexOf("Funcionando") === 0 ? " ok" : ""), text: s.funciona }) : null,
           s.situacao ? el("p", { "class": "nota cnx-situacao", text: s.situacao }) : null,
           /* "Ver como conectar": diz antes do toque que abre o passo a passo, sem conectar nada */
           botao("Ver como conectar", { "class": "bt quieto pequeno", k: "conectar-" + s.chave }, function () { folhaConectar(s); })

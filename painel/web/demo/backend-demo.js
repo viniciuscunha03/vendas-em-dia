@@ -997,16 +997,28 @@
     var d = DESC.sugestoes; s.push({ chave: "sugestoes", sistema: d.sistema, resumo: d.resumo, estado: SUG.estado, le: d.le, grava: d.grava, ia: d.ia, passos: d.passos });
     /* 10/12 14h (vendedora, 12h): cada cartão diz em palavras se funciona e a hora da SUA última resposta */
     s.forEach(function (x) { var r = situacaoConexao(x.chave, x.estado); x.funciona = r[0]; x.situacao = r[1]; });
-    return { sistemas: s, sincronizado_em: (S.sincronizado_em || "").slice(11, 16), docs: "docs/conexoes.md" };
+    return { sistemas: s, resumo: resumoConexoes(s), sincronizado_em: (S.sincronizado_em || "").slice(11, 16), docs: "docs/conexoes.md" };
   }
+  /* 10/12 15h (sobra da vendedora): uma frase no topo diz se está tudo certo hoje, tirada dos mesmos cartões */
+  function resumoConexoes(s) {
+    function juntar(n) { return n.length === 1 ? n[0] : n.slice(0, -1).join(", ") + " e " + n[n.length - 1]; }
+    var at = s.filter(function (x) { return x.funciona === "Desligada" || x.funciona === "Ainda não respondeu"; });
+    var semUso = s.filter(function (x) { return x.funciona === "Ainda não usada"; }).map(function (x) { return x.sistema; });
+    if (at.length) return { ok: false, texto: at.length + " " + (at.length === 1 ? "conexão precisa" : "conexões precisam") + " de atenção: " +
+      juntar(at.map(function (x) { return x.sistema + " (" + x.funciona.toLowerCase() + ")"; })) + "." };
+    var t = "Tudo funcionando hoje.";
+    if (semUso.length) t += " " + juntar(semUso) + " ainda não " + (semUso.length === 1 ? "é usado" : "são usados") + ".";
+    return { ok: true, texto: t };
+  }
+  /* 10/12 15h: sem o selo "Simulado" ao lado de "Funcionando"; a palavra diz as duas coisas uma vez só */
   function situacaoConexao(chave, estado) {
     var l = (S.lidos || {})[chave] || "", quando = l ? (l.slice(0, 10) === hoje() ? "hoje, " : ddmm(l.slice(0, 10)) + ", ") + l.slice(11, 16) : "";
-    var teste = estado === "simulado" ? " de teste" : "";
+    var funcionando = estado === "simulado" ? "Funcionando (dados de teste)" : "Funcionando";
     if (estado === "desligado") return ["Desligada", "Não lê nada."];
     if (chave === "crm_externo") return ["Ainda não usada", "Não lê nem grava nada por enquanto."];
-    if (chave === "mensageria") return ["Funcionando", quando ? "Última conversa aberta: " + quando : "Ainda nenhuma conversa aberta."];
-    if (!quando) return ["Ainda não respondeu", "Ainda sem leitura" + teste + "."];
-    return ["Funcionando", "Última leitura" + teste + ": " + quando];
+    if (chave === "mensageria") return [funcionando, quando ? "Última conversa aberta: " + quando : "Ainda nenhuma conversa aberta."];
+    if (!quando) return ["Ainda não respondeu", "Ainda sem leitura."];
+    return [funcionando, "Última leitura: " + quando];
   }
   function busca(q) {
     q = semAcento(q).trim();
