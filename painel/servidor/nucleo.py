@@ -1266,6 +1266,12 @@ class Painel(Reunioes):
                 return "Igual ao mesmo período."
             return "%s %s." % (u.dinheiro(abs(dif)), "acima" if dif > 0 else "abaixo")
 
+        def diferenca(agora, antes):
+            # 10/12 16h (sobra da vendedora): quantidade diz "a mais" ou "a menos" que o mês passado, sem conta de cabeça
+            if agora == antes:
+                return " Igual."
+            return " %d a %s." % (abs(agora - antes), "mais" if agora > antes else "menos")
+
         def vendido(a, b):
             return sum(p["valor"] for p in pedidos if a <= p["data"] <= b)
 
@@ -1281,13 +1287,13 @@ class Painel(Reunioes):
              "comparacao": "%s: %s. %s" % (periodo_ant, u.dinheiro(vend_ant), diferenca_vendido(vend, vend_ant)),
              "definicao": "Soma dos valores dos pedidos de 01/%s até hoje." % hoje[5:7]},
             {"nome": "Clientes ativos", "valor": ativos, "unidade": "clientes",
-             "comparacao": "Em %d de %s: %s" % (int(ant_ate[8:10]), mes_ant, u.plural(ativos_ant, "cliente", "clientes")),
+             "comparacao": "Em %d de %s: %s." % (int(ant_ate[8:10]), mes_ant, u.plural(ativos_ant, "cliente", "clientes")) + diferenca(ativos, ativos_ant),
              "definicao": "Clientes diferentes com pelo menos um pedido nos últimos %d dias, contados até hoje." % self.regras["dias_parado"]},
             {"nome": "Compraram no mês", "valor": comp, "unidade": "clientes",
              "comparacao": "%s: %s" % (periodo_ant, u.plural(comp_ant, "cliente", "clientes")),
              "definicao": "Clientes diferentes com pelo menos um pedido de 01/%s até hoje." % hoje[5:7]},
             {"nome": "Contatos registrados", "valor": cont, "unidade": "contatos",
-             "comparacao": "%s: %s" % (periodo_ant, u.plural(cont_ant, "contato", "contatos")),
+             "comparacao": "%s: %s." % (periodo_ant, u.plural(cont_ant, "contato", "contatos")) + diferenca(cont, cont_ant),
              "definicao": "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês."}]
         funis = []
         for nome in self.funis:
