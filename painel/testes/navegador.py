@@ -462,6 +462,9 @@ def principal():
         # rodada das 11h de 11/12: pé baixo no celular e o que falta para Confirmar tudo junto do botão
         from testes.navegador_pe_baixo import checar as checar_pe
         falhas.extend(checar_pe(b))
+        # sessão das 13h30 de 11/12 (vendedora, 11h21): e-mail em branco não trava Confirmar tudo
+        from testes.navegador_email_em_branco import checar as checar_email
+        falhas.extend(checar_email(b))
         b.close()
     for k, v in relatorio.items():
         if v["erros"]:

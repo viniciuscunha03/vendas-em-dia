@@ -299,11 +299,15 @@ TELAS.pos = function (args) {
         etapa: etapa.value, tarefa: { titulo: tarefaT.value, data: tarefaD.value, falas: (c.tarefa || {}).falas }, email: { assunto: emailA.value, corpo: emailC.value } };
     }
     POS.salvar = function () { var v = valores(); delete v.combinados; POS.rasc = v; };
+    function emailVazio(v) { return !String(v.email.assunto || "").trim() && !String(v.email.corpo || "").trim(); }
     function confirmar(quais) {
       erro.textContent = "";
       var v = valores();
       POS.salvar();
       if (quais.indexOf("combinados") >= 0 && !v.combinados.length) quais = quais.filter(function (q) { return q !== "combinados"; });
+      /* sessão das 13h30 de 11/12 (vendedora, 11h21: "o e-mail vem em branco e Confirmar tudo nunca passa"): e-mail
+         todo em branco é e-mail que ela não quer mandar (a Simone prefere WhatsApp); Confirmar tudo segue sem ele. */
+      if (quais.length > 1 && emailVazio(v)) quais = quais.filter(function (q) { return q !== "email"; });
       if (!r.negocio) quais = quais.filter(function (q) { return q !== "etapa"; });
       var pend = quais.filter(function (q) { return gravados.indexOf(q) < 0; });
       quais.forEach(function (q) { delete POS.abertos[q]; });
@@ -437,7 +441,7 @@ TELAS.pos = function (args) {
         else if (k === "tarefa") {
           if (vazio(v.tarefa.titulo)) l.push({ k: k, f: tarefaT, t: "a próxima tarefa" });
           if (vazio(v.tarefa.data)) l.push({ k: k, f: tarefaD, t: "a data da próxima tarefa" });
-        } else if (k === "email") {
+        } else if (k === "email" && !emailVazio(v)) {
           if (vazio(v.email.assunto)) l.push({ k: k, f: emailA, t: "o assunto do e-mail" });
           if (vazio(v.email.corpo)) l.push({ k: k, f: emailC, t: "o texto do e-mail" });
         }

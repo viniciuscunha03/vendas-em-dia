@@ -93,6 +93,8 @@ def rodar(b, largo, falhas):
 
     # 3. o que falta aparece perto do botão
     r.toque("[data-k=ver-email]")
+    # e-mail começado (texto sem assunto): Confirmar tudo pede o assunto; todo em branco ele segue sem o e-mail
+    pg.fill("[data-k=pos-email-c]", "Oi, Simone, tudo bem?")
     pg.fill("[data-k=pos-email-a]", "")
     pg.evaluate("window.scrollTo(0, 0)")
     falta = pg.locator("[data-k=pos-pe-falta]")
