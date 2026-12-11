@@ -459,6 +459,9 @@ def principal():
         # rodada das 11h de 11/12 (vendedora, 10h21): a Agenda com um número só
         from testes.navegador_agenda_numero import checar as checar_agenda
         falhas.extend(checar_agenda(b))
+        # rodada das 11h de 11/12: pé baixo no celular e o que falta para Confirmar tudo junto do botão
+        from testes.navegador_pe_baixo import checar as checar_pe
+        falhas.extend(checar_pe(b))
         b.close()
     for k, v in relatorio.items():
         if v["erros"]:

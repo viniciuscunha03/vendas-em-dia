@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WhTJ+hE+mfyH+hcdLGQnV9hB1aKUoXChG7NFKD3JRT0='; style-src 'sha256-cNteXabc06y7INd5wgcAvaTSTEAgyVwtJFK4ZUKVw/I='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xv5s0KHpu4BSdPbHpQ+5HfVWdcZ/mh8F/rv8MQw3g+w='; style-src 'sha256-jH6FtNlNJVFt08u9bm5lsf3sxHyeiIHYo+r0Vh6HKHs='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -507,7 +507,14 @@ body.arrasto{user-select:none;-webkit-user-select:none;cursor:grabbing}
 /* rodada das 5h de 11/12: "Levar para a ficha" ao lado de "Confirmar tudo"; Descartar embaixo, largura toda */
 .pe-fixo.com-ficha{grid-template-columns:1fr 1fr}
 .pe-fixo.com-ficha .bt.quieto{grid-column:1/-1;min-height:var(--alvo)}
-.pe-fixo .pe-pessoal{grid-column:1/-1;display:grid;gap:var(--e1);font-size:var(--t-meta)}
+.pe-fixo .pe-pessoal{grid-column:1/-1;font-size:var(--t-meta)}
+/* rodada das 11h de 11/12: lado pessoal numa linha que abre e fecha; o que falta para Confirmar tudo fica junto do botão */
+.pe-fixo .pe-pessoal summary{min-height:var(--alvo);display:flex;align-items:center;gap:var(--e2);cursor:pointer;font-weight:var(--p-medio)}
+.pe-fixo .pe-marcas{display:grid;gap:var(--e1)}
+.pe-fixo .pe-falta{grid-column:1/-1;margin:0;font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--urgente)}
+.pe-fixo .pe-falta[hidden]{display:none}
+.pe-fixo .erro-campo{grid-column:1/-1;margin:0}
+@media (max-width:899px){ .pe-fixo{padding:var(--e2) 0;gap:var(--e1) var(--e2)} }
 .pe-fixo .pe-marca{display:flex;gap:var(--e2);align-items:flex-start;min-height:44px;cursor:pointer}
 .pe-fixo .pe-marca input{width:20px;height:20px;margin-top:2px;flex:none}
 @media (min-width:900px){ .pe-fixo .pe-pessoal{display:none} }
@@ -1685,12 +1692,13 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
   }
   /* Tarefas: a mesma conta do cartão do Início e da tela Tarefas (urgentes, para hoje e se der tempo, sem o Fechar o dia) */
   function contadores() {
-    var p = planoHoje(), pend = 0, ag = agora(), h = hoje();
+    var p = planoHoje(), pend = 0, h = hoje();
     p.blocos.forEach(function (b) { if (b.tipo === "sugestao") b.itens.forEach(function (it) { if (it.estado === "pendente" && it.acao.tipo !== "fechar") pend++; }); });
     return {
       hoje: pend,
       caixa: todos("conversas", function (c) { return c.estado === "precisa"; }).length,
-      agenda: todos("eventos", function (e) { return !e.registrado && e.fim <= ag && e.tipo !== "bloco"; }).filter(function (e) { return eventoCliente(e) && diasEntre(e.fim, ag) <= 7; }).length,
+      /* 11/12: um número só para a Agenda, o mesmo da lista Para registrar de Reuniões */
+      agenda: todos("eventos", function (e) { return !e.registrado; }).filter(function (e) { return eReuniao(e) && jaAconteceu(e) && diasEntre(e.inicio, h) <= 7; }).length,
       clientes: todos("contatos", function (c) { if (naoChamarDe(c)) return false; var d = proximoDoCliente(c)[1]; return d !== "" && d < h; }).length,
       funil: todos("negocios", function (n) { return ["Ativo", "Comprou", "Encerrado"].indexOf(n.etapa) < 0; }).filter(function (n) { return diasEntre(n.etapa_desde, h) >= REGRAS.dias_sem_movimento; }).length
     };
@@ -1920,7 +1928,8 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     (base.registros || []).forEach(function (r, i) {
       if (r.data > h || dias[r.data]) return;
       var reuniao = r.tipo === "reuniao";
-      saida.push({ id: "b" + c.id + "-" + i, tipo: reuniao ? "reuniao" : "contato", tipo_rotulo: reuniao ? "Reunião" : "Contato", titulo: r.resumo, corpo: "",
+      saida.push({ id: "b" + c.id + "-" + i, tipo: reuniao ? "reuniao" : "contato", tipo_rotulo: reuniao ? "Reunião" : "Contato", corpo: "",
+        titulo: SENSIVEL.texto(r.resumo)[0], /* revisor, 11/12 às 10h: a frase da base passa pelo filtro de dado sensível (tarefa 8), igual ao servidor */
         quando: r.data + "T00:00", quando_rotulo: ddmm(r.data), origem: "crm", origem_rotulo: NOME_ORIGEM.crm, feito: true, vence: "", vence_rotulo: "" });
     });
     return saida;
@@ -3028,7 +3037,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
         var ag = k.agenda && typeof k.agenda === "object" ? k.agenda : {};
         var dia = dataValida(ag.data, true), a = horaValida(ag.inicio), b = horaValida(ag.fim);
         if (minutos(b) <= minutos(a)) throw new Erro("O fim precisa ser depois do início.");
-        var evc = { titulo: tipo === "bloco" ? ("Reservado: " + texto).slice(0, 120) : texto.slice(0, 120), inicio: dia + "T" + a, fim: dia + "T" + b, local: tipo === "reuniao" ? ev.local : "" };
+        var evc = { titulo: tipo === "bloco" ? ("Reservado: " + texto).slice(0, 120) : texto.slice(0, 120), inicio: dia + "T" + a, fim: dia + "T" + b, local: tipo === "reuniao" && ev.local !== "Fora da agenda" ? ev.local : "" };  /* 11/12: não herda Fora da agenda (cairia em Para registrar antes da data) */
         var gid = CON.agenda.criar_evento(Object.assign({}, evc, { participantes: [] }));
         compensar("agenda", "apagar_evento", { event_id: gid });
         var agid = inserir("eventos", Object.assign({}, evc, { google_event_id: gid, registrado: 0, tipo: tipo === "bloco" ? "bloco" : "", convite: tipo === "reuniao" ? "rascunho" : "" }));
@@ -3459,9 +3468,9 @@ function desenharCasca() {
   lat.appendChild(el("button", { type: "button", "class": "buscar", k: "lat-buscar", on: { click: abrirBusca } }, [icone("busca", 18), "Buscar", el("kbd", { text: "/" })]));
   NAV.concat([null], NAV_MAIS).forEach(function (it) {
     if (!it) { lat.appendChild(el("div", { "class": "lat-sep", "aria-hidden": "true" })); return; }
-    var semConta = it.r === "agenda"; /* o número de reuniões a registrar fica em Reuniões, não na Agenda */
-    lat.appendChild(el("a", { "class": "lat", href: "#/" + it.r, "aria-current": base === it.r ? "page" : null, "aria-label": semConta ? it.rot : rotuloNav(it, true), k: "lat-" + it.r },
-      [icone(it.ic), el("span", { text: it.longo || it.rot }), it.conta && !semConta ? contaNav(it) : null]));
+    /* 11/12: a Agenda mostra o número (reuniões para registrar), o mesmo do Início e da tela da Agenda */
+    lat.appendChild(el("a", { "class": "lat", href: "#/" + it.r, "aria-current": base === it.r ? "page" : null, "aria-label": rotuloNav(it, true), k: "lat-" + it.r },
+      [icone(it.ic), el("span", { text: it.longo || it.rot }), it.conta ? contaNav(it) : null]));
   });
   lat.appendChild(el("div", { "class": "pe" }, [
     ESTADO.inicio && ESTADO.inicio.relogio_simulado ? el("button", { type: "button", "class": "lat", k: "lat-relogio", on: { click: folhaRelogio } }, [icone("relogio"), el("span", { text: "Relógio: " + ESTADO.inicio.dia_rotulo })]) : null,
@@ -3471,9 +3480,8 @@ function desenharCasca() {
   ]));
   var abas = limpar(document.getElementById("abas"));
   NAV.forEach(function (it) {
-    var semConta = it.r === "agenda";
-    abas.appendChild(el("a", { "class": "aba", href: "#/" + it.r, "aria-current": base === it.r ? "page" : null, "aria-label": semConta ? it.rot : rotuloNav(it), k: "aba-" + it.r },
-      [icone(it.ic), el("span", { "class": "rot", text: it.rot }), semConta ? null : contaNav(it)]));
+    abas.appendChild(el("a", { "class": "aba", href: "#/" + it.r, "aria-current": base === it.r ? "page" : null, "aria-label": rotuloNav(it), k: "aba-" + it.r },
+      [icone(it.ic), el("span", { "class": "rot", text: it.rot }), contaNav(it)]));
   });
 }
 /* botões de busca e "Mais" no topo de cada tela (no celular) */
@@ -4296,13 +4304,20 @@ TELAS.inicio = function () {
     var diaAg = (ag && ag.dias || []).filter(function (d) { return d.hoje; })[0] || { eventos: [] };
     var comp = ordenarEventos(diaAg.eventos.filter(function (e) { return e.tipo !== "bloco" && (!e.passado || e.registrar); }));
     comp = comp.filter(function (e) { return e.registrar; }).concat(comp.filter(function (e) { return !e.registrar; }));
-    var wAg = widget("w-agenda" + (comp.length && comp[0].registrar ? " tem-reg" : ""), "agenda", "Agenda", comp.length, false, "#/agenda", "w-abrir-agenda",
-      comp.length ? el("div", { "class": "wid-lista" }, comp.slice(0, 3).map(function (e) {
+    /* 11/12 11h (vendedora, 10h21: "3 na tela, 2 no Início, nada no menu"): o número do cartão é o mesmo do menu e da
+       tela da Agenda, as reuniões para registrar (/api/contadores). As de outros dias ganham uma linha para Reuniões. */
+    var nrAg = ESTADO.contadores ? ESTADO.contadores.agenda || 0 : 0;
+    var regOutros = nrAg - comp.filter(function (e) { return e.registrar; }).length;
+    var linhasAg = comp.slice(0, 3).map(function (e) {
         var quem = [e.cliente ? e.cliente.pessoa : null, e.local].filter(Boolean).join(", ");
         return linhaW({ href: e.registrar ? "#/reunioes/" + e.id : "#/agenda", k: "w-ev:" + e.id }, [el("span", { "class": "wh", text: e.inicio }),
           el("span", { "class": "wt" }, [el("span", { "class": "w1", text: e.titulo }),
             el("span", { "class": "w2" + (e.registrar ? " urg" : ""), text: e.registrar ? "Falta registrar a reunião" : (quem || "Até " + e.fim) })])]);
-      })) : vazioW("Nenhum compromisso no resto do dia."));
+    });
+    if (regOutros > 0) linhasAg.unshift(linhaW({ href: "#/reunioes", k: "w-ag-registrar" }, [el("span", { "class": "wt" }, [
+      el("span", { "class": "w1", text: plural(regOutros, "reunião de outro dia", "reuniões de outros dias") }), el("span", { "class": "w2", text: "Para registrar, em Reuniões" })])]));
+    var wAg = widget("w-agenda" + (nrAg ? " tem-reg" : ""), "agenda", "Agenda", nrAg, false, "#/agenda", "w-abrir-agenda",
+      linhasAg.length ? el("div", { "class": "wid-lista" }, linhasAg) : vazioW("Nenhum compromisso no resto do dia."));
 
     /* clientes: retornos atrasados primeiro, depois os próximos */
     var lista = (cli.clientes || []).filter(function (x) { return !x.encerrado && x.proximo_data; });
@@ -5175,11 +5190,19 @@ var LEVAR_FICHA = null;
 /* rodada das 10h de 11/12 (vendedora, 06h20: "a caixa do 2021 fica fora da tela quando leio o pé"): no celular o lado
    pessoal a confirmar também aparece no pé fixo, com a mesma marca do bloco (marcar num lugar marca no outro). */
 var PE_PESSOAL = null;
-var PE_DIZ = "Confirmar tudo grava a revisão inteira, com as tarefas. Levar para a ficha grava só o que você marcou acima e não confirma as tarefas.";
+/* rodada das 11h de 11/12 (vendedora, 10h21: "não sei se Confirmar tudo leva o pessoal junto"; "o pé ocupa 44% da tela"):
+   frase mais curta, dizendo que o lado pessoal não vai no Confirmar tudo. */
+var PE_DIZ = "Confirmar tudo grava a revisão, com as tarefas, sem o lado pessoal. Levar para a ficha grava só o marcado e não confirma as tarefas.";
+var PE_DIZ_SO = "Confirmar tudo grava a revisão inteira, com as tarefas.";
 function blocoFicha(f, id, cliente, gravados) {
   LEVAR_FICHA = null; PE_PESSOAL = null;
   if (!f) return null;
-  var levada = gravados.indexOf("ficha") >= 0, marcas = [], noPe = [];
+  var levada = gravados.indexOf("ficha") >= 0, marcas = [], noPe = [], pareados = [], resumoPe = null;
+  function contarPe() {
+    if (!resumoPe) return;
+    var n = pareados.filter(function (x) { return x.checked; }).length;
+    resumoPe.textContent = "Lado pessoal: " + n + " de " + pareados.length + " marcado" + (pareados.length > 1 ? "s" : "") + ". Só vai se marcar.";
+  }
   function caixa(nome, i, texto, k) {
     /* decisão do orquestrador (11/12, 4h, privacidade e voz da vendedora): o lado pessoal vem desmarcado; ela marca o que quer */
     var liga = !levada && nome !== "pessoal";
@@ -5188,8 +5211,9 @@ function blocoFicha(f, id, cliente, gravados) {
     marcas.push({ nome: nome, i: i, c: c });
     if (nome === "pessoal" && !levada) {
       var m = el("input", { type: "checkbox", k: "pe-" + k, "aria-label": "Levar para a ficha: " + texto });
-      m.addEventListener("change", function () { c.checked = m.checked; });
-      c.addEventListener("change", function () { m.checked = c.checked; });
+      m.addEventListener("change", function () { c.checked = m.checked; contarPe(); });
+      c.addEventListener("change", function () { m.checked = c.checked; contarPe(); });
+      pareados.push(m);
       noPe.push(el("label", { "class": "pe-marca" }, [m, el("span", { text: texto })]));
     }
     return el("li", null, el("label", { "class": "ficha-marca" }, [c, el("span", { text: texto })]));
@@ -5226,7 +5250,12 @@ function blocoFicha(f, id, cliente, gravados) {
     bt,
     levada && cliente ? link("Ver na ficha", "#/clientes/" + cliente.id, { "class": "bt quieto", k: "pos-ver-ficha" }) : null]);
   /* as caixas do pé nascem junto com as do bloco (acima) */
-  if (noPe.length) PE_PESSOAL = el("div", { "class": "pe-pessoal", k: "pos-pe-pessoal" }, [el("b", { text: "Lado pessoal, só vai se você marcar" })].concat(noPe));
+  /* rodada das 11h de 11/12 (vendedora, 10h21: o pé ocupava 44% da tela em 390 px): as caixas ficam numa linha que abre e fecha */
+  if (noPe.length) {
+    resumoPe = el("summary", { k: "pos-pe-pessoal-abre" });
+    PE_PESSOAL = el("details", { "class": "pe-pessoal", k: "pos-pe-pessoal" }, [resumoPe, el("div", { "class": "pe-marcas" }, noPe)]);
+    contarPe();
+  }
   return sec;
 }
 function blocoConferencia(id, k, origemTexto) {
@@ -5376,7 +5405,7 @@ TELAS.pos = function (args) {
       tarefa: function () { return [el("label", { "for": "pos-tarefa", "class": "so-leitor", text: NOME_CAMPO.tarefa }), tarefaT, tarefaD]; },
       email: function () { return [emailA, emailC, el("p", { "class": "nota", text: "Confirmar guarda como rascunho na caixa de entrada. Só envia quando você tocar em Enviar." })]; }
     };
-    var semSugestao = !s, mostrarDepois = [];
+    var semSugestao = !s, mostrarDepois = [], abrirCampo = {};
     var emailDesligado = !!(s && r.conferencia && !r.conferencia.bate); /* o rascunho promete prazos da análise: não sai se ela não bate */
     function linhaRevisao(k) {
       if (k === "etapa" && !r.negocio) return null;
@@ -5412,6 +5441,7 @@ TELAS.pos = function (args) {
         if (abrir) { var f = edita.querySelector("textarea, input, select"); if (f) f.focus(); }
         else { POS.salvar(); mostrar(); ver.focus(); }
       }
+      abrirCampo[k] = function () { if (edita.hidden) alternar(true); };
       var rot = el("span", { "class": "rev-rot" }, [NOME_CAMPO[k], feito ? selo("ok", "Gravado") : null]);
       var ver = feito
         ? el("div", { "class": "rev-ver" }, [rot, val])
@@ -5453,28 +5483,65 @@ TELAS.pos = function (args) {
     }
     var linhas = r.campos.map(linhaRevisao);
     var fichaBloco = blocoFicha(r.ficha, id, r.cliente, gravados), levarPe = LEVAR_FICHA, pePessoal = PE_PESSOAL;
+    /* rodada das 11h de 11/12 (vendedora, 10h21: "Confirmar tudo parece não fazer nada, o aviso fica muito abaixo"):
+       o que falta para Confirmar tudo aparece no pé, junto do botão, e o toque leva ao campo. Mesmas regras do servidor. */
+    function faltando() {
+      var v = valores(), l = [];
+      function vazio(x) { return !String(x || "").trim(); }
+      todos.forEach(function (k) {
+        if (k === "resumo" || k === "quer" || k === "objecoes") { if (vazio(v[k])) l.push({ k: k, f: ctl[k], t: { resumo: "o resumo", quer: "o que o cliente quer", objecoes: "as objeções" }[k] }); }
+        else if (k === "tarefa") {
+          if (vazio(v.tarefa.titulo)) l.push({ k: k, f: tarefaT, t: "a próxima tarefa" });
+          if (vazio(v.tarefa.data)) l.push({ k: k, f: tarefaD, t: "a data da próxima tarefa" });
+        } else if (k === "email") {
+          if (vazio(v.email.assunto)) l.push({ k: k, f: emailA, t: "o assunto do e-mail" });
+          if (vazio(v.email.corpo)) l.push({ k: k, f: emailC, t: "o texto do e-mail" });
+        }
+      });
+      return l;
+    }
+    var peFalta = el("p", { "class": "pe-falta", id: "pos-pe-falta", k: "pos-pe-falta", role: "status", hidden: true });
+    function mostrarFalta() {
+      var l = naoBate ? [] : faltando();
+      peFalta.hidden = !l.length;
+      var nomes = l.map(function (x) { return x.t; });
+      if (nomes.length > 2) nomes = [nomes[0], "mais " + (nomes.length - 1)];
+      peFalta.textContent = l.length ? "Falta preencher " + nomesComE(nomes) + "." : "";
+      return l;
+    }
+    function tocarTudo() {
+      if (naoBate) return;
+      var l = mostrarFalta();
+      if (!l.length) { confirmar(todos); return; }
+      abrirCampo[l[0].k]();
+      l[0].f.focus({ preventScroll: true });
+      l[0].f.scrollIntoView({ block: "center" });
+    }
     mostrarDepois.forEach(function (f) { f(); }); /* todos os campos já existem: a prévia sai do valor atual */
-    return [cab, el("main", { "class": "pos-main" }, [
+    var principal = el("main", { "class": "pos-main", on: { input: mostrarFalta, change: mostrarFalta } }, [
       origem,
       blocoConferencia(id, s ? r.conferencia : null, r.transcricao_origem),
       r.transcricao ? link([icone("transcricao", 18), "Ler a conversa inteira"], "#/reunioes/" + id + "/leitura", { "class": "ligacao ler-tudo", k: "pos-ler",
         on: { click: function () { POS.salvar(); RE.volta = { id: id, href: "#/pos/" + id, rot: "Sugestão" }; } } }) : null,
       el("ul", { "class": "revisao", "aria-label": "Revisão da reunião" }, linhas),
       fichaBloco,
-      erro,
       naoBate ? el("p", { "class": "conf-desligado", id: "pos-tudo-motivo", k: "pos-tudo-motivo", text: "Confirmar tudo desligado: " + r.conferencia.motivos[0] }) : null,
       el("div", { "class": "pe-fixo" + (levarPe ? " com-ficha" : "") }, [
         /* rodada das 6h de 11/12 (vendedora, 05h: "o pé não diz se Levar para a ficha também confirma as tarefas") */
         levarPe ? pePessoal : null,
-        levarPe ? el("p", { "class": "pe-diz", k: "pos-pe-diz", id: "pos-pe-diz", text: PE_DIZ }) : null,
+        el("p", { "class": "pe-diz", k: "pos-pe-diz", id: "pos-pe-diz", text: levarPe ? PE_DIZ : PE_DIZ_SO }),
+        peFalta,
+        erro,
         botao("Confirmar tudo" + (todos.length && todos.length < r.campos.length ? " (" + todos.length + ")" : ""), { "class": "bt cheio", k: "pos-tudo", disabled: todos.length && !naoBate ? null : true,
-          "aria-describedby": naoBate ? "pos-tudo-motivo" : (levarPe ? "pos-pe-diz" : null) }, function () { if (!naoBate) confirmar(todos); }),
+          "aria-describedby": naoBate ? "pos-tudo-motivo" : "pos-pe-diz" }, tocarTudo),
         levarPe ? botao("Levar para a ficha", { "class": "bt contorno", k: "pos-levar-pe", disabled: naoBate ? true : null,
           "aria-describedby": naoBate ? "pos-tudo-motivo" : "pos-pe-diz" }, function (ev) { if (!naoBate) levarPe(ev && ev.currentTarget); }) : null,
         s ? botao("Descartar", { "class": "bt quieto", k: "pos-descartar" }, function () { agir("POST", "/api/pos/" + id + "/descartar", {}); })
           : botao("Marcar feita", { "class": "bt quieto", k: "pos-concluir" }, function () { agir("POST", "/api/pos/" + id + "/concluir", {}); })
       ])
-    ])];
+    ]);
+    mostrarFalta();
+    return [cab, principal];
   });
 };
 

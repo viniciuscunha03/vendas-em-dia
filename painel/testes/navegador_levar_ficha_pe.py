@@ -82,6 +82,9 @@ def rodar(b, largo, falhas, parte):
         pg.locator("label.ficha-marca", has_text="2021").click()
     else:
         pg.evaluate("window.scrollTo(0, 0)")
+        # rodada das 11h de 11/12: as caixas ficam numa linha que abre e fecha (navegador_pe_baixo.py)
+        if not pe.is_visible():
+            pg.locator("[data-k=pos-pe-pessoal-abre]").click()
         cx, alto = pe.bounding_box(), pg.viewport_size["height"]
         if not cx or cx["y"] < 0 or cx["y"] + cx["height"] > alto:
             falhas.append("%s: a caixa do lado pessoal no pé não aparece sem rolar" % nome)
