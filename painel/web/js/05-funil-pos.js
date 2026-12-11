@@ -485,7 +485,9 @@ TELAS.pos = function (args) {
         el("p", { "class": "pe-diz", k: "pos-pe-diz", id: "pos-pe-diz", text: levarPe ? PE_DIZ : PE_DIZ_SO }),
         peFalta,
         erro,
-        botao("Confirmar tudo" + (todos.length && todos.length < r.campos.length ? " (" + todos.length + ")" : ""), { "class": "bt cheio", k: "pos-tudo", disabled: todos.length && !naoBate ? null : true,
+        /* sessão das 13h30 de 11/12 (usuária de teste: "Confirmar tudo (6) com 5 combinados, não sei o que é o 6"):
+           o número contava partes da revisão, não combinados; com parte já gravada, o botão diz que grava o resto */
+        botao(todos.length && gravados.length ? "Confirmar o resto" : "Confirmar tudo", { "class": "bt cheio", k: "pos-tudo", disabled: todos.length && !naoBate ? null : true,
           "aria-describedby": naoBate ? "pos-tudo-motivo" : "pos-pe-diz" }, tocarTudo),
         levarPe ? botao("Levar para a ficha", { "class": "bt contorno", k: "pos-levar-pe", disabled: naoBate ? true : null,
           "aria-describedby": naoBate ? "pos-tudo-motivo" : "pos-pe-diz" }, function (ev) { if (!naoBate) levarPe(ev && ev.currentTarget); }) : null,

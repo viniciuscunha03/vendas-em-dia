@@ -46,6 +46,10 @@ def rodar(b, largo, falhas):
     pg.wait_for_timeout(200)
 
     falta = pg.locator("[data-k=pos-pe-falta]")
+    # usuária de teste (11/12): "Confirmar tudo (6)" não dizia o que era o 6; sem nada gravado, o botão é só "Confirmar tudo"
+    rot = pg.locator("[data-k=pos-tudo]").inner_text().strip()
+    if rot != "Confirmar tudo":
+        falhas.append("%s: o botão diz %r, não Confirmar tudo" % (nome, rot))
     pg.locator("[data-k=pos-tudo]").click()
     pg.wait_for_timeout(600)
     if falta.count() and falta.is_visible() and "e-mail" in falta.inner_text():

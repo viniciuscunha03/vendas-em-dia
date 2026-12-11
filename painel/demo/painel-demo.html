@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-egUGCNWJJIyWz4zHyEBpEXQAx1gxorLYQ7gQqWeXx6U='; style-src 'sha256-hJoj/wv3j6uPRBpTWJDUk2z3YOfFJI/MLhloFfV3ai4='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-p7NZRnDE+0s6J7NaHkFP9YdzmvB/a0NJ/FovhdPI7ys='; style-src 'sha256-hJoj/wv3j6uPRBpTWJDUk2z3YOfFJI/MLhloFfV3ai4='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -5562,7 +5562,9 @@ TELAS.pos = function (args) {
         el("p", { "class": "pe-diz", k: "pos-pe-diz", id: "pos-pe-diz", text: levarPe ? PE_DIZ : PE_DIZ_SO }),
         peFalta,
         erro,
-        botao("Confirmar tudo" + (todos.length && todos.length < r.campos.length ? " (" + todos.length + ")" : ""), { "class": "bt cheio", k: "pos-tudo", disabled: todos.length && !naoBate ? null : true,
+        /* sessão das 13h30 de 11/12 (usuária de teste: "Confirmar tudo (6) com 5 combinados, não sei o que é o 6"):
+           o número contava partes da revisão, não combinados; com parte já gravada, o botão diz que grava o resto */
+        botao(todos.length && gravados.length ? "Confirmar o resto" : "Confirmar tudo", { "class": "bt cheio", k: "pos-tudo", disabled: todos.length && !naoBate ? null : true,
           "aria-describedby": naoBate ? "pos-tudo-motivo" : "pos-pe-diz" }, tocarTudo),
         levarPe ? botao("Levar para a ficha", { "class": "bt contorno", k: "pos-levar-pe", disabled: naoBate ? true : null,
           "aria-describedby": naoBate ? "pos-tudo-motivo" : "pos-pe-diz" }, function (ev) { if (!naoBate) levarPe(ev && ev.currentTarget); }) : null,
