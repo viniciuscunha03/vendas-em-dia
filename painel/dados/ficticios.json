@@ -5291,6 +5291,196 @@
      "nota": "A visita já foi marcada para 10/12. A tabela continua pendente, até 04/12."
     }
    }
+  },
+  {
+   "tipo": "pos_reuniao",
+   "alvo": {
+    "tipo": "evento",
+    "arquivo": "cantina-da-nonna-2026-12-03.txt"
+   },
+   "origem": "Assistente (simulado)",
+   "fontes": [
+    "Transcrição da ligação (Gio concordou em gravar)"
+   ],
+   "criado_em": "2026-12-03T10:00",
+   "conteudo": {
+    "resumo": "Ligação para reconhecer a troca atrasada: as 40 caixas para doces amassadas, prometidas para a semana seguinte a 04/11, não foram trocadas. A Bia pediu desculpas.\nO que mais incomodou a Gio: ninguém avisou do atraso, e a mensagem de rotina, alegre, ignorou o problema.\nA Gio ficou alguns dias sem ver as mensagens.\nNovo prazo da troca: sai 04/12 e chega até 08/12. O problema continua aberto até ela confirmar a chegada.\nEla pediu desconto no próximo pedido; a Bia responde até 04/12, depois de falar com o dono. Não foi prometido.\nPedido de Natal: saco de pão e caixa para presente (panetone da casa, pela primeira vez). A lista vem em 07/12.\nA Cantina fecha de 26/12 a 04/01: não procurar nesse período.",
+    "quer": "Troca das 40 caixas até terça, 08/12, para a semana do Natal.\nDesconto de verdade no próximo pedido, não de mentirinha.\nEntrega com o Pietro; pedido e preço continuam com ela.\nSaco de pão e caixa para presente no pedido de Natal.\nNão receber nada de 26/12 a 04/01: a Cantina fecha.",
+    "quer_itens": [
+     {
+      "texto": "Troca das quarenta caixas até terça, dia 8, para a semana do Natal",
+      "trecho": {
+       "falas": [
+        "f12",
+        "f13"
+       ]
+      }
+     },
+     {
+      "texto": "Desconto de verdade no próximo pedido, não de mentirinha",
+      "trecho": {
+       "falas": [
+        "f19",
+        "f21"
+       ]
+      }
+     },
+     {
+      "texto": "Entrega com o Pietro; pedido e preço continuam com ela",
+      "trecho": {
+       "falas": [
+        "f15",
+        "f17"
+       ]
+      }
+     },
+     {
+      "texto": "Saco de pão e caixa para presente no pedido de Natal",
+      "trecho": {
+       "fala": "f23"
+      }
+     },
+     {
+      "texto": "Não receber nada de 26 de dezembro a 4 de janeiro: a Cantina fecha",
+      "trecho": {
+       "fala": "f25"
+      }
+     }
+    ],
+    "objecoes": "Ficou chateada: a troca prometida não veio e ninguém deu satisfação.\nA mensagem de rotina, toda alegre, pareceu ignorar o problema.",
+    "objecoes_itens": [
+     {
+      "texto": "Ficou chateada: a troca prometida não veio e ninguém deu satisfação",
+      "trecho": {
+       "fala": "f7"
+      }
+     },
+     {
+      "texto": "A mensagem de rotina, toda alegre, pareceu ignorar o problema",
+      "trecho": {
+       "fala": "f9"
+      }
+     }
+    ],
+    "combinados": [
+     {
+      "quem": "Nós",
+      "tipo": "tarefa",
+      "texto": "Despachar as quarenta caixas para doces da troca, já separadas no estoque",
+      "data": "2026-12-04",
+      "trecho": {
+       "fala": "f12"
+      }
+     },
+     {
+      "quem": "Nós",
+      "tipo": "tarefa",
+      "texto": "Responder à Gio sobre o desconto, depois de falar com o dono",
+      "data": "2026-12-04",
+      "trecho": {
+       "falas": [
+        "f19",
+        "f20"
+       ]
+      }
+     },
+     {
+      "quem": "Nós",
+      "tipo": "tarefa",
+      "texto": "Combinar a entrega da troca com o Pietro",
+      "data": "2026-12-04",
+      "trecho": {
+       "falas": [
+        "f15",
+        "f16"
+       ]
+      }
+     },
+     {
+      "quem": "Cliente",
+      "tipo": "aguardando",
+      "texto": "Mandar a lista do pedido de Natal",
+      "data": "2026-12-07",
+      "trecho": {
+       "falas": [
+        "f23",
+        "f24"
+       ]
+      }
+     },
+     {
+      "quem": "Nós",
+      "tipo": "tarefa",
+      "texto": "Ligar para a Gio e confirmar que a troca chegou sem amassado",
+      "data": "2026-12-08",
+      "trecho": {
+       "falas": [
+        "f14",
+        "f28"
+       ]
+      }
+     }
+    ],
+    "etapa": "Em retomada",
+    "tarefa": {
+     "titulo": "Ligar para a Gio e confirmar que a troca chegou sem amassado",
+     "data": "2026-12-08",
+     "trecho": {
+      "fala": "f14"
+     }
+    },
+    "email": {
+     "assunto": "",
+     "corpo": ""
+    },
+    "pessoal_itens": [
+     {
+      "texto": "Viaja de 26/12 a 04/01 para ver a irmã na Cidade B",
+      "a_confirmar": true,
+      "trecho": {
+       "fala": "f25"
+      }
+     },
+     {
+      "texto": "O filho, Pietro, assumiu a cozinha este ano",
+      "a_confirmar": true,
+      "trecho": {
+       "fala": "f15"
+      }
+     },
+     {
+      "texto": "A irmã faz uma macarronada melhor que a dela; perguntar da viagem na volta",
+      "a_confirmar": true,
+      "trecho": {
+       "fala": "f27"
+      }
+     }
+    ],
+    "lembretes": [
+     {
+      "texto": "Nenhuma mensagem de rotina para a Cantina enquanto a troca não chegar",
+      "trecho": {
+       "falas": [
+        "f9",
+        "f10"
+       ]
+      }
+     },
+     {
+      "texto": "Nenhuma mensagem de venda de 26/12 a 04/01: a Cantina fecha",
+      "trecho": {
+       "falas": [
+        "f25",
+        "f26"
+       ]
+      }
+     }
+    ],
+    "tarefa_antiga": {
+     "titulo": "Ligar e reconhecer a troca atrasada das 40 caixas",
+     "nota": "Feita nesta ligação: a Bia pediu desculpas e deu o novo prazo da troca."
+    }
+   }
   }
  ],
  "reunioes_entrada": [

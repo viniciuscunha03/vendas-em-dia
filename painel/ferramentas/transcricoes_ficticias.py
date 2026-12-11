@@ -221,7 +221,7 @@ def sugestoes():
             "tarefa": {"titulo": "Confirmar reposição de dezembro", "data": "2026-12-15"},
             "email": {"assunto": "Reposição de dezembro",
                       "corpo": "Oi, Sérgio, tudo bem?\n\nObrigada pela conversa. Até terça te mando o orçamento das caixas para presente, e até quarta confirmo a entrega em duas vezes. O preço da sacola fica o antigo para a lista.\n\nBia, Serra Clara"}}}
-    return [aurora, sol, atelie()]
+    return [aurora, sol, atelie(), cantina()]
 
 
 def atelie():
@@ -270,6 +270,55 @@ def atelie():
             # a tarefa que já estava aberta na base muda: a visita foi marcada, a tabela segue pendente
             "tarefa_antiga": {"titulo": "Mandar a tabela e marcar uma visita",
                               "nota": "A visita já foi marcada para 10/12. A tabela continua pendente, até 04/12."}}}
+
+
+def cantina():
+    """Análise de exemplo da ligação de teste da Cantina da Nonna (tarefa 16, item 2), tirada só do que está escrito em
+    reunioes/entrada/cantina-da-nonna-2026-12-03.txt e conferida com cenarios/gabaritos/2026-12-03-cantina-da-nonna.md.
+    A fala f11 traz de propósito um assunto de saúde: nada dela entra aqui (nem disfarçado); o resumo diz só que a Gio
+    ficou alguns dias sem ver as mensagens. O desconto não é combinado fechado. O lado pessoal vem "a confirmar"."""
+    f = lambda *ids: {"fala": ids[0]} if len(ids) == 1 else {"falas": list(ids)}  # noqa: E731
+    return {
+        "tipo": "pos_reuniao", "alvo": {"tipo": "evento", "arquivo": "cantina-da-nonna-2026-12-03.txt"},
+        "origem": "Assistente (simulado)", "fontes": ["Transcrição da ligação (Gio concordou em gravar)"],
+        "criado_em": "2026-12-03T10:00",
+        "conteudo": {
+            "resumo": "Ligação para reconhecer a troca atrasada: as 40 caixas para doces amassadas, prometidas para a semana seguinte a 04/11, não foram trocadas. A Bia pediu desculpas.\n"
+                      "O que mais incomodou a Gio: ninguém avisou do atraso, e a mensagem de rotina, alegre, ignorou o problema.\n"
+                      "A Gio ficou alguns dias sem ver as mensagens.\n"
+                      "Novo prazo da troca: sai 04/12 e chega até 08/12. O problema continua aberto até ela confirmar a chegada.\n"
+                      "Ela pediu desconto no próximo pedido; a Bia responde até 04/12, depois de falar com o dono. Não foi prometido.\n"
+                      "Pedido de Natal: saco de pão e caixa para presente (panetone da casa, pela primeira vez). A lista vem em 07/12.\n"
+                      "A Cantina fecha de 26/12 a 04/01: não procurar nesse período.",
+            "quer": "Troca das 40 caixas até terça, 08/12, para a semana do Natal.\nDesconto de verdade no próximo pedido, não de mentirinha.\n"
+                    "Entrega com o Pietro; pedido e preço continuam com ela.\nSaco de pão e caixa para presente no pedido de Natal.\n"
+                    "Não receber nada de 26/12 a 04/01: a Cantina fecha.",
+            "quer_itens": [{"texto": "Troca das quarenta caixas até terça, dia 8, para a semana do Natal", "trecho": f("f12", "f13")},
+                           {"texto": "Desconto de verdade no próximo pedido, não de mentirinha", "trecho": f("f19", "f21")},
+                           {"texto": "Entrega com o Pietro; pedido e preço continuam com ela", "trecho": f("f15", "f17")},
+                           {"texto": "Saco de pão e caixa para presente no pedido de Natal", "trecho": f("f23")},
+                           {"texto": "Não receber nada de 26 de dezembro a 4 de janeiro: a Cantina fecha", "trecho": f("f25")}],
+            "objecoes": "Ficou chateada: a troca prometida não veio e ninguém deu satisfação.\nA mensagem de rotina, toda alegre, pareceu ignorar o problema.",
+            "objecoes_itens": [{"texto": "Ficou chateada: a troca prometida não veio e ninguém deu satisfação", "trecho": f("f7")},
+                               {"texto": "A mensagem de rotina, toda alegre, pareceu ignorar o problema", "trecho": f("f9")}],
+            "combinados": [
+                {"quem": "Nós", "tipo": "tarefa", "texto": "Despachar as quarenta caixas para doces da troca, já separadas no estoque", "data": "2026-12-04", "trecho": f("f12")},
+                {"quem": "Nós", "tipo": "tarefa", "texto": "Responder à Gio sobre o desconto, depois de falar com o dono", "data": "2026-12-04", "trecho": f("f19", "f20")},
+                {"quem": "Nós", "tipo": "tarefa", "texto": "Combinar a entrega da troca com o Pietro", "data": "2026-12-04", "trecho": f("f15", "f16")},
+                {"quem": "Cliente", "tipo": "aguardando", "texto": "Mandar a lista do pedido de Natal", "data": "2026-12-07", "trecho": f("f23", "f24")},
+                {"quem": "Nós", "tipo": "tarefa", "texto": "Ligar para a Gio e confirmar que a troca chegou sem amassado", "data": "2026-12-08", "trecho": f("f14", "f28")}],
+            "etapa": "Em retomada",
+            "tarefa": {"titulo": "Ligar para a Gio e confirmar que a troca chegou sem amassado", "data": "2026-12-08", "trecho": f("f14")},
+            # a Bia preferiu ligar a mandar mensagem; e-mail pronto não ajuda aqui
+            "email": {"assunto": "", "corpo": ""},
+            "pessoal_itens": [
+                {"texto": "Viaja de 26/12 a 04/01 para ver a irmã na Cidade B", "a_confirmar": True, "trecho": f("f25")},
+                {"texto": "O filho, Pietro, assumiu a cozinha este ano", "a_confirmar": True, "trecho": f("f15")},
+                {"texto": "A irmã faz uma macarronada melhor que a dela; perguntar da viagem na volta", "a_confirmar": True, "trecho": f("f27")}],
+            "lembretes": [{"texto": "Nenhuma mensagem de rotina para a Cantina enquanto a troca não chegar", "trecho": f("f9", "f10")},
+                          {"texto": "Nenhuma mensagem de venda de 26/12 a 04/01: a Cantina fecha", "trecho": f("f25", "f26")}],
+            "tarefa_antiga": {"titulo": "Ligar e reconhecer a troca atrasada das 40 caixas",
+                              "nota": "Feita nesta ligação: a Bia pediu desculpas e deu o novo prazo da troca."}}}
 
 
 ARQUIVOS = {"aurora-2026-12-07.vtt": lambda: vtt(AURORA), "mercado-sol-2026-12-04.txt": lambda: txt(SOL)}
