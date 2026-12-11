@@ -755,7 +755,10 @@ class Reunioes:
                 if u.minutos(b) <= u.minutos(a):
                     raise Erro("O fim precisa ser depois do início.")
                 titulo = ("Reservado: " + texto)[:120] if tipo == "bloco" else texto[:120]
-                evc = {"titulo": titulo, "inicio": dia + "T" + a, "fim": dia + "T" + b, "local": ev["local"] if tipo == "reuniao" else ""}
+                # 11/12 11h (vendedora): a próxima reunião combinada numa conversa fora da agenda não herda o "Fora da agenda";
+                # se herdasse, contava como já acontecida e caía em Para registrar antes da data
+                local = ev["local"] if tipo == "reuniao" and ev["local"] != FORA_DA_AGENDA else ""
+                evc = {"titulo": titulo, "inicio": dia + "T" + a, "fim": dia + "T" + b, "local": local}
                 gid = self.con["agenda"].criar_evento(dict(evc, participantes=[]))
                 self.reg.compensar("agenda", "apagar_evento", {"event_id": gid})
                 agid = self.reg.inserir("eventos", dict(evc, google_event_id=gid, registrado=0, tipo="bloco" if tipo == "bloco" else "",

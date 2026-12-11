@@ -262,9 +262,9 @@ function desenharCasca() {
   lat.appendChild(el("button", { type: "button", "class": "buscar", k: "lat-buscar", on: { click: abrirBusca } }, [icone("busca", 18), "Buscar", el("kbd", { text: "/" })]));
   NAV.concat([null], NAV_MAIS).forEach(function (it) {
     if (!it) { lat.appendChild(el("div", { "class": "lat-sep", "aria-hidden": "true" })); return; }
-    var semConta = it.r === "agenda"; /* o número de reuniões a registrar fica em Reuniões, não na Agenda */
-    lat.appendChild(el("a", { "class": "lat", href: "#/" + it.r, "aria-current": base === it.r ? "page" : null, "aria-label": semConta ? it.rot : rotuloNav(it, true), k: "lat-" + it.r },
-      [icone(it.ic), el("span", { text: it.longo || it.rot }), it.conta && !semConta ? contaNav(it) : null]));
+    /* 11/12: a Agenda mostra o número (reuniões para registrar), o mesmo do Início e da tela da Agenda */
+    lat.appendChild(el("a", { "class": "lat", href: "#/" + it.r, "aria-current": base === it.r ? "page" : null, "aria-label": rotuloNav(it, true), k: "lat-" + it.r },
+      [icone(it.ic), el("span", { text: it.longo || it.rot }), it.conta ? contaNav(it) : null]));
   });
   lat.appendChild(el("div", { "class": "pe" }, [
     ESTADO.inicio && ESTADO.inicio.relogio_simulado ? el("button", { type: "button", "class": "lat", k: "lat-relogio", on: { click: folhaRelogio } }, [icone("relogio"), el("span", { text: "Relógio: " + ESTADO.inicio.dia_rotulo })]) : null,
@@ -274,9 +274,8 @@ function desenharCasca() {
   ]));
   var abas = limpar(document.getElementById("abas"));
   NAV.forEach(function (it) {
-    var semConta = it.r === "agenda";
-    abas.appendChild(el("a", { "class": "aba", href: "#/" + it.r, "aria-current": base === it.r ? "page" : null, "aria-label": semConta ? it.rot : rotuloNav(it), k: "aba-" + it.r },
-      [icone(it.ic), el("span", { "class": "rot", text: it.rot }), semConta ? null : contaNav(it)]));
+    abas.appendChild(el("a", { "class": "aba", href: "#/" + it.r, "aria-current": base === it.r ? "page" : null, "aria-label": rotuloNav(it), k: "aba-" + it.r },
+      [icone(it.ic), el("span", { "class": "rot", text: it.rot }), contaNav(it)]));
   });
 }
 /* botões de busca e "Mais" no topo de cada tela (no celular) */

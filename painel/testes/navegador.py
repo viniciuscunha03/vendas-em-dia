@@ -456,6 +456,9 @@ def principal():
         # rodada das 10h de 11/12 (revisor): o comando padrão também testa a tarefa 16 (Levar para a ficha)
         from testes.navegador_levar_ficha_pe import checar
         falhas.extend(checar(b))
+        # rodada das 11h de 11/12 (vendedora, 10h21): a Agenda com um número só
+        from testes.navegador_agenda_numero import checar as checar_agenda
+        falhas.extend(checar_agenda(b))
         b.close()
     for k, v in relatorio.items():
         if v["erros"]:

@@ -509,12 +509,13 @@
   }
   /* Tarefas: a mesma conta do cartão do Início e da tela Tarefas (urgentes, para hoje e se der tempo, sem o Fechar o dia) */
   function contadores() {
-    var p = planoHoje(), pend = 0, ag = agora(), h = hoje();
+    var p = planoHoje(), pend = 0, h = hoje();
     p.blocos.forEach(function (b) { if (b.tipo === "sugestao") b.itens.forEach(function (it) { if (it.estado === "pendente" && it.acao.tipo !== "fechar") pend++; }); });
     return {
       hoje: pend,
       caixa: todos("conversas", function (c) { return c.estado === "precisa"; }).length,
-      agenda: todos("eventos", function (e) { return !e.registrado && e.fim <= ag && e.tipo !== "bloco"; }).filter(function (e) { return eventoCliente(e) && diasEntre(e.fim, ag) <= 7; }).length,
+      /* 11/12: um número só para a Agenda, o mesmo da lista Para registrar de Reuniões */
+      agenda: todos("eventos", function (e) { return !e.registrado; }).filter(function (e) { return eReuniao(e) && jaAconteceu(e) && diasEntre(e.inicio, h) <= 7; }).length,
       clientes: todos("contatos", function (c) { if (naoChamarDe(c)) return false; var d = proximoDoCliente(c)[1]; return d !== "" && d < h; }).length,
       funil: todos("negocios", function (n) { return ["Ativo", "Comprou", "Encerrado"].indexOf(n.etapa) < 0; }).filter(function (n) { return diasEntre(n.etapa_desde, h) >= REGRAS.dias_sem_movimento; }).length
     };
@@ -1853,7 +1854,7 @@
         var ag = k.agenda && typeof k.agenda === "object" ? k.agenda : {};
         var dia = dataValida(ag.data, true), a = horaValida(ag.inicio), b = horaValida(ag.fim);
         if (minutos(b) <= minutos(a)) throw new Erro("O fim precisa ser depois do início.");
-        var evc = { titulo: tipo === "bloco" ? ("Reservado: " + texto).slice(0, 120) : texto.slice(0, 120), inicio: dia + "T" + a, fim: dia + "T" + b, local: tipo === "reuniao" ? ev.local : "" };
+        var evc = { titulo: tipo === "bloco" ? ("Reservado: " + texto).slice(0, 120) : texto.slice(0, 120), inicio: dia + "T" + a, fim: dia + "T" + b, local: tipo === "reuniao" && ev.local !== "Fora da agenda" ? ev.local : "" };  /* 11/12: não herda Fora da agenda (cairia em Para registrar antes da data) */
         var gid = CON.agenda.criar_evento(Object.assign({}, evc, { participantes: [] }));
         compensar("agenda", "apagar_evento", { event_id: gid });
         var agid = inserir("eventos", Object.assign({}, evc, { google_event_id: gid, registrado: 0, tipo: tipo === "bloco" ? "bloco" : "", convite: tipo === "reuniao" ? "rascunho" : "" }));

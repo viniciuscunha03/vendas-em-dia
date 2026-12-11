@@ -89,13 +89,20 @@ TELAS.inicio = function () {
     var diaAg = (ag && ag.dias || []).filter(function (d) { return d.hoje; })[0] || { eventos: [] };
     var comp = ordenarEventos(diaAg.eventos.filter(function (e) { return e.tipo !== "bloco" && (!e.passado || e.registrar); }));
     comp = comp.filter(function (e) { return e.registrar; }).concat(comp.filter(function (e) { return !e.registrar; }));
-    var wAg = widget("w-agenda" + (comp.length && comp[0].registrar ? " tem-reg" : ""), "agenda", "Agenda", comp.length, false, "#/agenda", "w-abrir-agenda",
-      comp.length ? el("div", { "class": "wid-lista" }, comp.slice(0, 3).map(function (e) {
+    /* 11/12 11h (vendedora, 10h21: "3 na tela, 2 no Início, nada no menu"): o número do cartão é o mesmo do menu e da
+       tela da Agenda, as reuniões para registrar (/api/contadores). As de outros dias ganham uma linha para Reuniões. */
+    var nrAg = ESTADO.contadores ? ESTADO.contadores.agenda || 0 : 0;
+    var regOutros = nrAg - comp.filter(function (e) { return e.registrar; }).length;
+    var linhasAg = comp.slice(0, 3).map(function (e) {
         var quem = [e.cliente ? e.cliente.pessoa : null, e.local].filter(Boolean).join(", ");
         return linhaW({ href: e.registrar ? "#/reunioes/" + e.id : "#/agenda", k: "w-ev:" + e.id }, [el("span", { "class": "wh", text: e.inicio }),
           el("span", { "class": "wt" }, [el("span", { "class": "w1", text: e.titulo }),
             el("span", { "class": "w2" + (e.registrar ? " urg" : ""), text: e.registrar ? "Falta registrar a reunião" : (quem || "Até " + e.fim) })])]);
-      })) : vazioW("Nenhum compromisso no resto do dia."));
+    });
+    if (regOutros > 0) linhasAg.unshift(linhaW({ href: "#/reunioes", k: "w-ag-registrar" }, [el("span", { "class": "wt" }, [
+      el("span", { "class": "w1", text: plural(regOutros, "reunião de outro dia", "reuniões de outros dias") }), el("span", { "class": "w2", text: "Para registrar, em Reuniões" })])]));
+    var wAg = widget("w-agenda" + (nrAg ? " tem-reg" : ""), "agenda", "Agenda", nrAg, false, "#/agenda", "w-abrir-agenda",
+      linhasAg.length ? el("div", { "class": "wid-lista" }, linhasAg) : vazioW("Nenhum compromisso no resto do dia."));
 
     /* clientes: retornos atrasados primeiro, depois os próximos */
     var lista = (cli.clientes || []).filter(function (x) { return !x.encerrado && x.proximo_data; });

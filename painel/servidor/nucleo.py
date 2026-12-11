@@ -576,10 +576,11 @@ class Painel(Reunioes):
         pend = sum(1 for b in plano["blocos"] if b["tipo"] == "sugestao" for it in b["itens"]
                    if it["estado"] == "pendente" and it["acao"]["tipo"] != "fechar")
         caixa = len(self.reg.todos("conversas", "estado='precisa'"))
-        agora = self.agora()
-        registrar = sum(1 for ev in self.reg.todos("eventos", "registrado=0 AND fim<=? AND tipo<>'bloco'", (agora,))
-                        if self._evento_cliente(ev) and u.dias_entre(ev["fim"], agora) <= 7)
         hoje = self.hoje()
+        # 11/12 11h (vendedora, 10h21: "3 na tela, 2 no Início, nada no menu"): o número da Agenda é um só, as reuniões
+        # em Para registrar (a mesma regra da lista de Reuniões), igual no menu, no Início e na tela da Agenda
+        registrar = sum(1 for ev in self.reg.todos("eventos", "registrado=0")
+                        if self._e_reuniao(ev) and self.ja_aconteceu(ev) and u.dias_entre(ev["inicio"], hoje) <= 7)
         atrasados = 0
         for c in self.reg.todos("contatos"):
             if self.nao_chamar(c):
