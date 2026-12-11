@@ -46,11 +46,14 @@ def rodar(b, largo, falhas):
     pg.wait_for_timeout(200)
 
     falta = pg.locator("[data-k=pos-pe-falta]")
-    if pg.locator("[data-k=ver-combinados]").count():
-        r.toque("[data-k=ver-combinados]")
     perg = pg.locator(".comb-pergunta")
     if not perg.count() or "semana que vem" not in perg.first.inner_text():
         falhas.append("%s: o combinado vago não traz a pergunta da data" % nome)
+    # antes de qualquer toque: os combinados já abertos, com a pergunta visível, e o pé já dizendo o que falta
+    if not (perg.count() and perg.first.is_visible()):
+        falhas.append("%s: a pergunta da data não aparece antes do primeiro toque" % nome)
+    if not (falta.count() and falta.is_visible() and "Ligar para a Cecília" in falta.inner_text()):
+        falhas.append("%s: o pé não avisa a data que falta antes do primeiro toque" % nome)
     pg.locator("[data-k=pos-tudo]").click()
     pg.wait_for_timeout(600)
     if pg.locator(".feito-tela").count():

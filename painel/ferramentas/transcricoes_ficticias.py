@@ -362,7 +362,7 @@ def boa_mesa():
             "pessoal_itens": [
                 {"texto": "Theo, filho da Cecília, se forma em gastronomia em 19/12 e vai cuidar do delivery no ano que vem", "a_confirmar": True, "trecho": f("f36", "f38")},
                 {"texto": "O restaurante faz dez anos em 20 de janeiro e vai ter festa", "a_confirmar": True, "trecho": f("f51")},
-                {"texto": "Wagner vai ao estádio na final do Tigre da Serra, dia 20", "a_confirmar": True, "trecho": f("f33", "f35")}],
+                {"texto": "Wagner vai ao estádio na final do Tigre da Serra, em 20/12", "a_confirmar": True, "trecho": f("f33", "f35")}],
             "lembretes": [{"texto": "Ideia para depois: embalagem com o selo dos dez anos", "trecho": f("f51", "f53")},
                           {"texto": "Interesse do Wagner, sem tarefa agora: embalagem de papel para sanduíche", "trecho": f("f26", "f27")}],
             "tarefa_antiga": {"titulo": "Pedir uma conversa rápida com a sócia Cecília sobre a proposta",

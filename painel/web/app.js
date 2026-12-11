@@ -2345,6 +2345,9 @@ TELAS.pos = function (args) {
       ])
     ]);
     mostrarFalta();
+    /* usuária de teste (11/12, 14h35): a pergunta da data ficava escondida nos combinados fechados; combinado sem data
+       já abre os combinados e o pé já diz o que falta, antes do primeiro toque */
+    if (!naoBate && todos.indexOf("combinados") >= 0 && POS.combs.some(semData)) { abrirCampo.combinados(); mostrarFalta(); }
     return [cab, principal];
   });
 };
