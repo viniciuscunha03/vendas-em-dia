@@ -17,8 +17,8 @@ from testes import apoio
 from testes.apoio import chamar
 
 ENTRADA = os.path.join(apoio.RAIZ, "reunioes", "entrada")
-ATELIE = "atelie-margarida-2026-12-10.txt"
-BOA_MESA = "boa-mesa-2026-12-10.vtt"
+ATELIE = "atelie-margarida-2026-12-03.txt"
+BOA_MESA = "boa-mesa-2026-12-03.vtt"
 
 
 def cliente_por_email(p, email):
@@ -37,7 +37,7 @@ class TestForaDaAgenda(unittest.TestCase):
         st, r = chamar(self.p, "POST", "/api/reunioes/pasta/conferir", {"nome": ATELIE})
         self.assertEqual(st, 200)
         self.assertEqual(r["sugerido"]["id"], self.atelie)
-        self.assertEqual(r["data"], "2026-12-10")
+        self.assertEqual(r["data"], "2026-12-03")
         self.assertIn("Simone Farias", r["falantes"])
         st, r = chamar(self.p, "POST", "/api/reunioes/pasta/conferir", {"nome": BOA_MESA})
         self.assertEqual(r["sugerido"]["id"], self.boa_mesa)
@@ -56,7 +56,7 @@ class TestForaDaAgenda(unittest.TestCase):
         self.assertEqual(nova["estado"], "recebida")
         # 16h30 (vendedora): a conversa é de 10/12 e o painel está em 07/12; a reunião fica com a data da conversa,
         # conta como já acontecida e a conferência da análise não acusa data diferente
-        self.assertEqual(nova["data"], "2026-12-10")
+        self.assertEqual(nova["data"], "2026-12-03")
         self.assertEqual(nova["inicio"], "09:00")
         self.assertEqual(chamar(self.p, "GET", "/api/reunioes/%d" % r["id"])[1]["evento"]["passado"], True)
         self.assertEqual(r["mensagem"], "Conversa registrada")
@@ -77,12 +77,12 @@ class TestForaDaAgenda(unittest.TestCase):
     def test_data_da_conversa_no_passado_vira_a_data_da_reuniao(self):
         p = apoio.painel()
         with open(os.path.join(ENTRADA, ATELIE), encoding="utf-8") as f:
-            texto = f.read().replace("10/12/2026", "03/12/2026", 1)
+            texto = f.read().replace("03/12/2026", "01/12/2026", 1)
         with open(os.path.join(p.pasta().entrada, "atelie.txt"), "w", encoding="utf-8") as f:
             f.write(texto)
         r = chamar(p, "POST", "/api/reunioes/registrar", {"nome": "atelie.txt", "cliente_id": self.atelie, "consentimento": True})[1]
         nova = [x for x in chamar(p, "GET", "/api/reunioes")[1]["passadas"] if x["id"] == r["id"]][0]
-        self.assertEqual(nova["data"], "2026-12-03")
+        self.assertEqual(nova["data"], "2026-12-01")
         self.assertEqual(nova["inicio"], "09:00")
 
     def test_hora_do_cabecalho(self):
@@ -109,10 +109,10 @@ class TestForaDaAgenda(unittest.TestCase):
         self.assertTrue(r["bate"])
 
     def test_aviso_quando_a_conversa_nao_e_daquela_reuniao(self):
-        # a reunião 1 é a da Marta (Empório Aurora) em 07/12; a conversa do Ateliê é de 10/12 e a Marta não fala nela
+        # a reunião 1 é a da Marta (Empório Aurora) em 07/12; a conversa do Ateliê é de 03/12 e a Marta não fala nela
         r = chamar(self.p, "POST", "/api/reunioes/pasta/conferir", {"nome": ATELIE, "evento_id": 1})[1]
         self.assertFalse(r["bate"])
-        self.assertIn("A conversa é de 10/12/2026 e a reunião é de 07/12/2026.", r["motivos"])
+        self.assertIn("A conversa é de 03/12/2026 e a reunião é de 07/12/2026.", r["motivos"])
         self.assertTrue(any("não fala na conversa" in m for m in r["motivos"]))
         # a conversa certa da reunião não avisa nada
         r = chamar(self.p, "POST", "/api/reunioes/pasta/conferir", {"nome": "aurora-2026-12-07.vtt", "evento_id": 1})[1]

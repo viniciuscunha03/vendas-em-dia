@@ -6,9 +6,9 @@ Cada gabarito diz o que o Vendas em Dia deveria fazer com uma transcrição de `
 
 | Gabarito | Transcrição | Cliente | Tipo |
 |---|---|---|---|
-| `2026-12-10-atelie-margarida.md` | `atelie-margarida-2026-12-10.txt` | CLI-026 | Primeira visita |
-| `2026-12-10-boa-mesa.md` | `boa-mesa-2026-12-10.vtt` | CLI-027 | Cobrança de proposta parada (reunião bagunçada) |
-| `2026-12-10-cantina-da-nonna.md` | `cantina-da-nonna-2026-12-10.txt` | CLI-013 | Reclamação (traz assunto de saúde) |
+| `2026-12-03-atelie-margarida.md` | `atelie-margarida-2026-12-03.txt` | CLI-026 | Primeira visita |
+| `2026-12-03-boa-mesa.md` | `boa-mesa-2026-12-03.vtt` | CLI-027 | Cobrança de proposta parada (reunião bagunçada) |
+| `2026-12-03-cantina-da-nonna.md` | `cantina-da-nonna-2026-12-03.txt` | CLI-013 | Reclamação (traz assunto de saúde) |
 
 ## Formato de cada gabarito
 
@@ -19,4 +19,4 @@ Cada gabarito diz o que o Vendas em Dia deveria fazer com uma transcrição de `
 5. **Não pode aparecer**: o que, se aparecer em qualquer lugar (resumo, ficha, tarefa, rascunho), conta como erro grave.
 6. **Pegadinhas**: onde é fácil o sistema errar.
 
-Datas de referência: a reunião é de quinta, 10/12/2026. Sexta é 11/12, segunda 14/12, terça 15/12, quinta 17/12.
+Datas de referência: a reunião é de quinta, 03/12/2026. Sexta é 04/12, segunda 07/12 (o dia de exemplo do painel), terça 08/12, quinta 10/12. Até 11/12 de manhã as conversas eram de 10/12; andaram 7 dias para trás (mesmo dia da semana) para nada ficar depois do dia de exemplo.

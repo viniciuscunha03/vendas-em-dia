@@ -1,7 +1,7 @@
 """Tarefa 16 (rodada das 17h de 10/12): análise de exemplo da conversa de teste do Ateliê Margarida.
 
 A conversa é registrada fora da agenda (sem evento do Google); o assistente simulado acha a análise pelo nome do
-arquivo. A análise só traz o que está escrito na transcrição e bate com cenarios/gabaritos/2026-12-10-atelie-margarida.md.
+arquivo. A análise só traz o que está escrito na transcrição e bate com cenarios/gabaritos/2026-12-03-atelie-margarida.md.
 Servidor e demonstração iguais. Só dados fictícios."""
 import json
 import os
@@ -15,7 +15,7 @@ from testes import apoio
 from testes.apoio import chamar
 
 ENTRADA = os.path.join(apoio.RAIZ, "reunioes", "entrada")
-ATELIE = "atelie-margarida-2026-12-10.txt"
+ATELIE = "atelie-margarida-2026-12-03.txt"
 
 
 def registrar_e_analisar(p):
@@ -47,10 +47,10 @@ class TestAnaliseAtelie(unittest.TestCase):
 
     def test_tarefas_e_visita_do_gabarito(self):
         comb = {(x["quem"], x["tipo"], x["data"], (x.get("agenda") or {}).get("inicio", "") if x["tipo"] == "reuniao" else "") for x in self.c["combinados"]}
-        self.assertEqual(sum(1 for x in self.c["combinados"] if x["tipo"] == "tarefa" and x["data"] == "2026-12-11"), 3)
-        self.assertIn(("Cliente", "aguardando", "2026-12-14", ""), comb)
-        self.assertIn(("Nós", "tarefa", "2026-12-14", ""), comb)
-        self.assertIn(("Nós", "reuniao", "2026-12-17", "15:00"), comb)  # quinta que vem é 17/12, não 10/12
+        self.assertEqual(sum(1 for x in self.c["combinados"] if x["tipo"] == "tarefa" and x["data"] == "2026-12-04"), 3)
+        self.assertIn(("Cliente", "aguardando", "2026-12-07", ""), comb)
+        self.assertIn(("Nós", "tarefa", "2026-12-07", ""), comb)
+        self.assertIn(("Nós", "reuniao", "2026-12-10", "15:00"), comb)  # quinta que vem é 10/12, não 03/12
         self.assertTrue(any("WhatsApp" in x["texto"] for x in self.c["combinados"]))  # e não por e-mail
         self.assertEqual(self.c["email"]["corpo"], "")
 
@@ -58,8 +58,8 @@ class TestAnaliseAtelie(unittest.TestCase):
         pessoal = self.c.get("pessoal_itens") or []
         self.assertEqual(len(pessoal), 3)
         self.assertTrue(all(x["a_confirmar"] for x in pessoal))
-        self.assertTrue(any("18/12" in x["texto"] for x in pessoal))
-        self.assertTrue(any("Alice" in x["texto"] and "12/12" in x["texto"] for x in pessoal))
+        self.assertTrue(any("11/12" in x["texto"] for x in pessoal))
+        self.assertTrue(any("Alice" in x["texto"] and "05/12" in x["texto"] for x in pessoal))
         tudo = json.dumps(self.c, ensure_ascii=False).lower()
         for proibido in ("anos", "idade", "parabéns", "parabens"):
             self.assertNotIn(proibido, tudo)

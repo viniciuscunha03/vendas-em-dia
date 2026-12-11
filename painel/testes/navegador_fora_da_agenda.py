@@ -9,6 +9,7 @@
 Uso: python3 testes/navegador_fora_da_agenda.py
 """
 import os
+import re
 import sys
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -20,7 +21,7 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 from testes.navegador import DEMO, Roteiro, contexto, ir_reunioes, vigiar  # noqa: E402
 
 META_TOQUES = 6
-ATELIE = "atelie-margarida-2026-12-10.txt"
+ATELIE = "atelie-margarida-2026-12-03.txt"
 
 
 def rodar(b, largo, falhas):
@@ -44,7 +45,7 @@ def rodar(b, largo, falhas):
     r.toque("[data-k='pasta:%s']" % ATELIE)
     pg.wait_for_selector("[data-k=aviso-conversa]")
     aviso = pg.locator("[data-k=aviso-conversa]").inner_text()
-    if "A conversa é de 10/12/2026 e a reunião é de 07/12/2026." not in aviso:
+    if "A conversa é de 03/12/2026 e a reunião é de 07/12/2026." not in aviso:
         falhas.append("%s: o aviso não diz a data: %r" % (nome, aviso))
     if "Marta Lins não fala na conversa" not in aviso:
         falhas.append("%s: o aviso não diz que a Marta não fala: %r" % (nome, aviso))
@@ -88,7 +89,7 @@ def rodar(b, largo, falhas):
         falhas.append("%s: a revisão não mostra o bloco Para conferir na ficha" % nome)
     else:
         tf = ficha.inner_text()
-        for esperado in ("Em conversa", "Alice", "já foi marcada para 17/12", "não é tarefa", "18/12"):
+        for esperado in ("Em conversa", "Alice", "já foi marcada para 10/12", "não é tarefa", "11/12"):
             if esperado not in tf:
                 falhas.append("%s: falta %r no bloco da ficha" % (nome, esperado))
     if "texto colado" in pg.locator("[data-k=pos-exemplo]").inner_text():
@@ -115,7 +116,7 @@ def rodar(b, largo, falhas):
     pg.locator("[data-k=pos-levar-ficha]").click()
     pg.wait_for_selector("[data-k=f-entrou]", timeout=10000)
     te = pg.locator("[data-k=f-entrou]").inner_text()
-    for esperado in ("Em conversa", "2021", "18/12", "Registro da reunião"):
+    for esperado in ("Em conversa", "2021", "11/12", "Registro da reunião"):
         if esperado not in te:
             falhas.append("%s: a ficha não mostra o que entrou: falta %r" % (nome, esperado))
     if "Alice" in pg.locator("main").inner_text():
@@ -137,12 +138,12 @@ def rodar(b, largo, falhas):
             falhas.append("%s: o lado pessoal não ficou confirmado na linha do tempo" % nome)
     pg.evaluate("location.hash = '#/reunioes'")
     pg.wait_for_selector("text=Ateliê Margarida")
-    if "10 dez" not in pg.locator("[data-k^='reu:']", has_text="Ateliê Margarida").first.inner_text():
-        falhas.append("%s: na lista, a reunião do Ateliê não está em 10 dez" % nome)
+    if not re.search(r"(?<!\d)0?3 dez", pg.locator("[data-k^='reu:']", has_text="Ateliê Margarida").first.inner_text()):
+        falhas.append("%s: na lista, a reunião do Ateliê não está em 3 dez" % nome)
 
     # escolher na busca um cliente que não é da conversa avisa
     r.toque("[data-k=reg-pasta]")
-    r.toque("[data-k='reg-arq:boa-mesa-2026-12-10.vtt']")
+    r.toque("[data-k='reg-arq:boa-mesa-2026-12-03.vtt']")
     pg.wait_for_selector("[data-k=reg-busca]")
     pg.locator("[data-k=reg-busca]").fill("Aurora")
     pg.wait_for_selector("[data-k^='reg-cli:']")

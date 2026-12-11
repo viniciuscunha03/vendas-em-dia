@@ -5096,13 +5096,13 @@
    "tipo": "pos_reuniao",
    "alvo": {
     "tipo": "evento",
-    "arquivo": "atelie-margarida-2026-12-10.txt"
+    "arquivo": "atelie-margarida-2026-12-03.txt"
    },
    "origem": "Assistente (simulado)",
    "fontes": [
     "Transcrição da reunião (Simone concordou em gravar)"
    ],
-   "criado_em": "2026-12-10T10:00",
+   "criado_em": "2026-12-03T10:00",
    "conteudo": {
     "resumo": "Primeira visita ao Ateliê Margarida: peças de cerâmica, vende na loja e numa feira aos sábados.\nA caixa de hoje não tem o tamanho certo, a peça fica solta e já quebrou no caminho; metade das vendas é presente.\nUsa cerca de 60 caixas por mês; dobra em dezembro e no Dia das Mães.\nProposta conversada, ainda não enviada: 100 caixas para presente (R$ 480,00), 20 fitas (R$ 130,00) e 200 folhas de papel de seda (R$ 70,00), total R$ 680,00.\nFica abaixo do mínimo de R$ 1.500,00: depende de exceção do dono, ainda não confirmada.",
     "quer": "Caixa para presente no tamanho da peça, em dois tamanhos.\nPapel de seda cor de barro, se tiver (a Bia confirma).\nFita de cetim, inclusive a verde.\nFalar pelo WhatsApp, quase não abre e-mail.\nVisita à tarde, de manhã fica no forno.",
@@ -5165,7 +5165,7 @@
       "quem": "Nós",
       "tipo": "tarefa",
       "texto": "Mandar a tabela completa pelo WhatsApp",
-      "data": "2026-12-11",
+      "data": "2026-12-04",
       "trecho": {
        "falas": [
         "f26",
@@ -5177,7 +5177,7 @@
       "quem": "Nós",
       "tipo": "tarefa",
       "texto": "Responder se o primeiro pedido pode ficar abaixo do mínimo, depois de falar com o dono",
-      "data": "2026-12-11",
+      "data": "2026-12-04",
       "trecho": {
        "falas": [
         "f22",
@@ -5189,7 +5189,7 @@
       "quem": "Nós",
       "tipo": "tarefa",
       "texto": "Confirmar se tem papel de seda cor de barro",
-      "data": "2026-12-11",
+      "data": "2026-12-04",
       "trecho": {
        "falas": [
         "f14",
@@ -5201,7 +5201,7 @@
       "quem": "Cliente",
       "tipo": "aguardando",
       "texto": "Mandar as medidas, altura e largura, das três peças que mais vende",
-      "data": "2026-12-14",
+      "data": "2026-12-07",
       "trecho": {
        "falas": [
         "f28",
@@ -5213,7 +5213,7 @@
       "quem": "Nós",
       "tipo": "tarefa",
       "texto": "Conferir se as medidas chegaram e indicar a caixa",
-      "data": "2026-12-14",
+      "data": "2026-12-07",
       "trecho": {
        "falas": [
         "f28",
@@ -5225,7 +5225,7 @@
       "quem": "Nós",
       "tipo": "reuniao",
       "texto": "Visita no ateliê com amostras das duas caixas e da fita verde",
-      "data": "2026-12-17",
+      "data": "2026-12-10",
       "hora": "15:00",
       "trecho": {
        "falas": [
@@ -5240,7 +5240,7 @@
     "etapa": "Em conversa",
     "tarefa": {
      "titulo": "Mandar a tabela e a resposta sobre o pedido mínimo pelo WhatsApp",
-     "data": "2026-12-11",
+     "data": "2026-12-04",
      "trecho": {
       "falas": [
        "f24",
@@ -5254,14 +5254,14 @@
     },
     "pessoal_itens": [
      {
-      "texto": "Aniversário da Simone em 18/12; ela faz uma promoção no ateliê nesse dia",
+      "texto": "Aniversário da Simone em 11/12; ela faz uma promoção no ateliê nesse dia",
       "a_confirmar": true,
       "trecho": {
        "fala": "f43"
       }
      },
      {
-      "texto": "A filha, Alice, vende as primeiras peças na feira de sábado, 12/12; perguntar como foi na visita de 17/12",
+      "texto": "A filha, Alice, vende as primeiras peças na feira de sábado, 05/12; perguntar como foi na visita de 10/12",
       "a_confirmar": true,
       "trecho": {
        "falas": [
@@ -5280,7 +5280,7 @@
     ],
     "lembretes": [
      {
-      "texto": "Promoção de aniversário em 18/12: vale falar de embalagem especial na visita de 17/12",
+      "texto": "Promoção de aniversário em 11/12: vale falar de embalagem especial na visita de 10/12",
       "trecho": {
        "fala": "f43"
       }
@@ -5288,7 +5288,7 @@
     ],
     "tarefa_antiga": {
      "titulo": "Mandar a tabela e marcar uma visita",
-     "nota": "A visita já foi marcada para 17/12. A tabela continua pendente, até 11/12."
+     "nota": "A visita já foi marcada para 10/12. A tabela continua pendente, até 04/12."
     }
    }
   }

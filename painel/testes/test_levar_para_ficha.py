@@ -3,7 +3,7 @@
 A vendedora (10/12 às 18h26): "Está tudo certo, mas passar para a ficha ainda é comigo, um por um."
 Com um toque entram na ficha a etapa sugerida, o lado pessoal "a confirmar" que ela deixou marcado, o lembrete e o
 registro da reunião na linha do tempo. O que ela desmarca não entra; frase com dado sensível nunca entra; um passo do
-Desfazer. O lado pessoal traz o ateliê aberto em maio de 2021 (cenarios/gabaritos/2026-12-10-atelie-margarida.md).
+Desfazer. O lado pessoal traz o ateliê aberto em maio de 2021 (cenarios/gabaritos/2026-12-03-atelie-margarida.md).
 Servidor e demonstração iguais. Só dados fictícios."""
 import base64
 import json
@@ -53,11 +53,11 @@ class TestLevarParaFicha(unittest.TestCase):
         linha = depois["linha"]
         pessoal = [a["corpo"] for a in linha if a["titulo"] == "Lado pessoal, a confirmar"]
         self.assertEqual(sorted(pessoal), sorted(self.f["pessoal"]))
-        self.assertTrue(any(a["titulo"] == "Lembrete (não é tarefa)" and "18/12" in a["corpo"] for a in linha))
+        self.assertTrue(any(a["titulo"] == "Lembrete (não é tarefa)" and "11/12" in a["corpo"] for a in linha))
         reuniao = [a for a in linha if a["tipo"] == "reuniao"]
         self.assertEqual(len(reuniao), 1)
         self.assertIn("R$ 680,00", reuniao[0]["corpo"])
-        self.assertEqual(reuniao[0]["quando"][:10], "2026-12-10")  # a data da conversa, não a de hoje
+        self.assertEqual(reuniao[0]["quando"][:10], "2026-12-03")  # a data da conversa, não a de hoje
         self.assertIn("Registro da reunião na linha do tempo", r["entrou"])
         self.assertIn("Etapa: Em conversa", r["entrou"])
         # o lembrete não vira tarefa
@@ -98,7 +98,7 @@ class TestLevarParaFicha(unittest.TestCase):
         depois = self.ficha()
         self.assertNotIn("visita", depois["proximo_passo"].lower())
         self.assertIn("tabela", depois["proximo_passo"])
-        self.assertEqual(depois["proximo_data"], "2026-12-11")
+        self.assertEqual(depois["proximo_data"], "2026-12-04")
         self.assertTrue(any(x.startswith("Próximo passo: ") for x in r["entrou"]))
         chamar(self.p, "POST", "/api/desfazer", {})
         self.assertIn("marcar uma visita", self.ficha()["proximo_passo"])
