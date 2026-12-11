@@ -16,7 +16,11 @@ lista=lista.replace("### 14. ","### 14x. ",1)+("\n### 14. Redesenho de teste\n- 
  "Antes: esperando o Vini nas telas prontas, aprovadas pelo revisor: Sala (tarefa 4), Clientes, Agenda, Início, Tarefas, Caixa de entrada, Reuniões, Funil, Bem-estar, Números do mês e Conexões. O botão vale.\n"
  "- Rodada de teste: nota da vendedora para Agenda: 4\n"
  "\n### 98. Revisão antiga de teste\n- Agente: construtor\n- Estado: em revisão (desde 08/12)\n- Objetivo: teste.\n")
-HOJE=__import__("datetime").date.today().isoformat()
+import datetime
+from zoneinfo import ZoneInfo
+BR=ZoneInfo("America/Sao_Paulo")
+# A Sala usa sempre a data e a hora de Brasília, qualquer que seja o fuso da máquina
+HOJE=datetime.datetime.now(BR).date().isoformat()
 # Registro de hoje parecido com o real: várias linhas por agente na mesma rodada, minutos acumulados
 def linha(rod,ag,tar,feitas,total,hora,mins,ini): return json.dumps({"data":HOJE,"rodada":rod,"agente":ag,"tarefa":tar,"etapas_concluidas":feitas,"etapas_total":total,"hora":hora,"agora":"Passo "+str(feitas)+" de "+ag,"testes":"passando","entregou":False,"inicio":ini,"fim":None,"minutos":mins,"travado":None})
 reg_hoje=[linha("11h","designer",14,0,3,"11:04",0,"11:04"),linha("11h","designer",14,1,3,"11:10",6,"11:04"),linha("11h","designer",14,3,3,"11:25",21,"11:04"),
@@ -227,6 +231,38 @@ async def main():
       larga = await m.evaluate("document.documentElement.scrollWidth > innerWidth"); assert not larga, "Gestão passa da largura da tela em %d px" % larg
       print("alvos pequenos ou cortados na Gestão em", larg, "px:", peq); assert not peq, "alvos menores que 44 px ou cortados em %d px: %s" % (larg, peq)
     await m.click("#btnAjustesTopo"); await m.wait_for_timeout(300); assert await m.evaluate("!document.getElementById('vista-ajustes').hidden"), "Ajustes do topo não abre a tela Ajustes no celular"
+    # Barra de baixo do celular: colada no fim da tela em qualquer ponto da rolagem, sem cobrir o fim da página
+    await m.set_viewport_size({"width":390,"height":844})
+    for v in ("geral","gestao","consumo"):
+      await m.evaluate(f"location.hash='#{v}'"); await m.wait_for_timeout(400)
+      for y in (0, 600, 99999):
+        await m.evaluate(f"scrollTo(0,{y})"); await m.wait_for_timeout(150)
+        bb = await m.evaluate("(() => { const r = document.getElementById('navBarra').getBoundingClientRect(); return [Math.round(r.bottom), innerHeight]; })()")
+        assert abs(bb[0] - bb[1]) <= 1, "barra de baixo fora do fim da tela em #%s rolando %d: %s" % (v, y, bb)
+      cobre = await m.evaluate("document.querySelector('.vista:not([hidden])').getBoundingClientRect().bottom > document.getElementById('navBarra').getBoundingClientRect().top + 1")
+      assert not cobre, "barra de baixo cobre o fim da tela #%s" % v
+    await m.evaluate("scrollTo(0,0)"); await m.screenshot(path="/tmp/sala-celular-tela.png")
+    # Tarefa 4, sugestões do revisor (10/12, 18h31): navegador em outro fuso (Tóquio), rodada viva desde 12h03 de Brasília.
+    # (1) Linha aberta da rodada das 11h não é "Trabalhando" nem "Agora"; (2) horas sempre de Brasília.
+    ctx = await b.new_context(timezone_id="Asia/Tokyo", viewport={"width":1200,"height":900}); tk = await ctx.new_page()
+    tk.on("pageerror",lambda e:erros.append(str(e)))
+    trig_viva={"data":[{"name":"Vendas em Dia: rodadas de hora em hora","enabled":True,"cron_expression":"3 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23 * * *","next_run_at":HOJE+"T16:03:00Z","last_run":{"status":"ROUTINE_RUN_STATUS_RUNNING","fired_at":HOJE+"T15:03:00Z","session_id":"cse_teste"}}]}
+    reg_viva='\n'.join(json.dumps(x) for x in [
+     {"data":HOJE,"rodada":"12h","agente":"revisor","tarefa":4,"etapas_concluidas":0,"etapas_total":2,"hora":"12:10","agora":"Conferindo a Sala nesta rodada","testes":"-","entregou":False,"inicio":"12:05","fim":None,"minutos":5,"travado":None},
+     {"data":HOJE,"rodada":"11h","agente":"designer","tarefa":4,"etapas_concluidas":1,"etapas_total":3,"hora":"11:20","agora":"Linha aberta da rodada das 11h","testes":"-","entregou":False,"inicio":"11:04","fim":None,"minutos":16,"travado":None}])
+    await tk.add_init_script(mock); await tk.add_init_script("window.__TRIG=%s;window.__FS['diario/registro.jsonl']=%s;" % (json.dumps(trig_viva), json.dumps(reg_viva)))
+    await tk.goto(PAGINA+"#geral"); await tk.wait_for_timeout(1500); await tk.screenshot(path="/tmp/sala-toquio.png",full_page=True)
+    ag = await tk.evaluate("Object.fromEntries(['designer','revisor'].map(id => { const a = document.querySelector('article.agente[aria-labelledby=ag-'+id+']'); const t = a.querySelector('.agora-txt'); return [id, a.querySelector('.estado').textContent + ' | ' + (t ? t.textContent : '')]; }))"); print("rodada viva às 12h03:", ag)
+    assert ag["revisor"].startswith("Trabalhando") and "Agora (12:10): Conferindo" in ag["revisor"], "revisor com linha da rodada atual devia estar Trabalhando com Agora: " + ag["revisor"]
+    assert not ag["designer"].startswith("Trabalhando") and "Por último (11:20)" in ag["designer"] and "Agora" not in ag["designer"], "linha aberta de rodada passada aparece Trabalhando ou Agora: " + ag["designer"]
+    br = datetime.datetime.now(BR); perto = {(br + datetime.timedelta(minutes=d)).strftime("%H:%M") for d in (-1, 0, 1)}
+    l2 = await tk.inner_text("#vista-geral .linha2"); fx = await tk.inner_text("#faixaTxt"); dt = await tk.inner_text("#vista-geral .data")
+    rg = await tk.get_attribute("#vista-geral .regua","aria-label"); print("Tóquio:", l2, "|", fx, "|", dt, "|", rg)
+    assert l2 == "Começou às 12:03.", "título com hora fora de Brasília: " + l2
+    assert any(fx.endswith(h + ".") for h in perto), "faixa com hora fora de Brasília: %s (Brasília agora %s)" % (fx, br.strftime("%H:%M"))
+    assert any(dt.endswith(h) for h in perto), "data do topo fora de Brasília: " + dt
+    assert any(("agora " + h + ",") in rg for h in perto), "linha do tempo com hora fora de Brasília: " + rg
+    await ctx.close()
     agora_txt = await pg.evaluate("[...document.querySelectorAll('.agora-txt')].map(x=>x.textContent).join(' | ')"); print("agora:", agora_txt)
     assert "Desenhando o modulo Agenda" in agora_txt, "o agora do agente nao apareceu"
     print("tarefas:", await pg.evaluate("document.querySelectorAll('.agente .tarefa-atual')[4].textContent"));print("faixa:", await pg.inner_text("#faixaTxt")); print("erros:",erros)

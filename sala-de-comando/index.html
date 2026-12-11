@@ -484,10 +484,16 @@ let mcp = null, sample = null;
 const DIAS_SEMANA = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
 const DIAS_CURTOS = ["dom","seg","ter","qua","qui","sex","sáb"];
 const MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
-const iso = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
-const hhmm = d => String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
+// Sempre hora de Brasília, qualquer que seja o fuso do navegador (pedido do revisor em 10/12, 18h31).
+const FUSO = "America/Sao_Paulo";
+const _fmtBR = new Intl.DateTimeFormat("en-CA", {timeZone:FUSO, year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", hourCycle:"h23"});
+function partesBR(d){ const o = {}; _fmtBR.formatToParts(d).forEach(p => { o[p.type] = p.value; }); if(o.hour === "24") o.hour = "00"; return o; }
+const iso = d => { const p = partesBR(d); return p.year + "-" + p.month + "-" + p.day; };
+const hhmm = d => { const p = partesBR(d); return p.hour + ":" + p.minute; };
+// Soma dias a uma data AAAA-MM-DD sem depender do fuso do navegador.
+function somaDias(d, n){ const [a, m, dd] = d.split("-").map(Number); return new Date(Date.UTC(a, m - 1, dd + n)).toISOString().slice(0, 10); }
 let HOJE = iso(new Date());
-function agoraMin(){ const d = new Date(); return d.getHours()*60 + d.getMinutes(); }
+function agoraMin(){ const p = partesBR(new Date()); return +p.hour*60 + +p.minute; }
 function agoraTexto(){ const d = new Date(); return fmtData(iso(d)) + " " + hhmm(d); }
 
 /* ===================== ESTADO (só preferências de tela ficam no navegador) ===================== */
@@ -650,7 +656,14 @@ function lerLista(txt){
   });
   return {tarefas, ritmo};
 }
-function horarioDoCron(c){ const m = String(c||"").match(/^(?:CRON_TZ=\S+\s+)?(\d+)\s+([\d,]+)\s/); return m ? m[2].split(",").map(h => String(h).padStart(2,"0") + ":" + String(m[1]).padStart(2,"0")) : []; }
+function horarioDoCron(c, proxima){ const m = String(c||"").match(/^(CRON_TZ=\S+\s+)?(\d+)\s+([\d,]+)\s/); if(!m) return [];
+  const hs = m[3].split(",").map(h => String(h).padStart(2,"0") + ":" + String(m[2]).padStart(2,"0"));
+  // Sem CRON_TZ, o cron só é lido como UTC se o próximo horário agendado bate com ele em UTC e não em Brasília.
+  const px = proxima ? new Date(proxima) : null;
+  if(m[1] || !px || isNaN(px)) return hs;
+  const utc = px.toISOString().slice(11, 16);
+  if(!hs.includes(utc) || hs.includes(hhmm(px))) return hs;
+  return hs.map(h => hhmm(new Date(HOJE + "T" + h + ":00Z"))).sort(); }
 function montar(lista, registro, diarios, recados, prs, rodadas){
   const {tarefas, ritmo} = lerLista(lista);
   const reg = registro.filter(r => r && r.agente).map(r => Object.assign({}, r, {agente: /^cliente-/.test(r.agente) ? "clientes" : r.agente === "supervisor-sala" ? "revisor" : r.agente}));
@@ -708,7 +721,11 @@ function montar(lista, registro, diarios, recados, prs, rodadas){
   const vivoR = rodadas.find(r => r.last_run && /RUNNING|PENDING/.test(r.last_run.status)), rodando = !!vivoR;
   const desde = vivoR && vivoR.last_run.fired_at ? " desde " + hhmm(new Date(vivoR.last_run.fired_at)) : "";
   // Rodada atual: a da linha mais recente de hoje no registro, e só se há rodada em andamento nas tarefas agendadas.
-  const deHoje = reg.filter(r => r.data === HOJE), rodadaAtual = rodando && deHoje.length ? deHoje[deHoje.length - 1].rodada : null;
+  // Com a hora de início da rodada viva, só valem linhas gravadas depois dela (linha aberta de rodada passada não é "Trabalhando").
+  const deHoje = reg.filter(r => r.data === HOJE);
+  const fired = vivoR && vivoR.last_run.fired_at ? new Date(vivoR.last_run.fired_at) : null, comeco = fired && !isNaN(fired) ? hhmm(fired) : null;
+  const daViva = comeco ? (iso(fired) === HOJE ? deHoje.filter(r => String(r.hora || r.inicio || "") >= comeco) : []) : deHoje;
+  const rodadaAtual = rodando && daViva.length ? daViva[daViva.length - 1].rodada : null;
   DADOS.rodadaAtual = rodadaAtual;
   DADOS.agentes.forEach(a => {
     const minhas = DADOS.tarefas.filter(t => t.agente === a.id && t.coluna !== "entregue");
@@ -717,7 +734,8 @@ function montar(lista, registro, diarios, recados, prs, rodadas){
     const tHoje = minhaHoje ? DADOS.tarefas.find(x => x.n === +minhaHoje.tarefa) : null;
     const t = tHoje || minhas.find(x => x.travada || x.coluna === "esperando");
     a.tarefa = t ? t.id : "";
-    const meus = rodadaAtual ? deHoje.filter(r => r.agente === a.id && r.rodada === rodadaAtual) : [], ul = meus[meus.length - 1];
+    const meus = rodadaAtual ? daViva.filter(r => r.agente === a.id && r.rodada === rodadaAtual) : [], ul = meus[meus.length - 1];
+    a.linhaAtual = ul && ul.agora ? {hora: ul.hora || ul.fim || ul.inicio || "", texto: String(ul.agora)} : null;
     const aberto = !!ul && !ul.fim && !ul.entregou;
     a.prog = ul && +ul.etapas_total ? {feitas: Math.min(+ul.etapas_concluidas || 0, +ul.etapas_total), total: +ul.etapas_total, tarefa: ul.tarefa} : {feitas:0, total:0};
     const s = (ritmo[a.id] || "").toLowerCase(), u = reg.filter(r => r.agente === a.id).slice(-1)[0];
@@ -794,8 +812,10 @@ async function decidir(d, opcao, botao){
 /* ===================== CÁLCULOS ===================== */
 function vivaAgora(){ return DADOS.rodadas.find(r => r.last_run && /RUNNING|PENDING/.test(r.last_run.status)); }
 function acoesHoje(id){ return (DADOS.registroBruto || []).filter(r => r.data === HOJE && r.agente === id && r.agora).map(r => ({hora: r.hora || r.fim || r.inicio || "", texto: String(r.agora)})); }
-function agoraAgente(a){ const l = acoesHoje(a.id); const u = l[l.length - 1]; if(!u) return null;
-  return el("p", {class:"agora-txt"}, [el("b", {text: (vivaAgora() && a.estado === "trabalhando" ? "Agora" : "Por último") + (u.hora ? " (" + u.hora + "): " : ": ")}), u.texto]); }
+// "Agora" só para quem trabalha com linha da rodada atual (e o texto é dessa linha); fora disso, "Por último".
+function agoraAgente(a){ const atual = vivaAgora() && a.estado === "trabalhando" && a.linhaAtual;
+  const l = acoesHoje(a.id); const u = atual ? a.linhaAtual : l[l.length - 1]; if(!u) return null;
+  return el("p", {class:"agora-txt"}, [el("b", {text: (atual ? "Agora" : "Por último") + (u.hora ? " (" + u.hora + "): " : ": ")}), u.texto]); }
 function barraAgente(a){
   if(!vivaAgora()){ const pr = proximaRodada(); return barraAndamento(0, 0, "Aguardando a próxima rodada" + (pr ? (pr.hoje ? ", hoje às " : ", " + fmtData(pr.data) + " às ") + pr.hora : "")); }
   const p = a.prog || {feitas:0, total:0};
@@ -809,14 +829,14 @@ function proximaRodada(){
 }
 function horariosHoje(){
   const hs = new Set();
-  DADOS.rodadas.forEach(r => { if(r.run_once_at){ const d = new Date(r.run_once_at); if(iso(d) === HOJE) hs.add(hhmm(d)); } else if(r.enabled) horarioDoCron(r.cron_expression).forEach(h => hs.add(h)); });
+  DADOS.rodadas.forEach(r => { if(r.run_once_at){ const d = new Date(r.run_once_at); if(iso(d) === HOJE) hs.add(hhmm(d)); } else if(r.enabled) horarioDoCron(r.cron_expression, r.next_run_at).forEach(h => hs.add(h)); });
   return [...hs].sort();
 }
 function faltamTexto(m){ if(m < 60) return "em " + m + " min"; const h = Math.floor(m/60), r = m%60; if(h >= 24) return "em " + Math.round(h/24) + " dia(s)"; return "em " + h + " h" + (r ? " " + r + " min" : ""); }
 function linhasDia(dia, id){ return DADOS.diario.filter(r => r[0] === dia && (!id || r[2] === id)); }
 function minDia(dia, id){ return linhasDia(dia, id).reduce((s,r) => s + r[7], 0); }
 function rodadasDia(dia, id){ return new Set(linhasDia(dia, id).map(r => r[8] || r[1])).size; }
-function ultimos7(){ const out = []; const h = new Date(HOJE + "T12:00"); for(let i = 6; i >= 0; i--){ const d = new Date(h); d.setDate(h.getDate() - i); out.push(iso(d)); } return out; }
+function ultimos7(){ const out = []; for(let i = 6; i >= 0; i--) out.push(somaDias(HOJE, -i)); return out; }
 function estadoAgente(a){ const nomes = {trabalhando:"Trabalhando", parado:"Parado", esperando:"Esperando você", travado:"Travado", concluiu:"Concluiu"}; return {id:a.estado, texto:nomes[a.estado], detalhe:a.detalheEstado}; }
 function seloEstado(e){ if(e.id === "concluiu") return el("span", {class:"estado trabalhando sem-pulso"}, [icone("check"), e.texto || "Concluiu"]); const s = el("span", {class:"estado " + e.id}); if(e.id === "trabalhando") s.appendChild(el("span", {class:"pulso", "aria-hidden":"true"})); else s.appendChild(icone(e.id)); s.appendChild(document.createTextNode(e.texto)); return s; }
 function seloTestes(t){ const nomes = {passando:"Testes passando", falhando:"Testes falhando", semrodar:"Testes sem rodar"}; const txt = t.total ? (t.estado === "falhando" ? "Falhando " + (t.total - t.ok) + " de " + t.total : "Passando " + t.ok + " de " + t.total) : nomes[t.estado]; return el("span", {class:"testes " + t.estado}, [icone(t.estado), txt]); }
@@ -1123,7 +1143,7 @@ function mensagem(de, quando, texto, modo){
 /* ===================== 3. CONVERSA ===================== */
 function respostaRapida(ag, txt){
   const q = nomeSemAcento(txt), a = agente(ag), t = tarefaDados(a.tarefa), ts = tarefaEstado(a.tarefa), tem = (...ps) => ps.some(p => q.includes(p));
-  const ontem = (() => { const d = new Date(HOJE + "T12:00"); d.setDate(d.getDate() - 1); return iso(d); })();
+  const ontem = somaDias(HOJE, -1);
   const resumo = dia => linhasDia(dia, ag).map(e => e[1] + ", " + e[3].charAt(0).toLowerCase() + e[3].slice(1)).join(" ");
   if(tem("ontem")) return resumo(ontem) ? "Ontem: " + resumo(ontem) : "Não há registro meu ontem.";
   if(tem("hoje","agora","fazendo","trabalhando")) return (t.id ? "Estou em " + t.titulo + ", " + ts.feitas + " de " + t.etapas.length + " etapas. " : "Estou sem tarefa agora. ") + (resumo(HOJE) ? "Hoje: " + resumo(HOJE) : "Hoje ainda não trabalhei.");
