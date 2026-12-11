@@ -25,7 +25,10 @@ BR=ZoneInfo("America/Sao_Paulo")
 HOJE=datetime.datetime.now(BR).date().isoformat()
 # Registro de hoje parecido com o real: várias linhas por agente na mesma rodada, minutos acumulados
 def linha(rod,ag,tar,feitas,total,hora,mins,ini): return json.dumps({"data":HOJE,"rodada":rod,"agente":ag,"tarefa":tar,"etapas_concluidas":feitas,"etapas_total":total,"hora":hora,"agora":"Passo "+str(feitas)+" de "+ag,"testes":"passando","entregou":False,"inicio":ini,"fim":None,"minutos":mins,"travado":None})
-reg_hoje=[linha("11h","designer",14,0,3,"11:04",0,"11:04"),linha("11h","designer",14,1,3,"11:10",6,"11:04"),linha("11h","designer",14,3,3,"11:25",21,"11:04"),
+reg_hoje=[
+ # Item 12 (revisor, 10/12): o andamento da tarefa vem de quem a constrói; a linha do revisor (2 de 2) não pode virar "2 de 2 etapas"
+ linha("9h","designer",96,1,3,"09:10",0,"09:10"),linha("9h","revisor",96,2,2,"09:30",0,"09:30"),
+ linha("11h","designer",14,0,3,"11:04",0,"11:04"),linha("11h","designer",14,1,3,"11:10",6,"11:04"),linha("11h","designer",14,3,3,"11:25",21,"11:04"),
  linha("11h","revisor",4,0,2,"11:04",0,"11:04"),linha("11h","revisor",4,2,2,"11:20",16,"11:04"),
  # C1 item 12: segundo trecho do revisor na mesma rodada (outro início) soma aos minutos
  linha("11h","revisor",4,1,1,"11:30",5,"11:25"),
@@ -100,6 +103,8 @@ async def main():
     assert "Tarefa de teste da Sala" in col, "estado esperando o Vini lido errado"
     # Etapa 9: estado que fala em "esperando o Vini" numa tarefa de outra coluna ganha aviso no cartão
     avisos = await pg.evaluate("[...document.querySelectorAll('#vista-tarefas article.ct')].filter(a => a.querySelector('.aviso-ct')).map(a => a.querySelector('.abrir').textContent)"); print("cartões com aviso de estado:", avisos)
+    and96 = await pg.evaluate("[...document.querySelectorAll('#vista-tarefas article.ct')].filter(a => a.querySelector('.abrir').textContent.startsWith('96.')).map(a => (a.querySelector('.andamento .rot') || {}).textContent || '')[0]"); print("andamento da tarefa 96:", and96)
+    assert and96.startswith("1 de 3 etapas"), "andamento da tarefa veio da linha do revisor, não de quem constrói: %s" % and96
     assert "97. Construção com parte esperando" in avisos and not any(a.startswith("99.") or a.startswith("96.") for a in avisos), "aviso de estado esperando o Vini em outra coluna errado: %s" % avisos
     await pg.evaluate("location.hash='#geral'"); await pg.wait_for_timeout(400)
     espera = await pg.inner_text("#vista-geral")

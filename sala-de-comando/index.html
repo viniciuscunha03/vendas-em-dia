@@ -642,6 +642,7 @@ const ESTADOS_LISTA = [["entregue", /entregue/], ["revisao", /revis/], ["constru
 function estadoPrincipal(e){ let melhor = ["afazer", Infinity]; ESTADOS_LISTA.forEach(([k, re]) => { const i = String(e || "").search(re); if(i >= 0 && i < melhor[1]) melhor = [k, i]; }); return melhor[0]; }
 const ESTADO_COL = e => { const k = estadoPrincipal(e); return k === "travada" ? "esperando" : k; };
 function agenteDoTexto(txt){ const t = (txt || "").toLowerCase(); if(/nenhum|claude/.test(t)) return ""; const ach = EQUIPE.map(e => e[0]).find(id => t.includes(id) || t.includes(nomeSemAcento(EQUIPE.find(x => x[0] === id)[1]))); return ach || ""; }
+function agentesDoTexto(txt){ const t = (txt || "").toLowerCase(); if(/nenhum|claude/.test(t)) return []; return EQUIPE.map(e => e[0]).filter(id => t.includes(id) || t.includes(nomeSemAcento(EQUIPE.find(x => x[0] === id)[1]))); }
 function nomeSemAcento(s){ return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
 function lerLista(txt){
   const tarefas = [], ritmo = {};
@@ -677,12 +678,16 @@ function montar(lista, registro, diarios, recados, prs, rodadas){
   DADOS.ritmo = ritmo; DADOS.prs = prs; DADOS.rodadas = rodadas; DADOS.diariosMd = diarios;
   DADOS.tarefas = tarefas.map(t => {
     const rs = reg.filter(r => +r.tarefa === t.n), u = rs[rs.length - 1];
+    // Andamento: só pelas linhas de quem constrói a tarefa (agentes do campo Agente, sem quem coordena ou confere).
+    // A linha do revisor "2 de 2" fala da revisão dele, não das etapas da tarefa (item 12 do revisor, 10/12).
+    const citados = agentesDoTexto(t.agenteTxt), obra = citados.filter(id => !/^(orquestrador|revisor|auditor)$/.test(id));
+    const quem = obra.length ? obra : citados, rsObra = rs.filter(r => !quem.length || quem.includes(r.agente)), uo = rsObra[rsObra.length - 1];
     const min = reg.reduce((s, r, i) => s + (+r.tarefa === t.n ? minR(r, i) : 0), 0);
-    const total = u && +u.etapas_total ? +u.etapas_total : t.etapas.length;
+    const total = uo && +uo.etapas_total ? +uo.etapas_total : t.etapas.length;
     let etapas = t.etapas.slice(); while(etapas.length < total) etapas.push(["Etapa " + (etapas.length + 1), "", ""]);
-    let feitas = u ? Math.min(+u.etapas_concluidas || 0, etapas.length) : 0;
+    let feitas = uo ? Math.min(+uo.etapas_concluidas || 0, etapas.length) : 0;
     if(t.coluna === "entregue") feitas = etapas.length;
-    for(let i = 0; i < feitas; i++){ etapas[i][1] = u ? u.agente : t.agente; etapas[i][2] = u ? fmtData(u.data) + " " + (u.fim || "") : ""; }
+    for(let i = 0; i < feitas; i++){ etapas[i][1] = uo ? uo.agente : t.agente; etapas[i][2] = uo ? fmtData(uo.data) + " " + (uo.fim || "") : ""; }
     const testes = !u || !u.testes ? {estado:"semrodar", ok:0, total:0, detalhe:[]} : /falh/.test(u.testes) ? {estado:"falhando", ok:0, total:0, detalhe:[String(u.testes)]} : /pass/.test(u.testes) ? {estado:"passando", ok:0, total:0, detalhe:[]} : {estado:"semrodar", ok:0, total:0, detalhe:[]};
     const pr = prs.find(p => new RegExp("tarefa\\s*" + t.n + "\\b", "i").test(p.title) || (p.title || "").toLowerCase().includes(t.titulo.toLowerCase().slice(0, 24)));
     return {id:t.id, n:t.n, titulo:t.titulo, agente:t.agente, agenteTxt:t.agenteTxt, estadoEscrito:t.estadoTxt, coluna:t.coluna, travada:t.travada, objetivo:t.objetivo, pergunta:t.pergunta,
