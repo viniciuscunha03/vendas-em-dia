@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import unittest
 
+from servidor import sensivel
 from testes import apoio
 from testes.apoio import chamar
 from testes.test_analise_atelie import ATELIE, ENTRADA, registrar_e_analisar
@@ -95,6 +96,46 @@ class TestFichaDizOUltimoContato(unittest.TestCase):
         self.assertEqual(lj["ultimo_dia"], "01/12")
         self.assertEqual(js[1]["ultimo_dia"], py[1]["ultimo_dia"])
         self.assertEqual(js[1]["linha"], py[1]["linha"])
+
+
+class TestFraseDaBaseSemDadoSensivel(unittest.TestCase):
+    """Revisor, 11/12 às 10h: a frase do histórico da base que entra na linha do tempo da ficha passa pelo mesmo filtro
+    de dado sensível do painel (tarefa 8), no servidor e na demonstração. Frase fictícia, só para o teste."""
+    EMAIL = "simone@ateliemargarida.example"
+    FRASE = "Mensagem pelo site pedindo orçamento. Contou que fez uma cirurgia no joelho."
+    EXTRA = {EMAIL: {"registros": [{"data": "2026-12-01", "tipo": "email", "resumo": FRASE}]}}
+
+    def setUp(self):
+        self.p = apoio.painel()
+        self.p.crm[self.EMAIL] = dict(self.p.crm[self.EMAIL], **self.EXTRA[self.EMAIL])
+        self.atelie = self.p.reg.db.execute("SELECT id FROM contatos WHERE email=?", (self.EMAIL,)).fetchone()[0]
+
+    def titulo_01_12(self, ficha):
+        dia = [x for x in ficha["linha"] if x["origem"] == "crm" and x["quando_rotulo"] == "01/12"]
+        self.assertEqual(len(dia), 1, ficha["linha"])
+        return dia[0]["titulo"]
+
+    def test_servidor_filtra(self):
+        t = self.titulo_01_12(chamar(self.p, "GET", "/api/clientes/%d" % self.atelie)[1])
+        self.assertNotIn("cirurgia", t)
+        self.assertEqual(t, "Mensagem pelo site pedindo orçamento. " + sensivel.MARCA)
+
+    @unittest.skipUnless(shutil.which("node"), "Node não instalado")
+    def test_demonstracao_igual(self):
+        py = chamar(self.p, "GET", "/api/clientes/%d" % self.atelie)[1]
+        with tempfile.TemporaryDirectory() as pasta:
+            ped, extra = os.path.join(pasta, "pedidos.json"), os.path.join(pasta, "extra.json")
+            with open(ped, "w") as a:
+                json.dump([["GET", "/api/clientes/%d" % self.atelie, None]], a)
+            with open(extra, "w") as a:
+                json.dump(self.EXTRA, a)
+            saida = subprocess.run(["node", os.path.join(apoio.RAIZ, "testes", "paridade_runner.js"), ped, extra],
+                                   capture_output=True, text=True, timeout=60, check=True).stdout
+        js = json.loads(saida)[0]
+        js = js["dados"] if isinstance(js, dict) and "dados" in js else js
+        self.assertNotIn("cirurgia", self.titulo_01_12(js))
+        self.assertEqual(self.titulo_01_12(js), self.titulo_01_12(py))
+        self.assertEqual(js["linha"], py["linha"])
 
 
 if __name__ == "__main__":

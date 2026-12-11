@@ -17,6 +17,11 @@ window.DADOS_FICTICIOS.registro = JSON.parse(require("child_process").execFileSy
   "import json, sys; sys.path.insert(0, sys.argv[1]); from conectores.simulado_crm_planilhas import Adaptador; "
   + "print(json.dumps(Adaptador().completar_registro(json.load(sys.stdin))))", raiz],
   { encoding: "utf8", input: JSON.stringify(window.DADOS_FICTICIOS.registro) }));
+// opcional (3º argumento): JSON {email: {campo: valor}} que troca campos da base, para testes com frase fictícia
+if (process.argv[3]) {
+  var extra = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));
+  Object.keys(extra).forEach(function (e) { Object.assign(window.CRM_BASE[e], extra[e]); });
+}
 require(path.join(raiz, "web", "demo", "backend-demo.js"));
 var pedidos = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 var saida = pedidos.map(function (p) { return window.BackendDemo.tratarSincrono(p[0], p[1], p[2] || {}); });

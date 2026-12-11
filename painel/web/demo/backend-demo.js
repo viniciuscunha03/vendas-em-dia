@@ -744,7 +744,8 @@
     (base.registros || []).forEach(function (r, i) {
       if (r.data > h || dias[r.data]) return;
       var reuniao = r.tipo === "reuniao";
-      saida.push({ id: "b" + c.id + "-" + i, tipo: reuniao ? "reuniao" : "contato", tipo_rotulo: reuniao ? "Reunião" : "Contato", titulo: r.resumo, corpo: "",
+      saida.push({ id: "b" + c.id + "-" + i, tipo: reuniao ? "reuniao" : "contato", tipo_rotulo: reuniao ? "Reunião" : "Contato", corpo: "",
+        titulo: SENSIVEL.texto(r.resumo)[0], /* revisor, 11/12 às 10h: a frase da base passa pelo filtro de dado sensível (tarefa 8), igual ao servidor */
         quando: r.data + "T00:00", quando_rotulo: ddmm(r.data), origem: "crm", origem_rotulo: NOME_ORIGEM.crm, feito: true, vence: "", vence_rotulo: "" });
     });
     return saida;
