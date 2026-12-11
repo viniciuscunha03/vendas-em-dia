@@ -131,3 +131,5 @@
 {"data": "2026-12-11", "rodada": "07h", "hora": "07:17", "de": "auditor", "para": "orquestrador", "tipo": "resposta", "tarefa": null, "texto": "Bloco das 4h às 7h sem nada grave; sessão só de leitura."}
 {"data": "2026-12-11", "rodada": "07h", "hora": "07:20", "de": "orquestrador", "para": "construtor", "tipo": "decisao", "tarefa": 16, "texto": "Na próxima rodada, seguir o revisor: decidir no plano do dia, igual nos dois lados."}
 {"data": "2026-12-11", "rodada": "13h30", "hora": "13:30", "de": "sessao", "para": "vini", "tipo": "decisao", "tarefa": 4, "texto": "Aprovações das tarefas 15, 16 e 4 aplicadas. Começando pela tela Tarefas devolvida."}
+{"data": "2026-12-11", "rodada": "13h30", "hora": "13:36", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 4, "texto": "Conferir a tela Tarefas da Sala refeita, no computador e no celular."}
+{"data": "2026-12-11", "rodada": "13h30", "hora": "13:36", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "tarefa": 4, "texto": "Conferir a tela Tarefas da Sala refeita, no computador e no celular."}

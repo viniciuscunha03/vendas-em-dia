@@ -1117,6 +1117,10 @@ function idadeTarefa(t){
   if(t.coluna === "esperando") return {texto: n === 0 ? "Esperando desde hoje" : "Esperando há " + n + (n === 1 ? " dia" : " dias"), dias:n};
   return {texto: n === 0 ? "Mexida hoje" : "Parada há " + n + (n === 1 ? " dia" : " dias"), dias:n};
 }
+function fechaParenteses(s){ s = String(s).trim(); const n = x => (s.match(x) || []).length;
+  while(n(/\)/g) > n(/\(/g)) s = s.replace(/\)(?=[^)]*$)/, "").trim();
+  while(n(/\(/g) > n(/\)/g)) s += ")";
+  return s; }
 function encurta(s, max){ s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > max ? s.slice(0, max - 3).replace(/[\s,;:]+\S*$/, "") + "..." : s; }
 function linhaTarefa(t){
   const e = String(t.estadoOrig || ""), sem = s => s.replace(/\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
@@ -1124,7 +1128,8 @@ function linhaTarefa(t){
   if(t.coluna === "afazer") return "Ainda não começou.";
   if(t.coluna === "esperando"){ const m = e.match(/esperando o vini\s*([^:.;(]*)/i); const resto = m ? m[1].replace(/,?\s*aprovad[ao]s? pelo revisor\s*$/i, "").replace(/^(n[ao]s?|em)\s+/i, "").trim() : "";
     return "Abra para aprovar ou devolver" + (resto ? ": " + resto : "") + "."; }
-  const f = e.match(/\bfaltam?\b[^.;)]*/i); if(f) return capital(encurta(f[0], 110)) + ".";
+  // "Falta" até o fim da frase, com os parênteses fechados (devolução do revisor, 11/12 13h40).
+  const f = e.match(/\bfaltam?\b[^.]*/i); if(f) return capital(encurta(fechaParenteses(f[0]), 130)).replace(/\.*$/, ".");
   if(t.coluna === "revisao") return "Espera a conferência do revisor.";
   // Em construção sem "falta": a primeira frase depois do estado que não é histórico de aprovação.
   const frases = e.split(/(?<=\.)\s+/).slice(1).map(s => sem(s.split(":")[0])).filter(s => s && !/aprovad|histórico/i.test(s));
@@ -1361,12 +1366,11 @@ function qualidade(){
     ["Testes hoje", Object.keys(ult).length ? passam + " passando, " + falham.length + " falhando" : "Sem dado ainda", falham.length ? "Falhando: " + falham.map(nomeDe).join(", ") + "." : "Último teste de cada agente no registro."]];
 }
 function chaveRodada(d, r){ const m = String(r || "").match(/^(\d{1,2})h(\d{2})?/); return d + "|" + (m ? String(+m[1] * 60 + (+m[2] || 0)).padStart(4, "0") : "9999" + r); }
+// Idade da pendência: a mesma conta da tela Tarefas (dias desde a última data no registro ou no estado escrito).
 function pendenciasIdade(){
-  const reg = DADOS.registroBruto || [], rods = [...new Set(reg.map(r => chaveRodada(r.data, r.rodada)))].sort();
   return (DADOS.tarefas || []).filter(t => t.travada || t.coluna === "esperando" || t.coluna === "revisao").map(t => {
-    const minhas = reg.filter(r => +r.tarefa === t.n).map(r => chaveRodada(r.data, r.rodada)).sort(), ult = minhas[minhas.length - 1];
-    const idade = ult ? rods.filter(k => k > ult).length : null;
-    return {t, idade, rotulo: t.travada ? "Travada" : t.coluna === "esperando" ? "Esperando você" : "Em revisão"};
+    const i = idadeTarefa(t);
+    return {t, idade:i.dias, texto:i.texto, rotulo: t.travada ? "Travada" : t.coluna === "esperando" ? "Esperando você" : "Em revisão"};
   }).sort((a, b) => (b.idade === null ? -1 : b.idade) - (a.idade === null ? -1 : a.idade));
 }
 /* C3 (3): regras em vigor com data (CLAUDE.md) e decisões do Vini gravadas nos recados. */
@@ -1454,7 +1458,7 @@ function vGestao(){
   if(!pend.length) v.appendChild(el("p", {class:"discreto", text:"Nenhuma tarefa esperando revisão ou você."}));
   else { const up = el("ul", {class:"telas", "aria-labelledby":"g-pend"}); pend.forEach(p => up.appendChild(el("li", {class:"tela-it pend-it"}, [
     el("h3", {text:"Tarefa " + p.t.n + ". " + p.t.titulo}),
-    el("div", {class:"linha-t"}, [el("strong", {text:p.rotulo}), el("span", {text: p.idade === null ? "Idade: sem dado ainda" : p.idade === 0 ? "Mexida na última rodada" : "Sem atividade há " + p.idade + (p.idade > 1 ? " rodadas" : " rodada")})])]))); v.appendChild(up); }
+    el("div", {class:"linha-t"}, [el("strong", {text:p.rotulo}), el("span", {text:p.texto})])]))); v.appendChild(up); }
   const dec = decisoesDoVini(), rg = regrasComData();
   v.appendChild(el("h2", {class:"gestao-sec", id:"g-dec", text:"Suas decisões e regras em vigor"}));
   const ud = el("ul", {class:"telas", "aria-labelledby":"g-dec"});

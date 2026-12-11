@@ -17,6 +17,8 @@ lista=lista.replace("### 14. ","### 14x. ",1)+("\n### 14. Redesenho de teste\n- 
  "- Rodada de teste: nota da vendedora para Agenda: 4\n"
  "\n### 97. Construção com parte esperando\n- Agente: sessao\n- Estado: em construção (a parte 1 está esperando o Vini)\n- Objetivo: teste.\n"
  "\n### 96. Construção com histórico\n- Agente: sessao\n- Estado: em construção (falta a etapa 2). Antes: esperando o Vini na etapa 1.\n- Objetivo: teste.\n"
+ "\n### 95. Faltas com espera\n- Agente: sessao\n- Estado: em construção desde 08/12. Faltam as etapas 5 e 7; a 12 (feita em 08/12) espera o revisor. Etapas 4 e 6 aprovadas.\n- Objetivo: teste.\n"
+ "\n### 94. Falta com parêntese\n- Agente: sessao\n- Estado: em construção. Mudanças aprovadas pelo Vini em 11/12. Falta o item 2 e as sobras (e-mail em branco, Agenda). (histórico em outro arquivo)\n- Objetivo: teste.\n"
  "\n### 98. Revisão antiga de teste\n- Agente: construtor\n- Estado: em revisão (desde 08/12)\n- Objetivo: teste.\n")
 import datetime
 from zoneinfo import ZoneInfo
@@ -120,6 +122,10 @@ async def main():
     assert all(v[0] for v in cart.values()), "cartão sem a linha do que falta"
     assert cart["98"][1].startswith("Parada há") and "dias" in cart["98"][1], "tarefa em revisão desde 08/12 sem a idade: %s" % cart["98"]
     assert cart["96"][0] == "Falta a etapa 2.", "linha do que falta errada: %s" % cart["96"]
+    # Devolução do revisor (11/12): "falta" com parêntese não pode sair cortado, e o que espera depois do ";" aparece
+    assert cart["95"][0] == "Faltam as etapas 5 e 7; a 12 (feita em 08/12) espera o revisor.", "linha do que falta cortada: %s" % cart["95"]
+    assert cart["94"][0] == "Falta o item 2 e as sobras (e-mail em branco, Agenda)." , "parêntese cortado: %s" % cart["94"]
+    cart98 = cart["98"][1]
     assert cart["99"][0].startswith("Abra para aprovar ou devolver") and cart["99"][1] == "Sem data anotada", "cartão esperando sem dizer o que espera: %s" % cart["99"]
     # Etapa 9: estado que fala em "esperando o Vini" numa tarefa de outra coluna ganha aviso no cartão
     avisos = await pg.evaluate("[...document.querySelectorAll('#vista-tarefas article.ct')].filter(a => a.querySelector('.aviso-ct')).map(a => a.querySelector('.abrir').textContent)"); print("cartões com aviso de estado:", avisos)
@@ -191,8 +197,8 @@ async def main():
     assert "Nota da vendedora: 5 (teste de" in ges["Conexões"], "nota do teste de verdade no diário não aparece na tela: " + ges["Conexões"]
     pend = await pg.evaluate("[...document.querySelectorAll('#vista-gestao .pend-it')].map(li => li.innerText.replace(/\\n/g,' | '))"); print("pendências:", pend)
     p98 = [x for x in pend if "Revisão antiga de teste" in x]; p99 = [x for x in pend if "Tarefa de teste da Sala" in x]
-    assert p98 and "Em revisão" in p98[0] and "Sem atividade há 3 rodadas" in p98[0], "idade da pendência em rodadas errada (08/12 13h45, depois 9h, 10h e 11h): %s" % p98
-    assert p99 and "sem dado ainda" in p99[0] and "Esperando você" in p99[0], "pendência sem registro devia dizer sem dado: %s" % p99
+    assert p98 and "Em revisão" in p98[0] and cart98 in p98[0], "idade da pendência diferente da tela Tarefas (%s): %s" % (cart98, p98)
+    assert p99 and "Sem data anotada" in p99[0] and "Esperando você" in p99[0], "pendência sem registro devia dizer sem dado: %s" % p99
     assert pend.index(p98[0]) < pend.index(p99[0]), "pendência mais velha devia vir antes"
     # C3 (5): plano lido da seção "De onde a rodada ... continua" mais recente do diário de hoje; sem dado, diz
     plano = await pg.evaluate("[...document.querySelectorAll('#vista-gestao .plano-it')].map(li => li.innerText.replace(/\\n/g,' | '))"); print("plano:", plano)
