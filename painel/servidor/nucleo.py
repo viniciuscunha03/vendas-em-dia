@@ -388,7 +388,7 @@ class Painel(Reunioes):
             c["proximo_passo"], c["proximo_data"] = self.proximo_do_cliente(c)
             contatos.append(c)
         contatos.sort(key=lambda c: (c["proximo_data"], c["id"]))
-        its, email_atrasado = [], []
+        its, email_atrasado, desde_de = [], [], {}
         for cv in self.reg.todos("conversas", "estado='precisa' OR (estado='aguardando' AND substr(ultima_em,1,10)=?)", (hoje,), "ultima_em DESC, id"):
             cid = self.reg.primeiro("conversa", cv["id"], "contato")
             cli = self.resumo_cliente(cid)
@@ -403,8 +403,12 @@ class Painel(Reunioes):
             else:
                 its.append(item("m-%d" % cv["id"], nome, cv["assunto"], "hoje", 5,
                                 {"tipo": "email", "conversa_id": cv["id"], "contato_id": cid}, ""))
+                if cv["estado"] == "precisa":
+                    desde_de[its[-1]["id"]] = esp_.da_conversa(self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id"))[0]
             if cid:
                 usados.add(cid)
+        # tarefa 10, etapa 4 (sessão das 13h30 de 11/12): quem espera há mais tempo vem primeiro, como na Caixa
+        its.sort(key=lambda x: (desde_de.get(x["id"]) is None, desde_de.get(x["id"]) or ""))
         bloco("b-emails", "email", "Responder e-mails", ini + 30, its)
 
         # 4. retornos atrasados, do mais atrasado para o menos (a mesma ordem de Início e Clientes)

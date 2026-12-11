@@ -397,16 +397,24 @@
     var contatos = todos("contatos", function (c) { return !naoChamarDe(c) && c.etapa !== "Encerrado"; }).map(function (c) {
       var x = Object.assign({}, c), pr = proximoDoCliente(c); x.proximo_passo = pr[0]; x.proximo_data = pr[1]; return x;
     }).sort(porChaves("proximo_data", "id"));
-    its = []; var emailAtrasado = [];
+    its = []; var emailAtrasado = [], desdeDe = {};
     todos("conversas", function (c) { return c.estado === "precisa" || (c.estado === "aguardando" && c.ultima_em.slice(0, 10) === h); }, porChaves("-ultima_em", "id")).forEach(function (cv) {
       var cid = primeiro("conversa", cv.id, "contato"), cli = resumoCliente(cid), c = cid ? um("contatos", cid) : null;
       var pr = c ? proximoDoCliente(c) : ["", ""], pdata = pr[1];
       var atraso = pdata && pdata < h && !usados[cid] ? diasEntre(pdata, h) : 0, nome = cli ? cli.nome : (cv.outro_nome || cv.outro_email);
       /* retorno atrasado com e-mail esperando: fica em Retornos atrasados (mesma conta do Início) */
       if (atraso) emailAtrasado.push([pdata, item("m-" + cv.id, nome, motivoAtraso(pdata, pr[0]) + ". E-mail: " + cv.assunto, "urgente", 5, { tipo: "email", conversa_id: cv.id, contato_id: cid }, plural(atraso, "dia de atraso", "dias de atraso"))]);
-      else its.push(item("m-" + cv.id, nome, cv.assunto, "hoje", 5, { tipo: "email", conversa_id: cv.id, contato_id: cid }, ""));
+      else {
+        its.push(item("m-" + cv.id, nome, cv.assunto, "hoje", 5, { tipo: "email", conversa_id: cv.id, contato_id: cid }, ""));
+        if (cv.estado === "precisa") desdeDe[its[its.length - 1].id] = ESPERA.daConversa(todos("mensagens", function (m) { return m.conversa_id === cv.id; }, porChaves("quando", "id"))).desde;
+      }
       if (cid) usados[cid] = 1;
     });
+    /* tarefa 10, etapa 4: quem espera há mais tempo vem primeiro, como na Caixa (igual ao servidor; sort estável) */
+    its = its.map(function (x, i) { return [x, i]; }).sort(function (a, b) {
+      var da = desdeDe[a[0].id], db = desdeDe[b[0].id];
+      return ((da == null) - (db == null)) || cmp(da || "", db || "") || (a[1] - b[1]);
+    }).map(function (x) { return x[0]; });
     bloco("b-emails", "email", "Responder e-mails", ini + 30, its);
     /* retornos atrasados, do mais atrasado para o menos (a mesma ordem de Início e Clientes; igual ao servidor) */
     its = emailAtrasado;
