@@ -1,6 +1,6 @@
 # Estado da fábrica: Vendas em Dia
 
-Última atualização: 11/12/2026, 15h25, pela sessão das 13h30 (revisto no fechamento). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
+Última atualização: 11/12/2026, 16h16, no fechamento da sessão das 13h30. A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
 
 ## Esperando o Vini (aprovar ou devolver na Sala)
 
@@ -23,7 +23,10 @@
 - Telefone do Pietro e assunto a retomar da Boa Mesa não vão à ficha (16; 1).
 - Etapa sugerida não muda a etapa do cliente sem negócio (16; 1).
 - Aviso "Confirmado na ficha" cobre o Para lembrar por 1 segundo (12; 1).
-- Agenda sobe para 3 durante a revisão: mantido por decisão; reavaliar se a usuária de teste reclamar de novo (16; 2).
+
+- Com a mesma hora de espera, Caixa e Tarefas podem desempatar diferente (10; 1).
+- Sala, Gestão: Telas do produto dizem "Sem situação escrita" (4; vinha de antes); plano da rodada velho; "58 entregas" conta trechos (4; 1).
+- Pedido do Vini das 13h19, item 4 (registro por dia): não feito por decisão; as tarefas agendadas gravam em diario/registro.jsonl.
 
 ## Próximo objetivo
 

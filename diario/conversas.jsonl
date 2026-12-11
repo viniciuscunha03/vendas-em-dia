@@ -173,3 +173,5 @@
 {"data": "2026-12-11", "rodada": "13h30", "hora": "16:04", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 10, "texto": "Aprovado: e-mails do dia por quem espera mais, com Espera há N dias na linha."}
 {"data": "2026-12-11", "rodada": "13h30", "hora": "16:04", "de": "sessao", "para": "auditor", "tipo": "pedido", "tarefa": null, "texto": "Auditar o dia inteiro, com os testes."}
 {"data": "2026-12-11", "rodada": "13h30", "hora": "16:04", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": null, "texto": "Supervisionar a Sala de comando com os dados de agora."}
+{"data": "2026-12-11", "rodada": "13h30", "hora": "16:13", "de": "auditor", "para": "sessao", "tipo": "resposta", "tarefa": null, "texto": "Nada grave. Médios: horário escrito antes da hora, dois commits com descrição falsa, afirmações sem prova no registro."}
+{"data": "2026-12-11", "rodada": "13h30", "hora": "16:13", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 4, "texto": "Sala: Tarefas e Pendências certas; Telas do produto sem situação (já vinha de antes); plano da rodada velho."}
