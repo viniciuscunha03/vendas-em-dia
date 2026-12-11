@@ -132,8 +132,10 @@ function blocoFicha(f, id, cliente, gravados) {
   if (!f) return null;
   var levada = gravados.indexOf("ficha") >= 0, marcas = [];
   function caixa(nome, i, texto, k) {
-    var c = el("input", { type: "checkbox", checked: levada ? null : true, disabled: levada ? true : null, k: k, "aria-label": "Levar para a ficha: " + texto });
-    c.checked = !levada;
+    /* decisão do orquestrador (11/12, 4h, privacidade e voz da vendedora): o lado pessoal vem desmarcado; ela marca o que quer */
+    var liga = !levada && nome !== "pessoal";
+    var c = el("input", { type: "checkbox", checked: liga ? true : null, disabled: levada ? true : null, k: k, "aria-label": "Levar para a ficha: " + texto });
+    c.checked = liga;
     marcas.push({ nome: nome, i: i, c: c });
     return el("li", null, el("label", { "class": "ficha-marca" }, [c, el("span", { text: texto })]));
   }
@@ -154,7 +156,7 @@ function blocoFicha(f, id, cliente, gravados) {
   });
   return el("section", { "class": "papel ficha-sugere", "aria-label": "Para conferir na ficha", k: "pos-ficha-sugere" }, [
     el("h2", { "class": "rot", text: "Para conferir na ficha do cliente" }),
-    el("p", { "class": "nota", k: "pos-ficha-nota", text: levada ? "Já levado para a ficha." : "Desmarque o que não quer. Nada entra na ficha antes do botão." }),
+    el("p", { "class": "nota", k: "pos-ficha-nota", text: levada ? "Já levado para a ficha." : "Marque o que vai para a ficha. O lado pessoal só entra se você marcar." }),
     f.etapa ? grupo("Etapa", "etapa", ["Está em " + f.etapa.atual + ". A conversa sugere " + f.etapa.sugerida + "."], "ficha-etapa") : null,
     f.tarefa_antiga ? el("div", { "class": "ficha-grupo", k: "ficha-tarefa-antiga" }, [el("b", { text: "Tarefa que já estava aberta" }),
       el("ul", null, el("li", { text: f.tarefa_antiga.titulo + ". " + f.tarefa_antiga.nota }))]) : null,

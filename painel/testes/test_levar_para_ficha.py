@@ -111,6 +111,7 @@ class TestLevarParaFicha(unittest.TestCase):
         self.assertIn('"Levar para a ficha"', pos)
         self.assertIn('"/api/pos/" + id + "/ficha"', pos)
         self.assertIn('type: "checkbox"', pos)
+        self.assertIn('var liga = !levada && nome !== "pessoal";', pos)  # lado pessoal desmarcado de início
         self.assertIn("Entrou agora pela reunião", cli)
 
 

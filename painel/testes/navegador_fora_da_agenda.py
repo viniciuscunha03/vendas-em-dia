@@ -97,8 +97,15 @@ def rodar(b, largo, falhas):
     print(nome, "toques até a revisão:", t)
     if t > META_TOQUES:
         falhas.append("%s: passou da meta: %d toques" % (nome, t))
-    # 11/12 4h (vendedora, 10/12 18h26: "passar para a ficha ainda é comigo, um por um"): ela desmarca a Alice e leva o resto num toque
-    pg.locator("label.ficha-marca", has_text="Alice").click()
+    # 11/12 4h (vendedora, 10/12 18h26: "passar para a ficha ainda é comigo, um por um"): etapa e lembrete vêm marcados,
+    # o lado pessoal vem desmarcado (decisão do orquestrador, privacidade); ela marca só o ateliê de 2021 e leva num toque
+    for m in pg.locator("[data-k=ficha-pessoal] input[type=checkbox]").all():
+        if m.is_checked():
+            falhas.append("%s: item do lado pessoal veio marcado sem a vendedora marcar" % nome)
+    for k in ("ficha-etapa", "ficha-lembretes"):
+        if not pg.locator("[data-k=%s] input[type=checkbox]" % k).first.is_checked():
+            falhas.append("%s: %s deveria vir marcado" % (nome, k))
+    pg.locator("label.ficha-marca", has_text="2021").click()
     pg.locator("[data-k=pos-levar-ficha]").click()
     pg.wait_for_selector("[data-k=f-entrou]", timeout=10000)
     te = pg.locator("[data-k=f-entrou]").inner_text()
