@@ -17,7 +17,7 @@
   --espera:#8A4B00; --espera-fundo:#FCEFD9;
   --trava:#B0261C; --trava-fundo:#FBE5E2;
   --parado:#4E5563; --parado-fundo:#E6E9EE;
-  --s-construtor:#257de0; --s-designer:#f47230; --s-integracoes:#00b894; --s-revisor:#f2a600; --s-orquestrador:#6b5bd2; --s-vendedora:#d6336c; --s-cliente-lojista:#2f9e44; --s-cliente-consumidor:#0c8599; --s-auditor:#5c677d; --s-clientes:#2f9e44;
+  --s-construtor:#257de0; --s-designer:#f47230; --s-integracoes:#00b894; --s-revisor:#f2a600; --s-orquestrador:#6b5bd2; --s-sessao:#257de0; --s-usuario-de-teste:#d6336c; --s-vendedora:#d6336c; --s-cliente-lojista:#2f9e44; --s-cliente-consumidor:#0c8599; --s-auditor:#5c677d; --s-clientes:#2f9e44;
   --grade:#E4E7EC; --eixo:#C2C6CE;
   --sombra:0 1px 2px rgba(20,24,40,.06), 0 8px 24px rgba(20,24,40,.06);
   --t1:12px; --t2:14px; --t3:16px; --t4:20px; --t5:28px;
@@ -35,7 +35,7 @@
     --espera:#F4B65A; --espera-fundo:#3A2A12;
     --trava:#FF8A7E; --trava-fundo:#3E1D1A;
     --parado:#B4BAC6; --parado-fundo:#2A2F38;
-    --s-construtor:#338ced; --s-designer:#e76624; --s-integracoes:#00a888; --s-revisor:#d28e05; --s-orquestrador:#8f81ee; --s-vendedora:#e85a8a; --s-cliente-lojista:#4cc265; --s-cliente-consumidor:#22b8cf; --s-auditor:#94a0b8; --s-clientes:#4cc265;
+    --s-construtor:#338ced; --s-designer:#e76624; --s-integracoes:#00a888; --s-revisor:#d28e05; --s-orquestrador:#8f81ee; --s-sessao:#338ced; --s-usuario-de-teste:#e85a8a; --s-vendedora:#e85a8a; --s-cliente-lojista:#4cc265; --s-cliente-consumidor:#22b8cf; --s-auditor:#94a0b8; --s-clientes:#4cc265;
     --grade:#2C313A; --eixo:#474D58;
     --sombra:none;
   }
@@ -427,6 +427,24 @@ details.bloco{padding:16px 20px}
 #dlgSistema .sis-topo h2{font-size:var(--t3);flex:1;min-width:0}
 #dlgSistema iframe{display:block;border:0;width:100%;height:calc(100dvh - 58px);background:#fff}
 .hero-sis{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+/* ===== Gerente: caixa rápida, separada da Conversa (pedido do Vini em 11/12) ===== */
+.ger-botao{position:fixed;right:20px;bottom:24px;z-index:55;width:56px;height:56px;border-radius:50%;border:0;background:var(--superficie);color:var(--destaque);box-shadow:0 6px 20px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.ger-botao .ic{width:26px;height:26px}
+.ger-botao:focus-visible{outline:3px solid var(--destaque);outline-offset:3px}
+.ger-caixa{position:fixed;right:20px;bottom:92px;z-index:56;width:380px;max-width:calc(100vw - 24px);height:min(560px,calc(100vh - 140px));background:var(--superficie);border-radius:var(--raio);box-shadow:0 12px 40px rgba(0,0,0,.22);display:flex;flex-direction:column;overflow:hidden}
+.ger-topo{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 12px 12px 16px;border-bottom:1px solid var(--grade)}
+.ger-topo strong{font-size:var(--t2)}
+.ger-topo span{display:block;color:var(--tinta-3);font-size:12px}
+.ger-msgs{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+.ger-m{max-width:88%;padding:10px 12px;border-radius:12px;font-size:var(--t2);line-height:1.45;white-space:pre-wrap;word-wrap:break-word}
+.ger-m.voce{align-self:flex-end;background:var(--destaque);color:var(--destaque-tinta)}
+.ger-m.ger{align-self:flex-start;background:var(--fundo-3);color:var(--tinta)}
+.ger-vazio{color:var(--tinta-2);font-size:var(--t2);line-height:1.45}
+.ger-acoes{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 8px}
+.ger-form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--grade)}
+.ger-form textarea{flex:1;min-height:44px;max-height:120px;resize:none;border:1px solid var(--grade);border-radius:10px;padding:10px 12px;font:inherit;font-size:16px;background:var(--fundo);color:var(--tinta)}
+@media (max-width:899px){.ger-botao{bottom:84px;right:14px}.ger-caixa{right:0;left:0;bottom:0;width:100%;max-width:100%;height:min(78vh,620px);border-radius:var(--raio) var(--raio) 0 0;z-index:70}}
 </style>
 </head>
 <body>
@@ -458,6 +476,13 @@ details.bloco{padding:16px 20px}
 <dialog id="dlgAgente" aria-labelledby="dlgAgTitulo"></dialog>
 <dialog id="dlgDoc" aria-labelledby="dlgDocTitulo"></dialog>
 <dialog id="dlgSistema" aria-labelledby="dlgSisTitulo"></dialog>
+<button class="ger-botao" id="gerBotao" type="button" aria-label="Abrir o gerente" aria-expanded="false" aria-controls="gerCaixa"></button>
+<section class="ger-caixa" id="gerCaixa" role="dialog" aria-label="Gerente" hidden>
+  <div class="ger-topo"><div><strong>Gerente</strong><span>Responde na hora, lendo o caderno do gerente e o estado da fábrica.</span></div><button class="btn fantasma" id="gerFechar" type="button" aria-label="Fechar o gerente"></button></div>
+  <div class="ger-msgs" id="gerMsgs" aria-live="polite"></div>
+  <div class="ger-acoes" id="gerAcoes"></div>
+  <form class="ger-form" id="gerForm"><textarea id="gerCampo" rows="1" placeholder="Pergunte ao gerente" aria-label="Pergunta ao gerente"></textarea><button class="btn primario" id="gerEnviar" type="submit" aria-label="Enviar"></button></form>
+</section>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script>
@@ -467,15 +492,13 @@ details.bloco{padding:16px 20px}
 const DONO = "viniciuscunha03", REPO = "vendas-em-dia", RAMO = "homologacao", REF = "refs/heads/" + RAMO;
 const SISTEMA_URL = "https://claude.ai/artifact/1MevRyFFHUfVXf6an5yP4S";
 const EQUIPE = [
-  ["orquestrador","Orquestrador","Coordena a rodada, distribui o trabalho e fala com você."],
-  ["vendedora","Vendedora","Vive o dia da Bia no painel e diz onde travou."],
-  ["clientes","Clientes","A Marta, lojista, e o Rafael, consumidor: escrevem cenários e reagem ao atendimento."],
-  ["construtor","Construtor","Pega o próximo item da lista e constrói."],
-  ["designer","Designer","Cuida da experiência de uso e das telas."],
-  ["integracoes","Integrações","Liga Google, WhatsApp, HubSpot e Bling."],
-  ["revisor","Revisor","Testa e aprova ou devolve o trabalho dos outros, e supervisiona esta Sala."],
-  ["auditor","Auditor","Confere o processo do dia: relatos, regras, segurança e consumo."]
+  ["sessao","Sessão de construção","Constrói o sistema: programa, desenha as telas e faz as integrações, com as skills da fábrica."],
+  ["revisor","Revisor","Confere cada entrega em código, segurança e usabilidade, e supervisiona esta Sala."],
+  ["usuario-de-teste","Usuária de teste","Vive o dia da Bia nas telas que mudaram e dá nota."],
+  ["auditor","Auditor","Confere o dia: relatos, regras, segurança e consumo."]
 ];
+/* Equipe antiga (até 11/12): só para dar nome ao histórico. */
+const EQUIPE_ANTIGA = {orquestrador:"Orquestrador", vendedora:"Vendedora", clientes:"Clientes", construtor:"Construtor", designer:"Designer", integracoes:"Integrações", "cliente-lojista":"Marta", "cliente-consumidor":"Rafael"};
 let DADOS = {agentes: EQUIPE.map(([id, nome, papel]) => ({id, nome, papel, estado:"parado", detalheEstado:"Carregando", tarefa:"", ultima:"Carregando..."})),
   colunas: [{"id":"afazer","nome":"A fazer"},{"id":"construcao","nome":"Em construção"},{"id":"revisao","nome":"Em revisão"},{"id":"esperando","nome":"Esperando você"},{"id":"entregue","nome":"Entregue"}],
   tarefas: [], comentarios: {}, conversas: {}, diario: [], boletins: {}, diariosMd: {}, rodadas: [], prs: [], ritmo: {}, ordem: [], docs: [], decisoes: [], listaMd: "", registroBruto: [], carregado:false};
@@ -502,7 +525,7 @@ const CHAVE = "sala-de-comando-real-v1";
 function estadoInicial(){
   return {tarefas: DADOS.tarefas.map(t => ({id:t.id, coluna:t.coluna, feitas:t.feitas, travada:!!t.travada, aprovacao:!!t.aprovacao, entregueEm:t.entregueEm||"", devolvida:false})),
     comentarios: DADOS.comentarios, conversas: DADOS.conversas, extraDiario: [],
-    ui: {vista:"geral", agenteConversa:"orquestrador", modo:"rapida", filtroDiario:"todos", diasAbertos:[HOJE], tabelaGrafico:false, consumoAberto:null}};
+    ui: {vista:"geral", agenteConversa:"sessao", modo:"rapida", filtroDiario:"todos", diasAbertos:[HOJE], tabelaGrafico:false, consumoAberto:null}};
 }
 let estado = estadoInicial();
 function carregarUi(){ try{ const s = localStorage.getItem(CHAVE); if(s){ const o = JSON.parse(s); if(o && o.ui) estado.ui = Object.assign(estado.ui, o.ui); } }catch(e){} }
@@ -540,7 +563,7 @@ const ICONES = {
 function icone(nome, cls){ const s = svgEl("svg", {viewBox:"0 0 24 24", class:"ic" + (cls ? " " + cls : ""), "aria-hidden":"true", focusable:"false"}); s.appendChild(svgEl("path", {d:ICONES[nome] || ICONES.info})); return s; }
 const SEM_TAREFA = {id:"", titulo:"Sem tarefa no momento", agente:"", etapas:[], testes:{estado:"semrodar", ok:0, total:0, detalhe:[]}};
 function agente(id){ return DADOS.agentes.find(a => a.id === id); }
-function nomeDe(id){ if(id === "voce" || id === "vini") return "Você"; const a = agente(id); return a ? a.nome : (id || ""); }
+function nomeDe(id){ if(id === "voce" || id === "vini") return "Você"; if(id === "gerente") return "Gerente"; const a = agente(id); return a ? a.nome : (EQUIPE_ANTIGA[id] || id || ""); }
 function tarefaDados(id){ return DADOS.tarefas.find(t => t.id === id) || SEM_TAREFA; }
 function tarefaEstado(id){ return estado.tarefas.find(t => t.id === id) || {id:"", coluna:"afazer", feitas:0}; }
 function corAgente(id){ return "var(--s-" + id + ", var(--tinta-3))"; }
@@ -687,7 +710,7 @@ function montar(lista, registro, diarios, recados, prs, rodadas){
     const rs = reg.filter(r => +r.tarefa === t.n), u = rs[rs.length - 1];
     // Andamento: só pelas linhas de quem constrói a tarefa (agentes do campo Agente, sem quem coordena ou confere).
     // A linha do revisor "2 de 2" fala da revisão dele, não das etapas da tarefa (item 12 do revisor, 10/12).
-    const citados = agentesDoTexto(t.agenteTxt), obra = citados.filter(id => !/^(orquestrador|revisor|auditor)$/.test(id));
+    const citados = agentesDoTexto(t.agenteTxt), obra = citados.filter(id => !/^(revisor|auditor|usuario-de-teste)$/.test(id));
     const quem = obra.length ? obra : citados, rsObra = rs.filter(r => !quem.length || quem.includes(r.agente)), uo = rsObra[rsObra.length - 1];
     const min = reg.reduce((s, r, i) => s + (+r.tarefa === t.n ? minR(r, i) : 0), 0);
     const total = uo && +uo.etapas_total ? +uo.etapas_total : t.etapas.length;
@@ -725,7 +748,7 @@ function montar(lista, registro, diarios, recados, prs, rodadas){
     const id = (EQUIPE.find(e => nomeSemAcento(e[1]) === nomeSemAcento(m[2].trim())) || [])[0]; if(!id) return;
     const corpo = m[3].replace(/\n*Estado:.*$/s, "").trim(); const lido = /Estado:\s*lido/i.test(m[3]);
     (conv[id] = conv[id] || []).push(["voce", fmtData(dia) + " " + m[1], "pedido", corpo]);
-    if(lido) conv[id].push(["sistema", "", "", "Lido pelo orquestrador."]);
+    if(lido) conv[id].push(["sistema", "", "", "Lido pela sessão."]);
     const tm = corpo.match(/^Sobre a tarefa (\d+):\s*([\s\S]*)/); if(tm) (coment["t" + tm[1]] = coment["t" + tm[1]] || []).push(["voce", fmtData(dia) + " " + m[1], tm[2]]);
   }));
   respostas.forEach(([id, q, t]) => (conv[id] = conv[id] || []).push(["agente", q, "pedido", t]));
@@ -820,7 +843,7 @@ function parecida(a, b){ const x = palavrasDe(a), y = palavrasDe(b); if(!x.size 
   const comuns = [...x].filter(w => y.has(w)).length; return comuns >= 3 && comuns / Math.min(x.size, y.size) >= 0.6; }
 async function decidir(d, opcao, botao){
   botao.disabled = true;
-  try{ await gravarRecado("orquestrador", "Decisão: " + d.pergunta + " Resposta: " + opcao + "."); avisar("Decisão gravada. A equipe aplica na próxima rodada."); await atualizar(); }
+  try{ await gravarRecado("sessao", "Decisão: " + d.pergunta + " Resposta: " + opcao + "."); avisar("Decisão gravada. A equipe aplica na próxima sessão."); await atualizar(); }
   catch(e){ avisar("Não consegui gravar no repositório: " + motivo(e) + ". Tente de novo."); botao.disabled = false; }
 }
 
@@ -832,7 +855,7 @@ function agoraAgente(a){ const atual = vivaAgora() && a.estado === "trabalhando"
   const l = acoesHoje(a.id); const u = atual ? a.linhaAtual : l[l.length - 1]; if(!u) return null;
   return el("p", {class:"agora-txt"}, [el("b", {text: (atual ? "Agora" : "Por último") + (u.hora ? " (" + u.hora + "): " : ": ")}), u.texto]); }
 function barraAgente(a){
-  if(!vivaAgora()){ const pr = proximaRodada(); return barraAndamento(0, 0, "Aguardando a próxima rodada" + (pr ? (pr.hoje ? ", hoje às " : ", " + fmtData(pr.data) + " às ") + pr.hora : "")); }
+  if(!vivaAgora()){ const pr = proximaRodada(); return barraAndamento(0, 0, "Aguardando a próxima sessão" + (pr ? (pr.hoje ? ", hoje às " : ", " + fmtData(pr.data) + " às ") + pr.hora : "")); }
   const p = a.prog || {feitas:0, total:0};
   if(p.total) return barraAndamento(p.feitas, p.total, p.feitas >= p.total ? "Concluiu nesta rodada, aguardando a próxima tarefa" : "Faltam " + (p.total - p.feitas) + " de " + p.total + " etapas");
   return barraAndamento(0, 0, a.estado === "trabalhando" ? "Começando: ainda sem etapas registradas" : "Sem trabalho nesta rodada");
@@ -864,25 +887,25 @@ function prJaDecidido(pr){ const t = DADOS.recadosTexto || ""; const n = "pedido
   return t.includes("Aprovado pelo Vini: " + n) ? "aprovou" : t.includes("Devolvido pelo Vini: " + n) ? "devolveu" : ""; }
 async function decidirPR(pr, aprovado, comentario, botao){
   if(botao) botao.disabled = true;
-  const txt = aprovado ? "Aprovado pelo Vini: pedido de aprovação #" + pr.number + " (" + pr.title + "). Orquestrador: junte ao main no início da próxima rodada."
+  const txt = aprovado ? "Aprovado pelo Vini: pedido de aprovação #" + pr.number + " (" + pr.title + "). Sessão: o main está parado, não junte; aplique a aprovação na próxima sessão."
                        : "Devolvido pelo Vini: pedido de aprovação #" + pr.number + " (" + pr.title + "). " + (comentario || "Sem comentário.");
-  try{ await gravarRecado("orquestrador", txt); avisar(aprovado ? "Aprovado. O orquestrador junta ao principal na próxima rodada." : "Devolvido. O orquestrador recebe na próxima rodada."); await atualizar(); return true; }
+  try{ await gravarRecado("sessao", txt); avisar(aprovado ? "Aprovado. A sessão aplica na próxima sessão." : "Devolvido. A sessão recebe na próxima sessão."); await atualizar(); return true; }
   catch(e){ avisar("Não consegui gravar: " + motivo(e) + ". Tente de novo."); if(botao) botao.disabled = false; return false; }
 }
 function tarefaJaDecidida(t){ const x = DADOS.recadosTexto || ""; const n = "tarefa " + t.n + " ";
   return x.includes("Aprovado pelo Vini: " + n) ? "aprovou" : x.includes("Sobre a tarefa " + t.n + ": Devolvido") ? "devolveu" : ""; }
 async function aprovarTarefa(t, botao){
   if(botao) botao.disabled = true;
-  try{ await gravarRecado("orquestrador", "Aprovado pelo Vini: tarefa " + t.n + " (" + t.titulo + "). Orquestrador: aplique a aprovação na próxima rodada."); avisar("Aprovada. O orquestrador aplica na próxima rodada."); await atualizar(); return true; }
+  try{ await gravarRecado("sessao", "Aprovado pelo Vini: tarefa " + t.n + " (" + t.titulo + "). Sessão: aplique a aprovação na próxima sessão."); avisar("Aprovada. A sessão aplica na próxima sessão."); await atualizar(); return true; }
   catch(e){ avisar("Não consegui gravar: " + motivo(e) + ". Tente de novo."); if(botao) botao.disabled = false; return false; }
 }
 function pendencias(){
   const p = DADOS.decisoes.map(d => ({tipo:"decisao", d, titulo:d.pergunta, sub:"Recomendamos: " + d.recomenda}));
   DADOS.prs.forEach(pr => { const t = DADOS.tarefas.find(x => x.pr === pr); const ja = prJaDecidido(pr);
-    p.push({tipo:"pr", tarefa: t ? t.id : null, pr, ja, titulo:"Aprovar: " + (t ? t.titulo : pr.title), sub: ja ? "Você " + ja + ". O orquestrador aplica na próxima rodada." : "Pedido de aprovação #" + pr.number + ". Aprovar junta a entrega ao principal."}); });
+    p.push({tipo:"pr", tarefa: t ? t.id : null, pr, ja, titulo:"Aprovar: " + (t ? t.titulo : pr.title), sub: ja ? "Você " + ja + ". A sessão aplica na próxima sessão." : "Pedido de aprovação #" + pr.number + ". Aprovar junta a entrega ao principal."}); });
   DADOS.tarefas.filter(t => t.coluna === "esperando" && !t.pr && !t.travada).forEach(t => { const ja = tarefaJaDecidida(t);
-    p.push({tipo:"tarefa", tarefa:t.id, t, ja, titulo:"Aprovar: " + t.titulo, sub: ja ? "Você " + ja + ". O orquestrador aplica na próxima rodada." : "Tarefa " + t.n + ", esperando o seu sim."}); });
-  DADOS.tarefas.filter(t => t.travada).forEach(t => p.push({tipo:"pergunta", agente:t.agente || "orquestrador", tarefa:t.id, titulo: nomeDe(t.agente || "orquestrador") + (t.pergunta ? " pergunta: " + t.pergunta : " está travado em " + t.titulo), sub:"Tarefa " + t.n + ".", acao:"Responder"}));
+    p.push({tipo:"tarefa", tarefa:t.id, t, ja, titulo:"Aprovar: " + t.titulo, sub: ja ? "Você " + ja + ". A sessão aplica na próxima sessão." : "Tarefa " + t.n + ", esperando o seu sim."}); });
+  DADOS.tarefas.filter(t => t.travada).forEach(t => p.push({tipo:"pergunta", agente:t.agente || "sessao", tarefa:t.id, titulo: nomeDe(t.agente || "sessao") + (t.pergunta ? " pergunta: " + t.pergunta : " está travado em " + t.titulo), sub:"Tarefa " + t.n + ".", acao:"Responder"}));
   return p;
 }
 
@@ -902,7 +925,7 @@ async function recadosDaSala(){
     const snap = await db.collection("recados").orderBy("quando").limit(300).get();
     const porDia = {};
     snap.docs.forEach(d => { const x = d.data() || {}; const q = new Date(x.quando); if(isNaN(q)) return; const dia = iso(q);
-      (porDia[dia] = porDia[dia] || []).push("## " + hhmm(q) + " para " + nomeDe(String(x.para || "orquestrador")) + "\n\n" + String(x.texto || "") + "\n\nEstado: " + String(x.estado || "a ler") + "\n"); });
+      (porDia[dia] = porDia[dia] || []).push("## " + hhmm(q) + " para " + nomeDe(String(x.para || "sessao")) + "\n\n" + String(x.texto || "") + "\n\nEstado: " + String(x.estado || "a ler") + "\n"); });
     DIAG["recados (ler)"] = snap.docs.length + " recados na Sala";
     return Object.entries(porDia).map(([dia, secs]) => [dia, "# Recados da Sala\n" + secs.map(s => "\n" + s).join("")]);
   }catch(e){ DIAG["recados (ler)"] = "erro: " + forma(e && (e.message || e.code || e)); return []; }
@@ -1115,17 +1138,17 @@ function montarDialogo(id){
     const erro = el("p", {class:"erro-campo", id:"erroDevolver", hidden:true, text:"Escreva o que precisa mudar para devolver."});
     const area = el("textarea", {id:"comentDevolver", "aria-describedby":"erroDevolver", placeholder:"Ex.: troque a ordem dos itens da barra"});
     corpo.appendChild(el("div", {class:"decisao", role:"region", "aria-label":"Sua decisão"}, [
-      el("p", {}, [el("strong", {text:"Sua decisão. "}), t.pr ? "Aprovar junta a entrega ao principal: o orquestrador faz isso no início da próxima rodada." : "Esta tarefa está marcada como esperando você."]),
+      el("p", {}, [el("strong", {text:"Sua decisão. "}), t.pr ? "Aprovar junta a entrega ao principal: a sessão aplica no início da próxima sessão." : "Esta tarefa está marcada como esperando você."]),
       el("div", {}, [el("label", {class:"rot", for:"comentDevolver", text:"Para devolver, diga o que muda"}), area, erro]),
       el("div", {class:"botoes"}, [
         el("button", {class:"btn primario", type:"button", onclick:async (ev) => { if(await (t.pr ? decidirPR(t.pr, true, "", ev.currentTarget) : aprovarTarefa(t, ev.currentTarget))) fecharTarefa(); }}, [icone("check"), "Aprovar"]),
         el("button", {class:"btn", type:"button", onclick:async (ev) => { const txt = area.value.trim(); if(!txt){ erro.hidden = false; area.focus(); return; } ev.currentTarget.disabled = true;
-          try{ if(t.pr){ if(await decidirPR(t.pr, false, "Sobre a tarefa " + t.n + ": " + txt)) fecharTarefa(); return; } await gravarRecado(t.agente || "orquestrador", "Sobre a tarefa " + t.n + ": Devolvido. " + txt); avisar("Devolvida. " + nomeDe(t.agente || "orquestrador") + " recebe na próxima rodada."); fecharTarefa(); atualizar(); }catch(e){ avisar("Não consegui gravar no repositório: " + motivo(e) + ". Tente de novo."); ev.currentTarget.disabled = false; } }}, [icone("voltar"), "Devolver com comentário"])
+          try{ if(t.pr){ if(await decidirPR(t.pr, false, "Sobre a tarefa " + t.n + ": " + txt)) fecharTarefa(); return; } await gravarRecado(t.agente || "sessao", "Sobre a tarefa " + t.n + ": Devolvido. " + txt); avisar("Devolvida. " + nomeDe(t.agente || "sessao") + " recebe na próxima sessão."); fecharTarefa(); atualizar(); }catch(e){ avisar("Não consegui gravar no repositório: " + motivo(e) + ". Tente de novo."); ev.currentTarget.disabled = false; } }}, [icone("voltar"), "Devolver com comentário"])
       ])
     ]));
   } else if(ts.travada){
     corpo.appendChild(el("div", {class:"decisao"}, [el("p", {}, [el("strong", {text:"Travada. "}), t.pergunta || "O agente precisa de algo seu."]),
-      el("div", {class:"botoes"}, [el("button", {class:"btn primario", type:"button", onclick:() => { fecharTarefa(); estado.ui.agenteConversa = t.agente || "orquestrador"; estado.ui.modo = "pedido"; estado.ui.tarefaPedido = id; irPara("conversa"); }, text:"Responder a " + nomeDe(t.agente || "orquestrador")})])]));
+      el("div", {class:"botoes"}, [el("button", {class:"btn primario", type:"button", onclick:() => { fecharTarefa(); estado.ui.agenteConversa = t.agente || "sessao"; estado.ui.modo = "pedido"; estado.ui.tarefaPedido = id; irPara("conversa"); }, text:"Responder a " + nomeDe(t.agente || "sessao")})])]));
   }
   const ol = el("ol", {class:"etapas"});
   t.etapas.forEach((e, i) => { let cls = "pendente", marca = String(i+1), quando = "";
@@ -1143,10 +1166,10 @@ function montarDialogo(id){
   (DADOS.comentarios[id] || []).forEach(c => msgs.appendChild(mensagem(c[0], c[1], c[2])));
   if(!(DADOS.comentarios[id] || []).length) msgs.appendChild(el("p", {class:"discreto", text:"Nenhum comentário."}));
   cv.appendChild(msgs);
-  const inp = el("textarea", {id:"novoComent", placeholder:"Pedido para " + nomeDe(t.agente || "orquestrador"), style:"margin-top:12px;min-height:56px"});
+  const inp = el("textarea", {id:"novoComent", placeholder:"Pedido para " + nomeDe(t.agente || "sessao"), style:"margin-top:12px;min-height:56px"});
   cv.appendChild(el("label", {class:"oculto", for:"novoComent", text:"Novo comentário"})); cv.appendChild(inp);
   cv.appendChild(el("div", {class:"botoes", style:"margin-top:8px"}, [el("button", {class:"btn", type:"button", onclick:async (ev) => { const txt = inp.value.trim(); if(!txt){ inp.focus(); return; } ev.currentTarget.disabled = true;
-    try{ await gravarRecado(t.agente || "orquestrador", "Sobre a tarefa " + t.n + ": " + txt); avisar("Gravado. " + nomeDe(t.agente || "orquestrador") + " recebe na próxima rodada."); inp.value = ""; atualizar(); }catch(e){ avisar("Não consegui gravar no repositório: " + motivo(e) + ". Tente de novo."); } ev.currentTarget.disabled = false; }}, [icone("enviar"), "Enviar comentário"])]));
+    try{ await gravarRecado(t.agente || "sessao", "Sobre a tarefa " + t.n + ": " + txt); avisar("Gravado. " + nomeDe(t.agente || "sessao") + " recebe na próxima sessão."); inp.value = ""; atualizar(); }catch(e){ avisar("Não consegui gravar no repositório: " + motivo(e) + ". Tente de novo."); } ev.currentTarget.disabled = false; }}, [icone("enviar"), "Enviar comentário"])]));
   corpo.appendChild(cv);
   d.appendChild(corpo);
 }
@@ -1167,15 +1190,15 @@ function respostaRapida(ag, txt){
   if(tem("teste")) return t.testes.estado === "semrodar" ? "Os testes ainda não rodaram." : "Último registro dos testes: " + (t.testes.estado === "falhando" ? "falhando." : "passando.");
   if(tem("consumo","uso","gast","minut","plano")) return "Hoje trabalhei " + minDia(HOJE, ag) + " min. Nos últimos 7 dias, " + ultimos7().reduce((x,d) => x + minDia(d, ag), 0) + " min.";
   if(tem("trav","bloque","parad","problema","esperando")) return t.travada ? "Estou travado em " + t.titulo + (t.pergunta ? ": " + t.pergunta : ".") : "Nada me trava agora.";
-  if(tem("rodada","quando","proxim","horario")){ const p = proximaRodada(); return p ? "A próxima rodada é " + (p.hoje ? "hoje" : "em " + fmtData(p.data)) + " às " + p.hora + ", " + faltamTexto(p.faltam) + "." : "Não há rodada agendada."; }
+  if(tem("rodada","quando","proxim","horario")){ const p = proximaRodada(); return p ? "A próxima sessão é " + (p.hoje ? "hoje" : "em " + fmtData(p.data)) + " às " + p.hora + ", " + faltamTexto(p.faltam) + "." : "Não há rodada agendada."; }
   if(tem("entreg","pront","termin")){ const e = DADOS.tarefas.filter(x => x.agente === ag && x.coluna === "entregue"); return e.length ? "Já entreguei: " + e.map(x => x.titulo).join("; ") + "." : "Ainda não tenho entrega aprovada."; }
-  return "Não sei responder isso só com o diário. Mande como recado e eu respondo na próxima rodada.";
+  return "Não sei responder isso só com o diário. Mande como recado e eu respondo na próxima sessão.";
 }
-const SUGESTOES = ["O que você fez ontem?", "Como estão os testes?", "Quanto você trabalhou hoje?", "Quando é a próxima rodada?"];
+const SUGESTOES = ["O que você fez ontem?", "Como estão os testes?", "Quanto você trabalhou hoje?", "Quando é a próxima sessão?"];
 let rapidas = {};
 function vConversa(){
   const v = document.getElementById("vista-conversa"); v.textContent = "";
-  const ag = estado.ui.agenteConversa && agente(estado.ui.agenteConversa) ? estado.ui.agenteConversa : "orquestrador", modo = estado.ui.modo;
+  const ag = estado.ui.agenteConversa && agente(estado.ui.agenteConversa) ? estado.ui.agenteConversa : "sessao", modo = estado.ui.modo;
   v.appendChild(cabeca("conversa", "Conversa"));
   const sel = el("div", {class:"seletor", role:"group", "aria-label":"Escolha o agente"});
   DADOS.agentes.forEach(a => sel.appendChild(el("button", {type:"button", "aria-pressed": a.id === ag ? "true" : "false", onclick:() => { estado.ui.agenteConversa = a.id; salvar(); vConversa(); }}, [ponto(a.id), a.nome])));
@@ -1190,7 +1213,7 @@ function vConversa(){
   const modos = el("div", {class:"modos", role:"radiogroup", "aria-label":"Modo da mensagem"});
   [["rapida","Pergunta rápida","raio"],["pedido","Recado ao agente","pedido"]].forEach(([id, rot, ic]) => modos.appendChild(el("button", {type:"button", role:"radio", "aria-checked": modo === id ? "true" : "false", tabindex: modo === id ? "0" : "-1", "data-modo":id, onclick:() => { estado.ui.modo = id; salvar(); vConversa(); }}, [icone(ic), rot])));
   comp.appendChild(modos);
-  comp.appendChild(el("p", {class:"modo-explica", id:"modoExplica"}, [icone("info","p"), el("span", {text: modo === "rapida" ? (sample ? "Responde na hora, lendo a lista, o diário e o registro. Só consulta, não muda nada." : "Responde na hora, com o que está no diário e na lista. Não muda nada.") : "Fica gravado na Sala. A equipe lê no começo da próxima rodada, responde na próxima rodada" + (proximaRodada() ? " (" + (proximaRodada().hoje ? "hoje" : fmtData(proximaRodada().data)) + " às " + proximaRodada().hora + ")" : "") + " e a resposta aparece aqui."})]));
+  comp.appendChild(el("p", {class:"modo-explica", id:"modoExplica"}, [icone("info","p"), el("span", {text: modo === "rapida" ? (sample ? "Responde na hora, lendo a lista, o diário e o registro. Só consulta, não muda nada." : "Responde na hora, com o que está no diário e na lista. Não muda nada.") : "Fica gravado na Sala. A equipe lê no começo da próxima sessão, responde na próxima sessão" + (proximaRodada() ? " (" + (proximaRodada().hoje ? "hoje" : fmtData(proximaRodada().data)) + " às " + proximaRodada().hora + ")" : "") + " e a resposta aparece aqui."})]));
   if(modo === "rapida"){ const sg = el("div", {class:"sugestoes", "aria-label":"Sugestões"}); SUGESTOES.forEach(s => sg.appendChild(el("button", {type:"button", onclick:() => { document.getElementById("campoMsg").value = s; enviarConversa(); }, text:s}))); comp.appendChild(sg); }
   const campo = el("textarea", {id:"campoMsg", rows:"1", placeholder: modo === "rapida" ? "Sua pergunta" : "Seu recado", "aria-describedby":"modoExplica", onkeydown:(e) => { if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); enviarConversa(); } }});
   comp.appendChild(el("label", {class:"oculto", for:"campoMsg", text:"Mensagem"}));
@@ -1203,7 +1226,7 @@ function contextoAgente(ag){
   const reg = DADOS.registroBruto.slice(-40).map(r => JSON.stringify(r)).join("\n");
   const conv = (DADOS.conversas[ag] || []).slice(-10).map(m => (m[0] === "voce" ? "Vini" : m[0] === "sistema" ? "Sistema" : a.nome) + " (" + m[1] + "): " + m[3]).join("\n");
   return "Você é o agente " + a.nome + " (" + a.papel + ") da equipe de agentes que constrói o protótipo Vendas em Dia, da Lumina. Quem pergunta é o Vini, dono do produto. Ele não é programador e quer respostas curtas.\n\n"
-    + "Regras da resposta: no máximo 4 linhas; português do Brasil simples, sem jargão, sem travessões e sem emoji; use só os dados abaixo, lidos agora do repositório; se a resposta não estiver neles, diga isso em uma linha e sugira mandar como recado, que a equipe responde na próxima rodada. Você só consulta: não prometa fazer nada agora. Se precisar de uma decisão do Vini, escreva no formato: Pergunta? Opções: A ou B. Recomendamos: A, porque (até 10 palavras).\n\n"
+    + "Regras da resposta: no máximo 4 linhas; português do Brasil simples, sem jargão, sem travessões e sem emoji; use só os dados abaixo, lidos agora do repositório; se a resposta não estiver neles, diga isso em uma linha e sugira mandar como recado, que a equipe responde na próxima sessão. Você só consulta: não prometa fazer nada agora. Se precisar de uma decisão do Vini, escreva no formato: Pergunta? Opções: A ou B. Recomendamos: A, porque (até 10 palavras).\n\n"
     + "Agora: " + capital(dataLonga(HOJE)) + ", " + hhmm(new Date()) + ".\n\n"
     + "=== Lista de melhorias ===\n" + corta(DADOS.listaMd, 16000) + "\n\n"
     + "=== Diário de hoje ===\n" + corta(DADOS.diariosMd[HOJE] || "(ainda vazio)", 16000) + "\n\n"
@@ -1233,7 +1256,7 @@ async function enviarConversa(){
     return;
   }
   const b = document.getElementById("btnEnviarMsg"); b.disabled = true;
-  try{ await gravarRecado(ag, txt); avisar("Recado gravado na Sala. Entra na próxima rodada."); await atualizar(); }
+  try{ await gravarRecado(ag, txt); avisar("Recado gravado na Sala. Entra na próxima sessão."); await atualizar(); }
   catch(e){ avisar("Não consegui gravar no repositório: " + motivo(e) + ". Tente de novo."); b.disabled = false; }
 }
 
@@ -1326,7 +1349,7 @@ function decisoesDoVini(){
 }
 async function aprovarTela(t, botao){
   if(botao) botao.disabled = true;
-  try{ await gravarRecado("orquestrador", "Aprovado pelo Vini: tela " + t.nome + " (tarefa 14). Orquestrador: aplique a aprovação desta tela na próxima rodada."); avisar("Tela " + t.nome + " aprovada. O orquestrador aplica na próxima rodada."); await atualizar(); return true; }
+  try{ await gravarRecado("sessao", "Aprovado pelo Vini: tela " + t.nome + " (tarefa 14). Sessão: aplique a aprovação desta tela na próxima sessão."); avisar("Tela " + t.nome + " aprovada. A sessão aplica na próxima sessão."); await atualizar(); return true; }
   catch(e){ avisar("Não consegui gravar: " + motivo(e) + ". Tente de novo."); if(botao) botao.disabled = false; return false; }
 }
 function cartaoTela(t){
@@ -1407,7 +1430,7 @@ function vGestao(){
     if(aberto) quietas.forEach(t => uq.appendChild(cartaoTela(t)));
     v.appendChild(uq);
   }
-  v.appendChild(el("p", {class:"discreto", style:"margin-top:16px", text:"Lido da tarefa 14 da lista de melhorias. Aprovar grava um recado para o orquestrador."}));
+  v.appendChild(el("p", {class:"discreto", style:"margin-top:16px", text:"Lido da tarefa 14 da lista de melhorias. Aprovar grava um recado para a sessão."}));
   v.appendChild(el("h2", {class:"gestao-sec", id:"g-qual", text:"Qualidade"}));
   const uq = el("ul", {class:"telas", "aria-labelledby":"g-qual"});
   qualidade().forEach(([n, val, de]) => uq.appendChild(el("li", {class:"tela-it qual-it"}, [el("h3", {text:n}), el("div", {class:"linha-t"}, [el("strong", {text:val}), el("span", {text:de})])])));
@@ -1514,7 +1537,7 @@ function vConsumo(){
       el("td", {class:"n", text:minDia(HOJE, a.id) + " min"}), el("td", {class:"n", text:s7 + " min"}), el("td", {class:"n", text:String(r7)}),
       el("td", {}, [el("span", {class:"estado " + (pausa ? "parado" : "trabalhando sem-pulso")}, [icone(pausa ? "parado" : "check"), pausa ? "Pausado" : "Ativo"])])])); });
   tb.appendChild(bd); as.appendChild(el("div", {class:"rolagem-ag"}, [tb]));
-  as.appendChild(el("p", {class:"miudo", style:"margin-top:8px", text:"Para pausar um agente, mande um recado ao Orquestrador ou me peça na conversa."}));
+  as.appendChild(el("p", {class:"miudo", style:"margin-top:8px", text:"Para pausar um agente, mande um recado à sessão de construção ou me peça na conversa."}));
   v.appendChild(as);
   const chaves = []; DADOS.diario.forEach(r => { const k = r[0] + "|" + (r[8] || r[1]); if(!chaves.includes(k)) chaves.push(k); });
   const rs = el("details", {class:"bloco"}, [el("summary", {}, [el("span", {id:"tit-rod", text:"Por rodada, mais recentes"}), icone("baixo","p")])]);
@@ -1559,7 +1582,7 @@ function grafico(dias){
 /* ===================== 6. CONFIGURAÇÕES ===================== */
 function vAjustes(){
   const v = document.getElementById("vista-ajustes"); v.textContent = "";
-  v.appendChild(cabeca("ajustes", "Ajustes", "O que está valendo agora. Para mudar, me peça na conversa do Claude ou mande um recado ao Orquestrador."));
+  v.appendChild(cabeca("ajustes", "Ajustes", "O que está valendo agora. Para mudar, me peça na conversa do Claude ou mande um recado à sessão de construção."));
   const h = el("div", {class:"bloco"}, [el("h2", {text:"Rodadas agendadas"}), el("p", {class:"discreto", style:"margin:-8px 0 12px", text:"Horário de Brasília. Lidas das suas tarefas agendadas."})]);
   const ul = el("ol", {class:"backlog"});
   DADOS.rodadas.forEach(r => { const prox = r.enabled && r.next_run_at ? new Date(r.next_run_at) : null, u = r.last_run;
@@ -1581,7 +1604,7 @@ function vAjustes(){
   const novo = el("input", {type:"text", id:"novoItem", placeholder:"Sugerir uma melhoria", maxlength:"200"});
   bl.appendChild(el("label", {class:"oculto", for:"novoItem", text:"Sugerir uma melhoria"}));
   bl.appendChild(el("div", {class:"add-linha"}, [novo, el("button", {class:"btn primario", type:"button", onclick:async (ev) => { const t = novo.value.trim(); if(!t){ novo.focus(); return; } ev.currentTarget.disabled = true;
-    try{ await gravarRecado("orquestrador", "Sugestão de melhoria para a lista: " + t); avisar("Sugestão gravada. O Orquestrador avalia na próxima rodada."); novo.value = ""; }catch(e){ avisar("Não consegui gravar no repositório: " + motivo(e) + ". Tente de novo."); } ev.currentTarget.disabled = false; }}, [icone("mais"), "Enviar ao Orquestrador"])]));
+    try{ await gravarRecado("sessao", "Sugestão de melhoria para a lista: " + t); avisar("Sugestão gravada. A sessão avalia na próxima sessão."); novo.value = ""; }catch(e){ avisar("Não consegui gravar no repositório: " + motivo(e) + ". Tente de novo."); } ev.currentTarget.disabled = false; }}, [icone("mais"), "Enviar à sessão de construção"])]));
   v.appendChild(bl);
   const dg = el("details", {class:"bloco"}, [el("summary", {}, [el("span", {text:"Diagnóstico da conexão"}), icone("baixo","p")])]);
   dg.appendChild(el("p", {class:"miudo", text:"Tarefas lidas: " + DADOS.tarefas.length + ". Linhas do registro: " + DADOS.diario.length + ". Rodadas agendadas: " + DADOS.rodadas.length + ". Pedidos de aprovação: " + DADOS.prs.length + "."}));
@@ -1648,6 +1671,70 @@ irPara(VISTAS.some(v => v[0] === inicial) ? inicial : estado.ui.vista || "geral"
 let redim = null;
 window.addEventListener("resize", () => { clearTimeout(redim); redim = setTimeout(() => { if(estado.ui.vista === "consumo" && DADOS.carregado) vConsumo(); }, 200); });
 window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if(VISTAS.some(v => v[0] === h) && h !== estado.ui.vista) irPara(h); });
+
+/* ===================== GERENTE (caixa rápida) ===================== */
+const GER = {msgs: [], ctx: null, ctxEm: 0, ocupado: false};
+async function gerContexto(){
+  if(GER.ctx && Date.now() - GER.ctxEm < 300000) return GER.ctx;
+  const [skill, caderno, est] = await Promise.all([arquivo(".claude/skills/gerente/SKILL.md"), arquivo("GERENTE.md"), arquivo("ESTADO.md")]);
+  const corta = (t, n) => (t || "").length > n ? (t || "").slice(0, n) + "\n[cortado]" : (t || "");
+  const fim = (t, n) => (t || "").length > n ? "[cortado]\n" + (t || "").slice(-n) : (t || "");
+  GER.ctx = "Você é o gerente da fábrica de sistemas da Lumina, na caixa Gerente da Sala de comando. Siga a skill abaixo. Responda em até 5 linhas, começando pela resposta, em português do Brasil simples, sem jargão, sem travessão e sem emoji. Use só os arquivos abaixo, lidos agora do repositório; se a resposta não estiver neles, diga isso em uma linha. Você não muda nada sozinho: para levar um pedido à fábrica, diga que o Vini pode tocar em Mandar como recado. Decisão para o Vini, no formato: Pergunta? Opções: A ou B. Recomendamos: A, porque (até 10 palavras).\n\n"
+    + "Agora: " + capital(dataLonga(HOJE)) + ", " + hhmm(new Date()) + ".\n\n"
+    + "=== Skill do gerente ===\n" + corta(skill.texto, 6000) + "\n\n"
+    + "=== Estado da fábrica (ESTADO.md) ===\n" + corta(est.texto, 8000) + "\n\n"
+    + "=== Caderno do gerente (GERENTE.md) ===\n" + corta(caderno.texto, 40000) + "\n\n"
+    + "=== Diário de hoje (final) ===\n" + fim(DADOS.diariosMd[HOJE] || "(ainda vazio)", 12000) + "\n\n"
+    + "=== Lista de melhorias (começo) ===\n" + corta(DADOS.listaMd, 12000);
+  GER.ctxEm = Date.now();
+  return GER.ctx;
+}
+function gerDesenhar(){
+  const box = document.getElementById("gerMsgs"); box.replaceChildren();
+  if(!GER.msgs.length) box.appendChild(el("p", {class:"ger-vazio", text:"Pergunte o que quiser sobre o projeto: o que está pronto, o que travou, o que espera você. Para mudar regra ou ritmo, fale com o gerente na conversa do Claude."}));
+  GER.msgs.forEach(m => box.appendChild(el("p", {class:"ger-m " + (m.de === "voce" ? "voce" : "ger"), text:m.texto})));
+  box.scrollTop = box.scrollHeight;
+  const ac = document.getElementById("gerAcoes"); ac.replaceChildren();
+  const ultima = [...GER.msgs].reverse().find(m => m.de === "voce");
+  if(ultima && !GER.ocupado && !ultima.enviado) ac.appendChild(el("button", {class:"btn fantasma", type:"button", onclick: async (ev) => {
+    ev.currentTarget.disabled = true;
+    try{ await gravarRecado("sessao", "Pedido do Vini pelo gerente: " + ultima.texto); ultima.enviado = true; avisar("Recado gravado. A próxima sessão recebe."); gerDesenhar(); }
+    catch(e){ avisar("Não consegui gravar o recado: " + motivo(e) + ". Tente de novo."); ev.currentTarget.disabled = false; }
+  }}, [icone("enviar"), "Mandar como recado"]));
+}
+async function gerPerguntar(txt){
+  GER.msgs.push({de:"voce", texto:txt}); const resp = {de:"ger", texto:"Pensando..."}; GER.msgs.push(resp); GER.ocupado = true; gerDesenhar();
+  const btn = document.getElementById("gerEnviar"); btn.disabled = true;
+  try{
+    if(!sample) throw {code:"sem_sample"};
+    if(!mcp) throw {code:"sem_mcp"};
+    const ctx = await gerContexto();
+    const anteriores = GER.msgs.slice(0, -2).filter(m => m.texto && m.texto !== "Pensando...").slice(-8).map(m => ({role: m.de === "voce" ? "user" : "assistant", content: m.texto}));
+    const turnos = [{role:"user", content:ctx}, {role:"assistant", content:"Entendido. Estou pronto para responder ao Vini."}].concat(anteriores, [{role:"user", content:txt}]);
+    const {text} = await sample(turnos, {cache:false, onText:({text}) => { resp.texto = text; const ms = document.querySelectorAll("#gerMsgs .ger-m.ger"); const p = ms[ms.length - 1]; if(p) p.textContent = text; }});
+    resp.texto = text || "Não consegui responder agora. Tente de novo.";
+  }catch(e){
+    const c = e && e.code;
+    resp.texto = c === "sem_mcp" ? "Sem conexão com o repositório. Abra a Sala no claude.ai com a sua conta." : (c === "sem_sample" || c === "not_granted" || c === "sampling_disabled" || c === "not_declared") ? "Esta página não tem permissão de consultar o Claude agora. Fale com o gerente na conversa do Claude." : c === "rate_limited" ? "Muitas perguntas seguidas. Tente de novo em alguns minutos." : "Não consegui responder agora. Tente de novo.";
+  }
+  GER.ocupado = false; btn.disabled = false; gerDesenhar();
+}
+function gerAbrir(abrir){
+  const cx = document.getElementById("gerCaixa"), bt = document.getElementById("gerBotao");
+  cx.hidden = !abrir; bt.setAttribute("aria-expanded", abrir ? "true" : "false"); bt.setAttribute("aria-label", abrir ? "Fechar o gerente" : "Abrir o gerente");
+  if(abrir){ gerDesenhar(); document.getElementById("gerCampo").focus(); } else bt.focus();
+}
+(function(){
+  const bt = document.getElementById("gerBotao"); bt.appendChild(icone("conversa"));
+  document.getElementById("gerFechar").appendChild(icone("x"));
+  document.getElementById("gerEnviar").appendChild(icone("enviar"));
+  bt.addEventListener("click", () => gerAbrir(document.getElementById("gerCaixa").hidden));
+  document.getElementById("gerFechar").addEventListener("click", () => gerAbrir(false));
+  const campo = document.getElementById("gerCampo");
+  document.getElementById("gerForm").addEventListener("submit", (ev) => { ev.preventDefault(); const t = campo.value.trim(); if(!t || GER.ocupado) return; campo.value = ""; gerPerguntar(t); });
+  campo.addEventListener("keydown", (ev) => { if(ev.key === "Enter" && !ev.shiftKey){ ev.preventDefault(); document.getElementById("gerForm").requestSubmit(); } });
+  document.addEventListener("keydown", (ev) => { if(ev.key === "Escape" && !document.getElementById("gerCaixa").hidden) gerAbrir(false); });
+})();
 (async () => { try{ sample = window.claude ? await window.claude.use("sample") : null; }catch(e){ sample = null; } if(estado.ui.vista === "conversa" && DADOS.carregado) vConversa(); })();
 (async () => {
   try{ [mcp, db] = window.claude ? await Promise.all([window.claude.use("mcp"), window.claude.use("db")]) : [null, null]; }catch(e){ mcp = null; db = null; }

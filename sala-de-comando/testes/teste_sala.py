@@ -9,14 +9,14 @@ repo=os.path.abspath(os.path.join(os.path.dirname(__file__),"..",".."))
 PAGINA="file://"+os.path.join(repo,"sala-de-comando","index.html")
 lista=open(repo+"/lista-de-melhorias.md",encoding="utf-8").read()
 # Tarefa de teste: estado "esperando o Vini" com "revisor" e "em construção" depois (deve ir para Esperando)
-lista+="\n### 99. Tarefa de teste da Sala\n- Agente: designer\n- Estado: esperando o Vini (aprovada pelo revisor; antes estava em construção)\n- Objetivo: teste.\n- Etapas:\n  1. Uma etapa\n"
+lista+="\n### 99. Tarefa de teste da Sala\n- Agente: sessao\n- Estado: esperando o Vini (aprovada pelo revisor; antes estava em construção)\n- Objetivo: teste.\n- Etapas:\n  1. Uma etapa\n"
 # C3 Gestão: tarefa 14 fixa no teste (a real é renomeada para não ser lida)
-lista=lista.replace("### 14. ","### 14x. ",1)+("\n### 14. Redesenho de teste\n- Agente: designer\n- Estado (10/12, 12h): (10/12, 15h29) sobras ESPERANDO O VINI, aprovadas pelo revisor: Conexões com uma frase no topo; Números do mês comparando com o mês anterior. Antes: APROVADA pelo Vini pela Sala em 10/12 (recado das 12h02) nas telas prontas até as 11h. "
+lista=lista.replace("### 14. ","### 14x. ",1)+("\n### 14. Redesenho de teste\n- Agente: sessao\n- Estado (10/12, 12h): (10/12, 15h29) sobras ESPERANDO O VINI, aprovadas pelo revisor: Conexões com uma frase no topo; Números do mês comparando com o mês anterior. Antes: APROVADA pelo Vini pela Sala em 10/12 (recado das 12h02) nas telas prontas até as 11h. "
  "Novo esperando o Vini: sobras (Números do mês comparando com o mês anterior; Conexões com a última leitura), todas aprovadas pelo revisor. "
  "Antes: esperando o Vini nas telas prontas, aprovadas pelo revisor: Sala (tarefa 4), Clientes, Agenda, Início, Tarefas, Caixa de entrada, Reuniões, Funil, Bem-estar, Números do mês e Conexões. O botão vale.\n"
  "- Rodada de teste: nota da vendedora para Agenda: 4\n"
- "\n### 97. Construção com parte esperando\n- Agente: designer\n- Estado: em construção (a parte 1 está esperando o Vini)\n- Objetivo: teste.\n"
- "\n### 96. Construção com histórico\n- Agente: designer\n- Estado: em construção (falta a etapa 2). Antes: esperando o Vini na etapa 1.\n- Objetivo: teste.\n"
+ "\n### 97. Construção com parte esperando\n- Agente: sessao\n- Estado: em construção (a parte 1 está esperando o Vini)\n- Objetivo: teste.\n"
+ "\n### 96. Construção com histórico\n- Agente: sessao\n- Estado: em construção (falta a etapa 2). Antes: esperando o Vini na etapa 1.\n- Objetivo: teste.\n"
  "\n### 98. Revisão antiga de teste\n- Agente: construtor\n- Estado: em revisão (desde 08/12)\n- Objetivo: teste.\n")
 import datetime
 from zoneinfo import ZoneInfo
@@ -27,31 +27,31 @@ HOJE=datetime.datetime.now(BR).date().isoformat()
 def linha(rod,ag,tar,feitas,total,hora,mins,ini): return json.dumps({"data":HOJE,"rodada":rod,"agente":ag,"tarefa":tar,"etapas_concluidas":feitas,"etapas_total":total,"hora":hora,"agora":"Passo "+str(feitas)+" de "+ag,"testes":"passando","entregou":False,"inicio":ini,"fim":None,"minutos":mins,"travado":None})
 reg_hoje=[
  # Item 12 (revisor, 10/12): o andamento da tarefa vem de quem a constrói; a linha do revisor (2 de 2) não pode virar "2 de 2 etapas"
- linha("9h","designer",96,1,3,"09:10",0,"09:10"),linha("9h","revisor",96,2,2,"09:30",0,"09:30"),
- linha("11h","designer",14,0,3,"11:04",0,"11:04"),linha("11h","designer",14,1,3,"11:10",6,"11:04"),linha("11h","designer",14,3,3,"11:25",21,"11:04"),
+ linha("9h","sessao",96,1,3,"09:10",0,"09:10"),linha("9h","revisor",96,2,2,"09:30",0,"09:30"),
+ linha("11h","sessao",14,0,3,"11:04",0,"11:04"),linha("11h","sessao",14,1,3,"11:10",6,"11:04"),linha("11h","sessao",14,3,3,"11:25",21,"11:04"),
  linha("11h","revisor",4,0,2,"11:04",0,"11:04"),linha("11h","revisor",4,2,2,"11:20",16,"11:04"),
  # C1 item 12: segundo trecho do revisor na mesma rodada (outro início) soma aos minutos
  linha("11h","revisor",4,1,1,"11:30",5,"11:25"),
  json.dumps({"data":HOJE,"rodada":"11h","agente":"revisor","tarefa":4,"etapas_concluidas":1,"etapas_total":1,"hora":"11:31","agora":"Passo 1 de revisor","testes":"3 testes novos falham sem a mudança","entregou":False,"inicio":"11:25","fim":None,"minutos":5,"travado":None}),
  # C1: vendedora numa rodada que já passou, sem fim: não pode aparecer Trabalhando
- linha("11h","vendedora",14,0,2,"11:06",2,"11:06"),
+ linha("11h","usuario-de-teste",14,0,2,"11:06",2,"11:06"),
  # Devolução do revisor (16h29): só é falha "FAILED" ou número maior que zero antes de falha/erro
- json.dumps({"data":HOJE,"rodada":"11h","agente":"vendedora","tarefa":14,"etapas_concluidas":0,"etapas_total":2,"hora":"11:07","agora":"Passo 0 de vendedora","testes":"FAILED (failures=1)","entregou":False,"inicio":"11:06","fim":None,"minutos":2,"travado":None}),
+ json.dumps({"data":HOJE,"rodada":"11h","agente":"usuario-de-teste","tarefa":14,"etapas_concluidas":0,"etapas_total":2,"hora":"11:07","agora":"Passo 0 de vendedora","testes":"FAILED (failures=1)","entregou":False,"inicio":"11:06","fim":None,"minutos":2,"travado":None}),
  # C3 (2): construtor terminou na rodada das 9h com teste falhando (conta em "Testes hoje")
  json.dumps({"data":HOJE,"rodada":"9h","agente":"construtor","tarefa":1,"etapas_concluidas":1,"etapas_total":2,"hora":"09:20","agora":"Parou","testes":"painel 2 falhando","entregou":False,"inicio":"09:05","fim":"09:20","minutos":15,"travado":None}),
  # C1: integracoes terminou o trecho na rodada atual (10h): Concluiu, não Trabalhando
- json.dumps({"data":HOJE,"rodada":"10h","agente":"integracoes","tarefa":3,"etapas_concluidas":2,"etapas_total":2,"hora":"10:12","agora":"Terminou","testes":"unittest 0 falhas, sem erros","entregou":True,"inicio":"10:06","fim":"10:12","minutos":6,"travado":None})]
-reg='\n'.join([json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"vendedora","tarefa":0,"etapas_concluidas":1,"etapas_total":3,"testes":"","entregou":False,"inicio":"13:50","fim":"14:10","minutos":20,"travado":None}),
- *reg_hoje, json.dumps({"data":HOJE,"rodada":"10h","agente":"designer","tarefa":4,"etapas_concluidas":1,"etapas_total":2,"hora":"10:14","agora":"Desenhando o modulo Agenda com a semana em colunas","testes":"passando","entregou":False,"inicio":"10:06","fim":None,"minutos":8,"travado":None}),
+ json.dumps({"data":HOJE,"rodada":"10h","agente":"auditor","tarefa":3,"etapas_concluidas":2,"etapas_total":2,"hora":"10:12","agora":"Terminou","testes":"unittest 0 falhas, sem erros","entregou":True,"inicio":"10:06","fim":"10:12","minutos":6,"travado":None})]
+reg='\n'.join([json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"usuario-de-teste","tarefa":0,"etapas_concluidas":1,"etapas_total":3,"testes":"","entregou":False,"inicio":"13:50","fim":"14:10","minutos":20,"travado":None}),
+ *reg_hoje, json.dumps({"data":HOJE,"rodada":"10h","agente":"sessao","tarefa":4,"etapas_concluidas":1,"etapas_total":2,"hora":"10:14","agora":"Desenhando o modulo Agenda com a semana em colunas","testes":"passando","entregou":False,"inicio":"10:06","fim":None,"minutos":8,"travado":None}),
  # C3 (6): trecho de 08/12 com o campo "tela" (custo por tela)
- json.dumps({"data":"2026-12-08","rodada":"9h","agente":"designer","tarefa":14,"tela":"Agenda","etapas_concluidas":1,"etapas_total":1,"testes":"passando","entregou":False,"inicio":"09:01","fim":"09:11","minutos":10,"travado":None}),
+ json.dumps({"data":"2026-12-08","rodada":"9h","agente":"sessao","tarefa":14,"tela":"Agenda","etapas_concluidas":1,"etapas_total":1,"testes":"passando","entregou":False,"inicio":"09:01","fim":"09:11","minutos":10,"travado":None}),
  # Tarefa 4 (revisor, 11/12 07h13): "Por tela" junta as telas de todas as linhas do trecho (tela só na primeira linha; duas telas no mesmo trecho)
- json.dumps({"data":"2026-12-08","rodada":"10h","agente":"integracoes","tarefa":98,"tela":"Reuniões","etapas_concluidas":0,"etapas_total":2,"testes":"-","entregou":False,"inicio":"10:01","fim":None,"minutos":3,"travado":None}),
- json.dumps({"data":"2026-12-08","rodada":"10h","agente":"integracoes","tarefa":98,"etapas_concluidas":2,"etapas_total":2,"testes":"passando","entregou":True,"inicio":"10:01","fim":"10:13","minutos":12,"travado":None}),
- json.dumps({"data":"2026-12-08","rodada":"11h","agente":"integracoes","tarefa":98,"tela":"Funil","etapas_concluidas":1,"etapas_total":2,"testes":"-","entregou":False,"inicio":"11:01","fim":None,"minutos":4,"travado":None}),
- json.dumps({"data":"2026-12-08","rodada":"11h","agente":"integracoes","tarefa":98,"tela":"Clientes","etapas_concluidas":2,"etapas_total":2,"testes":"passando","entregou":True,"inicio":"11:01","fim":"11:10","minutos":9,"travado":None}),
+ json.dumps({"data":"2026-12-08","rodada":"10h","agente":"auditor","tarefa":98,"tela":"Reuniões","etapas_concluidas":0,"etapas_total":2,"testes":"-","entregou":False,"inicio":"10:01","fim":None,"minutos":3,"travado":None}),
+ json.dumps({"data":"2026-12-08","rodada":"10h","agente":"auditor","tarefa":98,"etapas_concluidas":2,"etapas_total":2,"testes":"passando","entregou":True,"inicio":"10:01","fim":"10:13","minutos":12,"travado":None}),
+ json.dumps({"data":"2026-12-08","rodada":"11h","agente":"auditor","tarefa":98,"tela":"Funil","etapas_concluidas":1,"etapas_total":2,"testes":"-","entregou":False,"inicio":"11:01","fim":None,"minutos":4,"travado":None}),
+ json.dumps({"data":"2026-12-08","rodada":"11h","agente":"auditor","tarefa":98,"tela":"Clientes","etapas_concluidas":2,"etapas_total":2,"testes":"passando","entregou":True,"inicio":"11:01","fim":"11:10","minutos":9,"travado":None}),
  # Trecho com início e fim mas sem minutos: conta pelos horários (7 min); sem início, fica marcado "minutos não anotados"
- json.dumps({"data":"2026-12-08","rodada":"12h","agente":"integracoes","tarefa":98,"tela":"Agenda","etapas_concluidas":1,"etapas_total":1,"testes":"passando","entregou":True,"inicio":"12:40","fim":"12:47","minutos":None,"travado":None}),
+ json.dumps({"data":"2026-12-08","rodada":"12h","agente":"auditor","tarefa":98,"tela":"Agenda","etapas_concluidas":1,"etapas_total":1,"testes":"passando","entregou":True,"inicio":"12:40","fim":"12:47","minutos":None,"travado":None}),
  json.dumps({"data":"2026-12-08","rodada":"12h","agente":"auditor","tarefa":98,"etapas_concluidas":1,"etapas_total":1,"testes":"-","entregou":True,"inicio":None,"fim":"12:50","minutos":0,"travado":None}),
  json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"construtor","tarefa":98,"etapas_concluidas":1,"etapas_total":1,"testes":"passando","entregou":True,"inicio":"13:46","fim":"13:58","minutos":12,"travado":None}),
  json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"cliente-lojista","tarefa":5,"etapas_concluidas":2,"etapas_total":4,"testes":"passando","entregou":True,"inicio":"13:46","fim":"13:58","minutos":12,"travado":None})])
@@ -74,9 +74,9 @@ diario_hoje=("# Diário\n\n## Rodada das 7h\n\n### Para o Vini\n\n- Aprovar o pe
 recado_hoje="# Recados\n\n## 09:30 para Orquestrador\n\nDecisão: Já respondida pela Sala? Resposta: A.\n\nEstado: a ler\n"
 # C2 Bastidores: conversas entre agentes (uma de 08/12 fica fora dos últimos 7 dias quando o teste roda depois de 14/12)
 conversas='\n'.join(json.dumps(x) for x in [
- {"data":HOJE,"rodada":"14h","hora":"14:04","de":"orquestrador","para":"designer","tipo":"pedido","tarefa":4,"texto":"C1: tirar o que é falso da Sala"},
- {"data":HOJE,"rodada":"14h","hora":"14:12","de":"revisor","para":"designer","tipo":"devolucao","tarefa":4,"texto":"Devolvi: a ficha mostra o aniversário duas vezes."},
- {"data":HOJE,"rodada":"14h","hora":"14:15","de":"designer","para":"orquestrador","tipo":"decisao","tarefa":4,"texto":"Decidi manter o filtro em quatro botões."}])+'\nlinha quebrada\n'
+ {"data":HOJE,"rodada":"14h","hora":"14:04","de":"sessao","para":"sessao","tipo":"pedido","tarefa":4,"texto":"C1: tirar o que é falso da Sala"},
+ {"data":HOJE,"rodada":"14h","hora":"14:12","de":"revisor","para":"sessao","tipo":"devolucao","tarefa":4,"texto":"Devolvi: a ficha mostra o aniversário duas vezes."},
+ {"data":HOJE,"rodada":"14h","hora":"14:15","de":"sessao","para":"sessao","tipo":"decisao","tarefa":4,"texto":"Decidi manter o filtro em quatro botões."}])+'\nlinha quebrada\n'
 fs={"diario/conversas.jsonl":conversas,"diario/"+HOJE+".md":diario_hoje,"recados/"+HOJE+".md":recado_hoje,"painel/demo/painel-demo.html":open(repo+"/painel/demo/painel-demo.html",encoding="utf-8").read(),"lista-de-melhorias.md":lista,"diario/registro.jsonl":reg,"diario/2026-12-08.md":diario,"recados/2026-12-08.md":recado,"documento-do-produto.md":"# Doc\n\nTexto **forte**.","CLAUDE.md":open(repo+"/CLAUDE.md",encoding="utf-8").read()}
 dirs={"diario":[{"name":HOJE+".md","type":"file","path":"diario/"+HOJE+".md"},{"name":"2026-12-08.md","type":"file","path":"diario/2026-12-08.md"},{"name":"registro.jsonl","type":"file","path":"diario/registro.jsonl"}],"recados":[{"name":HOJE+".md","type":"file","path":"recados/"+HOJE+".md"},{"name":"2026-12-08.md","type":"file","path":"recados/2026-12-08.md"}],"descoberta":[{"name":"2026-12-08","type":"dir","path":"descoberta/2026-12-08"}],"cenarios/lojista":[],"cenarios/consumidor":[]}
 trig={"data":[{"name":"Vendas em Dia: rodadas de hora em hora","enabled":True,"cron_expression":"3 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23 * * *","next_run_at":"2026-12-08T18:00:00Z"},{"name":"Vendas em Dia: construção de hoje (15h)","enabled":True,"next_run_at":"2026-12-08T18:00:00Z","run_once_at":"2026-12-08T18:00:00Z"},{"name":"Vendas em Dia: descoberta de hoje (13h45)","enabled":False,"run_once_at":"2026-12-08T16:45:00Z","last_run":{"status":"ROUTINE_RUN_STATUS_PENDING"}}]}
@@ -98,14 +98,15 @@ async def main():
     await pg.goto(""+PAGINA+""); await pg.wait_for_timeout(1500)
     await pg.screenshot(path="/tmp/sala-geral.png",full_page=True)
     # Etapa 4: minutos pela última linha de cada agente em cada rodada
-    md = await pg.evaluate("['designer','revisor'].map(id => document.querySelector('article.agente[aria-labelledby=ag-'+id+'] .ultima').textContent)"); print("minutos hoje (designer, revisor):", md)
+    md = await pg.evaluate("['sessao','revisor'].map(id => document.querySelector('article.agente[aria-labelledby=ag-'+id+'] .ultima').textContent)"); print("minutos hoje (designer, revisor):", md)
     assert md == ["%d min hoje" % (21+8), "%d min hoje" % (16+5)], "minutos errados (somar todos os trechos, sem repetir linha): %s" % md
     # C1: só Trabalhando quem tem linha sem fim na rodada atual (10h); tarefa antiga parada não aparece
-    est = await pg.evaluate("Object.fromEntries(['designer','vendedora','integracoes','construtor'].map(id => { const a = document.querySelector('article.agente[aria-labelledby=ag-'+id+']'); return [id, a.querySelector('.estado').textContent + ' | ' + a.querySelector('.tarefa-atual').textContent]; }))"); print("estados:", est)
-    assert est["designer"].startswith("Trabalhando"), "designer com linha aberta na rodada atual devia estar Trabalhando"
-    assert not est["vendedora"].startswith("Trabalhando"), "vendedora sem linha na rodada atual aparece Trabalhando"
-    assert est["integracoes"].startswith("Concluiu"), "integracoes terminou o trecho e devia aparecer Concluiu"
-    assert not est["construtor"].startswith("Trabalhando") and "Filtro de dado sensível" not in est["construtor"], "construtor aparece numa tarefa antiga: " + est["construtor"]
+    est = await pg.evaluate("Object.fromEntries(['sessao','usuario-de-teste','auditor'].map(id => { const a = document.querySelector('article.agente[aria-labelledby=ag-'+id+']'); return [id, a.querySelector('.estado').textContent + ' | ' + a.querySelector('.tarefa-atual').textContent]; }))"); print("estados:", est)
+    assert est["sessao"].startswith("Trabalhando"), "designer com linha aberta na rodada atual devia estar Trabalhando"
+    assert not est["usuario-de-teste"].startswith("Trabalhando"), "vendedora sem linha na rodada atual aparece Trabalhando"
+    assert est["auditor"].startswith("Concluiu"), "integracoes terminou o trecho e devia aparecer Concluiu"
+    # construtor saiu da equipe em 11/12 (fábrica nova)
+    # assert not est["construtor"].startswith("Trabalhando") and "Filtro de dado sensível" not in est["construtor"], "construtor aparece numa tarefa antiga: " + est["construtor"]
     await pg.evaluate("location.hash='#tarefas'"); await pg.wait_for_timeout(400)
     col = await pg.inner_text("section.coluna[aria-labelledby=col-esperando]"); print("coluna Esperando tem a tarefa 99:", "Tarefa de teste da Sala" in col)
     assert "Tarefa de teste da Sala" in col, "estado esperando o Vini lido errado"
@@ -130,7 +131,7 @@ async def main():
     await pg.evaluate("location.hash='#bastidores'"); await pg.wait_for_timeout(400); await pg.screenshot(path="/tmp/sala-bastidores.png",full_page=True)
     bast = await pg.inner_text("#vista-bastidores"); print("bastidores:", bast.replace("\n"," / ")[:300])
     assert "C1: tirar o que é falso da Sala" in bast and "aniversário duas vezes" in bast and "Decidi manter" in bast, "Bastidores não mostrou as conversas"
-    assert "Revisor para Designer" in bast and "Devolução" in bast, "Bastidores não diz quem falou com quem e o tipo"
+    assert "Revisor para Sessão de construção" in bast and "Devolução" in bast, "Bastidores não diz quem falou com quem e o tipo"
     # C2a: mais novo em cima; C2b: nome Equipe no computador e no celular
     prim = await pg.evaluate("document.querySelector('#vista-bastidores .bast-lista li p').textContent"); print("primeira conversa:", prim)
     assert prim.startswith("Decidi manter"), "Bastidores não mostra o mais novo em cima"
@@ -172,7 +173,7 @@ async def main():
     nota = [v for k,v in qual.items() if "entendi sem pensar" in k]
     assert nota and "Média 4,0 de 5" in nota[0] and "2 testes" in nota[0], "nota média da vendedora errada (Conexões 5 e Números 3): %s" % nota
     th = qual.get("Testes hoje","")
-    assert "2 falhando" in th and "Vendedora" in th and "Construtor" in th and "Revisor" not in th and "Integra" not in th, "testes de hoje errados (só FAILED ou número antes de falha conta): %s" % qual
+    assert "2 falhando" in th and "Usuária de teste" in th and "Construtor" in th and "Revisor" not in th and "Auditor" not in th, "testes de hoje errados (só FAILED ou número antes de falha conta): %s" % qual
     assert "Nota da vendedora: 5 (teste de" in ges["Conexões"], "nota do teste de verdade no diário não aparece na tela: " + ges["Conexões"]
     pend = await pg.evaluate("[...document.querySelectorAll('#vista-gestao .pend-it')].map(li => li.innerText.replace(/\\n/g,' | '))"); print("pendências:", pend)
     p98 = [x for x in pend if "Revisão antiga de teste" in x]; p99 = [x for x in pend if "Tarefa de teste da Sala" in x]
@@ -215,11 +216,11 @@ async def main():
     # C3 (3): regras em vigor com data (CLAUDE.md) e decisões do Vini gravadas nos recados
     regras = await pg.evaluate("[...document.querySelectorAll('#vista-gestao .regra-it')].map(li => li.innerText.replace(/\\n/g,' | '))"); print("regras:", regras)
     decs = await pg.evaluate("[...document.querySelectorAll('#vista-gestao .dec-it')].map(li => li.innerText.replace(/\\n/g,' | '))"); print("decisões:", decs)
-    assert any(r.startswith("Regra 13") and "08/12" in r for r in regras), "regra 13 (conectores, decisão de 08/12) não aparece com data"
+    assert any(r.startswith("Regra 9") and "08/12" in r for r in regras), "regra 9 (conectores, decisão de 08/12) não aparece com data"
     assert not any(r.startswith("Regra 2 ") or r.startswith("Regra 2 |") for r in regras), "regra sem data apareceu"
     assert any("09:30" in d and "Decisão: Já respondida pela Sala?" in d for d in decs) and not any("Aumente o botão" in d for d in decs), "decisões do Vini erradas: %s" % decs
     await pg.click("#vista-gestao button:has-text('Aprovar Números do mês')"); await pg.wait_for_timeout(800)
-    aprovTela = await pg.evaluate("Object.values(window.__DB).some(r => (r.texto||'').startsWith('Aprovado pelo Vini: tela Números do mês (tarefa 14)') && r.para === 'orquestrador' && r.estado === 'a ler')")
+    aprovTela = await pg.evaluate("Object.values(window.__DB).some(r => (r.texto||'').startsWith('Aprovado pelo Vini: tela Números do mês (tarefa 14)') && r.para === 'sessao' && r.estado === 'a ler')")
     print("aprovacao de tela gravada:", aprovTela); assert aprovTela, "a aprovação da tela não foi gravada nos recados"
     ges2 = await pg.inner_text("#vista-gestao"); assert "Aprovar Números do mês" not in ges2 and "Aprovada por você nesta Sala" in ges2, "depois de aprovar, a tela segue pedindo o sim"
     ajustes = await pg.inner_text("#vista-ajustes")
@@ -283,12 +284,12 @@ async def main():
     trig_viva={"data":[{"name":"Vendas em Dia: rodadas de hora em hora","enabled":True,"cron_expression":"3 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23 * * *","next_run_at":HOJE+"T16:03:00Z","last_run":{"status":"ROUTINE_RUN_STATUS_RUNNING","fired_at":HOJE+"T15:03:00Z","session_id":"cse_teste"}}]}
     reg_viva='\n'.join(json.dumps(x) for x in [
      {"data":HOJE,"rodada":"12h","agente":"revisor","tarefa":4,"etapas_concluidas":0,"etapas_total":2,"hora":"12:10","agora":"Conferindo a Sala nesta rodada","testes":"-","entregou":False,"inicio":"12:05","fim":None,"minutos":5,"travado":None},
-     {"data":HOJE,"rodada":"11h","agente":"designer","tarefa":4,"etapas_concluidas":1,"etapas_total":3,"hora":"11:20","agora":"Linha aberta da rodada das 11h","testes":"-","entregou":False,"inicio":"11:04","fim":None,"minutos":16,"travado":None}])
+     {"data":HOJE,"rodada":"11h","agente":"sessao","tarefa":4,"etapas_concluidas":1,"etapas_total":3,"hora":"11:20","agora":"Linha aberta da rodada das 11h","testes":"-","entregou":False,"inicio":"11:04","fim":None,"minutos":16,"travado":None}])
     await tk.add_init_script(mock); await tk.add_init_script("window.__TRIG=%s;window.__FS['diario/registro.jsonl']=%s;" % (json.dumps(trig_viva), json.dumps(reg_viva)))
     await tk.goto(PAGINA+"#geral"); await tk.wait_for_timeout(1500); await tk.screenshot(path="/tmp/sala-toquio.png",full_page=True)
-    ag = await tk.evaluate("Object.fromEntries(['designer','revisor'].map(id => { const a = document.querySelector('article.agente[aria-labelledby=ag-'+id+']'); const t = a.querySelector('.agora-txt'); return [id, a.querySelector('.estado').textContent + ' | ' + (t ? t.textContent : '')]; }))"); print("rodada viva às 12h03:", ag)
+    ag = await tk.evaluate("Object.fromEntries(['sessao','revisor'].map(id => { const a = document.querySelector('article.agente[aria-labelledby=ag-'+id+']'); const t = a.querySelector('.agora-txt'); return [id, a.querySelector('.estado').textContent + ' | ' + (t ? t.textContent : '')]; }))"); print("rodada viva às 12h03:", ag)
     assert ag["revisor"].startswith("Trabalhando") and "Agora (12:10): Conferindo" in ag["revisor"], "revisor com linha da rodada atual devia estar Trabalhando com Agora: " + ag["revisor"]
-    assert not ag["designer"].startswith("Trabalhando") and "Por último (11:20)" in ag["designer"] and "Agora" not in ag["designer"], "linha aberta de rodada passada aparece Trabalhando ou Agora: " + ag["designer"]
+    assert not ag["sessao"].startswith("Trabalhando") and "Por último (11:20)" in ag["sessao"] and "Agora" not in ag["sessao"], "linha aberta de rodada passada aparece Trabalhando ou Agora: " + ag["sessao"]
     br = datetime.datetime.now(BR); perto = {(br + datetime.timedelta(minutes=d)).strftime("%H:%M") for d in (-1, 0, 1)}
     l2 = await tk.inner_text("#vista-geral .linha2"); fx = await tk.inner_text("#faixaTxt"); dt = await tk.inner_text("#vista-geral .data")
     rg = await tk.get_attribute("#vista-geral .regua","aria-label"); print("Tóquio:", l2, "|", fx, "|", dt, "|", rg)
@@ -299,7 +300,7 @@ async def main():
     await ctx.close()
     # Tarefa 4 (revisor, 11/12 07h13): rodada chamada sem nenhuma linha no registro aparece "sem registro", não "em andamento"
     ctx2 = await b.new_context(viewport={"width":390,"height":844}); sr = await ctx2.new_page(); sr.on("pageerror",lambda e:erros.append(str(e)))
-    reg_velho=json.dumps({"data":"2026-12-08","rodada":"9h","agente":"designer","tarefa":4,"etapas_concluidas":1,"etapas_total":1,"testes":"-","entregou":True,"inicio":"09:01","fim":"09:11","minutos":10,"travado":None})
+    reg_velho=json.dumps({"data":"2026-12-08","rodada":"9h","agente":"sessao","tarefa":4,"etapas_concluidas":1,"etapas_total":1,"testes":"-","entregou":True,"inicio":"09:01","fim":"09:11","minutos":10,"travado":None})
     await sr.add_init_script(mock); await sr.add_init_script("window.__TRIG=%s;window.__FS['diario/registro.jsonl']=%s;" % (json.dumps(trig_viva), json.dumps(reg_velho)))
     await sr.goto(PAGINA+"#geral"); await sr.wait_for_timeout(1500); await sr.screenshot(path="/tmp/sala-sem-registro.png",full_page=True)
     h1 = await sr.inner_text("#h-geral"); l2s = await sr.inner_text("#vista-geral .linha2"); print("rodada sem registro:", h1, "|", l2s)
@@ -311,7 +312,7 @@ async def main():
     await ctx2.close()
     agora_txt = await pg.evaluate("[...document.querySelectorAll('.agora-txt')].map(x=>x.textContent).join(' | ')"); print("agora:", agora_txt)
     assert "Desenhando o modulo Agenda" in agora_txt, "o agora do agente nao apareceu"
-    print("tarefas:", await pg.evaluate("document.querySelectorAll('.agente .tarefa-atual')[4].textContent"));print("faixa:", await pg.inner_text("#faixaTxt")); print("erros:",erros)
+    print("tarefas:", await pg.evaluate("document.querySelectorAll('.agente .tarefa-atual')[0].textContent"));print("faixa:", await pg.inner_text("#faixaTxt")); print("erros:",erros)
     assert not erros, erros
     await b.close()
 asyncio.run(main())

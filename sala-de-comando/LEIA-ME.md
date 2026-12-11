@@ -4,12 +4,13 @@ Painel do Vini para acompanhar os agentes. É uma página publicada no claude.ai
 
 - Link do Vini: https://claude.ai/artifact/DJgvfeoHWcU48xwAWnjZyb
 - Código: `sala-de-comando/index.html` (um arquivo só). A `maquete.html` é a primeira versão, com dados fictícios, e fica só como histórico.
-- Dono das melhorias: **designer**. Quem testa e sugere: **revisor**.
+- Quem muda: a **sessão de construção** (skill `design-usabilidade`). Quem testa e sugere: **revisor**.
+- Caixa **Gerente** (botão no canto, desde 11/12): responde na hora lendo `.claude/skills/gerente/SKILL.md`, `GERENTE.md`, `ESTADO.md`, a lista e o diário de hoje; só grava recado para a sessão com o clique do Vini em "Mandar como recado". Teste: `python3 sala-de-comando/testes/teste_gerente.py`.
 
 ## Como mudar
 
 1. Mude `sala-de-comando/index.html` no ramo `homologacao`.
-2. Rode `python3 sala-de-comando/testes/teste_sala.py`. Ele abre a página com GitHub e tarefas agendadas falsos, no tamanho de computador e de celular, e falha se houver erro de script. Olhe as capturas em `/tmp/sala-*.png`.
+2. Rode `python3 sala-de-comando/testes/teste_sala.py` e `python3 sala-de-comando/testes/teste_gerente.py`. Ele abre a página com GitHub e tarefas agendadas falsos, no tamanho de computador e de celular, e falha se houver erro de script. Olhe as capturas em `/tmp/sala-*.png`.
 3. Publique o arquivo como `index.html` no artefato de slug `63a5e9af-dc89-4576-9a8a-0f58c4b3eb12`, com a ferramenta de publicar artefato a partir de arquivo e a versão atual dele como base. Se a sessão não tiver essa ferramenta, registre no diário que a Sala publicada ficou desatualizada.
 4. Antes de publicar, confira que a versão publicada é a mesma do repositório (alguém pode ter publicado direto). Se não for, traga a publicada para o repositório primeiro e refaça a mudança em cima dela.
 
