@@ -2,7 +2,7 @@
 
 Este caderno é para o Claude que faz o papel de **gerente do projeto** numa conversa com o Vini (fora das rodadas). Os 8 agentes não precisam ler. Quem gerencia lê inteiro antes de responder e atualiza no fim de cada mudança (seção "Decisões" e "Pendências" sempre).
 
-Última atualização: 11/12/2026, 13h06.
+Última atualização: 11/12/2026, 13h17.
 
 ## Quem é o Vini e como falar com ele
 
@@ -98,6 +98,7 @@ Ritmo combinado (desde 11/12): uma sessão de construção das 4h03 às 7h45, o 
 - 10/12, 18h09: Vini escolheu testar o Figma antes de criar um agente externo. Teste feito pelo gerente (não pelos agentes; regra 13 mantida): arquivo "Vendas em Dia - teste de tela Clientes" https://www.figma.com/design/g28jw9nyoLxIQFO6EYq5Gq , tela Clientes em 1280 e ficha no celular 390, dados fictícios, com bloco novo "O que ela contou". Conta Figma: plano starter, assento de visualização; criar arquivo em rascunho funcionou. Esperando a avaliação do Vini para decidir o agente externo.
 - 10/12, 20h14: Vini religou as rodadas da madrugada (4h, 5h, 6h e 7h com boletim), todo dia. Elas seguem a lista (frentes A, B e C) e as regras novas pelo homologacao.
 - 11/12, 12h51: fábrica nova no Vendas em Dia: 7 skills, 3 agentes de conferência, 2 sessões longas por dia em Opus 5.5, ESTADO.md como passagem de bastão. Primeiro a fábrica amadurece no Vendas em Dia; depois vira molde para o Financeiro em Dia. Na Sala: equipe nova e caixa Gerente no canto (lê skill, caderno, ESTADO, lista e diário; só grava recado com clique em "Mandar como recado"). Teste de uma noite: comparar em 12/12 às 8h entrega, custo e qualidade com 08 a 11/12 (orquestrador era 45% dos minutos).
+- 11/12, 13h12: Vini devolveu a tela Tarefas da Sala (desorganizada). Gerente encurtou os títulos das tarefas 14, 15 e 16 e corrigiu o estado da 14; o resto (aprovação em dois lugares, cartões sem padrão, Entregue longa, idade das tarefas) é o primeiro trabalho da sessão das 13h30. Corrigido também às 13h09: aprovação antiga já lida aparecia como aprovação da mudança nova.
 - 09/12: a Sala tem que mostrar o que cada agente faz em cada momento, com pouco texto (status, barra, uma linha "Agora").
 
 ## Pendências

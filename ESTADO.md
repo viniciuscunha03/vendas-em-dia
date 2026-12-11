@@ -7,7 +7,7 @@
 - Tarefa 15, base de clientes simulando o CRM: mudanças até as 11h de 11/12, aprovadas pelo revisor.
 - Tarefa 16, teste de reunião com gabarito: mudanças até as 11h de 11/12, aprovadas pelo revisor.
 - Tarefa 4, Sala de comando: mudanças até as 10h de 11/12.
-- Tarefa 14, redesenho: sobras das 12h e 15h de 10/12.
+- Tarefa 14, redesenho: sobras de 10/12 às 15h29 (Conexões, Números do mês, atalho no Início do celular).
 
 ## Em andamento e onde parou
 
@@ -23,12 +23,13 @@
 - Tema escuro das telas da passada de usabilidade sem conferência (14; desde 10/12).
 - Sala, etapa 5: mostrar quem entra na próxima sessão (4; desde 11/12).
 
-## Próximo objetivo (sessão das 4h de 12/12)
+## Próximo objetivo (sessão das 13h30 de 11/12)
 
-1. Sobras acima, começando pelo e-mail em branco.
-2. Tarefa 16, item 2.
-3. Revisar a tarefa 8.
-4. Se sobrar tempo: tarefa 12.
+1. DEVOLVIDO PELO VINI às 13h12: arrumar a tela Tarefas da Sala (roteiro na tarefa 4 da lista) e publicar.
+2. Sobras acima, começando pelo e-mail em branco.
+3. Tarefa 16, item 2.
+4. Revisar a tarefa 8.
+5. Se sobrar tempo: tarefa 12.
 
 ## Perguntas ao Vini
 
