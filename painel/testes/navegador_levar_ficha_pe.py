@@ -81,6 +81,19 @@ def rodar(b, largo, falhas, parte):
         if erros:
             falhas.append("%s: erros no console: %s" % (nome, erros))
         return
+    # 4. (rodada das 7h de 11/12) no celular o aviso "Levado para a ficha" não cobre "Por que falar hoje"
+    if not largo:
+        pg.wait_for_timeout(300)
+        porque = pg.locator(".porque-f").bounding_box()
+        for sel in ("#torrada", "[data-k=f-entrou-aviso]"):
+            loc = pg.locator(sel)
+            if not loc.count() or not loc.is_visible():
+                continue
+            cx = loc.bounding_box()
+            if porque and cx and cx["y"] < porque["y"] + porque["height"] and porque["y"] < cx["y"] + cx["height"]:
+                falhas.append("%s: o aviso %s cobre Por que falar hoje" % (nome, sel))
+        if not pg.locator("[data-k=f-entrou-aviso]").is_visible() or not pg.locator("[data-k=f-entrou-aviso-desfazer]").count():
+            falhas.append("%s: o aviso Levado para a ficha, com Desfazer, não aparece no quadro Entrou agora" % nome)
     # 2. Confirmar no quadro Entrou agora
     sim = pg.locator("[data-k=f-entrou] [data-k^='entrou-pessoal-sim:']")
     if sim.count() != 1:

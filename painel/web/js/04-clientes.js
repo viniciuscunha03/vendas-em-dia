@@ -172,6 +172,7 @@ function telaFicha(id, lado) {
     var veio = typeof FICHA_ENTROU !== "undefined" && FICHA_ENTROU && FICHA_ENTROU.cid === f.id ? FICHA_ENTROU.itens : null;
     var abertos = f.linha.filter(aConfirmar);
     var entrou = veio && veio.length ? el("section", { "class": "bloco-f", "aria-label": "Entrou agora pela reunião", k: "f-entrou" }, [el("h2", { text: "Entrou agora pela reunião" }),
+      avisoNoFluxo("Levado para a ficha", "f-entrou-aviso"),
       el("ul", null, veio.map(function (t) {
         if (t.indexOf(PESSOAL_AC + ": ") !== 0) return el("li", { text: t });
         var corpo = t.slice(PESSOAL_AC.length + 2);

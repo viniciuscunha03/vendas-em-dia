@@ -137,8 +137,27 @@ function desfazer() {
 
 /* ------------------------------------------------------------------ aviso com Desfazer */
 var TORRADA_T = null;
+/* tarefa 16 (11/12 7h, vendedora): no celular o aviso flutuante cobria o começo de "Por que falar hoje" na ficha.
+   Lá o aviso entra no fluxo da página, dentro do quadro Entrou agora (ver avisoNoFluxo). Uma ação nova o desfaz. */
+var TORRADA_FLUXO = null;
+function avisoNoFluxo(prefixo, k) {
+  var t = document.getElementById("torrada");
+  if (window.matchMedia("(min-width:900px)").matches) return null;
+  if (t && !t.hidden && t.textContent.indexOf(prefixo) === 0) {
+    var sp = t.querySelector("span");
+    TORRADA_FLUXO = { texto: sp ? sp.textContent : t.textContent, desfazer: !!t.querySelector("[data-k=desfazer]"), ate: Date.now() + 7000 };
+    t.hidden = true; clearTimeout(TORRADA_T);
+  }
+  var a = TORRADA_FLUXO;
+  if (!a || Date.now() >= a.ate) { TORRADA_FLUXO = null; return null; }
+  var caixa = el("div", { "class": "aviso-fluxo", role: "status", k: k }, [el("span", { text: a.texto }),
+    a.desfazer ? el("button", { type: "button", k: k + "-desfazer", on: { click: function () { TORRADA_FLUXO = null; desfazer(); } } }, "Desfazer") : null]);
+  setTimeout(function () { if (TORRADA_FLUXO === a) TORRADA_FLUXO = null; if (caixa.parentNode) { caixa.parentNode.removeChild(caixa); proximaDica(); } }, a.ate - Date.now());
+  return caixa;
+}
 function avisar(texto, comDesfazer) {
   var t = document.getElementById("torrada");
+  TORRADA_FLUXO = null;
   limpar(t);
   t.appendChild(el("span", { text: texto }));
   if (comDesfazer) t.appendChild(el("button", { type: "button", k: "desfazer", on: { click: function () { t.hidden = true; desfazer(); } } }, "Desfazer"));

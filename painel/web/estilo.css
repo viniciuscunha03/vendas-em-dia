@@ -693,6 +693,10 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 @keyframes torrada{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .torrada span{flex:1}
 .torrada button{min-height:var(--alvo);padding:0 var(--e3);font-weight:var(--p-forte);color:inherit;border-radius:var(--raio);text-decoration:underline;text-underline-offset:3px}
+/* tarefa 16 (11/12 7h): no celular, o aviso "Levado para a ficha" fica dentro do quadro Entrou agora, sem cobrir o texto */
+.aviso-fluxo{background:var(--escuro);color:var(--sobre-escuro);border-radius:var(--raio);display:flex;align-items:center;gap:var(--e2);padding:var(--e1) 6px var(--e1) var(--e4);min-height:52px;font-weight:var(--p-medio);font-size:var(--t-corpo);animation:torrada var(--medio) ease-out}
+.aviso-fluxo span{flex:1}
+.aviso-fluxo button{min-height:var(--alvo);padding:0 var(--e3);font-weight:var(--p-forte);color:inherit;border-radius:var(--raio);text-decoration:underline;text-underline-offset:3px}
 .dica{position:relative;margin:var(--e2) var(--e4) 0;z-index:5;background:var(--destaque-fundo);color:var(--tinta);border-radius:var(--raio);padding:var(--e3) var(--e1) 2px var(--e4);font-size:var(--t-corpo);box-shadow:inset 4px 0 0 var(--destaque);animation:torrada var(--medio) ease-out}
 .dica .q{font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--suave)}
 .dica .ac{display:flex;justify-content:flex-end;gap:2px}
