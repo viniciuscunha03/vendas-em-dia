@@ -131,3 +131,10 @@ Ritmo combinado (desde 11/12): uma sessão de construção das 4h03 às 7h45, o 
 2. Leia este caderno, o `ESTADO.md`, o `CLAUDE.md` e o diário de hoje.
 3. Veja as tarefas agendadas (`list_triggers` com `include_completed`) e os recados da Sala (`db_query`).
 4. Responda ao Vini. Ao mudar qualquer coisa, atualize este caderno (decisões, pendências, IDs) e envie ao `homologacao`.
+
+## 11/12, 16h42: caixa Gerente da Sala com ações
+
+- Decisão do Vini: opção 2. A caixa propõe uma ação por resposta e só executa com o toque em Confirmar.
+- Ações: chamar sessão sob demanda (`trig_01PvrZfSt5dgyRoZF4Cahpuh`, até 2h, pedido no texto), pausar ou religar madrugada (`trig_01HEsAtzZcKcUCfnnJXTJobm`) e manhã (`trig_018gWigztSDrtWijSCWmxx62`), aprovar, devolver, ordem, recado.
+- Cada ação grava recado de registro para a sessão. Regras, skills, agentes, horários e dinheiro continuam só na conversa com o gerente.
+- Sala publicada na versão 1797018326-6bf9 com as permissões update_trigger e fire_trigger.
