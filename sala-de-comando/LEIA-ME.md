@@ -5,7 +5,7 @@ Painel do Vini para acompanhar os agentes. É uma página publicada no claude.ai
 - Link do Vini: https://claude.ai/artifact/DJgvfeoHWcU48xwAWnjZyb
 - Código: `sala-de-comando/index.html` (um arquivo só). A `maquete.html` é a primeira versão, com dados fictícios, e fica só como histórico.
 - Quem muda: a **sessão de construção** (skill `design-usabilidade`). Quem testa e sugere: **revisor**.
-- Caixa **Gerente** (botão no canto, desde 11/12): responde na hora lendo `.claude/skills/gerente/SKILL.md`, `GERENTE.md`, `ESTADO.md`, a lista e o diário de hoje; só grava recado para a sessão com o clique do Vini em "Mandar como recado". Teste: `python3 sala-de-comando/testes/teste_gerente.py`.
+- Caixa **Gerente** (botão no canto, desde 11/12): responde na hora lendo `.claude/skills/gerente/SKILL.md`, `GERENTE.md`, `ESTADO.md`, a lista e o diário de hoje; propõe ações (chamar sessão sob demanda `trig_01PvrZfSt5dgyRoZF4Cahpuh`, pausar ou religar as sessões, aprovar, devolver, ordem, recado) que só acontecem com o clique do Vini em Confirmar, e cada uma grava um recado de registro para a sessão. Desde 11/12, 16h42. Teste: `python3 sala-de-comando/testes/teste_gerente.py`.
 
 ## Como mudar
 

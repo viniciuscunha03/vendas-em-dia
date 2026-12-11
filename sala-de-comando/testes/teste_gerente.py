@@ -22,7 +22,7 @@ fs = {
 }
 
 def mock(com_sample):
-    sample = ("async(turnos,o)=>{window.__TURNOS=turnos; const t='<b>negrito</b> O próximo objetivo é o e-mail em branco.'; if(o&&o.onText)o.onText({text:t}); return {text:t};}"
+    sample = ("async(turnos,o)=>{window.__TURNOS=turnos; const q=turnos[turnos.length-1].content; const t= /pausa/.test(q) ? 'Vou pausar a madrugada.\\nAÇÃO: {\\\"tipo\\\":\\\"pausar\\\",\\\"sessao\\\":\\\"madrugada\\\"}' : /chama/.test(q) ? 'Uma sessão resolve.\\nAÇÃO: {\\\"tipo\\\":\\\"chamar_sessao\\\",\\\"pedido\\\":\\\"Arrumar a tela Tarefas\\\"}' : /hack/.test(q) ? 'Pronto.\\nAÇÃO: {\\\"tipo\\\":\\\"pausar\\\",\\\"sessao\\\":\\\"trig_qualquer\\\"}' : '<b>negrito</b> O próximo objetivo é o e-mail em branco.'; if(o&&o.onText)o.onText({text:t}); return {text:t};}"
               if com_sample else "null")
     return """window.__FS=%s;window.__DB={"recados/velho":{"quando":"2026-12-10T12:00:00.000Z","para":"sessao","texto":"Aprovado pelo Vini: tarefa 7 (Mudança). Sessão: aplique.","estado":"lido na sessão das 4h"}};
 const __dbm={doc:(p)=>({set:async(v)=>{window.__DB[p]=v;}}),collection:(c)=>{const q={orderBy:()=>q,limit:()=>q,get:async()=>({docs:Object.entries(window.__DB).filter(([k])=>k.startsWith(c+'/')).map(([k,v])=>({id:k,data:()=>v}))})};return q;}};
@@ -33,6 +33,7 @@ window.claude={use:async(n)=>n==='db'?__dbm:n==='sample'?__sample:({callTool:asy
    throw Object.assign(new Error('Not Found'),{code:'tool_error'}); }
  if(t==='list_pull_requests') return {payload:{content:[{type:'text',text:'[]'}]}};
  if(t==='list_triggers') return {payload:{content:[{type:'text',text:'{"data":[]}'}]}};
+ if(t==='update_trigger'||t==='fire_trigger'){ (window.__CALLS=window.__CALLS||[]).push([t,i]); return {payload:{content:[{type:'text',text:'{}'}]}}; }
  return {payload:{}};
 }})};""" % (json.dumps(fs), sample)
 
@@ -70,6 +71,26 @@ async def main():
             assert await pg.evaluate("document.querySelectorAll('#gerAcoes button').length") == 0, "botão de recado continua depois de gravar"
             caixa = await pg.evaluate("(()=>{const r=document.getElementById('gerCaixa').getBoundingClientRect();return [r.left,r.right,r.top,r.bottom]})()")
             assert caixa[0] >= 0 and caixa[1] <= w + 0.5 and caixa[2] >= 0 and caixa[3] <= h + 0.5, "caixa sai da tela: %s" % caixa
+            # ação com confirmação: nada acontece sem o clique
+            await pg.fill("#gerCampo", "pausa a madrugada"); await pg.keyboard.press("Enter"); await pg.wait_for_timeout(800)
+            assert await pg.evaluate("(window.__CALLS||[]).length") == 0, "agiu sem confirmação"
+            corpo = await pg.inner_text("#gerCaixa")
+            assert "AÇÃO" not in corpo and "Pausar a sessão de construção da madrugada" in corpo, "cartão de confirmação errado: " + corpo
+            await pg.screenshot(path="/tmp/sala-gerente-acao%s.png" % suf)
+            await pg.click("#gerAcoes button:has-text('Confirmar')"); await pg.wait_for_timeout(800)
+            calls = await pg.evaluate("window.__CALLS")
+            assert calls == [["update_trigger", {"trigger_id":"trig_01HEsAtzZcKcUCfnnJXTJobm","enabled":False}]], calls
+            assert any("pausou" in (r.get("texto") or "") for r in await pg.evaluate("Object.values(window.__DB)")), "pausa sem registro para a sessão"
+            await pg.fill("#gerCampo", "chama uma sessão"); await pg.keyboard.press("Enter"); await pg.wait_for_timeout(800)
+            await pg.click("#gerAcoes button:has-text('Cancelar')"); await pg.wait_for_timeout(300)
+            assert len(await pg.evaluate("window.__CALLS")) == 1, "cancelar executou a ação"
+            await pg.fill("#gerCampo", "chama de novo"); await pg.keyboard.press("Enter"); await pg.wait_for_timeout(800)
+            await pg.click("#gerAcoes button:has-text('Confirmar')"); await pg.wait_for_timeout(800)
+            c2 = (await pg.evaluate("window.__CALLS"))[-1]
+            assert c2[0] == "fire_trigger" and c2[1]["trigger_id"] == "trig_01PvrZfSt5dgyRoZF4Cahpuh" and "Arrumar a tela Tarefas" in c2[1]["text"], c2
+            await pg.fill("#gerCampo", "hack"); await pg.keyboard.press("Enter"); await pg.wait_for_timeout(800)
+            assert await pg.evaluate("document.querySelectorAll('.ger-acao').length") == 0, "ação fora da lista virou botão"
+            await pg.evaluate("window.__CALLS=[]")
             await pg.screenshot(path="/tmp/sala-gerente%s.png" % suf)
             await pg.keyboard.press("Escape"); await pg.wait_for_timeout(200)
             assert await pg.is_hidden("#gerCaixa"), "Esc não fechou"

@@ -446,6 +446,8 @@ details.bloco{padding:16px 20px}
 .ger-m.ger{align-self:flex-start;background:var(--fundo-3);color:var(--tinta)}
 .ger-vazio{color:var(--tinta-2);font-size:var(--t2);line-height:1.45}
 .ger-acoes{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 8px}
+.ger-acao{display:flex;flex-direction:column;gap:6px;width:100%;padding:12px;border:1px solid var(--grade);border-radius:12px;background:var(--fundo);font-size:var(--t2);line-height:1.45}
+.ger-acao .botoes{display:flex;gap:8px;flex-wrap:wrap}
 .ger-form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--grade)}
 .ger-form textarea{flex:1;min-height:44px;max-height:120px;resize:none;border:1px solid var(--grade);border-radius:10px;padding:10px 12px;font:inherit;font-size:16px;background:var(--fundo);color:var(--tinta)}
 @media (max-width:899px){.ger-botao{bottom:84px;right:14px}.ger-caixa{right:0;left:0;bottom:0;width:100%;max-width:100%;height:min(78vh,620px);border-radius:var(--raio) var(--raio) 0 0;z-index:70}}
@@ -1780,13 +1782,17 @@ window.addEventListener("hashchange", () => { const h = location.hash.slice(1); 
 
 /* ===================== GERENTE (caixa rápida) ===================== */
 const GER = {msgs: [], ctx: null, ctxEm: 0, ocupado: false};
+/* Ações da caixa Gerente (pedido do Vini em 11/12, 16h42): sempre com confirmação e com registro para a sessão. */
+const GER_SESSOES = {madrugada:{id:"trig_01HEsAtzZcKcUCfnnJXTJobm", nome:"a sessão de construção da madrugada (4h03)"}, manha:{id:"trig_018gWigztSDrtWijSCWmxx62", nome:"a sessão de ajustes da manhã (10h03)"}};
+const GER_SOB_DEMANDA = "trig_01PvrZfSt5dgyRoZF4Cahpuh";
 async function gerContexto(){
   if(GER.ctx && Date.now() - GER.ctxEm < 300000) return GER.ctx;
   const [skill, caderno, est] = await Promise.all([arquivo(".claude/skills/gerente/SKILL.md"), arquivo("GERENTE.md"), arquivo("ESTADO.md")]);
   const corta = (t, n) => (t || "").length > n ? (t || "").slice(0, n) + "\n[cortado]" : (t || "");
   const fim = (t, n) => (t || "").length > n ? "[cortado]\n" + (t || "").slice(-n) : (t || "");
-  GER.ctx = "Você é o gerente da fábrica de sistemas da Lumina, na caixa Gerente da Sala de comando. Siga a skill abaixo. Responda em até 5 linhas, começando pela resposta, em português do Brasil simples, sem jargão, sem travessão e sem emoji. Use só os arquivos abaixo, lidos agora do repositório; se a resposta não estiver neles, diga isso em uma linha. Você não muda nada sozinho: para levar um pedido à fábrica, diga que o Vini pode tocar em Mandar como recado. Decisão para o Vini, no formato: Pergunta? Opções: A ou B. Recomendamos: A, porque (até 10 palavras).\n\n"
+  GER.ctx = "Você é o gerente da fábrica de sistemas da Lumina, na caixa Gerente da Sala de comando. Siga a skill abaixo. Responda em até 5 linhas, começando pela resposta, em português do Brasil simples, sem jargão, sem travessão e sem emoji. Use só os arquivos abaixo, lidos agora do repositório; se a resposta não estiver neles, diga isso em uma linha. Você pode propor UMA ação por resposta, que só acontece quando o Vini tocar em Confirmar. Para propor, termine a resposta com uma linha sozinha, exatamente assim: AÇÃO: seguida de um JSON numa linha só. Ações possíveis: {\"tipo\":\"chamar_sessao\",\"pedido\":\"o pedido do Vini, completo e claro\"} para trabalho que exige construir, testar ou olhar telas (uma sessão completa começa agora, dura até 2 horas e consome o plano dele); {\"tipo\":\"pausar\",\"sessao\":\"madrugada\" ou \"manha\"}; {\"tipo\":\"religar\",\"sessao\":\"madrugada\" ou \"manha\"}; {\"tipo\":\"aprovar\",\"tarefa\":N}; {\"tipo\":\"devolver\",\"tarefa\":N,\"motivo\":\"...\"}; {\"tipo\":\"ordem\",\"texto\":\"a nova ordem das tarefas, como o Vini disse\"}; {\"tipo\":\"recado\",\"texto\":\"...\"}. Proponha ação só quando o Vini pedir que algo aconteça; para pergunta, só responda. Na resposta, diga em uma linha o que a ação vai fazer. Não proponha ação para mudar regra da fábrica, skills, agentes, horários fixos ou para gastar dinheiro: isso é na conversa com o gerente no Claude. Decisão para o Vini, no formato: Pergunta? Opções: A ou B. Recomendamos: A, porque (até 10 palavras).\n\n"
     + "Agora: " + capital(dataLonga(HOJE)) + ", " + hhmm(new Date()) + ".\n\n"
+    + "=== Sessões agendadas agora ===\n" + ((DADOS.rodadas || []).filter(r => /Vendas em Dia/.test(r.name || "")).map(r => "- " + r.name + ": " + (r.enabled ? "ativa" : "pausada") + (r.next_run_at && r.enabled ? ", próxima " + new Date(r.next_run_at).toLocaleString("pt-BR", {timeZone:"America/Sao_Paulo"}) : "")).join("\n") || "(sem leitura)") + "\n\n"
     + "=== Skill do gerente ===\n" + corta(skill.texto, 6000) + "\n\n"
     + "=== Estado da fábrica (ESTADO.md) ===\n" + corta(est.texto, 8000) + "\n\n"
     + "=== Caderno do gerente (GERENTE.md) ===\n" + corta(caderno.texto, 40000) + "\n\n"
@@ -1802,11 +1808,84 @@ function gerDesenhar(){
   box.scrollTop = box.scrollHeight;
   const ac = document.getElementById("gerAcoes"); ac.replaceChildren();
   const ultima = [...GER.msgs].reverse().find(m => m.de === "voce");
+  const ultResp = GER.msgs[GER.msgs.length - 1];
+  if(ultResp && ultResp.de === "ger" && ultResp.acao && !ultResp.acaoFim && !GER.ocupado){
+    const a = ultResp.acao;
+    ac.appendChild(el("div", {class:"ger-acao"}, [
+      el("strong", {text:"Confirmar?"}), el("span", {text:gerDescrever(a)}),
+      el("div", {class:"botoes"}, [
+        el("button", {class:"btn primario", type:"button", onclick:(ev) => gerExecutar(ultResp, ev.currentTarget)}, [icone("check"), "Confirmar"]),
+        el("button", {class:"btn", type:"button", onclick:() => { ultResp.acaoFim = "Cancelado por você."; GER.msgs.push({de:"ger", texto:"Cancelado. Nada foi feito."}); gerDesenhar(); }, text:"Cancelar"})
+      ])
+    ]));
+    return;
+  }
   if(ultima && !GER.ocupado && !ultima.enviado) ac.appendChild(el("button", {class:"btn fantasma", type:"button", onclick: async (ev) => {
     ev.currentTarget.disabled = true;
     try{ await gravarRecado("sessao", "Pedido do Vini pelo gerente: " + ultima.texto); ultima.enviado = true; avisar("Recado gravado. A próxima sessão recebe."); gerDesenhar(); }
     catch(e){ avisar("Não consegui gravar o recado: " + motivo(e) + ". Tente de novo."); ev.currentTarget.disabled = false; }
   }}, [icone("enviar"), "Mandar como recado"]));
+}
+function gerSepararAcao(txt){
+  const m = txt.match(/\n?\s*A[ÇC][ÃA]O:\s*(\{[^\n]*\})\s*$/);
+  if(!m) return {limpo: txt.trim(), acao: null};
+  let a = null; try{ a = JSON.parse(m[1]); }catch(e){ a = null; }
+  return {limpo: txt.slice(0, m.index).trim(), acao: gerValidar(a)};
+}
+function gerValidar(a){
+  if(!a || typeof a !== "object") return null;
+  const t = String(a.tipo || ""), str = (v, n) => typeof v === "string" && v.trim() ? v.trim().slice(0, n) : "";
+  if(t === "chamar_sessao" && str(a.pedido, 4000)) return {tipo:t, pedido:str(a.pedido, 4000)};
+  if((t === "pausar" || t === "religar") && GER_SESSOES[a.sessao]) return {tipo:t, sessao:a.sessao};
+  if((t === "aprovar" || t === "devolver") && DADOS.tarefas.find(x => x.n === +a.tarefa)) return {tipo:t, tarefa:+a.tarefa, motivo:str(a.motivo, 1000)};
+  if((t === "ordem" || t === "recado") && str(a.texto, 2000)) return {tipo:t, texto:str(a.texto, 2000)};
+  return null;
+}
+function gerDescrever(a){
+  const tar = a.tarefa != null ? DADOS.tarefas.find(x => x.n === a.tarefa) : null;
+  if(a.tipo === "chamar_sessao") return "Começar agora uma sessão completa (até 2 horas, consome o plano) com o pedido: " + a.pedido;
+  if(a.tipo === "pausar") return "Pausar " + GER_SESSOES[a.sessao].nome + ". Ela não roda até você religar.";
+  if(a.tipo === "religar") return "Religar " + GER_SESSOES[a.sessao].nome + ".";
+  if(a.tipo === "aprovar") return "Aprovar a tarefa " + a.tarefa + (tar ? " (" + tar.titulo + ")" : "") + ".";
+  if(a.tipo === "devolver") return "Devolver a tarefa " + a.tarefa + (tar ? " (" + tar.titulo + ")" : "") + (a.motivo ? ", com o motivo: " + a.motivo : "") + ".";
+  if(a.tipo === "ordem") return "Mudar a ordem das tarefas: " + a.texto + ". Vale a partir da próxima sessão.";
+  return "Mandar à equipe o recado: " + a.texto;
+}
+async function gerExecutar(m, botao){
+  const a = m.acao; if(botao) botao.disabled = true;
+  const agora = hhmm(new Date());
+  try{
+    if(a.tipo === "chamar_sessao"){
+      await chamar("Claude Code Remote", "fire_trigger", {trigger_id:GER_SOB_DEMANDA, text:"Pedido do Vini pela caixa do Gerente da Sala, às " + agora + ": " + a.pedido});
+      await gravarRecado("sessao", "Registro: às " + agora + " o Vini chamou uma sessão sob demanda pela caixa do Gerente. Pedido: " + a.pedido);
+      m.acaoFim = "Feito: a sessão começou. Você recebe o resumo no celular quando ela terminar.";
+    } else if(a.tipo === "pausar" || a.tipo === "religar"){
+      await chamar("Claude Code Remote", "update_trigger", {trigger_id:GER_SESSOES[a.sessao].id, enabled: a.tipo === "religar"});
+      await gravarRecado("sessao", "Registro: às " + agora + " o Vini " + (a.tipo === "pausar" ? "pausou " : "religou ") + GER_SESSOES[a.sessao].nome + " pela caixa do Gerente. Sessão: registre no diário e no ESTADO.md.");
+      m.acaoFim = "Feito: " + (a.tipo === "pausar" ? "pausada" : "religada") + ".";
+    } else if(a.tipo === "aprovar"){
+      const t = DADOS.tarefas.find(x => x.n === a.tarefa);
+      const ok = await aprovarTarefa(t, null); if(ok === false) throw {code:"nao_gravou"};
+      m.acaoFim = "Feito: aprovada. Vale no começo da próxima sessão.";
+    } else if(a.tipo === "devolver"){
+      const t = DADOS.tarefas.find(x => x.n === a.tarefa);
+      await gravarRecado("sessao", "Sobre a tarefa " + t.n + ": Devolvido pelo Vini (" + t.titulo + "). Motivo: " + (a.motivo || "sem motivo escrito") + ".");
+      m.acaoFim = "Feito: devolvida. A próxima sessão começa por ela.";
+    } else if(a.tipo === "ordem"){
+      await gravarRecado("sessao", "Decisão do Vini (pela caixa do Gerente, às " + agora + "): ordem das tarefas: " + a.texto + ". Sessão: aplique na lista e no ESTADO.md.");
+      m.acaoFim = "Feito: a nova ordem vale a partir da próxima sessão.";
+    } else {
+      await gravarRecado("sessao", "Pedido do Vini pelo gerente: " + a.texto);
+      m.acaoFim = "Feito: recado gravado. A próxima sessão recebe.";
+    }
+    GER.msgs.push({de:"ger", texto:m.acaoFim}); GER.ctx = null;
+    try{ await atualizar(true); }catch(e){}
+  }catch(e){
+    const c = e && e.code;
+    const txt = c === "tool_not_allowed" || c === "not_granted" || c === "consent_denied" ? "Não consegui: a Sala ainda não tem a sua permissão para isso. Aceite o pedido de acesso que aparecer e tente de novo." : "Não consegui fazer agora: " + motivo(e) + ". Nada foi mudado; tente de novo.";
+    GER.msgs.push({de:"ger", texto:txt}); if(botao) botao.disabled = false;
+  }
+  gerDesenhar();
 }
 async function gerPerguntar(txt){
   GER.msgs.push({de:"voce", texto:txt}); const resp = {de:"ger", texto:"Pensando..."}; GER.msgs.push(resp); GER.ocupado = true; gerDesenhar();
@@ -1818,7 +1897,8 @@ async function gerPerguntar(txt){
     const anteriores = GER.msgs.slice(0, -2).filter(m => m.texto && m.texto !== "Pensando...").slice(-8).map(m => ({role: m.de === "voce" ? "user" : "assistant", content: m.texto}));
     const turnos = [{role:"user", content:ctx}, {role:"assistant", content:"Entendido. Estou pronto para responder ao Vini."}].concat(anteriores, [{role:"user", content:txt}]);
     const {text} = await sample(turnos, {cache:false, onText:({text}) => { resp.texto = text; const ms = document.querySelectorAll("#gerMsgs .ger-m.ger"); const p = ms[ms.length - 1]; if(p) p.textContent = text; }});
-    resp.texto = text || "Não consegui responder agora. Tente de novo.";
+    const {limpo, acao} = gerSepararAcao(text || "");
+    resp.texto = limpo || (acao ? "Posso fazer isto:" : "Não consegui responder agora. Tente de novo."); resp.acao = acao;
   }catch(e){
     const c = e && e.code;
     resp.texto = c === "sem_mcp" ? "Sem conexão com o repositório. Abra a Sala no claude.ai com a sua conta." : (c === "sem_sample" || c === "not_granted" || c === "sampling_disabled" || c === "not_declared") ? "Esta página não tem permissão de consultar o Claude agora. Fale com o gerente na conversa do Claude." : c === "rate_limited" ? "Muitas perguntas seguidas. Tente de novo em alguns minutos." : "Não consegui responder agora. Tente de novo.";
