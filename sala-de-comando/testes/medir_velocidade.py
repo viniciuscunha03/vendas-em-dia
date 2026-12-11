@@ -48,15 +48,19 @@ async def main():
         await pg.wait_for_function("/Dados reais|em cache|guardados/.test(document.getElementById('faixaTxt').textContent) && document.querySelectorAll('#vista-tarefas .ct, #vista-tarefas article').length > 0", timeout=60000)
         primeira = await pg.evaluate("(performance.now()-window.__T0)/1000")
         await pg.wait_for_function("/Dados reais/.test(document.getElementById('faixaTxt').textContent)", timeout=60000)
-        completa = await pg.evaluate("(performance.now()-window.__T0)/1000")
-        await pg.wait_for_timeout(500)
+        # Tudo pronto: quando a segunda leva (dias antigos e propostas) termina e nenhuma leitura nova começa por 1,5 s.
+        ant = -1
+        while True:
+            n = await pg.evaluate("window.__N")
+            if n == ant: break
+            ant = n; completa = await pg.evaluate("(performance.now()-window.__T0)/1000"); await pg.wait_for_timeout(1500)
         n0, kb0 = await pg.evaluate("[window.__N, window.__KB]")
         print("Abrir: %d leituras, %.0f KB, tela com dados em %.1f s, tudo pronto em %.1f s" % (n0, kb0, primeira, completa))
         await pg.evaluate("window.__N=0;window.__KB=0"); await pg.evaluate("Promise.all(window.__TICKS.map(f => f()))"); await pg.wait_for_timeout(ATRASO_MS * 25)
         n1, kb1 = await pg.evaluate("[window.__N, window.__KB]")
         print("A cada minuto, sem mudança no repositório: %d leituras, %.0f KB" % (n1, kb1))
         assert kb1 < 1 and n1 <= 3, "a cada minuto, sem commit novo, a Sala baixou de novo: %d leituras, %.0f KB" % (n1, kb1)
-        assert completa < 1.5, "abrir levou mais que 3 levas de leitura: %.1f s" % completa
+        assert primeira < 1.0, "a tela levou mais que 2 levas de leitura para ter dados: %.1f s" % primeira
         # Segunda abertura (o Vini fecha e abre a Sala): o que aparece antes de qualquer leitura terminar
         guardado = await pg.evaluate("localStorage.getItem('sala-de-comando-dados-v1')")
         pg2 = await b.new_page(viewport={"width": 1200, "height": 900}); await pg2.add_init_script(MOCK % (json.dumps(fs), json.dumps(dirs), ATRASO_MS, ATRASO_MS))

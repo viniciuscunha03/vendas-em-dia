@@ -138,3 +138,4 @@
 {"data": "2026-12-11", "rodada": "13h30", "hora": "13:46", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "tarefa": 4, "texto": "Vestindo o Vini: notas 3, 4 e 3. Geral diz 4 e Tarefas 1; detalhe ainda diz Sessão de construção."}
 {"data": "2026-12-11", "rodada": "13h30", "hora": "13:46", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 4, "texto": "Devolvi: o Mais N contava a tarefa travada em dobro; o aviso da parte esperando prometia o que a Sala não sabe."}
 {"data": "2026-12-11", "rodada": "13h30", "hora": "13:48", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 4, "texto": "Aprovado: tela Tarefas com o que espera em cima, idade em cada cartão, número igual ao da Visão geral."}
+{"data": "2026-12-11", "rodada": "13h30", "hora": "13:57", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 4, "texto": "Conferir a Sala rápida: abrir de 4,1 s para 0,5 s; cada minuto de 517 KB para nada."}

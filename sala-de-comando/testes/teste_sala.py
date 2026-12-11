@@ -80,7 +80,9 @@ conversas='\n'.join(json.dumps(x) for x in [
  {"data":HOJE,"rodada":"14h","hora":"14:04","de":"sessao","para":"sessao","tipo":"pedido","tarefa":4,"texto":"C1: tirar o que é falso da Sala"},
  {"data":HOJE,"rodada":"14h","hora":"14:12","de":"revisor","para":"sessao","tipo":"devolucao","tarefa":4,"texto":"Devolvi: a ficha mostra o aniversário duas vezes."},
  {"data":HOJE,"rodada":"14h","hora":"14:15","de":"sessao","para":"sessao","tipo":"decisao","tarefa":4,"texto":"Decidi manter o filtro em quatro botões."}])+'\nlinha quebrada\n'
-fs={"diario/conversas.jsonl":conversas,"diario/"+HOJE+".md":diario_hoje,"recados/"+HOJE+".md":recado_hoje,"painel/demo/painel-demo.html":open(repo+"/painel/demo/painel-demo.html",encoding="utf-8").read(),"lista-de-melhorias.md":lista,"diario/registro.jsonl":reg,"diario/2026-12-08.md":diario,"recados/2026-12-08.md":recado,"documento-do-produto.md":"# Doc\n\nTexto **forte**.","CLAUDE.md":open(repo+"/CLAUDE.md",encoding="utf-8").read()}
+D3=(datetime.datetime.now(BR).date()-datetime.timedelta(days=4)).isoformat()
+DIARIO_3="# Diário\n\n## Rodada das 9h\n\n### Para o Vini\n\n- Pergunta de quatro dias atrás? Opções: A ou B. Recomendamos: A, porque sim.\n\n### Vendedora, teste de verdade\n\n- Funil, tarefa \"achar quem fechar\": cumpriu, nota 4.\n"
+fs={"diario/"+D3+".md":DIARIO_3,"diario/conversas.jsonl":conversas,"diario/"+HOJE+".md":diario_hoje,"recados/"+HOJE+".md":recado_hoje,"painel/demo/painel-demo.html":open(repo+"/painel/demo/painel-demo.html",encoding="utf-8").read(),"lista-de-melhorias.md":lista,"diario/registro.jsonl":reg,"diario/2026-12-08.md":diario,"recados/2026-12-08.md":recado,"documento-do-produto.md":"# Doc\n\nTexto **forte**.","CLAUDE.md":open(repo+"/CLAUDE.md",encoding="utf-8").read()}
 dirs={"diario":[{"name":HOJE+".md","type":"file","path":"diario/"+HOJE+".md"},{"name":"2026-12-08.md","type":"file","path":"diario/2026-12-08.md"},{"name":"registro.jsonl","type":"file","path":"diario/registro.jsonl"}],"recados":[{"name":HOJE+".md","type":"file","path":"recados/"+HOJE+".md"},{"name":"2026-12-08.md","type":"file","path":"recados/2026-12-08.md"}],"descoberta":[{"name":"2026-12-08","type":"dir","path":"descoberta/2026-12-08"}],"cenarios/lojista":[],"cenarios/consumidor":[]}
 trig={"data":[{"name":"Vendas em Dia: rodadas de hora em hora","enabled":True,"cron_expression":"3 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23 * * *","next_run_at":"2026-12-08T18:00:00Z"},{"name":"Vendas em Dia: construção de hoje (15h)","enabled":True,"next_run_at":"2026-12-08T18:00:00Z","run_once_at":"2026-12-08T18:00:00Z"},{"name":"Vendas em Dia: descoberta de hoje (13h45)","enabled":False,"run_once_at":"2026-12-08T16:45:00Z","last_run":{"status":"ROUTINE_RUN_STATUS_PENDING"}}]}
 mock="""window.__FS=%s;window.__DIRS=%s;window.__TRIG=%s;window.__ESCRITO=[];
@@ -153,19 +155,16 @@ async def main():
     assert "Pergunta já decidida no diário" not in espera, "pergunta respondida no diário continua no Esperando você"
     assert "amanhã cedo" not in espera and "agenda hoje?" in espera, "pergunta repetida aparece duas vezes ou sumiu a mais nova"
     assert "A (sim, hoje)" in espera, "opção com vírgula foi partida em dois botões"
-    # Sala rápida (pedido do Vini, 11/12 13h19): diário de dias antigos só é lido quando o Vini abre o dia
-    await pg.evaluate("location.hash='#diario'"); await pg.wait_for_timeout(400)
-    antes = await pg.inner_text("#d-2026-12-08"); print("08/12 antes de abrir:", antes.replace("\n"," | "))
-    assert "Abra o dia para ler o boletim" in antes, "dia antigo devia pedir para abrir: %s" % antes
-    await pg.click("#d-2026-12-08"); await pg.wait_for_timeout(600)
-    depois = await pg.inner_text("#d-2026-12-08"); print("08/12 depois de abrir:", depois.replace("\n"," | "))
-    assert "Descoberta feita" in depois, "abrir o dia não leu o boletim: %s" % depois
-    await pg.click("#d-2026-12-08"); await pg.wait_for_timeout(200)
-    # Propostas e cenários: só quando o Vini pede
+    # Sala rápida (pedido do Vini, 11/12 13h19), devolução do revisor: o diário de 4 dias atrás ainda conta (nota da vendedora e pergunta aberta)
     await pg.evaluate("location.hash='#geral'"); await pg.wait_for_timeout(300)
-    assert "Proposta da descoberta" not in await pg.inner_text("#vista-geral"), "propostas lidas sem o Vini pedir"
-    await pg.click("#vista-geral button:has-text('Propostas e cenários')"); await pg.wait_for_timeout(600)
-    assert "Proposta da descoberta de 08/12" in await pg.inner_text("#vista-geral"), "botão Propostas e cenários não trouxe a proposta"
+    assert "Pergunta de quatro dias atrás?" in await pg.inner_text("#vista-geral"), "pergunta aberta no diário de 4 dias atrás sumiu da Visão geral"
+    await pg.evaluate("location.hash='#gestao'"); await pg.wait_for_timeout(300)
+    q3 = await pg.evaluate("[...document.querySelectorAll('#vista-gestao .qual-it')].map(li => li.innerText).find(x => /entendi sem pensar/.test(x)) || ''")
+    assert "3 testes" in q3, "nota da vendedora do diário de 4 dias atrás não entrou na Qualidade: %s" % q3
+    # Cenários: só quando o Vini pede
+    await pg.evaluate("location.hash='#geral'"); await pg.wait_for_timeout(300)
+    assert "Proposta da descoberta de 08/12" in await pg.inner_text("#vista-geral"), "proposta da descoberta sumiu dos documentos"
+    await pg.click("#vista-geral button:has-text('Cenários')"); await pg.wait_for_timeout(600)
     for v in ["tarefas","conversa","diario","consumo","ajustes"]:
       await pg.evaluate(f"location.hash='#{v}'"); await pg.wait_for_timeout(400); await pg.screenshot(path=f"/tmp/sala-{v}.png",full_page=True)
     # C2: Bastidores mostra as conversas, com filtro por tipo
@@ -212,7 +211,7 @@ async def main():
     qual = await pg.evaluate("Object.fromEntries([...document.querySelectorAll('#vista-gestao .qual-it')].map(li => [li.querySelector('h3').textContent, li.innerText.replace(/\\n/g,' | ')]))"); print("qualidade:", qual)
     assert "1 hoje, 1 nos últimos 7 dias" in qual.get("Devoluções do revisor",""), "devoluções do revisor erradas: %s" % qual
     nota = [v for k,v in qual.items() if "entendi sem pensar" in k]
-    assert nota and "Média 4,0 de 5" in nota[0] and "2 testes" in nota[0], "nota média da vendedora errada (Conexões 5 e Números 3): %s" % nota
+    assert nota and "Média 4,0 de 5" in nota[0] and "3 testes" in nota[0], "nota média da vendedora errada (Conexões 5, Números 3 e Funil 4 de 4 dias atrás): %s" % nota
     th = qual.get("Testes hoje","")
     assert "2 falhando" in th and "Usuária de teste" in th and "Construtor" in th and "Revisor" not in th and "Auditor" not in th, "testes de hoje errados (só FAILED ou número antes de falha conta): %s" % qual
     assert "Nota da vendedora: 5 (teste de" in ges["Conexões"], "nota do teste de verdade no diário não aparece na tela: " + ges["Conexões"]

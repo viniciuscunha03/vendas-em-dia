@@ -33,5 +33,5 @@ Usar uma ferramenta nova exige mudar essa declaração antes de publicar. Isso �
 
 - A cada minuto pergunta só o último commit do `homologacao`, as tarefas agendadas e os recados. Se o commit não mudou, não baixa nenhum arquivo.
 - Quando precisa baixar, lê tudo numa leva só, em paralelo: lista, registro, conversas, CLAUDE.md, diário e recados de hoje e de ontem, pedidos abertos.
-- Diário de dias antigos só quando o Vini abre o dia; propostas e cenários só no botão "Propostas e cenários".
+- Primeiro vem o diário de hoje e de ontem (a tela já aparece); numa segunda leva, os outros dias da semana e as propostas, que a Gestão e as perguntas usam. Cenários só no botão "Cenários".
 - A última leitura fica guardada no navegador do Vini e aparece na hora ao abrir ("Mostrando o que li às HH:MM"), enquanto a nova chega. O botão Atualizar sempre lê tudo de novo.
