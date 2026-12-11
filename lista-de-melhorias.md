@@ -168,9 +168,17 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 10. Quem está esperando vem primeiro
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: a fazer
+- Estado: em construção (levantamento do revisor em 11/12 às 15h55: parte já existe; faltam as etapas 4 a 8)
 - Objetivo: item 4 da proposta. Caixa e cartão Agora ordenados pela espera em horas de expediente, mensagens seguidas num item só, número visível só para a vendedora. Primeiro configurar o horário de trabalho; alerta de atraso só depois disso. Espera marcada à mão aparece como "aproximado".
-- Etapas: (o agente escreve ao começar)
+- Etapas:
+  1. Conta da espera em horas de expediente, sem noite, almoço e fim de semana, servidor e demonstração iguais (feito antes de 11/12: servidor/espera.py, test_espera.py)
+  2. Caixa mostra primeiro quem espera há mais tempo (feito; ordena pela mensagem sem resposta mais antiga; a tela mostra o tempo de relógio desde a tarefa 14)
+  3. Mensagens seguidas num item só, "N mensagens seguidas" (feito, test_espera.py)
+  4. Cartão Agora ordenado pela espera (falta)
+  5. Configurar o horário de trabalho na tela (falta; hoje a jornada vem fixa dos dados fictícios)
+  6. Alerta de atraso, só depois do horário configurado (falta)
+  7. Espera marcada à mão aparece como "aproximado" (falta)
+  8. Decidir com a usuária de teste: tela mostra tempo de relógio (hoje) ou horas de expediente (objetivo); teste que prove que só a vendedora vê a espera (falta)
 
 ### 11. Nota baixa e problema aberto viram item no Hoje
 - Agente: sessao (conferido por revisor e usuario-de-teste)

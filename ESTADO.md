@@ -15,7 +15,7 @@
 - Tarefa 16: itens 1 a 4 feitos. Faltam as sobras abaixo.
 - Tarefa 12: falta só a etapa 8 (Bling real, depende da tarefa 1 e da conta de teste).
 - Tarefa 15: segue com sobras, sem plano escrito; ver a tarefa na lista.
-- Tarefa 10 ("a fazer"): `painel/servidor/espera.py` já conta espera em horas de expediente. Conferir o que falta antes de começar.
+- Tarefa 10: parte já existia (espera em horas de expediente, Caixa ordenada, mensagens seguidas num item). Faltam as etapas 4 a 8 escritas na lista; a próxima na ordem, depois das sobras.
 
 ## Sobras abertas (idade em sessões)
 
@@ -23,13 +23,12 @@
 - Etapa sugerida não muda a etapa do cliente sem negócio (16; 1).
 - Aviso "Confirmado na ficha" cobre o Para lembrar por 1 segundo (12; 1).
 - Agenda sobe para 3 durante a revisão: mantido por decisão; reavaliar se a usuária de teste reclamar de novo (16; 2).
-- Sala: "quem entra na próxima sessão" (4; 2). Não está claro o que falta: a Visão geral já mostra a próxima sessão. Resolver ou fechar na próxima sessão.
 
 ## Próximo objetivo
 
 1. Recados do Vini na Sala (aprovações e devoluções desta sessão).
 2. Sobras acima.
-3. Tarefa 10: conferir o que já existe e escrever as etapas.
+3. Tarefa 10, etapa 4 (cartão Agora pela espera) em diante.
 4. Lista de melhorias enxuta: tirar o histórico das tarefas 14 e 4 para `arquivo/` (a Sala lê a lista inteira a cada commit), cuidando da Gestão, que lê o Estado da tarefa 14.
 
 ## Perguntas ao Vini
