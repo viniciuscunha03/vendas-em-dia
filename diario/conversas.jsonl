@@ -159,3 +159,5 @@
 {"data": "2026-12-11", "rodada": "13h30", "hora": "15:03", "de": "sessao", "para": "revisor", "tipo": "decisao", "tarefa": 12, "texto": "Segui a primeira opção: só o lado pessoal confirmado pela vendedora; sem pergunta ao Vini."}
 {"data": "2026-12-11", "rodada": "13h30", "hora": "15:06", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "tarefa": 12, "texto": "Para lembrar ajuda, nota 4. O aniversário vinha por último; confirmar duas vezes cansa."}
 {"data": "2026-12-11", "rodada": "13h30", "hora": "15:08", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 12, "texto": "Aprovado: Para lembrar na conversa, só o confirmado, o que tem data primeiro."}
+{"data": "2026-12-11", "rodada": "13h30", "hora": "15:11", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 12, "texto": "Aprovado: teste no navegador do Para lembrar, no celular e no computador."}
+{"data": "2026-12-11", "rodada": "13h30", "hora": "15:15", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 16, "texto": "Aprovado: o botão diz Confirmar tudo, sem o número que confundia."}
