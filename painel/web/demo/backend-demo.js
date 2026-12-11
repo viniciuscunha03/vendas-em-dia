@@ -400,22 +400,24 @@
     its = []; var emailAtrasado = [];
     todos("conversas", function (c) { return c.estado === "precisa" || (c.estado === "aguardando" && c.ultima_em.slice(0, 10) === h); }, porChaves("-ultima_em", "id")).forEach(function (cv) {
       var cid = primeiro("conversa", cv.id, "contato"), cli = resumoCliente(cid), c = cid ? um("contatos", cid) : null;
-      var pdata = c ? proximoDoCliente(c)[1] : "";
+      var pr = c ? proximoDoCliente(c) : ["", ""], pdata = pr[1];
       var atraso = pdata && pdata < h && !usados[cid] ? diasEntre(pdata, h) : 0, nome = cli ? cli.nome : (cv.outro_nome || cv.outro_email);
       /* retorno atrasado com e-mail esperando: fica em Retornos atrasados (mesma conta do Início) */
-      if (atraso) emailAtrasado.push(item("m-" + cv.id, nome, "Retorno combinado para " + ddmm(pdata) + ". E-mail: " + cv.assunto, "urgente", 5, { tipo: "email", conversa_id: cv.id, contato_id: cid }, plural(atraso, "dia de atraso", "dias de atraso")));
+      if (atraso) emailAtrasado.push([pdata, item("m-" + cv.id, nome, motivoAtraso(pdata, pr[0]) + ". E-mail: " + cv.assunto, "urgente", 5, { tipo: "email", conversa_id: cv.id, contato_id: cid }, plural(atraso, "dia de atraso", "dias de atraso"))]);
       else its.push(item("m-" + cv.id, nome, cv.assunto, "hoje", 5, { tipo: "email", conversa_id: cv.id, contato_id: cid }, ""));
       if (cid) usados[cid] = 1;
     });
     bloco("b-emails", "email", "Responder e-mails", ini + 30, its);
+    /* retornos atrasados, do mais atrasado para o menos (a mesma ordem de Início e Clientes; igual ao servidor) */
     its = emailAtrasado;
     contatos.forEach(function (c) {
       if (c.proximo_data && c.proximo_data < h && !usados[c.id]) {
         var atraso = diasEntre(c.proximo_data, h); usados[c.id] = 1;
-        its.push(item("c-" + c.id, nomeCliente(c), "Retorno combinado para " + ddmm(c.proximo_data), "urgente", 5, { tipo: "contato", contato_id: c.id }, plural(atraso, "dia de atraso", "dias de atraso"), true));
+        its.push([c.proximo_data, item("c-" + c.id, nomeCliente(c), motivoAtraso(c.proximo_data, c.proximo_passo), "urgente", 5, { tipo: "contato", contato_id: c.id }, plural(atraso, "dia de atraso", "dias de atraso"), true)]);
       }
     });
-    bloco("b-atrasados", "retorno_vencido", "Retornos atrasados", ini, its);
+    its.sort(function (a, b) { return cmp(a[0], b[0]) || cmp(semAcento(a[1].titulo), semAcento(b[1].titulo)); });
+    bloco("b-atrasados", "retorno_vencido", "Retornos atrasados", ini, its.map(function (x) { return x[1]; }));
     its = [];
     contatos.forEach(function (c) {
       if (c.proximo_data === h && !usados[c.id]) {
@@ -696,18 +698,12 @@
     /* a base vale quando o registro está vazio ou ainda igual ao de exemplo (a vendedora não mudou no painel) */
     var s = ((F.registro || {}).contatos || []).filter(function (x) { return x.id === c.id; })[0];
     var igualExemplo = s && (s.proximo_passo || "") === c.proximo_passo && (s.proximo_data || "") === c.proximo_data;
-    if (b && b.proximo_data && (!c.proximo_data || igualExemplo)) return [b.proximo_passo, dataDaBase(b.proximo_data)];
+    if (b && b.proximo_data && (!c.proximo_data || igualExemplo)) return [b.proximo_passo, b.proximo_data];
     return [c.proximo_passo, c.proximo_data];
   }
-  /* a base de clientes foi escrita com o dia de referência 10/12; o registro de exemplo, com o dia do relógio de
-     exemplo (07/12). A data da base anda a mesma distância (igual a servidor/nucleo.py, data_da_base). */
-  var DATA_BASE_CRM = "2026-12-10", PRAZO_CURTO = " horas";
-  function dataDaBase(d) {
-    if (!d) return d;
-    var ref = (F.relogio || DATA_BASE_CRM).slice(0, 10);
-    var desl = Math.round((Date.parse(ref + "T00:00:00Z") - Date.parse(DATA_BASE_CRM + "T00:00:00Z")) / 86400000);
-    return new Date(Date.parse(d + "T00:00:00Z") + desl * 86400000).toISOString().slice(0, 10);
-  }
+  var PRAZO_CURTO = " horas";
+  /* motivo do retorno atrasado: a data combinada e o que foi combinado (igual a servidor/nucleo.py, motivo_atraso) */
+  function motivoAtraso(data, passo) { return "Retorno combinado para " + ddmm(data) + (passo ? ": " + passo : ""); }
   function linhaCliente(c) {
     var h = hoje(), ult = ultimoContato(c.id), pr = proximoDoCliente(c), passo = pr[0], data = pr[1];
     var base = (window.CRM_BASE || {})[(c.email || "").toLowerCase()];

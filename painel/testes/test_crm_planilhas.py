@@ -203,7 +203,7 @@ class TestTelaClientes(unittest.TestCase):
         w = linhas["Wagner Pires"]
         self.assertEqual(w["nome"], "Restaurante Boa Mesa")
         b = self.base["wagner@restauranteboamesa.example"]
-        self.assertEqual((w["proximo_passo"], w["proximo_data"]), (b["proximo_passo"], self.p.data_da_base(b["proximo_data"])))
+        self.assertEqual((w["proximo_passo"], w["proximo_data"]), (b["proximo_passo"], b["proximo_data"]))
         f = self.p.ficha(w["id"])
         self.assertEqual((f["email"], f["telefone"], f["cargo"]), ("wagner@restauranteboamesa.example", "(00) 90000-0127", "Gerente"))
 

@@ -41,12 +41,16 @@ DICAS_DIA = [
 ]
 DIAS_CONVERSA = 15
 PRAZO_CURTO = " horas"  # passo com prazo em horas (ex.: "até 48 horas") abre os retornos de hoje
-DATA_BASE_CRM = "2026-12-10"  # dia de referência da base de clientes (painel/dados/crm/LEIA-ME.md)
 GRUPOS_CAIXA = [("precisa", "Precisa de resposta"), ("aguardando", "Aguardando cliente"), ("outros", "Outros")]
 
 
 def plural_itens(n):
     return "1 item" if n == 1 else "%d itens" % n
+
+
+def motivo_atraso(data, passo):
+    """Motivo do retorno atrasado: a data combinada e o que foi combinado (ex.: "Chamar no começo de dezembro")."""
+    return "Retorno combinado para " + u.ddmm(data) + (": " + passo if passo else "")
 
 
 class Painel(Reunioes):
@@ -373,13 +377,13 @@ class Painel(Reunioes):
             cid = self.reg.primeiro("conversa", cv["id"], "contato")
             cli = self.resumo_cliente(cid)
             c = self.reg.um("contatos", cid) if cid else None
-            pdata = self.proximo_do_cliente(c)[1] if c else ""
+            ppasso, pdata = self.proximo_do_cliente(c) if c else ("", "")
             atraso = u.dias_entre(pdata, hoje) if pdata and pdata < hoje and cid not in usados else 0
             nome = cli["nome"] if cli else (cv["outro_nome"] or cv["outro_email"])
             if atraso:  # retorno atrasado com e-mail esperando: fica em Retornos atrasados (mesma conta do Início)
-                email_atrasado.append(item("m-%d" % cv["id"], nome, "Retorno combinado para %s. E-mail: %s" % (u.ddmm(pdata), cv["assunto"]),
-                                           "urgente", 5, {"tipo": "email", "conversa_id": cv["id"], "contato_id": cid},
-                                           u.plural(atraso, "dia de atraso", "dias de atraso")))
+                email_atrasado.append((pdata, item("m-%d" % cv["id"], nome, motivo_atraso(pdata, ppasso) + ". E-mail: " + cv["assunto"],
+                                                   "urgente", 5, {"tipo": "email", "conversa_id": cv["id"], "contato_id": cid},
+                                                   u.plural(atraso, "dia de atraso", "dias de atraso"))))
             else:
                 its.append(item("m-%d" % cv["id"], nome, cv["assunto"], "hoje", 5,
                                 {"tipo": "email", "conversa_id": cv["id"], "contato_id": cid}, ""))
@@ -387,16 +391,17 @@ class Painel(Reunioes):
                 usados.add(cid)
         bloco("b-emails", "email", "Responder e-mails", ini + 30, its)
 
-        # 4. retornos atrasados (os com e-mail esperando vêm primeiro: responder o e-mail resolve o retorno)
+        # 4. retornos atrasados, do mais atrasado para o menos (a mesma ordem de Início e Clientes)
         its = email_atrasado
         for c in contatos:
             if c["proximo_data"] and c["proximo_data"] < hoje and c["id"] not in usados:
                 atraso = u.dias_entre(c["proximo_data"], hoje)
                 usados.add(c["id"])
-                its.append(item("c-%d" % c["id"], self.nome_cliente(c), "Retorno combinado para " + u.ddmm(c["proximo_data"]),
-                                "urgente", 5, {"tipo": "contato", "contato_id": c["id"]},
-                                u.plural(atraso, "dia de atraso", "dias de atraso"), True))
-        bloco("b-atrasados", "retorno_vencido", "Retornos atrasados", ini, its)
+                its.append((c["proximo_data"], item("c-%d" % c["id"], self.nome_cliente(c), motivo_atraso(c["proximo_data"], c["proximo_passo"]),
+                                                    "urgente", 5, {"tipo": "contato", "contato_id": c["id"]},
+                                                    u.plural(atraso, "dia de atraso", "dias de atraso"), True)))
+        its.sort(key=lambda x: (x[0], u.sem_acento(x[1]["titulo"])))
+        bloco("b-atrasados", "retorno_vencido", "Retornos atrasados", ini, [x[1] for x in its])
 
         # 5. retornos de hoje
         its = []
@@ -828,15 +833,8 @@ class Painel(Reunioes):
         base = self.crm.get((c["email"] or "").lower())
         # a base vale quando o registro está vazio ou ainda igual ao de exemplo (a vendedora não mudou no painel)
         if base and base["proximo_data"] and (not data or (passo, data) == self._semente_proximo(c)):
-            return base["proximo_passo"], self.data_da_base(base["proximo_data"])
+            return base["proximo_passo"], base["proximo_data"]
         return passo, data
-
-    def data_da_base(self, d):
-        """A base de clientes foi escrita com o dia de referência 10/12; o registro de exemplo, com o dia do relógio
-        de exemplo (07/12). A data da base anda a mesma distância, para "vence hoje" na base ser hoje no painel."""
-        ref_registro = (self.f.get("relogio") or DATA_BASE_CRM)[:10]
-        desloc = (date.fromisoformat(ref_registro) - date.fromisoformat(DATA_BASE_CRM)).days
-        return (date.fromisoformat(d) + timedelta(days=desloc)).isoformat() if d else d
 
     def _semente_proximo(self, c):
         for s in (self.f.get("registro") or {}).get("contatos", []):

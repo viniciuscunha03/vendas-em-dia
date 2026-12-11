@@ -1,6 +1,6 @@
 # Base de clientes que simula o CRM (tarefa 15)
 
-Dados fictícios. Nenhuma pessoa, loja, telefone ou e-mail é real. A empresa é a Serra Clara, e a vendedora é a Bia. A data de referência é 10/12/2026.
+Dados fictícios. Nenhuma pessoa, loja, telefone ou e-mail é real. A empresa é a Serra Clara, e a vendedora é a Bia. A data de referência é 07/12/2026, o mesmo dia de exemplo do painel (desde 11/12: os próximos passos que venciam de 10/12 em diante andaram 3 dias para trás, e o painel mostra a data da base sem mudar nada).
 
 Como ainda não temos CRM, o sistema lê estes arquivos como se fossem um CRM de verdade. Os clientes CLI-001 a CLI-025 são os mesmos 25 contatos de `painel/dados/ficticios.json` (mesma ordem, nome, loja, cidade, telefone, e-mail e etapa). Os clientes CLI-026 a CLI-030 são novos.
 
@@ -57,7 +57,7 @@ Pedidos vêm só do Bling simulado (`painel/dados/ficticios.json`). O CRM não g
 | Proposta parada | CLI-003, 021, 027 |
 | Encerrado, não chamar | CLI-020 |
 
-Pontos de teste plantados: cotação acima do que o cliente gira (CLI-001); mensagens fora do horário e duas seguidas sem resposta (CLI-022 e CLI-029); detrator para ligar em 48 horas (CLI-024); combinado com prazo da Bia (CLI-030, até 11/12); quem decide é outra pessoa (CLI-003 e CLI-027); aniversário próximo (CLI-030 em 12/12, CLI-002 em 15/12).
+Pontos de teste plantados: cotação acima do que o cliente gira (CLI-001); mensagens fora do horário e duas seguidas sem resposta (CLI-022 e CLI-029); detrator para ligar em 48 horas (CLI-024); combinado com prazo da Bia (CLI-030, até 08/12); quem decide é outra pessoa (CLI-003 e CLI-027); aniversário próximo (CLI-030 em 12/12, CLI-002 em 15/12).
 
 ## Regras de privacidade
 

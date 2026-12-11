@@ -29,9 +29,9 @@ class TestContadorTarefas(unittest.TestCase):
         c = conta_da_tela(plano)
         _, ct = apoio.chamar(p, "GET", "/api/contadores")
         self.assertEqual(ct["hoje"], sum(c.values()))
-        # desde 10/12 às 18h as datas da base andam para o dia de exemplo: 4 retornos de hoje entram (Marcos, Rafael,
-        # Júlia, Ateliê) e Bistrô do Vale e Armazém Dona Rita viram atrasados
-        self.assertEqual(c, {"urgente": 6, "hoje": 10, "se_der_tempo": 0})
+        # desde 11/12 a base usa o dia de exemplo (07/12): os retornos que ela marca para hoje entram (Marcos, Rafael,
+        # Júlia, Ateliê); atrasados só Casa Pimenta e Quitanda do Ipê
+        self.assertEqual(c, {"urgente": 3, "hoje": 13, "se_der_tempo": 0})
         self.assertEqual(ct["hoje"], 16)
         _, ini = apoio.chamar(p, "GET", "/api/inicio")
         self.assertEqual(ini["contadores"]["hoje"], 16)

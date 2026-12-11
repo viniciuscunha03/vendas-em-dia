@@ -1,32 +1,32 @@
 id,o_que,quando,quem
-CLI-001,Dar retorno sobre a entrega atrasada do pedido 1011 e as 50 caixas que faltaram,2026-12-10,Bia
-CLI-001,Responder a cotação de 1000 caixas para presente sugerindo a quantidade que a loja gira,2026-12-14,Bia
-CLI-002,Enviar a proposta da linha de presentes de Natal,2026-12-11,Bia
+CLI-001,Dar retorno sobre a entrega atrasada do pedido 1011 e as 50 caixas que faltaram,2026-12-07,Bia
+CLI-001,Responder a cotação de 1000 caixas para presente sugerindo a quantidade que a loja gira,2026-12-11,Bia
+CLI-002,Enviar a proposta da linha de presentes de Natal,2026-12-08,Bia
 CLI-003,Cobrar resposta da proposta de delivery,2026-12-09,Bia
 CLI-004,Chamar no começo de dezembro como ela pediu,2026-12-01,Bia
-CLI-005,Confirmar a reposição de dezembro,2026-12-15,Bia
+CLI-005,Confirmar a reposição de dezembro,2026-12-12,Bia
 CLI-006,Confirmar a data da entrega do pedido de novembro,2026-12-04,Bia
 CLI-007,Mandar a tabela nova,2026-12-07,Bia
-CLI-008,Ligar em vez de mandar mensagem,2026-12-14,Bia
-CLI-009,Mandar mensagem de retomada com a tabela de Natal,2026-12-16,Bia
-CLI-010,Ligar para entender o que faltou e apresentar a tabela de Natal,2026-12-11,Bia
-CLI-011,Mandar mensagem de retomada,2026-12-17,Bia
-CLI-013,Ligar e reconhecer a troca atrasada das 40 caixas,2026-12-11,Bia
-CLI-013,Separar as 40 caixas para doces da troca,2026-12-11,Estoque
-CLI-014,Mandar a tabela de caixas para doces de Natal,2026-12-14,Bia
-CLI-015,Perguntar como foi o movimento de fim de ano,2026-12-21,Bia
+CLI-008,Ligar em vez de mandar mensagem,2026-12-11,Bia
+CLI-009,Mandar mensagem de retomada com a tabela de Natal,2026-12-13,Bia
+CLI-010,Ligar para entender o que faltou e apresentar a tabela de Natal,2026-12-08,Bia
+CLI-011,Mandar mensagem de retomada,2026-12-14,Bia
+CLI-013,Ligar e reconhecer a troca atrasada das 40 caixas,2026-12-08,Bia
+CLI-013,Separar as 40 caixas para doces da troca,2026-12-08,Estoque
+CLI-014,Mandar a tabela de caixas para doces de Natal,2026-12-11,Bia
+CLI-015,Perguntar como foi o movimento de fim de ano,2026-12-18,Bia
 CLI-016,Responder o pedido de informação sobre caixas para presente,2026-12-07,Bia
-CLI-017,Confirmar o pedido de papel de seda para o Natal,2026-12-18,Bia
-CLI-018,Ligar para a reposição de janeiro,2026-12-22,Bia
-CLI-019,Responder se há pote de vidro maior (conferir com o estoque),2026-12-11,Bia
-CLI-021,Confirmar se ela quer o kit de Natal,2026-12-10,Bia
-CLI-022,Responder o prazo das 100 caixas para presente,2026-12-10,Bia
-CLI-023,Mandar mensagem de retomada,2026-12-18,Bia
-CLI-024,Ligar para o Marcos (nota 4 no NPS) até 48 horas depois da resposta,2026-12-10,Bia
-CLI-025,Mandar a tabela de papel de seda,2026-12-15,Bia
-CLI-026,Mandar a tabela e marcar uma visita,2026-12-10,Bia
-CLI-027,Pedir uma conversa rápida com a sócia Cecília sobre a proposta,2026-12-11,Bia
-CLI-028,Perguntar o que achou da amostra e fechar o lote de teste,2026-12-14,Bia
-CLI-029,Responder o preço das 80 caixas para presente,2026-12-10,Bia
-CLI-030,Enviar a proposta das 200 sacolas com alça que ficou prometida,2026-12-11,Bia
-CLI-030,Ligar para confirmar que a proposta chegou e pedir desculpa pela demora,2026-12-11,Bia
+CLI-017,Confirmar o pedido de papel de seda para o Natal,2026-12-15,Bia
+CLI-018,Ligar para a reposição de janeiro,2026-12-19,Bia
+CLI-019,Responder se há pote de vidro maior (conferir com o estoque),2026-12-08,Bia
+CLI-021,Confirmar se ela quer o kit de Natal,2026-12-07,Bia
+CLI-022,Responder o prazo das 100 caixas para presente,2026-12-07,Bia
+CLI-023,Mandar mensagem de retomada,2026-12-15,Bia
+CLI-024,Ligar para o Marcos (nota 4 no NPS) até 48 horas depois da resposta,2026-12-07,Bia
+CLI-025,Mandar a tabela de papel de seda,2026-12-12,Bia
+CLI-026,Mandar a tabela e marcar uma visita,2026-12-07,Bia
+CLI-027,Pedir uma conversa rápida com a sócia Cecília sobre a proposta,2026-12-08,Bia
+CLI-028,Perguntar o que achou da amostra e fechar o lote de teste,2026-12-11,Bia
+CLI-029,Responder o preço das 80 caixas para presente,2026-12-07,Bia
+CLI-030,Enviar a proposta das 200 sacolas com alça que ficou prometida,2026-12-08,Bia
+CLI-030,Ligar para confirmar que a proposta chegou e pedir desculpa pela demora,2026-12-08,Bia
