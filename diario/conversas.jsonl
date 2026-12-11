@@ -171,3 +171,5 @@
 {"data": "2026-12-11", "rodada": "13h30", "hora": "15:52", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 10, "texto": "Levantamento da tarefa 10: conta, ordem da Caixa e mensagens seguidas existem; faltam Agora, horário, alerta e aproximado."}
 {"data": "2026-12-11", "rodada": "13h30", "hora": "15:58", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "tarefa": 10, "texto": "E-mails em Tarefas na ordem da Caixa, nota 4. Falta ver há quanto tempo cada um espera."}
 {"data": "2026-12-11", "rodada": "13h30", "hora": "16:04", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 10, "texto": "Aprovado: e-mails do dia por quem espera mais, com Espera há N dias na linha."}
+{"data": "2026-12-11", "rodada": "13h30", "hora": "16:04", "de": "sessao", "para": "auditor", "tipo": "pedido", "tarefa": null, "texto": "Auditar o dia inteiro, com os testes."}
+{"data": "2026-12-11", "rodada": "13h30", "hora": "16:04", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": null, "texto": "Supervisionar a Sala de comando com os dados de agora."}
