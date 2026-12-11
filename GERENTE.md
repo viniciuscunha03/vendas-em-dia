@@ -2,7 +2,7 @@
 
 Este caderno é para o Claude que faz o papel de **gerente do projeto** numa conversa com o Vini (fora das rodadas). Os 8 agentes não precisam ler. Quem gerencia lê inteiro antes de responder e atualiza no fim de cada mudança (seção "Decisões" e "Pendências" sempre).
 
-Última atualização: 11/12/2026, 13h05.
+Última atualização: 11/12/2026, 13h06.
 
 ## Quem é o Vini e como falar com ele
 
@@ -31,6 +31,8 @@ Fábrica nova desde 11/12 às 12h51 (decisão do Vini, depois da revisão da arq
 | --- | --- | --- | --- |
 | Sessão de construção da madrugada | trig_01HEsAtzZcKcUCfnnJXTJobm | 4h03 a 7h45 todo dia (fecha o dia: auditoria e boletim) | sim |
 | Sessão de ajustes da manhã | trig_018gWigztSDrtWijSCWmxx62 | 10h03 a 11h50 todo dia | sim |
+
+Primeira sessão da fábrica nova, uma vez só: 11/12 das 13h30 às 16h45, trig_01JkQAFc9wZh2yYLmEu6pQiq, com auditoria e boletim no celular (pedido do Vini às 13h04).
 
 Pausadas em 11/12 às 13h (formato antigo, não religar): madrugada 4h a 6h trig_015iFB4uVxcW9CX77vDTUGgj, 7h com boletim trig_01FSSt6d4rXwp9uFgc6G8YUe, ajustes 10h e 11h trig_0165kwtTpyo9HLkgNVhm5uC7.
 
