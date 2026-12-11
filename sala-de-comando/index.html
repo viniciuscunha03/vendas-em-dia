@@ -787,7 +787,7 @@ function montar(lista, registro, diarios, recados, prs, rodadas){
     if(/paus/.test(s)){ a.estado = "parado"; a.detalheEstado = "Pausado"; }
     else if(aberto){ a.estado = "trabalhando"; a.detalheEstado = "Na rodada" + desde; }
     else if(t && t.travada){ a.estado = "travado"; a.detalheEstado = t.pergunta ? "Esperando sua resposta" : "Travado"; }
-    else if(t && t.coluna === "esperando"){ a.estado = "esperando"; a.detalheEstado = "Esperando sua aprovação"; }
+    else if(t && t.coluna === "esperando" && t.agente === a.id){ a.estado = "esperando"; a.detalheEstado = "Esperando sua aprovação"; }
     else if(ul){ a.estado = "concluiu"; a.detalheEstado = "Fez a parte dele nesta rodada"; }
     else if(rodando){ a.estado = "parado"; a.detalheEstado = "Não entrou nesta rodada"; }
     else { a.estado = "parado"; a.detalheEstado = "Sem rodada agora"; }
