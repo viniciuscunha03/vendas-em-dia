@@ -468,6 +468,9 @@ def principal():
         # sessão das 13h30 de 11/12 (gabarito da Boa Mesa): combinado sem data vira pergunta, sem data inventada
         from testes.navegador_combinado_sem_data import checar as checar_sem_data
         falhas.extend(checar_sem_data(b))
+        # sessão das 13h30 de 11/12 (tarefa 12, etapas 5 e 7): Para lembrar na conversa na ficha
+        from testes.navegador_para_lembrar import checar as checar_lembrar
+        falhas.extend(checar_lembrar(b))
         b.close()
     for k, v in relatorio.items():
         if v["erros"]:
