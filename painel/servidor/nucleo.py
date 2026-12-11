@@ -860,6 +860,8 @@ class Painel(Reunioes):
             prox = u.rotulo_data(data, hoje)
         return {"id": c["id"], "nome": self.nome_cliente(c), "pessoa": c["nome"], "roteiro": c["roteiro"], "etapa": c["etapa"],
                 "proximo_passo": passo, "proximo_data": data, "proximo_rotulo": prox,
+                # 11/12 (vendedora, 04h18): o atraso mostra o combinado e a data, igual a Tarefas
+                "retorno_motivo": motivo_atraso(data, passo) if atrasado else "",
                 "atrasado": atrasado, "ultimo_contato": ult, "ultimo_rotulo": u.rotulo_ha(ult, hoje),
                 "encerrado": c["etapa"] == "Encerrado" or nao_chamar, "nao_chamar": nao_chamar,
                 "novo": bool(base and base.get("novo"))}
@@ -1223,6 +1225,17 @@ class Painel(Reunioes):
         n = dados["negocio"]
         quando = ev["inicio"][:16]
         entrou = []
+        # rodada das 5h de 11/12 (vendedora, 04h18: "Desfazer apagou também a reunião"): o registro da reunião na linha
+        # do tempo fica num passo próprio, antes; o Desfazer do Levar para a ficha volta só o que foi levado à ficha.
+        if "resumo" not in ja:
+            resumo = str(s["conteudo"].get("resumo") or "").strip()
+            if resumo and not sensivel.tem_sensivel(resumo):
+                with self.reg.grupo("Reunião registrada na linha do tempo"):
+                    self.nova_atividade("reuniao", ev["titulo"], resumo, cid, n["id"] if n else None, origem="ia", quando=quando,
+                                        google_event_id=ev["google_event_id"])
+                    ja.add("resumo")
+                    self.reg.atualizar("sugestoes", s["id"], {"gravados": json.dumps(sorted(ja))})
+                entrou.append("Registro da reunião na linha do tempo")
         with self.reg.grupo("Levado para a ficha"):
             if corpo.get("etapa") is True and f["etapa"]:
                 self.reg.atualizar("contatos", cid, {"etapa": f["etapa"]["sugerida"]})
@@ -1233,17 +1246,32 @@ class Painel(Reunioes):
                         continue  # dado sensível continua descartado
                     self.nova_atividade("anotacao", tit, texto, cid, n["id"] if n else None, origem="ia", quando=quando)
                     entrou.append(tit + ": " + texto)
-            if "resumo" not in ja:
-                resumo = str(s["conteudo"].get("resumo") or "").strip()
-                if resumo and not sensivel.tem_sensivel(resumo):
-                    self.nova_atividade("reuniao", ev["titulo"], resumo, cid, n["id"] if n else None, origem="ia", quando=quando,
-                                        google_event_id=ev["google_event_id"])
-                    ja.add("resumo")
-                    entrou.append("Registro da reunião na linha do tempo")
+            # rodada das 5h de 11/12 (vendedora: a ficha ainda manda "marcar uma visita" já marcada): se o próximo passo
+            # do cliente ainda é a tarefa antiga que a conversa resolveu, ele vira a próxima tarefa da análise.
+            prox = self._proximo_da_analise(cid, f, s, ja)
+            if prox:
+                self.reg.atualizar("contatos", cid, {"proximo_passo": prox[0], "proximo_data": prox[1]})
+                entrou.append("Próximo passo: " + prox[0])
             ja.add("ficha")
             self.reg.atualizar("sugestoes", s["id"], {"gravados": json.dumps(sorted(ja))})
         return {"ok": True, "mensagem": "Levado para a ficha: " + plural_itens(len(entrou)), "desfazer": True,
                 "cliente_id": cid, "entrou": entrou}
+
+    def _proximo_da_analise(self, cid, f, s, ja):
+        """Próximo passo novo quando o atual é a tarefa antiga que a conversa já resolveu em parte (tarefa_antiga) e a
+        análise traz a próxima tarefa com data. Devolve (titulo, data) ou None. Igual na demonstração (proximoDaAnalise)."""
+        ta, t = f.get("tarefa_antiga"), s["conteudo"].get("tarefa")
+        if not ta or "tarefa" in ja or not isinstance(t, dict):
+            return None
+        titulo = str(t.get("titulo") or "").strip()[:140]
+        try:
+            data = u.data_valida(t.get("data"), False)
+        except Erro:
+            return None
+        if not titulo or not data or sensivel.tem_sensivel(titulo):
+            return None
+        passo, _ = self.proximo_do_cliente(self.reg.um("contatos", cid))
+        return (titulo, data) if passo == ta["titulo"] else None
 
     def pos_confirmar(self, eid, corpo):
         dados = self.pos(eid)

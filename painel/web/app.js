@@ -796,7 +796,9 @@ function caixaMarca(it, fixo) {
 function linhaItem(D, it) {
   return el("li", { "class": "it " + it.prioridade + (it.estado !== "pendente" ? " pronto" : "") }, [
     el("button", { type: "button", "class": "toca", k: "abre:" + it.id, on: { click: function () { abrirItem(it); } } }, [
-      el("span", { "class": "txt" }, [el("span", { "class": "t", text: it.titulo }), el("span", { "class": "m" }, [it.selo ? it.selo + ". " : "", it.motivo])]), icone("seta", 18)]),
+      el("span", { "class": "txt" }, [el("span", { "class": "t", text: it.titulo }),
+        /* 11/12 (vendedora, 04h18): no celular a linha do retorno atrasado quebra em 2 linhas e não corta antes da data */
+        el("span", { "class": "m" + (/^Retorno combinado/.test(it.motivo || "") ? " m2" : "") }, [it.selo ? it.selo + ". " : "", it.motivo])]), icone("seta", 18)]),
     caixaMarca(it)
   ]);
 }
@@ -1089,7 +1091,7 @@ TELAS.inicio = function () {
     var wCli = widget("w-clientes", "clientes", "Retomar", atrasados.length ? plural(atrasados.length, "atrasado", "atrasados") : null, atrasados.length > 0, "#/clientes", "w-abrir-clientes",
       lista.length ? el("div", { "class": "wid-lista" }, lista.slice(0, 4).map(function (x) {
         return linhaW({ href: "#/clientes/" + x.id, k: "w-cli:" + x.id }, [el("span", { "class": "wt" }, [el("span", { "class": "w1", text: x.nome }),
-          el("span", { "class": "w2", text: [x.pessoa && x.pessoa !== x.nome ? x.pessoa : null, x.proximo_passo].filter(Boolean).join(". ") })]), el("span", { "class": "wd" + (x.atrasado ? " urg" : ""), text: x.proximo_rotulo })]);
+          el("span", { "class": "w2", text: [x.pessoa && x.pessoa !== x.nome ? x.pessoa : null, x.atrasado && x.retorno_motivo ? x.retorno_motivo : x.proximo_passo].filter(Boolean).join(". ") })]), el("span", { "class": "wd" + (x.atrasado ? " urg" : ""), text: x.proximo_rotulo })]);
       })) : vazioW("Nenhum retorno marcado."));
 
     /* funil: valor em aberto e barras por etapa */
@@ -1464,13 +1466,16 @@ var CL = { q: "", aberto: null };
 /* 09/12 15h (Bia confundiu os números): "há 17 dias" é o último contato; "atrasado 6 dias" é o retorno combinado */
 function ultimoContato(r) { return !r || /^nunca/i.test(r) ? "nenhum contato ainda" : "último contato " + r.charAt(0).toLowerCase() + r.slice(1); }
 function rotuloRetorno(r, atrasado) { return atrasado && /^Atrasado/.test(r) ? "Retorno a" + r.slice(1) : r; }
+/* 11/12 (vendedora, 04h18): o atraso mostra o combinado e a data, igual a Tarefas; a data vem antes do texto longo */
+function linhaAtraso(x) { return x.proximo_rotulo + ". " + (x.retorno_motivo || x.proximo_passo || "próximo contato"); }
+function combinadoPara(iso) { var p = String(iso || "").split("-"); return p.length === 3 ? ", combinado para " + p[2] + "/" + p[1] : ""; }
 function linhaCliente(x, ativa) {
   return el("li", null, el("a", { "class": "lin cli" + (ativa ? " ativa" : "") + (x.atrasado && !x.encerrado ? " atrasado" : ""), href: "#/clientes/" + x.id, k: "cli:" + x.id, "aria-current": ativa ? "true" : null }, [
     el("div", { "class": "tx" }, [
       el("div", { "class": "t1" }, [el("span", { "class": "nome", text: x.nome }),
         x.novo ? el("span", { "class": "selo sim", k: "cli-novo:" + x.id, text: "Novo" }) : null]),
       el("div", { "class": "b", text: (x.nome !== x.pessoa ? x.pessoa + ", " : "") + ultimoContato(x.ultimo_rotulo) }),
-      el("div", { "class": "b" + (x.atrasado && !x.encerrado ? " atrasado" : "") }, x.encerrado ? "Não chamar" : (x.proximo_passo || x.proximo_rotulo ? [x.atrasado ? icone("alerta", 14) : null, (x.proximo_rotulo ? rotuloRetorno(x.proximo_rotulo, x.atrasado) + ": " : "") + (x.proximo_passo || "próximo contato")] : "Sem próximo passo"))
+      el("div", { "class": "b" + (x.atrasado && !x.encerrado ? " atrasado" : "") }, x.encerrado ? "Não chamar" : x.atrasado ? [icone("alerta", 14), linhaAtraso(x)] : (x.proximo_passo || x.proximo_rotulo ? (x.proximo_rotulo ? x.proximo_rotulo + ": " : "") + (x.proximo_passo || "próximo contato") : "Sem próximo passo"))
     ]), icone("seta", 18)]));
 }
 /* a lista em grupos, na ordem do servidor (atrasados primeiro, do mais atrasado para o menos) */
@@ -1569,7 +1574,7 @@ function blocoPorQue(f, escreveu) {
     el("h2", { text: f.nao_chamar ? "Próximo passo" : f.encerrado ? "Não chamar" : "Por que falar hoje" }),
     el("div", { "class": "proximo" }, [el("div", { "class": "tx" }, [
       el("div", { text: f.proximo_passo || "Nenhum próximo passo combinado" }),
-      f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, rotuloRetorno(f.proximo_rotulo, f.atrasado)]) : null]),
+      f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, rotuloRetorno(f.proximo_rotulo, f.atrasado) + (f.atrasado ? combinadoPara(f.proximo_data) : "")]) : null]),
       el("div", { "class": "proximo-bts" }, [f.nao_chamar ? null : botao("Mudar", { "class": "bt quieto pequeno", k: "f-proximo", "aria-label": "Mudar o próximo passo" }, function () { folhaProximo(f); }), escreveu])]),
     acoes,
     f.nao_chamar ? el("p", { "class": "nota", k: "f-nao-chamar-nota", text: "Ligação, WhatsApp e e-mail ficam desligados." }) : null,
@@ -1912,7 +1917,11 @@ function nomesComE(l) { return l.length > 1 ? l.slice(0, -1).join(", ") + " e " 
    ficha ainda é comigo, um por um"): cada item vem marcado, ela desmarca o que não quer e "Levar para a ficha" grava tudo
    num toque só (etapa, lado pessoal a confirmar, lembrete e o registro da reunião na linha do tempo). Depois abre a ficha. */
 var FICHA_ENTROU = null;
+/* rodada das 5h de 11/12 (vendedora, 04h18: "Levar para a ficha só aparece rolando"): a mesma ação fica também no pé fixo,
+   ao lado de "Confirmar tudo", e usa as marcas do bloco (o lado pessoal continua desmarcado de início). */
+var LEVAR_FICHA = null;
 function blocoFicha(f, id, cliente, gravados) {
+  LEVAR_FICHA = null;
   if (!f) return null;
   var levada = gravados.indexOf("ficha") >= 0, marcas = [];
   function caixa(nome, i, texto, k) {
@@ -1928,16 +1937,21 @@ function blocoFicha(f, id, cliente, gravados) {
       el("ul", null, itens.map(function (t, i) { return caixa(nome, i, t, k + ":" + i); }))]) : null;
   }
   var erro = erroCampo();
-  var bt = levada ? null : botao("Levar para a ficha", { "class": "bt cheio", k: "pos-levar-ficha" }, function () {
+  var bt = null;
+  function levar(b) {
     var corpo = { etapa: false, pessoal: [], lembretes: [] };
     marcas.forEach(function (m) { if (!m.c.checked) return; if (m.nome === "etapa") corpo.etapa = true; else corpo[m.nome].push(m.i); });
-    erro.textContent = ""; bt.disabled = true;
+    erro.textContent = ""; bt.disabled = true; if (b) b.disabled = true;
     api("POST", "/api/pos/" + id + "/ficha", corpo).then(function (x) {
       FICHA_ENTROU = { cid: x.cliente_id, itens: x.entrou };
       avisar(x.mensagem, x.desfazer);
       location.hash = "#/clientes/" + x.cliente_id;
-    }, function (e) { erro.textContent = e.message; bt.disabled = false; });
-  });
+    }, function (e) { erro.textContent = e.message; bt.disabled = false; if (b) b.disabled = false; });
+  }
+  if (!levada) {
+    bt = botao("Levar para a ficha", { "class": "bt cheio", k: "pos-levar-ficha" }, function () { levar(null); });
+    LEVAR_FICHA = levar;
+  }
   return el("section", { "class": "papel ficha-sugere", "aria-label": "Para conferir na ficha", k: "pos-ficha-sugere" }, [
     el("h2", { "class": "rot", text: "Para conferir na ficha do cliente" }),
     el("p", { "class": "nota", k: "pos-ficha-nota", text: levada ? "Já levado para a ficha." : "Marque o que vai para a ficha. O lado pessoal só entra se você marcar." }),
@@ -2173,6 +2187,7 @@ TELAS.pos = function (args) {
       origem = el("p", { "class": "origem-caixa" }, [icone("sugestao", 18), el("span", { "class": "txt", text: "Sem sugestão do assistente. Escreva o que foi combinado e confirme." })]);
     }
     var linhas = r.campos.map(linhaRevisao);
+    var fichaBloco = blocoFicha(r.ficha, id, r.cliente, gravados), levarPe = LEVAR_FICHA;
     mostrarDepois.forEach(function (f) { f(); }); /* todos os campos já existem: a prévia sai do valor atual */
     return [cab, el("main", { "class": "pos-main" }, [
       origem,
@@ -2180,12 +2195,14 @@ TELAS.pos = function (args) {
       r.transcricao ? link([icone("transcricao", 18), "Ler a conversa inteira"], "#/reunioes/" + id + "/leitura", { "class": "ligacao ler-tudo", k: "pos-ler",
         on: { click: function () { POS.salvar(); RE.volta = { id: id, href: "#/pos/" + id, rot: "Sugestão" }; } } }) : null,
       el("ul", { "class": "revisao", "aria-label": "Revisão da reunião" }, linhas),
-      blocoFicha(r.ficha, id, r.cliente, gravados),
+      fichaBloco,
       erro,
       naoBate ? el("p", { "class": "conf-desligado", id: "pos-tudo-motivo", k: "pos-tudo-motivo", text: "Confirmar tudo desligado: " + r.conferencia.motivos[0] }) : null,
-      el("div", { "class": "pe-fixo" }, [
+      el("div", { "class": "pe-fixo" + (levarPe ? " com-ficha" : "") }, [
         botao("Confirmar tudo" + (todos.length && todos.length < r.campos.length ? " (" + todos.length + ")" : ""), { "class": "bt cheio", k: "pos-tudo", disabled: todos.length && !naoBate ? null : true,
           "aria-describedby": naoBate ? "pos-tudo-motivo" : null }, function () { if (!naoBate) confirmar(todos); }),
+        levarPe ? botao("Levar para a ficha", { "class": "bt contorno", k: "pos-levar-pe", disabled: naoBate ? true : null,
+          "aria-describedby": naoBate ? "pos-tudo-motivo" : null }, function (ev) { if (!naoBate) levarPe(ev && ev.currentTarget); }) : null,
         s ? botao("Descartar", { "class": "bt quieto", k: "pos-descartar" }, function () { agir("POST", "/api/pos/" + id + "/descartar", {}); })
           : botao("Marcar feita", { "class": "bt quieto", k: "pos-concluir" }, function () { agir("POST", "/api/pos/" + id + "/concluir", {}); })
       ])

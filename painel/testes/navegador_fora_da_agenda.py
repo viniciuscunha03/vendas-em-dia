@@ -105,6 +105,12 @@ def rodar(b, largo, falhas):
     for k in ("ficha-etapa", "ficha-lembretes"):
         if not pg.locator("[data-k=%s] input[type=checkbox]" % k).first.is_checked():
             falhas.append("%s: %s deveria vir marcado" % (nome, k))
+    # 11/12 5h (vendedora, 04h18: "Levar para a ficha só aparece rolando"): fica no pé fixo, visível sem rolar
+    pg.evaluate("window.scrollTo(0, 0)")
+    pe = pg.locator("[data-k=pos-levar-pe]")
+    caixa, alto = (pe.bounding_box() if pe.count() else None), pg.viewport_size["height"]
+    if not caixa or caixa["y"] < 0 or caixa["y"] + caixa["height"] > alto:
+        falhas.append("%s: Levar para a ficha não aparece sem rolar, junto do Confirmar tudo" % nome)
     pg.locator("label.ficha-marca", has_text="2021").click()
     pg.locator("[data-k=pos-levar-ficha]").click()
     pg.wait_for_selector("[data-k=f-entrou]", timeout=10000)
@@ -116,6 +122,9 @@ def rodar(b, largo, falhas):
         falhas.append("%s: a Alice foi desmarcada e mesmo assim entrou na ficha" % nome)
     if "R$ 680,00" not in pg.locator("[aria-label='Linha do tempo']").inner_text():
         falhas.append("%s: o registro da reunião não aparece na linha do tempo" % nome)
+    # 11/12 5h (vendedora): a visita de 17/12 já está marcada; a ficha não manda mais marcar
+    if "marcar uma visita" in pg.locator("main").inner_text():
+        falhas.append("%s: a ficha ainda manda marcar uma visita que já está marcada" % nome)
     pg.evaluate("location.hash = '#/reunioes'")
     pg.wait_for_selector("text=Ateliê Margarida")
     if "10 dez" not in pg.locator("[data-k^='reu:']", has_text="Ateliê Margarida").first.inner_text():

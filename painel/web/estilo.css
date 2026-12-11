@@ -231,6 +231,7 @@ button.h{border-radius:var(--raio);width:100%;text-align:right}
 .t{font-weight:var(--p-medio);font-size:var(--t-corpo);line-height:1.25;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .t .ic-fixo{display:inline-block;vertical-align:-3px;margin-right:6px;color:var(--suave)}
 .m{font-size:var(--t-meta);color:var(--suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;display:block}
+.m.m2{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
 /* Tarefas (09/12 18h): na agenda do dia a linha de selos pode descer em vez de cortar ("2 penden..." em 390 px) */
 .linha > .l > .cx > .cab .m{white-space:normal}
 .m .nw{white-space:nowrap}
@@ -493,6 +494,9 @@ body.arrasto{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .conf-desligado{font-size:var(--t-meta);color:var(--urgente);margin:0}
 .pe-fixo{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));z-index:15;background:var(--fundo);padding:var(--e3) 0;display:grid;grid-template-columns:2fr 1fr;gap:var(--e2)}
 .pe-fixo .bt{min-height:52px}
+/* rodada das 5h de 11/12: "Levar para a ficha" ao lado de "Confirmar tudo"; Descartar embaixo, largura toda */
+.pe-fixo.com-ficha{grid-template-columns:1fr 1fr}
+.pe-fixo.com-ficha .bt.quieto{grid-column:1/-1;min-height:var(--alvo)}
 .feito-tela{display:grid;gap:var(--e3);justify-items:start;padding:var(--e5) var(--e4);background:var(--papel);border-radius:var(--raio)}
 .feito-tela .marca-ok{width:40px;height:40px;border-radius:50%;background:var(--feito-fundo);color:var(--feito);display:grid;place-items:center}
 .feito-tela b{font-size:var(--t-item)}

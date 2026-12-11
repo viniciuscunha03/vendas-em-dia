@@ -73,13 +73,35 @@ class TestLevarParaFicha(unittest.TestCase):
         self.assertNotIn("Alice", tudo)
         self.assertNotIn("Lembrete (não é tarefa)", tudo)
 
-    def test_desfazer_volta_tudo(self):
+    def test_desfazer_volta_o_que_foi_para_a_ficha_e_guarda_a_reuniao(self):
+        # rodada das 5h de 11/12 (vendedora, 04h18): "Desfazer apagou também a reunião"
         n = len(self.ficha()["linha"])
-        self.levar({"etapa": True, "pessoal": [0, 1, 2], "lembretes": [0]})
+        st, r = self.levar({"etapa": True, "pessoal": [0, 1, 2], "lembretes": [0]})
+        self.assertIn("Registro da reunião na linha do tempo", r["entrou"])
         chamar(self.p, "POST", "/api/desfazer", {})
         depois = self.ficha()
         self.assertEqual(depois["etapa"], "Novo contato")
-        self.assertEqual(len(depois["linha"]), n)
+        self.assertEqual(len(depois["linha"]), n + 1)
+        self.assertEqual([a["tipo"] for a in depois["linha"] if a["tipo"] == "reuniao"], ["reuniao"])
+        self.assertNotIn("a confirmar", json.dumps(depois["linha"], ensure_ascii=False))
+        gravados = chamar(self.p, "GET", "/api/pos/%d" % self.eid)[1]["sugestao"]["gravados"]
+        self.assertIn("resumo", gravados)
+        self.assertNotIn("ficha", gravados)
+        # levar de novo não duplica a reunião
+        self.levar({"etapa": True, "pessoal": [], "lembretes": []})
+        self.assertEqual(len([a for a in self.ficha()["linha"] if a["tipo"] == "reuniao"]), 1)
+
+    def test_proximo_passo_deixa_de_mandar_marcar_a_visita(self):
+        # rodada das 5h de 11/12 (vendedora): a visita de 17/12 já está marcada
+        self.assertIn("marcar uma visita", self.ficha()["proximo_passo"])
+        st, r = self.levar({"etapa": False, "pessoal": [], "lembretes": []})
+        depois = self.ficha()
+        self.assertNotIn("visita", depois["proximo_passo"].lower())
+        self.assertIn("tabela", depois["proximo_passo"])
+        self.assertEqual(depois["proximo_data"], "2026-12-11")
+        self.assertTrue(any(x.startswith("Próximo passo: ") for x in r["entrou"]))
+        chamar(self.p, "POST", "/api/desfazer", {})
+        self.assertIn("marcar uma visita", self.ficha()["proximo_passo"])
 
     def test_segundo_toque_nao_duplica(self):
         self.levar({"etapa": True, "pessoal": [0], "lembretes": [0]})
@@ -114,6 +136,18 @@ class TestLevarParaFicha(unittest.TestCase):
         self.assertIn('var liga = !levada && nome !== "pessoal";', pos)  # lado pessoal desmarcado de início
         self.assertIn("Entrou agora pela reunião", cli)
 
+    def test_levar_para_a_ficha_no_pe_fixo_junto_do_confirmar_tudo(self):
+        # rodada das 5h de 11/12 (vendedora, 04h18): "Levar para a ficha" só aparecia rolando
+        with open(os.path.join(WEB, "05-funil-pos.js"), encoding="utf-8") as f:
+            pos = f.read()
+        pe = pos[pos.index('el("div", { "class": "pe-fixo"'):]
+        pe = pe[:pe.index("])\n")]
+        self.assertIn('"Confirmar tudo"', pe)
+        self.assertIn('botao("Levar para a ficha"', pe)
+        self.assertIn('k: "pos-levar-pe"', pe)
+        with open(os.path.join(apoio.RAIZ, "web", "estilo.css"), encoding="utf-8") as f:
+            self.assertIn(".pe-fixo.com-ficha{", f.read())
+
 
 @unittest.skipUnless(shutil.which("node"), "Node não instalado")
 class TestParidadeLevarParaFicha(unittest.TestCase):
@@ -127,6 +161,9 @@ class TestParidadeLevarParaFicha(unittest.TestCase):
                    ["POST", "/api/reunioes/%d/analisar" % eid, {}],
                    ["POST", "/api/pos/%d/ficha" % eid, {"etapa": True, "pessoal": [0, 2], "lembretes": [0]}],
                    ["POST", "/api/pos/%d/ficha" % eid, {"etapa": True, "pessoal": [0, 2], "lembretes": [0]}],
+                   ["GET", "/api/pos/%d" % eid],
+                   ["GET", "/api/clientes/%d" % cid],
+                   ["POST", "/api/desfazer", {}],  # rodada das 5h: volta só o que foi à ficha, a reunião fica
                    ["GET", "/api/pos/%d" % eid],
                    ["GET", "/api/clientes/%d" % cid]]
         py = [dict(zip(("status", "dados"), chamar(p, x[0], x[1], x[2] if len(x) > 2 else None))) for x in pedidos]

@@ -716,7 +716,7 @@
     var atrasado = !!(data && data < h);
     var prox = atrasado ? "Atrasado " + plural(diasEntre(data, h), "dia", "dias") : rotuloData(data, h);
     return { id: c.id, nome: nomeCliente(c), pessoa: c.nome, roteiro: c.roteiro, etapa: c.etapa, proximo_passo: passo, proximo_data: data, proximo_rotulo: prox,
-      atrasado: atrasado, ultimo_contato: ult, ultimo_rotulo: rotuloHa(ult, h), encerrado: c.etapa === "Encerrado" || naoChamar, nao_chamar: naoChamar,
+      retorno_motivo: atrasado ? motivoAtraso(data, passo) : "", atrasado: atrasado, ultimo_contato: ult, ultimo_rotulo: rotuloHa(ult, h), encerrado: c.etapa === "Encerrado" || naoChamar, nao_chamar: naoChamar,
       novo: !!(base && base.novo) };
   }
   function clientes(q) {
@@ -986,6 +986,18 @@
       return Object.keys(u).map(Number).sort(function (a, c) { return a - c; }).map(function (i) { return lista[i]; });
     }
     var ev = um("eventos", id), nid = d.negocio ? d.negocio.id : null, quando = ev.inicio.slice(0, 16), entrou = [];
+    /* rodada das 5h de 11/12: o registro da reunião é um passo próprio; o Desfazer volta só o que foi levado à ficha */
+    if (!ja.resumo) {
+      var resumo = String(s.conteudo.resumo || "").trim();
+      if (resumo && !SENSIVEL.tem(resumo)) {
+        grupo("Reunião registrada na linha do tempo", function () {
+          novaAtividade("reuniao", ev.titulo, resumo, cid, nid, { origem: "ia", externos: { quando: quando, google_event_id: ev.google_event_id } });
+          ja.resumo = 1;
+          atualizar("sugestoes", s.id, { gravados: JSON.stringify(Object.keys(ja).sort()) });
+        });
+        entrou.push("Registro da reunião na linha do tempo");
+      }
+    }
     grupo("Levado para a ficha", function () {
       if (b.etapa === true && f.etapa) { atualizar("contatos", cid, { etapa: f.etapa.sugerida }); entrou.push("Etapa: " + f.etapa.sugerida); }
       [["Lado pessoal, a confirmar", "pessoal"], ["Lembrete (não é tarefa)", "lembretes"]].forEach(function (p) {
@@ -995,17 +1007,22 @@
           entrou.push(p[0] + ": " + texto);
         });
       });
-      if (!ja.resumo) {
-        var resumo = String(s.conteudo.resumo || "").trim();
-        if (resumo && !SENSIVEL.tem(resumo)) {
-          novaAtividade("reuniao", ev.titulo, resumo, cid, nid, { origem: "ia", externos: { quando: quando, google_event_id: ev.google_event_id } });
-          ja.resumo = 1; entrou.push("Registro da reunião na linha do tempo");
-        }
-      }
+      /* a ficha não manda mais fazer o que a conversa já resolveu (visita marcada): o próximo passo vira a tarefa da análise */
+      var prox = proximoDaAnalise(cid, f, s, ja);
+      if (prox) { atualizar("contatos", cid, { proximo_passo: prox[0], proximo_data: prox[1] }); entrou.push("Próximo passo: " + prox[0]); }
       ja.ficha = 1;
       atualizar("sugestoes", s.id, { gravados: JSON.stringify(Object.keys(ja).sort()) });
     });
     return { ok: true, mensagem: "Levado para a ficha: " + (entrou.length === 1 ? "1 item" : entrou.length + " itens"), desfazer: true, cliente_id: cid, entrou: entrou };
+  }
+  /* igual a servidor/nucleo.py _proximo_da_analise */
+  function proximoDaAnalise(cid, f, s, ja) {
+    var ta = f.tarefa_antiga, t = s.conteudo.tarefa;
+    if (!ta || ja.tarefa || !t || typeof t !== "object" || Array.isArray(t)) return null;
+    var titulo = String(t.titulo || "").trim().slice(0, 140), data;
+    try { data = dataValida(t.data, false); } catch (e) { return null; }
+    if (!titulo || !data || SENSIVEL.tem(titulo)) return null;
+    return proximoDoCliente(um("contatos", cid))[0] === ta.titulo ? [titulo, data] : null;
   }
   function guardarRascunho(cid, assunto, texto) {
     var conv = null;

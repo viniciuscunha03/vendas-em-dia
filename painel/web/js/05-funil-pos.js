@@ -128,7 +128,11 @@ function nomesComE(l) { return l.length > 1 ? l.slice(0, -1).join(", ") + " e " 
    ficha ainda é comigo, um por um"): cada item vem marcado, ela desmarca o que não quer e "Levar para a ficha" grava tudo
    num toque só (etapa, lado pessoal a confirmar, lembrete e o registro da reunião na linha do tempo). Depois abre a ficha. */
 var FICHA_ENTROU = null;
+/* rodada das 5h de 11/12 (vendedora, 04h18: "Levar para a ficha só aparece rolando"): a mesma ação fica também no pé fixo,
+   ao lado de "Confirmar tudo", e usa as marcas do bloco (o lado pessoal continua desmarcado de início). */
+var LEVAR_FICHA = null;
 function blocoFicha(f, id, cliente, gravados) {
+  LEVAR_FICHA = null;
   if (!f) return null;
   var levada = gravados.indexOf("ficha") >= 0, marcas = [];
   function caixa(nome, i, texto, k) {
@@ -144,16 +148,21 @@ function blocoFicha(f, id, cliente, gravados) {
       el("ul", null, itens.map(function (t, i) { return caixa(nome, i, t, k + ":" + i); }))]) : null;
   }
   var erro = erroCampo();
-  var bt = levada ? null : botao("Levar para a ficha", { "class": "bt cheio", k: "pos-levar-ficha" }, function () {
+  var bt = null;
+  function levar(b) {
     var corpo = { etapa: false, pessoal: [], lembretes: [] };
     marcas.forEach(function (m) { if (!m.c.checked) return; if (m.nome === "etapa") corpo.etapa = true; else corpo[m.nome].push(m.i); });
-    erro.textContent = ""; bt.disabled = true;
+    erro.textContent = ""; bt.disabled = true; if (b) b.disabled = true;
     api("POST", "/api/pos/" + id + "/ficha", corpo).then(function (x) {
       FICHA_ENTROU = { cid: x.cliente_id, itens: x.entrou };
       avisar(x.mensagem, x.desfazer);
       location.hash = "#/clientes/" + x.cliente_id;
-    }, function (e) { erro.textContent = e.message; bt.disabled = false; });
-  });
+    }, function (e) { erro.textContent = e.message; bt.disabled = false; if (b) b.disabled = false; });
+  }
+  if (!levada) {
+    bt = botao("Levar para a ficha", { "class": "bt cheio", k: "pos-levar-ficha" }, function () { levar(null); });
+    LEVAR_FICHA = levar;
+  }
   return el("section", { "class": "papel ficha-sugere", "aria-label": "Para conferir na ficha", k: "pos-ficha-sugere" }, [
     el("h2", { "class": "rot", text: "Para conferir na ficha do cliente" }),
     el("p", { "class": "nota", k: "pos-ficha-nota", text: levada ? "Já levado para a ficha." : "Marque o que vai para a ficha. O lado pessoal só entra se você marcar." }),
@@ -389,6 +398,7 @@ TELAS.pos = function (args) {
       origem = el("p", { "class": "origem-caixa" }, [icone("sugestao", 18), el("span", { "class": "txt", text: "Sem sugestão do assistente. Escreva o que foi combinado e confirme." })]);
     }
     var linhas = r.campos.map(linhaRevisao);
+    var fichaBloco = blocoFicha(r.ficha, id, r.cliente, gravados), levarPe = LEVAR_FICHA;
     mostrarDepois.forEach(function (f) { f(); }); /* todos os campos já existem: a prévia sai do valor atual */
     return [cab, el("main", { "class": "pos-main" }, [
       origem,
@@ -396,12 +406,14 @@ TELAS.pos = function (args) {
       r.transcricao ? link([icone("transcricao", 18), "Ler a conversa inteira"], "#/reunioes/" + id + "/leitura", { "class": "ligacao ler-tudo", k: "pos-ler",
         on: { click: function () { POS.salvar(); RE.volta = { id: id, href: "#/pos/" + id, rot: "Sugestão" }; } } }) : null,
       el("ul", { "class": "revisao", "aria-label": "Revisão da reunião" }, linhas),
-      blocoFicha(r.ficha, id, r.cliente, gravados),
+      fichaBloco,
       erro,
       naoBate ? el("p", { "class": "conf-desligado", id: "pos-tudo-motivo", k: "pos-tudo-motivo", text: "Confirmar tudo desligado: " + r.conferencia.motivos[0] }) : null,
-      el("div", { "class": "pe-fixo" }, [
+      el("div", { "class": "pe-fixo" + (levarPe ? " com-ficha" : "") }, [
         botao("Confirmar tudo" + (todos.length && todos.length < r.campos.length ? " (" + todos.length + ")" : ""), { "class": "bt cheio", k: "pos-tudo", disabled: todos.length && !naoBate ? null : true,
           "aria-describedby": naoBate ? "pos-tudo-motivo" : null }, function () { if (!naoBate) confirmar(todos); }),
+        levarPe ? botao("Levar para a ficha", { "class": "bt contorno", k: "pos-levar-pe", disabled: naoBate ? true : null,
+          "aria-describedby": naoBate ? "pos-tudo-motivo" : null }, function (ev) { if (!naoBate) levarPe(ev && ev.currentTarget); }) : null,
         s ? botao("Descartar", { "class": "bt quieto", k: "pos-descartar" }, function () { agir("POST", "/api/pos/" + id + "/descartar", {}); })
           : botao("Marcar feita", { "class": "bt quieto", k: "pos-concluir" }, function () { agir("POST", "/api/pos/" + id + "/concluir", {}); })
       ])
