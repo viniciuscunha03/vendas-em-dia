@@ -5,7 +5,7 @@
 ## Esperando o Vini (aprovar ou devolver na Sala)
 
 - Tarefa 4, Sala: tela Tarefas refeita (o que espera você em cima, idade em cada cartão, Entregues recolhidas) e Sala rápida (dados em meio segundo; sem mudança, não baixa nada a cada minuto). Publicada.
-- Tarefa 16: e-mail em branco não trava Confirmar tudo; o assistente de teste lê Cantina e Boa Mesa; combinado sem data vira pergunta, nunca data inventada; botão sem o "(6)".
+- Tarefa 16: e-mail em branco não trava Confirmar tudo; o assistente de teste lê Cantina e Boa Mesa; combinado sem data vira pergunta, nunca data inventada; botão sem o "(6)"; lado pessoal marcado entra confirmado, sem confirmar de novo.
 - Tarefa 8: filtro de dado sensível revisado e reforçado (saúde dita de jeitos comuns).
 - Tarefa 12: etapas 5 (Para lembrar na conversa), 7, 12 e 13.
 - Tarefa 14: tema escuro conferido em todas as telas; antes disso, as sobras de 10/12 às 15h29.
@@ -19,7 +19,6 @@
 
 ## Sobras abertas (idade em sessões)
 
-- Lado pessoal confirmado duas vezes, revisão e ficha (16 e 12; 1 sessão).
 - Telefone do Pietro e assunto a retomar da Boa Mesa não vão à ficha (16; 1).
 - Etapa sugerida não muda a etapa do cliente sem negócio (16; 1).
 - Aviso "Confirmado na ficha" cobre o Para lembrar por 1 segundo (12; 1).
@@ -29,7 +28,7 @@
 ## Próximo objetivo
 
 1. Recados do Vini na Sala (aprovações e devoluções desta sessão).
-2. Sobras acima, começando pelo lado pessoal confirmado duas vezes.
+2. Sobras acima.
 3. Tarefa 10: conferir o que já existe e escrever as etapas.
 4. Lista de melhorias enxuta: tirar o histórico das tarefas 14 e 4 para `arquivo/` (a Sala lê a lista inteira a cada commit), cuidando da Gestão, que lê o Estado da tarefa 14.
 

@@ -164,3 +164,4 @@
 {"data": "2026-12-11", "rodada": "13h30", "hora": "15:18", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 12, "texto": "Aprovado: o lembrete marcado também entra no Para lembrar na conversa."}
 {"data": "2026-12-11", "rodada": "13h30", "hora": "15:22", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 4, "texto": "Devolvi: com os dados reais, a linha do que espera ainda saía quebrada em duas tarefas."}
 {"data": "2026-12-11", "rodada": "13h30", "hora": "15:23", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 4, "texto": "Aprovado: as linhas de Esperando você leem bem com os dados reais. Pode publicar a Sala."}
+{"data": "2026-12-11", "rodada": "13h30", "hora": "15:34", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 16, "texto": "Aprovado: o lado pessoal marcado entra confirmado; não contraria a decisão de 08/12."}
