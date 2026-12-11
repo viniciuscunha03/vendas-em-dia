@@ -20,7 +20,7 @@ python3 app.py
 
 Abre o navegador em `http://127.0.0.1:8765`. Na primeira vez, pede para criar a senha. O registro fica em `dados/painel.db`. Para recomeçar do zero com os dados fictícios, feche o painel e apague esse arquivo.
 
-Testes: `python3 -m unittest discover -s testes -t .` (servidor e registro) e `python3 testes/navegador.py` (dia inteiro no Chromium). Capturas: `python3 ferramentas/capturas.py`. Depois de mudar `web/js/` ou o backend da demonstração: `python3 ferramentas/gerar_demo.py`.
+Testes: `python3 -m unittest discover -s testes -t .` (servidor e registro) e `python3 testes/navegador.py` (dia inteiro no Chromium). Contraste no tema escuro e no claro, em todas as telas: `python3 testes/navegador_tema_escuro.py` (rodar ao mudar cor ou estilo). Capturas: `python3 ferramentas/capturas.py`. Depois de mudar `web/js/` ou o backend da demonstração: `python3 ferramentas/gerar_demo.py`.
 
 ## Mapa das pastas
 
