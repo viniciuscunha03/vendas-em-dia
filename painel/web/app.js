@@ -263,9 +263,9 @@ function desenharCasca() {
   lat.appendChild(el("button", { type: "button", "class": "buscar", k: "lat-buscar", on: { click: abrirBusca } }, [icone("busca", 18), "Buscar", el("kbd", { text: "/" })]));
   NAV.concat([null], NAV_MAIS).forEach(function (it) {
     if (!it) { lat.appendChild(el("div", { "class": "lat-sep", "aria-hidden": "true" })); return; }
-    var semConta = it.r === "agenda"; /* o número de reuniões a registrar fica em Reuniões, não na Agenda */
-    lat.appendChild(el("a", { "class": "lat", href: "#/" + it.r, "aria-current": base === it.r ? "page" : null, "aria-label": semConta ? it.rot : rotuloNav(it, true), k: "lat-" + it.r },
-      [icone(it.ic), el("span", { text: it.longo || it.rot }), it.conta && !semConta ? contaNav(it) : null]));
+    /* 11/12: a Agenda mostra o número (reuniões para registrar), o mesmo do Início e da tela da Agenda */
+    lat.appendChild(el("a", { "class": "lat", href: "#/" + it.r, "aria-current": base === it.r ? "page" : null, "aria-label": rotuloNav(it, true), k: "lat-" + it.r },
+      [icone(it.ic), el("span", { text: it.longo || it.rot }), it.conta ? contaNav(it) : null]));
   });
   lat.appendChild(el("div", { "class": "pe" }, [
     ESTADO.inicio && ESTADO.inicio.relogio_simulado ? el("button", { type: "button", "class": "lat", k: "lat-relogio", on: { click: folhaRelogio } }, [icone("relogio"), el("span", { text: "Relógio: " + ESTADO.inicio.dia_rotulo })]) : null,
@@ -275,9 +275,8 @@ function desenharCasca() {
   ]));
   var abas = limpar(document.getElementById("abas"));
   NAV.forEach(function (it) {
-    var semConta = it.r === "agenda";
-    abas.appendChild(el("a", { "class": "aba", href: "#/" + it.r, "aria-current": base === it.r ? "page" : null, "aria-label": semConta ? it.rot : rotuloNav(it), k: "aba-" + it.r },
-      [icone(it.ic), el("span", { "class": "rot", text: it.rot }), semConta ? null : contaNav(it)]));
+    abas.appendChild(el("a", { "class": "aba", href: "#/" + it.r, "aria-current": base === it.r ? "page" : null, "aria-label": rotuloNav(it), k: "aba-" + it.r },
+      [icone(it.ic), el("span", { "class": "rot", text: it.rot }), contaNav(it)]));
   });
 }
 /* botões de busca e "Mais" no topo de cada tela (no celular) */
@@ -1100,13 +1099,20 @@ TELAS.inicio = function () {
     var diaAg = (ag && ag.dias || []).filter(function (d) { return d.hoje; })[0] || { eventos: [] };
     var comp = ordenarEventos(diaAg.eventos.filter(function (e) { return e.tipo !== "bloco" && (!e.passado || e.registrar); }));
     comp = comp.filter(function (e) { return e.registrar; }).concat(comp.filter(function (e) { return !e.registrar; }));
-    var wAg = widget("w-agenda" + (comp.length && comp[0].registrar ? " tem-reg" : ""), "agenda", "Agenda", comp.length, false, "#/agenda", "w-abrir-agenda",
-      comp.length ? el("div", { "class": "wid-lista" }, comp.slice(0, 3).map(function (e) {
+    /* 11/12 11h (vendedora, 10h21: "3 na tela, 2 no Início, nada no menu"): o número do cartão é o mesmo do menu e da
+       tela da Agenda, as reuniões para registrar (/api/contadores). As de outros dias ganham uma linha para Reuniões. */
+    var nrAg = ESTADO.contadores ? ESTADO.contadores.agenda || 0 : 0;
+    var regOutros = nrAg - comp.filter(function (e) { return e.registrar; }).length;
+    var linhasAg = comp.slice(0, 3).map(function (e) {
         var quem = [e.cliente ? e.cliente.pessoa : null, e.local].filter(Boolean).join(", ");
         return linhaW({ href: e.registrar ? "#/reunioes/" + e.id : "#/agenda", k: "w-ev:" + e.id }, [el("span", { "class": "wh", text: e.inicio }),
           el("span", { "class": "wt" }, [el("span", { "class": "w1", text: e.titulo }),
             el("span", { "class": "w2" + (e.registrar ? " urg" : ""), text: e.registrar ? "Falta registrar a reunião" : (quem || "Até " + e.fim) })])]);
-      })) : vazioW("Nenhum compromisso no resto do dia."));
+    });
+    if (regOutros > 0) linhasAg.unshift(linhaW({ href: "#/reunioes", k: "w-ag-registrar" }, [el("span", { "class": "wt" }, [
+      el("span", { "class": "w1", text: plural(regOutros, "reunião de outro dia", "reuniões de outros dias") }), el("span", { "class": "w2", text: "Para registrar, em Reuniões" })])]));
+    var wAg = widget("w-agenda" + (nrAg ? " tem-reg" : ""), "agenda", "Agenda", nrAg, false, "#/agenda", "w-abrir-agenda",
+      linhasAg.length ? el("div", { "class": "wid-lista" }, linhasAg) : vazioW("Nenhum compromisso no resto do dia."));
 
     /* clientes: retornos atrasados primeiro, depois os próximos */
     var lista = (cli.clientes || []).filter(function (x) { return !x.encerrado && x.proximo_data; });
