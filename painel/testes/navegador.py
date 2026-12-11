@@ -456,6 +456,9 @@ def principal():
         # rodada das 10h de 11/12 (revisor): o comando padrão também testa a tarefa 16 (Levar para a ficha)
         from testes.navegador_levar_ficha_pe import checar
         falhas.extend(checar(b))
+        # rodada das 11h de 11/12: pé baixo no celular e o que falta para Confirmar tudo junto do botão
+        from testes.navegador_pe_baixo import checar as checar_pe
+        falhas.extend(checar_pe(b))
         b.close()
     for k, v in relatorio.items():
         if v["erros"]:

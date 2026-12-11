@@ -497,7 +497,14 @@ body.arrasto{user-select:none;-webkit-user-select:none;cursor:grabbing}
 /* rodada das 5h de 11/12: "Levar para a ficha" ao lado de "Confirmar tudo"; Descartar embaixo, largura toda */
 .pe-fixo.com-ficha{grid-template-columns:1fr 1fr}
 .pe-fixo.com-ficha .bt.quieto{grid-column:1/-1;min-height:var(--alvo)}
-.pe-fixo .pe-pessoal{grid-column:1/-1;display:grid;gap:var(--e1);font-size:var(--t-meta)}
+.pe-fixo .pe-pessoal{grid-column:1/-1;font-size:var(--t-meta)}
+/* rodada das 11h de 11/12: lado pessoal numa linha que abre e fecha; o que falta para Confirmar tudo fica junto do botão */
+.pe-fixo .pe-pessoal summary{min-height:var(--alvo);display:flex;align-items:center;gap:var(--e2);cursor:pointer;font-weight:var(--p-medio)}
+.pe-fixo .pe-marcas{display:grid;gap:var(--e1)}
+.pe-fixo .pe-falta{grid-column:1/-1;margin:0;font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--urgente)}
+.pe-fixo .pe-falta[hidden]{display:none}
+.pe-fixo .erro-campo{grid-column:1/-1;margin:0}
+@media (max-width:899px){ .pe-fixo{padding:var(--e2) 0;gap:var(--e1) var(--e2)} }
 .pe-fixo .pe-marca{display:flex;gap:var(--e2);align-items:flex-start;min-height:44px;cursor:pointer}
 .pe-fixo .pe-marca input{width:20px;height:20px;margin-top:2px;flex:none}
 @media (min-width:900px){ .pe-fixo .pe-pessoal{display:none} }

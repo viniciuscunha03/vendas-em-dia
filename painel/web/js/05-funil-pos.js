@@ -134,11 +134,19 @@ var LEVAR_FICHA = null;
 /* rodada das 10h de 11/12 (vendedora, 06h20: "a caixa do 2021 fica fora da tela quando leio o pé"): no celular o lado
    pessoal a confirmar também aparece no pé fixo, com a mesma marca do bloco (marcar num lugar marca no outro). */
 var PE_PESSOAL = null;
-var PE_DIZ = "Confirmar tudo grava a revisão inteira, com as tarefas. Levar para a ficha grava só o que você marcou acima e não confirma as tarefas.";
+/* rodada das 11h de 11/12 (vendedora, 10h21: "não sei se Confirmar tudo leva o pessoal junto"; "o pé ocupa 44% da tela"):
+   frase mais curta, dizendo que o lado pessoal não vai no Confirmar tudo. */
+var PE_DIZ = "Confirmar tudo grava a revisão, com as tarefas, sem o lado pessoal. Levar para a ficha grava só o marcado e não confirma as tarefas.";
+var PE_DIZ_SO = "Confirmar tudo grava a revisão inteira, com as tarefas.";
 function blocoFicha(f, id, cliente, gravados) {
   LEVAR_FICHA = null; PE_PESSOAL = null;
   if (!f) return null;
-  var levada = gravados.indexOf("ficha") >= 0, marcas = [], noPe = [];
+  var levada = gravados.indexOf("ficha") >= 0, marcas = [], noPe = [], pareados = [], resumoPe = null;
+  function contarPe() {
+    if (!resumoPe) return;
+    var n = pareados.filter(function (x) { return x.checked; }).length;
+    resumoPe.textContent = "Lado pessoal: " + n + " de " + pareados.length + " marcado" + (pareados.length > 1 ? "s" : "") + ". Só vai se marcar.";
+  }
   function caixa(nome, i, texto, k) {
     /* decisão do orquestrador (11/12, 4h, privacidade e voz da vendedora): o lado pessoal vem desmarcado; ela marca o que quer */
     var liga = !levada && nome !== "pessoal";
@@ -147,8 +155,9 @@ function blocoFicha(f, id, cliente, gravados) {
     marcas.push({ nome: nome, i: i, c: c });
     if (nome === "pessoal" && !levada) {
       var m = el("input", { type: "checkbox", k: "pe-" + k, "aria-label": "Levar para a ficha: " + texto });
-      m.addEventListener("change", function () { c.checked = m.checked; });
-      c.addEventListener("change", function () { m.checked = c.checked; });
+      m.addEventListener("change", function () { c.checked = m.checked; contarPe(); });
+      c.addEventListener("change", function () { m.checked = c.checked; contarPe(); });
+      pareados.push(m);
       noPe.push(el("label", { "class": "pe-marca" }, [m, el("span", { text: texto })]));
     }
     return el("li", null, el("label", { "class": "ficha-marca" }, [c, el("span", { text: texto })]));
@@ -185,7 +194,12 @@ function blocoFicha(f, id, cliente, gravados) {
     bt,
     levada && cliente ? link("Ver na ficha", "#/clientes/" + cliente.id, { "class": "bt quieto", k: "pos-ver-ficha" }) : null]);
   /* as caixas do pé nascem junto com as do bloco (acima) */
-  if (noPe.length) PE_PESSOAL = el("div", { "class": "pe-pessoal", k: "pos-pe-pessoal" }, [el("b", { text: "Lado pessoal, só vai se você marcar" })].concat(noPe));
+  /* rodada das 11h de 11/12 (vendedora, 10h21: o pé ocupava 44% da tela em 390 px): as caixas ficam numa linha que abre e fecha */
+  if (noPe.length) {
+    resumoPe = el("summary", { k: "pos-pe-pessoal-abre" });
+    PE_PESSOAL = el("details", { "class": "pe-pessoal", k: "pos-pe-pessoal" }, [resumoPe, el("div", { "class": "pe-marcas" }, noPe)]);
+    contarPe();
+  }
   return sec;
 }
 function blocoConferencia(id, k, origemTexto) {
@@ -335,7 +349,7 @@ TELAS.pos = function (args) {
       tarefa: function () { return [el("label", { "for": "pos-tarefa", "class": "so-leitor", text: NOME_CAMPO.tarefa }), tarefaT, tarefaD]; },
       email: function () { return [emailA, emailC, el("p", { "class": "nota", text: "Confirmar guarda como rascunho na caixa de entrada. Só envia quando você tocar em Enviar." })]; }
     };
-    var semSugestao = !s, mostrarDepois = [];
+    var semSugestao = !s, mostrarDepois = [], abrirCampo = {};
     var emailDesligado = !!(s && r.conferencia && !r.conferencia.bate); /* o rascunho promete prazos da análise: não sai se ela não bate */
     function linhaRevisao(k) {
       if (k === "etapa" && !r.negocio) return null;
@@ -371,6 +385,7 @@ TELAS.pos = function (args) {
         if (abrir) { var f = edita.querySelector("textarea, input, select"); if (f) f.focus(); }
         else { POS.salvar(); mostrar(); ver.focus(); }
       }
+      abrirCampo[k] = function () { if (edita.hidden) alternar(true); };
       var rot = el("span", { "class": "rev-rot" }, [NOME_CAMPO[k], feito ? selo("ok", "Gravado") : null]);
       var ver = feito
         ? el("div", { "class": "rev-ver" }, [rot, val])
@@ -412,27 +427,64 @@ TELAS.pos = function (args) {
     }
     var linhas = r.campos.map(linhaRevisao);
     var fichaBloco = blocoFicha(r.ficha, id, r.cliente, gravados), levarPe = LEVAR_FICHA, pePessoal = PE_PESSOAL;
+    /* rodada das 11h de 11/12 (vendedora, 10h21: "Confirmar tudo parece não fazer nada, o aviso fica muito abaixo"):
+       o que falta para Confirmar tudo aparece no pé, junto do botão, e o toque leva ao campo. Mesmas regras do servidor. */
+    function faltando() {
+      var v = valores(), l = [];
+      function vazio(x) { return !String(x || "").trim(); }
+      todos.forEach(function (k) {
+        if (k === "resumo" || k === "quer" || k === "objecoes") { if (vazio(v[k])) l.push({ k: k, f: ctl[k], t: { resumo: "o resumo", quer: "o que o cliente quer", objecoes: "as objeções" }[k] }); }
+        else if (k === "tarefa") {
+          if (vazio(v.tarefa.titulo)) l.push({ k: k, f: tarefaT, t: "a próxima tarefa" });
+          if (vazio(v.tarefa.data)) l.push({ k: k, f: tarefaD, t: "a data da próxima tarefa" });
+        } else if (k === "email") {
+          if (vazio(v.email.assunto)) l.push({ k: k, f: emailA, t: "o assunto do e-mail" });
+          if (vazio(v.email.corpo)) l.push({ k: k, f: emailC, t: "o texto do e-mail" });
+        }
+      });
+      return l;
+    }
+    var peFalta = el("p", { "class": "pe-falta", id: "pos-pe-falta", k: "pos-pe-falta", role: "status", hidden: true });
+    function mostrarFalta() {
+      var l = naoBate ? [] : faltando();
+      peFalta.hidden = !l.length;
+      var nomes = l.map(function (x) { return x.t; });
+      if (nomes.length > 2) nomes = [nomes[0], "mais " + (nomes.length - 1)];
+      peFalta.textContent = l.length ? "Falta preencher " + nomesComE(nomes) + "." : "";
+      return l;
+    }
+    function tocarTudo() {
+      if (naoBate) return;
+      var l = mostrarFalta();
+      if (!l.length) { confirmar(todos); return; }
+      abrirCampo[l[0].k]();
+      l[0].f.focus({ preventScroll: true });
+      l[0].f.scrollIntoView({ block: "center" });
+    }
     mostrarDepois.forEach(function (f) { f(); }); /* todos os campos já existem: a prévia sai do valor atual */
-    return [cab, el("main", { "class": "pos-main" }, [
+    var principal = el("main", { "class": "pos-main", on: { input: mostrarFalta, change: mostrarFalta } }, [
       origem,
       blocoConferencia(id, s ? r.conferencia : null, r.transcricao_origem),
       r.transcricao ? link([icone("transcricao", 18), "Ler a conversa inteira"], "#/reunioes/" + id + "/leitura", { "class": "ligacao ler-tudo", k: "pos-ler",
         on: { click: function () { POS.salvar(); RE.volta = { id: id, href: "#/pos/" + id, rot: "Sugestão" }; } } }) : null,
       el("ul", { "class": "revisao", "aria-label": "Revisão da reunião" }, linhas),
       fichaBloco,
-      erro,
       naoBate ? el("p", { "class": "conf-desligado", id: "pos-tudo-motivo", k: "pos-tudo-motivo", text: "Confirmar tudo desligado: " + r.conferencia.motivos[0] }) : null,
       el("div", { "class": "pe-fixo" + (levarPe ? " com-ficha" : "") }, [
         /* rodada das 6h de 11/12 (vendedora, 05h: "o pé não diz se Levar para a ficha também confirma as tarefas") */
         levarPe ? pePessoal : null,
-        levarPe ? el("p", { "class": "pe-diz", k: "pos-pe-diz", id: "pos-pe-diz", text: PE_DIZ }) : null,
+        el("p", { "class": "pe-diz", k: "pos-pe-diz", id: "pos-pe-diz", text: levarPe ? PE_DIZ : PE_DIZ_SO }),
+        peFalta,
+        erro,
         botao("Confirmar tudo" + (todos.length && todos.length < r.campos.length ? " (" + todos.length + ")" : ""), { "class": "bt cheio", k: "pos-tudo", disabled: todos.length && !naoBate ? null : true,
-          "aria-describedby": naoBate ? "pos-tudo-motivo" : (levarPe ? "pos-pe-diz" : null) }, function () { if (!naoBate) confirmar(todos); }),
+          "aria-describedby": naoBate ? "pos-tudo-motivo" : "pos-pe-diz" }, tocarTudo),
         levarPe ? botao("Levar para a ficha", { "class": "bt contorno", k: "pos-levar-pe", disabled: naoBate ? true : null,
           "aria-describedby": naoBate ? "pos-tudo-motivo" : "pos-pe-diz" }, function (ev) { if (!naoBate) levarPe(ev && ev.currentTarget); }) : null,
         s ? botao("Descartar", { "class": "bt quieto", k: "pos-descartar" }, function () { agir("POST", "/api/pos/" + id + "/descartar", {}); })
           : botao("Marcar feita", { "class": "bt quieto", k: "pos-concluir" }, function () { agir("POST", "/api/pos/" + id + "/concluir", {}); })
       ])
-    ])];
+    ]);
+    mostrarFalta();
+    return [cab, principal];
   });
 };
