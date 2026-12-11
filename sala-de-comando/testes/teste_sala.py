@@ -19,7 +19,7 @@ lista=lista.replace("### 14. ","### 14x. ",1)+("\n### 14. Redesenho de teste\n- 
  "\n### 96. Construção com histórico\n- Agente: sessao\n- Estado: em construção (falta a etapa 2). Antes: esperando o Vini na etapa 1.\n- Objetivo: teste.\n"
  "\n### 95. Faltas com espera\n- Agente: sessao\n- Estado: em construção desde 08/12. Faltam as etapas 5 e 7; a 12 (feita em 08/12) espera o revisor. Etapas 4 e 6 aprovadas.\n- Objetivo: teste.\n"
  "\n### 94. Falta com parêntese\n- Agente: sessao\n- Estado: em construção. Mudanças aprovadas pelo Vini em 11/12. Falta o item 2 e as sobras (e-mail em branco, Agenda). (histórico em outro arquivo)\n- Objetivo: teste.\n"
- "\n### 92. Esperando com resto\n- Agente: sessao\n- Estado: esperando o Vini também no tema escuro conferido, tarefa segue em construção (Revisor 11/12: APROVADO).\n- Objetivo: teste.\n"
+ "\n### 92. Esperando com resto\n- Agente: sessao\n- Estado: esperando o Vini também no tema escuro conferido e na Sala rápida, tarefa segue em construção (Revisor 11/12: APROVADO).\n- Objetivo: teste.\n"
  "\n### 93. Travada de teste\n- Agente: sessao\n- Estado: travada desde 10/12\n- Pergunta ao Vini: Posso usar a conta de teste?\n- Objetivo: teste.\n"
  "\n### 98. Revisão antiga de teste\n- Agente: construtor\n- Estado: em revisão (desde 08/12)\n- Objetivo: teste.\n")
 import datetime
@@ -140,7 +140,7 @@ async def main():
     assert cart["99"][0].startswith("Abra para aprovar ou devolver") and cart["99"][1] == "Sem data anotada", "cartão esperando sem dizer o que espera: %s" % cart["99"]
     # Dados reais de 11/12: o que espera sai sem "tarefa segue em construção" e sem "também no"
     c92 = await pg.evaluate("[...document.querySelectorAll('#vista-tarefas article.ct')].filter(a => a.querySelector('.abrir').textContent.startsWith('92.')).map(a => a.querySelector('.falta-ct').textContent)[0]")
-    assert c92 == "Abra para aprovar ou devolver: tema escuro conferido.", "linha do que espera com sobra: %s" % c92
+    assert c92 == "Abra para aprovar ou devolver: tema escuro conferido e Sala rápida.", "linha do que espera com sobra: %s" % c92
     # Etapa 9: estado que fala em "esperando o Vini" numa tarefa de outra coluna ganha aviso no cartão
     avisos = await pg.evaluate("[...document.querySelectorAll('#vista-tarefas article.ct')].filter(a => a.querySelector('.aviso-ct')).map(a => a.querySelector('.abrir').textContent)"); print("cartões com aviso de estado:", avisos)
     assert "97. Construção com parte esperando" in avisos and not any(a.startswith("99.") or a.startswith("96.") for a in avisos), "aviso de estado esperando o Vini em outra coluna errado: %s" % avisos

@@ -1128,7 +1128,7 @@ function linhaTarefa(t){
   const e = String(t.estadoOrig || ""), sem = s => s.replace(/\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
   if(t.travada) return t.pergunta ? "Precisa de você: " + encurta(t.pergunta, 90) : "Travada: precisa de algo seu.";
   if(t.coluna === "afazer") return "Ainda não começou.";
-  if(t.coluna === "esperando"){ const m = e.match(/esperando o vini\s*([^:.;(]*)/i); const resto = m ? m[1].replace(/,?\s*aprovad[ao]s? pelo revisor\s*$/i, "").replace(/,?\s*(a )?tarefa segue em constru\S*\s*$/i, "").replace(/^(tamb[eé]m\s+)?(n[ao]s?|em)\s+/i, "").trim() : "";
+  if(t.coluna === "esperando"){ const m = e.match(/esperando o vini\s*([^:.;(]*)/i); const resto = m ? m[1].replace(/,?\s*aprovad[ao]s? pelo revisor\s*$/i, "").replace(/,?\s*(a )?tarefa segue em constru\S*\s*$/i, "").replace(/^(tamb[eé]m\s+)?(n[ao]s?|em)\s+/i, "").replace(/\s+e\s+n[ao]s?\s+/gi, " e ").trim() : "";
     return "Abra para aprovar ou devolver" + (resto ? ": " + resto : "") + "."; }
   // "Falta" até o fim da frase, com os parênteses fechados (devolução do revisor, 11/12 13h40).
   const f = e.match(/\bfaltam?\b[^.]*/i); if(f) return capital(encurta(fechaParenteses(f[0]), 130)).replace(/\.*$/, ".");
