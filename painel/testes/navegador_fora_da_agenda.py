@@ -126,16 +126,12 @@ def rodar(b, largo, falhas):
     # 11/12 5h (vendedora): a visita de 17/12 já está marcada; a ficha não manda mais marcar
     if "marcar uma visita" in pg.locator("main").inner_text():
         falhas.append("%s: a ficha ainda manda marcar uma visita que já está marcada" % nome)
-    # 11/12 5h (vendedora: "não achei onde confirmar o a confirmar"): Confirmar na linha do tempo
-    sim = pg.locator("[data-k^='pessoal-sim:']")
-    if sim.count() != 1:
-        falhas.append("%s: a ficha não mostra Confirmar no lado pessoal a confirmar" % nome)
-    else:
-        sim.click()
-        pg.wait_for_function("!document.querySelector(\"[data-k^='pessoal-sim:']\")", timeout=10000)
-        tl = pg.locator("[aria-label='Linha do tempo']").inner_text()
-        if "2021" not in tl or "a confirmar" in tl:
-            falhas.append("%s: o lado pessoal não ficou confirmado na linha do tempo" % nome)
+    # sessão das 13h30 de 11/12 (usuária de teste: "confirmei duas vezes"): marcar e levar já confirma; nada a confirmar de novo
+    if pg.locator("[data-k^='pessoal-sim:']").count():
+        falhas.append("%s: a ficha ainda pede para confirmar o lado pessoal que ela já marcou" % nome)
+    tl = pg.locator("[aria-label='Linha do tempo']").inner_text()
+    if "2021" not in tl or "a confirmar" in tl:
+        falhas.append("%s: o lado pessoal marcado não entrou confirmado na linha do tempo" % nome)
     pg.evaluate("location.hash = '#/reunioes'")
     pg.wait_for_selector("text=Ateliê Margarida")
     if not re.search(r"(?<!\d)0?3 dez", pg.locator("[data-k^='reu:']", has_text="Ateliê Margarida").first.inner_text()):

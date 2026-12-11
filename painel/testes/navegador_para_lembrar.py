@@ -2,7 +2,7 @@
 """Teste no Chromium (tarefa 12, etapas 5 e 7, sessão das 13h30 de 11/12), na demonstração, em 390 e 1280 px.
 
 Fluxo da usuária de teste: registra a conversa do Ateliê pela pasta, marca o lado pessoal "aberto em 2021" e o do
-aniversário (11/12), leva para a ficha, confirma os dois no quadro Entrou agora e abre a ficha por Clientes.
+aniversário (11/12), leva para a ficha (marcar e levar já confirma) e abre a ficha por Clientes.
 1. O Antes de ligar mostra "Para lembrar na conversa" com os dois e o lembrete da promoção, o que tem data primeiro.
 2. O que ela não confirmou não aparece; nada passa da largura da tela; sem erro e sem rede para fora.
 Também roda dentro de testes/navegador.py (checar).
@@ -59,13 +59,6 @@ def rodar(b, largo, falhas):
     pg.locator("[data-k=pos-levar-pe]").click()
     pg.wait_for_selector("[data-k=f-entrou]", timeout=10000)
     pg.wait_for_timeout(400)
-    for _ in range(2):
-        sim = pg.locator("[data-k=f-entrou] [data-k^='entrou-pessoal-sim:']")
-        if not sim.count():
-            falhas.append("%s: faltou o Confirmar do lado pessoal no Entrou agora" % nome)
-            break
-        sim.first.click()
-        pg.wait_for_timeout(700)
     pg.evaluate("location.hash = '#/clientes'")
     pg.wait_for_selector("main a.cli")
     pg.locator("main a.cli", has_text="Margarida").first.click()

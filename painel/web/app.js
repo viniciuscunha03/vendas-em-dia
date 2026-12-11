@@ -1628,7 +1628,8 @@ function pedidosAntes(f, bloco) {
   junta(bloco, partes);
   return bloco;
 }
-/* lado pessoal "a confirmar" que veio da reunião: Confirmar ou Não é isso, na linha do tempo e no quadro Entrou agora */
+/* lado pessoal "a confirmar" gravado antes de 11/12 (desde a sessão das 13h30, marcar e levar para a ficha já confirma):
+   Confirmar ou Não é isso, na linha do tempo e no quadro Entrou agora */
 var PESSOAL_AC = "Lado pessoal, a confirmar";
 function aConfirmar(a) { return a.titulo === PESSOAL_AC && a.tipo === "anotacao"; }
 function botoesPessoal(a, pre) {

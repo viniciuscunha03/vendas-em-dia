@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uPSF2ryIG58laGVaUx2+RAUpmvYL76cuOcFlJzF2jVo='; style-src 'sha256-hJoj/wv3j6uPRBpTWJDUk2z3YOfFJI/MLhloFfV3ai4='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8GMaFUe/nW1mrvrPZXFCUOeCzyclMIAjGgvbjGHj77Q='; style-src 'sha256-hJoj/wv3j6uPRBpTWJDUk2z3YOfFJI/MLhloFfV3ai4='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2219,7 +2219,8 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     }
     grupo("Levado para a ficha", function () {
       if (b.etapa === true && f.etapa) { atualizar("contatos", cid, { etapa: f.etapa.sugerida }); entrou.push("Etapa: " + f.etapa.sugerida); marcadosN++; }
-      [["Lado pessoal, a confirmar", "pessoal"], ["Lembrete (não é tarefa)", "lembretes"]].forEach(function (p) {
+      /* marcar na revisão e tocar em Levar para a ficha já é o sim dela: o lado pessoal entra confirmado (igual ao servidor) */
+      [["Lado pessoal", "pessoal"], ["Lembrete (não é tarefa)", "lembretes"]].forEach(function (p) {
         marcados(p[1], f[p[1]]).forEach(function (texto) {
           if (SENSIVEL.tem(texto)) return; /* dado sensível continua descartado */
           novaAtividade("anotacao", p[0], texto, cid, nid, { origem: "ia", externos: { quando: quando } });
@@ -4849,7 +4850,8 @@ function pedidosAntes(f, bloco) {
   junta(bloco, partes);
   return bloco;
 }
-/* lado pessoal "a confirmar" que veio da reunião: Confirmar ou Não é isso, na linha do tempo e no quadro Entrou agora */
+/* lado pessoal "a confirmar" gravado antes de 11/12 (desde a sessão das 13h30, marcar e levar para a ficha já confirma):
+   Confirmar ou Não é isso, na linha do tempo e no quadro Entrou agora */
 var PESSOAL_AC = "Lado pessoal, a confirmar";
 function aConfirmar(a) { return a.titulo === PESSOAL_AC && a.tipo === "anotacao"; }
 function botoesPessoal(a, pre) {

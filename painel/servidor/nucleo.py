@@ -1301,7 +1301,9 @@ class Painel(Reunioes):
                 self.reg.atualizar("contatos", cid, {"etapa": f["etapa"]["sugerida"]})
                 entrou.append("Etapa: " + f["etapa"]["sugerida"])
                 marcados_n += 1
-            for tit, nome in (("Lado pessoal, a confirmar", "pessoal"), ("Lembrete (não é tarefa)", "lembretes")):
+            # sessão das 13h30 de 11/12 (usuária de teste: "confirmei a mesma coisa duas vezes"): marcar na revisão e tocar
+            # em Levar para a ficha já é o sim da vendedora; o lado pessoal entra confirmado, e o Desfazer volta tudo
+            for tit, nome in (("Lado pessoal", "pessoal"), ("Lembrete (não é tarefa)", "lembretes")):
                 for texto in marcados(nome, f[nome]):
                     if sensivel.tem_sensivel(texto):
                         continue  # dado sensível continua descartado

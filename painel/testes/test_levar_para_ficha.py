@@ -51,7 +51,8 @@ class TestLevarParaFicha(unittest.TestCase):
         depois = self.ficha()
         self.assertEqual(depois["etapa"], "Em conversa")
         linha = depois["linha"]
-        pessoal = [a["corpo"] for a in linha if a["titulo"] == "Lado pessoal, a confirmar"]
+        # sessão das 13h30 de 11/12: marcar e levar já é o sim dela; o lado pessoal entra confirmado
+        pessoal = [a["corpo"] for a in linha if a["titulo"] == "Lado pessoal"]
         self.assertEqual(sorted(pessoal), sorted(self.f["pessoal"]))
         self.assertTrue(any(a["titulo"] == "Lembrete (não é tarefa)" and "11/12" in a["corpo"] for a in linha))
         reuniao = [a for a in linha if a["tipo"] == "reuniao"]
@@ -115,8 +116,12 @@ class TestLevarParaFicha(unittest.TestCase):
         return [a for a in self.ficha()["linha"] if a["titulo"].startswith("Lado pessoal")]
 
     def test_confirmar_o_lado_pessoal_na_ficha(self):
-        # rodada das 5h de 11/12 (vendedora, 04h18): "não achei onde confirmar o a confirmar na ficha"
-        self.levar({"pessoal": [0, 2]})
+        # rodada das 5h de 11/12 (vendedora, 04h18): "não achei onde confirmar o a confirmar na ficha". Desde a sessão das
+        # 13h30 de 11/12 o Levar para a ficha já grava confirmado; o Confirmar e o Não é isso ficam para o "a confirmar"
+        # que já estava na ficha antes disso.
+        with self.p.reg.grupo("Teste: lado pessoal a confirmar de antes"):
+            for texto in (self.f["pessoal"][0], self.f["pessoal"][2]):
+                self.p.nova_atividade("anotacao", "Lado pessoal, a confirmar", texto, self.cid)
         a, b = self.pessoais()
         st, r = chamar(self.p, "POST", "/api/atividades/%d/pessoal" % a["id"], {"confirmar": True})
         self.assertEqual(st, 200)
@@ -128,6 +133,7 @@ class TestLevarParaFicha(unittest.TestCase):
         self.assertEqual(sorted(x["titulo"] for x in self.pessoais()), ["Lado pessoal", "Lado pessoal, a confirmar"])
         # só vale para o lado pessoal a confirmar
         self.assertEqual(chamar(self.p, "POST", "/api/atividades/%d/pessoal" % a["id"], {"confirmar": True})[0], 404)
+        self.levar({"pessoal": []})  # grava o registro da reunião na linha do tempo
         reuniao = [x for x in self.ficha()["linha"] if x["tipo"] == "reuniao"][0]
         self.assertEqual(chamar(self.p, "POST", "/api/atividades/%d/pessoal" % reuniao["id"], {"confirmar": False})[0], 404)
         self.assertEqual(chamar(self.p, "POST", "/api/atividades/%d/pessoal" % b["id"], {"confirmar": "sim"})[0], 400)
@@ -197,13 +203,10 @@ class TestParidadeLevarParaFicha(unittest.TestCase):
                    ["GET", "/api/pos/%d" % eid],
                    ["GET", "/api/clientes/%d" % cid]]
         py = [dict(zip(("status", "dados"), chamar(p, x[0], x[1], x[2] if len(x) > 2 else None))) for x in pedidos]
-        # rodada das 5h: confirmar e tirar o lado pessoal na ficha (os números das linhas vêm do servidor)
+        # sessão das 13h30 de 11/12: levar de novo grava o lado pessoal já confirmado; Desfazer volta (os dois lados iguais)
         chamar(p, "POST", "/api/pos/%d/ficha" % eid, {"pessoal": [0, 2]})
         pedidos.append(["POST", "/api/pos/%d/ficha" % eid, {"pessoal": [0, 2]}])
-        ids = [a["id"] for a in chamar(p, "GET", "/api/clientes/%d" % cid)[1]["linha"] if a["titulo"] == "Lado pessoal, a confirmar"]
-        mais = [["POST", "/api/atividades/%d/pessoal" % ids[0], {"confirmar": True}],
-                ["POST", "/api/atividades/%d/pessoal" % ids[1], {"confirmar": False}],
-                ["GET", "/api/clientes/%d" % cid],
+        mais = [["GET", "/api/clientes/%d" % cid],
                 ["POST", "/api/desfazer", {}],
                 ["GET", "/api/clientes/%d" % cid]]
         py.append({"status": 200, "dados": None})

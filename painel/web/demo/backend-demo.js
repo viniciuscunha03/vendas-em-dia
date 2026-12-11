@@ -1035,7 +1035,8 @@
     }
     grupo("Levado para a ficha", function () {
       if (b.etapa === true && f.etapa) { atualizar("contatos", cid, { etapa: f.etapa.sugerida }); entrou.push("Etapa: " + f.etapa.sugerida); marcadosN++; }
-      [["Lado pessoal, a confirmar", "pessoal"], ["Lembrete (não é tarefa)", "lembretes"]].forEach(function (p) {
+      /* marcar na revisão e tocar em Levar para a ficha já é o sim dela: o lado pessoal entra confirmado (igual ao servidor) */
+      [["Lado pessoal", "pessoal"], ["Lembrete (não é tarefa)", "lembretes"]].forEach(function (p) {
         marcados(p[1], f[p[1]]).forEach(function (texto) {
           if (SENSIVEL.tem(texto)) return; /* dado sensível continua descartado */
           novaAtividade("anotacao", p[0], texto, cid, nid, { origem: "ia", externos: { quando: quando } });

@@ -4,7 +4,7 @@
 A vendedora (rodada das 5h): "o pé não diz se Levar para a ficha também confirma as tarefas"; "Confirmar e Não é
 isso ficam no meio da linha do tempo, longe do quadro Entrou agora"; "o ícone de Tarefas diz 16 e o Início diz 15".
 1. O pé fixo da revisão diz, sem rolar, o que cada botão faz.
-2. O lado pessoal a confirmar tem Confirmar no quadro Entrou agora, e o quadro mostra que ficou confirmado.
+2. O lado pessoal marcado entra confirmado (sem um segundo Confirmar), e o quadro Entrou agora mostra o que entrou.
 3. Depois de levar para a ficha, o número de Tarefas do menu é o mesmo do Início.
 4. O aviso "Levado para a ficha" não cobre "Por que falar hoje", no celular e no computador (rodada das 10h de 11/12).
 5. No celular a caixa do lado pessoal (2021) também fica no pé, visível sem rolar.
@@ -127,20 +127,15 @@ def rodar(b, largo, falhas, parte):
         esperado = "1 item marcado" if marcadas == 1 else "%d itens marcados" % marcadas
         if esperado not in t:
             falhas.append("%s: marcou %d e o aviso diz %r" % (nome, marcadas, t))
-    # 2. Confirmar no quadro Entrou agora
-    sim = pg.locator("[data-k=f-entrou] [data-k^='entrou-pessoal-sim:']")
-    if sim.count() != 1:
-        falhas.append("%s: o quadro Entrou agora não tem Confirmar no lado pessoal (%d)" % (nome, sim.count()))
-    else:
-        sim.click()
-        pg.wait_for_function("!document.querySelector(\"[data-k^='entrou-pessoal-sim:']\")", timeout=10000)
-        if not pg.locator("[data-k=f-entrou]").count():
-            falhas.append("%s: o quadro Entrou agora sumiu depois de confirmar" % nome)
-        elif "Lado pessoal, confirmado" not in pg.locator("[data-k=f-entrou]").inner_text():
-            falhas.append("%s: o quadro Entrou agora não diz que o lado pessoal ficou confirmado" % nome)
-        tl = pg.locator("[aria-label='Linha do tempo']").inner_text()
-        if "2021" not in tl or "a confirmar" in tl:
-            falhas.append("%s: o lado pessoal não ficou confirmado na linha do tempo" % nome)
+    # 2. sessão das 13h30 de 11/12 (usuária de teste: "confirmei a mesma coisa duas vezes"): o que ela marcou entra
+    #    confirmado; o quadro Entrou agora diz isso e não pede um segundo Confirmar
+    if pg.locator("[data-k=f-entrou] [data-k^='entrou-pessoal-sim:']").count():
+        falhas.append("%s: o quadro Entrou agora ainda pede Confirmar no lado pessoal já marcado" % nome)
+    elif "Lado pessoal: " not in pg.locator("[data-k=f-entrou]").inner_text():
+        falhas.append("%s: o quadro Entrou agora não mostra o lado pessoal que entrou" % nome)
+    tl = pg.locator("[aria-label='Linha do tempo']").inner_text()
+    if "2021" not in tl or "a confirmar" in tl:
+        falhas.append("%s: o lado pessoal marcado não entrou confirmado na linha do tempo" % nome)
 
     c.close()
     if erros:
