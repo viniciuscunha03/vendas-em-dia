@@ -6,7 +6,10 @@ isso ficam no meio da linha do tempo, longe do quadro Entrou agora"; "o ícone d
 1. O pé fixo da revisão diz, sem rolar, o que cada botão faz.
 2. O lado pessoal a confirmar tem Confirmar no quadro Entrou agora, e o quadro mostra que ficou confirmado.
 3. Depois de levar para a ficha, o número de Tarefas do menu é o mesmo do Início.
+4. O aviso "Levado para a ficha" não cobre "Por que falar hoje", no celular e no computador (rodada das 10h de 11/12).
 5. No celular a caixa do lado pessoal (2021) também fica no pé, visível sem rolar.
+6. O número do aviso é o de caixas marcadas (rodada das 10h de 11/12: "diz 6 itens, mas marquei 4").
+Também roda dentro de testes/navegador.py (checar).
 
 Uso: python3 testes/navegador_levar_ficha_pe.py
 """
@@ -88,6 +91,7 @@ def rodar(b, largo, falhas, parte):
         pe.click()
         if not pg.locator("label.ficha-marca", has_text="2021").locator("input").is_checked():
             falhas.append("%s: marcar no pé não marcou o lado pessoal no bloco" % nome)
+    marcadas = pg.locator("label.ficha-marca input:checked").count()
     pg.locator("[data-k=pos-levar-pe]").click()
     pg.wait_for_selector("[data-k=f-entrou]", timeout=10000)
     if parte == "contador":
@@ -102,19 +106,24 @@ def rodar(b, largo, falhas, parte):
         if erros:
             falhas.append("%s: erros no console: %s" % (nome, erros))
         return
-    # 4. (rodada das 7h de 11/12) no celular o aviso "Levado para a ficha" não cobre "Por que falar hoje"
-    if not largo:
-        pg.wait_for_timeout(300)
-        porque = pg.locator(".porque-f").bounding_box()
-        for sel in ("#torrada", "[data-k=f-entrou-aviso]"):
-            loc = pg.locator(sel)
-            if not loc.count() or not loc.is_visible():
-                continue
-            cx = loc.bounding_box()
-            if porque and cx and cx["y"] < porque["y"] + porque["height"] and porque["y"] < cx["y"] + cx["height"]:
-                falhas.append("%s: o aviso %s cobre Por que falar hoje" % (nome, sel))
-        if not pg.locator("[data-k=f-entrou-aviso]").is_visible() or not pg.locator("[data-k=f-entrou-aviso-desfazer]").count():
-            falhas.append("%s: o aviso Levado para a ficha, com Desfazer, não aparece no quadro Entrou agora" % nome)
+    # 4. (rodada das 7h de 11/12; computador na rodada das 10h) o aviso "Levado para a ficha" não cobre "Por que falar hoje"
+    pg.wait_for_timeout(300)
+    porque = pg.locator(".porque-f").bounding_box()
+    for sel in ("#torrada", "[data-k=f-entrou-aviso]"):
+        loc = pg.locator(sel)
+        if not loc.count() or not loc.is_visible():
+            continue
+        cx = loc.bounding_box()
+        if porque and cx and cx["y"] < porque["y"] + porque["height"] and porque["y"] < cx["y"] + cx["height"]:
+            falhas.append("%s: o aviso %s cobre Por que falar hoje" % (nome, sel))
+    if not pg.locator("[data-k=f-entrou-aviso]").is_visible() or not pg.locator("[data-k=f-entrou-aviso-desfazer]").count():
+        falhas.append("%s: o aviso Levado para a ficha, com Desfazer, não aparece no quadro Entrou agora" % nome)
+    else:
+        # 6. o número do aviso bate com as caixas que ela marcou
+        t = pg.locator("[data-k=f-entrou-aviso]").inner_text()
+        esperado = "1 item marcado" if marcadas == 1 else "%d itens marcados" % marcadas
+        if esperado not in t:
+            falhas.append("%s: marcou %d e o aviso diz %r" % (nome, marcadas, t))
     # 2. Confirmar no quadro Entrou agora
     sim = pg.locator("[data-k=f-entrou] [data-k^='entrou-pessoal-sim:']")
     if sim.count() != 1:
@@ -137,20 +146,26 @@ def rodar(b, largo, falhas, parte):
         falhas.append("%s: requisições para fora: %s" % (nome, fora))
 
 
+def checar(b):
+    """Roda as checagens com o navegador já aberto e devolve as falhas (usado também por testes/navegador.py)."""
+    falhas = []
+    for parte in ("entrou", "contador"):
+        rodar(b, False, falhas, parte)
+        rodar(b, True, falhas, parte)
+    return falhas
+
+
 def principal():
     import gerar_demo
     gerar_demo.gerar()
-    falhas = []
     with sync_playwright() as pw:
         b = pw.chromium.launch()
-        for parte in ("entrou", "contador"):
-            rodar(b, False, falhas, parte)
-            rodar(b, True, falhas, parte)
+        falhas = checar(b)
         b.close()
     if falhas:
         print("\n".join(falhas))
         sys.exit(1)
-    print("OK: pé da revisão explica os botões, Confirmar no Entrou agora, Tarefas igual no menu e no Início, 390 e 1280 px.")
+    print("OK: pé da revisão explica os botões, Confirmar no Entrou agora, Tarefas igual no menu e no Início, aviso sem cobrir e com o número marcado, 390 e 1280 px.")
 
 
 if __name__ == "__main__":

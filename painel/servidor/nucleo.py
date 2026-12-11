@@ -23,7 +23,8 @@ TIPOS_CONTATO = {"ligacao", "whatsapp", "email", "reuniao", "anotacao"}
 NOME_TIPO = {"anotacao": "Anotação", "reuniao": "Reunião", "ligacao": "Ligação", "email": "E-mail",
              "whatsapp": "WhatsApp", "tarefa": "Tarefa"}
 NOME_ORIGEM = {"painel": "Painel", "gmail": "Gmail", "agenda": "Google Agenda", "whatsapp": "WhatsApp",
-               "bling": "Bling", "ia": "Assistente", "hubspot": "HubSpot", "mao": "Marcado à mão"}
+               "bling": "Bling", "ia": "Assistente", "hubspot": "HubSpot", "mao": "Marcado à mão",
+               "crm": "Base de clientes"}
 CANAIS_ESCREVEU = {"whatsapp": "WhatsApp", "ligacao": "ligação", "email": "e-mail"}  # o painel não lê WhatsApp: a espera é marcada à mão
 CAMPOS_POS = ["resumo", "quer", "objecoes", "combinados", "etapa", "tarefa", "email"]
 # Bem-estar: uma dica curta por dia (igual em web/demo/backend-demo.js) e o lembrete de conversa a cada 15 dias
@@ -46,6 +47,16 @@ GRUPOS_CAIXA = [("precisa", "Precisa de resposta"), ("aguardando", "Aguardando c
 
 def plural_itens(n):
     return "1 item" if n == 1 else "%d itens" % n
+
+
+def mensagem_levado(marcados_n, extras):
+    """Rodada das 10h de 11/12 (vendedora, 10h08: "diz 6 itens, mas marquei 4"): o número é só o que ela marcou;
+    o registro da reunião e o próximo passo, que entram sem caixa, vêm pelo nome. Igual na demonstração."""
+    partes = ["1 item marcado" if marcados_n == 1 else "%d itens marcados" % marcados_n] if marcados_n else []
+    partes += extras
+    if not partes:
+        return "Levado para a ficha: nenhum item marcado"
+    return "Levado para a ficha: " + (partes[0] if len(partes) == 1 else ", ".join(partes[:-1]) + " e " + partes[-1])
 
 
 def motivo_atraso(data, passo):
@@ -868,8 +879,28 @@ class Painel(Reunioes):
                 # 11/12 (vendedora, 04h18): o atraso mostra o combinado e a data, igual a Tarefas
                 "retorno_motivo": motivo_atraso(data, passo) if atrasado else "",
                 "atrasado": atrasado, "ultimo_contato": ult, "ultimo_rotulo": u.rotulo_ha(ult, hoje),
+                # 11/12 (vendedora, 10h08): a ficha diz a data do último contato, da mesma conta da lista
+                "ultimo_dia": u.ddmm(ult) if ult else "",
                 "encerrado": c["etapa"] == "Encerrado" or nao_chamar, "nao_chamar": nao_chamar,
                 "novo": bool(base and base.get("novo"))}
+
+    def _contatos_da_base(self, c, linha):
+        """11/12 (vendedora, 10h08): o contato da base de clientes que a lista usa como último contato aparece também
+        na linha do tempo da ficha. Só até hoje, sem repetir o dia que o registro já tem; encerrado e não chamar, nada."""
+        base = self.crm.get((c["email"] or "").lower())
+        if not base or self.nao_chamar(c) or c["etapa"] == "Encerrado":
+            return []
+        hoje, dias = self.hoje(), {x["quando"][:10] for x in linha if x["tipo"] != "pedido"}
+        saida = []
+        for i, r in enumerate(base.get("registros", [])):
+            if r["data"] > hoje or r["data"] in dias:
+                continue
+            reuniao = r["tipo"] == "reuniao"
+            saida.append({"id": "b%d-%d" % (c["id"], i), "tipo": "reuniao" if reuniao else "contato",
+                          "tipo_rotulo": "Reunião" if reuniao else "Contato", "titulo": r["resumo"], "corpo": "",
+                          "quando": r["data"] + "T00:00", "quando_rotulo": u.ddmm(r["data"]), "origem": "crm",
+                          "origem_rotulo": NOME_ORIGEM["crm"], "feito": True, "vence": "", "vence_rotulo": ""})
+        return saida
 
     def clientes(self, q=""):
         q = u.sem_acento(q).strip()
@@ -907,6 +938,7 @@ class Painel(Reunioes):
             linha.append({"id": "p%d" % p["id"], "tipo": "pedido", "tipo_rotulo": "Pedido", "titulo": "Pedido " + p["numero"],
                           "corpo": u.dinheiro(p["valor"]), "quando": p["data"] + "T00:00", "quando_rotulo": u.ddmm(p["data"]),
                           "origem": "bling", "origem_rotulo": "Bling", "feito": True, "vence": "", "vence_rotulo": ""})
+        linha.extend(self._contatos_da_base(c, linha))
         linha.sort(key=lambda x: x["quando"], reverse=True)
         de_combinado = self.tarefas_de_combinado()
         esp = self.espera_de(cid)
@@ -1230,6 +1262,7 @@ class Painel(Reunioes):
         n = dados["negocio"]
         quando = ev["inicio"][:16]
         entrou = []
+        marcados_n, extras = 0, []
         # rodada das 5h de 11/12 (vendedora, 04h18: "Desfazer apagou também a reunião"): o registro da reunião na linha
         # do tempo fica num passo próprio, antes; o Desfazer do Levar para a ficha volta só o que foi levado à ficha.
         if "resumo" not in ja:
@@ -1241,25 +1274,29 @@ class Painel(Reunioes):
                     ja.add("resumo")
                     self.reg.atualizar("sugestoes", s["id"], {"gravados": json.dumps(sorted(ja))})
                 entrou.append("Registro da reunião na linha do tempo")
+                extras.append("o registro da reunião")
         with self.reg.grupo("Levado para a ficha"):
             if corpo.get("etapa") is True and f["etapa"]:
                 self.reg.atualizar("contatos", cid, {"etapa": f["etapa"]["sugerida"]})
                 entrou.append("Etapa: " + f["etapa"]["sugerida"])
+                marcados_n += 1
             for tit, nome in (("Lado pessoal, a confirmar", "pessoal"), ("Lembrete (não é tarefa)", "lembretes")):
                 for texto in marcados(nome, f[nome]):
                     if sensivel.tem_sensivel(texto):
                         continue  # dado sensível continua descartado
                     self.nova_atividade("anotacao", tit, texto, cid, n["id"] if n else None, origem="ia", quando=quando)
                     entrou.append(tit + ": " + texto)
+                    marcados_n += 1
             # rodada das 5h de 11/12 (vendedora: a ficha ainda manda "marcar uma visita" já marcada): se o próximo passo
             # do cliente ainda é a tarefa antiga que a conversa resolveu, ele vira a próxima tarefa da análise.
             prox = self._proximo_da_analise(cid, f, s, ja)
             if prox:
                 self.reg.atualizar("contatos", cid, {"proximo_passo": prox[0], "proximo_data": prox[1]})
                 entrou.append("Próximo passo: " + prox[0])
+                extras.append("o próximo passo")
             ja.add("ficha")
             self.reg.atualizar("sugestoes", s["id"], {"gravados": json.dumps(sorted(ja))})
-        return {"ok": True, "mensagem": "Levado para a ficha: " + plural_itens(len(entrou)), "desfazer": True,
+        return {"ok": True, "mensagem": mensagem_levado(marcados_n, extras), "desfazer": True,
                 "cliente_id": cid, "entrou": entrou}
 
     def pessoal_confirmar(self, aid, corpo):

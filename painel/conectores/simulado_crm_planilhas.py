@@ -82,7 +82,7 @@ class Adaptador:
         return None
 
     def resumo_por_email(self, registro=None):
-        """O que as telas de Clientes usam, por e-mail: {email: {contatos, ultimo_contato, proximo_passo, proximo_data}}.
+        """O que as telas de Clientes usam, por e-mail: {email: {contatos, registros, ultimo_contato, proximo_passo, proximo_data}}.
         `contatos` traz as datas de contato e reunião do histórico, em ordem, para a tela pegar a mais recente até hoje.
         Pedidos ficam de fora: por ora a fonte dos pedidos é o Bling simulado (revisor, 10/12 às 14h25).
         Com o registro inicial, marca `novo` quem está na base e ainda não estava nele (a marca "Novo" da lista)."""
@@ -95,7 +95,10 @@ class Adaptador:
             r[c["email"].lower()] = {"contatos": sorted(set(h["data"] for h in c["historico"] if h["tipo"] != "pedido")),
                                      "ultimo_contato": c["ultimo_contato"], "proximo_passo": p.get("o_que", ""),
                                      "proximo_data": p.get("quando", ""), "nao_chamar": c["nao_chamar"],
-                                     "novo": ja is not None and c["email"].lower() not in ja}
+                                     "novo": ja is not None and c["email"].lower() not in ja,
+                                     # 11/12 (vendedora, 10h08): o que foi o contato, para a linha do tempo da ficha
+                                     "registros": [{"data": h["data"], "tipo": h["tipo"], "resumo": h["resumo"]}
+                                                   for h in c["historico"] if h["tipo"] != "pedido"]}
         return r
 
     def completar_registro(self, registro):

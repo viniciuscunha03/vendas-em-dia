@@ -8,7 +8,7 @@
   var CAMPOS_POS = ["resumo", "quer", "objecoes", "combinados", "etapa", "tarefa", "email"];
   var TIPOS_CONTATO = { ligacao: 1, whatsapp: 1, email: 1, reuniao: 1, anotacao: 1 };
   var NOME_TIPO = { anotacao: "Anotação", reuniao: "Reunião", ligacao: "Ligação", email: "E-mail", whatsapp: "WhatsApp", tarefa: "Tarefa" };
-  var NOME_ORIGEM = { painel: "Painel", gmail: "Gmail", agenda: "Google Agenda", whatsapp: "WhatsApp", bling: "Bling", ia: "Assistente", hubspot: "HubSpot", mao: "Marcado à mão" };
+  var NOME_ORIGEM = { painel: "Painel", gmail: "Gmail", agenda: "Google Agenda", whatsapp: "WhatsApp", bling: "Bling", ia: "Assistente", hubspot: "HubSpot", mao: "Marcado à mão", crm: "Base de clientes" };
   var GRUPOS_CAIXA = [["precisa", "Precisa de resposta"], ["aguardando", "Aguardando cliente"], ["outros", "Outros"]];
   var DIAS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
   var MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -722,7 +722,9 @@
     var atrasado = !!(data && data < h);
     var prox = atrasado ? "Atrasado " + plural(diasEntre(data, h), "dia", "dias") : rotuloData(data, h);
     return { id: c.id, nome: nomeCliente(c), pessoa: c.nome, roteiro: c.roteiro, etapa: c.etapa, proximo_passo: passo, proximo_data: data, proximo_rotulo: prox,
-      retorno_motivo: atrasado ? motivoAtraso(data, passo) : "", atrasado: atrasado, ultimo_contato: ult, ultimo_rotulo: rotuloHa(ult, h), encerrado: c.etapa === "Encerrado" || naoChamar, nao_chamar: naoChamar,
+      retorno_motivo: atrasado ? motivoAtraso(data, passo) : "", atrasado: atrasado, ultimo_contato: ult, ultimo_rotulo: rotuloHa(ult, h),
+      ultimo_dia: ult ? ddmm(ult) : "", /* 11/12 (vendedora, 10h08): a ficha diz a data do último contato, da mesma conta da lista */
+      encerrado: c.etapa === "Encerrado" || naoChamar, nao_chamar: naoChamar,
       novo: !!(base && base.novo) };
   }
   function clientes(q) {
@@ -731,6 +733,21 @@
     todos("contatos").forEach(function (c) { var x = linhaCliente(c); if (q && semAcento(x.nome + " " + x.pessoa + " " + c.email).indexOf(q) < 0) return; l.push(x); });
     l.sort(function (a, b) { return (a.encerrado - b.encerrado) || ((a.atrasado ? 0 : 1) - (b.atrasado ? 0 : 1)) || cmp(a.proximo_data || "9999", b.proximo_data || "9999") || cmp(semAcento(a.nome), semAcento(b.nome)); });
     return { clientes: l, total: l.length };
+  }
+  /* 11/12 (vendedora, 10h08): o contato da base que a lista usa como último contato aparece também na linha do tempo
+     da ficha (igual a servidor/nucleo.py, _contatos_da_base). Só até hoje, sem repetir o dia que o registro já tem. */
+  function contatosDaBase(c, linha) {
+    var base = (window.CRM_BASE || {})[(c.email || "").toLowerCase()];
+    if (!base || naoChamarDe(c) || c.etapa === "Encerrado") return [];
+    var h = hoje(), dias = {}, saida = [];
+    linha.forEach(function (x) { if (x.tipo !== "pedido") dias[String(x.quando).slice(0, 10)] = true; });
+    (base.registros || []).forEach(function (r, i) {
+      if (r.data > h || dias[r.data]) return;
+      var reuniao = r.tipo === "reuniao";
+      saida.push({ id: "b" + c.id + "-" + i, tipo: reuniao ? "reuniao" : "contato", tipo_rotulo: reuniao ? "Reunião" : "Contato", titulo: r.resumo, corpo: "",
+        quando: r.data + "T00:00", quando_rotulo: ddmm(r.data), origem: "crm", origem_rotulo: NOME_ORIGEM.crm, feito: true, vence: "", vence_rotulo: "" });
+    });
+    return saida;
   }
   function ficha(cid) {
     var c = contato(cid), h = hoje(), l = linhaCliente(c), e = empresaDe(cid);
@@ -745,6 +762,7 @@
     ps.slice(-3).reverse().forEach(function (p) {
       linha.push({ id: "p" + p.id, tipo: "pedido", tipo_rotulo: "Pedido", titulo: "Pedido " + p.numero, corpo: dinheiro(p.valor), quando: p.data + "T00:00", quando_rotulo: ddmm(p.data), origem: "bling", origem_rotulo: "Bling", feito: true, vence: "", vence_rotulo: "" });
     });
+    linha = linha.concat(contatosDaBase(c, linha));
     linha = linha.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return -cmp(a[0].quando, b[0].quando) || (a[1] - b[1]); }).map(function (x) { return x[0]; });
     var deComb = tarefasDeCombinado();
     var esp = esperaDe(cid);
@@ -991,7 +1009,7 @@
       var u = {}; v.forEach(function (i) { if (typeof i === "number" && i % 1 === 0 && i >= 0 && i < lista.length) u[i] = 1; });
       return Object.keys(u).map(Number).sort(function (a, c) { return a - c; }).map(function (i) { return lista[i]; });
     }
-    var ev = um("eventos", id), nid = d.negocio ? d.negocio.id : null, quando = ev.inicio.slice(0, 16), entrou = [];
+    var ev = um("eventos", id), nid = d.negocio ? d.negocio.id : null, quando = ev.inicio.slice(0, 16), entrou = [], marcadosN = 0, extras = [];
     /* rodada das 5h de 11/12: o registro da reunião é um passo próprio; o Desfazer volta só o que foi levado à ficha */
     if (!ja.resumo) {
       var resumo = String(s.conteudo.resumo || "").trim();
@@ -1001,25 +1019,31 @@
           ja.resumo = 1;
           atualizar("sugestoes", s.id, { gravados: JSON.stringify(Object.keys(ja).sort()) });
         });
-        entrou.push("Registro da reunião na linha do tempo");
+        entrou.push("Registro da reunião na linha do tempo"); extras.push("o registro da reunião");
       }
     }
     grupo("Levado para a ficha", function () {
-      if (b.etapa === true && f.etapa) { atualizar("contatos", cid, { etapa: f.etapa.sugerida }); entrou.push("Etapa: " + f.etapa.sugerida); }
+      if (b.etapa === true && f.etapa) { atualizar("contatos", cid, { etapa: f.etapa.sugerida }); entrou.push("Etapa: " + f.etapa.sugerida); marcadosN++; }
       [["Lado pessoal, a confirmar", "pessoal"], ["Lembrete (não é tarefa)", "lembretes"]].forEach(function (p) {
         marcados(p[1], f[p[1]]).forEach(function (texto) {
           if (SENSIVEL.tem(texto)) return; /* dado sensível continua descartado */
           novaAtividade("anotacao", p[0], texto, cid, nid, { origem: "ia", externos: { quando: quando } });
-          entrou.push(p[0] + ": " + texto);
+          entrou.push(p[0] + ": " + texto); marcadosN++;
         });
       });
       /* a ficha não manda mais fazer o que a conversa já resolveu (visita marcada): o próximo passo vira a tarefa da análise */
       var prox = proximoDaAnalise(cid, f, s, ja);
-      if (prox) { atualizar("contatos", cid, { proximo_passo: prox[0], proximo_data: prox[1] }); entrou.push("Próximo passo: " + prox[0]); }
+      if (prox) { atualizar("contatos", cid, { proximo_passo: prox[0], proximo_data: prox[1] }); entrou.push("Próximo passo: " + prox[0]); extras.push("o próximo passo"); }
       ja.ficha = 1;
       atualizar("sugestoes", s.id, { gravados: JSON.stringify(Object.keys(ja).sort()) });
     });
-    return { ok: true, mensagem: "Levado para a ficha: " + (entrou.length === 1 ? "1 item" : entrou.length + " itens"), desfazer: true, cliente_id: cid, entrou: entrou };
+    return { ok: true, mensagem: mensagemLevado(marcadosN, extras), desfazer: true, cliente_id: cid, entrou: entrou };
+  }
+  /* igual a servidor/nucleo.py mensagem_levado: o número é só o que ela marcou; registro e próximo passo vêm pelo nome */
+  function mensagemLevado(n, extras) {
+    var partes = (n ? [n === 1 ? "1 item marcado" : n + " itens marcados"] : []).concat(extras);
+    if (!partes.length) return "Levado para a ficha: nenhum item marcado";
+    return "Levado para a ficha: " + (partes.length === 1 ? partes[0] : partes.slice(0, -1).join(", ") + " e " + partes[partes.length - 1]);
   }
   /* igual a servidor/nucleo.py pessoal_confirmar: o lado pessoal "a confirmar" vira confirmado ou sai da ficha */
   function pessoalConfirmar(aid, b) {

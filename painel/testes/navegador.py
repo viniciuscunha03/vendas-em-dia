@@ -453,6 +453,9 @@ def principal():
             s.shutdown()
             s.server_close()
             os.unlink(db)
+        # rodada das 10h de 11/12 (revisor): o comando padrão também testa a tarefa 16 (Levar para a ficha)
+        from testes.navegador_levar_ficha_pe import checar
+        falhas.extend(checar(b))
         b.close()
     for k, v in relatorio.items():
         if v["erros"]:

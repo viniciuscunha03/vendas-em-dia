@@ -98,7 +98,13 @@ function cabecalhoFicha(f) {
     el("div", { "class": "cl-etapa" }, [
       nc ? el("span", { "class": "selo-etapa", k: "f-nao-chamar", text: "Pediu para não ser chamado" }) : el("span", { "class": "selo-etapa", text: f.encerrado ? "Não chamar" : f.etapa }),
       f.negocios.length ? el("span", null, ["Em aberto ", el("b", { text: reaisBR(aberto) }), dias != null ? ", há " + plural(dias, "dia", "dias") + " nesta etapa" : ""]) : null,
-      f.negocios.length ? link("Ver no funil", "#/funil", { "class": "ligacao", k: "f-funil" }) : null])]);
+      f.negocios.length ? link("Ver no funil", "#/funil", { "class": "ligacao", k: "f-funil" }) : null]),
+    /* 11/12 (vendedora, 10h08: "falei ou não falei com a Simone?"): a ficha diz o último contato com a data, da mesma conta da lista */
+    el("p", { "class": "nota", k: "f-ultimo", text: ultimoContatoFicha(f) })]);
+}
+function ultimoContatoFicha(f) {
+  if (!f.ultimo_dia) return "Nenhum contato registrado ainda.";
+  return "Último contato em " + f.ultimo_dia + ", " + f.ultimo_rotulo.charAt(0).toLowerCase() + f.ultimo_rotulo.slice(1) + ".";
 }
 function blocoPorQue(f, escreveu) {
   var acoes = el("div", { "class": "acoes-ficha" }, [

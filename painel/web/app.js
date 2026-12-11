@@ -139,11 +139,12 @@ function desfazer() {
 /* ------------------------------------------------------------------ aviso com Desfazer */
 var TORRADA_T = null;
 /* tarefa 16 (11/12 7h, vendedora): no celular o aviso flutuante cobria o começo de "Por que falar hoje" na ficha.
-   Lá o aviso entra no fluxo da página, dentro do quadro Entrou agora (ver avisoNoFluxo). Uma ação nova o desfaz. */
+   Lá o aviso entra no fluxo da página, dentro do quadro Entrou agora (ver avisoNoFluxo). Uma ação nova o desfaz.
+   Rodada das 10h de 11/12 (vendedora, 10h08): no computador (1280 px) ele cobria o topo de "Por que falar hoje";
+   agora fica no quadro também no computador. */
 var TORRADA_FLUXO = null;
 function avisoNoFluxo(prefixo, k) {
   var t = document.getElementById("torrada");
-  if (window.matchMedia("(min-width:900px)").matches) return null;
   if (t && !t.hidden && t.textContent.indexOf(prefixo) === 0) {
     var sp = t.querySelector("span");
     TORRADA_FLUXO = { texto: sp ? sp.textContent : t.textContent, desfazer: !!t.querySelector("[data-k=desfazer]"), ate: Date.now() + 7000 };
@@ -1581,7 +1582,13 @@ function cabecalhoFicha(f) {
     el("div", { "class": "cl-etapa" }, [
       nc ? el("span", { "class": "selo-etapa", k: "f-nao-chamar", text: "Pediu para não ser chamado" }) : el("span", { "class": "selo-etapa", text: f.encerrado ? "Não chamar" : f.etapa }),
       f.negocios.length ? el("span", null, ["Em aberto ", el("b", { text: reaisBR(aberto) }), dias != null ? ", há " + plural(dias, "dia", "dias") + " nesta etapa" : ""]) : null,
-      f.negocios.length ? link("Ver no funil", "#/funil", { "class": "ligacao", k: "f-funil" }) : null])]);
+      f.negocios.length ? link("Ver no funil", "#/funil", { "class": "ligacao", k: "f-funil" }) : null]),
+    /* 11/12 (vendedora, 10h08: "falei ou não falei com a Simone?"): a ficha diz o último contato com a data, da mesma conta da lista */
+    el("p", { "class": "nota", k: "f-ultimo", text: ultimoContatoFicha(f) })]);
+}
+function ultimoContatoFicha(f) {
+  if (!f.ultimo_dia) return "Nenhum contato registrado ainda.";
+  return "Último contato em " + f.ultimo_dia + ", " + f.ultimo_rotulo.charAt(0).toLowerCase() + f.ultimo_rotulo.slice(1) + ".";
 }
 function blocoPorQue(f, escreveu) {
   var acoes = el("div", { "class": "acoes-ficha" }, [

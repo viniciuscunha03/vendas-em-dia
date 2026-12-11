@@ -63,6 +63,14 @@ class TestLevarParaFicha(unittest.TestCase):
         # o lembrete não vira tarefa
         self.assertFalse(any("aniversário" in t["titulo"].lower() or "promoção" in t["titulo"].lower() for t in depois["tarefas"]))
 
+    def test_numero_do_aviso_e_o_que_ela_marcou(self):
+        # rodada das 10h de 11/12 (vendedora, 10h08): "diz 6 itens, mas marquei 4"
+        st, r = self.levar({"etapa": True, "pessoal": [0, 2], "lembretes": [0]})
+        self.assertEqual(st, 200)
+        self.assertTrue(r["mensagem"].startswith("Levado para a ficha: 4 itens marcados"), r["mensagem"])
+        self.assertIn("o registro da reunião", r["mensagem"])
+        self.assertGreater(len(r["entrou"]), 4)  # o registro (e o próximo passo) entram sem caixa, pelo nome
+
     def test_o_que_ela_desmarca_nao_entra(self):
         alice = [i for i, x in enumerate(self.f["pessoal"]) if "Alice" in x][0]
         outros = [i for i in range(len(self.f["pessoal"])) if i != alice]
