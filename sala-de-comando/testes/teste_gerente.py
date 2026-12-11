@@ -46,6 +46,12 @@ async def main():
             await pg.goto(PAGINA); await pg.wait_for_timeout(1500)
             assert await pg.is_hidden("#gerCaixa"), "caixa do gerente aberta sem clique"
             if not suf:
+                await pg.evaluate("window.__DB['recados/novo']={quando:new Date().toISOString(),para:'sessao',texto:'Aprovado pelo Vini: tarefa 7 (Mudança). Sessão: aplique.',estado:'a ler'}")
+                await pg.click("button:has-text('Atualizar')"); await pg.wait_for_timeout(1200)
+                esp2 = await pg.inner_text("body")
+                assert "Aprovar: Mudança nova" not in esp2 and "Você já decidiu 1 item" in esp2, "aprovado continua em Esperando você ou sem a linha de resumo"
+                del_ = await pg.evaluate("delete window.__DB['recados/novo']")
+            if not suf:
                 esp = await pg.inner_text("body")
                 assert "Mudança nova depois de aprovada" in esp and "Você aprovou" not in esp, "aprovação antiga, já lida, aparece como aprovação da mudança nova"
             await pg.click("#gerBotao"); await pg.wait_for_timeout(200)

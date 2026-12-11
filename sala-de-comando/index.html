@@ -906,7 +906,9 @@ function pendencias(){
   DADOS.tarefas.filter(t => t.coluna === "esperando" && !t.pr && !t.travada).forEach(t => { const ja = tarefaJaDecidida(t);
     p.push({tipo:"tarefa", tarefa:t.id, t, ja, titulo:"Aprovar: " + t.titulo, sub: ja ? "Você " + ja + ". Vale a partir do começo da próxima sessão." : "Tarefa " + t.n + ", esperando o seu sim."}); });
   DADOS.tarefas.filter(t => t.travada).forEach(t => p.push({tipo:"pergunta", agente:t.agente || "sessao", tarefa:t.id, titulo: nomeDe(t.agente || "sessao") + (t.pergunta ? " pergunta: " + t.pergunta : " está travado em " + t.titulo), sub:"Tarefa " + t.n + ".", acao:"Responder"}));
-  return p;
+  /* O que você já decidiu sai da lista: fica só uma linha dizendo quantas a sessão ainda vai aplicar (pedido do Vini em 11/12, 13h14). */
+  DADOS.jaDecididas = p.filter(it => it.ja);
+  return p.filter(it => !it.ja);
 }
 
 function motivo(e){ const c = e && (e.code || e.message); return c === "sem_db" ? "o armazenamento da Sala não abriu; feche e abra a página" : c === "consent_denied" || c === "not_granted" ? "a página não recebeu permissão para gravar" : String(c || "erro ao gravar").slice(0, 120); }
@@ -983,6 +985,8 @@ function vGeral(){
   ]));
   const p = pendencias();
   const sec = el("div", {class:"secao"}, [el("div", {class:"titulo-linha"}, [el("h2", {text:"Esperando você"}), p.length ? el("span", {class:"discreto num", text:String(p.length)}) : null])]);
+  const jaN = (DADOS.jaDecididas || []).length;
+  if(jaN) sec.appendChild(el("p", {class:"discreto", style:"margin:8px 0 0", text:"Você já decidiu " + (jaN === 1 ? "1 item" : jaN + " itens") + ". A sessão aplica no começo da próxima sessão" + (proximaRodada() ? " (" + (proximaRodada().hoje ? "hoje" : fmtData(proximaRodada().data)) + " às " + proximaRodada().hora + ")" : "") + "."}));
   if(!p.length) sec.appendChild(el("p", {class:"vazio", text:"Nada esperando você."}));
   else { const l = el("div", {class:"espera-lista"}); p.forEach((it, i) => l.appendChild(it.tipo === "decisao" ? el("div", {class:"espera-item"}, [
     el("span", {class:"ic-wrap"}, [icone("esperando")]),
