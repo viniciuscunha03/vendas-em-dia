@@ -19,6 +19,7 @@ lista=lista.replace("### 14. ","### 14x. ",1)+("\n### 14. Redesenho de teste\n- 
  "\n### 96. Construção com histórico\n- Agente: sessao\n- Estado: em construção (falta a etapa 2). Antes: esperando o Vini na etapa 1.\n- Objetivo: teste.\n"
  "\n### 95. Faltas com espera\n- Agente: sessao\n- Estado: em construção desde 08/12. Faltam as etapas 5 e 7; a 12 (feita em 08/12) espera o revisor. Etapas 4 e 6 aprovadas.\n- Objetivo: teste.\n"
  "\n### 94. Falta com parêntese\n- Agente: sessao\n- Estado: em construção. Mudanças aprovadas pelo Vini em 11/12. Falta o item 2 e as sobras (e-mail em branco, Agenda). (histórico em outro arquivo)\n- Objetivo: teste.\n"
+ "\n### 93. Travada de teste\n- Agente: sessao\n- Estado: travada desde 10/12\n- Pergunta ao Vini: Posso usar a conta de teste?\n- Objetivo: teste.\n"
  "\n### 98. Revisão antiga de teste\n- Agente: construtor\n- Estado: em revisão (desde 08/12)\n- Objetivo: teste.\n")
 import datetime
 from zoneinfo import ZoneInfo
@@ -113,7 +114,12 @@ async def main():
     col = await pg.inner_text("section.grupo-t[aria-labelledby=col-esperando]"); print("grupo Esperando tem a tarefa 99:", "Tarefa de teste da Sala" in col)
     assert "Tarefa de teste da Sala" in col, "estado esperando o Vini lido errado"
     # Usuário de teste (11/12): o número da Visão geral e o da Tarefas batem, com o resto apontado para a Visão geral
-    assert "perguntas e pedidos para você na Visão geral" in col or "pergunta para você na Visão geral" in col, "Tarefas não diz que há perguntas na Visão geral: %s" % col
+    # Revisor (11/12): tarefa travada já é cartão aqui e não entra no "Mais N"; cartões + Mais N = número da Visão geral
+    ncart = await pg.evaluate("document.querySelectorAll('#vista-tarefas .grupo-t[aria-labelledby=col-esperando] article.ct').length")
+    nmais = await pg.evaluate("(() => { const b = document.querySelector('#vista-tarefas .mais-geral'); return b ? +b.textContent.match(/\\d+/)[0] : 0; })()")
+    ngeral = await pg.evaluate("+(document.querySelector('.lateral [data-vista=geral] .selo, [data-vista=geral] .selo') || {}).textContent || 0")
+    print("esperando: cartões", ncart, "mais", nmais, "Visão geral", ngeral)
+    assert "93. Travada de teste" in col and ncart + nmais == ngeral, "Tarefas e Visão geral contam diferente: %d + %d contra %d" % (ncart, nmais, ngeral)
     # Devolução do Vini (11/12, 13h12): o que espera você vem primeiro, aprovação só num lugar, Entregue recolhida, cada cartão com a idade
     ordem = await pg.evaluate("[...document.querySelectorAll('#vista-tarefas .grupo-t')].map(s => s.getAttribute('aria-labelledby') || s.querySelector('summary').id)"); print("ordem dos grupos:", ordem)
     assert ordem[0] == "col-esperando" and ordem[-1] == "col-entregue", "Esperando você não vem primeiro ou Entregue não vem por último: %s" % ordem

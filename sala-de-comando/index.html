@@ -1148,7 +1148,7 @@ function cartaoTarefa(ts){
   return el("article", {class:"ct"}, [
     el("button", {class:"abrir", type:"button", onclick:() => abrirTarefa(ts.id), text:t.n + ". " + t.titulo}),
     el("p", {class:"falta-ct", text:linhaTarefa(t)}),
-    parte ? el("p", {class:"aviso-ct"}, [icone("info"), el("span", {text:"Uma parte já está pronta. A aprovação vem com a tarefa inteira."})]) : null,
+    parte ? el("p", {class:"aviso-ct"}, [icone("info"), el("span", {text:"O texto da tarefa diz que uma parte espera você. Abra para ver."})]) : null,
     rod.length ? el("div", {class:"rodape-ct"}, rod) : null]);
 }
 function vTarefas(){
@@ -1164,7 +1164,7 @@ function vTarefas(){
     if(!lista.length) sec.appendChild(el("p", {class:"discreto", text:"Nenhuma tarefa esperando você agora."}));
     else sec.appendChild(el("div", {class:"cartoes-t"}, lista.map(cartaoTarefa)));
     // Perguntas e pedidos ficam na Visão geral: o número aqui diz isso, para não parecer outra contagem.
-    const outras = id === "esperando" ? pendencias().filter(it => it.tipo !== "tarefa").length : 0;
+    const outras = id === "esperando" ? pendencias().filter(it => !it.tarefa || tarefaDados(it.tarefa).coluna !== "esperando").length : 0;
     if(outras) sec.appendChild(el("button", {type:"button", class:"link-t mais-geral", onclick:() => irPara("geral")}, [(outras === 1 ? "Mais 1 pergunta" : "Mais " + outras + " perguntas e pedidos") + " para você na Visão geral", icone("avancar")]));
     v.appendChild(sec);
   });
