@@ -26,6 +26,7 @@
 ## Próximo objetivo (sessão das 13h30 de 11/12)
 
 1. DEVOLVIDO PELO VINI às 13h12: arrumar a tela Tarefas da Sala (roteiro na tarefa 4 da lista) e publicar.
+1b. PEDIDO DO VINI às 13h19: deixar a Sala rápida (roteiro na tarefa 4 da lista), medindo antes e depois.
 2. Sobras acima, começando pelo e-mail em branco.
 3. Tarefa 16, item 2.
 4. Revisar a tarefa 8.
