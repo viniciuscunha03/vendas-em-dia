@@ -54,7 +54,7 @@ class TestForaDaAgenda(unittest.TestCase):
         self.assertEqual(nova["titulo"], "Visita Ateliê Margarida")
         self.assertTrue(nova["passado"])
         self.assertEqual(nova["estado"], "recebida")
-        # 16h30 (vendedora): a conversa é de 10/12 e o painel está em 07/12; a reunião fica com a data da conversa,
+        # 16h30 (vendedora): a conversa é de 03/12 e o painel está em 07/12; a reunião fica com a data da conversa,
         # conta como já acontecida e a conferência da análise não acusa data diferente
         self.assertEqual(nova["data"], "2026-12-03")
         self.assertEqual(nova["inicio"], "09:00")
