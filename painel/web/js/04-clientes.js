@@ -146,7 +146,13 @@ function telaFicha(id, lado) {
         return el("li", { "class": "ev-t" }, [el("span", { "class": "ic" }, icone(ICONE_TIPO[a.tipo] || "nota", 18)),
           el("div", { "class": "l1" }, [el("b", { text: a.titulo }), el("span", { "class": "q", text: a.quando_rotulo })]),
           a.corpo ? el("div", { "class": "c", text: a.corpo }) : null,
-          el("div", { "class": "o", text: a.tipo_rotulo + ", " + a.origem_rotulo })]);
+          el("div", { "class": "o", text: a.tipo_rotulo + ", " + a.origem_rotulo }),
+          /* rodada das 5h de 11/12 (vendedora: "não achei onde confirmar"): o lado pessoal a confirmar se resolve aqui */
+          a.titulo === "Lado pessoal, a confirmar" && a.tipo === "anotacao" ? el("div", { "class": "fila", k: "pessoal:" + a.id }, [
+            botao("Confirmar", { "class": "bt contorno pequeno", k: "pessoal-sim:" + a.id, "aria-label": "Confirmar: " + a.corpo },
+              function () { agir("POST", "/api/atividades/" + a.id + "/pessoal", { confirmar: true }); }),
+            botao("Não é isso", { "class": "bt quieto pequeno", k: "pessoal-nao:" + a.id, "aria-label": "Tirar da ficha: " + a.corpo },
+              function () { agir("POST", "/api/atividades/" + a.id + "/pessoal", { confirmar: false }); })]) : null]);
       })) : el("p", { "class": "nota", text: "Nenhum contato registrado ainda." })]);
     var pr = f.proxima_reuniao;
     var combs = blocoCombinados(f.combinados, pr ? "Combinados abertos antes da reunião de " + pr.data_rotulo : "Combinados", !!pr);

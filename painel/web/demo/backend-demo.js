@@ -1015,6 +1015,20 @@
     });
     return { ok: true, mensagem: "Levado para a ficha: " + (entrou.length === 1 ? "1 item" : entrou.length + " itens"), desfazer: true, cliente_id: cid, entrou: entrou };
   }
+  /* igual a servidor/nucleo.py pessoal_confirmar: o lado pessoal "a confirmar" vira confirmado ou sai da ficha */
+  function pessoalConfirmar(aid, b) {
+    var a = um("atividades", aid);
+    if (!a || a.tipo !== "anotacao" || a.titulo !== "Lado pessoal, a confirmar") throw new Erro("Não há lado pessoal a confirmar aqui.", 404);
+    if (b.confirmar === true) {
+      grupo("Lado pessoal confirmado", function () { atualizar("atividades", aid, { titulo: "Lado pessoal" }); });
+      return { ok: true, mensagem: "Confirmado na ficha", desfazer: true };
+    }
+    if (b.confirmar === false) {
+      grupo("Lado pessoal tirado da ficha", function () { apagar("atividades", aid); });
+      return { ok: true, mensagem: "Tirado da ficha", desfazer: true };
+    }
+    throw new Erro("Diga se confirma ou não.");
+  }
   /* igual a servidor/nucleo.py _proximo_da_analise */
   function proximoDaAnalise(cid, f, s, ja) {
     var ta = f.tarefa_antiga, t = s.conteudo.tarefa;
@@ -1903,6 +1917,7 @@
     ["POST", /^\/api\/clientes\/(\d+)\/escreveu$/, function (q, c, i) { return clienteEscreveu(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/respondeu$/, function (q, c, i) { return clienteRespondeu(i, c); }],
     ["POST", /^\/api\/tarefas\/(\d+)$/, function (q, c, i) { return concluirTarefa(i, c); }],
+    ["POST", /^\/api\/atividades\/(\d+)\/pessoal$/, function (q, c, i) { return pessoalConfirmar(i, c); }],
     ["GET", /^\/api\/funil$/, function (q) { return funil(q.funil || "lojistas"); }],
     ["POST", /^\/api\/negocios\/(\d+)\/etapa$/, function (q, c, i) { return moverNegocio(i, c); }],
     ["GET", /^\/api\/pos\/(\d+)$/, function (q, c, i) { return pos(i); }],

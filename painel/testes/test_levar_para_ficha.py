@@ -103,6 +103,27 @@ class TestLevarParaFicha(unittest.TestCase):
         chamar(self.p, "POST", "/api/desfazer", {})
         self.assertIn("marcar uma visita", self.ficha()["proximo_passo"])
 
+    def pessoais(self):
+        return [a for a in self.ficha()["linha"] if a["titulo"].startswith("Lado pessoal")]
+
+    def test_confirmar_o_lado_pessoal_na_ficha(self):
+        # rodada das 5h de 11/12 (vendedora, 04h18): "não achei onde confirmar o a confirmar na ficha"
+        self.levar({"pessoal": [0, 2]})
+        a, b = self.pessoais()
+        st, r = chamar(self.p, "POST", "/api/atividades/%d/pessoal" % a["id"], {"confirmar": True})
+        self.assertEqual(st, 200)
+        self.assertTrue(r["desfazer"])
+        st, r = chamar(self.p, "POST", "/api/atividades/%d/pessoal" % b["id"], {"confirmar": False})
+        self.assertEqual(st, 200)
+        self.assertEqual([(x["titulo"], x["corpo"]) for x in self.pessoais()], [("Lado pessoal", a["corpo"])])
+        chamar(self.p, "POST", "/api/desfazer", {})
+        self.assertEqual(sorted(x["titulo"] for x in self.pessoais()), ["Lado pessoal", "Lado pessoal, a confirmar"])
+        # só vale para o lado pessoal a confirmar
+        self.assertEqual(chamar(self.p, "POST", "/api/atividades/%d/pessoal" % a["id"], {"confirmar": True})[0], 404)
+        reuniao = [x for x in self.ficha()["linha"] if x["tipo"] == "reuniao"][0]
+        self.assertEqual(chamar(self.p, "POST", "/api/atividades/%d/pessoal" % reuniao["id"], {"confirmar": False})[0], 404)
+        self.assertEqual(chamar(self.p, "POST", "/api/atividades/%d/pessoal" % b["id"], {"confirmar": "sim"})[0], 400)
+
     def test_segundo_toque_nao_duplica(self):
         self.levar({"etapa": True, "pessoal": [0], "lembretes": [0]})
         n = len(self.ficha()["linha"])
@@ -135,6 +156,7 @@ class TestLevarParaFicha(unittest.TestCase):
         self.assertIn('type: "checkbox"', pos)
         self.assertIn('var liga = !levada && nome !== "pessoal";', pos)  # lado pessoal desmarcado de início
         self.assertIn("Entrou agora pela reunião", cli)
+        self.assertIn('"/api/atividades/" + a.id + "/pessoal"', cli)  # Confirmar e Não é isso na linha do tempo
 
     def test_levar_para_a_ficha_no_pe_fixo_junto_do_confirmar_tudo(self):
         # rodada das 5h de 11/12 (vendedora, 04h18): "Levar para a ficha" só aparecia rolando
@@ -167,6 +189,18 @@ class TestParidadeLevarParaFicha(unittest.TestCase):
                    ["GET", "/api/pos/%d" % eid],
                    ["GET", "/api/clientes/%d" % cid]]
         py = [dict(zip(("status", "dados"), chamar(p, x[0], x[1], x[2] if len(x) > 2 else None))) for x in pedidos]
+        # rodada das 5h: confirmar e tirar o lado pessoal na ficha (os números das linhas vêm do servidor)
+        chamar(p, "POST", "/api/pos/%d/ficha" % eid, {"pessoal": [0, 2]})
+        pedidos.append(["POST", "/api/pos/%d/ficha" % eid, {"pessoal": [0, 2]}])
+        ids = [a["id"] for a in chamar(p, "GET", "/api/clientes/%d" % cid)[1]["linha"] if a["titulo"] == "Lado pessoal, a confirmar"]
+        mais = [["POST", "/api/atividades/%d/pessoal" % ids[0], {"confirmar": True}],
+                ["POST", "/api/atividades/%d/pessoal" % ids[1], {"confirmar": False}],
+                ["GET", "/api/clientes/%d" % cid],
+                ["POST", "/api/desfazer", {}],
+                ["GET", "/api/clientes/%d" % cid]]
+        py.append({"status": 200, "dados": None})
+        py += [dict(zip(("status", "dados"), chamar(p, x[0], x[1], x[2] if len(x) > 2 else None))) for x in mais]
+        pedidos += mais
         self.assertEqual(py[2]["status"], 200)
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
             json.dump(pedidos, f)
@@ -176,7 +210,10 @@ class TestParidadeLevarParaFicha(unittest.TestCase):
         finally:
             os.unlink(f.name)
         js = json.loads(saida)
+        self.assertEqual(len(js), len(py))
         for i, (a, b) in enumerate(zip(py, js)):
+            if a["dados"] is None:
+                continue  # o mesmo pedido já foi feito antes no servidor
             self.assertEqual(a, b, "pedido %d: %s" % (i, pedidos[i][1]))
 
 

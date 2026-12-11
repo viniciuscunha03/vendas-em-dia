@@ -1257,6 +1257,23 @@ class Painel(Reunioes):
         return {"ok": True, "mensagem": "Levado para a ficha: " + plural_itens(len(entrou)), "desfazer": True,
                 "cliente_id": cid, "entrou": entrou}
 
+    def pessoal_confirmar(self, aid, corpo):
+        """Rodada das 5h de 11/12 (vendedora, 04h18: "não achei onde confirmar o a confirmar"): na linha do tempo da ficha,
+        o lado pessoal "a confirmar" vira confirmado (Confirmar) ou sai da ficha (Não é isso). Um passo do Desfazer.
+        Igual na demonstração (pessoalConfirmar)."""
+        a = self.reg.um("atividades", aid)
+        if not a or a["tipo"] != "anotacao" or a["titulo"] != "Lado pessoal, a confirmar":
+            raise Erro("Não há lado pessoal a confirmar aqui.", 404)
+        if corpo.get("confirmar") is True:
+            with self.reg.grupo("Lado pessoal confirmado"):
+                self.reg.atualizar("atividades", aid, {"titulo": "Lado pessoal"})
+            return {"ok": True, "mensagem": "Confirmado na ficha", "desfazer": True}
+        if corpo.get("confirmar") is False:
+            with self.reg.grupo("Lado pessoal tirado da ficha"):
+                self.reg.apagar("atividades", aid)
+            return {"ok": True, "mensagem": "Tirado da ficha", "desfazer": True}
+        raise Erro("Diga se confirma ou não.")
+
     def _proximo_da_analise(self, cid, f, s, ja):
         """Próximo passo novo quando o atual é a tarefa antiga que a conversa já resolveu em parte (tarefa_antiga) e a
         análise traz a próxima tarefa com data. Devolve (titulo, data) ou None. Igual na demonstração (proximoDaAnalise)."""
