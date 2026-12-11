@@ -201,13 +201,24 @@ svg.ic.p{width:16px;height:16px}
 dl{margin:0}
 
 /* Quadro */
-.quadro{display:grid;grid-auto-flow:column;grid-auto-columns:86%;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;margin:0 -16px;padding-left:16px;padding-right:16px;scroll-padding:16px}
-@media (min-width:600px){.quadro{grid-auto-columns:300px}}
-@media (min-width:1200px){.quadro{grid-auto-columns:1fr;grid-template-columns:repeat(5,minmax(180px,1fr));margin:0;padding:0}}
-.coluna{background:var(--fundo-2);border-radius:var(--raio);padding:12px;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px;min-height:200px}
-.coluna h2{font-size:var(--t2);display:flex;justify-content:space-between;align-items:center;padding:4px 4px 6px}
-.coluna h2 span{color:var(--tinta-2);font-weight:600}
-.coluna.destacada{background:var(--espera-fundo)}
+.grupo-t{margin-top:20px}
+.grupo-t > h2{font-size:var(--t3);display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.grupo-t > h2 .num{color:var(--tinta-2);font-weight:600}
+.grupo-t.destacada{background:var(--espera-fundo);border-radius:var(--raio);padding:14px}
+.cartoes-t{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.ct .falta-ct{font-size:var(--t2);color:var(--tinta-2);line-height:1.4}
+.ct .idade{display:inline-flex;align-items:center;gap:6px;font-size:var(--t1);color:var(--tinta-2)}
+.ct .idade.velha{color:var(--espera);font-weight:600}
+.ct .idade svg.ic{width:14px;height:14px}
+.entregues{background:var(--fundo-2);border-radius:var(--raio);padding:0 14px}
+.entregues summary{min-height:48px;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:var(--t3);font-weight:600}
+.entregues summary .num{color:var(--tinta-2)}
+.entregues summary .ver{margin-left:auto;font-size:var(--t2);color:var(--destaque)}
+.entregues summary:focus-visible{outline:3px solid var(--destaque);outline-offset:2px;border-radius:var(--raio-p)}
+.lista-entregues{list-style:none;padding:0 0 12px;margin:0;display:grid;gap:2px}
+.link-t{appearance:none;border:0;background:none;color:var(--tinta);font-size:var(--t2);text-align:left;min-height:44px;width:100%;padding:0 6px;border-radius:var(--raio-p);cursor:pointer}
+.link-t:hover{background:var(--superficie)}
+.link-t:focus-visible{outline:3px solid var(--destaque);outline-offset:-2px}
 .ct{position:relative;background:var(--superficie);border-radius:var(--raio-p);padding:14px;display:grid;gap:10px;box-shadow:var(--sombra)}
 .ct:hover{box-shadow:0 0 0 2px var(--destaque-suave),var(--sombra)}
 .ct .abrir{appearance:none;border:0;background:none;padding:0;text-align:left;font-size:var(--t2);font-weight:600;line-height:1.35;cursor:pointer;color:var(--tinta)}
@@ -217,14 +228,6 @@ dl{margin:0}
 .ct .quem{display:flex;align-items:center;gap:6px;font-size:var(--t1);color:var(--tinta-2)}
 .ct .rodape-ct{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .lista-tarefas-mob{display:none}
-.atencao{display:flex;gap:6px;flex-wrap:wrap;margin:-12px 0 12px}
-@media (max-width:899px){.atencao{flex-wrap:nowrap;overflow-x:auto;margin:-8px -16px 12px;padding:0 16px 4px}.atencao button{flex:none;max-width:86%}}
-.atencao button{appearance:none;border:0;min-height:44px;padding:0 14px 0 10px;border-radius:999px;font-size:var(--t2);font-weight:600;display:inline-flex;align-items:center;gap:6px;cursor:pointer;max-width:100%;text-align:left}
-.atencao button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.atencao .travado{background:var(--trava-fundo);color:var(--trava)}
-.atencao .esperando{background:var(--espera-fundo);color:var(--espera)}
-.atencao .falhando{background:var(--trava-fundo);color:var(--trava)}
-.atencao svg.ic{width:16px;height:16px}
 
 /* Diálogo de tarefa */
 dialog{border:0;padding:0;background:var(--superficie);color:var(--tinta);width:100%;max-width:100%;height:100%;max-height:100%;margin:0}
@@ -684,7 +687,7 @@ function lerLista(txt){
     let etapas = [];
     const bloco = p.split(/^- Etapas:.*$/m)[1];
     if(bloco) etapas = bloco.split("\n").map(s => s.match(/^\s+(?:[-*]|\d+\.)\s+(?:\[[ xX]\]\s*)?(.*)/)).filter(Boolean).map(x => [x[1], "", ""]);
-    tarefas.push({n:+m[1], id:"t" + m[1], titulo:m[2].trim(), agenteTxt:campo("Agente"), agente:agenteDoTexto(campo("Agente")), estadoTxt, coluna:ESTADO_COL(estadoTxt), travada:estadoPrincipal(estadoTxt) === "travada", objetivo:campo("Objetivo"), pergunta:campo("Pergunta ao Vini"), etapas});
+    tarefas.push({n:+m[1], id:"t" + m[1], titulo:m[2].trim(), agenteTxt:campo("Agente"), agente:agenteDoTexto(campo("Agente")), estadoTxt, estadoOrig:campo("Estado"), coluna:ESTADO_COL(estadoTxt), travada:estadoPrincipal(estadoTxt) === "travada", objetivo:campo("Objetivo"), pergunta:campo("Pergunta ao Vini"), etapas});
   });
   return {tarefas, ritmo};
 }
@@ -720,7 +723,7 @@ function montar(lista, registro, diarios, recados, prs, rodadas){
     for(let i = 0; i < feitas; i++){ etapas[i][1] = uo ? uo.agente : t.agente; etapas[i][2] = uo ? fmtData(uo.data) + " " + (uo.fim || "") : ""; }
     const testes = !u || !u.testes ? {estado:"semrodar", ok:0, total:0, detalhe:[]} : /falh/.test(u.testes) ? {estado:"falhando", ok:0, total:0, detalhe:[String(u.testes)]} : /pass/.test(u.testes) ? {estado:"passando", ok:0, total:0, detalhe:[]} : {estado:"semrodar", ok:0, total:0, detalhe:[]};
     const pr = prs.find(p => new RegExp("tarefa\\s*" + t.n + "\\b", "i").test(p.title) || (p.title || "").toLowerCase().includes(t.titulo.toLowerCase().slice(0, 24)));
-    return {id:t.id, n:t.n, titulo:t.titulo, agente:t.agente, agenteTxt:t.agenteTxt, estadoEscrito:t.estadoTxt, coluna:t.coluna, travada:t.travada, objetivo:t.objetivo, pergunta:t.pergunta,
+    return {id:t.id, n:t.n, titulo:t.titulo, agente:t.agente, agenteTxt:t.agenteTxt, estadoEscrito:t.estadoTxt, estadoOrig:t.estadoOrig, coluna:t.coluna, travada:t.travada, objetivo:t.objetivo, pergunta:t.pergunta,
       aprovacao: !!pr || estadoPrincipal(t.estadoTxt) === "esperando", pr, etapas, feitas, testes, entregueEm: t.coluna === "entregue" && u ? fmtData(u.data) : "",
       custo: t.coluna === "entregue" ? {min, rodadas:new Set(rs.map(r => r.data + r.rodada)).size} : null};
   });
@@ -1098,32 +1101,70 @@ async function abrirSistema(rota){
 }
 
 /* ===================== 2. TAREFAS ===================== */
+/* Tela Tarefas (devolvida pelo Vini em 11/12 às 13h12): uma lista por situação, o que espera você em cima,
+   cada cartão com título, uma linha dizendo o que falta ou o que espera, e há quanto tempo está parada. */
+function diasEntre(a, b){ return Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5); }
+function ultimaDataTarefa(t){
+  const datas = (DADOS.registroBruto || []).filter(r => +r.tarefa === t.n && /^\d{4}-\d{2}-\d{2}$/.test(r.data || "")).map(r => r.data);
+  const ano = +HOJE.slice(0, 4);
+  (String(t.estadoOrig || "").match(/\b(\d{1,2})\/(\d{1,2})\b/g) || []).forEach(s => { const [d, m] = s.split("/").map(Number); if(d < 1 || d > 31 || m < 1 || m > 12) return;
+    let x = ano + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0"); if(x > HOJE) x = (ano - 1) + x.slice(4); datas.push(x); });
+  return datas.sort().pop() || null;
+}
+function idadeTarefa(t){
+  const ult = ultimaDataTarefa(t); if(!ult) return {texto:"Sem data anotada", dias:null};
+  const n = Math.max(0, diasEntre(ult, HOJE));
+  if(t.coluna === "esperando") return {texto: n === 0 ? "Esperando desde hoje" : "Esperando há " + n + (n === 1 ? " dia" : " dias"), dias:n};
+  return {texto: n === 0 ? "Mexida hoje" : "Parada há " + n + (n === 1 ? " dia" : " dias"), dias:n};
+}
+function encurta(s, max){ s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > max ? s.slice(0, max - 3).replace(/[\s,;:]+\S*$/, "") + "..." : s; }
+function linhaTarefa(t){
+  const e = String(t.estadoOrig || ""), sem = s => s.replace(/\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
+  if(t.travada) return t.pergunta ? "Precisa de você: " + encurta(t.pergunta, 90) : "Travada: precisa de algo seu.";
+  if(t.coluna === "afazer") return "Ainda não começou.";
+  if(t.coluna === "esperando"){ const m = e.match(/esperando o vini\s*([^:.;(]*)/i); const resto = m ? m[1].replace(/,?\s*aprovad[ao]s? pelo revisor\s*$/i, "").replace(/^(n[ao]s?|em)\s+/i, "").trim() : "";
+    return "Abra para aprovar ou devolver" + (resto ? ": " + resto : "") + "."; }
+  const f = e.match(/\bfaltam?\b[^.;)]*/i); if(f) return capital(encurta(f[0], 110)) + ".";
+  if(t.coluna === "revisao") return "Espera a conferência do revisor.";
+  // Em construção sem "falta": a primeira frase depois do estado que não é histórico de aprovação.
+  const frases = e.split(/(?<=\.)\s+/).slice(1).map(s => sem(s.split(":")[0])).filter(s => s && !/aprovad|histórico/i.test(s));
+  if(frases.length) return encurta(frases[0].replace(/\.?$/, "."), 110);
+  const ts = tarefaEstado(t.id); if(t.etapas.length) return "Faltam " + (t.etapas.length - ts.feitas) + " de " + t.etapas.length + " etapas.";
+  return "Em construção.";
+}
+function cartaoTarefa(ts){
+  const t = tarefaDados(ts.id), idade = ts.coluna === "afazer" ? null : idadeTarefa(t), rod = [];
+  if(idade) rod.push(el("span", {class:"idade" + (idade.dias >= 2 && t.coluna !== "esperando" ? " velha" : "")}, [icone("esperando"), idade.texto]));
+  if(t.testes.estado === "falhando" && ts.coluna !== "afazer") rod.push(seloTestes(t.testes));
+  if(ts.travada) rod.push(seloEstado({id:"travado", texto:"Travada"}));
+  // Etapa 9 (revisor, 09/12 21h): o estado escrito também fala em "esperando o Vini", mas a tarefa está em outra coluna.
+  const parte = ts.coluna !== "esperando" && ts.coluna !== "entregue" && /esperando o vini/.test(String(t.estadoEscrito || "").split(/\bantes:/)[0]);
+  return el("article", {class:"ct"}, [
+    el("button", {class:"abrir", type:"button", onclick:() => abrirTarefa(ts.id), text:t.n + ". " + t.titulo}),
+    el("p", {class:"falta-ct", text:linhaTarefa(t)}),
+    parte ? el("p", {class:"aviso-ct"}, [icone("info"), el("span", {text:"Uma parte espera você. Confira na lista."})]) : null,
+    rod.length ? el("div", {class:"rodape-ct"}, rod) : null]);
+}
 function vTarefas(){
   const v = document.getElementById("vista-tarefas"); v.textContent = "";
-  v.appendChild(cabeca("tarefas", "Tarefas", "Lidas da lista de melhorias do repositório."));
-  const at = el("div", {class:"atencao", role:"group", "aria-label":"Pede atenção"});
-  estado.tarefas.forEach(ts => { const t = tarefaDados(ts.id); let tipo = null, rot = "";
-    if(ts.travada){ tipo = "travado"; rot = "Travada"; } else if(ts.coluna === "esperando"){ tipo = "esperando"; rot = "Aprovar"; } else if(ts.coluna !== "entregue" && t.testes.estado === "falhando"){ tipo = "falhando"; rot = "Teste falhando"; }
-    if(tipo) at.appendChild(el("button", {type:"button", class:tipo, onclick:() => abrirTarefa(ts.id)}, [icone(tipo === "esperando" ? "esperando" : tipo), el("span", {text:rot + ": " + t.titulo})])); });
-  if(at.children.length) v.appendChild(at);
-  const q = el("div", {class:"quadro"});
-  DADOS.colunas.forEach(c => {
-    const lista = estado.tarefas.filter(t => t.coluna === c.id);
-    const col = el("section", {class:"coluna" + (c.id === "esperando" && lista.length ? " destacada" : ""), "aria-labelledby":"col-" + c.id}, [el("h2", {id:"col-" + c.id}, [c.nome, el("span", {class:"num", text:String(lista.length)})])]);
-    if(!lista.length) col.appendChild(el("p", {class:"miudo", style:"padding:4px", text:"Vazia."}));
-    lista.forEach(ts => { const t = tarefaDados(ts.id), sinais = [];
-      if(ts.travada) sinais.push(seloEstado({id:"travado", texto:"Travada"})); else if(ts.coluna === "esperando") sinais.push(seloEstado({id:"esperando", texto:"Aprovar"}));
-      col.appendChild(el("article", {class:"ct"}, [
-        el("button", {class:"abrir", type:"button", onclick:() => abrirTarefa(ts.id), text:t.n + ". " + t.titulo}),
-        el("div", {class:"quem"}, [t.agente ? ponto(t.agente) : null, t.agente ? nomeDe(t.agente) : t.agenteTxt]),
-        ts.feitas ? barraAndamento(ts.feitas, t.etapas.length) : null,
-        // Etapa 9 (revisor, 09/12 21h): o estado escrito fala em "esperando o Vini", mas a tarefa está em outra coluna.
-        ts.coluna !== "esperando" && ts.coluna !== "entregue" && /esperando o vini/.test(String(t.estadoEscrito || "").split(/\bantes:/)[0]) ? el("p", {class:"aviso-ct"}, [icone("info"), el("span", {text:"O estado escrito também diz \"esperando o Vini\". Confira na lista."})]) : null,
-        (t.testes.estado !== "semrodar" || sinais.length) ? el("div", {class:"rodape-ct"}, [t.testes.estado !== "semrodar" ? seloTestes(t.testes) : null].concat(sinais)) : null
-      ])); });
-    q.appendChild(col);
+  v.appendChild(cabeca("tarefas", "Tarefas", "Da lista de melhorias. O que espera você vem primeiro."));
+  const grupos = [["esperando", "Esperando você"], ["revisao", "Em revisão"], ["construcao", "Em construção"], ["afazer", "A fazer"]];
+  grupos.forEach(([id, nome]) => {
+    let lista = estado.tarefas.filter(t => t.coluna === id);
+    if(id === "esperando") lista = lista.slice().sort((a, b) => (idadeTarefa(tarefaDados(b.id)).dias || 0) - (idadeTarefa(tarefaDados(a.id)).dias || 0));
+    if(!lista.length && id !== "esperando") return;
+    const sec = el("section", {class:"grupo-t" + (id === "esperando" && lista.length ? " destacada" : ""), "aria-labelledby":"col-" + id}, [el("h2", {id:"col-" + id}, [nome, el("span", {class:"num", text:String(lista.length)})])]);
+    if(!lista.length) sec.appendChild(el("p", {class:"discreto", text:"Nada esperando você agora."}));
+    else sec.appendChild(el("div", {class:"cartoes-t"}, lista.map(cartaoTarefa)));
+    v.appendChild(sec);
   });
-  v.appendChild(q);
+  const entregues = estado.tarefas.filter(t => t.coluna === "entregue");
+  if(entregues.length){
+    const det = el("details", {class:"grupo-t entregues"}, [el("summary", {id:"col-entregue"}, [el("span", {text:"Entregues"}), el("span", {class:"num", text:String(entregues.length)}), el("span", {class:"ver", text:"Ver"})]),
+      el("ul", {class:"lista-entregues"}, entregues.map(ts => { const t = tarefaDados(ts.id); return el("li", {}, [el("button", {type:"button", class:"link-t", onclick:() => abrirTarefa(ts.id), text:t.n + ". " + t.titulo})]); }))]);
+    det.addEventListener("toggle", () => { const s = det.querySelector(".ver"); s.textContent = det.open ? "Esconder" : "Ver"; });
+    v.appendChild(det);
+  }
 }
 
 let dlgUltimoFoco = null, dlgOrigem = null;

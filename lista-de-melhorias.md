@@ -187,7 +187,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 12. Ficha antes de ligar
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: em construção (etapas 4, 6 em parte, 9, 10 e 11 aprovadas pelo revisor às 16h30; 12 e 13 feitas às 18h, esperam revisão; faltam 5, 7 e 8)
+- Estado: em construção desde 08/12. Faltam as etapas 5, 7 e 8; a 12 e a 13 (feitas em 08/12 às 18h) esperam o revisor. Etapas 4, 6 em parte, 9, 10 e 11 aprovadas pelo revisor em 08/12.
 - Objetivo: item 7 da proposta, só depois da tarefa 8. Último pedido e giro, último combinado e problema aberto, e o que a pessoa contou (só com o sim da vendedora, com Desfazer, só como lembrete, nunca mensagem pronta).
 - Regra do giro (em `painel/servidor/giro.py` e igual na demonstração): soma das quantidades do produto nos pedidos dos últimos 365 dias, dividida pelos meses de histórico. Meses sem compra contam como zero (quem leva 200 a cada dois meses gira 100 por mês). Meses de histórico vão do primeiro pedido do cliente na janela até hoje, para cima, entre 1 e 12, para cliente novo não parecer girar menos. Arredonda para o inteiro mais próximo; só há giro com 2 pedidos ou mais do produto.
 - Etapas:

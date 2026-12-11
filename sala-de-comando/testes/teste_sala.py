@@ -108,13 +108,27 @@ async def main():
     # construtor saiu da equipe em 11/12 (fábrica nova)
     # assert not est["construtor"].startswith("Trabalhando") and "Filtro de dado sensível" not in est["construtor"], "construtor aparece numa tarefa antiga: " + est["construtor"]
     await pg.evaluate("location.hash='#tarefas'"); await pg.wait_for_timeout(400)
-    col = await pg.inner_text("section.coluna[aria-labelledby=col-esperando]"); print("coluna Esperando tem a tarefa 99:", "Tarefa de teste da Sala" in col)
+    col = await pg.inner_text("section.grupo-t[aria-labelledby=col-esperando]"); print("grupo Esperando tem a tarefa 99:", "Tarefa de teste da Sala" in col)
     assert "Tarefa de teste da Sala" in col, "estado esperando o Vini lido errado"
+    # Devolução do Vini (11/12, 13h12): o que espera você vem primeiro, aprovação só num lugar, Entregue recolhida, cada cartão com a idade
+    ordem = await pg.evaluate("[...document.querySelectorAll('#vista-tarefas .grupo-t')].map(s => s.getAttribute('aria-labelledby') || s.querySelector('summary').id)"); print("ordem dos grupos:", ordem)
+    assert ordem[0] == "col-esperando" and ordem[-1] == "col-entregue", "Esperando você não vem primeiro ou Entregue não vem por último: %s" % ordem
+    assert await pg.evaluate("document.querySelectorAll('#vista-tarefas .atencao').length") == 0, "faixa de aprovações repetida no topo"
+    assert await pg.evaluate("!document.querySelector('#vista-tarefas details.entregues').open"), "Entregue devia vir recolhida"
+    assert "Sessão de construção" not in await pg.inner_text("#vista-tarefas"), "cartão ainda diz Sessão de construção"
+    cart = await pg.evaluate("Object.fromEntries([...document.querySelectorAll('#vista-tarefas article.ct')].map(a => [a.querySelector('.abrir').textContent.split('.')[0], [(a.querySelector('.falta-ct')||{}).textContent || '', (a.querySelector('.idade')||{}).textContent || '']]))"); print("cartões:", {k: cart[k] for k in ['96','98','99','8'] if k in cart})
+    assert all(v[0] for v in cart.values()), "cartão sem a linha do que falta"
+    assert cart["98"][1].startswith("Parada há") and "dias" in cart["98"][1], "tarefa em revisão desde 08/12 sem a idade: %s" % cart["98"]
+    assert cart["96"][0] == "Falta a etapa 2.", "linha do que falta errada: %s" % cart["96"]
+    assert cart["99"][0].startswith("Abra para aprovar ou devolver") and cart["99"][1] == "Sem data anotada", "cartão esperando sem dizer o que espera: %s" % cart["99"]
     # Etapa 9: estado que fala em "esperando o Vini" numa tarefa de outra coluna ganha aviso no cartão
     avisos = await pg.evaluate("[...document.querySelectorAll('#vista-tarefas article.ct')].filter(a => a.querySelector('.aviso-ct')).map(a => a.querySelector('.abrir').textContent)"); print("cartões com aviso de estado:", avisos)
-    and96 = await pg.evaluate("[...document.querySelectorAll('#vista-tarefas article.ct')].filter(a => a.querySelector('.abrir').textContent.startsWith('96.')).map(a => (a.querySelector('.andamento .rot') || {}).textContent || '')[0]"); print("andamento da tarefa 96:", and96)
-    assert and96.startswith("1 de 3 etapas"), "andamento da tarefa veio da linha do revisor, não de quem constrói: %s" % and96
     assert "97. Construção com parte esperando" in avisos and not any(a.startswith("99.") or a.startswith("96.") for a in avisos), "aviso de estado esperando o Vini em outra coluna errado: %s" % avisos
+    # Item 12 (revisor, 10/12): o andamento da tarefa vem de quem a constrói, não da linha do revisor (2 de 2)
+    await pg.evaluate("[...document.querySelectorAll('#vista-tarefas article.ct .abrir')].find(b => b.textContent.startsWith('96.')).click()"); await pg.wait_for_timeout(200)
+    and96 = await pg.evaluate("(document.querySelector('#dlgTarefa .andamento .rot') || {}).textContent || ''"); print("andamento da tarefa 96:", and96)
+    await pg.keyboard.press("Escape"); await pg.wait_for_timeout(200)
+    assert and96.startswith("1 de 3 etapas"), "andamento da tarefa veio da linha do revisor, não de quem constrói: %s" % and96
     await pg.evaluate("location.hash='#geral'"); await pg.wait_for_timeout(400)
     espera = await pg.inner_text("#vista-geral")
     assert await pg.inner_text("#h-geral") == "Rodada em andamento", "há rodada em andamento e o topo diz outra coisa"
@@ -265,6 +279,11 @@ async def main():
       assert at == ["Pendências","Decisões","Telas","Qualidade","Plano","Custo"], "atalhos da Gestão no celular faltando ou cortados em %d px: %s" % (larg, at)
       larga = await m.evaluate("document.documentElement.scrollWidth > innerWidth"); assert not larga, "Gestão passa da largura da tela em %d px" % larg
       print("alvos pequenos ou cortados na Gestão em", larg, "px:", peq); assert not peq, "alvos menores que 44 px ou cortados em %d px: %s" % (larg, peq)
+      # Tela Tarefas no celular: nada passa da largura, Esperando você em cima, alvos de 44 px
+      await m.evaluate("location.hash='#tarefas'"); await m.wait_for_timeout(400); await m.screenshot(path="/tmp/sala-tarefas-%d.png" % larg,full_page=True)
+      assert not await m.evaluate("document.documentElement.scrollWidth > innerWidth"), "Tarefas passa da largura da tela em %d px" % larg
+      pq = await m.evaluate("[...document.querySelectorAll('#vista-tarefas .ct .abrir, #vista-tarefas summary')].filter(b => { const r = (b.closest('.ct') || b).getBoundingClientRect(); return r.height < 44 || r.right > innerWidth; }).map(b => b.textContent)")
+      assert not pq, "alvos pequenos ou cortados em Tarefas em %d px: %s" % (larg, pq)
     await m.click("#btnAjustesTopo"); await m.wait_for_timeout(300); assert await m.evaluate("!document.getElementById('vista-ajustes').hidden"), "Ajustes do topo não abre a tela Ajustes no celular"
     # Barra de baixo do celular: colada no fim da tela em qualquer ponto da rolagem, sem cobrir o fim da página
     await m.set_viewport_size({"width":390,"height":844})
