@@ -1031,6 +1031,7 @@ function vGeral(){
   s2.appendChild(g);
   const s3 = el("div", {class:"secao"}, [el("div", {class:"titulo-linha"}, [el("h2", {text:"Documentos"})])]);
   const dd = el("div", {class:"docs"}); dd.appendChild(el("a", {class:"btn primario", href:SISTEMA_URL, target:"_blank", rel:"noopener"}, [icone("avancar"), "Abrir o Vendas em Dia"])); DADOS.docs.forEach(([path, nome]) => dd.appendChild(el("button", {class:"btn", type:"button", onclick:() => abrirDoc(path, nome)}, [icone("diario"), nome])));
+  if(!DADOS.docsExtrasLidos) dd.appendChild(el("button", {class:"btn", type:"button", onclick:(ev) => carregarDocsExtras(ev.currentTarget)}, [icone("mais"), "Propostas e cenários"]));
   s3.appendChild(dd);
   v.append(hero, sec, s2, s3);
 }
@@ -1550,9 +1551,9 @@ function vDiario(){
     const ent = linhasDia(dia).filter(e => f === "todos" || e[2] === f).sort((a,b) => String(b[1]).localeCompare(String(a[1])));
     const aberto = estado.ui.diasAbertos.includes(dia), idB = "bol-" + dia;
     const titulo = dia === HOJE ? "Hoje, " + dataLonga(dia).split(", ")[1] : capital(dataLonga(dia));
-    const sec = el("section", {class:"dia", "aria-labelledby":"d-" + dia}, [el("h2", {}, [el("button", {class:"dia-cabeca", type:"button", id:"d-" + dia, "aria-expanded": aberto ? "true" : "false", "aria-controls":idB, onclick:() => { const i = estado.ui.diasAbertos.indexOf(dia); if(i >= 0) estado.ui.diasAbertos.splice(i,1); else estado.ui.diasAbertos.push(dia); salvar(); vDiario(); }}, [
+    const sec = el("section", {class:"dia", "aria-labelledby":"d-" + dia}, [el("h2", {}, [el("button", {class:"dia-cabeca", type:"button", id:"d-" + dia, "aria-expanded": aberto ? "true" : "false", "aria-controls":idB, onclick:() => { const i = estado.ui.diasAbertos.indexOf(dia); if(i >= 0) estado.ui.diasAbertos.splice(i,1); else { estado.ui.diasAbertos.push(dia); carregarDiario(dia); } salvar(); vDiario(); }}, [
       el("span", {class:"dia-t", text:titulo}), el("span", {class:"dia-n"}, [el("span", {text: ent.length + (ent.length === 1 ? " registro" : " registros")}), icone("baixo","p")]),
-      el("span", {class:"dia-r", text:DADOS.boletins[dia] || (DADOS.diariosMd[dia] ? "Sem boletim neste dia." : "Sem diário neste dia.")})])])]);
+      el("span", {class:"dia-r", text:DADOS.boletins[dia] || (DADOS.diariosMd[dia] ? "Sem boletim neste dia." : DADOS.diariosMd[dia] === undefined && dia < ontem() && linhasDia(dia).length ? "Abra o dia para ler o boletim." : "Sem diário neste dia.")})])])]);
     const corpo = el("div", {id:idB, hidden: !aberto});
     if(aberto){
       if(!ent.length) corpo.appendChild(el("p", {class:"vazio", text:"Nenhum registro deste filtro."}));
@@ -1668,48 +1669,85 @@ function vAjustes(){
 }
 
 /* ===================== CARGA ===================== */
-let carregando = false;
-async function atualizar(){
+/* Leitura do repositório (pedido do Vini em 11/12 às 13h19: a Sala era lenta).
+   1. A cada minuto pergunta só o último commit do homologacao; se não mudou, não baixa nada do GitHub.
+   2. O que precisa baixar vai numa leva só, em paralelo.
+   3. Diário só de hoje e de ontem; os outros dias, propostas e cenários só quando o Vini abre.
+   4. A última leitura fica guardada neste navegador e aparece na hora, enquanto a nova chega. */
+let carregando = false, ULTIMO = null;
+const CHAVE_DADOS = "sala-de-comando-dados-v1";
+const ontem = () => somaDias(HOJE, -1);
+function textosDoRegistro(txt){ return String(txt || "").split("\n").map(s => { try{ return JSON.parse(s); }catch(e){ return null; } }).filter(Boolean); }
+async function lerCommits(){ try{ const d = dados(await chamar("github", "list_commits", {owner:DONO, repo:REPO, sha:RAMO, perPage:12, fields:["sha","html_url","commit"]})); return Array.isArray(d) ? d : (d && (d.commits || d.items || d.data)) || []; }catch(e){ return []; } }
+async function lerRodadas(){ try{ const j = dados(await chamar("Claude Code Remote", "list_triggers", {limit:50, include_completed:true})) || {}; return (Array.isArray(j) ? j : (j.data || j.triggers || [])).filter(r => /^Vendas em Dia/.test(r.name) && (r.enabled || r.last_run)).sort((a,b) => String(a.next_run_at).localeCompare(String(b.next_run_at))); }catch(e){ return []; } }
+async function lerPrs(){ try{ const d = dados(await chamar("github", "list_pull_requests", {owner:DONO, repo:REPO, state:"open", fields:["number","title","state","html_url"]})); return Array.isArray(d) ? d : (d && (d.pull_requests || d.items || d.data)) || []; }catch(e){ return []; } }
+async function lerTextos(){
+  const dias = [HOJE, ontem()];
+  const [lista, reg, conv, claudeMd, prs, ...resto] = await Promise.all([arquivo("lista-de-melhorias.md"), arquivo("diario/registro.jsonl"), arquivo("diario/conversas.jsonl"), arquivo("CLAUDE.md"), lerPrs()]
+    .concat(dias.map(d => arquivo("diario/" + d + ".md")), dias.map(d => arquivo("recados/" + d + ".md"))));
+  if(lista.erro && !lista.texto) return {erro:lista.erro};
+  const diarios = {}, recados = [];
+  dias.forEach((d, i) => { if(resto[i].texto) diarios[d] = resto[i].texto; if(resto[i + 2].texto) recados.push([d, resto[i + 2].texto]); });
+  return {lista:lista.texto, reg:reg.texto || "", conv:conv.texto || "", claudeMd:claudeMd.texto || "", prs, diarios, recados};
+}
+function guardarCache(){ try{ localStorage.setItem(CHAVE_DADOS, JSON.stringify(ULTIMO)); }catch(e){} }
+function lerCache(){ try{ const o = JSON.parse(localStorage.getItem(CHAVE_DADOS) || "null"); return o && o.tx && o.tx.lista ? o : null; }catch(e){ return null; } }
+function aplicar(tx, rodadas, recadosSala, commits){
+  const semanaC = new Set(ultimos7());
+  DADOS.commits = commits || [];
+  DADOS.conversasEquipe = textosDoRegistro(tx.conv)
+    .filter(c => c && c.texto && semanaC.has(c.data)).map(c => Object.assign({}, c, {de: /^cliente-/.test(c.de) ? "clientes" : c.de, para: /^cliente-/.test(c.para || "") ? "clientes" : c.para}))
+    .sort((a, b) => (a.data + (a.hora || "")).localeCompare(b.data + (b.hora || "")));
+  const diarios = Object.assign({}, tx.diarios, DADOS.diariosExtras || {});
+  const recadosTodos = (tx.recados || []).concat(recadosSala || []);
+  montar(tx.lista, textosDoRegistro(tx.reg), diarios, recadosTodos, tx.prs || [], rodadas || []);
+  DADOS.docs = [["documento-do-produto.md","Documento do produto"],["lista-de-melhorias.md","Lista de melhorias"]].concat(DADOS.docsExtras || []);
+  DADOS.claudeMd = tx.claudeMd || ""; DADOS.recadosDias = recadosTodos;
+  DADOS.recadosTexto = recadosTodos.map(r => r[1] || "").join("\n");
+  /* Só recados que a sessão ainda não leu contam como "você já aprovou": depois de lida, a tarefa muda de estado; se voltar a esperar, é mudança nova (erro achado pelo Vini em 11/12). */
+  DADOS.recadosPendentesTexto = recadosTodos.map(r => r[1] || "").join("\n").split(/\n(?=## )/).filter(b => /Estado: a ler/.test(b)).join("\n");
+  DADOS.decisoes = lerDecisoes(Object.entries(tx.diarios || {}).map(([d, x]) => ["diário " + d, x]), recadosTodos, tx.prs || []);
+  const ui = estado.ui; estado = estadoInicial(); estado.ui = ui;
+  renderizar(estado.ui.vista); montarNav();
+}
+async function atualizar(forcar){
   if(!mcp || carregando) return; carregando = true;
-  const faixa = document.getElementById("faixaTxt"); faixa.textContent = "Atualizando...";
+  const faixa = document.getElementById("faixaTxt");
   try{
     HOJE = iso(new Date());
-    const [lista, reg, dirDiario, dirRecados, dirDesc] = await Promise.all([arquivo("lista-de-melhorias.md"), arquivo("diario/registro.jsonl"), pasta("diario"), pasta("recados"), pasta("descoberta")]);
-    if(lista.erro && !lista.texto){ const c = lista.erro && lista.erro.code; faixa.textContent = (c === "server_not_connected" || c === "not_granted") ? "O GitHub não está conectado para esta página. Conecte nas conexões do claude.ai e toque em Atualizar." : "Não consegui ler o repositório. Toque em Atualizar."; carregando = false; return; }
-    const semana = new Set(ultimos7());
-    const diasDiario = dirDiario.map(f => f.name).filter(n => /^\d{4}-\d{2}-\d{2}\.md$/.test(n)).map(n => n.slice(0,10)).filter(d => semana.has(d));
-    const diasRecado = dirRecados.map(f => f.name).filter(n => /^\d{4}-\d{2}-\d{2}\.md$/.test(n)).map(n => n.slice(0,10)).filter(d => semana.has(d));
-    const [diarios, recados] = await Promise.all([
-      Promise.all(diasDiario.map(async d => [d, (await arquivo("diario/" + d + ".md")).texto])).then(Object.fromEntries),
-      Promise.all(diasRecado.map(async d => [d, (await arquivo("recados/" + d + ".md")).texto]))]);
-    let prs = []; try{ const d = dados(await chamar("github", "list_pull_requests", {owner:DONO, repo:REPO, state:"open", fields:["number","title","state","html_url"]})); prs = Array.isArray(d) ? d : (d && (d.pull_requests || d.items || d.data)) || []; }catch(e){ prs = []; }
-    let rodadas = []; try{ const j = dados(await chamar("Claude Code Remote", "list_triggers", {limit:50, include_completed:true})) || {}; rodadas = (Array.isArray(j) ? j : (j.data || j.triggers || [])).filter(r => /^Vendas em Dia/.test(r.name) && (r.enabled || r.last_run)); }catch(e){ rodadas = []; }
-    rodadas.sort((a,b) => String(a.next_run_at).localeCompare(String(b.next_run_at)));
-    let commits = []; try{ const d = dados(await chamar("github", "list_commits", {owner:DONO, repo:REPO, sha:RAMO, perPage:12, fields:["sha","html_url","commit"]})); commits = Array.isArray(d) ? d : (d && (d.commits || d.items || d.data)) || []; }catch(e){ commits = []; }
-    DADOS.commits = commits;
-    const conv = await arquivo("diario/conversas.jsonl"), semanaC = new Set(ultimos7());
-    DADOS.conversasEquipe = (conv.texto || "").split("\n").map(s => { try{ return JSON.parse(s); }catch(e){ return null; } })
-      .filter(c => c && c.texto && semanaC.has(c.data)).map(c => Object.assign({}, c, {de: /^cliente-/.test(c.de) ? "clientes" : c.de, para: /^cliente-/.test(c.para || "") ? "clientes" : c.para}))
-      .sort((a, b) => (a.data + (a.hora || "")).localeCompare(b.data + (b.hora || "")));
-    const registro = reg.texto.split("\n").map(s => { try{ return JSON.parse(s); }catch(e){ return null; } }).filter(Boolean);
-    DADOS.docs = [["documento-do-produto.md","Documento do produto"],["lista-de-melhorias.md","Lista de melhorias"]];
-    dirDesc.filter(x => x.type === "dir").map(x => x.name).sort().reverse().forEach(d => DADOS.docs.push(["descoberta/" + d + "/proposta.md", "Proposta da descoberta de " + fmtData(d)]));
-    const [cl, cc] = await Promise.all([pasta("cenarios/lojista"), pasta("cenarios/consumidor")]);
-    cl.concat(cc).filter(f => f.type === "file" && /\.md$/.test(f.name)).forEach(f => DADOS.docs.push([f.path, "Cenário: " + f.name.replace(/\.md$/, "").replace(/-/g, " ")]));
-    const dirsDesc = dirDesc.filter(x => x.type === "dir").map(x => x.name).sort().reverse().slice(0, 3);
-    const propostas = await Promise.all(dirsDesc.map(async d => ["proposta " + d, (await arquivo("descoberta/" + d + "/proposta.md")).texto]));
-    const recadosTodos = recados.concat(await recadosDaSala());
-    montar(lista.texto, registro, diarios, recadosTodos, prs, rodadas);
-    DADOS.claudeMd = (await arquivo("CLAUDE.md")).texto || ""; DADOS.recadosDias = recadosTodos;
-    DADOS.recadosTexto = recadosTodos.map(r => r[1] || "").join("\n");
-    /* Só recados que a sessão ainda não leu contam como "você já aprovou": depois de lida, a tarefa muda de estado; se voltar a esperar, é mudança nova (erro achado pelo Vini em 11/12). */
-    DADOS.recadosPendentesTexto = recadosTodos.map(r => r[1] || "").join("\n").split(/\n(?=## )/).filter(b => /Estado: a ler/.test(b)).join("\n");
-    DADOS.decisoes = lerDecisoes(propostas.concat(Object.entries(diarios).map(([d, x]) => ["diário " + d, x])), recadosTodos, prs);
-    const ui = estado.ui; estado = estadoInicial(); estado.ui = ui;
+    // Sem nada guardado (ou Atualizar tocado), lê tudo de uma vez junto com o último commit.
+    const tudo = forcar === true || !ULTIMO || ULTIMO.hoje !== HOJE;
+    const [commits, rodadas, recadosSala, txJa] = await Promise.all([lerCommits(), lerRodadas(), recadosDaSala(), tudo ? lerTextos() : null]);
+    const sha = commits[0] && commits[0].sha || null;
+    const igual = !tudo && sha && ULTIMO.sha === sha;
+    if(!igual){
+      if(!txJa) faixa.textContent = "Atualizando...";
+      const tx = txJa || await lerTextos();
+      if(tx.erro){ const c = tx.erro.code; faixa.textContent = (c === "server_not_connected" || c === "not_granted") ? "O GitHub não está conectado para esta página. Conecte nas conexões do claude.ai e toque em Atualizar." : "Não consegui ler o repositório. Toque em Atualizar."; carregando = false; return; }
+      ULTIMO = {sha, hoje:HOJE, tx};
+    }
+    ULTIMO.rodadas = rodadas; ULTIMO.recadosSala = recadosSala; ULTIMO.commits = commits; ULTIMO.quando = Date.now(); guardarCache();
+    aplicar(ULTIMO.tx, rodadas, recadosSala, commits);
     faixa.textContent = "Dados reais do repositório, atualizados às " + hhmm(new Date()) + ".";
-    renderizar(estado.ui.vista); montarNav();
   }catch(e){ faixa.textContent = "Não consegui ler o repositório agora. Toque em Atualizar."; }
   carregando = false;
+}
+/* Dias antigos do diário: só quando o Vini abre o dia. */
+async function carregarDiario(dia){
+  if(!mcp || (DADOS.diariosMd || {})[dia] !== undefined) return;
+  const r = await arquivo("diario/" + dia + ".md");
+  DADOS.diariosExtras = Object.assign({}, DADOS.diariosExtras || {}, {[dia]: r.texto || ""});
+  if(ULTIMO) aplicar(ULTIMO.tx, ULTIMO.rodadas, ULTIMO.recadosSala, ULTIMO.commits);
+}
+/* Propostas da descoberta e cenários: só quando o Vini pede a lista. */
+async function carregarDocsExtras(botao){
+  if(!mcp) return; if(botao) botao.disabled = true;
+  const [dirDesc, cl, cc] = await Promise.all([pasta("descoberta"), pasta("cenarios/lojista"), pasta("cenarios/consumidor")]);
+  const extras = [];
+  dirDesc.filter(x => x.type === "dir").map(x => x.name).sort().reverse().forEach(d => extras.push(["descoberta/" + d + "/proposta.md", "Proposta da descoberta de " + fmtData(d)]));
+  cl.concat(cc).filter(f => f.type === "file" && /\.md$/.test(f.name)).forEach(f => extras.push([f.path, "Cenário: " + f.name.replace(/\.md$/, "").replace(/-/g, " ")]));
+  DADOS.docsExtras = extras; DADOS.docsExtrasLidos = true;
+  if(ULTIMO) aplicar(ULTIMO.tx, ULTIMO.rodadas, ULTIMO.recadosSala, ULTIMO.commits);
 }
 
 /* ===================== INÍCIO ===================== */
@@ -1719,7 +1757,7 @@ document.getElementById("dlgTarefa").addEventListener("close", () => { if(!algum
 document.getElementById("dlgAgente").addEventListener("close", () => { if(!algumAberto() && agUltimoFoco && document.contains(agUltimoFoco)) agUltimoFoco.focus(); });
 document.getElementById("dlgSistema").addEventListener("close", () => { if(!algumAberto() && sisUltimoFoco && document.contains(sisUltimoFoco)) sisUltimoFoco.focus(); });
 document.getElementById("dlgDoc").addEventListener("close", () => { if(!algumAberto() && docUltimoFoco && document.contains(docUltimoFoco)) docUltimoFoco.focus(); });
-document.getElementById("btnAtualizar").addEventListener("click", atualizar);
+document.getElementById("btnAtualizar").addEventListener("click", () => atualizar(true));
 document.getElementById("btnAjustesTopo").addEventListener("click", () => irPara("ajustes"));
 document.addEventListener("keydown", (e) => { if(e.ctrlKey || e.metaKey || e.altKey || algumAberto()) return; const alvo = e.target; if(alvo && alvo.closest("input,textarea,select,[contenteditable]")) return; const n = Number(e.key); if(n >= 1 && n <= VISTAS.length){ e.preventDefault(); irPara(VISTAS[n-1][0]); } });
 const inicial = (location.hash || "").slice(1);
@@ -1795,6 +1833,9 @@ function gerAbrir(abrir){
 (async () => {
   try{ [mcp, db] = window.claude ? await Promise.all([window.claude.use("mcp"), window.claude.use("db")]) : [null, null]; }catch(e){ mcp = null; db = null; }
   if(!mcp){ mcp = false; document.getElementById("faixaTxt").textContent = "Sem conexão: abra esta página no claude.ai, com a sua conta, e aceite o acesso ao GitHub."; renderizar(estado.ui.vista); return; }
+  const guardado = lerCache();
+  if(guardado && guardado.hoje === HOJE){ ULTIMO = guardado; aplicar(guardado.tx, guardado.rodadas, guardado.recadosSala, guardado.commits);
+    document.getElementById("faixaTxt").textContent = "Mostrando o que li às " + hhmm(new Date(guardado.quando)) + ". Atualizando..."; }
   await atualizar(); setInterval(atualizar, 60000);
 })();
 }

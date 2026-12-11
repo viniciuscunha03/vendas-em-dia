@@ -10,7 +10,7 @@ Painel do Vini para acompanhar os agentes. É uma página publicada no claude.ai
 ## Como mudar
 
 1. Mude `sala-de-comando/index.html` no ramo `homologacao`.
-2. Rode `python3 sala-de-comando/testes/teste_sala.py` e `python3 sala-de-comando/testes/teste_gerente.py`. Ele abre a página com GitHub e tarefas agendadas falsos, no tamanho de computador e de celular, e falha se houver erro de script. Olhe as capturas em `/tmp/sala-*.png`.
+2. Rode `python3 sala-de-comando/testes/teste_sala.py`, `python3 sala-de-comando/testes/teste_gerente.py` e `python3 sala-de-comando/testes/medir_velocidade.py` (mede o tempo de abrir com os arquivos reais e falha se, sem commit novo, a Sala baixar arquivos a cada minuto). Ele abre a página com GitHub e tarefas agendadas falsos, no tamanho de computador e de celular, e falha se houver erro de script. Olhe as capturas em `/tmp/sala-*.png`.
 3. Publique o arquivo como `index.html` no artefato de slug `63a5e9af-dc89-4576-9a8a-0f58c4b3eb12`, com a ferramenta de publicar artefato a partir de arquivo e a versão atual dele como base. Se a sessão não tiver essa ferramenta, registre no diário que a Sala publicada ficou desatualizada.
 4. Antes de publicar, confira que a versão publicada é a mesma do repositório (alguém pode ter publicado direto). Se não for, traga a publicada para o repositório primeiro e refaça a mudança em cima dela.
 
@@ -28,3 +28,10 @@ Usar uma ferramenta nova exige mudar essa declaração antes de publicar. Isso �
 - Mostrar só o que é verdade nos dados. Nada de botão que finge fazer algo.
 - O Vini quer um painel funcional: status claro de cada agente, quanto falta em cada rodada, o que espera por ele. Pouco texto.
 - A Sala não grava no repositório. Recados e decisões só são gravados no armazenamento da Sala, e sempre por um clique do Vini.
+
+## Como a Sala lê o repositório (desde 11/12, pedido do Vini às 13h19)
+
+- A cada minuto pergunta só o último commit do `homologacao`, as tarefas agendadas e os recados. Se o commit não mudou, não baixa nenhum arquivo.
+- Quando precisa baixar, lê tudo numa leva só, em paralelo: lista, registro, conversas, CLAUDE.md, diário e recados de hoje e de ontem, pedidos abertos.
+- Diário de dias antigos só quando o Vini abre o dia; propostas e cenários só no botão "Propostas e cenários".
+- A última leitura fica guardada no navegador do Vini e aparece na hora ao abrir ("Mostrando o que li às HH:MM"), enquanto a nova chega. O botão Atualizar sempre lê tudo de novo.

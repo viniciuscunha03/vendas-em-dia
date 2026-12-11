@@ -153,6 +153,19 @@ async def main():
     assert "Pergunta já decidida no diário" not in espera, "pergunta respondida no diário continua no Esperando você"
     assert "amanhã cedo" not in espera and "agenda hoje?" in espera, "pergunta repetida aparece duas vezes ou sumiu a mais nova"
     assert "A (sim, hoje)" in espera, "opção com vírgula foi partida em dois botões"
+    # Sala rápida (pedido do Vini, 11/12 13h19): diário de dias antigos só é lido quando o Vini abre o dia
+    await pg.evaluate("location.hash='#diario'"); await pg.wait_for_timeout(400)
+    antes = await pg.inner_text("#d-2026-12-08"); print("08/12 antes de abrir:", antes.replace("\n"," | "))
+    assert "Abra o dia para ler o boletim" in antes, "dia antigo devia pedir para abrir: %s" % antes
+    await pg.click("#d-2026-12-08"); await pg.wait_for_timeout(600)
+    depois = await pg.inner_text("#d-2026-12-08"); print("08/12 depois de abrir:", depois.replace("\n"," | "))
+    assert "Descoberta feita" in depois, "abrir o dia não leu o boletim: %s" % depois
+    await pg.click("#d-2026-12-08"); await pg.wait_for_timeout(200)
+    # Propostas e cenários: só quando o Vini pede
+    await pg.evaluate("location.hash='#geral'"); await pg.wait_for_timeout(300)
+    assert "Proposta da descoberta" not in await pg.inner_text("#vista-geral"), "propostas lidas sem o Vini pedir"
+    await pg.click("#vista-geral button:has-text('Propostas e cenários')"); await pg.wait_for_timeout(600)
+    assert "Proposta da descoberta de 08/12" in await pg.inner_text("#vista-geral"), "botão Propostas e cenários não trouxe a proposta"
     for v in ["tarefas","conversa","diario","consumo","ajustes"]:
       await pg.evaluate(f"location.hash='#{v}'"); await pg.wait_for_timeout(400); await pg.screenshot(path=f"/tmp/sala-{v}.png",full_page=True)
     # C2: Bastidores mostra as conversas, com filtro por tipo

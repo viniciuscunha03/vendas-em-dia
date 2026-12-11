@@ -239,7 +239,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 4. Sala de comando: melhoria contínua
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: em construção. Mudanças até as 10h de 11/12 aprovadas pelo Vini em 11/12 às 13h12. Tela Tarefas devolvida pelo Vini (13h12) e pedido de Sala rápida (13h19): trabalho da sessão das 13h30. (histórico em arquivo/lista-de-melhorias-ate-2026-12-11.md)
+- Estado: esperando o Vini na tela Tarefas refeita, tarefa segue em construção (Revisor 11/12 às 13h48: APROVADO e2ea284, depois de 2 devoluções. Resumo para o Vini: o que espera você vem em cima; cada cartão diz o que falta e há quanto tempo está parado; Entregues recolhidas; o número bate com a Visão geral. Como ver: Sala, Tarefas. Sala publicada às 13h49.) Mudanças até as 10h de 11/12 aprovadas pelo Vini às 13h12. Agora: Sala rápida (pedido das 13h19).
 - Objetivo: a Sala de comando (`sala-de-comando/`, ver o LEIA-ME de lá) é o painel do Vini: status de cada agente, quanto falta em cada rodada, o que espera por ele, com pouco texto e sempre verdade. Desde 08/12 ela lê o repositório ao vivo. O revisor acrescenta aqui as etapas que sugerir; o designer faz, testa e publica.
 - Etapas: (o revisor acrescenta)
   1. Sugestão do revisor em 08/12, 16h30: mostrar a rodada pelo horário agendado (o registro chama a rodada das 15h de "14h26")
