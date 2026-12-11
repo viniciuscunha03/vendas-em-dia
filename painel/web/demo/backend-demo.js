@@ -977,6 +977,40 @@
     return { ok: true, mensagem: (quais.length > 1 ? "Reunião registrada" : "Campo gravado") + (frase ? ": " + frase : ""), desfazer: true, gravados: Object.keys(ja).sort(),
       criado: { tarefas: cr.tarefas, eventos: cr.eventos, cobrancas: cr.cobrancas, frase: frase } };
   }
+  /* tarefa 16 (rodada das 4h de 11/12): leva para a ficha o que a vendedora deixou marcado; igual a servidor/nucleo.py pos_para_ficha */
+  function posParaFicha(id, b) {
+    var d = pos(id), f = d.ficha, cid = d.cliente ? d.cliente.id : null, s = d.sugestao;
+    if (!f || !cid || !s) throw new Erro("Não há nada para levar à ficha.");
+    if (d.conferencia && !d.conferencia.bate) throw new Erro("A análise não bate com a conversa. Confira antes de levar para a ficha.");
+    var ja = {}; s.gravados.forEach(function (q) { ja[q] = 1; });
+    if (ja.ficha) return { ok: true, mensagem: "Já estava na ficha", desfazer: false, cliente_id: cid, entrou: [] };
+    function marcados(nome, lista) {
+      var v = b[nome]; if (!Array.isArray(v)) return [];
+      var u = {}; v.forEach(function (i) { if (typeof i === "number" && i % 1 === 0 && i >= 0 && i < lista.length) u[i] = 1; });
+      return Object.keys(u).map(Number).sort(function (a, c) { return a - c; }).map(function (i) { return lista[i]; });
+    }
+    var ev = um("eventos", id), nid = d.negocio ? d.negocio.id : null, quando = ev.inicio.slice(0, 16), entrou = [];
+    grupo("Levado para a ficha", function () {
+      if (b.etapa === true && f.etapa) { atualizar("contatos", cid, { etapa: f.etapa.sugerida }); entrou.push("Etapa: " + f.etapa.sugerida); }
+      [["Lado pessoal, a confirmar", "pessoal"], ["Lembrete (não é tarefa)", "lembretes"]].forEach(function (p) {
+        marcados(p[1], f[p[1]]).forEach(function (texto) {
+          if (SENSIVEL.tem(texto)) return; /* dado sensível continua descartado */
+          novaAtividade("anotacao", p[0], texto, cid, nid, { origem: "ia", externos: { quando: quando } });
+          entrou.push(p[0] + ": " + texto);
+        });
+      });
+      if (!ja.resumo) {
+        var resumo = String(s.conteudo.resumo || "").trim();
+        if (resumo && !SENSIVEL.tem(resumo)) {
+          novaAtividade("reuniao", ev.titulo, resumo, cid, nid, { origem: "ia", externos: { quando: quando, google_event_id: ev.google_event_id } });
+          ja.resumo = 1; entrou.push("Registro da reunião na linha do tempo");
+        }
+      }
+      ja.ficha = 1;
+      atualizar("sugestoes", s.id, { gravados: JSON.stringify(Object.keys(ja).sort()) });
+    });
+    return { ok: true, mensagem: "Levado para a ficha: " + (entrou.length === 1 ? "1 item" : entrou.length + " itens"), desfazer: true, cliente_id: cid, entrou: entrou };
+  }
   function guardarRascunho(cid, assunto, texto) {
     var conv = null;
     (cid ? associados("contato", cid, "conversa") : []).forEach(function (i) { var c = um("conversas", i); if (c && c.categoria === "principal" && (!conv || c.ultima_em > conv.ultima_em)) conv = c; });
@@ -1860,6 +1894,7 @@
     ["POST", /^\/api\/negocios\/(\d+)\/etapa$/, function (q, c, i) { return moverNegocio(i, c); }],
     ["GET", /^\/api\/pos\/(\d+)$/, function (q, c, i) { return pos(i); }],
     ["POST", /^\/api\/pos\/(\d+)\/confirmar$/, function (q, c, i) { return posConfirmar(i, c); }],
+    ["POST", /^\/api\/pos\/(\d+)\/ficha$/, function (q, c, i) { return posParaFicha(i, c); }],
     ["POST", /^\/api\/pos\/(\d+)\/descartar$/, function (q, c, i) { return posDescartar(i); }],
     ["POST", /^\/api\/pos\/(\d+)\/concluir$/, function (q, c, i) { return posConcluir(i); }],
     ["GET", /^\/api\/reunioes$/, function () { return reunioes(); }],

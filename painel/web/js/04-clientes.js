@@ -147,7 +147,12 @@ function telaFicha(id, lado) {
       })) : el("p", { "class": "nota", text: "Nenhum contato registrado ainda." })]);
     var pr = f.proxima_reuniao;
     var combs = blocoCombinados(f.combinados, pr ? "Combinados abertos antes da reunião de " + pr.data_rotulo : "Combinados", !!pr);
-    var col = el("div", { "class": "ficha-col" }, [cabecalhoFicha(f)].concat(f.espera ? [blocoPorQue(f, null), blocoEspera(f)] : [blocoPorQue(f, blocoEspera(f))]).concat([f.nao_chamar || f.pode_ligar === false ? null : pedidosAntes(f, blocoAntesDeLigar(f)), combs, tarefas, linha]));
+    /* tarefa 16 (11/12): o que acabou de entrar pela revisão da reunião, no alto da ficha */
+    var veio = typeof FICHA_ENTROU !== "undefined" && FICHA_ENTROU && FICHA_ENTROU.cid === f.id ? FICHA_ENTROU.itens : null;
+    if (veio) FICHA_ENTROU = null;
+    var entrou = veio && veio.length ? el("section", { "class": "bloco-f", "aria-label": "Entrou agora pela reunião", k: "f-entrou" }, [el("h2", { text: "Entrou agora pela reunião" }),
+      el("ul", null, veio.map(function (t) { return el("li", { text: t }); }))]) : null;
+    var col = el("div", { "class": "ficha-col" }, [cabecalhoFicha(f), entrou].concat(f.espera ? [blocoPorQue(f, null), blocoEspera(f)] : [blocoPorQue(f, blocoEspera(f))]).concat([f.nao_chamar || f.pode_ligar === false ? null : pedidosAntes(f, blocoAntesDeLigar(f)), combs, tarefas, linha]));
     if (lado) return [cab, el("main", null, el("div", { "class": "dois-paineis cl-ferramenta" }, [lado, el("div", { "class": "cl-ficha", "aria-label": "Ficha de " + f.nome, role: "region" }, col)]))];
     return [cab, el("main", null, col)];
   });

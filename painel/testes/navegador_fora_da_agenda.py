@@ -97,6 +97,18 @@ def rodar(b, largo, falhas):
     print(nome, "toques até a revisão:", t)
     if t > META_TOQUES:
         falhas.append("%s: passou da meta: %d toques" % (nome, t))
+    # 11/12 4h (vendedora, 10/12 18h26: "passar para a ficha ainda é comigo, um por um"): ela desmarca a Alice e leva o resto num toque
+    pg.locator("label.ficha-marca", has_text="Alice").click()
+    pg.locator("[data-k=pos-levar-ficha]").click()
+    pg.wait_for_selector("[data-k=f-entrou]", timeout=10000)
+    te = pg.locator("[data-k=f-entrou]").inner_text()
+    for esperado in ("Em conversa", "2021", "18/12", "Registro da reunião"):
+        if esperado not in te:
+            falhas.append("%s: a ficha não mostra o que entrou: falta %r" % (nome, esperado))
+    if "Alice" in pg.locator("main").inner_text():
+        falhas.append("%s: a Alice foi desmarcada e mesmo assim entrou na ficha" % nome)
+    if "R$ 680,00" not in pg.locator("[aria-label='Linha do tempo']").inner_text():
+        falhas.append("%s: o registro da reunião não aparece na linha do tempo" % nome)
     pg.evaluate("location.hash = '#/reunioes'")
     pg.wait_for_selector("text=Ateliê Margarida")
     if "10 dez" not in pg.locator("[data-k^='reu:']", has_text="Ateliê Margarida").first.inner_text():

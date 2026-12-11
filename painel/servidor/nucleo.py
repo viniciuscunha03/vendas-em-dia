@@ -11,6 +11,7 @@ from datetime import date, datetime, timedelta
 from . import espera as esp_
 from . import giro
 from . import promessas
+from . import sensivel
 from . import util as u
 from .reunioes import PastaReunioes, Reunioes, dm
 from .util import Erro
@@ -42,6 +43,10 @@ DIAS_CONVERSA = 15
 PRAZO_CURTO = " horas"  # passo com prazo em horas (ex.: "até 48 horas") abre os retornos de hoje
 DATA_BASE_CRM = "2026-12-10"  # dia de referência da base de clientes (painel/dados/crm/LEIA-ME.md)
 GRUPOS_CAIXA = [("precisa", "Precisa de resposta"), ("aguardando", "Aguardando cliente"), ("outros", "Outros")]
+
+
+def plural_itens(n):
+    return "1 item" if n == 1 else "%d itens" % n
 
 
 class Painel(Reunioes):
@@ -1192,6 +1197,55 @@ class Painel(Reunioes):
         f = {"etapa": etapa, "pessoal": textos(c.get("pessoal_itens")), "lembretes": textos(c.get("lembretes")),
              "tarefa_antiga": {"titulo": str(ta.get("titulo", "")), "nota": str(ta.get("nota", ""))} if ta else None}
         return f if (f["etapa"] or f["pessoal"] or f["lembretes"] or f["tarefa_antiga"]) else None
+
+    def pos_para_ficha(self, eid, corpo):
+        """Tarefa 16 (rodada das 4h de 11/12): leva para a ficha, com um toque, o que a vendedora deixou marcado no bloco
+        "Para conferir na ficha do cliente": etapa sugerida, lado pessoal "a confirmar" e lembretes. O registro da reunião
+        entra na linha do tempo do cliente (se o resumo ainda não foi gravado). Frase com dado sensível nunca entra.
+        Um passo do Desfazer. Igual na demonstração (web/demo/backend-demo.js, posParaFicha)."""
+        dados = self.pos(eid)
+        f = dados["ficha"]
+        cid = dados["cliente"]["id"] if dados["cliente"] else None
+        s = dados["sugestao"]
+        if not f or not cid or not s:
+            raise Erro("Não há nada para levar à ficha.")
+        k = dados["conferencia"]
+        if k and not k["bate"]:
+            raise Erro("A análise não bate com a conversa. Confira antes de levar para a ficha.")
+        ja = set(s["gravados"])
+        if "ficha" in ja:
+            return {"ok": True, "mensagem": "Já estava na ficha", "desfazer": False, "cliente_id": cid, "entrou": []}
+
+        def marcados(nome, lista):
+            v = corpo.get(nome)
+            if not isinstance(v, list):
+                return []
+            return [lista[i] for i in sorted({i for i in v if isinstance(i, int) and not isinstance(i, bool) and 0 <= i < len(lista)})]
+        ev = self.reg.um("eventos", eid)
+        n = dados["negocio"]
+        quando = ev["inicio"][:16]
+        entrou = []
+        with self.reg.grupo("Levado para a ficha"):
+            if corpo.get("etapa") is True and f["etapa"]:
+                self.reg.atualizar("contatos", cid, {"etapa": f["etapa"]["sugerida"]})
+                entrou.append("Etapa: " + f["etapa"]["sugerida"])
+            for tit, nome in (("Lado pessoal, a confirmar", "pessoal"), ("Lembrete (não é tarefa)", "lembretes")):
+                for texto in marcados(nome, f[nome]):
+                    if sensivel.tem_sensivel(texto):
+                        continue  # dado sensível continua descartado
+                    self.nova_atividade("anotacao", tit, texto, cid, n["id"] if n else None, origem="ia", quando=quando)
+                    entrou.append(tit + ": " + texto)
+            if "resumo" not in ja:
+                resumo = str(s["conteudo"].get("resumo") or "").strip()
+                if resumo and not sensivel.tem_sensivel(resumo):
+                    self.nova_atividade("reuniao", ev["titulo"], resumo, cid, n["id"] if n else None, origem="ia", quando=quando,
+                                        google_event_id=ev["google_event_id"])
+                    ja.add("resumo")
+                    entrou.append("Registro da reunião na linha do tempo")
+            ja.add("ficha")
+            self.reg.atualizar("sugestoes", s["id"], {"gravados": json.dumps(sorted(ja))})
+        return {"ok": True, "mensagem": "Levado para a ficha: " + plural_itens(len(entrou)), "desfazer": True,
+                "cliente_id": cid, "entrou": entrou}
 
     def pos_confirmar(self, eid, corpo):
         dados = self.pos(eid)

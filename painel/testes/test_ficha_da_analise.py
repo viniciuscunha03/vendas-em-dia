@@ -51,7 +51,7 @@ class TestFichaDaAnalise(unittest.TestCase):
     def test_tela_mostra_a_ficha_e_troca_o_aviso(self):
         with open(WEB, encoding="utf-8") as f:
             js = f.read()
-        self.assertIn("blocoFicha(r.ficha)", js)
+        self.assertIn("blocoFicha(r.ficha, id, r.cliente, gravados)", js)
         self.assertIn("Lembrete (não é tarefa)", js)
         self.assertIn("Lado pessoal, a confirmar", js)
         self.assertIn('origemTexto === "colado"', js)

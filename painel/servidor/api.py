@@ -42,6 +42,7 @@ ROTAS = [
     ("POST", r"/api/negocios/(\d+)/etapa", lambda p, q, c, i: p.mover_negocio(i, c)),
     ("GET", r"/api/pos/(\d+)", lambda p, q, c, i: p.pos(i)),
     ("POST", r"/api/pos/(\d+)/confirmar", lambda p, q, c, i: p.pos_confirmar(i, c)),
+    ("POST", r"/api/pos/(\d+)/ficha", lambda p, q, c, i: p.pos_para_ficha(i, c)),
     ("POST", r"/api/pos/(\d+)/descartar", lambda p, q, c, i: p.pos_descartar(i)),
     ("POST", r"/api/pos/(\d+)/concluir", lambda p, q, c, i: p.pos_concluir(i)),
     ("GET", r"/api/reunioes", lambda p, q, c: p.reunioes()),

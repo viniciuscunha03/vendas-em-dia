@@ -1605,7 +1605,12 @@ function telaFicha(id, lado) {
       })) : el("p", { "class": "nota", text: "Nenhum contato registrado ainda." })]);
     var pr = f.proxima_reuniao;
     var combs = blocoCombinados(f.combinados, pr ? "Combinados abertos antes da reunião de " + pr.data_rotulo : "Combinados", !!pr);
-    var col = el("div", { "class": "ficha-col" }, [cabecalhoFicha(f)].concat(f.espera ? [blocoPorQue(f, null), blocoEspera(f)] : [blocoPorQue(f, blocoEspera(f))]).concat([f.nao_chamar || f.pode_ligar === false ? null : pedidosAntes(f, blocoAntesDeLigar(f)), combs, tarefas, linha]));
+    /* tarefa 16 (11/12): o que acabou de entrar pela revisão da reunião, no alto da ficha */
+    var veio = typeof FICHA_ENTROU !== "undefined" && FICHA_ENTROU && FICHA_ENTROU.cid === f.id ? FICHA_ENTROU.itens : null;
+    if (veio) FICHA_ENTROU = null;
+    var entrou = veio && veio.length ? el("section", { "class": "bloco-f", "aria-label": "Entrou agora pela reunião", k: "f-entrou" }, [el("h2", { text: "Entrou agora pela reunião" }),
+      el("ul", null, veio.map(function (t) { return el("li", { text: t }); }))]) : null;
+    var col = el("div", { "class": "ficha-col" }, [cabecalhoFicha(f), entrou].concat(f.espera ? [blocoPorQue(f, null), blocoEspera(f)] : [blocoPorQue(f, blocoEspera(f))]).concat([f.nao_chamar || f.pode_ligar === false ? null : pedidosAntes(f, blocoAntesDeLigar(f)), combs, tarefas, linha]));
     if (lado) return [cab, el("main", null, el("div", { "class": "dois-paineis cl-ferramenta" }, [lado, el("div", { "class": "cl-ficha", "aria-label": "Ficha de " + f.nome, role: "region" }, col)]))];
     return [cab, el("main", null, col)];
   });
@@ -1903,19 +1908,45 @@ function metaComb(x) {
 /* "Bia e Marta", "Bia, Marta e Seu Dito" */
 function nomesComE(l) { return l.length > 1 ? l.slice(0, -1).join(", ") + " e " + l[l.length - 1] : l.join(""); }
 /* conferência: a análise é desta conversa? Data, quem fala e trechos colados. Se não bater, "Confirmar tudo" fica desligado. */
-/* tarefa 16, item 4: o que a análise sugere para a ficha e a vendedora confere lá (aqui só mostra, nada é gravado) */
-function blocoFicha(f) {
+/* tarefa 16, item 4: o que a análise sugere para a ficha. Rodada das 4h de 11/12 (vendedora, 10/12 às 18h26: "passar para a
+   ficha ainda é comigo, um por um"): cada item vem marcado, ela desmarca o que não quer e "Levar para a ficha" grava tudo
+   num toque só (etapa, lado pessoal a confirmar, lembrete e o registro da reunião na linha do tempo). Depois abre a ficha. */
+var FICHA_ENTROU = null;
+function blocoFicha(f, id, cliente, gravados) {
   if (!f) return null;
-  function grupo(rot, itens, k) {
-    return itens.length ? el("div", { "class": "ficha-grupo", k: k }, [el("b", { text: rot }), el("ul", null, itens.map(function (t) { return el("li", { text: t }); }))]) : null;
+  var levada = gravados.indexOf("ficha") >= 0, marcas = [];
+  function caixa(nome, i, texto, k) {
+    var c = el("input", { type: "checkbox", checked: levada ? null : true, disabled: levada ? true : null, k: k, "aria-label": "Levar para a ficha: " + texto });
+    c.checked = !levada;
+    marcas.push({ nome: nome, i: i, c: c });
+    return el("li", null, el("label", { "class": "ficha-marca" }, [c, el("span", { text: texto })]));
   }
+  function grupo(rot, nome, itens, k) {
+    return itens.length ? el("div", { "class": "ficha-grupo", k: k }, [el("b", { text: rot }),
+      el("ul", null, itens.map(function (t, i) { return caixa(nome, i, t, k + ":" + i); }))]) : null;
+  }
+  var erro = erroCampo();
+  var bt = levada ? null : botao("Levar para a ficha", { "class": "bt cheio", k: "pos-levar-ficha" }, function () {
+    var corpo = { etapa: false, pessoal: [], lembretes: [] };
+    marcas.forEach(function (m) { if (!m.c.checked) return; if (m.nome === "etapa") corpo.etapa = true; else corpo[m.nome].push(m.i); });
+    erro.textContent = ""; bt.disabled = true;
+    api("POST", "/api/pos/" + id + "/ficha", corpo).then(function (x) {
+      FICHA_ENTROU = { cid: x.cliente_id, itens: x.entrou };
+      avisar(x.mensagem, x.desfazer);
+      location.hash = "#/clientes/" + x.cliente_id;
+    }, function (e) { erro.textContent = e.message; bt.disabled = false; });
+  });
   return el("section", { "class": "papel ficha-sugere", "aria-label": "Para conferir na ficha", k: "pos-ficha-sugere" }, [
     el("h2", { "class": "rot", text: "Para conferir na ficha do cliente" }),
-    el("p", { "class": "nota", text: "Nada disto é gravado sozinho. Confira com a cliente e anote na ficha." }),
-    f.etapa ? grupo("Etapa", ["Está em " + f.etapa.atual + ". A conversa sugere " + f.etapa.sugerida + "."], "ficha-etapa") : null,
-    f.tarefa_antiga ? grupo("Tarefa que já estava aberta", [f.tarefa_antiga.titulo + ". " + f.tarefa_antiga.nota], "ficha-tarefa-antiga") : null,
-    grupo("Lado pessoal, a confirmar", f.pessoal, "ficha-pessoal"),
-    grupo("Lembrete (não é tarefa)", f.lembretes, "ficha-lembretes")]);
+    el("p", { "class": "nota", k: "pos-ficha-nota", text: levada ? "Já levado para a ficha." : "Desmarque o que não quer. Nada entra na ficha antes do botão." }),
+    f.etapa ? grupo("Etapa", "etapa", ["Está em " + f.etapa.atual + ". A conversa sugere " + f.etapa.sugerida + "."], "ficha-etapa") : null,
+    f.tarefa_antiga ? el("div", { "class": "ficha-grupo", k: "ficha-tarefa-antiga" }, [el("b", { text: "Tarefa que já estava aberta" }),
+      el("ul", null, el("li", { text: f.tarefa_antiga.titulo + ". " + f.tarefa_antiga.nota }))]) : null,
+    grupo("Lado pessoal, a confirmar", "pessoal", f.pessoal, "ficha-pessoal"),
+    grupo("Lembrete (não é tarefa)", "lembretes", f.lembretes, "ficha-lembretes"),
+    erro,
+    bt,
+    levada && cliente ? link("Ver na ficha", "#/clientes/" + cliente.id, { "class": "bt quieto", k: "pos-ver-ficha" }) : null]);
 }
 function blocoConferencia(id, k, origemTexto) {
   if (!k) return null;
@@ -2147,7 +2178,7 @@ TELAS.pos = function (args) {
       r.transcricao ? link([icone("transcricao", 18), "Ler a conversa inteira"], "#/reunioes/" + id + "/leitura", { "class": "ligacao ler-tudo", k: "pos-ler",
         on: { click: function () { POS.salvar(); RE.volta = { id: id, href: "#/pos/" + id, rot: "Sugestão" }; } } }) : null,
       el("ul", { "class": "revisao", "aria-label": "Revisão da reunião" }, linhas),
-      blocoFicha(r.ficha),
+      blocoFicha(r.ficha, id, r.cliente, gravados),
       erro,
       naoBate ? el("p", { "class": "conf-desligado", id: "pos-tudo-motivo", k: "pos-tudo-motivo", text: "Confirmar tudo desligado: " + r.conferencia.motivos[0] }) : null,
       el("div", { "class": "pe-fixo" }, [

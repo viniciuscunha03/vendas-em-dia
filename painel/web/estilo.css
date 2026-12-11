@@ -473,6 +473,10 @@ body.arrasto{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .ficha-sugere{display:flex;flex-direction:column;gap:var(--e2)}
 .ficha-sugere .ficha-grupo ul{margin:var(--e1) 0 0;padding-left:var(--e4)}
 .ficha-sugere .ficha-grupo b{font-weight:var(--p-forte)}
+.ficha-sugere .ficha-grupo ul:has(.ficha-marca){list-style:none;padding-left:0}
+.ficha-marca{display:flex;gap:var(--e2);align-items:flex-start;min-height:44px;padding:var(--e1) 0;cursor:pointer}
+.ficha-marca input{width:20px;height:20px;margin-top:2px;flex:none}
+.ficha-sugere .bt.cheio,.ficha-sugere .bt.quieto{margin-top:var(--e3)}
 .conf-exemplo{display:flex;gap:var(--e2);align-items:flex-start;background:var(--destaque-fundo);border-radius:var(--raio);padding:var(--e2) var(--e3)}
 .conf-exemplo svg{color:var(--destaque);flex:none;margin-top:1px}
 .conf-exemplo b,.conf-motivos b{font-weight:var(--p-forte)}

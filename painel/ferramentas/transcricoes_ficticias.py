@@ -264,7 +264,7 @@ def atelie():
             "pessoal_itens": [
                 {"texto": "Aniversário da Simone em 18/12; ela faz uma promoção no ateliê nesse dia", "a_confirmar": True, "trecho": f("f43")},
                 {"texto": "A filha, Alice, vende as primeiras peças na feira de sábado, 12/12; perguntar como foi na visita de 17/12", "a_confirmar": True, "trecho": f("f39", "f42")},
-                {"texto": "O ateliê começou na garagem de casa", "a_confirmar": True, "trecho": f("f37")}],
+                {"texto": "O ateliê abriu em maio de 2021 e começou na garagem de casa", "a_confirmar": True, "trecho": f("f37")}],
             # gabarito: lembrete, não tarefa
             "lembretes": [{"texto": "Promoção de aniversário em 18/12: vale falar de embalagem especial na visita de 17/12", "trecho": f("f43")}],
             # a tarefa que já estava aberta na base muda: a visita foi marcada, a tabela segue pendente
