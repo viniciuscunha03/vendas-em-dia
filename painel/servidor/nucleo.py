@@ -976,7 +976,8 @@ class Painel(Reunioes):
         if self.nao_chamar(c):
             return {"itens": [], "mais": 0}
         saida = []
-        for t in (x["corpo"] for x in linha if x["tipo"] == "anotacao" and x["titulo"] == "Lado pessoal" and x["corpo"]):
+        # usuária de teste (11/12, 15h): o lembrete que ela marcou ao levar para a ficha também é para lembrar na conversa
+        for t in (x["corpo"] for x in linha if x["tipo"] == "anotacao" and x["titulo"] in ("Lado pessoal", "Lembrete (não é tarefa)") and x["corpo"]):
             if not sensivel.limpar_texto(t)[1] and t not in saida:
                 saida.append(t)
         # usuária de teste (11/12, 15h): o que tem data (aniversário, viagem) vem primeiro

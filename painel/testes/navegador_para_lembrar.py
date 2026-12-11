@@ -3,7 +3,7 @@
 
 Fluxo da usuária de teste: registra a conversa do Ateliê pela pasta, marca o lado pessoal "aberto em 2021" e o do
 aniversário (11/12), leva para a ficha, confirma os dois no quadro Entrou agora e abre a ficha por Clientes.
-1. O Antes de ligar mostra "Para lembrar na conversa" com os dois, o que tem data primeiro.
+1. O Antes de ligar mostra "Para lembrar na conversa" com os dois e o lembrete da promoção, o que tem data primeiro.
 2. O que ela não confirmou não aparece; nada passa da largura da tela; sem erro e sem rede para fora.
 Também roda dentro de testes/navegador.py (checar).
 
@@ -76,7 +76,8 @@ def rodar(b, largo, falhas):
         falhas.append("%s: a ficha não mostra Para lembrar na conversa" % nome)
     else:
         itens = [x.strip() for x in bloco.locator("li").all_inner_texts()]
-        if len(itens) != 2 or "11/12" not in itens[0] or "2021" not in itens[1]:
+        # o lembrete da promoção, marcado de início ao levar para a ficha, também entra (usuária de teste, 11/12 às 15h)
+        if len(itens) != 3 or "2021" not in itens[-1] or not any("Promoção" in x for x in itens) or not any(x.startswith("Aniversário") for x in itens):
             falhas.append("%s: Para lembrar errado (o que tem data primeiro, só o confirmado): %r" % (nome, itens))
         if any("Alice" in x for x in itens):
             falhas.append("%s: entrou o que não foi confirmado: %r" % (nome, itens))

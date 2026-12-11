@@ -34,6 +34,14 @@ class TestOQueContou(unittest.TestCase):
         self.assertEqual(itens, ["Vai à feira de artesanato em janeiro"])
         self.assertFalse([t for t in itens if "cirurgia" in t.lower()])
 
+    def test_lembrete_marcado_tambem_entra(self):
+        cid = cid_por_email(self.p, "marta@emporioaurora.example")
+        with self.p.reg.grupo("Teste: lembrete levado para a ficha"):
+            self.p.nova_atividade("anotacao", "Lembrete (não é tarefa)", "Falar da embalagem especial de Natal", cid)
+            self.p.nova_atividade("anotacao", "Lado pessoal, a confirmar", "Ainda não confirmado", cid)
+        itens = chamar(self.p, "GET", "/api/clientes/%d" % cid)[1]["contou"]["itens"]
+        self.assertEqual(itens, ["Falar da embalagem especial de Natal"])
+
     def test_o_que_tem_data_vem_primeiro(self):
         cid = cid_por_email(self.p, "marta@emporioaurora.example")
         with self.p.reg.grupo("Teste: lado pessoal confirmado"):
