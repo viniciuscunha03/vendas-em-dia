@@ -163,7 +163,7 @@ def principal():
     if falhas:
         print("\n".join(falhas))
         sys.exit(1)
-    print("OK: pé da revisão explica os botões, Confirmar no Entrou agora, Tarefas igual no menu e no Início, aviso sem cobrir e com o número marcado, 390 e 1280 px.")
+    print("OK: pé da revisão explica os botões, lado pessoal marcado entra confirmado, Tarefas igual no menu e no Início, aviso sem cobrir e com o número marcado, 390 e 1280 px.")
 
 
 if __name__ == "__main__":
