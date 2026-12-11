@@ -42,6 +42,8 @@ TERMOS = [
     "aids", "covid", "gravida", "gravidez", "gestante", "aborto", "deficiencia", "deficiente", "cadeirante",
     "fisioterapia", "sindrome", "convalesc*", "atestado", "licenca medica", "licenca saude", "licenca por saude",
     "asma", "asmatic*", "bronquite", "pneumonia", "calmante*", "ansiolitic*", "tarja preta",
+    # devolução do revisor em 11/12 (tarefa 8): internação dita de outro jeito, especialidades, INSS e recuperação
+    "dias no hospital", "dia no hospital", "semana no hospital", "semanas no hospital", "noite no hospital", "noites no hospital", "fiquei no hospital", "passei no hospital", "ortopedist*", "neurologist*", "dermatologist*", "ginecologist*", "endocrinologist*", "reumatologist*", "urologist*", "gastroenterologist*", "nefrologist*", "otorrino*", "pneumologist*", "pelo inss", "auxilio doenca", "auxilio-doenca", "afastada pelo medico", "afastado pelo medico", "me recuperando", "recuperando em casa",
     # religião (de propósito fora, soltas: "igreja", "missa", "padre", "pastor", "crente", por pedido de igreja e paróquia)
     "religia*", "religio*", "vou a igreja", "vou na igreja", "vou pra igreja", "fui a igreja", "fui na igreja",
     "ir a igreja", "ir na igreja", "ir pra igreja", "frequento a igreja", "minha igreja", "sou da igreja",

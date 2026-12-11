@@ -109,7 +109,14 @@ SENSIVEIS = SENSIVEIS + SENSIVEIS_18H
 NEUTRAS = NEUTRAS + NEUTRAS_18H
 # Limite conhecido (painel/sugestoes/LEIA-ME.md): só dá para pegar com contexto, a lista de palavras não pega.
 LIMITE_CONHECIDO = ["Minha namorada e eu moramos juntas"]
-SENSIVEIS = SENSIVEIS + SENSIVEIS_NOVAS + SENSIVEIS_15H26 + SENSIVEIS_16H18
+# Devolvidas pelo revisor em 11/12 (sessão das 13h30): ainda passavam.
+SENSIVEIS_11_12 = [
+    "Fiquei uns dias no hospital.", "Fiquei três dias no hospital.", "Passei a semana no hospital.", "Fui no ortopedista ontem.",
+    "Estou de licença pelo INSS.", "Fiquei afastada pelo INSS.", "Estava me recuperando em casa.", "Ela foi na neurologista.",
+]
+NEUTRAS_11_12 = ["As vendas estão se recuperando em dezembro.", "Entrego no hospital da cidade às terças.", "A panela de pressão esgotou."]
+NEUTRAS = NEUTRAS + NEUTRAS_11_12
+SENSIVEIS = SENSIVEIS + SENSIVEIS_NOVAS + SENSIVEIS_15H26 + SENSIVEIS_16H18 + SENSIVEIS_11_12
 
 IA_COM_SENSIVEL = {
     "resumo": "Marta quer a tabela nova. " + MARTA + " Pediu o orçamento das caixas.",
