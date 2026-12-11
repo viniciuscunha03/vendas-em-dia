@@ -17,14 +17,14 @@ fs = {
     "GERENTE.md": "# Caderno\n\nDecisão de teste: madrugada religada.\n",
     "ESTADO.md": "# Estado\n\nPróximo objetivo: e-mail em branco.\n",
     ".claude/skills/gerente/SKILL.md": "# Gerente\n\nComece pela resposta.\n",
-    "lista-de-melhorias.md": "# Lista\n\n## Tarefas\n\n### 1. Teste\n- Agente: sessao\n- Estado: a fazer\n",
+    "lista-de-melhorias.md": "# Lista\n\n## Tarefas\n\n### 1. Teste\n- Agente: sessao\n- Estado: a fazer\n\n### 7. Mudança nova depois de aprovada\n- Agente: sessao\n- Estado: esperando o Vini nas mudanças novas\n",
     "diario/registro.jsonl": "",
 }
 
 def mock(com_sample):
     sample = ("async(turnos,o)=>{window.__TURNOS=turnos; const t='<b>negrito</b> O próximo objetivo é o e-mail em branco.'; if(o&&o.onText)o.onText({text:t}); return {text:t};}"
               if com_sample else "null")
-    return """window.__FS=%s;window.__DB={};
+    return """window.__FS=%s;window.__DB={"recados/velho":{"quando":"2026-12-10T12:00:00.000Z","para":"sessao","texto":"Aprovado pelo Vini: tarefa 7 (Mudança). Sessão: aplique.","estado":"lido na sessão das 4h"}};
 const __dbm={doc:(p)=>({set:async(v)=>{window.__DB[p]=v;}}),collection:(c)=>{const q={orderBy:()=>q,limit:()=>q,get:async()=>({docs:Object.entries(window.__DB).filter(([k])=>k.startsWith(c+'/')).map(([k,v])=>({id:k,data:()=>v}))})};return q;}};
 const __sample=%s;
 window.claude={use:async(n)=>n==='db'?__dbm:n==='sample'?__sample:({callTool:async(s,t,i)=>{
@@ -45,6 +45,9 @@ async def main():
             await pg.add_init_script(mock(True))
             await pg.goto(PAGINA); await pg.wait_for_timeout(1500)
             assert await pg.is_hidden("#gerCaixa"), "caixa do gerente aberta sem clique"
+            if not suf:
+                esp = await pg.inner_text("body")
+                assert "Mudança nova depois de aprovada" in esp and "Você aprovou" not in esp, "aprovação antiga, já lida, aparece como aprovação da mudança nova"
             await pg.click("#gerBotao"); await pg.wait_for_timeout(200)
             assert await pg.is_visible("#gerCaixa"), "botão não abriu a caixa"
             assert await pg.get_attribute("#gerBotao", "aria-expanded") == "true"

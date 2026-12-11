@@ -883,7 +883,7 @@ function barraAndamento(feitas, total, rotulo){
   return el("div", {class:"andamento"}, [el("div", {class:"rot"}, [el("span", {text: rotulo || (total ? feitas + " de " + total + " etapas" : "Etapas ainda não registradas")}), el("span", {class:"num", text: pct + "%"})]),
     el("div", {class:"trilho", role:"progressbar", "aria-valuemin":"0", "aria-valuemax":String(total || 1), "aria-valuenow":String(feitas), "aria-label":"Andamento"}, [el("i", {style:"width:" + pct + "%"})])]);
 }
-function prJaDecidido(pr){ const t = DADOS.recadosTexto || ""; const n = "pedido de aprovação #" + pr.number + " ";
+function prJaDecidido(pr){ const t = DADOS.recadosPendentesTexto || ""; const n = "pedido de aprovação #" + pr.number + " ";
   return t.includes("Aprovado pelo Vini: " + n) ? "aprovou" : t.includes("Devolvido pelo Vini: " + n) ? "devolveu" : ""; }
 async function decidirPR(pr, aprovado, comentario, botao){
   if(botao) botao.disabled = true;
@@ -892,19 +892,19 @@ async function decidirPR(pr, aprovado, comentario, botao){
   try{ await gravarRecado("sessao", txt); avisar(aprovado ? "Aprovado. A sessão aplica na próxima sessão." : "Devolvido. A sessão recebe na próxima sessão."); await atualizar(); return true; }
   catch(e){ avisar("Não consegui gravar: " + motivo(e) + ". Tente de novo."); if(botao) botao.disabled = false; return false; }
 }
-function tarefaJaDecidida(t){ const x = DADOS.recadosTexto || ""; const n = "tarefa " + t.n + " ";
+function tarefaJaDecidida(t){ const x = DADOS.recadosPendentesTexto || ""; const n = "tarefa " + t.n + " ";
   return x.includes("Aprovado pelo Vini: " + n) ? "aprovou" : x.includes("Sobre a tarefa " + t.n + ": Devolvido") ? "devolveu" : ""; }
 async function aprovarTarefa(t, botao){
   if(botao) botao.disabled = true;
-  try{ await gravarRecado("sessao", "Aprovado pelo Vini: tarefa " + t.n + " (" + t.titulo + "). Sessão: aplique a aprovação na próxima sessão."); avisar("Aprovada. A sessão aplica na próxima sessão."); await atualizar(); return true; }
+  try{ await gravarRecado("sessao", "Aprovado pelo Vini: tarefa " + t.n + " (" + t.titulo + "). Sessão: aplique a aprovação na próxima sessão."); avisar("Aprovada. Vale a partir do começo da próxima sessão."); await atualizar(); return true; }
   catch(e){ avisar("Não consegui gravar: " + motivo(e) + ". Tente de novo."); if(botao) botao.disabled = false; return false; }
 }
 function pendencias(){
   const p = DADOS.decisoes.map(d => ({tipo:"decisao", d, titulo:d.pergunta, sub:"Recomendamos: " + d.recomenda}));
   DADOS.prs.forEach(pr => { const t = DADOS.tarefas.find(x => x.pr === pr); const ja = prJaDecidido(pr);
-    p.push({tipo:"pr", tarefa: t ? t.id : null, pr, ja, titulo:"Aprovar: " + (t ? t.titulo : pr.title), sub: ja ? "Você " + ja + ". A sessão aplica na próxima sessão." : "Pedido de aprovação #" + pr.number + ". Aprovar junta a entrega ao principal."}); });
+    p.push({tipo:"pr", tarefa: t ? t.id : null, pr, ja, titulo:"Aprovar: " + (t ? t.titulo : pr.title), sub: ja ? "Você " + ja + ". Vale a partir do começo da próxima sessão." : "Pedido de aprovação #" + pr.number + ". Aprovar junta a entrega ao principal."}); });
   DADOS.tarefas.filter(t => t.coluna === "esperando" && !t.pr && !t.travada).forEach(t => { const ja = tarefaJaDecidida(t);
-    p.push({tipo:"tarefa", tarefa:t.id, t, ja, titulo:"Aprovar: " + t.titulo, sub: ja ? "Você " + ja + ". A sessão aplica na próxima sessão." : "Tarefa " + t.n + ", esperando o seu sim."}); });
+    p.push({tipo:"tarefa", tarefa:t.id, t, ja, titulo:"Aprovar: " + t.titulo, sub: ja ? "Você " + ja + ". Vale a partir do começo da próxima sessão." : "Tarefa " + t.n + ", esperando o seu sim."}); });
   DADOS.tarefas.filter(t => t.travada).forEach(t => p.push({tipo:"pergunta", agente:t.agente || "sessao", tarefa:t.id, titulo: nomeDe(t.agente || "sessao") + (t.pergunta ? " pergunta: " + t.pergunta : " está travado em " + t.titulo), sub:"Tarefa " + t.n + ".", acao:"Responder"}));
   return p;
 }
@@ -1648,6 +1648,8 @@ async function atualizar(){
     montar(lista.texto, registro, diarios, recadosTodos, prs, rodadas);
     DADOS.claudeMd = (await arquivo("CLAUDE.md")).texto || ""; DADOS.recadosDias = recadosTodos;
     DADOS.recadosTexto = recadosTodos.map(r => r[1] || "").join("\n");
+    /* Só recados que a sessão ainda não leu contam como "você já aprovou": depois de lida, a tarefa muda de estado; se voltar a esperar, é mudança nova (erro achado pelo Vini em 11/12). */
+    DADOS.recadosPendentesTexto = recadosTodos.map(r => r[1] || "").join("\n").split(/\n(?=## )/).filter(b => /Estado: a ler/.test(b)).join("\n");
     DADOS.decisoes = lerDecisoes(propostas.concat(Object.entries(diarios).map(([d, x]) => ["diário " + d, x])), recadosTodos, prs);
     const ui = estado.ui; estado = estadoInicial(); estado.ui = ui;
     faixa.textContent = "Dados reais do repositório, atualizados às " + hhmm(new Date()) + ".";
