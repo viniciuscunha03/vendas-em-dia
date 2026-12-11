@@ -131,6 +131,8 @@ function agir(metodo, caminho, corpo, depois) {
 }
 function desfazer() {
   return api("POST", "/api/desfazer", {}).then(function (r) {
+    /* usuária de teste (11/12, 15h36): depois do Desfazer, o quadro "Entrou agora" não pode seguir listando o que saiu */
+    if (typeof FICHA_ENTROU !== "undefined") FICHA_ENTROU = null;
     avisar(r.mensagem, false);
     return atualizar();
   }, function (e) { avisar(e.message, false); });
@@ -1993,7 +1995,7 @@ var LEVAR_FICHA = null;
 var PE_PESSOAL = null;
 /* rodada das 11h de 11/12 (vendedora, 10h21: "não sei se Confirmar tudo leva o pessoal junto"; "o pé ocupa 44% da tela"):
    frase mais curta, dizendo que o lado pessoal não vai no Confirmar tudo. */
-var PE_DIZ = "Confirmar tudo grava a revisão, com as tarefas, sem o lado pessoal. Levar para a ficha grava só o marcado e não confirma as tarefas.";
+var PE_DIZ = "Levar para a ficha guarda já confirmado o que você marcou e não confirma as tarefas. Confirmar tudo grava a revisão, com as tarefas, sem o lado pessoal.";
 var PE_DIZ_SO = "Confirmar tudo grava a revisão inteira, com as tarefas.";
 function blocoFicha(f, id, cliente, gravados) {
   LEVAR_FICHA = null; PE_PESSOAL = null;
@@ -2045,7 +2047,7 @@ function blocoFicha(f, id, cliente, gravados) {
     f.etapa ? grupo("Etapa", "etapa", ["Está em " + f.etapa.atual + ". A conversa sugere " + f.etapa.sugerida + "."], "ficha-etapa") : null,
     f.tarefa_antiga ? el("div", { "class": "ficha-grupo", k: "ficha-tarefa-antiga" }, [el("b", { text: "Tarefa que já estava aberta" }),
       el("ul", null, el("li", { text: f.tarefa_antiga.titulo + ". " + f.tarefa_antiga.nota }))]) : null,
-    grupo("Lado pessoal, a confirmar", "pessoal", f.pessoal, "ficha-pessoal"),
+    grupo("Lado pessoal: marque o que guardar", "pessoal", f.pessoal, "ficha-pessoal"),
     grupo("Lembrete (não é tarefa)", "lembretes", f.lembretes, "ficha-lembretes"),
     erro,
     bt,

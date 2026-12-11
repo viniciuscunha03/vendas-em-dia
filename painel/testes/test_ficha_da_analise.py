@@ -53,7 +53,7 @@ class TestFichaDaAnalise(unittest.TestCase):
             js = f.read()
         self.assertIn("blocoFicha(r.ficha, id, r.cliente, gravados)", js)
         self.assertIn("Lembrete (não é tarefa)", js)
-        self.assertIn("Lado pessoal, a confirmar", js)
+        self.assertIn("Lado pessoal: marque o que guardar", js)  # sessão das 13h30 de 11/12: marcar e levar já confirma
         self.assertIn('origemTexto === "colado"', js)
         self.assertIn("o assistente não lê a conversa", js)
 

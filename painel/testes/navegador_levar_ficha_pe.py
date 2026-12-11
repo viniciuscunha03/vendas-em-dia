@@ -136,6 +136,12 @@ def rodar(b, largo, falhas, parte):
     tl = pg.locator("[aria-label='Linha do tempo']").inner_text()
     if "2021" not in tl or "a confirmar" in tl:
         falhas.append("%s: o lado pessoal marcado não entrou confirmado na linha do tempo" % nome)
+    # usuária de teste (11/12, 15h36): depois do Desfazer, o quadro Entrou agora não segue listando o que saiu
+    if pg.locator("[data-k=f-entrou-aviso-desfazer]").count():
+        pg.locator("[data-k=f-entrou-aviso-desfazer]").first.click()
+        pg.wait_for_timeout(800)
+        if pg.locator("[data-k=f-entrou]").count():
+            falhas.append("%s: depois do Desfazer, o quadro Entrou agora continua na tela" % nome)
 
     c.close()
     if erros:

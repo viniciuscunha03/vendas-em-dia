@@ -130,6 +130,8 @@ function agir(metodo, caminho, corpo, depois) {
 }
 function desfazer() {
   return api("POST", "/api/desfazer", {}).then(function (r) {
+    /* usuária de teste (11/12, 15h36): depois do Desfazer, o quadro "Entrou agora" não pode seguir listando o que saiu */
+    if (typeof FICHA_ENTROU !== "undefined") FICHA_ENTROU = null;
     avisar(r.mensagem, false);
     return atualizar();
   }, function (e) { avisar(e.message, false); });
