@@ -13,7 +13,7 @@ from . import giro
 from . import promessas
 from . import sensivel
 from . import util as u
-from .reunioes import PastaReunioes, Reunioes, dm
+from .reunioes import FORA_DA_AGENDA, PastaReunioes, Reunioes, dm
 from .util import Erro
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -492,7 +492,12 @@ class Painel(Reunioes):
             return "feito" if ev and ev["fim"] <= agora else "pendente"
         if t == "pos":
             ev = self.reg.um("eventos", a["evento_id"])
-            return "feito" if ev and ev["registrado"] else "pendente"
+            if ev and ev["registrado"]:
+                return "feito"
+            # 11/12 (vendedora e orquestrador às 07h20): a conversa registrada hoje fora da agenda já é o registro da
+            # reunião. Entra no dia como feita, não como tarefa nova; a revisão das sugestões segue em Reuniões.
+            tr_ = self.transcricao_de(ev["id"]) if ev and ev["local"] == FORA_DA_AGENDA else None
+            return "feito" if tr_ and tr_["recebida_em"][:10] == hoje else "pendente"
         if t == "email":
             cv = self.reg.um("conversas", a["conversa_id"])
             return "feito" if cv and cv["estado"] != "precisa" else "pendente"

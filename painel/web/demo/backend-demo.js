@@ -463,7 +463,13 @@
   function estadoDerivado(it, h, ag) {
     var a = it.acao, t = a.tipo, x;
     if (t === "evento") { x = um("eventos", a.evento_id); return x && x.fim <= ag ? "feito" : "pendente"; }
-    if (t === "pos") { x = um("eventos", a.evento_id); return x && x.registrado ? "feito" : "pendente"; }
+    if (t === "pos") {
+      x = um("eventos", a.evento_id);
+      if (x && x.registrado) return "feito";
+      // 11/12: a conversa registrada hoje fora da agenda já é o registro da reunião (feita, não tarefa nova)
+      var tr = x && x.local === "Fora da agenda" ? achar("transcricoes", { evento_id: x.id }) : null;
+      return tr && tr.recebida_em.slice(0, 10) === h ? "feito" : "pendente";
+    }
     if (t === "email") { x = um("conversas", a.conversa_id); return x && x.estado !== "precisa" ? "feito" : "pendente"; }
     if (t === "tarefa") { x = um("atividades", a.atividade_id); return x && x.feito ? "feito" : "pendente"; }
     if (t === "cobranca") { x = um("combinados", a.combinado_id); return x && (x.cumprido || x.cobrado_em.slice(0, 10) === h) ? "feito" : "pendente"; }

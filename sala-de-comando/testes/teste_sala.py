@@ -45,6 +45,14 @@ reg='\n'.join([json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"vended
  *reg_hoje, json.dumps({"data":HOJE,"rodada":"10h","agente":"designer","tarefa":4,"etapas_concluidas":1,"etapas_total":2,"hora":"10:14","agora":"Desenhando o modulo Agenda com a semana em colunas","testes":"passando","entregou":False,"inicio":"10:06","fim":None,"minutos":8,"travado":None}),
  # C3 (6): trecho de 08/12 com o campo "tela" (custo por tela)
  json.dumps({"data":"2026-12-08","rodada":"9h","agente":"designer","tarefa":14,"tela":"Agenda","etapas_concluidas":1,"etapas_total":1,"testes":"passando","entregou":False,"inicio":"09:01","fim":"09:11","minutos":10,"travado":None}),
+ # Tarefa 4 (revisor, 11/12 07h13): "Por tela" junta as telas de todas as linhas do trecho (tela só na primeira linha; duas telas no mesmo trecho)
+ json.dumps({"data":"2026-12-08","rodada":"10h","agente":"integracoes","tarefa":98,"tela":"Reuniões","etapas_concluidas":0,"etapas_total":2,"testes":"-","entregou":False,"inicio":"10:01","fim":None,"minutos":3,"travado":None}),
+ json.dumps({"data":"2026-12-08","rodada":"10h","agente":"integracoes","tarefa":98,"etapas_concluidas":2,"etapas_total":2,"testes":"passando","entregou":True,"inicio":"10:01","fim":"10:13","minutos":12,"travado":None}),
+ json.dumps({"data":"2026-12-08","rodada":"11h","agente":"integracoes","tarefa":98,"tela":"Funil","etapas_concluidas":1,"etapas_total":2,"testes":"-","entregou":False,"inicio":"11:01","fim":None,"minutos":4,"travado":None}),
+ json.dumps({"data":"2026-12-08","rodada":"11h","agente":"integracoes","tarefa":98,"tela":"Clientes","etapas_concluidas":2,"etapas_total":2,"testes":"passando","entregou":True,"inicio":"11:01","fim":"11:10","minutos":9,"travado":None}),
+ # Trecho com início e fim mas sem minutos: conta pelos horários (7 min); sem início, fica marcado "minutos não anotados"
+ json.dumps({"data":"2026-12-08","rodada":"12h","agente":"integracoes","tarefa":98,"tela":"Agenda","etapas_concluidas":1,"etapas_total":1,"testes":"passando","entregou":True,"inicio":"12:40","fim":"12:47","minutos":None,"travado":None}),
+ json.dumps({"data":"2026-12-08","rodada":"12h","agente":"auditor","tarefa":98,"etapas_concluidas":1,"etapas_total":1,"testes":"-","entregou":True,"inicio":None,"fim":"12:50","minutos":0,"travado":None}),
  json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"construtor","tarefa":98,"etapas_concluidas":1,"etapas_total":1,"testes":"passando","entregou":True,"inicio":"13:46","fim":"13:58","minutos":12,"travado":None}),
  json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"cliente-lojista","tarefa":5,"etapas_concluidas":2,"etapas_total":4,"testes":"passando","entregou":True,"inicio":"13:46","fim":"13:58","minutos":12,"travado":None})])
 diario="# Diário 08/12\n\n## Rodada 13h45\n- vendedora: viveu o dia\n\n## Respostas aos recados\n- 14:20, designer: Combinado, aumento o botão.\n\n## Boletim do dia\n- Descoberta feita, proposta pronta.\n"
@@ -198,7 +206,12 @@ async def main():
     assert "33 min" in custo.get("Tarefa 14","") and "3 trechos" in custo["Tarefa 14"], "custo da tarefa 14 errado (21 + 2 + 10): %s" % custo
     assert "29 min" in custo.get("Tarefa 4","") and "2 agentes" in custo["Tarefa 4"], "custo da tarefa 4 errado (8 + 16 + 5): %s" % custo
     assert "20 min" in custo.get("Sem número de tarefa",""), "trecho sem tarefa devia aparecer: %s" % custo
-    ct = await pg.inner_text("#vista-gestao .custo-tela"); assert "Agenda: 10 min" in ct and "Sem dado" not in ct, "custo por tela errado: " + ct
+    ct = await pg.inner_text("#vista-gestao .custo-tela"); print("por tela:", ct.replace("\n"," | "))
+    assert "Agenda: 17 min" in ct and "Sem dado" not in ct, "custo por tela errado (10 + 7 pelos horários): " + ct
+    assert "Reuniões: 12 min" in ct, "Por tela ignorou a tela escrita só na primeira linha do trecho: " + ct
+    assert "Funil: 4 min" in ct and "Clientes: 5 min" in ct, "trecho com duas telas somado errado (4 e 9 - 4): " + ct
+    assert "40 min" in custo.get("Tarefa 98","") and "4 trechos" in custo["Tarefa 98"], "custo da tarefa 98 errado (12 + 9 + 7 pelos horários + 12): %s" % custo
+    gt = await pg.inner_text("#vista-gestao"); assert "1 trecho sem minutos anotados contado pelo início e fim" in gt and "1 trecho terminado com minutos não anotados" in gt, "trecho sem minutos não foi calculado nem marcado"
     # C3 (3): regras em vigor com data (CLAUDE.md) e decisões do Vini gravadas nos recados
     regras = await pg.evaluate("[...document.querySelectorAll('#vista-gestao .regra-it')].map(li => li.innerText.replace(/\\n/g,' | '))"); print("regras:", regras)
     decs = await pg.evaluate("[...document.querySelectorAll('#vista-gestao .dec-it')].map(li => li.innerText.replace(/\\n/g,' | '))"); print("decisões:", decs)
@@ -284,6 +297,18 @@ async def main():
     assert any(dt.endswith(h) for h in perto), "data do topo fora de Brasília: " + dt
     assert any(("agora " + h + ",") in rg for h in perto), "linha do tempo com hora fora de Brasília: " + rg
     await ctx.close()
+    # Tarefa 4 (revisor, 11/12 07h13): rodada chamada sem nenhuma linha no registro aparece "sem registro", não "em andamento"
+    ctx2 = await b.new_context(viewport={"width":390,"height":844}); sr = await ctx2.new_page(); sr.on("pageerror",lambda e:erros.append(str(e)))
+    reg_velho=json.dumps({"data":"2026-12-08","rodada":"9h","agente":"designer","tarefa":4,"etapas_concluidas":1,"etapas_total":1,"testes":"-","entregou":True,"inicio":"09:01","fim":"09:11","minutos":10,"travado":None})
+    await sr.add_init_script(mock); await sr.add_init_script("window.__TRIG=%s;window.__FS['diario/registro.jsonl']=%s;" % (json.dumps(trig_viva), json.dumps(reg_velho)))
+    await sr.goto(PAGINA+"#geral"); await sr.wait_for_timeout(1500); await sr.screenshot(path="/tmp/sala-sem-registro.png",full_page=True)
+    h1 = await sr.inner_text("#h-geral"); l2s = await sr.inner_text("#vista-geral .linha2"); print("rodada sem registro:", h1, "|", l2s)
+    assert h1 == "Rodada chamada, sem registro" and "Nenhum agente anotou trabalho ainda." in l2s, "rodada chamada sem registro aparece como andando: " + h1
+    trab = await sr.evaluate("[...document.querySelectorAll('article.agente .estado')].filter(e => e.textContent.startsWith('Trabalhando')).length"); assert trab == 0, "agente Trabalhando sem linha no registro"
+    for larg in (390, 320):
+      await sr.set_viewport_size({"width":larg,"height":844}); await sr.wait_for_timeout(200)
+      assert not await sr.evaluate("document.documentElement.scrollWidth > innerWidth"), "topo sem registro passa da largura em %d px" % larg
+    await ctx2.close()
     agora_txt = await pg.evaluate("[...document.querySelectorAll('.agora-txt')].map(x=>x.textContent).join(' | ')"); print("agora:", agora_txt)
     assert "Desenhando o modulo Agenda" in agora_txt, "o agora do agente nao apareceu"
     print("tarefas:", await pg.evaluate("document.querySelectorAll('.agente .tarefa-atual')[4].textContent"));print("faixa:", await pg.inner_text("#faixaTxt")); print("erros:",erros)

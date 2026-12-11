@@ -548,6 +548,13 @@ function ponto(id){ return el("span", {class:"ponto", style:"background:" + corA
 function dataLonga(d){ const x = new Date(d + "T12:00"); return DIAS_SEMANA[x.getDay()] + ", " + x.getDate() + " de " + MESES[x.getMonth()]; }
 function capital(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
 function minutos(h){ const [a,b] = h.split(":").map(Number); return a*60+b; }
+/* Minutos de um trecho pela sua última linha. Sem minutos anotados, mas com início e fim, conta pelos horários
+   (calc); fechado sem minutos e sem os dois horários fica marcado como não anotado (falta). */
+function minTrecho(r){ const m = +r.minutos || 0; if(m > 0) return {min:m, calc:false, falta:false};
+  const hh = /^\d{1,2}:\d{2}$/;
+  if(hh.test(String(r.inicio || "")) && hh.test(String(r.fim || ""))){ let d = minutos(r.fim) - minutos(r.inicio); if(d < 0) d += 1440;
+    if(d > 0 && d <= 240) return {min:d, calc:true, falta:false}; if(d === 0) return {min:0, calc:false, falta:false}; }
+  return {min:0, calc:false, falta: !!(r.fim || r.entregou)}; }
 function fmtData(d){ return d.slice(8,10) + "/" + d.slice(5,7); }
 function link(url){ return /^https:\/\//.test(String(url)) ? String(url) : "#"; }
 let toastTimer = null;
@@ -674,7 +681,7 @@ function montar(lista, registro, diarios, recados, prs, rodadas){
   // e os trechos de um agente na mesma rodada somam.
   const chaveR = r => r.data + "|" + (r.rodada || "") + "|" + r.agente + "|" + (r.inicio || ""), ultimaDe = {};
   reg.forEach((r, i) => { ultimaDe[chaveR(r)] = i; });
-  const minR = (r, i) => ultimaDe[chaveR(r)] === i ? (+r.minutos || 0) : 0;
+  const minR = (r, i) => ultimaDe[chaveR(r)] === i ? minTrecho(r).min : 0;
   DADOS.ritmo = ritmo; DADOS.prs = prs; DADOS.rodadas = rodadas; DADOS.diariosMd = diarios;
   DADOS.tarefas = tarefas.map(t => {
     const rs = reg.filter(r => +r.tarefa === t.n), u = rs[rs.length - 1];
@@ -701,7 +708,7 @@ function montar(lista, registro, diarios, recados, prs, rodadas){
     if(+r.etapas_total) txt += ": " + r.etapas_concluidas + " de " + r.etapas_total + " etapas";
     txt += "."; if(r.travado) txt += " Travado: " + r.travado + ".";
     const est = /falh/.test(r.testes || "") ? "falhando" : /pass/.test(r.testes || "") ? "passando" : "semrodar";
-    return [r.data, r.inicio || r.rodada || "", r.agente, txt, [est, 0, 0], !!r.entregou, "t" + r.tarefa, minR(r, i), r.rodada || ""];
+    return [r.data, r.inicio || r.rodada || "", r.agente, txt, [est, 0, 0], !!r.entregou, "t" + r.tarefa, minR(r, i), r.rodada || "", ultimaDe[chaveR(r)] === i && minTrecho(r).calc];
   });
   // Boletins e respostas aos recados vêm do diário de cada dia
   DADOS.boletins = {}; const respostas = [];
@@ -733,6 +740,8 @@ function montar(lista, registro, diarios, recados, prs, rodadas){
   const daViva = comeco ? (iso(fired) === HOJE ? deHoje.filter(r => String(r.hora || r.inicio || "") >= comeco) : []) : deHoje;
   const rodadaAtual = rodando && daViva.length ? daViva[daViva.length - 1].rodada : null;
   DADOS.rodadaAtual = rodadaAtual;
+  // Rodada chamada (agendada rodando ou na fila) sem nenhuma linha no registro desde que começou: "sem registro", não "em andamento".
+  DADOS.vivaSemRegistro = rodando && !daViva.length;
   DADOS.agentes.forEach(a => {
     const minhas = DADOS.tarefas.filter(t => t.agente === a.id && t.coluna !== "entregue");
     // Tarefa mostrada: a da última linha do agente hoje; sem linha hoje, só a que espera você (nada de tarefa antiga parada).
@@ -931,8 +940,8 @@ function vGeral(){
   const prox = proximaRodada(), hs = horariosHoje(), AG = agoraMin();
   const hero = el("div", {class:"hero"}, [
     el("p", {class:"data", text: capital(dataLonga(HOJE)) + ", " + hhmm(new Date())}),
-    el("h1", {id:"h-geral", text: vivaAgora() ? "Rodada em andamento" : prox ? "Próxima rodada " + (prox.hoje ? "às " + prox.hora : "em " + fmtData(prox.data) + " às " + prox.hora) : "Sem rodada agendada"}),
-    el("p", {class:"linha2", text: vivaAgora() ? (vivaAgora().last_run.fired_at ? "Começou às " + hhmm(new Date(vivaAgora().last_run.fired_at)) + "." : "Começou há pouco.") : prox ? capital(faltamTexto(prox.faltam)) + "." : "Confira as tarefas agendadas em claude.ai/code."}),
+    el("h1", {id:"h-geral", text: vivaAgora() ? (DADOS.vivaSemRegistro ? "Rodada chamada, sem registro" : "Rodada em andamento") : prox ? "Próxima rodada " + (prox.hoje ? "às " + prox.hora : "em " + fmtData(prox.data) + " às " + prox.hora) : "Sem rodada agendada"}),
+    el("p", {class:"linha2", text: vivaAgora() ? (vivaAgora().last_run.fired_at ? (DADOS.vivaSemRegistro ? "Chamada às " : "Começou às ") + hhmm(new Date(vivaAgora().last_run.fired_at)) + "." : DADOS.vivaSemRegistro ? "Chamada há pouco." : "Começou há pouco.") + (DADOS.vivaSemRegistro ? " Nenhum agente anotou trabalho ainda." : "") : prox ? capital(faltamTexto(prox.faltam)) + "." : "Confira as tarefas agendadas em claude.ai/code."}),
     el("div", {class:"hero-sis"}, [el("a", {class:"btn primario", href:SISTEMA_URL, target:"_blank", rel:"noopener"}, [icone("avancar"), "Abrir o Vendas em Dia"]), (vivaAgora() ? el("a", {class:"btn", href:"https://claude.ai/code/" + String(vivaAgora().last_run.session_id || "").replace(/^cse_/, "session_"), target:"_blank", rel:"noopener"}, [icone("trabalhando"), "Assistir ao vivo"]) : null)])
   ]);
   const pos = m => (m/1440*100).toFixed(2) + "%";
@@ -1343,17 +1352,26 @@ function planoRodadas(txt){
   return {rodada: titulo ? titulo[1] : "", itens};
 }
 /* C3 (6): custo em minutos por entrega (tarefa) e por tela, somado do registro inteiro. Cada trecho (dia, rodada, agente, início)
-   vale pela sua última linha, que traz o total do trecho; os trechos somam. Tela só quando a linha traz o campo "tela". */
+   vale pela sua última linha, que traz o total do trecho; os trechos somam. Sem minutos anotados, conta pelo início e fim.
+   Por tela: as telas de todas as linhas do trecho (11/12); cada linha soma o que os minutos subiram desde a anterior,
+   e linha sem tela vale pela tela da linha anterior do trecho (ou a próxima, se ainda não houve). */
 function custoMinutos(){
-  const reg = DADOS.registroBruto || [], ult = {};
-  reg.forEach((r, i) => { ult[r.data + "|" + (r.rodada || "") + "|" + r.agente + "|" + (r.inicio || "")] = i; });
-  const porTarefa = {}, porTela = {};
-  Object.values(ult).forEach(i => { const r = reg[i], m = +r.minutos || 0; if(m <= 0) return;
+  const reg = DADOS.registroBruto || [], trechos = {};
+  reg.forEach((r, i) => { const k = r.data + "|" + (r.rodada || "") + "|" + r.agente + "|" + (r.inicio || ""); (trechos[k] = trechos[k] || []).push(i); });
+  const porTarefa = {}, porTela = {}; let calc = 0, falta = 0;
+  Object.values(trechos).forEach(idx => { const linhas = idx.map(i => reg[i]), r = linhas[linhas.length - 1], mt = minTrecho(r), m = mt.min;
+    if(mt.calc) calc++; if(mt.falta) falta++;
+    if(m <= 0) return;
     const k = r.tarefa === null || r.tarefa === undefined || r.tarefa === "" || +r.tarefa === 0 ? "0" : String(+r.tarefa);
     const a = porTarefa[k] = porTarefa[k] || {min:0, trechos:0, agentes:new Set()}; a.min += m; a.trechos++; a.agentes.add(r.agente);
-    if(r.tela){ const t = String(r.tela); porTela[t] = (porTela[t] || 0) + m; } });
+    const tl = linhas.map(x => x.tela ? String(x.tela) : ""); if(!tl.some(Boolean)) return;
+    for(let j = 1; j < tl.length; j++) if(!tl[j]) tl[j] = tl[j - 1];
+    for(let j = tl.length - 2; j >= 0; j--) if(!tl[j]) tl[j] = tl[j + 1];
+    let ant = 0, soma = 0;
+    linhas.forEach((x, j) => { const c = +x.minutos || 0, d = Math.max(0, Math.min(c, m) - ant); ant = Math.max(ant, Math.min(c, m)); if(d){ porTela[tl[j]] = (porTela[tl[j]] || 0) + d; soma += d; } });
+    if(m > soma){ const u = tl[tl.length - 1]; porTela[u] = (porTela[u] || 0) + m - soma; } });
   const tarefas = Object.keys(porTarefa).map(k => Object.assign({n:+k}, porTarefa[k])).sort((a, b) => b.min - a.min);
-  return {tarefas, total: tarefas.reduce((s, t) => s + t.min, 0), telas: Object.keys(porTela).map(t => ({tela:t, min:porTela[t]})).sort((a, b) => b.min - a.min)};
+  return {tarefas, calc, falta, total: tarefas.reduce((s, t) => s + t.min, 0), telas: Object.keys(porTela).map(t => ({tela:t, min:porTela[t]})).sort((a, b) => b.min - a.min)};
 }
 function vGestao(){
   const v = document.getElementById("vista-gestao"); v.textContent = "";
@@ -1408,7 +1426,9 @@ function vGestao(){
         el("div", {class:"linha-t"}, [el("strong", {text:fmtMin(c.min)}), el("span", {text:c.trechos + (c.trechos > 1 ? " trechos de trabalho, " : " trecho de trabalho, ") + c.agentes.size + (c.agentes.size > 1 ? " agentes" : " agente")})])])); });
     v.appendChild(uc);
     const resto = cu.tarefas.slice(6);
-    v.appendChild(el("p", {class:"discreto", text:"Total: " + fmtMin(cu.total) + (resto.length ? ". Mais " + resto.length + (resto.length > 1 ? " tarefas" : " tarefa") + " com " + fmtMin(resto.reduce((s, c) => s + c.min, 0)) : "") + ". Somado do registro; trecho ainda aberto conta só o que já foi anotado."})); }
+    v.appendChild(el("p", {class:"discreto", text:"Total: " + fmtMin(cu.total) + (resto.length ? ". Mais " + resto.length + (resto.length > 1 ? " tarefas" : " tarefa") + " com " + fmtMin(resto.reduce((s, c) => s + c.min, 0)) : "") + ". Somado do registro; trecho ainda aberto conta só o que já foi anotado."
+      + (cu.calc ? " " + cu.calc + (cu.calc > 1 ? " trechos sem minutos anotados contados" : " trecho sem minutos anotados contado") + " pelo início e fim." : "")})); }
+  if(cu.falta) v.appendChild(el("p", {class:"discreto custo-falta", text: cu.falta + (cu.falta > 1 ? " trechos terminados" : " trecho terminado") + " com minutos não anotados (sem início e fim para calcular): fora da soma."}));
   v.appendChild(el("div", {class:"tela-it custo-tela"}, [el("h3", {text:"Por tela"}), el("div", {class:"linha-t"}, cu.telas.length
     ? cu.telas.map(t => el("span", {text:t.tela + ": " + fmtMin(t.min)}))
     : [el("strong", {text:"Sem dado ainda"}), el("span", {text:"O registro não diz em que tela cada agente trabalhou."})])]));
@@ -1462,7 +1482,7 @@ function vDiario(){
       else { const ol = el("ol", {class:"linha-tempo"}); ent.forEach(e => { const sinais = el("div", {class:"sinais"});
         if(e[4][0] !== "semrodar") sinais.appendChild(seloTestes({estado:e[4][0], ok:0, total:0}));
         if(e[5]) sinais.appendChild(el("span", {class:"entregou"}, [icone("entregue"), "Entregou"]));
-        if(e[7]) sinais.appendChild(el("span", {class:"miudo num", text:e[7] + " min"}));
+        if(e[7]) sinais.appendChild(el("span", {class:"miudo num", text:e[7] + " min" + (e[9] ? " pelo horário" : "")}));
         ol.appendChild(el("li", {class:"entrada"}, [el("time", {text:e[1]}), el("div", {}, [el("div", {class:"quem"}, [ponto(e[2]), el("strong", {style:"font-weight:600", text:nomeDe(e[2])}), tarefaDados(e[6]).id ? " em " + tarefaDados(e[6]).titulo : ""]), el("p", {text:e[3]}), sinais])])); });
         corpo.appendChild(ol); }
       if(DADOS.diariosMd[dia]){ const det = el("details", {class:"bloco", style:"margin-top:12px"}, [el("summary", {}, [el("span", {text:"Diário completo do dia"}), icone("baixo","p")])]); det.appendChild(md(DADOS.diariosMd[dia])); corpo.appendChild(det); }

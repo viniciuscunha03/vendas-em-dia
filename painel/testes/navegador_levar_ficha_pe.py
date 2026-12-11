@@ -6,6 +6,7 @@ isso ficam no meio da linha do tempo, longe do quadro Entrou agora"; "o ícone d
 1. O pé fixo da revisão diz, sem rolar, o que cada botão faz.
 2. O lado pessoal a confirmar tem Confirmar no quadro Entrou agora, e o quadro mostra que ficou confirmado.
 3. Depois de levar para a ficha, o número de Tarefas do menu é o mesmo do Início.
+5. No celular a caixa do lado pessoal (2021) também fica no pé, visível sem rolar.
 
 Uso: python3 testes/navegador_levar_ficha_pe.py
 """
@@ -66,7 +67,27 @@ def rodar(b, largo, falhas, parte):
         if bt and cx and bt["y"] + bt["height"] > alto:
             falhas.append("%s: com a frase, Levar para a ficha saiu da tela" % nome)
 
-    pg.locator("label.ficha-marca", has_text="2021").click()
+    # 5. (rodada das 10h de 11/12) no celular a caixa do lado pessoal (2021) fica no pé, visível sem rolar, e marca a
+    # mesma coisa do bloco; no computador o pé não repete a caixa
+    pe = pg.locator(".pe-fixo label.pe-marca", has_text="2021")
+    if largo:
+        if pe.count() and pe.is_visible():
+            falhas.append("%s: no computador o pé repete a caixa do lado pessoal" % nome)
+        pg.locator("label.ficha-marca", has_text="2021").click()
+    elif not pe.count():
+        falhas.append("%s: a caixa do lado pessoal (2021) não está no pé" % nome)
+        pg.locator("label.ficha-marca", has_text="2021").click()
+    else:
+        pg.evaluate("window.scrollTo(0, 0)")
+        cx, alto = pe.bounding_box(), pg.viewport_size["height"]
+        if not cx or cx["y"] < 0 or cx["y"] + cx["height"] > alto:
+            falhas.append("%s: a caixa do lado pessoal no pé não aparece sem rolar" % nome)
+        bt = pg.locator("[data-k=pos-levar-pe]").bounding_box()
+        if bt and bt["y"] + bt["height"] > alto:
+            falhas.append("%s: com a caixa no pé, Levar para a ficha saiu da tela" % nome)
+        pe.click()
+        if not pg.locator("label.ficha-marca", has_text="2021").locator("input").is_checked():
+            falhas.append("%s: marcar no pé não marcou o lado pessoal no bloco" % nome)
     pg.locator("[data-k=pos-levar-pe]").click()
     pg.wait_for_selector("[data-k=f-entrou]", timeout=10000)
     if parte == "contador":

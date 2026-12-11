@@ -1969,17 +1969,26 @@ var FICHA_ENTROU = null;
 /* rodada das 5h de 11/12 (vendedora, 04h18: "Levar para a ficha só aparece rolando"): a mesma ação fica também no pé fixo,
    ao lado de "Confirmar tudo", e usa as marcas do bloco (o lado pessoal continua desmarcado de início). */
 var LEVAR_FICHA = null;
+/* rodada das 10h de 11/12 (vendedora, 06h20: "a caixa do 2021 fica fora da tela quando leio o pé"): no celular o lado
+   pessoal a confirmar também aparece no pé fixo, com a mesma marca do bloco (marcar num lugar marca no outro). */
+var PE_PESSOAL = null;
 var PE_DIZ = "Confirmar tudo grava a revisão inteira, com as tarefas. Levar para a ficha grava só o que você marcou acima e não confirma as tarefas.";
 function blocoFicha(f, id, cliente, gravados) {
-  LEVAR_FICHA = null;
+  LEVAR_FICHA = null; PE_PESSOAL = null;
   if (!f) return null;
-  var levada = gravados.indexOf("ficha") >= 0, marcas = [];
+  var levada = gravados.indexOf("ficha") >= 0, marcas = [], noPe = [];
   function caixa(nome, i, texto, k) {
     /* decisão do orquestrador (11/12, 4h, privacidade e voz da vendedora): o lado pessoal vem desmarcado; ela marca o que quer */
     var liga = !levada && nome !== "pessoal";
     var c = el("input", { type: "checkbox", checked: liga ? true : null, disabled: levada ? true : null, k: k, "aria-label": "Levar para a ficha: " + texto });
     c.checked = liga;
     marcas.push({ nome: nome, i: i, c: c });
+    if (nome === "pessoal" && !levada) {
+      var m = el("input", { type: "checkbox", k: "pe-" + k, "aria-label": "Levar para a ficha: " + texto });
+      m.addEventListener("change", function () { c.checked = m.checked; });
+      c.addEventListener("change", function () { m.checked = c.checked; });
+      noPe.push(el("label", { "class": "pe-marca" }, [m, el("span", { text: texto })]));
+    }
     return el("li", null, el("label", { "class": "ficha-marca" }, [c, el("span", { text: texto })]));
   }
   function grupo(rot, nome, itens, k) {
@@ -2002,7 +2011,7 @@ function blocoFicha(f, id, cliente, gravados) {
     bt = botao("Levar para a ficha", { "class": "bt cheio", k: "pos-levar-ficha" }, function () { levar(null); });
     LEVAR_FICHA = levar;
   }
-  return el("section", { "class": "papel ficha-sugere", "aria-label": "Para conferir na ficha", k: "pos-ficha-sugere" }, [
+  var sec = el("section", { "class": "papel ficha-sugere", "aria-label": "Para conferir na ficha", k: "pos-ficha-sugere" }, [
     el("h2", { "class": "rot", text: "Para conferir na ficha do cliente" }),
     el("p", { "class": "nota", k: "pos-ficha-nota", text: levada ? "Já levado para a ficha." : "Marque o que vai para a ficha. O lado pessoal só entra se você marcar." }),
     f.etapa ? grupo("Etapa", "etapa", ["Está em " + f.etapa.atual + ". A conversa sugere " + f.etapa.sugerida + "."], "ficha-etapa") : null,
@@ -2013,6 +2022,9 @@ function blocoFicha(f, id, cliente, gravados) {
     erro,
     bt,
     levada && cliente ? link("Ver na ficha", "#/clientes/" + cliente.id, { "class": "bt quieto", k: "pos-ver-ficha" }) : null]);
+  /* as caixas do pé nascem junto com as do bloco (acima) */
+  if (noPe.length) PE_PESSOAL = el("div", { "class": "pe-pessoal", k: "pos-pe-pessoal" }, [el("b", { text: "Lado pessoal, só vai se você marcar" })].concat(noPe));
+  return sec;
 }
 function blocoConferencia(id, k, origemTexto) {
   if (!k) return null;
@@ -2237,7 +2249,7 @@ TELAS.pos = function (args) {
       origem = el("p", { "class": "origem-caixa" }, [icone("sugestao", 18), el("span", { "class": "txt", text: "Sem sugestão do assistente. Escreva o que foi combinado e confirme." })]);
     }
     var linhas = r.campos.map(linhaRevisao);
-    var fichaBloco = blocoFicha(r.ficha, id, r.cliente, gravados), levarPe = LEVAR_FICHA;
+    var fichaBloco = blocoFicha(r.ficha, id, r.cliente, gravados), levarPe = LEVAR_FICHA, pePessoal = PE_PESSOAL;
     mostrarDepois.forEach(function (f) { f(); }); /* todos os campos já existem: a prévia sai do valor atual */
     return [cab, el("main", { "class": "pos-main" }, [
       origem,
@@ -2250,6 +2262,7 @@ TELAS.pos = function (args) {
       naoBate ? el("p", { "class": "conf-desligado", id: "pos-tudo-motivo", k: "pos-tudo-motivo", text: "Confirmar tudo desligado: " + r.conferencia.motivos[0] }) : null,
       el("div", { "class": "pe-fixo" + (levarPe ? " com-ficha" : "") }, [
         /* rodada das 6h de 11/12 (vendedora, 05h: "o pé não diz se Levar para a ficha também confirma as tarefas") */
+        levarPe ? pePessoal : null,
         levarPe ? el("p", { "class": "pe-diz", k: "pos-pe-diz", id: "pos-pe-diz", text: PE_DIZ }) : null,
         botao("Confirmar tudo" + (todos.length && todos.length < r.campos.length ? " (" + todos.length + ")" : ""), { "class": "bt cheio", k: "pos-tudo", disabled: todos.length && !naoBate ? null : true,
           "aria-describedby": naoBate ? "pos-tudo-motivo" : (levarPe ? "pos-pe-diz" : null) }, function () { if (!naoBate) confirmar(todos); }),
