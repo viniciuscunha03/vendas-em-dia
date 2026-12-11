@@ -181,7 +181,18 @@ async def main():
     await sp.goto(""+PAGINA+"#gestao"); await sp.wait_for_timeout(1500)
     sd = await sp.evaluate("() => ({tit: (document.getElementById('g-plano') || {}).textContent, itens: document.querySelectorAll('#vista-gestao .plano-it').length, vazio: (document.querySelector('#vista-gestao .plano-vazio') || {}).textContent || ''})"); print("plano sem dado:", sd)
     await sp.close()
-    assert sd["itens"] == 0 and sd["tit"] == "Plano das próximas rodadas" and sd["vazio"].startswith("Sem dado ainda"), "plano sem dado devia dizer Sem dado ainda: %s" % sd
+    assert sd["itens"] == 0 and sd["tit"] == "Plano das próximas rodadas" and sd["vazio"] == "Sem plano escrito ainda.", "plano sem dado devia dizer Sem plano escrito ainda: %s" % sd
+    # C3 (5), 11/12: lista numerada e linha sem "quem:" também são plano (antes sumiam e a tela dizia que não havia plano)
+    dn = "# Diário\n\n### De onde a rodada das 6h continua\n\n1. Item (3) da ordem do Vini, próxima tela: Reuniões, depois Funil.\n2. Cada agente usa nome próprio nos scripts.\n- Tarefa 16 (construtor): pé da revisão dizendo o que cada botão faz; Confirmar do lado pessoal também no quadro Entrou agora; contador de Tarefas igual no ícone e no Início (16 contra 15). Depois o item 2.\n  - detalhe recuado não é item\n\n### Para o Vini\n\n- Nenhuma pergunta.\n"
+    for larg in (390, 320):
+      np_=await b.new_page(viewport={"width":larg,"height":800}); await np_.add_init_script(mock)
+      await np_.add_init_script("window.__FS['diario/'+%s+'.md']=%s;" % (json.dumps(HOJE), json.dumps(dn)))
+      await np_.goto(""+PAGINA+"#gestao"); await np_.wait_for_timeout(1500)
+      pn = await np_.evaluate("() => ({tit: document.getElementById('g-plano').textContent, itens: [...document.querySelectorAll('#vista-gestao .plano-it')].map(li => li.innerText.replace(/\\n/g,' | ')), larga: document.documentElement.scrollWidth > innerWidth})")
+      await np_.screenshot(path="/tmp/sala-plano-%d.png" % larg, full_page=True); await np_.close(); print("plano numerado (%d px):" % larg, pn)
+      assert pn["tit"] == "Plano da rodada das 6h", "título do plano errado: %s" % pn
+      assert pn["itens"] == ["Item (3) da ordem do Vini, próxima tela: Reuniões, depois Funil.", "Cada agente usa nome próprio nos scripts.", "Tarefa 16 (construtor) | pé da revisão dizendo o que cada botão faz; Confirmar do lado pessoal também no quadro Entrou agora; contador de Tarefas igual no ícone e no Início (16 contra 15). Depois o item 2."], "plano devia ter um item por linha, texto inteiro: %s" % pn
+      assert not pn["larga"], "plano passa da largura em %d px" % larg
     # C3 (6): custo em minutos por tarefa (todos os trechos, última linha de cada) e por tela
     custo = await pg.evaluate("Object.fromEntries([...document.querySelectorAll('#vista-gestao .custo-it')].map(li => [li.querySelector('h3').textContent.split('.')[0], li.innerText.replace(/\\n/g,' | ')]))"); print("custo:", custo)
     assert "33 min" in custo.get("Tarefa 14","") and "3 trechos" in custo["Tarefa 14"], "custo da tarefa 14 errado (21 + 2 + 10): %s" % custo
