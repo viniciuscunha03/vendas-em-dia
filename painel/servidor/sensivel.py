@@ -122,7 +122,7 @@ def _padrao(termos):
 
 # Consulta com especialista dita por extenso (devolução do revisor em 11/12): a lista de especialidades nunca fecha,
 # então vale qualquer palavra terminada em -logista, -iatra, -ólogo, -óloga, dentista ou oculista depois de "fui no", "levei minha mãe na", "consulta com".
-PADROES = ["(?<![a-z0-9])(?:fui|foi|fomos|vou|vai|ir|levei|levo|levar|levou|levamos|levando) (?:[a-z]+ )?(?:no|na|ao|a|pro|pra|para o|para a) (?:[a-z]+ )?[a-z]*(?:logista|iatra|dentista)s?(?![a-z0-9])", "(?<![a-z0-9])consultas? (?:com|no|na|do|da) (?:[a-z]+ )?[a-z]*(?:logista|iatra|dentista)s?(?![a-z0-9])"]
+PADROES = ["(?<![a-z0-9])(?:fui|foi|fomos|vou|vai|ir|levei|levo|levar|levou|levamos|levando) (?:[a-z]+ ){0,2}(?:no|na|ao|a|pro|pra|para o|para a) (?:[a-z]+ ){0,2}[a-z]*(?:logista|iatra|dentista|oculista|ologo|ologa)s?(?![a-z0-9])", "(?<![a-z0-9])consultas? (?:com|no|na|do|da) (?:[a-z]+ ){0,2}[a-z]*(?:logista|iatra|dentista|oculista|ologo|ologa)s?(?![a-z0-9])"]
 
 RE_TERMOS = _padrao(TERMOS)
 RE_PADROES = [re.compile(p) for p in PADROES]
