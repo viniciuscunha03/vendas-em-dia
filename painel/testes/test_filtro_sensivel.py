@@ -114,8 +114,9 @@ SENSIVEIS_11_12 = [
     "Fiquei uns dias no hospital.", "Fiquei três dias no hospital.", "Passei a semana no hospital.", "Fui no ortopedista ontem.",
     "Estou de licença pelo INSS.", "Fiquei afastada pelo INSS.", "Estava me recuperando em casa.", "Ela foi na neurologista.",
     "Fui no oftalmologista.", "Levei ele no pediatra.", "Fui no dentista.", "Tenho consulta com a psiquiatra.",
+    "Vou levar minha mãe na geriatra.", "Ela foi na fonoaudióloga.", "Fui ao oculista.",
 ]
-NEUTRAS_11_12 = ["O dentista da esquina comprou sacolas.", "Fui no ateliê da Simone.", "As vendas estão se recuperando em dezembro.", "Entrego no hospital da cidade às terças.", "A panela de pressão esgotou."]
+NEUTRAS_11_12 = ["O dentista da esquina comprou sacolas.", "Levei a caixa no motorista.", "Vou pro jornalista dar entrevista.", "Fui no ateliê da Simone.", "As vendas estão se recuperando em dezembro.", "Entrego no hospital da cidade às terças.", "A panela de pressão esgotou."]
 NEUTRAS = NEUTRAS + NEUTRAS_11_12
 SENSIVEIS = SENSIVEIS + SENSIVEIS_NOVAS + SENSIVEIS_15H26 + SENSIVEIS_16H18 + SENSIVEIS_11_12
 
