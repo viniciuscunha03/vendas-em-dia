@@ -50,10 +50,14 @@ def plural_itens(n):
     return "1 item" if n == 1 else "%d itens" % n
 
 
-def mensagem_levado(marcados_n, extras):
-    """Rodada das 10h de 11/12 (vendedora, 10h08: "diz 6 itens, mas marquei 4"): o número é só o que ela marcou;
-    o registro da reunião e o próximo passo, que entram sem caixa, vêm pelo nome. Igual na demonstração."""
-    partes = ["1 item marcado" if marcados_n == 1 else "%d itens marcados" % marcados_n] if marcados_n else []
+def mensagem_levado(marcados, extras):
+    """Rodada das 10h de 11/12 (vendedora, 10h08: "diz 6 itens, mas marquei 4"): só o que ela marcou, e o registro da
+    reunião e o próximo passo, que entram sem caixa, pelo nome. Sessão das 13h30 (usuária de teste: "diz 4, marquei 2"):
+    o número vem por tipo ("a etapa, 2 do lado pessoal e 1 lembrete"), porque etapa e lembrete já vêm marcados.
+    `marcados` = {"etapa": bool, "pessoal": n, "lembretes": n}. Igual na demonstração."""
+    partes = (["a etapa"] if marcados.get("etapa") else []) + \
+             (["%d do lado pessoal" % marcados["pessoal"]] if marcados.get("pessoal") else []) + \
+             (["1 lembrete" if marcados.get("lembretes") == 1 else "%d lembretes" % marcados["lembretes"]] if marcados.get("lembretes") else [])
     partes += extras
     if not partes:
         return "Levado para a ficha: nenhum item marcado"
@@ -1283,7 +1287,7 @@ class Painel(Reunioes):
         n = dados["negocio"]
         quando = ev["inicio"][:16]
         entrou = []
-        marcados_n, extras = 0, []
+        marcados_n, extras = {"etapa": False, "pessoal": 0, "lembretes": 0}, []
         # rodada das 5h de 11/12 (vendedora, 04h18: "Desfazer apagou também a reunião"): o registro da reunião na linha
         # do tempo fica num passo próprio, antes; o Desfazer do Levar para a ficha volta só o que foi levado à ficha.
         if "resumo" not in ja:
@@ -1300,7 +1304,7 @@ class Painel(Reunioes):
             if corpo.get("etapa") is True and f["etapa"]:
                 self.reg.atualizar("contatos", cid, {"etapa": f["etapa"]["sugerida"]})
                 entrou.append("Etapa: " + f["etapa"]["sugerida"])
-                marcados_n += 1
+                marcados_n["etapa"] = True
             # sessão das 13h30 de 11/12 (usuária de teste: "confirmei a mesma coisa duas vezes"): marcar na revisão e tocar
             # em Levar para a ficha já é o sim da vendedora; o lado pessoal entra confirmado, e o Desfazer volta tudo
             for tit, nome in (("Lado pessoal", "pessoal"), ("Lembrete (não é tarefa)", "lembretes")):
@@ -1309,7 +1313,7 @@ class Painel(Reunioes):
                         continue  # dado sensível continua descartado
                     self.nova_atividade("anotacao", tit, texto, cid, n["id"] if n else None, origem="ia", quando=quando)
                     entrou.append(tit + ": " + texto)
-                    marcados_n += 1
+                    marcados_n[nome] += 1
             # rodada das 5h de 11/12 (vendedora: a ficha ainda manda "marcar uma visita" já marcada): se o próximo passo
             # do cliente ainda é a tarefa antiga que a conversa resolveu, ele vira a próxima tarefa da análise.
             prox = self._proximo_da_analise(cid, f, s, ja)

@@ -68,7 +68,8 @@ class TestLevarParaFicha(unittest.TestCase):
         # rodada das 10h de 11/12 (vendedora, 10h08): "diz 6 itens, mas marquei 4"
         st, r = self.levar({"etapa": True, "pessoal": [0, 2], "lembretes": [0]})
         self.assertEqual(st, 200)
-        self.assertTrue(r["mensagem"].startswith("Levado para a ficha: 4 itens marcados"), r["mensagem"])
+        # sessão das 13h30 de 11/12 (usuária de teste: "diz 4, marquei 2"): o número vem por tipo
+        self.assertTrue(r["mensagem"].startswith("Levado para a ficha: a etapa, 2 do lado pessoal, 1 lembrete"), r["mensagem"])
         self.assertIn("o registro da reunião", r["mensagem"])
         self.assertGreater(len(r["entrou"]), 4)  # o registro (e o próximo passo) entram sem caixa, pelo nome
 

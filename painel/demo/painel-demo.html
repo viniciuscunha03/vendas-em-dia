@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iy5dSq1GTv3glddSJekiz7F/jjqFicgCPEwM6LitMP0='; style-src 'sha256-hJoj/wv3j6uPRBpTWJDUk2z3YOfFJI/MLhloFfV3ai4='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5vlQpA6/qOElKSd+gqia6yVcDSm311NrqCW+R9hLJNQ='; style-src 'sha256-hJoj/wv3j6uPRBpTWJDUk2z3YOfFJI/MLhloFfV3ai4='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2204,7 +2204,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       var u = {}; v.forEach(function (i) { if (typeof i === "number" && i % 1 === 0 && i >= 0 && i < lista.length) u[i] = 1; });
       return Object.keys(u).map(Number).sort(function (a, c) { return a - c; }).map(function (i) { return lista[i]; });
     }
-    var ev = um("eventos", id), nid = d.negocio ? d.negocio.id : null, quando = ev.inicio.slice(0, 16), entrou = [], marcadosN = 0, extras = [];
+    var ev = um("eventos", id), nid = d.negocio ? d.negocio.id : null, quando = ev.inicio.slice(0, 16), entrou = [], marcadosN = { etapa: false, pessoal: 0, lembretes: 0 }, extras = [];
     /* rodada das 5h de 11/12: o registro da reunião é um passo próprio; o Desfazer volta só o que foi levado à ficha */
     if (!ja.resumo) {
       var resumo = String(s.conteudo.resumo || "").trim();
@@ -2218,13 +2218,13 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       }
     }
     grupo("Levado para a ficha", function () {
-      if (b.etapa === true && f.etapa) { atualizar("contatos", cid, { etapa: f.etapa.sugerida }); entrou.push("Etapa: " + f.etapa.sugerida); marcadosN++; }
+      if (b.etapa === true && f.etapa) { atualizar("contatos", cid, { etapa: f.etapa.sugerida }); entrou.push("Etapa: " + f.etapa.sugerida); marcadosN.etapa = true; }
       /* marcar na revisão e tocar em Levar para a ficha já é o sim dela: o lado pessoal entra confirmado (igual ao servidor) */
       [["Lado pessoal", "pessoal"], ["Lembrete (não é tarefa)", "lembretes"]].forEach(function (p) {
         marcados(p[1], f[p[1]]).forEach(function (texto) {
           if (SENSIVEL.tem(texto)) return; /* dado sensível continua descartado */
           novaAtividade("anotacao", p[0], texto, cid, nid, { origem: "ia", externos: { quando: quando } });
-          entrou.push(p[0] + ": " + texto); marcadosN++;
+          entrou.push(p[0] + ": " + texto); marcadosN[p[1]]++;
         });
       });
       /* a ficha não manda mais fazer o que a conversa já resolveu (visita marcada): o próximo passo vira a tarefa da análise */
@@ -2236,8 +2236,9 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     return { ok: true, mensagem: mensagemLevado(marcadosN, extras), desfazer: true, cliente_id: cid, entrou: entrou };
   }
   /* igual a servidor/nucleo.py mensagem_levado: o número é só o que ela marcou; registro e próximo passo vêm pelo nome */
-  function mensagemLevado(n, extras) {
-    var partes = (n ? [n === 1 ? "1 item marcado" : n + " itens marcados"] : []).concat(extras);
+  function mensagemLevado(m, extras) {  /* por tipo: "a etapa, 2 do lado pessoal e 1 lembrete" (igual ao servidor) */
+    var partes = (m.etapa ? ["a etapa"] : []).concat(m.pessoal ? [m.pessoal + " do lado pessoal"] : [],
+      m.lembretes ? [m.lembretes === 1 ? "1 lembrete" : m.lembretes + " lembretes"] : [], extras);
     if (!partes.length) return "Levado para a ficha: nenhum item marcado";
     return "Levado para a ficha: " + (partes.length === 1 ? partes[0] : partes.slice(0, -1).join(", ") + " e " + partes[partes.length - 1]);
   }

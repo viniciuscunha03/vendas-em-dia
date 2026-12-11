@@ -122,11 +122,11 @@ def rodar(b, largo, falhas, parte):
     if not pg.locator("[data-k=f-entrou-aviso]").is_visible() or not pg.locator("[data-k=f-entrou-aviso-desfazer]").count():
         falhas.append("%s: o aviso Levado para a ficha, com Desfazer, não aparece no quadro Entrou agora" % nome)
     else:
-        # 6. o número do aviso bate com as caixas que ela marcou
+        # 6. o aviso diz o que ela marcou, por tipo (sessão das 13h30 de 11/12, usuária de teste: "diz 4, marquei 2");
+        #    neste roteiro ela marcou só o 2021 do lado pessoal; etapa e lembrete já vêm marcados
         t = pg.locator("[data-k=f-entrou-aviso]").inner_text()
-        esperado = "1 item marcado" if marcadas == 1 else "%d itens marcados" % marcadas
-        if esperado not in t:
-            falhas.append("%s: marcou %d e o aviso diz %r" % (nome, marcadas, t))
+        if "1 do lado pessoal" not in t or "itens marcados" in t or ("a etapa" not in t and marcadas > 2):
+            falhas.append("%s: marcou %d caixas (1 do lado pessoal) e o aviso diz %r" % (nome, marcadas, t))
     # 2. sessão das 13h30 de 11/12 (usuária de teste: "confirmei a mesma coisa duas vezes"): o que ela marcou entra
     #    confirmado; o quadro Entrou agora diz isso e não pede um segundo Confirmar
     if pg.locator("[data-k=f-entrou] [data-k^='entrou-pessoal-sim:']").count():
