@@ -289,7 +289,9 @@ function caixaMarca(it, fixo) {
 function linhaItem(D, it) {
   return el("li", { "class": "it " + it.prioridade + (it.estado !== "pendente" ? " pronto" : "") }, [
     el("button", { type: "button", "class": "toca", k: "abre:" + it.id, on: { click: function () { abrirItem(it); } } }, [
-      el("span", { "class": "txt" }, [el("span", { "class": "t", text: it.titulo }), el("span", { "class": "m" }, [it.selo ? it.selo + ". " : "", it.motivo])]), icone("seta", 18)]),
+      el("span", { "class": "txt" }, [el("span", { "class": "t", text: it.titulo }),
+        /* 11/12 (vendedora, 04h18): no celular a linha do retorno atrasado quebra em 2 linhas e não corta antes da data */
+        el("span", { "class": "m" + (/^Retorno combinado/.test(it.motivo || "") ? " m2" : "") }, [it.selo ? it.selo + ". " : "", it.motivo])]), icone("seta", 18)]),
     caixaMarca(it)
   ]);
 }

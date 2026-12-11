@@ -6,13 +6,16 @@ var CL = { q: "", aberto: null };
 /* 09/12 15h (Bia confundiu os números): "há 17 dias" é o último contato; "atrasado 6 dias" é o retorno combinado */
 function ultimoContato(r) { return !r || /^nunca/i.test(r) ? "nenhum contato ainda" : "último contato " + r.charAt(0).toLowerCase() + r.slice(1); }
 function rotuloRetorno(r, atrasado) { return atrasado && /^Atrasado/.test(r) ? "Retorno a" + r.slice(1) : r; }
+/* 11/12 (vendedora, 04h18): o atraso mostra o combinado e a data, igual a Tarefas; a data vem antes do texto longo */
+function linhaAtraso(x) { return x.proximo_rotulo + ". " + (x.retorno_motivo || x.proximo_passo || "próximo contato"); }
+function combinadoPara(iso) { var p = String(iso || "").split("-"); return p.length === 3 ? ", combinado para " + p[2] + "/" + p[1] : ""; }
 function linhaCliente(x, ativa) {
   return el("li", null, el("a", { "class": "lin cli" + (ativa ? " ativa" : "") + (x.atrasado && !x.encerrado ? " atrasado" : ""), href: "#/clientes/" + x.id, k: "cli:" + x.id, "aria-current": ativa ? "true" : null }, [
     el("div", { "class": "tx" }, [
       el("div", { "class": "t1" }, [el("span", { "class": "nome", text: x.nome }),
         x.novo ? el("span", { "class": "selo sim", k: "cli-novo:" + x.id, text: "Novo" }) : null]),
       el("div", { "class": "b", text: (x.nome !== x.pessoa ? x.pessoa + ", " : "") + ultimoContato(x.ultimo_rotulo) }),
-      el("div", { "class": "b" + (x.atrasado && !x.encerrado ? " atrasado" : "") }, x.encerrado ? "Não chamar" : (x.proximo_passo || x.proximo_rotulo ? [x.atrasado ? icone("alerta", 14) : null, (x.proximo_rotulo ? rotuloRetorno(x.proximo_rotulo, x.atrasado) + ": " : "") + (x.proximo_passo || "próximo contato")] : "Sem próximo passo"))
+      el("div", { "class": "b" + (x.atrasado && !x.encerrado ? " atrasado" : "") }, x.encerrado ? "Não chamar" : x.atrasado ? [icone("alerta", 14), linhaAtraso(x)] : (x.proximo_passo || x.proximo_rotulo ? (x.proximo_rotulo ? x.proximo_rotulo + ": " : "") + (x.proximo_passo || "próximo contato") : "Sem próximo passo"))
     ]), icone("seta", 18)]));
 }
 /* a lista em grupos, na ordem do servidor (atrasados primeiro, do mais atrasado para o menos) */
@@ -111,7 +114,7 @@ function blocoPorQue(f, escreveu) {
     el("h2", { text: f.nao_chamar ? "Próximo passo" : f.encerrado ? "Não chamar" : "Por que falar hoje" }),
     el("div", { "class": "proximo" }, [el("div", { "class": "tx" }, [
       el("div", { text: f.proximo_passo || "Nenhum próximo passo combinado" }),
-      f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, rotuloRetorno(f.proximo_rotulo, f.atrasado)]) : null]),
+      f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, rotuloRetorno(f.proximo_rotulo, f.atrasado) + (f.atrasado ? combinadoPara(f.proximo_data) : "")]) : null]),
       el("div", { "class": "proximo-bts" }, [f.nao_chamar ? null : botao("Mudar", { "class": "bt quieto pequeno", k: "f-proximo", "aria-label": "Mudar o próximo passo" }, function () { folhaProximo(f); }), escreveu])]),
     acoes,
     f.nao_chamar ? el("p", { "class": "nota", k: "f-nao-chamar-nota", text: "Ligação, WhatsApp e e-mail ficam desligados." }) : null,
