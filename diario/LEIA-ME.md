@@ -1,7 +1,7 @@
 # Diário dos agentes
 
 - Um arquivo por dia: `AAAA-MM-DD.md`, com uma seção por rodada e, na rodada da noite, o "Boletim do dia".
-- `registro.jsonl`: uma linha por agente por rodada, lida pela Sala de comando.
+- `registro.jsonl`: uma linha por agente por sessão, lida pela Sala de comando. Desde 11/12 (fábrica nova), `agente` é `sessao`, `revisor`, `usuario-de-teste` ou `auditor`, e `rodada` é a hora de início da sessão ("04h", "10h").
 
 Formato de cada linha do `registro.jsonl`:
 
