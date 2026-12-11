@@ -22,6 +22,7 @@
 - Telefone do Pietro e assunto a retomar da Boa Mesa não vão à ficha (16; 1).
 - Etapa sugerida não muda a etapa do cliente sem negócio (16; 1).
 - Aviso "Confirmado na ficha" cobre o Para lembrar por 1 segundo (12; 1).
+- Aviso "4 itens marcados" conta etapa e lembrete que já vêm marcados (16; 1).
 - Agenda sobe para 3 durante a revisão: mantido por decisão; reavaliar se a usuária de teste reclamar de novo (16; 2).
 - Sala: "quem entra na próxima sessão" (4; 2). Não está claro o que falta: a Visão geral já mostra a próxima sessão. Resolver ou fechar na próxima sessão.
 
