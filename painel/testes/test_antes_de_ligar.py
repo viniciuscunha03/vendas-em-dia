@@ -66,7 +66,9 @@ class TestNavegador390(unittest.TestCase):
                 self.assertIn("Antes de ligar", texto)
                 self.assertIn("Caixa para presente", texto)
                 self.assertIn("100 por mês", texto)
-                self.assertNotIn("contou", texto)  # o que a pessoa contou espera a tarefa 8
+                # tarefa 12, etapa 5 (sessão das 13h30 de 11/12, tarefa 8 aprovada pelo revisor): o que a pessoa contou
+                self.assertIn("Para lembrar na conversa", texto)
+                self.assertIn("Aniversário da Marta (18/03)", texto)
                 # 09/12 15h: o botão principal vem antes do bloco e continua na primeira tela
                 caixa_b = bloco.bounding_box()
                 caixa_r = pg.locator("[data-k=f-registrar]").bounding_box()

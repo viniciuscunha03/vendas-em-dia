@@ -96,6 +96,9 @@ class Adaptador:
                                      "ultimo_contato": c["ultimo_contato"], "proximo_passo": p.get("o_que", ""),
                                      "proximo_data": p.get("quando", ""), "nao_chamar": c["nao_chamar"],
                                      "novo": ja is not None and c["email"].lower() not in ja,
+                                     # tarefa 12, etapa 5: o que o cliente contou e quer que lembremos (Antes de ligar)
+                                     "contou": [] if c["nao_chamar"] else [{"tipo": x["tipo"], "detalhe": x["detalhe"], "data": x.get("data") or ""}
+                                                                           for x in c["relacionamento"]],
                                      # 11/12 (vendedora, 10h08): o que foi o contato, para a linha do tempo da ficha
                                      "registros": [{"data": h["data"], "tipo": h["tipo"], "resumo": h["resumo"]}
                                                    for h in c["historico"] if h["tipo"] != "pedido"]}

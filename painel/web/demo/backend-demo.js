@@ -776,10 +776,26 @@
         giro: giroPorProduto(ps.map(function (p) { return { data: p.data, itens: JSON.parse(p.itens) }; }), h),
         lista: ps.slice().reverse().map(function (p) { return { numero: p.numero, data_rotulo: ddmmaaaa(p.data), valor_rotulo: dinheiro(p.valor), situacao: p.situacao, itens: JSON.parse(p.itens) }; }) },
       linha: linha.filter(function (x) { return !(x.tipo === "tarefa" && !x.feito); }), tarefas: tarefas, combinados: combinadosDoCliente(cid), proxima_reuniao: proximaReuniao(cid),
-      ultimo_combinado: ultimoCombinado(cid), problema_aberto: problemaAberto(cid),
+      ultimo_combinado: ultimoCombinado(cid), problema_aberto: problemaAberto(cid), contou: oQueContou(c, linha),
       conversas: associados("contato", cid, "conversa").map(function (i) { return { id: i, assunto: um("conversas", i).assunto }; }),
       whatsapp: !!c.telefone && !l.nao_chamar, espera: esp,
       pode_ligar: !!c.telefone && !l.nao_chamar, pode_email: !!c.email && !l.nao_chamar });
+  }
+  /* tarefa 12, etapa 5: o que a pessoa contou, para o Antes de ligar (igual a servidor/nucleo.py, o_que_contou) */
+  function oQueContou(c, linha) {
+    if (naoChamarDe(c)) return { itens: [], mais: 0 };
+    var itens = linha.filter(function (x) { return x.tipo === "anotacao" && x.titulo === "Lado pessoal" && x.corpo; }).map(function (x) { return x.corpo; });
+    var base = (window.CRM_BASE || {})[(c.email || "").toLowerCase()] || {};
+    var data = function (r) { return r.tipo === "aniversario" || r.tipo === "data_especial" ? 0 : 1; };
+    (base.contou || []).map(function (r, i) { return [r, i]; }).sort(function (a, b) { return (data(a[0]) - data(b[0])) || (a[1] - b[1]); }).forEach(function (p) {
+      var r = p[0], t = r.detalhe;
+      if ((r.tipo === "aniversario" || r.tipo === "data_especial") && r.data) t += " (" + ddmm(r.data) + ")";
+      else if (r.tipo === "assunto_retomar") t = "Retomar: " + t;
+      itens.push(t);
+    });
+    var saida = [];
+    itens.forEach(function (t) { if (!SENSIVEL.texto(t)[1] && saida.indexOf(t) < 0) saida.push(t); });
+    return { itens: saida.slice(0, 4), mais: Math.max(0, saida.length - 4) };
   }
   /* tarefa 9: "Cliente escreveu" e "Respondeu?" (igual a servidor/nucleo.py, espera_de) */
   var CANAIS_ESCREVEU = { whatsapp: "WhatsApp", ligacao: "ligação", email: "e-mail" };
