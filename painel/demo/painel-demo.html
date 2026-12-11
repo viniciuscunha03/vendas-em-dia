@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-C99AYE21awQixcWAPAReLNAlYUrHYBRFZ9E8NCEu53w='; style-src 'sha256-hJoj/wv3j6uPRBpTWJDUk2z3YOfFJI/MLhloFfV3ai4='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-btWT46oxvo6SfeyE+32iCF77c+Xq6eoBN9+1s9hgK3E='; style-src 'sha256-hJoj/wv3j6uPRBpTWJDUk2z3YOfFJI/MLhloFfV3ai4='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -1590,7 +1590,11 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       if (atraso) emailAtrasado.push([pdata, item("m-" + cv.id, nome, motivoAtraso(pdata, pr[0]) + ". E-mail: " + cv.assunto, "urgente", 5, { tipo: "email", conversa_id: cv.id, contato_id: cid }, plural(atraso, "dia de atraso", "dias de atraso"))]);
       else {
         its.push(item("m-" + cv.id, nome, cv.assunto, "hoje", 5, { tipo: "email", conversa_id: cv.id, contato_id: cid }, ""));
-        if (cv.estado === "precisa") desdeDe[its[its.length - 1].id] = ESPERA.daConversa(todos("mensagens", function (m) { return m.conversa_id === cv.id; }, porChaves("quando", "id"))).desde;
+        if (cv.estado === "precisa") {
+          var desde = ESPERA.daConversa(todos("mensagens", function (m) { return m.conversa_id === cv.id; }, porChaves("quando", "id"))).desde;
+          desdeDe[its[its.length - 1].id] = desde;
+          if (desde) its[its.length - 1].selo = ESPERA.esperaReal(desde, agora()).rotulo; /* a linha diz há quanto tempo espera (igual ao servidor) */
+        }
       }
       if (cid) usados[cid] = 1;
     });

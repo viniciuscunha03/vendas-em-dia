@@ -406,7 +406,11 @@
       if (atraso) emailAtrasado.push([pdata, item("m-" + cv.id, nome, motivoAtraso(pdata, pr[0]) + ". E-mail: " + cv.assunto, "urgente", 5, { tipo: "email", conversa_id: cv.id, contato_id: cid }, plural(atraso, "dia de atraso", "dias de atraso"))]);
       else {
         its.push(item("m-" + cv.id, nome, cv.assunto, "hoje", 5, { tipo: "email", conversa_id: cv.id, contato_id: cid }, ""));
-        if (cv.estado === "precisa") desdeDe[its[its.length - 1].id] = ESPERA.daConversa(todos("mensagens", function (m) { return m.conversa_id === cv.id; }, porChaves("quando", "id"))).desde;
+        if (cv.estado === "precisa") {
+          var desde = ESPERA.daConversa(todos("mensagens", function (m) { return m.conversa_id === cv.id; }, porChaves("quando", "id"))).desde;
+          desdeDe[its[its.length - 1].id] = desde;
+          if (desde) its[its.length - 1].selo = ESPERA.esperaReal(desde, agora()).rotulo; /* a linha diz há quanto tempo espera (igual ao servidor) */
+        }
       }
       if (cid) usados[cid] = 1;
     });

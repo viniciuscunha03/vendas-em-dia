@@ -404,7 +404,10 @@ class Painel(Reunioes):
                 its.append(item("m-%d" % cv["id"], nome, cv["assunto"], "hoje", 5,
                                 {"tipo": "email", "conversa_id": cv["id"], "contato_id": cid}, ""))
                 if cv["estado"] == "precisa":
-                    desde_de[its[-1]["id"]] = esp_.da_conversa(self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id"))[0]
+                    desde = esp_.da_conversa(self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id"))[0]
+                    desde_de[its[-1]["id"]] = desde
+                    if desde:  # usuária de teste (11/12, 15h58): a linha diz há quanto tempo espera, como na Caixa
+                        its[-1]["selo"] = esp_.espera_real(desde, self.agora())["rotulo"]
             if cid:
                 usados.add(cid)
         # tarefa 10, etapa 4 (sessão das 13h30 de 11/12): quem espera há mais tempo vem primeiro, como na Caixa
