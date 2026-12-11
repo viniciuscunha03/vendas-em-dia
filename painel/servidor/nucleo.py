@@ -969,22 +969,13 @@ class Painel(Reunioes):
 
     def o_que_contou(self, c, linha):
         """Tarefa 12, etapa 5: o que a pessoa contou, para o Antes de ligar. Só lembrete, nunca mensagem pronta.
-        Primeiro o lado pessoal que a vendedora confirmou (já passou pelo sim dela), depois a base de clientes, com datas
-        especiais na frente. Tudo passa de novo pelo filtro de dado sensível: item com trecho sensível sai inteiro.
+        Só o lado pessoal que a vendedora confirmou (com o sim dela e Desfazer, decisão de 08/12): a base de clientes
+        não entra sem esse sim. Passa de novo pelo filtro de dado sensível: item com trecho sensível sai inteiro.
         Quem pediu para não ser chamado não tem nada. No máximo 4, e diz quantos mais."""
         if self.nao_chamar(c):
             return {"itens": [], "mais": 0}
-        itens = [x["corpo"] for x in linha if x["tipo"] == "anotacao" and x["titulo"] == "Lado pessoal" and x["corpo"]]
-        base = self.crm.get((c["email"] or "").lower()) or {}
-        for r in sorted(base.get("contou", []), key=lambda r: 0 if r["tipo"] in ("aniversario", "data_especial") else 1):
-            t = r["detalhe"]
-            if r["tipo"] in ("aniversario", "data_especial") and r["data"]:
-                t += " (" + u.ddmm(r["data"]) + ")"
-            elif r["tipo"] == "assunto_retomar":
-                t = "Retomar: " + t
-            itens.append(t)
         saida = []
-        for t in itens:
+        for t in (x["corpo"] for x in linha if x["tipo"] == "anotacao" and x["titulo"] == "Lado pessoal" and x["corpo"]):
             if not sensivel.limpar_texto(t)[1] and t not in saida:
                 saida.append(t)
         return {"itens": saida[:4], "mais": max(0, len(saida) - 4)}

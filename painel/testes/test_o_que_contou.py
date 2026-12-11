@@ -1,6 +1,6 @@
 """Tarefa 12, etapa 5 (sessão das 13h30 de 11/12): "o que a pessoa contou" no Antes de ligar da ficha.
-Lado pessoal confirmado pela vendedora primeiro, depois a base de clientes (datas especiais na frente); item com trecho
-sensível sai inteiro; quem pediu para não ser chamado não tem nada; no máximo 4. Só lembrete, nunca mensagem pronta.
+Só o lado pessoal confirmado pela vendedora (com o sim dela e Desfazer, decisão de 08/12; a base de clientes não entra
+sem esse sim, devolução do revisor); item com trecho sensível sai inteiro; quem pediu para não ser chamado não tem nada; no máximo 4. Só lembrete, nunca mensagem pronta.
 Servidor e demonstração iguais. Só dados fictícios."""
 import json
 import os
@@ -21,12 +21,9 @@ class TestOQueContou(unittest.TestCase):
     def setUp(self):
         self.p = apoio.painel()
 
-    def test_marta_com_a_base(self):
+    def test_base_de_clientes_nao_entra_sem_o_sim(self):
         cid = cid_por_email(self.p, "marta@emporioaurora.example")
-        f = chamar(self.p, "GET", "/api/clientes/%d" % cid)[1]
-        self.assertEqual(f["contou"]["itens"][0], "Aniversário da Marta (18/03)")
-        self.assertEqual(len(f["contou"]["itens"]), 4)
-        self.assertGreater(f["contou"]["mais"], 0)
+        self.assertEqual(chamar(self.p, "GET", "/api/clientes/%d" % cid)[1]["contou"], {"itens": [], "mais": 0})
 
     def test_confirmado_vem_primeiro_e_sensivel_sai(self):
         cid = cid_por_email(self.p, "marta@emporioaurora.example")
@@ -34,7 +31,7 @@ class TestOQueContou(unittest.TestCase):
             self.p.nova_atividade("anotacao", "Lado pessoal", "Vai à feira de artesanato em janeiro", cid)
             self.p.nova_atividade("anotacao", "Lado pessoal", "Fez cirurgia no joelho em novembro", cid)
         itens = chamar(self.p, "GET", "/api/clientes/%d" % cid)[1]["contou"]["itens"]
-        self.assertEqual(itens[0], "Vai à feira de artesanato em janeiro")
+        self.assertEqual(itens, ["Vai à feira de artesanato em janeiro"])
         self.assertFalse([t for t in itens if "cirurgia" in t.lower()])
 
     def test_quem_pediu_para_nao_ser_chamado_nao_tem_nada(self):

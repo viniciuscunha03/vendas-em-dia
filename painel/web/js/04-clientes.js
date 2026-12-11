@@ -271,11 +271,11 @@ function blocoAntesDeLigar(f) {
       botao([icone("check", 18), "Resolvido"], { "class": "bt quieto pequeno", k: "f-resolvido", "aria-label": "Resolvido: " + x.texto },
         function () { agir("POST", "/api/problemas/" + x.id, { resolvido: true }); })]) : linha);
   });
-  /* tarefa 12, etapa 5: o que a pessoa contou (lado pessoal confirmado pela vendedora e a base de clientes), só para lembrar */
+  /* tarefa 12, etapa 5: o que a pessoa contou (lado pessoal confirmado pela vendedora, com Desfazer na linha do tempo), só para lembrar */
   var ct = f.contou && f.contou.itens && f.contou.itens.length ? f.contou : null;
   if (ct) partes.push(el("div", { "class": "antes-contou", k: "f-contou" }, [el("p", { "class": "antes-l" }, [el("span", { "class": "r", text: "Para lembrar na conversa" })]),
     el("ul", null, ct.itens.map(function (t) { return el("li", { text: t }); })),
-    ct.mais ? el("p", { "class": "nota", text: "e mais " + plural(ct.mais, "coisa", "coisas") }) : null]));
+    ct.mais ? el("p", { "class": "nota", text: "e mais " + plural(ct.mais, "coisa", "coisas") + " na linha do tempo" }) : null]));
   if (!partes.length) return null;
   return el("section", { "class": "bloco-f antes", "aria-label": "Antes de ligar", k: "f-antes" }, [el("h2", { text: "Antes de ligar" })].concat(partes));
 }
