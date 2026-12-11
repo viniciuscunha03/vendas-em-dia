@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""Teste no Chromium (tarefa 16, rodada das 6h de 11/12), na demonstração, no celular (390 px) e no computador (1280 px).
+
+A vendedora (rodada das 5h): "o pé não diz se Levar para a ficha também confirma as tarefas"; "Confirmar e Não é
+isso ficam no meio da linha do tempo, longe do quadro Entrou agora"; "o ícone de Tarefas diz 16 e o Início diz 15".
+1. O pé fixo da revisão diz, sem rolar, o que cada botão faz.
+2. O lado pessoal a confirmar tem Confirmar no quadro Entrou agora, e o quadro mostra que ficou confirmado.
+3. Depois de levar para a ficha, o número de Tarefas do menu é o mesmo do Início.
+
+Uso: python3 testes/navegador_levar_ficha_pe.py
+"""
+import os
+import sys
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, RAIZ)
+sys.path.insert(0, os.path.join(RAIZ, "ferramentas"))
+
+from playwright.sync_api import sync_playwright  # noqa: E402
+
+from testes.navegador import DEMO, Roteiro, contexto, ir_reunioes, vigiar  # noqa: E402
+from testes.navegador_fora_da_agenda import ATELIE  # noqa: E402
+
+
+def numero_menu(pg, largo):
+    sel = "[data-k=lat-hoje] .conta-nav" if largo else "[data-k=aba-hoje] .conta-nav"
+    return pg.locator(sel).inner_text() if pg.locator(sel).count() else "0"
+
+
+def rodar(b, largo, falhas, parte):
+    nome = ("1280" if largo else "390") + " " + parte
+    c = contexto(b, largo)
+    pg = c.new_page()
+    erros, fora = vigiar(pg, "file://")
+    pg.goto(DEMO)
+    pg.wait_for_selector("#titulo-tela")
+    pg.evaluate("window.ATRASO_ANALISE = 1")
+    r = Roteiro(pg, "demo", largo)
+    pg.wait_for_timeout(400)
+    if pg.locator("#dica").is_visible():
+        r.toque("[data-k=dica-pular]")
+    ir_reunioes(r, largo)
+    r.toque("[data-k=reg-pasta]")
+    r.toque("[data-k='reg-arq:%s']" % ATELIE)
+    pg.wait_for_selector("[data-k=reg-sugerido]")
+    r.toque("[data-k=reg-sugerido]")
+    pg.wait_for_selector("#tx-ok")
+    r.toque("label.consente")
+    r.toque("[data-k=tx-guardar-analisar]")
+    pg.wait_for_selector("[data-k=pos-conferir]", timeout=15000)
+
+    # 1. o pé fixo diz o que cada botão faz, visível sem rolar
+    pg.evaluate("window.scrollTo(0, 0)")
+    diz = pg.locator("[data-k=pos-pe-diz]")
+    if not diz.count():
+        falhas.append("%s: o pé da revisão não diz o que cada botão faz" % nome)
+    else:
+        t = diz.inner_text()
+        for esperado in ("Confirmar tudo", "com as tarefas", "Levar para a ficha", "não confirma as tarefas"):
+            if esperado not in t:
+                falhas.append("%s: falta %r na frase do pé: %r" % (nome, esperado, t))
+        cx, alto = diz.bounding_box(), pg.viewport_size["height"]
+        if not cx or cx["y"] < 0 or cx["y"] + cx["height"] > alto:
+            falhas.append("%s: a frase do pé não aparece sem rolar" % nome)
+        bt = pg.locator("[data-k=pos-levar-pe]").bounding_box()
+        if bt and cx and bt["y"] + bt["height"] > alto:
+            falhas.append("%s: com a frase, Levar para a ficha saiu da tela" % nome)
+
+    pg.locator("label.ficha-marca", has_text="2021").click()
+    pg.locator("[data-k=pos-levar-pe]").click()
+    pg.wait_for_selector("[data-k=f-entrou]", timeout=10000)
+    if parte == "contador":
+        # 3. logo depois de levar para a ficha (que tira um item do dia), o número de Tarefas do menu é o do Início
+        pg.evaluate("location.hash = '#/inicio'")
+        pg.wait_for_selector(".w-tarefas .wn")
+        pg.wait_for_timeout(200)
+        ini, menu = pg.locator(".w-tarefas .wn").inner_text(), numero_menu(pg, largo)
+        if ini != menu:
+            falhas.append("%s: Início diz %s tarefas e o menu diz %s" % (nome, ini, menu))
+        c.close()
+        if erros:
+            falhas.append("%s: erros no console: %s" % (nome, erros))
+        return
+    # 2. Confirmar no quadro Entrou agora
+    sim = pg.locator("[data-k=f-entrou] [data-k^='entrou-pessoal-sim:']")
+    if sim.count() != 1:
+        falhas.append("%s: o quadro Entrou agora não tem Confirmar no lado pessoal (%d)" % (nome, sim.count()))
+    else:
+        sim.click()
+        pg.wait_for_function("!document.querySelector(\"[data-k^='entrou-pessoal-sim:']\")", timeout=10000)
+        if not pg.locator("[data-k=f-entrou]").count():
+            falhas.append("%s: o quadro Entrou agora sumiu depois de confirmar" % nome)
+        elif "Lado pessoal, confirmado" not in pg.locator("[data-k=f-entrou]").inner_text():
+            falhas.append("%s: o quadro Entrou agora não diz que o lado pessoal ficou confirmado" % nome)
+        tl = pg.locator("[aria-label='Linha do tempo']").inner_text()
+        if "2021" not in tl or "a confirmar" in tl:
+            falhas.append("%s: o lado pessoal não ficou confirmado na linha do tempo" % nome)
+
+    c.close()
+    if erros:
+        falhas.append("%s: erros no console: %s" % (nome, erros))
+    if fora:
+        falhas.append("%s: requisições para fora: %s" % (nome, fora))
+
+
+def principal():
+    import gerar_demo
+    gerar_demo.gerar()
+    falhas = []
+    with sync_playwright() as pw:
+        b = pw.chromium.launch()
+        for parte in ("entrou", "contador"):
+            rodar(b, False, falhas, parte)
+            rodar(b, True, falhas, parte)
+        b.close()
+    if falhas:
+        print("\n".join(falhas))
+        sys.exit(1)
+    print("OK: pé da revisão explica os botões, Confirmar no Entrou agora, Tarefas igual no menu e no Início, 390 e 1280 px.")
+
+
+if __name__ == "__main__":
+    principal()

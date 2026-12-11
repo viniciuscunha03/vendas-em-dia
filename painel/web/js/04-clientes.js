@@ -132,6 +132,20 @@ function pedidosAntes(f, bloco) {
   junta(bloco, partes);
   return bloco;
 }
+/* lado pessoal "a confirmar" que veio da reunião: Confirmar ou Não é isso, na linha do tempo e no quadro Entrou agora */
+var PESSOAL_AC = "Lado pessoal, a confirmar";
+function aConfirmar(a) { return a.titulo === PESSOAL_AC && a.tipo === "anotacao"; }
+function botoesPessoal(a, pre) {
+  return el("div", { "class": "fila", k: pre + "pessoal:" + a.id }, [
+    botao("Confirmar", { "class": "bt contorno pequeno", k: pre + "pessoal-sim:" + a.id, "aria-label": "Confirmar: " + a.corpo },
+      function () { agir("POST", "/api/atividades/" + a.id + "/pessoal", { confirmar: true }); }),
+    botao("Não é isso", { "class": "bt quieto pequeno", k: pre + "pessoal-nao:" + a.id, "aria-label": "Tirar da ficha: " + a.corpo },
+      function () { agir("POST", "/api/atividades/" + a.id + "/pessoal", { confirmar: false }); })]);
+}
+/* o quadro Entrou agora some quando ela sai desta ficha */
+window.addEventListener("hashchange", function () {
+  if (typeof FICHA_ENTROU !== "undefined" && FICHA_ENTROU && !new RegExp("^#/clientes/" + FICHA_ENTROU.cid + "(/|$)").test(location.hash)) FICHA_ENTROU = null;
+});
 function telaFicha(id, lado) {
   return api("GET", "/api/clientes/" + id).then(function (f) {
     var cab = topo(f.nome, null, lado ? null : { href: "#/clientes", rot: "Clientes" });
@@ -148,19 +162,24 @@ function telaFicha(id, lado) {
           a.corpo ? el("div", { "class": "c", text: a.corpo }) : null,
           el("div", { "class": "o", text: a.tipo_rotulo + ", " + a.origem_rotulo }),
           /* rodada das 5h de 11/12 (vendedora: "não achei onde confirmar"): o lado pessoal a confirmar se resolve aqui */
-          a.titulo === "Lado pessoal, a confirmar" && a.tipo === "anotacao" ? el("div", { "class": "fila", k: "pessoal:" + a.id }, [
-            botao("Confirmar", { "class": "bt contorno pequeno", k: "pessoal-sim:" + a.id, "aria-label": "Confirmar: " + a.corpo },
-              function () { agir("POST", "/api/atividades/" + a.id + "/pessoal", { confirmar: true }); }),
-            botao("Não é isso", { "class": "bt quieto pequeno", k: "pessoal-nao:" + a.id, "aria-label": "Tirar da ficha: " + a.corpo },
-              function () { agir("POST", "/api/atividades/" + a.id + "/pessoal", { confirmar: false }); })]) : null]);
+          aConfirmar(a) ? botoesPessoal(a, "") : null]);
       })) : el("p", { "class": "nota", text: "Nenhum contato registrado ainda." })]);
     var pr = f.proxima_reuniao;
     var combs = blocoCombinados(f.combinados, pr ? "Combinados abertos antes da reunião de " + pr.data_rotulo : "Combinados", !!pr);
-    /* tarefa 16 (11/12): o que acabou de entrar pela revisão da reunião, no alto da ficha */
+    /* tarefa 16 (11/12): o que acabou de entrar pela revisão da reunião, no alto da ficha. Rodada das 6h de 11/12
+       (vendedora, 05h: "Confirmar fica no meio da linha do tempo, longe do Entrou agora"): o lado pessoal a confirmar
+       tem Confirmar e Não é isso também aqui. O quadro fica enquanto ela está nesta ficha, para ver o que confirmou. */
     var veio = typeof FICHA_ENTROU !== "undefined" && FICHA_ENTROU && FICHA_ENTROU.cid === f.id ? FICHA_ENTROU.itens : null;
-    if (veio) FICHA_ENTROU = null;
+    var abertos = f.linha.filter(aConfirmar);
     var entrou = veio && veio.length ? el("section", { "class": "bloco-f", "aria-label": "Entrou agora pela reunião", k: "f-entrou" }, [el("h2", { text: "Entrou agora pela reunião" }),
-      el("ul", null, veio.map(function (t) { return el("li", { text: t }); }))]) : null;
+      el("ul", null, veio.map(function (t) {
+        if (t.indexOf(PESSOAL_AC + ": ") !== 0) return el("li", { text: t });
+        var corpo = t.slice(PESSOAL_AC.length + 2);
+        var a = abertos.filter(function (x) { return x.corpo === corpo; })[0];
+        if (a) return el("li", null, [el("span", { text: t }), botoesPessoal(a, "entrou-")]);
+        var ok = f.linha.some(function (x) { return x.tipo === "anotacao" && x.titulo === "Lado pessoal" && x.corpo === corpo; });
+        return el("li", { text: (ok ? "Lado pessoal, confirmado: " : "Lado pessoal, tirado da ficha: ") + corpo });
+      }))]) : null;
     var col = el("div", { "class": "ficha-col" }, [cabecalhoFicha(f), entrou].concat(f.espera ? [blocoPorQue(f, null), blocoEspera(f)] : [blocoPorQue(f, blocoEspera(f))]).concat([f.nao_chamar || f.pode_ligar === false ? null : pedidosAntes(f, blocoAntesDeLigar(f)), combs, tarefas, linha]));
     if (lado) return [cab, el("main", null, el("div", { "class": "dois-paineis cl-ferramenta" }, [lado, el("div", { "class": "cl-ficha", "aria-label": "Ficha de " + f.nome, role: "region" }, col)]))];
     return [cab, el("main", null, col)];

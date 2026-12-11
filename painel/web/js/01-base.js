@@ -432,7 +432,11 @@ function irPara() {
   ESTADO.telaNome = partes[0];
   ESTADO.foco = true;
   dicaNaTela();
-  return desenhar(tela, partes.slice(1));
+  /* rodada das 6h de 11/12 (vendedora, 05h: "o ícone de Tarefas diz 16 e o Início diz 15"): ações que mudam de tela sem
+     passar por atualizar() (Levar para a ficha troca o próximo passo do cliente e tira um item do dia) deixavam o número
+     do menu velho. A cada troca de tela os contadores vêm de novo do servidor, junto com a tela. */
+  return api("GET", "/api/contadores").then(function (c) { ESTADO.contadores = c; }, function () {})
+    .then(function () { return desenhar(tela, partes.slice(1)); });
 }
 function desenhar(tela, args) {
   ESTADO.tela = function () { return tela(args || []); };

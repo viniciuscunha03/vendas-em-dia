@@ -497,6 +497,7 @@ body.arrasto{user-select:none;-webkit-user-select:none;cursor:grabbing}
 /* rodada das 5h de 11/12: "Levar para a ficha" ao lado de "Confirmar tudo"; Descartar embaixo, largura toda */
 .pe-fixo.com-ficha{grid-template-columns:1fr 1fr}
 .pe-fixo.com-ficha .bt.quieto{grid-column:1/-1;min-height:var(--alvo)}
+.pe-fixo .pe-diz{grid-column:1/-1;margin:0;font-size:var(--t-meta);line-height:var(--entrelinha);color:var(--suave)}
 .feito-tela{display:grid;gap:var(--e3);justify-items:start;padding:var(--e5) var(--e4);background:var(--papel);border-radius:var(--raio)}
 .feito-tela .marca-ok{width:40px;height:40px;border-radius:50%;background:var(--feito-fundo);color:var(--feito);display:grid;place-items:center}
 .feito-tela b{font-size:var(--t-item)}

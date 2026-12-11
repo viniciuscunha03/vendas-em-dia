@@ -131,6 +131,7 @@ var FICHA_ENTROU = null;
 /* rodada das 5h de 11/12 (vendedora, 04h18: "Levar para a ficha só aparece rolando"): a mesma ação fica também no pé fixo,
    ao lado de "Confirmar tudo", e usa as marcas do bloco (o lado pessoal continua desmarcado de início). */
 var LEVAR_FICHA = null;
+var PE_DIZ = "Confirmar tudo grava a revisão inteira, com as tarefas. Levar para a ficha grava só o que você marcou acima e não confirma as tarefas.";
 function blocoFicha(f, id, cliente, gravados) {
   LEVAR_FICHA = null;
   if (!f) return null;
@@ -410,10 +411,12 @@ TELAS.pos = function (args) {
       erro,
       naoBate ? el("p", { "class": "conf-desligado", id: "pos-tudo-motivo", k: "pos-tudo-motivo", text: "Confirmar tudo desligado: " + r.conferencia.motivos[0] }) : null,
       el("div", { "class": "pe-fixo" + (levarPe ? " com-ficha" : "") }, [
+        /* rodada das 6h de 11/12 (vendedora, 05h: "o pé não diz se Levar para a ficha também confirma as tarefas") */
+        levarPe ? el("p", { "class": "pe-diz", k: "pos-pe-diz", id: "pos-pe-diz", text: PE_DIZ }) : null,
         botao("Confirmar tudo" + (todos.length && todos.length < r.campos.length ? " (" + todos.length + ")" : ""), { "class": "bt cheio", k: "pos-tudo", disabled: todos.length && !naoBate ? null : true,
-          "aria-describedby": naoBate ? "pos-tudo-motivo" : null }, function () { if (!naoBate) confirmar(todos); }),
+          "aria-describedby": naoBate ? "pos-tudo-motivo" : (levarPe ? "pos-pe-diz" : null) }, function () { if (!naoBate) confirmar(todos); }),
         levarPe ? botao("Levar para a ficha", { "class": "bt contorno", k: "pos-levar-pe", disabled: naoBate ? true : null,
-          "aria-describedby": naoBate ? "pos-tudo-motivo" : null }, function (ev) { if (!naoBate) levarPe(ev && ev.currentTarget); }) : null,
+          "aria-describedby": naoBate ? "pos-tudo-motivo" : "pos-pe-diz" }, function (ev) { if (!naoBate) levarPe(ev && ev.currentTarget); }) : null,
         s ? botao("Descartar", { "class": "bt quieto", k: "pos-descartar" }, function () { agir("POST", "/api/pos/" + id + "/descartar", {}); })
           : botao("Marcar feita", { "class": "bt quieto", k: "pos-concluir" }, function () { agir("POST", "/api/pos/" + id + "/concluir", {}); })
       ])

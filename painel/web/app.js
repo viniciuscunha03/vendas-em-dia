@@ -433,7 +433,11 @@ function irPara() {
   ESTADO.telaNome = partes[0];
   ESTADO.foco = true;
   dicaNaTela();
-  return desenhar(tela, partes.slice(1));
+  /* rodada das 6h de 11/12 (vendedora, 05h: "o ícone de Tarefas diz 16 e o Início diz 15"): ações que mudam de tela sem
+     passar por atualizar() (Levar para a ficha troca o próximo passo do cliente e tira um item do dia) deixavam o número
+     do menu velho. A cada troca de tela os contadores vêm de novo do servidor, junto com a tela. */
+  return api("GET", "/api/contadores").then(function (c) { ESTADO.contadores = c; }, function () {})
+    .then(function () { return desenhar(tela, partes.slice(1)); });
 }
 function desenhar(tela, args) {
   ESTADO.tela = function () { return tela(args || []); };
@@ -1592,6 +1596,20 @@ function pedidosAntes(f, bloco) {
   junta(bloco, partes);
   return bloco;
 }
+/* lado pessoal "a confirmar" que veio da reunião: Confirmar ou Não é isso, na linha do tempo e no quadro Entrou agora */
+var PESSOAL_AC = "Lado pessoal, a confirmar";
+function aConfirmar(a) { return a.titulo === PESSOAL_AC && a.tipo === "anotacao"; }
+function botoesPessoal(a, pre) {
+  return el("div", { "class": "fila", k: pre + "pessoal:" + a.id }, [
+    botao("Confirmar", { "class": "bt contorno pequeno", k: pre + "pessoal-sim:" + a.id, "aria-label": "Confirmar: " + a.corpo },
+      function () { agir("POST", "/api/atividades/" + a.id + "/pessoal", { confirmar: true }); }),
+    botao("Não é isso", { "class": "bt quieto pequeno", k: pre + "pessoal-nao:" + a.id, "aria-label": "Tirar da ficha: " + a.corpo },
+      function () { agir("POST", "/api/atividades/" + a.id + "/pessoal", { confirmar: false }); })]);
+}
+/* o quadro Entrou agora some quando ela sai desta ficha */
+window.addEventListener("hashchange", function () {
+  if (typeof FICHA_ENTROU !== "undefined" && FICHA_ENTROU && !new RegExp("^#/clientes/" + FICHA_ENTROU.cid + "(/|$)").test(location.hash)) FICHA_ENTROU = null;
+});
 function telaFicha(id, lado) {
   return api("GET", "/api/clientes/" + id).then(function (f) {
     var cab = topo(f.nome, null, lado ? null : { href: "#/clientes", rot: "Clientes" });
@@ -1608,19 +1626,24 @@ function telaFicha(id, lado) {
           a.corpo ? el("div", { "class": "c", text: a.corpo }) : null,
           el("div", { "class": "o", text: a.tipo_rotulo + ", " + a.origem_rotulo }),
           /* rodada das 5h de 11/12 (vendedora: "não achei onde confirmar"): o lado pessoal a confirmar se resolve aqui */
-          a.titulo === "Lado pessoal, a confirmar" && a.tipo === "anotacao" ? el("div", { "class": "fila", k: "pessoal:" + a.id }, [
-            botao("Confirmar", { "class": "bt contorno pequeno", k: "pessoal-sim:" + a.id, "aria-label": "Confirmar: " + a.corpo },
-              function () { agir("POST", "/api/atividades/" + a.id + "/pessoal", { confirmar: true }); }),
-            botao("Não é isso", { "class": "bt quieto pequeno", k: "pessoal-nao:" + a.id, "aria-label": "Tirar da ficha: " + a.corpo },
-              function () { agir("POST", "/api/atividades/" + a.id + "/pessoal", { confirmar: false }); })]) : null]);
+          aConfirmar(a) ? botoesPessoal(a, "") : null]);
       })) : el("p", { "class": "nota", text: "Nenhum contato registrado ainda." })]);
     var pr = f.proxima_reuniao;
     var combs = blocoCombinados(f.combinados, pr ? "Combinados abertos antes da reunião de " + pr.data_rotulo : "Combinados", !!pr);
-    /* tarefa 16 (11/12): o que acabou de entrar pela revisão da reunião, no alto da ficha */
+    /* tarefa 16 (11/12): o que acabou de entrar pela revisão da reunião, no alto da ficha. Rodada das 6h de 11/12
+       (vendedora, 05h: "Confirmar fica no meio da linha do tempo, longe do Entrou agora"): o lado pessoal a confirmar
+       tem Confirmar e Não é isso também aqui. O quadro fica enquanto ela está nesta ficha, para ver o que confirmou. */
     var veio = typeof FICHA_ENTROU !== "undefined" && FICHA_ENTROU && FICHA_ENTROU.cid === f.id ? FICHA_ENTROU.itens : null;
-    if (veio) FICHA_ENTROU = null;
+    var abertos = f.linha.filter(aConfirmar);
     var entrou = veio && veio.length ? el("section", { "class": "bloco-f", "aria-label": "Entrou agora pela reunião", k: "f-entrou" }, [el("h2", { text: "Entrou agora pela reunião" }),
-      el("ul", null, veio.map(function (t) { return el("li", { text: t }); }))]) : null;
+      el("ul", null, veio.map(function (t) {
+        if (t.indexOf(PESSOAL_AC + ": ") !== 0) return el("li", { text: t });
+        var corpo = t.slice(PESSOAL_AC.length + 2);
+        var a = abertos.filter(function (x) { return x.corpo === corpo; })[0];
+        if (a) return el("li", null, [el("span", { text: t }), botoesPessoal(a, "entrou-")]);
+        var ok = f.linha.some(function (x) { return x.tipo === "anotacao" && x.titulo === "Lado pessoal" && x.corpo === corpo; });
+        return el("li", { text: (ok ? "Lado pessoal, confirmado: " : "Lado pessoal, tirado da ficha: ") + corpo });
+      }))]) : null;
     var col = el("div", { "class": "ficha-col" }, [cabecalhoFicha(f), entrou].concat(f.espera ? [blocoPorQue(f, null), blocoEspera(f)] : [blocoPorQue(f, blocoEspera(f))]).concat([f.nao_chamar || f.pode_ligar === false ? null : pedidosAntes(f, blocoAntesDeLigar(f)), combs, tarefas, linha]));
     if (lado) return [cab, el("main", null, el("div", { "class": "dois-paineis cl-ferramenta" }, [lado, el("div", { "class": "cl-ficha", "aria-label": "Ficha de " + f.nome, role: "region" }, col)]))];
     return [cab, el("main", null, col)];
@@ -1926,6 +1949,7 @@ var FICHA_ENTROU = null;
 /* rodada das 5h de 11/12 (vendedora, 04h18: "Levar para a ficha só aparece rolando"): a mesma ação fica também no pé fixo,
    ao lado de "Confirmar tudo", e usa as marcas do bloco (o lado pessoal continua desmarcado de início). */
 var LEVAR_FICHA = null;
+var PE_DIZ = "Confirmar tudo grava a revisão inteira, com as tarefas. Levar para a ficha grava só o que você marcou acima e não confirma as tarefas.";
 function blocoFicha(f, id, cliente, gravados) {
   LEVAR_FICHA = null;
   if (!f) return null;
@@ -2205,10 +2229,12 @@ TELAS.pos = function (args) {
       erro,
       naoBate ? el("p", { "class": "conf-desligado", id: "pos-tudo-motivo", k: "pos-tudo-motivo", text: "Confirmar tudo desligado: " + r.conferencia.motivos[0] }) : null,
       el("div", { "class": "pe-fixo" + (levarPe ? " com-ficha" : "") }, [
+        /* rodada das 6h de 11/12 (vendedora, 05h: "o pé não diz se Levar para a ficha também confirma as tarefas") */
+        levarPe ? el("p", { "class": "pe-diz", k: "pos-pe-diz", id: "pos-pe-diz", text: PE_DIZ }) : null,
         botao("Confirmar tudo" + (todos.length && todos.length < r.campos.length ? " (" + todos.length + ")" : ""), { "class": "bt cheio", k: "pos-tudo", disabled: todos.length && !naoBate ? null : true,
-          "aria-describedby": naoBate ? "pos-tudo-motivo" : null }, function () { if (!naoBate) confirmar(todos); }),
+          "aria-describedby": naoBate ? "pos-tudo-motivo" : (levarPe ? "pos-pe-diz" : null) }, function () { if (!naoBate) confirmar(todos); }),
         levarPe ? botao("Levar para a ficha", { "class": "bt contorno", k: "pos-levar-pe", disabled: naoBate ? true : null,
-          "aria-describedby": naoBate ? "pos-tudo-motivo" : null }, function (ev) { if (!naoBate) levarPe(ev && ev.currentTarget); }) : null,
+          "aria-describedby": naoBate ? "pos-tudo-motivo" : "pos-pe-diz" }, function (ev) { if (!naoBate) levarPe(ev && ev.currentTarget); }) : null,
         s ? botao("Descartar", { "class": "bt quieto", k: "pos-descartar" }, function () { agir("POST", "/api/pos/" + id + "/descartar", {}); })
           : botao("Marcar feita", { "class": "bt quieto", k: "pos-concluir" }, function () { agir("POST", "/api/pos/" + id + "/concluir", {}); })
       ])
