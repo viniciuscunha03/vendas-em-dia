@@ -134,7 +134,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 8. Filtro de dado sensível no código
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: em revisão (rodada extra das 18h de 08/12: "sangue de dragão" e "Deu PT? Não, deu certo." passam sem abrir os furos das 16h32; "tirar sangue" e "tirei sangue" passam a ser pegas)
+- Estado: esperando o Vini (Revisor 11/12 às 14:50: APROVADO 1be85fa, depois de 3 devoluções na sessão das 13h30. Resumo para o Vini: o filtro que tira do registro o que é pessoal e sensível foi conferido de novo e agora pega também saúde dita de jeitos comuns: dias no hospital, ida a especialista, licença pelo INSS, "me recuperando". Frases de trabalho parecidas passam ("panela de pressão", "o dentista da esquina comprou sacolas"). Na ligação de teste da Cantina, a fala de saúde some inteira. Exageros aceitos para o lado seguro: "me recuperando do susto", "pelo INSS não sei", geólogo.)
 - Objetivo: item 2 da proposta. Descartar saúde, religião, política e afins antes de gravar a transcrição e antes de enviar à IA, e conferir de novo o que volta. Lista de palavras ampliada e testes novos (arquivo novo) com as frases dos cenários de 08/12. Não mexer nos testes de regras fixas.
 - Etapas:
   1. Filtro no código, `painel/servidor/sensivel.py`: lista ampliada (saúde, religião, política, sindicato, vida sexual, origem racial, genético), a partir da lista do agente de vendas, sem pegar "obrigada de coração", "política de preço" ou "chegou partido"; a frase sensível sai e fica a marca "[trecho pessoal descartado]" (feito 08/12)
