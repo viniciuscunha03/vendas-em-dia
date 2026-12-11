@@ -786,6 +786,8 @@
     if (naoChamarDe(c)) return { itens: [], mais: 0 };
     var saida = [];
     linha.forEach(function (x) { var t = x.corpo; if (x.tipo === "anotacao" && x.titulo === "Lado pessoal" && t && !SENSIVEL.texto(t)[1] && saida.indexOf(t) < 0) saida.push(t); });
+    var comData = function (t) { return /\b\d{2}\/\d{2}\b/.test(t) ? 0 : 1; }; /* o que tem data vem primeiro */
+    saida = saida.map(function (t, i) { return [t, i]; }).sort(function (a, b) { return (comData(a[0]) - comData(b[0])) || (a[1] - b[1]); }).map(function (x) { return x[0]; });
     return { itens: saida.slice(0, 4), mais: Math.max(0, saida.length - 4) };
   }
   /* tarefa 9: "Cliente escreveu" e "Respondeu?" (igual a servidor/nucleo.py, espera_de) */

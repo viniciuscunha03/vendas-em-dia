@@ -4,6 +4,7 @@ A mesma lógica existe em JavaScript em web/backend-demo.js, para a demonstraç�
 Os dois devolvem o mesmo formato (conferido por testes/test_paridade.py).
 """
 import json
+import re
 import os
 import time
 from datetime import date, datetime, timedelta
@@ -978,6 +979,8 @@ class Painel(Reunioes):
         for t in (x["corpo"] for x in linha if x["tipo"] == "anotacao" and x["titulo"] == "Lado pessoal" and x["corpo"]):
             if not sensivel.limpar_texto(t)[1] and t not in saida:
                 saida.append(t)
+        # usuária de teste (11/12, 15h): o que tem data (aniversário, viagem) vem primeiro
+        saida.sort(key=lambda t: 0 if re.search(r"\b\d{2}/\d{2}\b", t) else 1)
         return {"itens": saida[:4], "mais": max(0, len(saida) - 4)}
 
     # ---------------------------------------------------------------- Tarefa 9: "Cliente escreveu" e "Respondeu?"

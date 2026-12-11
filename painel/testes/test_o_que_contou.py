@@ -34,6 +34,14 @@ class TestOQueContou(unittest.TestCase):
         self.assertEqual(itens, ["Vai à feira de artesanato em janeiro"])
         self.assertFalse([t for t in itens if "cirurgia" in t.lower()])
 
+    def test_o_que_tem_data_vem_primeiro(self):
+        cid = cid_por_email(self.p, "marta@emporioaurora.example")
+        with self.p.reg.grupo("Teste: lado pessoal confirmado"):
+            self.p.nova_atividade("anotacao", "Lado pessoal", "A loja abriu em 2015", cid)
+            self.p.nova_atividade("anotacao", "Lado pessoal", "Aniversário da Marta em 18/03", cid)
+        itens = chamar(self.p, "GET", "/api/clientes/%d" % cid)[1]["contou"]["itens"]
+        self.assertEqual(itens[0], "Aniversário da Marta em 18/03")
+
     def test_quem_pediu_para_nao_ser_chamado_nao_tem_nada(self):
         cid = cid_por_email(self.p, "rogerio@feirafina.example")
         self.assertEqual(chamar(self.p, "GET", "/api/clientes/%d" % cid)[1]["contou"], {"itens": [], "mais": 0})
