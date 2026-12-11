@@ -169,3 +169,5 @@
 {"data": "2026-12-11", "rodada": "13h30", "hora": "15:45", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 16, "texto": "Aprovado: título e pé dizem o que cada botão faz; Desfazer limpa o Entrou agora."}
 {"data": "2026-12-11", "rodada": "13h30", "hora": "15:51", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 16, "texto": "Aprovado: o aviso do Levar para a ficha diz por tipo o que entrou."}
 {"data": "2026-12-11", "rodada": "13h30", "hora": "15:52", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 10, "texto": "Levantamento da tarefa 10: conta, ordem da Caixa e mensagens seguidas existem; faltam Agora, horário, alerta e aproximado."}
+{"data": "2026-12-11", "rodada": "13h30", "hora": "15:58", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "tarefa": 10, "texto": "E-mails em Tarefas na ordem da Caixa, nota 4. Falta ver há quanto tempo cada um espera."}
+{"data": "2026-12-11", "rodada": "13h30", "hora": "16:04", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 10, "texto": "Aprovado: e-mails do dia por quem espera mais, com Espera há N dias na linha."}

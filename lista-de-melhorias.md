@@ -168,13 +168,13 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 10. Quem está esperando vem primeiro
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: em construção (levantamento do revisor em 11/12 às 15h55: parte já existe; faltam as etapas 4 a 8)
+- Estado: esperando o Vini na etapa 4, tarefa segue em construção (Revisor 11/12 às 16:04: APROVADOS 0fcf74d e 487f65c. Resumo para o Vini: na lista do dia e no cartão Agora, os e-mails para responder começam por quem espera há mais tempo, como na Caixa, e cada linha diz "Espera há 2 dias". Como ver: demonstração, Tarefas, Responder e-mails. Usuária de teste: nota 4.) Faltam as etapas 5 a 8.
 - Objetivo: item 4 da proposta. Caixa e cartão Agora ordenados pela espera em horas de expediente, mensagens seguidas num item só, número visível só para a vendedora. Primeiro configurar o horário de trabalho; alerta de atraso só depois disso. Espera marcada à mão aparece como "aproximado".
 - Etapas:
   1. Conta da espera em horas de expediente, sem noite, almoço e fim de semana, servidor e demonstração iguais (feito antes de 11/12: servidor/espera.py, test_espera.py)
   2. Caixa mostra primeiro quem espera há mais tempo (feito; ordena pela mensagem sem resposta mais antiga; a tela mostra o tempo de relógio desde a tarefa 14)
   3. Mensagens seguidas num item só, "N mensagens seguidas" (feito, test_espera.py)
-  4. Cartão Agora ordenado pela espera (falta)
+  4. Cartão Agora e Tarefas ordenados pela espera, com o tempo na linha (feito 11/12, sessão das 13h30)
   5. Configurar o horário de trabalho na tela (falta; hoje a jornada vem fixa dos dados fictícios)
   6. Alerta de atraso, só depois do horário configurado (falta)
   7. Espera marcada à mão aparece como "aproximado" (falta)
