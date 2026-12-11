@@ -2,7 +2,7 @@
 
 Este caderno é para o Claude que faz o papel de **gerente do projeto** numa conversa com o Vini (fora das rodadas). Os 8 agentes não precisam ler. Quem gerencia lê inteiro antes de responder e atualiza no fim de cada mudança (seção "Decisões" e "Pendências" sempre).
 
-Última atualização: 10/12/2026, 18h45.
+Última atualização: 11/12/2026, 13h05.
 
 ## Quem é o Vini e como falar com ele
 
@@ -16,27 +16,32 @@ Este caderno é para o Claude que faz o papel de **gerente do projeto** numa con
 
 ## Como a operação funciona
 
+Fábrica nova desde 11/12 às 12h51 (decisão do Vini, depois da revisão da arquitetura com o que a Anthropic publica: equipes divididas por cargo gastam de 3 a 10 vezes mais e perdem contexto a cada passagem; o que vale é o avaliador independente). Formato antigo (8 agentes, rodadas de 50 minutos) em `arquivo/`.
+
 - **Repositório:** github.com/viniciuscunha03/vendas-em-dia (privado). Ramo `homologacao` = todo o trabalho. Ramo `main` = PARADO desde 09/12, 10h36 (última foto aprovada: pedido #2).
-- **Agentes (8, em `.claude/agents/`):** orquestrador (conduz a rodada e media), vendedora (voz da usuária Bia), clientes (lojista Marta e consumidor Rafael, fictícios; escreve cenários em `cenarios/`), construtor, designer (dono do design system e da Sala), integracoes, revisor (confere cada entrega e supervisiona a Sala), auditor (confere o dia).
-- **Regras dos agentes:** `CLAUDE.md` (13 regras). Rodada: `.claude/skills/rodada/SKILL.md`. Descoberta: `.claude/skills/descoberta/SKILL.md`.
-- **Lista de tarefas:** `lista-de-melhorias.md`. **Diário:** `diario/AAAA-MM-DD.md`. **Registro para a Sala:** `diario/registro.jsonl` (uma linha por agente a cada atividade, com `hora` e `agora`; formato em `diario/LEIA-ME.md`).
-- **Produto:** `documento-do-produto.md` (para quem é, princípios). Protótipo em `painel/` (app web) e `agente-de-vendas/`.
-- **Rodadas** são tarefas agendadas na nuvem (Claude Code). Cada rodada é uma sessão nova que clona o repositório e segue a skill da rodada.
+- **Fábrica (em `.claude/`, sem nada de vendas, molde para o Financeiro em Dia e os próximos):** skills `sessao-de-construcao` (o método), `desenvolvimento`, `seguranca`, `design-usabilidade`, `regras-lumina`, `cenarios-de-teste`, `gerente`. Agentes só de conferência: `revisor` (cada entrega: código, segurança, usabilidade), `usuario-de-teste` (veste `produto/persona.md`, a Bia), `auditor` (uma vez por dia). Quem constrói é a própria sessão.
+- **Produto:** `documento-do-produto.md`, `produto/persona.md`, `produto/clientes-ficticios.md`, `ESTADO.md` (passagem de bastão de uma página, reescrita no fim de cada sessão), `lista-de-melhorias.md` (estado curto por tarefa; histórico em `arquivo/lista-de-melhorias-ate-2026-12-11.md`), `painel/`, `agente-de-vendas/`.
+- **Diário:** `diario/AAAA-MM-DD.md`. Registro para a Sala: `diario/registro.jsonl` e `diario/conversas.jsonl`; `agente` agora é sessao, revisor, usuario-de-teste ou auditor.
+- **Linguagens:** Python puro no servidor, HTML, CSS e JavaScript sem framework nas telas, dados em CSV e JSON. Para produto real (decisão futura do Vini, antes do primeiro cliente): Django com PostgreSQL. Vale também para os próximos sistemas.
+- **Sessões** são tarefas agendadas na nuvem (Claude Code), em Opus 5.5. Cada uma clona o repositório e segue a skill `sessao-de-construcao`.
 
 ### Tarefas agendadas ativas (horário de Brasília)
 
 | Nome | ID | Quando | Aviso no celular |
 | --- | --- | --- | --- |
-| Construção da madrugada (religada em 10/12, 20h14) | trig_015iFB4uVxcW9CX77vDTUGgj | 4h03, 5h03, 6h03 todo dia | não |
-| Construção das 7h e boletim (religada em 10/12, 20h14) | trig_01FSSt6d4rXwp9uFgc6G8YUe | 7h03 todo dia (fecha o bloco, auditoria e boletim até 8h) | sim |
-| Ajustes da manhã | trig_0165kwtTpyo9HLkgNVhm5uC7 | 10h03 e 11h03 todo dia (11h fecha com boletim até 12h) | sim |
+| Sessão de construção da madrugada | trig_01HEsAtzZcKcUCfnnJXTJobm | 4h03 a 7h45 todo dia (fecha o dia: auditoria e boletim) | sim |
+| Sessão de ajustes da manhã | trig_018gWigztSDrtWijSCWmxx62 | 10h03 a 11h50 todo dia | sim |
+
+Pausadas em 11/12 às 13h (formato antigo, não religar): madrugada 4h a 6h trig_015iFB4uVxcW9CX77vDTUGgj, 7h com boletim trig_01FSSt6d4rXwp9uFgc6G8YUe, ajustes 10h e 11h trig_0165kwtTpyo9HLkgNVhm5uC7.
+
+### Histórico de agendamentos (formato antigo)
 
 Rodadas extras de 09/12 (pedido do Vini às 11h56), uma vez só, janela de :03 a :55, seguindo a ordem da tarefa 14 (Sala, Clientes, passada de usabilidade com Agenda primeiro); só a das 21h faz auditoria e boletim, com aviso no celular:
 15h trig_019p5BDVe4LQXj7bwuiMbogD, 16h trig_01SvULhNbwYAXTRkUoqzA498, 17h trig_01P8LJDs8e6yej14PoHqukfZ, 18h trig_01N8tDyX7isuRiBfwNcADvwK, 19h trig_017USHDG9TNmfsbvKLybPTeM, 20h trig_01HkZZNA2FMY5YWNfNfGGK7X, 21h trig_01LktFiF8ktZDc3AfQHt94oh.
 
 Rodadas extras de 10/12 (3 frentes em paralelo), janela :03 a :55, boletim só às 18h com aviso no celular: 14h trig_01C1UyWQAsxKJ6E5nByrEcrx, 15h trig_012HPENUKz8tNDvgrpMnX3E3, 16h trig_014kcPDEM7T9yfqiTpFvkrfF, 17h trig_012kP3J8Gd2Xatuuz7t46rNN, 18h trig_01MfEbVSeFsQjC1xXV1b8oXi. Rodada do construtor 12h08 trig_01TRP8K5pmurC4kBicpEsY4B. Conferência do gerente às 13h05 (send_later trig_015gp8AxbJagAJAi1eJhgSJB).
 
-Ritmo combinado: construção 4h a 7h, Vini aprova até 9h, ajustes 10h e 11h. Rodadas extras só com pedido do Vini, como agendamento de uma vez só (`run_once_at`) com a janela escrita no texto. Ao disparar fora de hora, NÃO usar o disparo manual da tarefa da madrugada com texto extra (em 08/12 o agente ignorou o texto e disparou duas rodadas em paralelo): crie um agendamento único com o texto completo.
+Ritmo combinado (desde 11/12): uma sessão de construção das 4h03 às 7h45, o Vini aprova até 9h, uma sessão de ajustes das 10h03 às 11h50. Rodadas extras só com pedido do Vini, como agendamento de uma vez só (`run_once_at`) com a janela escrita no texto. Ao disparar fora de hora, NÃO usar o disparo manual da tarefa da madrugada com texto extra (em 08/12 o agente ignorou o texto e disparou duas rodadas em paralelo): crie um agendamento único com o texto completo.
 
 ### Sala de comando (painel do Vini)
 
@@ -90,6 +95,7 @@ Ritmo combinado: construção 4h a 7h, Vini aprova até 9h, ajustes 10h e 11h. R
 - 10/12, 13h05: rodada do construtor entregou as 4 sobras e mais "Contatos registrados" (revisor aprovou, 1 devolução em Conexões). Teste de verdade da vendedora já funcionou: nota 3 em Números do mês e em Conexões. Sobras novas (tema escuro, menu lateral claro sobre claro, Conexões dizer "funciona", valor vendido em reais) vão às rodadas das 14h pela regra 11, sem rodada a mais. Vini aprovou as tarefas 4 e 14 pela Sala antes das 12h10 (marcadas, main parado).
 - 10/12, 18h09: Vini escolheu testar o Figma antes de criar um agente externo. Teste feito pelo gerente (não pelos agentes; regra 13 mantida): arquivo "Vendas em Dia - teste de tela Clientes" https://www.figma.com/design/g28jw9nyoLxIQFO6EYq5Gq , tela Clientes em 1280 e ficha no celular 390, dados fictícios, com bloco novo "O que ela contou". Conta Figma: plano starter, assento de visualização; criar arquivo em rascunho funcionou. Esperando a avaliação do Vini para decidir o agente externo.
 - 10/12, 20h14: Vini religou as rodadas da madrugada (4h, 5h, 6h e 7h com boletim), todo dia. Elas seguem a lista (frentes A, B e C) e as regras novas pelo homologacao.
+- 11/12, 12h51: fábrica nova no Vendas em Dia: 7 skills, 3 agentes de conferência, 2 sessões longas por dia em Opus 5.5, ESTADO.md como passagem de bastão. Primeiro a fábrica amadurece no Vendas em Dia; depois vira molde para o Financeiro em Dia. Na Sala: equipe nova e caixa Gerente no canto (lê skill, caderno, ESTADO, lista e diário; só grava recado com clique em "Mandar como recado"). Teste de uma noite: comparar em 12/12 às 8h entrega, custo e qualidade com 08 a 11/12 (orquestrador era 45% dos minutos).
 - 09/12: a Sala tem que mostrar o que cada agente faz em cada momento, com pouco texto (status, barra, uma linha "Agora").
 
 ## Pendências
@@ -102,6 +108,9 @@ Ritmo combinado: construção 4h a 7h, Vini aprova até 9h, ajustes 10h e 11h. R
 - Código das tarefas 8 e 12, pela metade, já está no main (veio nos pedidos #1 e #2, escondido da tela). Antes de qualquer ida futura ao main, separar o pronto do não pronto.
 - Pendente do gerente: publicar a cópia em planilha da base de clientes (tarefa 15) quando a etapa 2 ficar pronta.
 - Pendente: visual da Sala com carinhas dos agentes, maquete com 2 estilos, quando o Vini pedir.
+- 12/12 às 8h: comparar a primeira noite da fábrica nova com 08 a 11/12 (entregas, minutos, devoluções do revisor, notas da usuária de teste) e levar ao Vini.
+- Decisão do Vini pendente: os conectores Gmail e Google Calendar entraram na conta em 10/12 e aparecem nas sessões agendadas, mas não estão na lista de bloqueio do `.claude/settings.json`. Propor bloquear (regra 9).
+- Quando a fábrica estiver estável: subir as skills de `.claude/` para a conta do Vini e montar o Financeiro em Dia a partir delas.
 
 ## Erros que já aconteceram (não repetir)
 
@@ -116,6 +125,6 @@ Ritmo combinado: construção 4h a 7h, Vini aprova até 9h, ajustes 10h e 11h. R
 ## Como retomar numa conversa nova
 
 1. Garanta o repositório na sessão (add_repo viniciuscunha03/vendas-em-dia, acesso push), clone e entre no ramo `homologacao`.
-2. Leia este caderno, o `CLAUDE.md`, a `lista-de-melhorias.md` e o diário de hoje e de ontem.
+2. Leia este caderno, o `ESTADO.md`, o `CLAUDE.md` e o diário de hoje.
 3. Veja as tarefas agendadas (`list_triggers` com `include_completed`) e os recados da Sala (`db_query`).
 4. Responda ao Vini. Ao mudar qualquer coisa, atualize este caderno (decisões, pendências, IDs) e envie ao `homologacao`.
