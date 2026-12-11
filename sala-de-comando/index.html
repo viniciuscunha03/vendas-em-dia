@@ -217,6 +217,7 @@ dl{margin:0}
 .entregues summary:focus-visible{outline:3px solid var(--destaque);outline-offset:2px;border-radius:var(--raio-p)}
 .lista-entregues{list-style:none;padding:0 0 12px;margin:0;display:grid;gap:2px}
 .link-t{appearance:none;border:0;background:none;color:var(--tinta);font-size:var(--t2);text-align:left;min-height:44px;width:100%;padding:0 6px;border-radius:var(--raio-p);cursor:pointer}
+.mais-geral{display:flex;align-items:center;gap:6px;margin-top:10px;color:var(--destaque);font-weight:600}
 .link-t:hover{background:var(--superficie)}
 .link-t:focus-visible{outline:3px solid var(--destaque);outline-offset:-2px}
 .ct{position:relative;background:var(--superficie);border-radius:var(--raio-p);padding:14px;display:grid;gap:10px;box-shadow:var(--sombra)}
@@ -1147,7 +1148,7 @@ function cartaoTarefa(ts){
   return el("article", {class:"ct"}, [
     el("button", {class:"abrir", type:"button", onclick:() => abrirTarefa(ts.id), text:t.n + ". " + t.titulo}),
     el("p", {class:"falta-ct", text:linhaTarefa(t)}),
-    parte ? el("p", {class:"aviso-ct"}, [icone("info"), el("span", {text:"Uma parte espera você. Confira na lista."})]) : null,
+    parte ? el("p", {class:"aviso-ct"}, [icone("info"), el("span", {text:"Uma parte já está pronta. A aprovação vem com a tarefa inteira."})]) : null,
     rod.length ? el("div", {class:"rodape-ct"}, rod) : null]);
 }
 function vTarefas(){
@@ -1156,11 +1157,15 @@ function vTarefas(){
   const grupos = [["esperando", "Esperando você"], ["revisao", "Em revisão"], ["construcao", "Em construção"], ["afazer", "A fazer"]];
   grupos.forEach(([id, nome]) => {
     let lista = estado.tarefas.filter(t => t.coluna === id);
-    if(id === "esperando") lista = lista.slice().sort((a, b) => (idadeTarefa(tarefaDados(b.id)).dias || 0) - (idadeTarefa(tarefaDados(a.id)).dias || 0));
+    // Esperando e em construção: a mais parada primeiro (usuário de teste, 11/12).
+    if(id !== "afazer") lista = lista.slice().sort((a, b) => (idadeTarefa(tarefaDados(b.id)).dias || 0) - (idadeTarefa(tarefaDados(a.id)).dias || 0));
     if(!lista.length && id !== "esperando") return;
     const sec = el("section", {class:"grupo-t" + (id === "esperando" && lista.length ? " destacada" : ""), "aria-labelledby":"col-" + id}, [el("h2", {id:"col-" + id}, [nome, el("span", {class:"num", text:String(lista.length)})])]);
-    if(!lista.length) sec.appendChild(el("p", {class:"discreto", text:"Nada esperando você agora."}));
+    if(!lista.length) sec.appendChild(el("p", {class:"discreto", text:"Nenhuma tarefa esperando você agora."}));
     else sec.appendChild(el("div", {class:"cartoes-t"}, lista.map(cartaoTarefa)));
+    // Perguntas e pedidos ficam na Visão geral: o número aqui diz isso, para não parecer outra contagem.
+    const outras = id === "esperando" ? pendencias().filter(it => it.tipo !== "tarefa").length : 0;
+    if(outras) sec.appendChild(el("button", {type:"button", class:"link-t mais-geral", onclick:() => irPara("geral")}, [(outras === 1 ? "Mais 1 pergunta" : "Mais " + outras + " perguntas e pedidos") + " para você na Visão geral", icone("avancar")]));
     v.appendChild(sec);
   });
   const entregues = estado.tarefas.filter(t => t.coluna === "entregue");
@@ -1180,9 +1185,9 @@ function montarDialogo(id){
   const t = tarefaDados(id), ts = tarefaEstado(id), nomeCol = DADOS.colunas.find(c => c.id === ts.coluna).nome, origem = dlgOrigem ? nomeDe(dlgOrigem) : nomeVista(estado.ui.vista);
   d.appendChild(el("div", {class:"dlg-cabeca"}, [el("button", {class:"voltar", id:"dlgFechar", type:"button", "aria-label":"Voltar para " + origem, onclick:() => { const o = dlgOrigem; if(o) dlgUltimoFoco = null; fecharTarefa(); if(o) abrirAgente(o); }}, [icone("voltar"), origem]), el("span"), el("h2", {id:"dlgTitulo", text:t.n + ". " + t.titulo})]));
   const corpo = el("div", {class:"dlg-corpo"});
-  const meta = el("div", {class:"meta-linha"}, [el("span", {class:"quem", style:"display:inline-flex;gap:6px;align-items:center;font-size:var(--t2)"}, [t.agente ? ponto(t.agente) : null, t.agente ? nomeDe(t.agente) : t.agenteTxt]),
+  const meta = el("div", {class:"meta-linha"}, [t.agente === "sessao" ? null : el("span", {class:"quem", style:"display:inline-flex;gap:6px;align-items:center;font-size:var(--t2)"}, [t.agente ? ponto(t.agente) : null, t.agente ? nomeDe(t.agente) : t.agenteTxt]),
     ts.coluna === "entregue" ? el("span", {class:"entregou"}, [icone("entregue"), "Entregue" + (ts.entregueEm ? " em " + ts.entregueEm : "")]) : seloEstado(ts.travada ? {id:"travado", texto:"Travada"} : ts.coluna === "esperando" ? {id:"esperando", texto:nomeCol} : {id:"parado", texto:nomeCol}),
-    seloTestes(t.testes)]);
+    t.testes.estado === "semrodar" ? null : seloTestes(t.testes)]);
   corpo.appendChild(el("div", {style:"display:grid;gap:14px"}, [meta, barraAndamento(ts.feitas, t.etapas.length), t.objetivo ? inl(el("p", {class:"discreto"}), t.objetivo) : null]));
   if(ts.coluna === "esperando" || t.pr){
     const erro = el("p", {class:"erro-campo", id:"erroDevolver", hidden:true, text:"Escreva o que precisa mudar para devolver."});

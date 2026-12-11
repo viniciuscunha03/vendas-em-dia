@@ -112,6 +112,8 @@ async def main():
     await pg.evaluate("location.hash='#tarefas'"); await pg.wait_for_timeout(400)
     col = await pg.inner_text("section.grupo-t[aria-labelledby=col-esperando]"); print("grupo Esperando tem a tarefa 99:", "Tarefa de teste da Sala" in col)
     assert "Tarefa de teste da Sala" in col, "estado esperando o Vini lido errado"
+    # Usuário de teste (11/12): o número da Visão geral e o da Tarefas batem, com o resto apontado para a Visão geral
+    assert "perguntas e pedidos para você na Visão geral" in col or "pergunta para você na Visão geral" in col, "Tarefas não diz que há perguntas na Visão geral: %s" % col
     # Devolução do Vini (11/12, 13h12): o que espera você vem primeiro, aprovação só num lugar, Entregue recolhida, cada cartão com a idade
     ordem = await pg.evaluate("[...document.querySelectorAll('#vista-tarefas .grupo-t')].map(s => s.getAttribute('aria-labelledby') || s.querySelector('summary').id)"); print("ordem dos grupos:", ordem)
     assert ordem[0] == "col-esperando" and ordem[-1] == "col-entregue", "Esperando você não vem primeiro ou Entregue não vem por último: %s" % ordem

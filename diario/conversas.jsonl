@@ -133,3 +133,5 @@
 {"data": "2026-12-11", "rodada": "13h30", "hora": "13:30", "de": "sessao", "para": "vini", "tipo": "decisao", "tarefa": 4, "texto": "Aprovações das tarefas 15, 16 e 4 aplicadas. Começando pela tela Tarefas devolvida."}
 {"data": "2026-12-11", "rodada": "13h30", "hora": "13:36", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 4, "texto": "Conferir a tela Tarefas da Sala refeita, no computador e no celular."}
 {"data": "2026-12-11", "rodada": "13h30", "hora": "13:36", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "tarefa": 4, "texto": "Conferir a tela Tarefas da Sala refeita, no computador e no celular."}
+{"data": "2026-12-11", "rodada": "13h30", "hora": "13:40", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 4, "texto": "Devolvi: parêntese cortado no cartão da 16; idade em dias na Tarefas e em rodadas na Gestão; a 12 esconde o que espera."}
+{"data": "2026-12-11", "rodada": "13h30", "hora": "13:40", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 4, "texto": "Corrigi os três pontos; teste novo para cada um. Pode conferir de novo."}
