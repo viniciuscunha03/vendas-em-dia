@@ -64,6 +64,7 @@ p{margin:0}
 .conteudo{flex:1;min-width:0;padding:20px 16px 112px}
 .vista{max-width:1040px;margin:0 auto}
 .vista[hidden]{display:none}
+.aviso-ct{display:flex;gap:6px;align-items:flex-start;font-size:var(--t1);color:var(--espera);margin-top:6px}.aviso-ct svg{flex:none;margin-top:1px}
 .cabeca{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
 .cabeca h1{font-family:var(--serifa);font-size:var(--t5);line-height:1.15;letter-spacing:-.01em;font-weight:600}
 .cabeca .sub{color:var(--tinta-2);font-size:var(--t2);margin-top:4px}
@@ -684,7 +685,7 @@ function montar(lista, registro, diarios, recados, prs, rodadas){
     for(let i = 0; i < feitas; i++){ etapas[i][1] = u ? u.agente : t.agente; etapas[i][2] = u ? fmtData(u.data) + " " + (u.fim || "") : ""; }
     const testes = !u || !u.testes ? {estado:"semrodar", ok:0, total:0, detalhe:[]} : /falh/.test(u.testes) ? {estado:"falhando", ok:0, total:0, detalhe:[String(u.testes)]} : /pass/.test(u.testes) ? {estado:"passando", ok:0, total:0, detalhe:[]} : {estado:"semrodar", ok:0, total:0, detalhe:[]};
     const pr = prs.find(p => new RegExp("tarefa\\s*" + t.n + "\\b", "i").test(p.title) || (p.title || "").toLowerCase().includes(t.titulo.toLowerCase().slice(0, 24)));
-    return {id:t.id, n:t.n, titulo:t.titulo, agente:t.agente, agenteTxt:t.agenteTxt, coluna:t.coluna, travada:t.travada, objetivo:t.objetivo, pergunta:t.pergunta,
+    return {id:t.id, n:t.n, titulo:t.titulo, agente:t.agente, agenteTxt:t.agenteTxt, estadoEscrito:t.estadoTxt, coluna:t.coluna, travada:t.travada, objetivo:t.objetivo, pergunta:t.pergunta,
       aprovacao: !!pr || estadoPrincipal(t.estadoTxt) === "esperando", pr, etapas, feitas, testes, entregueEm: t.coluna === "entregue" && u ? fmtData(u.data) : "",
       custo: t.coluna === "entregue" ? {min, rodadas:new Set(rs.map(r => r.data + r.rodada)).size} : null};
   });
@@ -1075,6 +1076,8 @@ function vTarefas(){
         el("button", {class:"abrir", type:"button", onclick:() => abrirTarefa(ts.id), text:t.n + ". " + t.titulo}),
         el("div", {class:"quem"}, [t.agente ? ponto(t.agente) : null, t.agente ? nomeDe(t.agente) : t.agenteTxt]),
         ts.feitas ? barraAndamento(ts.feitas, t.etapas.length) : null,
+        // Etapa 9 (revisor, 09/12 21h): o estado escrito fala em "esperando o Vini", mas a tarefa está em outra coluna.
+        ts.coluna !== "esperando" && ts.coluna !== "entregue" && /esperando o vini/.test(String(t.estadoEscrito || "").split(/\bantes:/)[0]) ? el("p", {class:"aviso-ct"}, [icone("info"), el("span", {text:"O estado escrito também diz \"esperando o Vini\". Confira na lista."})]) : null,
         (t.testes.estado !== "semrodar" || sinais.length) ? el("div", {class:"rodape-ct"}, [t.testes.estado !== "semrodar" ? seloTestes(t.testes) : null].concat(sinais)) : null
       ])); });
     q.appendChild(col);

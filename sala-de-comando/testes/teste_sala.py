@@ -15,6 +15,8 @@ lista=lista.replace("### 14. ","### 14x. ",1)+("\n### 14. Redesenho de teste\n- 
  "Novo esperando o Vini: sobras (Números do mês comparando com o mês anterior; Conexões com a última leitura), todas aprovadas pelo revisor. "
  "Antes: esperando o Vini nas telas prontas, aprovadas pelo revisor: Sala (tarefa 4), Clientes, Agenda, Início, Tarefas, Caixa de entrada, Reuniões, Funil, Bem-estar, Números do mês e Conexões. O botão vale.\n"
  "- Rodada de teste: nota da vendedora para Agenda: 4\n"
+ "\n### 97. Construção com parte esperando\n- Agente: designer\n- Estado: em construção (a parte 1 está esperando o Vini)\n- Objetivo: teste.\n"
+ "\n### 96. Construção com histórico\n- Agente: designer\n- Estado: em construção (falta a etapa 2). Antes: esperando o Vini na etapa 1.\n- Objetivo: teste.\n"
  "\n### 98. Revisão antiga de teste\n- Agente: construtor\n- Estado: em revisão (desde 08/12)\n- Objetivo: teste.\n")
 import datetime
 from zoneinfo import ZoneInfo
@@ -96,6 +98,9 @@ async def main():
     await pg.evaluate("location.hash='#tarefas'"); await pg.wait_for_timeout(400)
     col = await pg.inner_text("section.coluna[aria-labelledby=col-esperando]"); print("coluna Esperando tem a tarefa 99:", "Tarefa de teste da Sala" in col)
     assert "Tarefa de teste da Sala" in col, "estado esperando o Vini lido errado"
+    # Etapa 9: estado que fala em "esperando o Vini" numa tarefa de outra coluna ganha aviso no cartão
+    avisos = await pg.evaluate("[...document.querySelectorAll('#vista-tarefas article.ct')].filter(a => a.querySelector('.aviso-ct')).map(a => a.querySelector('.abrir').textContent)"); print("cartões com aviso de estado:", avisos)
+    assert "97. Construção com parte esperando" in avisos and not any(a.startswith("99.") or a.startswith("96.") for a in avisos), "aviso de estado esperando o Vini em outra coluna errado: %s" % avisos
     await pg.evaluate("location.hash='#geral'"); await pg.wait_for_timeout(400)
     espera = await pg.inner_text("#vista-geral")
     assert await pg.inner_text("#h-geral") == "Rodada em andamento", "há rodada em andamento e o topo diz outra coisa"
