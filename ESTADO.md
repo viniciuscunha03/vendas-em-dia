@@ -1,36 +1,37 @@
 # Estado da fábrica: Vendas em Dia
 
-Última atualização: 11/12/2026, 13h, pelo gerente (troca para a fábrica nova). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
+Última atualização: 11/12/2026, 16h30, pela sessão das 13h30. A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
 
 ## Esperando o Vini (aprovar ou devolver na Sala)
 
-- Tarefa 15, base de clientes simulando o CRM: mudanças até as 11h de 11/12, aprovadas pelo revisor.
-- Tarefa 16, teste de reunião com gabarito: mudanças até as 11h de 11/12, aprovadas pelo revisor.
-- Tarefa 4, Sala de comando: mudanças até as 10h de 11/12.
-- Tarefa 14, redesenho: sobras de 10/12 às 15h29 (Conexões, Números do mês, atalho no Início do celular).
+- Tarefa 4, Sala: tela Tarefas refeita (o que espera você em cima, idade em cada cartão, Entregues recolhidas) e Sala rápida (dados em meio segundo; sem mudança, não baixa nada a cada minuto). Publicada.
+- Tarefa 16: e-mail em branco não trava Confirmar tudo; o assistente de teste lê Cantina e Boa Mesa; combinado sem data vira pergunta, nunca data inventada; botão sem o "(6)".
+- Tarefa 8: filtro de dado sensível revisado e reforçado (saúde dita de jeitos comuns).
+- Tarefa 12: etapas 5 (Para lembrar na conversa), 7, 12 e 13.
+- Tarefa 14: tema escuro conferido em todas as telas; antes disso, as sobras de 10/12 às 15h29.
 
 ## Em andamento e onde parou
 
-- Tarefa 16: falta o item 2 (o assistente ler cada conversa de verdade, não só a de exemplo do Ateliê). Primeiro trabalho da próxima sessão.
-- Tarefa 15: base de 30 clientes ligada às telas; segue em construção só com sobras.
-- Tarefa 12, ficha antes de ligar: faltam as etapas 5, 7 e 8; 12 e 13 feitas em 08/12, nunca revisadas.
-- Tarefa 8, filtro de dado sensível: "em revisão" desde 08/12. Revisar ou devolver na próxima sessão.
+- Tarefa 16: itens 1 a 4 feitos. Faltam as sobras abaixo.
+- Tarefa 12: falta só a etapa 8 (Bling real, depende da tarefa 1 e da conta de teste).
+- Tarefa 15: segue com sobras, sem plano escrito; ver a tarefa na lista.
+- Tarefa 10 ("a fazer"): `painel/servidor/espera.py` já conta espera em horas de expediente. Conferir o que falta antes de começar.
 
 ## Sobras abertas (idade em sessões)
 
-- E-mail de acompanhamento da reunião vem em branco (16; aberta desde 11h de 11/12).
-- Agenda sobe para 3 durante a revisão da reunião (16; desde 11h de 11/12).
-- Tema escuro das telas da passada de usabilidade sem conferência (14; desde 10/12).
-- Sala, etapa 5: mostrar quem entra na próxima sessão (4; desde 11/12).
+- Lado pessoal confirmado duas vezes, revisão e ficha (16 e 12; 1 sessão).
+- Telefone do Pietro e assunto a retomar da Boa Mesa não vão à ficha (16; 1).
+- Etapa sugerida não muda a etapa do cliente sem negócio (16; 1).
+- Aviso "Confirmado na ficha" cobre o Para lembrar por 1 segundo (12; 1).
+- Agenda sobe para 3 durante a revisão: mantido por decisão; reavaliar se a usuária de teste reclamar de novo (16; 2).
+- Sala: "quem entra na próxima sessão" (4; 2). Não está claro o que falta: a Visão geral já mostra a próxima sessão. Resolver ou fechar na próxima sessão.
 
-## Próximo objetivo (sessão das 13h30 de 11/12)
+## Próximo objetivo
 
-1. DEVOLVIDO PELO VINI às 13h12: arrumar a tela Tarefas da Sala (roteiro na tarefa 4 da lista) e publicar.
-1b. PEDIDO DO VINI às 13h19: deixar a Sala rápida (roteiro na tarefa 4 da lista), medindo antes e depois.
-2. Sobras acima, começando pelo e-mail em branco.
-3. Tarefa 16, item 2.
-4. Revisar a tarefa 8.
-5. Se sobrar tempo: tarefa 12.
+1. Recados do Vini na Sala (aprovações e devoluções desta sessão).
+2. Sobras acima, começando pelo lado pessoal confirmado duas vezes.
+3. Tarefa 10: conferir o que já existe e escrever as etapas.
+4. Lista de melhorias enxuta: tirar o histórico das tarefas 14 e 4 para `arquivo/` (a Sala lê a lista inteira a cada commit), cuidando da Gestão, que lê o Estado da tarefa 14.
 
 ## Perguntas ao Vini
 
