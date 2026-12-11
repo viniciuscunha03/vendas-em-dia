@@ -241,6 +241,7 @@ TELAS.pos = function (args) {
     function area(k, v, linhas) { ctl[k] = el("textarea", { id: "pos-" + k, rows: String(linhas || 3), k: "pos-" + k, value: v || "" }); return ctl[k]; }
     /* combinados: uma linha estruturada e editável por combinado */
     var combs = el("div", { id: "pos-combinados", "class": "combs-ed" });
+    function semData(x) { return String(x.texto || "").trim() && !x.data && !(x.tipo === "reuniao" && x.quem === "Nós"); }
     function desenharCombs() {
       limpar(combs);
       POS.combs.forEach(function (x, i) {
@@ -253,7 +254,7 @@ TELAS.pos = function (args) {
         }));
         var tipo = x.quem === "Nós" ? el("select", { id: "comb-tipo-" + i, k: "comb-tipo-" + i, on: { change: function () { x.tipo = tipo.value; desenharCombs(); var b = document.getElementById("comb-tipo-" + i); if (b) b.focus(); } } },
           TIPO_COMB.map(function (o) { return el("option", { value: o[0], text: o[1], selected: x.tipo === o[0] ? true : null }); })) : null;
-        var data = el("input", { type: "date", value: x.data || "", id: "comb-d-" + i, k: "comb-d-" + i, on: { change: function () { x.data = data.value; if (x.tipo === "reuniao" && x.agenda) x.agenda.data = data.value; } } });
+        var data = el("input", { type: "date", value: x.data || "", id: "comb-d-" + i, k: "comb-d-" + i, on: { change: function () { x.data = data.value; if (x.tipo === "reuniao" && x.agenda) x.agenda.data = data.value; var pg = combs.querySelector("[data-k='comb-pergunta-" + i + "']"); if (pg) pg.hidden = !!data.value; } } });
         var agenda = null;
         if (x.quem === "Nós" && (x.tipo === "bloco" || x.tipo === "reuniao")) {
           var dur = min(x.agenda.fim) - min(x.agenda.inicio);
@@ -269,6 +270,8 @@ TELAS.pos = function (args) {
           campo("O quê", t),
           el("div", { "class": "comb-linha" }, [quem, tipo ? el("label", { "class": "so-leitor", "for": "comb-tipo-" + i, text: "Tipo do combinado " + n }) : null, tipo]),
           x.tipo === "reuniao" && x.quem === "Nós" ? null : campo("Até quando", data),
+          /* sessão das 13h30 de 11/12 (gabarito da Boa Mesa): combinado vago, sem data, vira pergunta à vendedora */
+          semData(x) ? el("p", { "class": "nota comb-pergunta", k: "comb-pergunta-" + i, text: x.pergunta || "A conversa não diz quando. Escolha a data." }) : null,
           agenda,
           el("div", { "class": "fila" }, [verNaConversa(id, x.falas, x.texto, "comb-ver-" + i),
             botao("Tirar este", { "class": "bt quieto pequeno", k: "comb-tirar-" + i }, function () { POS.combs.splice(i, 1); desenharCombs(); })])
@@ -441,6 +444,8 @@ TELAS.pos = function (args) {
         else if (k === "tarefa") {
           if (vazio(v.tarefa.titulo)) l.push({ k: k, f: tarefaT, t: "a próxima tarefa" });
           if (vazio(v.tarefa.data)) l.push({ k: k, f: tarefaD, t: "a data da próxima tarefa" });
+        } else if (k === "combinados") {
+          POS.combs.forEach(function (x, i) { if (semData(x)) l.push({ k: k, f: document.getElementById("comb-d-" + i), t: "a data de \u201c" + x.texto.slice(0, 40) + (x.texto.length > 40 ? "..." : "") + "\u201d" }); });
         } else if (k === "email" && !emailVazio(v)) {
           if (vazio(v.email.assunto)) l.push({ k: k, f: emailA, t: "o assunto do e-mail" });
           if (vazio(v.email.corpo)) l.push({ k: k, f: emailC, t: "o texto do e-mail" });

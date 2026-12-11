@@ -721,6 +721,8 @@ class Reunioes:
             tipo = c.get("tipo") if quem == "Nós" and c.get("tipo") in TIPOS_NOS else ("aguardando" if quem == "Cliente" else "tarefa")
             x = {"quem": quem, "tipo": tipo, "texto": str(c.get("texto", "")), "data": str(c.get("data", "") or ""),
                  "falas": tr.resolver_trecho(falas, c.get("trecho")) if falas else []}
+            if not x["data"] and c.get("pergunta"):  # combinado vago: a pergunta para a vendedora escolher a data
+                x["pergunta"] = str(c["pergunta"])[:200]
             dur = int(c.get("duracao") or (30 if tipo == "reuniao" else 45))
             if tipo == "reuniao" and c.get("hora") and x["data"]:
                 h = str(c["hora"])
@@ -741,7 +743,11 @@ class Reunioes:
             texto = u.limpo(k.get("texto"), 200, True, "combinado")
             quem = "Cliente" if k.get("quem") == "Cliente" else "Nós"
             tipo = k.get("tipo") if quem == "Nós" and k.get("tipo") in TIPOS_NOS else ("aguardando" if quem == "Cliente" else "tarefa")
-            data = u.data_valida(k.get("data")) or u.mais_dias(self.hoje(), 1)
+            # combinado sem data não ganha data inventada (gabarito da Boa Mesa): a vendedora escolhe antes de confirmar
+            data = u.data_valida(k.get("data"))
+            if not data and not (tipo == "reuniao" and isinstance(k.get("agenda"), dict)):
+                raise Erro("Falta a data do combinado: " + texto + ".")
+            data = data or u.data_valida((k.get("agenda") or {}).get("data"), True)
             campos = {"evento_id": ev["id"], "contato_id": cid, "negocio_id": nid, "quem": quem, "tipo": tipo, "texto": texto,
                       "data": data, "cumprido": 0, "criado_em": self.agora()}
             if tipo in ("tarefa", "bloco"):

@@ -465,6 +465,9 @@ def principal():
         # sessão das 13h30 de 11/12 (vendedora, 11h21): e-mail em branco não trava Confirmar tudo
         from testes.navegador_email_em_branco import checar as checar_email
         falhas.extend(checar_email(b))
+        # sessão das 13h30 de 11/12 (gabarito da Boa Mesa): combinado sem data vira pergunta, sem data inventada
+        from testes.navegador_combinado_sem_data import checar as checar_sem_data
+        falhas.extend(checar_sem_data(b))
         b.close()
     for k, v in relatorio.items():
         if v["erros"]:

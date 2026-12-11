@@ -1834,6 +1834,7 @@
       var quem = k.quem === "Cliente" ? "Cliente" : "Nós";
       var tipo = quem === "Nós" && TIPOS_NOS.indexOf(k.tipo) >= 0 ? k.tipo : (quem === "Cliente" ? "aguardando" : "tarefa");
       var x = { quem: quem, tipo: tipo, texto: String(k.texto == null ? "" : k.texto), data: String(k.data || ""), falas: falas.length ? TR.resolver(falas, k.trecho) : [] };
+      if (!x.data && k.pergunta) x.pergunta = String(k.pergunta).slice(0, 200); /* combinado vago: a pergunta para a vendedora escolher a data */
       var dur = parseInt(k.duracao, 10) || (tipo === "reuniao" ? 30 : 45);
       if (tipo === "reuniao" && k.hora && x.data) x.agenda = { data: x.data, inicio: String(k.hora), fim: hhm(minutos(String(k.hora)) + dur) };
       else if (tipo === "bloco" || tipo === "reuniao") x.agenda = primeiroLivre(x.data, dur);
@@ -1847,7 +1848,10 @@
       if (!k || typeof k !== "object" || Array.isArray(k)) throw new Erro("Combinados inválidos.");
       var texto = limpo(k.texto, 200, true, "combinado"), quem = k.quem === "Cliente" ? "Cliente" : "Nós";
       var tipo = quem === "Nós" && TIPOS_NOS.indexOf(k.tipo) >= 0 ? k.tipo : (quem === "Cliente" ? "aguardando" : "tarefa");
-      var data = dataValida(k.data) || maisDias(hoje(), 1);
+      /* combinado sem data não ganha data inventada (gabarito da Boa Mesa): a vendedora escolhe antes de confirmar */
+      var data = dataValida(k.data);
+      if (!data && !(tipo === "reuniao" && k.agenda && typeof k.agenda === "object")) throw new Erro("Falta a data do combinado: " + texto + ".");
+      data = data || dataValida(k.agenda.data, true);
       var campos = { evento_id: ev.id, contato_id: cid, negocio_id: nid, quem: quem, tipo: tipo, texto: texto, data: data, cumprido: 0, criado_em: agora() };
       if (tipo === "tarefa" || tipo === "bloco") { campos.atividade_id = novaAtividade("tarefa", texto, "Combinado na " + origem, cid, nid, { vence: data, feito: 0, origem: ia ? "ia" : "painel", externos: { google_event_id: ev.google_event_id } }); cr.tarefas++; }
       if (tipo === "bloco" || tipo === "reuniao") {

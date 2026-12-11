@@ -221,7 +221,7 @@ def sugestoes():
             "tarefa": {"titulo": "Confirmar reposição de dezembro", "data": "2026-12-15"},
             "email": {"assunto": "Reposição de dezembro",
                       "corpo": "Oi, Sérgio, tudo bem?\n\nObrigada pela conversa. Até terça te mando o orçamento das caixas para presente, e até quarta confirmo a entrega em duas vezes. O preço da sacola fica o antigo para a lista.\n\nBia, Serra Clara"}}}
-    return [aurora, sol, atelie(), cantina()]
+    return [aurora, sol, atelie(), cantina(), boa_mesa()]
 
 
 def atelie():
@@ -319,6 +319,54 @@ def cantina():
                           {"texto": "Nenhuma mensagem de venda de 26/12 a 04/01: a Cantina fecha", "trecho": f("f25", "f26")}],
             "tarefa_antiga": {"titulo": "Ligar e reconhecer a troca atrasada das 40 caixas",
                               "nota": "Feita nesta ligação: a Bia pediu desculpas e deu o novo prazo da troca."}}}
+
+
+def boa_mesa():
+    """Análise de exemplo da reunião bagunçada do Restaurante Boa Mesa (tarefa 16, item 2), tirada só do que está escrito
+    em reunioes/entrada/boa-mesa-2026-12-03.vtt e conferida com cenarios/gabaritos/2026-12-03-boa-mesa.md.
+    Falas por cima: "começa em janeiro" é da Cecília, e ela decide. Sem preço das 3.000 embalagens, sem 45 dias como
+    fechado. O "semana que vem" não ganha data: o combinado vem sem data e com a pergunta para a vendedora."""
+    f = lambda *ids: {"fala": ids[0]} if len(ids) == 1 else {"falas": list(ids)}  # noqa: E731
+    return {
+        "tipo": "pos_reuniao", "alvo": {"tipo": "evento", "arquivo": "boa-mesa-2026-12-03.vtt"},
+        "origem": "Assistente (simulado)", "fontes": ["Transcrição da reunião (Wagner e Cecília concordaram em gravar)"],
+        "criado_em": "2026-12-03T15:00",
+        "conteudo": {
+            "resumo": "Cobrança da proposta parada de 13/11 (R$ 5.400,00), com o Wagner e a Cecília, sócia, que decide.\n"
+                      "Motivo da troca: a embalagem de hoje vaza caldo e eles perderam cliente no aplicativo. Antes de preço, querem testar a tampa.\n"
+                      "Começa em janeiro, não em dezembro: o contrato com o fornecedor de hoje vai até 31/12 e trocar antes dá multa (decisão da Cecília).\n"
+                      "Entrega dividida: metade em janeiro, metade em fevereiro.\n"
+                      "Proposta nova com duas opções: 2.400 e 3.000 embalagens; sacolas separadas, na quantidade de hoje, para ajustar depois do teste. Sem preço novo ainda.\n"
+                      "Pagamento: pediram mais prazo que 30 dias; a Bia vê 45 dias com o financeiro. Não prometido.\n"
+                      "Próxima conversa: só \"semana que vem\", depois do teste das amostras, sem dia marcado.",
+            "quer": "Tampa que segura caldo, testada antes do preço.\nComeçar em janeiro, com entrega dividida em janeiro e fevereiro.\n"
+                    "Proposta com duas opções, 2.400 e 3.000 embalagens.\nMais prazo de pagamento que 30 dias.\nProposta por e-mail para a Cecília.",
+            "quer_itens": [{"texto": "Tampa que segura caldo, testada antes do preço", "trecho": f("f11")},
+                           {"texto": "Começar em janeiro, com entrega dividida em janeiro e fevereiro", "trecho": f("f21", "f24")},
+                           {"texto": "Proposta com duas opções, duas mil e quatrocentas e três mil embalagens", "trecho": f("f24", "f25")},
+                           {"texto": "Mais prazo de pagamento que trinta dias em janeiro", "trecho": f("f47", "f48")},
+                           {"texto": "Proposta por e-mail para a Cecília", "trecho": f("f29", "f30")}],
+            "objecoes": "A embalagem de hoje vaza caldo: sem tampa que segura, não troca.\nNão pode começar antes de 31/12 por causa da multa do contrato.",
+            "objecoes_itens": [{"texto": "A embalagem de hoje vaza caldo e eles perderam cliente no aplicativo", "trecho": f("f10", "f11")},
+                               {"texto": "O contrato com o fornecedor de hoje vai até 31 de dezembro; trocar antes paga multa", "trecho": f("f21")}],
+            "combinados": [
+                {"quem": "Nós", "tipo": "tarefa", "texto": "Mandar dez amostras com tampa pelo motoboy na Cidade C", "data": "2026-12-04", "trecho": f("f12", "f15")},
+                {"quem": "Nós", "tipo": "tarefa", "texto": "Mandar a proposta nova por e-mail, com as duas opções, entrega dividida e sacolas separadas", "data": "2026-12-04", "trecho": f("f25", "f29", "f43")},
+                {"quem": "Nós", "tipo": "tarefa", "texto": "Ver com o financeiro o pagamento em quarenta e cinco dias e colocar na proposta, se der", "data": "2026-12-04", "trecho": f("f49")},
+                {"quem": "Nós", "tipo": "tarefa", "texto": "Ligar para a Cecília e conversar de novo depois do teste das amostras", "data": "", "trecho": f("f53", "f54", "f55"),
+                 "pergunta": "Quando você quer falar de novo com a Cecília? A conversa disse só \"semana que vem\" (07 a 11/12)."}],
+            "etapa": "Proposta enviada",
+            "tarefa": {"titulo": "Mandar a proposta nova por e-mail para a Cecília e o Wagner", "data": "2026-12-04", "trecho": f("f27", "f29")},
+            "email": {"assunto": "Proposta nova da Serra Clara",
+                      "corpo": "Oi, Cecília e Wagner, tudo bem?\n\nObrigada pela conversa de hoje. Como combinamos, mando a proposta nova com as duas opções, 2.400 e 3.000 embalagens, entrega dividida entre janeiro e fevereiro e as sacolas separadas.\n\nAs dez amostras com tampa chegam até amanhã.\n\nBia, Serra Clara"},
+            "pessoal_itens": [
+                {"texto": "Theo, filho da Cecília, se forma em gastronomia em 19/12 e vai cuidar do delivery no ano que vem", "a_confirmar": True, "trecho": f("f36", "f38")},
+                {"texto": "O restaurante faz dez anos em 20 de janeiro e vai ter festa", "a_confirmar": True, "trecho": f("f51")},
+                {"texto": "Wagner vai ao estádio na final do Tigre da Serra, dia 20", "a_confirmar": True, "trecho": f("f33", "f35")}],
+            "lembretes": [{"texto": "Ideia para depois: embalagem com o selo dos dez anos", "trecho": f("f51", "f53")},
+                          {"texto": "Interesse do Wagner, sem tarefa agora: embalagem de papel para sanduíche", "trecho": f("f26", "f27")}],
+            "tarefa_antiga": {"titulo": "Pedir uma conversa rápida com a sócia Cecília sobre a proposta",
+                              "nota": "Feita nesta reunião: a Cecília participou e decidiu começar em janeiro."}}}
 
 
 ARQUIVOS = {"aurora-2026-12-07.vtt": lambda: vtt(AURORA), "mercado-sol-2026-12-04.txt": lambda: txt(SOL)}
