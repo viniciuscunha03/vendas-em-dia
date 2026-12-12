@@ -2043,6 +2043,9 @@ var PE_PESSOAL = null;
    frase mais curta, dizendo que o lado pessoal não vai no Confirmar tudo. */
 var PE_DIZ = "Levar para a ficha guarda já confirmado o que você marcou e não confirma as tarefas. Confirmar tudo grava a revisão, com as tarefas, sem o lado pessoal.";
 var PE_DIZ_SO = "Confirmar tudo grava a revisão inteira, com as tarefas.";
+/* usuária de teste (12/12, 11h): marcou o lado pessoal, tocou Confirmar tudo e as caixas voltaram desmarcadas.
+   As marcas desta reunião ficam guardadas enquanto a página está aberta, para a tela seguinte mostrar o que ela marcou. */
+var MARCAS_POS = {};
 function blocoFicha(f, id, cliente, gravados) {
   LEVAR_FICHA = null; PE_PESSOAL = null;
   if (!f) return null;
@@ -2054,17 +2057,21 @@ function blocoFicha(f, id, cliente, gravados) {
   }
   function caixa(nome, i, texto, k) {
     /* decisão do orquestrador (11/12, 4h, privacidade e voz da vendedora): o lado pessoal vem desmarcado; ela marca o que quer */
-    var liga = !levada && nome !== "pessoal";
+    var guardada = (MARCAS_POS[id] || {})[k];
+    var liga = !levada && (guardada != null ? guardada : nome !== "pessoal");
+    var guardar = function () { (MARCAS_POS[id] = MARCAS_POS[id] || {})[k] = c.checked; };
     var c = el("input", { type: "checkbox", checked: liga ? true : null, disabled: levada ? true : null, k: k, "aria-label": "Levar para a ficha: " + texto });
     c.checked = liga;
     marcas.push({ nome: nome, i: i, c: c });
     if (nome === "pessoal" && !levada) {
       var m = el("input", { type: "checkbox", k: "pe-" + k, "aria-label": "Levar para a ficha: " + texto });
-      m.addEventListener("change", function () { c.checked = m.checked; contarPe(); });
-      c.addEventListener("change", function () { m.checked = c.checked; contarPe(); });
+      m.checked = liga;
+      m.addEventListener("change", function () { c.checked = m.checked; guardar(); contarPe(); });
+      c.addEventListener("change", function () { m.checked = c.checked; guardar(); contarPe(); });
       pareados.push(m);
       noPe.push(el("label", { "class": "pe-marca" }, [m, el("span", { text: texto })]));
     }
+    if (nome !== "pessoal") c.addEventListener("change", guardar);
     return el("li", null, el("label", { "class": "ficha-marca" }, [c, el("span", { text: texto })]));
   }
   function grupo(rot, nome, itens, k) {

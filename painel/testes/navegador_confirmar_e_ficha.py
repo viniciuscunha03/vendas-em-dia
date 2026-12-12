@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.join(RAIZ, "ferramentas"))
 
 from playwright.sync_api import sync_playwright  # noqa: E402
 
+from testes.navegador_para_lembrar import marcar  # noqa: E402
 from testes.navegador import DEMO, Roteiro, contexto, ir_reunioes, vigiar  # noqa: E402
 
 CANTINA = "cantina-da-nonna-2026-12-03.txt"
@@ -46,8 +47,13 @@ def rodar(b, largo, falhas):
     r.toque("label.consente")
     r.toque("[data-k=tx-guardar-analisar]")
     pg.wait_for_selector("[data-k=pos-conferir]", timeout=15000)
+    pg.wait_for_timeout(300)
+    marcar(pg, largo, "assumiu a cozinha")  # usuária de teste (12/12, 11h): a marca não pode sumir no Confirmar tudo
     r.toque("[data-k=pos-tudo]")
     pg.wait_for_selector(".feito-tela", timeout=5000)
+    caixa_pessoal = pg.locator(".pos-main label.ficha-marca", has_text="assumiu a cozinha").locator("input")
+    if not caixa_pessoal.count() or not caixa_pessoal.is_checked():
+        falhas.append("%s: o lado pessoal marcado antes de Confirmar tudo voltou desmarcado" % nome)
 
     # 1. o bloco continua depois de Confirmar tudo
     bloco = pg.locator(".pos-main [data-k=pos-ficha-sugere]")

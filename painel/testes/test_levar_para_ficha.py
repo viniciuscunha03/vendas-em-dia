@@ -169,7 +169,7 @@ class TestLevarParaFicha(unittest.TestCase):
         self.assertIn('"Levar para a ficha"', pos)
         self.assertIn('"/api/pos/" + id + "/ficha"', pos)
         self.assertIn('type: "checkbox"', pos)
-        self.assertIn('var liga = !levada && nome !== "pessoal";', pos)  # lado pessoal desmarcado de início
+        self.assertIn('var liga = !levada && (guardada != null ? guardada : nome !== "pessoal");', pos)  # lado pessoal desmarcado de início; só fica marcado o que ela marcou (12/12, 11h)
         self.assertIn("Entrou agora pela reunião", cli)
         self.assertIn('"/api/atividades/" + a.id + "/pessoal"', cli)  # Confirmar e Não é isso na linha do tempo
 
