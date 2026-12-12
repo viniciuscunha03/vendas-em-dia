@@ -49,6 +49,8 @@ def validar_jornada(j):
 # Tarefa 10, etapa 6 (decisão da sessão das 04h de 12/12, valor de partida que o Vini pode mudar): quem espera 4 horas
 # ou mais do horário de trabalho da vendedora vira urgente. Só vale depois que ela configura o horário (decisão de 08/12).
 LIMITE_ATRASO_H = 4
+# Tarefa 11 (item 5 da proposta de 08/12, aprovado pelo Vini): problema aberto tem 48 horas de expediente.
+PRAZO_PROBLEMA_H = 48
 
 
 def atrasada(desde, agora, jornada):
@@ -67,6 +69,27 @@ def com_horario(rotulo_relogio, minutos_horario):
     "2 h do seu horário"), fica só o primeiro (revisor, 12/12 05h36). Devolve o complemento ou "" para não repetir."""
     h = rotulo_horario(minutos_horario)
     return "" if rotulo_relogio.replace("Espera há ", "") + " do seu horário" == h else h
+
+
+def prazo_expediente(desde, horas, jornada):
+    """Tarefa 11: o instante em que se completam `horas` de expediente (segunda a sexta, dentro da jornada) depois de
+    `desde` ("AAAA-MM-DDTHH:MM"). Problema aberto tem 48 horas de expediente. Igual em web/demo/backend-demo.js."""
+    a = datetime.strptime(desde[:16], "%Y-%m-%dT%H:%M")
+    falta = horas * 60
+    dia = a.replace(hour=0, minute=0)
+    for _ in range(400):
+        if dia.weekday() < 5:
+            de = (a - dia).total_seconds() // 60 if dia.date() == a.date() else 0
+            for j_ini, j_fim in janelas(jornada):
+                ini = max(j_ini, de)
+                livre = j_fim - ini
+                if livre <= 0:
+                    continue
+                if falta <= livre:
+                    return (dia + timedelta(minutes=ini + falta)).strftime("%Y-%m-%dT%H:%M")
+                falta -= livre
+        dia += timedelta(days=1)
+    raise ValueError("Jornada sem horário de trabalho.")
 
 
 def minutos_expediente(desde, ate, jornada):

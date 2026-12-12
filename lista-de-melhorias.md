@@ -94,9 +94,14 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 11. Nota baixa e problema aberto viram item no Hoje
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: a fazer
+- Estado: em construção desde 12/12. Etapa 1 feita, com o revisor. Faltam as etapas 2 a 5.
 - Objetivo: item 5 da proposta. Nota de 0 a 6 e problema aberto viram item no Hoje com o motivo do cliente e prazo de 48 horas de expediente. Pesquisa de nota travada no código enquanto houver problema aberto e nunca enviada sem o sim da vendedora.
-- Etapas: (o agente escreve ao começar)
+- Etapas:
+  1. Problema aberto vira item em Tarefas ("Problemas abertos"), com o motivo e prazo de 48 horas de expediente desde o registro; passou, é urgente; some com Resolvido na ficha (feito 12/12, test_problema_no_hoje.py)
+  2. Nota de 0 a 6: registrar a nota e o motivo do cliente (à mão, na ficha, com o filtro de dado sensível) e virar item com prazo de 48 horas de expediente (falta)
+  3. Pesquisa de nota travada no código enquanto houver problema aberto (falta)
+  4. Pesquisa de nota nunca sai sem o sim da vendedora (falta)
+  5. Teste de verdade da usuária com o cenário do detrator (cenarios/consumidor/2026-12-08-detrator-sem-resposta.md) (falta)
 
 ### 6. Placar do vendedor
 - Agente: sessao (conferido por revisor e usuario-de-teste)

@@ -370,6 +370,22 @@ class Painel(Reunioes):
                 espera_mao.append((t["quando"], its.pop()))
         bloco("b-tarefas", "tarefa", "Tarefas", ini, its)
 
+        # tarefa 11, etapa 1 (sessão das 04h de 12/12): problema aberto vira item, com o motivo do cliente e prazo de
+        # 48 horas de expediente desde que foi registrado; passou do prazo, é urgente. Some quando ela marca Resolvido na ficha.
+        its = []
+        for c in self.reg.todos("contatos", ordem="id"):
+            pa = self.problema_aberto(c["id"])
+            if not pa:
+                continue
+            prazo = esp_.prazo_expediente(self.reg.um("atividades", pa["id"])["quando"], esp_.PRAZO_PROBLEMA_H, self.jornada)
+            passou = prazo <= self.agora()[:16]
+            its.append(item("p-%d" % pa["id"], "Resolver o problema de " + (self.resumo_cliente(c["id"]) or {}).get("nome", c["nome"]),
+                            pa["texto"], "urgente" if passou else "hoje", 15,
+                            {"tipo": "problema", "atividade_id": pa["id"], "contato_id": c["id"]},
+                            ("Passou do prazo de %d h, era até " % esp_.PRAZO_PROBLEMA_H if passou else "Resolver até ")
+                            + ("hoje" if prazo[:10] == self.hoje() else u.ddmm(prazo)) + " às " + prazo[11:16]))
+        bloco("b-problemas", "problema", "Problemas abertos", ini, its)
+
         # 2b. cobranças: o que o cliente ficou de fazer, a partir do dia seguinte ao prazo
         its = []
         for k in self.reg.todos("combinados", "quem='Cliente' AND cumprido=0 AND data<>'' AND data<?", (hoje,), "data, id"):

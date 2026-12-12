@@ -1,0 +1,74 @@
+"""Tarefa 11, etapa 1 (sessão das 04h de 12/12): problema aberto do cliente vira item em Tarefas, com o motivo do
+cliente e prazo de 48 horas de expediente desde que foi registrado (item 5 da proposta de 08/12). Passou do prazo, é
+urgente. Some quando a vendedora marca Resolvido na ficha. Servidor e demonstração iguais."""
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+from servidor import espera
+from testes import apoio
+from testes.apoio import chamar
+
+J = {"inicio": "08:00", "fim": "18:00", "almoco": {"inicio": "12:00", "fim": "13:00"}}
+
+
+def problemas(p):
+    return [it for b in chamar(p, "GET", "/api/hoje")[1]["blocos"] if b["id"] == "b-problemas" for it in b["itens"]]
+
+
+class TestPrazo(unittest.TestCase):
+    def test_48_horas_de_expediente(self):
+        # sexta 17h: 1 h na sexta, 9 h por dia útil; 48 h terminam na sexta seguinte às 10h... conta em Python
+        self.assertEqual(espera.prazo_expediente("2026-12-04T17:00", 1, J), "2026-12-04T18:00")
+        self.assertEqual(espera.prazo_expediente("2026-12-04T17:00", 2, J), "2026-12-07T09:00")
+        self.assertEqual(espera.prazo_expediente("2026-12-07T11:30", 1, J), "2026-12-07T13:30")  # pula o almoço
+        self.assertEqual(espera.prazo_expediente("2026-12-04T17:00", 48, J), "2026-12-14T10:00")
+
+
+class TestProblemaNoHoje(unittest.TestCase):
+    def test_problema_aberto_vira_item_com_prazo(self):
+        p = apoio.painel()
+        its = problemas(p)
+        self.assertEqual(len(its), 1)
+        it = its[0]
+        self.assertEqual(it["titulo"], "Resolver o problema de Empório Aurora")
+        self.assertIn("Entrega atrasada", it["motivo"])
+        self.assertEqual(it["prioridade"], "hoje")
+        self.assertEqual(it["selo"], "Resolver até hoje às 11:00")
+
+    def test_passou_do_prazo_vira_urgente(self):
+        p = apoio.painel()
+        chamar(p, "POST", "/api/relogio", {"dias": 1})
+        it = problemas(p)[0]
+        self.assertEqual(it["prioridade"], "urgente")
+        self.assertEqual(it["selo"], "Passou do prazo de 48 h, era até 07/12 às 11:00")
+
+    def test_resolvido_some(self):
+        p = apoio.painel()
+        aid = problemas(p)[0]["acao"]["atividade_id"]
+        s, r = chamar(p, "POST", "/api/problemas/%d" % aid, {"resolvido": True})
+        self.assertEqual(s, 200, r)
+        self.assertEqual(problemas(p), [])
+
+
+@unittest.skipUnless(shutil.which("node"), "Node não instalado")
+class TestParidadeProblema(unittest.TestCase):
+    def test_mesmo_resultado_na_demonstracao(self):
+        p = apoio.painel()
+        pedidos = [["GET", "/api/hoje"], ["POST", "/api/relogio", {"dias": 1}], ["GET", "/api/hoje"]]
+        py = [dict(zip(("status", "dados"), chamar(p, x[0], x[1], x[2] if len(x) > 2 else None))) for x in pedidos]
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump(pedidos, f)
+        try:
+            saida = subprocess.run(["node", os.path.join(apoio.RAIZ, "testes", "paridade_runner.js"), f.name],
+                                   capture_output=True, text=True, timeout=60, check=True).stdout
+        finally:
+            os.unlink(f.name)
+        self.assertEqual(py, json.loads(saida))
+
+
+if __name__ == "__main__":
+    unittest.main()

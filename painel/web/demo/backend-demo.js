@@ -390,6 +390,17 @@
       }
     });
     bloco("b-tarefas", "tarefa", "Tarefas", ini, its);
+    /* tarefa 11, etapa 1: problema aberto vira item, com prazo de 48 horas de expediente (igual ao servidor) */
+    its = [];
+    todos("contatos", null, porChaves("id")).forEach(function (c) {
+      var pa = problemaAberto(c.id); if (!pa) return;
+      var prazo = ESPERA.prazoExpediente(um("atividades", pa.id).quando, ESPERA.PRAZO_PROBLEMA_H, jornada()), passou = prazo <= agora().slice(0, 16);
+      var cli = resumoCliente(c.id);
+      its.push(item("p-" + pa.id, "Resolver o problema de " + (cli ? cli.nome : c.nome), pa.texto, passou ? "urgente" : "hoje", 15,
+        { tipo: "problema", atividade_id: pa.id, contato_id: c.id },
+        (passou ? "Passou do prazo de " + ESPERA.PRAZO_PROBLEMA_H + " h, era até " : "Resolver até ") + (prazo.slice(0, 10) === hoje() ? "hoje" : ddmm(prazo)) + " às " + prazo.slice(11, 16)));
+    });
+    bloco("b-problemas", "problema", "Problemas abertos", ini, its);
     its = [];
     todos("combinados", function (k) { return k.quem === "Cliente" && !k.cumprido && k.data !== "" && k.data < h; }, porChaves("data", "id")).forEach(function (k) {
       var c = k.contato_id ? um("contatos", k.contato_id) : null; if (!c) return;
@@ -1410,7 +1421,22 @@
       }
       return novo;
     }
-    var LIMITE_ATRASO_H = 4; /* igual a servidor/espera.py */
+    var LIMITE_ATRASO_H = 4, PRAZO_PROBLEMA_H = 48; /* igual a servidor/espera.py */
+    function prazoExpediente(desde, horas, j) {  /* igual a prazo_expediente */
+      var a = ms(desde), DIA = 86400000, dia = Math.floor(a / DIA) * DIA, falta = horas * 60, js = janelas(j);
+      for (var n = 0; n < 400; n++, dia += DIA) {
+        var sem = new Date(dia).getUTCDay();
+        if (sem === 0 || sem === 6) continue;
+        var de = dia === Math.floor(a / DIA) * DIA ? (a - dia) / 60000 : 0;
+        for (var i = 0; i < js.length; i++) {
+          var ini = Math.max(js[i][0], de), livre = js[i][1] - ini;
+          if (livre <= 0) continue;
+          if (falta <= livre) return new Date(dia + (ini + falta) * 60000).toISOString().slice(0, 16);
+          falta -= livre;
+        }
+      }
+      throw new Erro("Jornada sem horário de trabalho.");
+    }
     function rotuloHorario(m) { return (m < 60 ? m + " min" : Math.floor(m / 60) + " h") + " do seu horário"; }
     function comHorario(rel, m) { var h = rotuloHorario(m); return rel.replace("Espera há ", "") + " do seu horário" === h ? "" : h; } /* igual a com_horario */
     function atrasada(desde, ag, j) { return minutosExpediente(desde, ag, j) >= LIMITE_ATRASO_H * 60; }
@@ -1432,7 +1458,7 @@
     function esperaReal(desde, ag) { var m = minutosReais(desde, ag); return { minutos: m, rotulo: rotuloReal(m) }; }
     /* tarefa 10, etapa 7: espera marcada à mão não tem a hora exata da mensagem (igual a servidor/espera.py) */
     function esperaAproximada(desde, ag) { var r = esperaReal(desde, ag); return { minutos: r.minutos, rotulo: r.minutos < 60 ? "Espera há menos de 1 h" : r.rotulo.replace("Espera há ", "Espera há cerca de ") }; }
-    return { minutosExpediente: minutosExpediente, validarJornada: validarJornada, atrasada: atrasada, rotuloHorario: rotuloHorario, comHorario: comHorario, LIMITE_ATRASO_H: LIMITE_ATRASO_H, rotulo: rotulo, espera: espera, daConversa: daConversa, minutosReais: minutosReais, rotuloReal: rotuloReal, esperaReal: esperaReal, esperaAproximada: esperaAproximada };
+    return { minutosExpediente: minutosExpediente, validarJornada: validarJornada, atrasada: atrasada, rotuloHorario: rotuloHorario, comHorario: comHorario, prazoExpediente: prazoExpediente, PRAZO_PROBLEMA_H: PRAZO_PROBLEMA_H, LIMITE_ATRASO_H: LIMITE_ATRASO_H, rotulo: rotulo, espera: espera, daConversa: daConversa, minutosReais: minutosReais, rotuloReal: rotuloReal, esperaReal: esperaReal, esperaAproximada: esperaAproximada };
   })();
   /* tarefa 9: promessa vaga vira combinado com prazo (igual a servidor/promessas.py) */
   var PROMESSAS = (function () {
