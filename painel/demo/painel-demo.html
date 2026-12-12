@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DLXxdID4cJdRkAeDeYTWF4GTWtIQMRCb94jtqW+RtN4='; style-src 'sha256-p9bckH2BtGLwIMa0SgcYoKtfrTVx8I+uzJqXJPQGN8g='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-APwXl3lfH67QevV+/IZ+MrYlMxtT3JQbKacGYvW0sU0='; style-src 'sha256-p9bckH2BtGLwIMa0SgcYoKtfrTVx8I+uzJqXJPQGN8g='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2078,7 +2078,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var c = contato(cid), p = c.nome.split(/\s+/)[0], motivo = "";
     if (naoChamarDe(c)) motivo = "Pediu para não ser chamado.";
     else if (!c.telefone) motivo = "Sem WhatsApp na ficha.";
-    else if (problemaAberto(cid)) motivo = "Tem um problema aberto: resolva antes.";
+    else if (problemaAberto(cid)) motivo = "Resolva antes o problema aberto.";
     else {
       var l = atividadesDe(cid), h = hoje();
       for (var i = l.length - 1; i >= 0; i--) {

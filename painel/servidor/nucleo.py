@@ -1137,7 +1137,7 @@ class Painel(Reunioes):
         elif not c["telefone"]:
             motivo = "Sem WhatsApp na ficha."
         elif self.problema_aberto(cid):
-            motivo = "Tem um problema aberto: resolva antes."
+            motivo = "Resolva antes o problema aberto."
         else:
             hoje = self.hoje()
             for a in reversed(self.atividades_de(cid)):

@@ -889,7 +889,7 @@
     var c = contato(cid), p = c.nome.split(/\s+/)[0], motivo = "";
     if (naoChamarDe(c)) motivo = "Pediu para não ser chamado.";
     else if (!c.telefone) motivo = "Sem WhatsApp na ficha.";
-    else if (problemaAberto(cid)) motivo = "Tem um problema aberto: resolva antes.";
+    else if (problemaAberto(cid)) motivo = "Resolva antes o problema aberto.";
     else {
       var l = atividadesDe(cid), h = hoje();
       for (var i = l.length - 1; i >= 0; i--) {
