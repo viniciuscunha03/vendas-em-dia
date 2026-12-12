@@ -230,3 +230,4 @@
 {"data": "2026-12-12", "rodada": "10h", "hora": "11:02", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "tarefa": 16, "texto": "Cumpriu, nota 3. Pietro com Ligar certo. Perdeu sem aviso o lado pessoal marcado ao tocar Confirmar tudo; busca não acha Pietro."}
 {"data": "2026-12-12", "rodada": "10h", "hora": "11:09", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 16, "texto": "Revisar fcdb05e: o lado pessoal marcado não se perde mais no Confirmar tudo."}
 {"data": "2026-12-12", "rodada": "10h", "hora": "11:16", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 16, "texto": "Aprovado fcdb05e. Sobras: testar que o pessoal chega à ficha; limpar as marcas se a análise for refeita."}
+{"data": "2026-12-12", "rodada": "10h", "hora": "11:21", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 16, "texto": "Aprovado 9c69dcd. Sobra: falta teste no navegador da marca sumindo ao analisar de novo."}
