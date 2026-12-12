@@ -94,7 +94,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 11. Nota baixa e problema aberto viram item no Hoje
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: esperando o Vini na etapa 1, tarefa segue em construção (Revisor 12/12: APROVADOS 5d10870 às 06h11, depois de uma devolução, e 11a7eff. Resumo para o Vini: quando um cliente tem um problema registrado, ele entra em Tarefas com o prazo de 48 horas de trabalho ("Resolver até hoje às 11:00"); no dia do prazo ou depois, fica vermelho e vem primeiro; a Bia marca Resolvido ali ou na ficha, e pode desfazer; o cartão Agora ganhou Ligar. Como ver: demonstração, Tarefas. Usuária de teste: nota 4.) Etapa 2 feita, com o revisor. Faltam as etapas 3 a 5.
+- Estado: esperando o Vini na etapa 1, tarefa segue em construção (Revisor 12/12: APROVADOS 5d10870 às 06h11, depois de uma devolução, e 11a7eff. Resumo para o Vini: quando um cliente tem um problema registrado, ele entra em Tarefas com o prazo de 48 horas de trabalho ("Resolver até hoje às 11:00"); no dia do prazo ou depois, fica vermelho e vem primeiro; a Bia marca Resolvido ali ou na ficha, e pode desfazer; o cartão Agora ganhou Ligar. Como ver: demonstração, Tarefas. Usuária de teste: nota 4.) Também esperando o Vini a etapa 2 (Revisor 12/12: APROVADO d6e99a4, depois de uma devolução. Resumo para o Vini: na ficha, a Bia registra a nota de 0 a 10 que o cliente deu e o motivo; nota de 0 a 6 vira "Ligar" em Tarefas, com prazo de 48 horas de trabalho e botão Resolvido; para quem pediu para não ser chamado, a nota fica só no histórico. Como ver: demonstração, Clientes, Mercado Sol, Registrar a nota que o cliente deu.) Faltam as etapas 3 a 5.
 - Objetivo: item 5 da proposta. Nota de 0 a 6 e problema aberto viram item no Hoje com o motivo do cliente e prazo de 48 horas de expediente. Pesquisa de nota travada no código enquanto houver problema aberto e nunca enviada sem o sim da vendedora.
 - Etapas:
   1. Problema aberto vira item em Tarefas ("Problemas abertos"), com o motivo e prazo de 48 horas de expediente desde o registro; passou, é urgente; some com Resolvido na ficha (feito 12/12, test_problema_no_hoje.py)
@@ -102,7 +102,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   3. Pesquisa de nota travada no código enquanto houver problema aberto (falta)
   4. Pesquisa de nota nunca sai sem o sim da vendedora (falta)
   5. Teste de verdade da usuária com o cenário do detrator (cenarios/consumidor/2026-12-08-detrator-sem-resposta.md) (falta)
-- Sobras de 12/12: o combinado "Verificar a entrega atrasada" segue aberto depois de resolver o problema da Aurora; em 390 px a ficha de quem pediu para não ser chamado fica mais larga que a tela (447 px), cortando WhatsApp e E-mail (já era assim, visto pelo revisor às 06h35).
+- Sobras de 12/12: o combinado "Verificar a entrega atrasada" segue aberto depois de resolver o problema da Aurora. A ficha de quem pediu para não ser chamado mais larga que a tela em 390 px foi corrigida em 12/12 (com o revisor).
 
 ### 6. Placar do vendedor
 - Agente: sessao (conferido por revisor e usuario-de-teste)

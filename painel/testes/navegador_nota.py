@@ -43,6 +43,12 @@ def rodar(b, largo, falhas):
     texto = pg.locator("main").inner_text()
     if "2 pendentes" not in texto.split("Problemas abertos", 2)[-1][:60]:
         falhas.append("%s: Problemas abertos devia ter 2 pendentes depois da nota 4: %s" % (nome, texto[:300]))
+    # revisor (12/12, 06h35): a ficha de quem pediu para não ser chamado (Feira Fina) cabe na tela do celular
+    pg.goto(DEMO + "#/clientes/20")
+    pg.wait_for_selector("[data-k=f-nota]")
+    largo_max = pg.evaluate("Math.max(...[...document.querySelectorAll('.ficha-col > *')].map(e => e.getBoundingClientRect().right))")
+    if largo_max > pg.viewport_size["width"] + 1:
+        falhas.append("%s: a ficha de quem pediu para não ser chamado passa da tela (%d px)" % (nome, largo_max))
     c.close()
     if erros:
         falhas.append("%s: erros no console: %s" % (nome, erros))
