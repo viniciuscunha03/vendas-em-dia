@@ -184,7 +184,7 @@ main{padding:var(--e2) var(--e4) var(--e5);display:grid;grid-template-columns:mi
 .agora-nome{display:flex;align-items:center;gap:var(--e2);width:100%;min-height:var(--alvo);border-radius:var(--raio);font:inherit;letter-spacing:inherit}
 .agora-nome .txt{flex:1;min-width:0}
 .agora-nome svg{color:var(--suave)}
-.agora .motivo{font-size:var(--t-corpo);color:var(--suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agora .motivo{font-size:var(--t-corpo);color:var(--suave);overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
 .agora-msg{width:100%;margin-top:var(--e3);justify-content:space-between}
 .agora-msg svg{color:var(--suave)}
 .agora-botoes{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:var(--e2);margin-top:var(--e4)}

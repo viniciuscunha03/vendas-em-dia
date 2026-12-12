@@ -903,7 +903,10 @@ function fichaCurta(cid) {
     resumo.textContent = "Ficha de " + f.nome;
     limpar(dentro);
     junta(dentro, [
-      f.telefone ? el("div", { "class": "proximo" }, [el("div", { "class": "tx" }, [el("div", { "class": "nota", text: "Telefone" }), el("b", { text: f.telefone })]),
+      /* 12/12 (usuária de teste, 06h13: "procurei um Ligar em Tarefas"): Ligar junto do Copiar; quem pediu para não ser
+         chamado fica sem os dois, como na ficha */
+      f.telefone && !(f.nao_chamar || f.pode_ligar === false) ? el("div", { "class": "proximo" }, [el("div", { "class": "tx" }, [el("div", { "class": "nota", text: "Telefone" }), el("b", { text: f.telefone })]),
+        link("Ligar", "tel:" + f.telefone.replace(/[^\d+]/g, ""), { "class": "bt quieto pequeno", k: "ligar-tel", "aria-label": "Ligar para " + f.telefone }),
         botao("Copiar número", { "class": "bt quieto pequeno", k: "copiar-tel" }, function () { copiar(f.telefone); })]) : null,
       el("dl", { "class": "dl" }, [
         el("dt", { text: "Próximo" }), el("dd", { text: f.proximo_passo ? f.proximo_passo + (f.proximo_rotulo ? ", " + f.proximo_rotulo.toLowerCase() : "") : "Sem próximo passo" }),
@@ -919,8 +922,9 @@ function fichaCurta(cid) {
 function linhaTelefone(cid) {
   var caixa = el("div", { "class": "tel-curto", hidden: true });
   api("GET", "/api/clientes/" + cid).then(function (f) {
-    if (!f.telefone) return;
+    if (!f.telefone || f.nao_chamar || f.pode_ligar === false) return;
     junta(caixa, [el("span", null, [el("span", { "class": "nota", text: f.nome ? "Telefone de " + f.nome : "Telefone" }), el("b", { text: f.telefone })]),
+      link("Ligar", "tel:" + f.telefone.replace(/[^\d+]/g, ""), { "class": "bt quieto pequeno", k: "ligar-tel", "aria-label": "Ligar para " + f.telefone }),
       botao("Copiar número", { "class": "bt quieto pequeno", k: "copiar-tel" }, function () { copiar(f.telefone); })]);
     caixa.hidden = false;
   }, function () {});

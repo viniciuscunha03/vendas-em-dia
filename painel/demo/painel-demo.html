@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ezEWvMXoG1obg+kUQ1SW5CGQeYdQHaVGCWcvjmgYVxs='; style-src 'sha256-Ovn/EHLeCW2ECX5B/LKDWk7mFqRfADnIfbW76oE/h04='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CV8pzJ0Pjaeihsda+mSQnajALQO6OUOtYM1OlDgB9UY='; style-src 'sha256-5u1YpAATO2F0cZ9B7fTcD1wnwON0A48cvnryJE96zUA='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -194,7 +194,7 @@ main{padding:var(--e2) var(--e4) var(--e5);display:grid;grid-template-columns:mi
 .agora-nome{display:flex;align-items:center;gap:var(--e2);width:100%;min-height:var(--alvo);border-radius:var(--raio);font:inherit;letter-spacing:inherit}
 .agora-nome .txt{flex:1;min-width:0}
 .agora-nome svg{color:var(--suave)}
-.agora .motivo{font-size:var(--t-corpo);color:var(--suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agora .motivo{font-size:var(--t-corpo);color:var(--suave);overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
 .agora-msg{width:100%;margin-top:var(--e3);justify-content:space-between}
 .agora-msg svg{color:var(--suave)}
 .agora-botoes{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:var(--e2);margin-top:var(--e4)}
@@ -1991,7 +1991,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var ps = pedidosDe(cid), ano = ps.filter(function (p) { return diasEntre(p.data, h) <= 365; }), total = 0;
     ano.forEach(function (p) { total += Math.round(p.valor * 100); }); total = total / 100;  /* soma em centavos, igual ao servidor */
     var linha = atividadesDe(cid).reverse().map(function (a) {
-      return { id: a.id, tipo: a.tipo, tipo_rotulo: NOME_TIPO[a.tipo] || a.tipo, titulo: a.titulo, corpo: a.corpo, quando: a.quando, quando_rotulo: a.quando ? ddmm(a.quando) : "",
+      return { id: a.id, tipo: a.tipo, tipo_rotulo: NOME_TIPO[a.tipo] || a.tipo, titulo: a.resultado === "problema" && a.feito ? "Problema resolvido" : a.titulo, /* igual ao servidor */ corpo: a.corpo, quando: a.quando, quando_rotulo: a.quando ? ddmm(a.quando) : "",
         origem: a.origem, origem_rotulo: NOME_ORIGEM[a.origem] || a.origem, feito: !!a.feito, vence: a.vence, vence_rotulo: rotuloData(a.vence, h) };
     });
     ps.slice(-3).reverse().forEach(function (p) {
@@ -4215,7 +4215,10 @@ function fichaCurta(cid) {
     resumo.textContent = "Ficha de " + f.nome;
     limpar(dentro);
     junta(dentro, [
-      f.telefone ? el("div", { "class": "proximo" }, [el("div", { "class": "tx" }, [el("div", { "class": "nota", text: "Telefone" }), el("b", { text: f.telefone })]),
+      /* 12/12 (usuária de teste, 06h13: "procurei um Ligar em Tarefas"): Ligar junto do Copiar; quem pediu para não ser
+         chamado fica sem os dois, como na ficha */
+      f.telefone && !(f.nao_chamar || f.pode_ligar === false) ? el("div", { "class": "proximo" }, [el("div", { "class": "tx" }, [el("div", { "class": "nota", text: "Telefone" }), el("b", { text: f.telefone })]),
+        link("Ligar", "tel:" + f.telefone.replace(/[^\d+]/g, ""), { "class": "bt quieto pequeno", k: "ligar-tel", "aria-label": "Ligar para " + f.telefone }),
         botao("Copiar número", { "class": "bt quieto pequeno", k: "copiar-tel" }, function () { copiar(f.telefone); })]) : null,
       el("dl", { "class": "dl" }, [
         el("dt", { text: "Próximo" }), el("dd", { text: f.proximo_passo ? f.proximo_passo + (f.proximo_rotulo ? ", " + f.proximo_rotulo.toLowerCase() : "") : "Sem próximo passo" }),
@@ -4231,8 +4234,9 @@ function fichaCurta(cid) {
 function linhaTelefone(cid) {
   var caixa = el("div", { "class": "tel-curto", hidden: true });
   api("GET", "/api/clientes/" + cid).then(function (f) {
-    if (!f.telefone) return;
+    if (!f.telefone || f.nao_chamar || f.pode_ligar === false) return;
     junta(caixa, [el("span", null, [el("span", { "class": "nota", text: f.nome ? "Telefone de " + f.nome : "Telefone" }), el("b", { text: f.telefone })]),
+      link("Ligar", "tel:" + f.telefone.replace(/[^\d+]/g, ""), { "class": "bt quieto pequeno", k: "ligar-tel", "aria-label": "Ligar para " + f.telefone }),
       botao("Copiar número", { "class": "bt quieto pequeno", k: "copiar-tel" }, function () { copiar(f.telefone); })]);
     caixa.hidden = false;
   }, function () {});

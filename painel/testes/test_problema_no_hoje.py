@@ -63,6 +63,8 @@ class TestProblemaNoHoje(unittest.TestCase):
         chamar(p, "POST", "/api/hoje", {"estados": {it["id"]: "feito"}, "rotulo": "Resolvido"})
         self.assertIsNone(chamar(p, "GET", "/api/clientes/%d" % it["acao"]["contato_id"])[1]["problema_aberto"])
         self.assertEqual([x["estado"] for x in problemas(p)], ["feito"])  # continua no dia, como feito
+        titulos = [a["titulo"] for a in chamar(p, "GET", "/api/clientes/%d" % it["acao"]["contato_id"])[1]["linha"] if a["id"] == it["acao"]["atividade_id"]]
+        self.assertEqual(titulos, ["Problema resolvido"])  # usuária de teste (06h13): a linha do tempo diz que resolveu
         chamar(p, "POST", "/api/desfazer", {})
         self.assertIsNotNone(chamar(p, "GET", "/api/clientes/%d" % it["acao"]["contato_id"])[1]["problema_aberto"])
         self.assertEqual([x["estado"] for x in problemas(p)], ["pendente"])
@@ -80,7 +82,7 @@ class TestParidadeProblema(unittest.TestCase):
     def test_mesmo_resultado_na_demonstracao(self):
         p = apoio.painel()
         pedidos = [["GET", "/api/hoje"], ["POST", "/api/hoje", {"estados": {"p-15": "feito"}, "rotulo": "Resolvido"}], ["GET", "/api/hoje"],
-                   ["GET", "/api/clientes/1"], ["POST", "/api/desfazer", {}], ["POST", "/api/relogio", {"dias": 1}], ["GET", "/api/hoje"]]
+                   ["GET", "/api/clientes/1"], ["POST", "/api/desfazer", {}], ["GET", "/api/clientes/1"], ["POST", "/api/relogio", {"dias": 1}], ["GET", "/api/hoje"]]
         py = [dict(zip(("status", "dados"), chamar(p, x[0], x[1], x[2] if len(x) > 2 else None))) for x in pedidos]
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
             json.dump(pedidos, f)

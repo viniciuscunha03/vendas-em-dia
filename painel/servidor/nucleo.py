@@ -1005,7 +1005,9 @@ class Painel(Reunioes):
         total = sum(round(p["valor"] * 100) for p in ano) / 100  # soma em centavos (12/12: 6431.610000000001)
         linha = []
         for a in reversed(self.atividades_de(cid)):
-            linha.append({"id": a["id"], "tipo": a["tipo"], "tipo_rotulo": NOME_TIPO.get(a["tipo"], a["tipo"]), "titulo": a["titulo"],
+            # usuária de teste (12/12, 06h13: "a linha do tempo ainda diz Problema aberto, sem registro de que resolvi")
+            titulo = "Problema resolvido" if a["resultado"] == "problema" and a["feito"] else a["titulo"]
+            linha.append({"id": a["id"], "tipo": a["tipo"], "tipo_rotulo": NOME_TIPO.get(a["tipo"], a["tipo"]), "titulo": titulo,
                           "corpo": a["corpo"], "quando": a["quando"], "quando_rotulo": u.ddmm(a["quando"]) if a["quando"] else "",
                           "origem": a["origem"], "origem_rotulo": NOME_ORIGEM.get(a["origem"], a["origem"]),
                           "feito": bool(a["feito"]), "vence": a["vence"], "vence_rotulo": u.rotulo_data(a["vence"], hoje)})
