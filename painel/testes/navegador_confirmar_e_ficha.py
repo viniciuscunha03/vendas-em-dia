@@ -58,8 +58,17 @@ def rodar(b, largo, falhas):
     if "A conversa sugere Em retomada" not in bloco.inner_text():
         falhas.append("%s: o bloco depois de Confirmar tudo não mostra a etapa sugerida" % nome)
 
+    # 1b. usuária de teste (12/12): "achei que tinha acabado". O que falta e o botão aparecem sem rolar a tela
+    altura = pg.viewport_size["height"]
+    for k in ("pos-falta-ficha", "pos-levar-agora"):
+        caixa = pg.locator("[data-k=%s]" % k).bounding_box()
+        if not caixa or caixa["y"] + caixa["height"] > altura:
+            falhas.append("%s: %s não aparece sem rolar depois de Confirmar tudo" % (nome, k))
+    if "A etapa sugerida, 1 dado novo e 2 lembretes" not in pg.locator("[data-k=pos-falta-ficha]").inner_text():
+        falhas.append("%s: a tela não diz o que falta levar para a ficha" % nome)
+
     # 2. Levar para a ficha dali muda a etapa
-    r.toque(".pos-main [data-k=pos-levar-ficha]")
+    r.toque("[data-k=pos-levar-agora]")
     pg.wait_for_selector("[data-k=f-entrou]", timeout=5000)
     ficha = pg.locator("main").inner_text()
     if "Etapa: Em retomada" not in ficha:
@@ -68,7 +77,7 @@ def rodar(b, largo, falhas):
     # 3. já levado, a reunião registrada não mostra o bloco de novo
     pg.evaluate("history.back()")
     pg.wait_for_selector(".feito-tela", timeout=5000)
-    if pg.locator(".pos-main [data-k=pos-levar-ficha]").count():
+    if pg.locator(".pos-main [data-k=pos-levar-ficha]").count() or pg.locator("[data-k=pos-levar-agora]").count():
         falhas.append("%s: já levado para a ficha, a tela ainda oferece Levar para a ficha" % nome)
 
     c.close()

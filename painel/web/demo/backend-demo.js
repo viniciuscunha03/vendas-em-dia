@@ -458,7 +458,7 @@
       var p = ultimoPedido(c.id); if (!p) return;
       var dias = diasEntre(p.data, h), ult = ultimoContato(c.id);
       if (dias > REGRAS.dias_parado && (!ult || diasEntre(ult, h) >= REGRAS.intervalo_contatos)) {
-        var total = 0; pedidosDe(c.id).forEach(function (x) { if (diasEntre(x.data, h) <= 365) total += x.valor; });
+        var total = 0; pedidosDe(c.id).forEach(function (x) { if (diasEntre(x.data, h) <= 365) total += Math.round(x.valor * 100); }); total = total / 100;
         parados.push([-total, c.id, c, dias]);
       }
     });
@@ -776,7 +776,7 @@
     var negs = [];
     associados("contato", cid, "negocio").forEach(function (nid) { var n = um("negocios", nid); if (n && n.etapa !== "Encerrado") negs.push({ id: n.id, titulo: n.titulo, valor: n.valor, valor_rotulo: dinheiro(n.valor), etapa: n.etapa, funil: n.funil, dias_na_etapa: diasEntre(n.etapa_desde, h) }); });
     var ps = pedidosDe(cid), ano = ps.filter(function (p) { return diasEntre(p.data, h) <= 365; }), total = 0;
-    ano.forEach(function (p) { total += p.valor; });
+    ano.forEach(function (p) { total += Math.round(p.valor * 100); }); total = total / 100;  /* soma em centavos, igual ao servidor */
     var linha = atividadesDe(cid).reverse().map(function (a) {
       return { id: a.id, tipo: a.tipo, tipo_rotulo: NOME_TIPO[a.tipo] || a.tipo, titulo: a.titulo, corpo: a.corpo, quando: a.quando, quando_rotulo: a.quando ? ddmm(a.quando) : "",
         origem: a.origem, origem_rotulo: NOME_ORIGEM[a.origem] || a.origem, feito: !!a.feito, vence: a.vence, vence_rotulo: rotuloData(a.vence, h) };
@@ -998,7 +998,7 @@
         var v = campos[q];
         if (q === "resumo" || q === "quer" || q === "objecoes") {
           var texto = limpo(v, 3000, true, { resumo: "resumo", quer: "o que o cliente quer", objecoes: "objeções" }[q]);
-          novaAtividade(q === "resumo" ? "reuniao" : "anotacao", { resumo: ev.titulo, quer: "O que o cliente quer", objecoes: "Objeções" }[q], texto, cid, nid, { origem: origem, externos: { google_event_id: ev.google_event_id } });
+          novaAtividade(q === "resumo" ? "reuniao" : "anotacao", { resumo: ev.titulo, quer: "O que o cliente quer", objecoes: "Objeções" }[q], texto, cid, nid, { origem: origem, externos: { google_event_id: ev.google_event_id, quando: ev.inicio.slice(0, 16) } });  /* com a data da reunião (igual ao servidor) */
         } else if (q === "combinados") {
           if (!Array.isArray(v)) throw new Erro("Combinados inválidos.");
           var c2 = criarCombinados(ev, cid, nid, v, !!s);

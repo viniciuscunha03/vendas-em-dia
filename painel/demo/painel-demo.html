@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-yJdtuLeVf+7I8Zde7y0SAkq7uYYd89p1LZCthSBpgFo='; style-src 'sha256-hJoj/wv3j6uPRBpTWJDUk2z3YOfFJI/MLhloFfV3ai4='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-x+w0q0JxJ7Bl8Tmgrzh7moNVFqzFBvjpnjqIOrBDT3o='; style-src 'sha256-Rfza5WFJmUIhbHrE8ZKDYwGjOnyer5tuotARm40xDco='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -482,7 +482,8 @@ body.arrasto{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .combinado input[type=date]{max-width:180px}
 .tx-botoes{display:grid;grid-template-columns:2fr 1fr;gap:var(--e2)}
 .conferir{padding:var(--e3);display:grid;gap:var(--e2);font-size:var(--t-meta)}
-.ficha-sugere{display:flex;flex-direction:column;gap:var(--e2)}
+.ficha-sugere{display:flex;flex-direction:column;gap:var(--e2);padding:var(--e4)}
+.falta-ficha{display:grid;gap:var(--e1);margin:0;padding:var(--e3);border-radius:var(--raio);background:var(--toque)}
 .ficha-sugere .ficha-grupo ul{margin:var(--e1) 0 0;padding-left:var(--e4)}
 .ficha-sugere .ficha-grupo b{font-weight:var(--p-forte)}
 .ficha-sugere .ficha-grupo ul:has(.ficha-marca){list-style:none;padding-left:0}
@@ -1642,7 +1643,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       var p = ultimoPedido(c.id); if (!p) return;
       var dias = diasEntre(p.data, h), ult = ultimoContato(c.id);
       if (dias > REGRAS.dias_parado && (!ult || diasEntre(ult, h) >= REGRAS.intervalo_contatos)) {
-        var total = 0; pedidosDe(c.id).forEach(function (x) { if (diasEntre(x.data, h) <= 365) total += x.valor; });
+        var total = 0; pedidosDe(c.id).forEach(function (x) { if (diasEntre(x.data, h) <= 365) total += Math.round(x.valor * 100); }); total = total / 100;
         parados.push([-total, c.id, c, dias]);
       }
     });
@@ -1960,7 +1961,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var negs = [];
     associados("contato", cid, "negocio").forEach(function (nid) { var n = um("negocios", nid); if (n && n.etapa !== "Encerrado") negs.push({ id: n.id, titulo: n.titulo, valor: n.valor, valor_rotulo: dinheiro(n.valor), etapa: n.etapa, funil: n.funil, dias_na_etapa: diasEntre(n.etapa_desde, h) }); });
     var ps = pedidosDe(cid), ano = ps.filter(function (p) { return diasEntre(p.data, h) <= 365; }), total = 0;
-    ano.forEach(function (p) { total += p.valor; });
+    ano.forEach(function (p) { total += Math.round(p.valor * 100); }); total = total / 100;  /* soma em centavos, igual ao servidor */
     var linha = atividadesDe(cid).reverse().map(function (a) {
       return { id: a.id, tipo: a.tipo, tipo_rotulo: NOME_TIPO[a.tipo] || a.tipo, titulo: a.titulo, corpo: a.corpo, quando: a.quando, quando_rotulo: a.quando ? ddmm(a.quando) : "",
         origem: a.origem, origem_rotulo: NOME_ORIGEM[a.origem] || a.origem, feito: !!a.feito, vence: a.vence, vence_rotulo: rotuloData(a.vence, h) };
@@ -2182,7 +2183,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
         var v = campos[q];
         if (q === "resumo" || q === "quer" || q === "objecoes") {
           var texto = limpo(v, 3000, true, { resumo: "resumo", quer: "o que o cliente quer", objecoes: "objeções" }[q]);
-          novaAtividade(q === "resumo" ? "reuniao" : "anotacao", { resumo: ev.titulo, quer: "O que o cliente quer", objecoes: "Objeções" }[q], texto, cid, nid, { origem: origem, externos: { google_event_id: ev.google_event_id } });
+          novaAtividade(q === "resumo" ? "reuniao" : "anotacao", { resumo: ev.titulo, quer: "O que o cliente quer", objecoes: "Objeções" }[q], texto, cid, nid, { origem: origem, externos: { google_event_id: ev.google_event_id, quando: ev.inicio.slice(0, 16) } });  /* com a data da reunião (igual ao servidor) */
         } else if (q === "combinados") {
           if (!Array.isArray(v)) throw new Erro("Combinados inválidos.");
           var c2 = criarCombinados(ev, cid, nid, v, !!s);
@@ -5532,22 +5533,30 @@ TELAS.pos = function (args) {
       var frase = POS.criado, recem = POS.recem;
       POS = { id: null, rasc: null, abertos: {}, origem: false, combs: null };
       var convite = r.criados.filter(function (k) { return k.tipo === "reuniao" && k.agenda && k.agenda.convite === "rascunho"; })[0];
+      /* sessão das 04h de 12/12 (usuária de teste: "depois do Confirmar tudo achei que tinha acabado; o bloco fica lá embaixo"):
+         o que falta levar para a ficha é dito logo abaixo do "Reunião registrada", com o botão de levar em destaque. */
+      var fichaFalta = gravados.indexOf("ficha") < 0 ? blocoFicha(r.ficha, id, r.cliente, gravados) : null, levarAgora = LEVAR_FICHA;
+      var falta = fichaFalta ? [r.ficha.etapa ? "a etapa sugerida" : "", r.ficha.dados.length ? plural(r.ficha.dados.length, "dado novo", "dados novos") : "",
+        r.ficha.lembretes.length ? plural(r.ficha.lembretes.length, "lembrete", "lembretes") : ""].filter(Boolean) : [];
       return [cab, el("main", { "class": "pos-main" }, [el("div", { "class": "feito-tela", role: "status" }, [el("span", { "class": "marca-ok", "aria-hidden": "true" }, icone("check", 22)),
         el("b", { text: "Reunião registrada" }), el("span", { "class": "nota", text: frase ? "Criado: " + frase + "." : "Ficou tudo na ficha do cliente." }),
+        fichaFalta ? el("p", { "class": "falta-ficha", k: "pos-falta-ficha" }, [el("b", { text: "Falta levar para a ficha" }),
+          el("span", { text: (falta.length ? (falta.length > 1 ? falta.slice(0, -1).join(", ") + " e " + falta[falta.length - 1] : falta[0]).replace(/^./, function (c) { return c.toUpperCase(); }) + ". " : "") + (r.ficha.pessoal.length ? "O lado pessoal só vai se você marcar abaixo." : "Confira abaixo o que vai.") })]) : null,
+        fichaFalta && levarAgora ? botao("Levar para a ficha", { "class": "bt cheio", k: "pos-levar-agora" }, function (ev) { levarAgora(ev.currentTarget); }) : null,
         r.criados.length ? el("ul", { "class": "combs criados" }, r.criados.map(function (k) {
           return el("li", { "class": "rev-it" }, [el("span", { "class": "ic" }, icone(ICONE_COMB[k.tipo] || "tarefa", 18)), el("div", { "class": "tx" }, [el("span", { "class": "t", text: k.texto }),
             el("span", { "class": "m", text: k.quem === "Cliente" ? "Aguardando o cliente até " + k.data_rotulo + ". Cobrança no Hoje a partir do dia seguinte." :
               (k.agenda ? (k.tipo === "reuniao" ? "Reunião " : "Na agenda ") + k.agenda.data_rotulo + ", " + k.agenda.inicio + (k.tipo === "reuniao" ? (k.agenda.convite === "enviado" ? ". Convite enviado" : ". Convite não enviado") : ". Tarefa até " + k.data_rotulo) : "Tarefa até " + k.data_rotulo) })])]);
         })) : null,
         el("div", { "class": "fila" }, [
-          convite ? botao("Enviar convite para " + (r.cliente ? r.cliente.pessoa.split(" ")[0] : "o cliente"), { "class": "bt cheio", k: "pos-convite" }, function () { agir("POST", "/api/agenda/" + convite.agenda.id + "/convite", {}); }) : null,
-          gravados.indexOf("email") >= 0 && r.cliente ? link("Abrir rascunho do e-mail", "#/caixa", { "class": convite ? "bt quieto" : "bt cheio", k: "pos-rascunho", on: { click: function () { CX.grupo = "precisa"; } } }) : null,
+          convite ? botao("Enviar convite para " + (r.cliente ? r.cliente.pessoa.split(" ")[0] : "o cliente"), { "class": fichaFalta ? "bt quieto" : "bt cheio", k: "pos-convite" }, function () { agir("POST", "/api/agenda/" + convite.agenda.id + "/convite", {}); }) : null,
+          gravados.indexOf("email") >= 0 && r.cliente ? link("Abrir rascunho do e-mail", "#/caixa", { "class": convite || fichaFalta ? "bt quieto" : "bt cheio", k: "pos-rascunho", on: { click: function () { CX.grupo = "precisa"; } } }) : null,
           link("Ver no Hoje", "#/hoje", { "class": "bt quieto", k: "pos-hoje" }),
           r.cliente ? link("Ver ficha", "#/clientes/" + r.cliente.id, { "class": "bt quieto", k: "pos-ficha" }) : null,
           recem ? botao("Desfazer", { "class": "bt quieto", k: "pos-desfazer" }, function () { desfazer(); }) : null])]),
         /* sessão das 04h de 12/12 (sobra da usuária de teste, Cantina): Confirmar tudo não leva a etapa sugerida nem o lado
            pessoal; o bloco "Para conferir na ficha" continua aqui até ela levar, senão a sugestão se perdia. */
-        gravados.indexOf("ficha") < 0 ? blocoFicha(r.ficha, id, r.cliente, gravados) : null])];
+        fichaFalta])];
     }
     var origem;
     if (s) {

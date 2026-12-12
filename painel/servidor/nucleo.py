@@ -462,7 +462,7 @@ class Painel(Reunioes):
             dias = u.dias_entre(p["data"], hoje)
             ult = self.ultimo_contato(c["id"])
             if dias > self.regras["dias_parado"] and (not ult or u.dias_entre(ult, hoje) >= self.regras["intervalo_contatos"]):
-                total = sum(x["valor"] for x in self.pedidos_de(c["id"]) if u.dias_entre(x["data"], hoje) <= 365)
+                total = sum(round(x["valor"] * 100) for x in self.pedidos_de(c["id"]) if u.dias_entre(x["data"], hoje) <= 365) / 100
                 parados.append((-total, c["id"], c, dias))
         parados.sort(key=lambda x: (x[0], x[1]))
         prim = [item("c-%d" % c["id"], self.nome_cliente(c), "Sem pedido há %d dias" % d, "hoje", 6,
@@ -955,7 +955,7 @@ class Painel(Reunioes):
                              "etapa": n["etapa"], "funil": n["funil"], "dias_na_etapa": dias})
         ps = self.pedidos_de(cid)
         ano = [p for p in ps if u.dias_entre(p["data"], hoje) <= 365]
-        total = sum(p["valor"] for p in ano)
+        total = sum(round(p["valor"] * 100) for p in ano) / 100  # soma em centavos (12/12: 6431.610000000001)
         linha = []
         for a in reversed(self.atividades_de(cid)):
             linha.append({"id": a["id"], "tipo": a["tipo"], "tipo_rotulo": NOME_TIPO.get(a["tipo"], a["tipo"]), "titulo": a["titulo"],
@@ -1408,8 +1408,10 @@ class Painel(Reunioes):
                 if q in ("resumo", "quer", "objecoes"):
                     texto = u.limpo(v, 3000, True, {"resumo": "resumo", "quer": "o que o cliente quer", "objecoes": "objeções"}[q])
                     titulo = {"resumo": ev["titulo"], "quer": "O que o cliente quer", "objecoes": "Objeções"}[q]
+                    # sessão das 04h de 12/12 (usuária de teste: "a ligação foi em 03/12 e a ficha diz 07/12"): o registro
+                    # entra na linha do tempo com a data e a hora da reunião, como no Levar para a ficha
                     self.nova_atividade("reuniao" if q == "resumo" else "anotacao", titulo, texto, cid, n["id"] if n else None,
-                                        origem="ia" if s else "painel", google_event_id=ev["google_event_id"])
+                                        origem="ia" if s else "painel", google_event_id=ev["google_event_id"], quando=ev["inicio"][:16])
                 elif q == "combinados":
                     if not isinstance(v, list):
                         raise Erro("Combinados inválidos.")
