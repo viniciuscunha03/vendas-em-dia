@@ -379,12 +379,15 @@
         bloco("pos-" + ev.id, "pos_reuniao", "Registrar reunião", ini, [item("pos-" + ev.id, "Registrar reunião", cli.nome + ", " + dm(ev.inicio), "hoje", 10, { tipo: "pos", evento_id: ev.id, contato_id: cid })], null, null, true);
       }
     });
-    var its = [], deComb = tarefasDeCombinado();
+    var its = [], deComb = tarefasDeCombinado(), esperaMao = [];
     todos("atividades", function (t) { return t.tipo === "tarefa" && t.vence !== "" && t.vence <= h && (!t.feito || marcados["t-" + t.id]); }, porChaves("vence", "id")).forEach(function (t) {
       var cid = primeiro("atividade", t.id, "contato"), atraso = diasEntre(t.vence, h), cli = resumoCliente(cid), k = deComb[t.id];
       var evk = k && k.evento_id ? um("eventos", k.evento_id) : (t.google_event_id ? achar("eventos", { google_event_id: t.google_event_id }) : null);
       its.push(item("t-" + t.id, t.titulo, evk ? origemReuniao(evk) : (cli ? cli.nome : "Tarefa"), atraso > 0 ? "urgente" : "hoje", 10, { tipo: "tarefa", atividade_id: t.id, contato_id: cid }, atraso > 0 ? plural(atraso, "dia de atraso", "dias de atraso") : ""));
-      if (atraso <= 0 && !t.feito && t.origem === "mao" && t.resultado === "espera") its[its.length - 1].selo = ESPERA.esperaAproximada(t.quando, agora()).rotulo; /* tarefa 10, etapa 7 */
+      if (atraso <= 0 && !t.feito && t.origem === "mao" && t.resultado === "espera") {
+        its[its.length - 1].selo = ESPERA.esperaAproximada(t.quando, agora()).rotulo; /* tarefa 10, etapa 7 */
+        esperaMao.push([t.quando, its.pop()]); /* entra na fila de quem espera resposta (igual ao servidor) */
+      }
     });
     bloco("b-tarefas", "tarefa", "Tarefas", ini, its);
     its = [];
@@ -417,12 +420,13 @@
       }
       if (cid) usados[cid] = 1;
     });
+    esperaMao.forEach(function (x) { its.push(x[1]); desdeDe[x[1].id] = x[0]; });
     /* tarefa 10, etapa 4: quem espera há mais tempo vem primeiro, como na Caixa (igual ao servidor; sort estável) */
     its = its.map(function (x, i) { return [x, i]; }).sort(function (a, b) {
       var da = desdeDe[a[0].id], db = desdeDe[b[0].id];
       return ((da == null) - (db == null)) || cmp(da || "", db || "") || (a[1] - b[1]);
     }).map(function (x) { return x[0]; });
-    bloco("b-emails", "email", "Responder e-mails", ini + 30, its);
+    bloco("b-emails", "email", esperaMao.length ? "Responder clientes" : "Responder e-mails", ini + 30, its);
     /* retornos atrasados, do mais atrasado para o menos (a mesma ordem de Início e Clientes; igual ao servidor) */
     its = emailAtrasado;
     contatos.forEach(function (c) {

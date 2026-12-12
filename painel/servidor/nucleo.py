@@ -347,7 +347,7 @@ class Painel(Reunioes):
                             {"tipo": "pos", "evento_id": ev["id"], "contato_id": cid})], unico=True)
 
         # 2. tarefas vencidas e de hoje (a de um combinado leva a reunião de origem em uma linha)
-        its = []
+        its, espera_mao = [], []
         de_combinado = self.tarefas_de_combinado()
         for t in self.reg.todos("atividades", "tipo='tarefa' AND vence<>'' AND vence<=?", (hoje,), "vence, id"):
             if t["feito"] and "t-%d" % t["id"] not in marcados:
@@ -364,6 +364,9 @@ class Painel(Reunioes):
                             u.plural(atraso, "dia de atraso", "dias de atraso") if atraso > 0 else ""))
             if atraso <= 0 and not t["feito"] and t["origem"] == "mao" and t["resultado"] == "espera":
                 its[-1]["selo"] = esp_.espera_aproximada(t["quando"], self.agora())["rotulo"]  # tarefa 10, etapa 7
+                # usuária de teste (12/12, 05h05: "procurei o Sérgio em Responder e só achei em Tarefas avulsas"): quem
+                # escreveu e foi marcado à mão entra na fila de quem espera resposta, na ordem da espera
+                espera_mao.append((t["quando"], its.pop()))
         bloco("b-tarefas", "tarefa", "Tarefas", ini, its)
 
         # 2b. cobranças: o que o cliente ficou de fazer, a partir do dia seguinte ao prazo
@@ -413,9 +416,12 @@ class Painel(Reunioes):
                         its[-1]["selo"] = esp_.espera_real(desde, self.agora())["rotulo"]
             if cid:
                 usados.add(cid)
+        for desde, it in espera_mao:
+            its.append(it)
+            desde_de[it["id"]] = desde
         # tarefa 10, etapa 4 (sessão das 13h30 de 11/12): quem espera há mais tempo vem primeiro, como na Caixa
         its.sort(key=lambda x: (desde_de.get(x["id"]) is None, desde_de.get(x["id"]) or ""))
-        bloco("b-emails", "email", "Responder e-mails", ini + 30, its)
+        bloco("b-emails", "email", "Responder clientes" if espera_mao else "Responder e-mails", ini + 30, its)
 
         # 4. retornos atrasados, do mais atrasado para o menos (a mesma ordem de Início e Clientes)
         its = email_atrasado

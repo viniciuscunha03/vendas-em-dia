@@ -21,6 +21,23 @@ class TestRotuloAproximado(unittest.TestCase):
         self.assertEqual(espera.espera_aproximada("2026-12-05T10:00", "2026-12-07T10:30")["rotulo"], "Espera há cerca de 2 dias")
 
 
+class TestFilaDeQuemEspera(unittest.TestCase):
+    """Usuária de teste (12/12, 05h05): o Sérgio, marcado à mão, fica na fila de quem espera resposta, não em Tarefas avulsas."""
+    def test_entra_no_bloco_de_responder_na_ordem_da_espera(self):
+        p = apoio.painel()
+        chamar(p, "POST", "/api/clientes/5/escreveu", {"canal": "whatsapp"})
+        blocos = {b["id"]: b for b in chamar(p, "GET", "/api/hoje")[1]["blocos"]}
+        self.assertEqual(blocos["b-emails"]["titulo"], "Responder clientes")
+        ids = [it["titulo"] for it in blocos["b-emails"]["itens"]]
+        self.assertEqual(ids[-1], "Responder a Sérgio Alves")  # acabou de escrever: espera menos que os e-mails
+        self.assertNotIn("Responder a Sérgio Alves", [it["titulo"] for b in blocos.values() if b["id"] != "b-emails" for it in b["itens"]])
+
+    def test_sem_marcado_a_mao_o_titulo_continua(self):
+        p = apoio.painel()
+        blocos = {b["id"]: b for b in chamar(p, "GET", "/api/hoje")[1]["blocos"]}
+        self.assertEqual(blocos["b-emails"]["titulo"], "Responder e-mails")
+
+
 def linha_responder(p):
     h = chamar(p, "GET", "/api/hoje")[1]
     return [it for b in h["blocos"] for it in b["itens"] if it["titulo"].startswith("Responder a ")]
