@@ -192,3 +192,5 @@
 {"data": "2026-12-12", "rodada": "04h", "hora": "05:26", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 10, "texto": "Aprovado ac6be67: Feito fica no grupo e alerta de atraso."}
 {"data": "2026-12-12", "rodada": "04h", "hora": "05:28", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "tarefa": 10, "texto": "Nota 3: Espera há 2 dias sem vermelho confunde; quero os dois tempos na linha."}
 {"data": "2026-12-12", "rodada": "04h", "hora": "05:34", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 10, "texto": "Pedi a revisão de 40c05dd: os dois tempos na linha e Urgente na Caixa."}
+{"data": "2026-12-12", "rodada": "04h", "hora": "05:36", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 10, "texto": "Devolvi 40c05dd: no celular a linha cortava e o assunto sumia; os dois tempos repetiam quando iguais."}
+{"data": "2026-12-12", "rodada": "04h", "hora": "05:49", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 10, "texto": "Pedi a revisão de 59920a0: correção da linha, prazo vencido, retorno com e-mail e teste da espera só dela."}
