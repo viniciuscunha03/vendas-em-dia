@@ -154,7 +154,7 @@ function blocoConsentimento(montar, privacidade, salvar) {
     tudo.disabled = true; guardar.disabled = true; erro.textContent = "";
     var eid;
     salvar(c).then(function (id) {
-      eid = id; return api("POST", "/api/reunioes/" + id + "/analisar", {});
+      eid = id; delete MARCAS_POS[id]; /* análise nova, marcas novas (revisor, 12/12 11h16) */ return api("POST", "/api/reunioes/" + id + "/analisar", {});
     }).then(function (x) {
       fecharFolha(); RE.auto = eid;
       avisar("Transcrição guardada. " + x.mensagem, false);
@@ -288,7 +288,7 @@ function telaReuniao(id) {
     } else if (est === "recebida") {
       corpo.push(el("div", { "class": "papel vazio passo" }, [seloEstado(est, r.estado_rotulo), el("b", { text: "Pronta para analisar" }),
         el("p", { "class": "privacidade" }, [icone("sugestao", 16), el("span", { text: r.privacidade })]),
-        el("div", { "class": "fila" }, [botao("Analisar", { "class": "bt cheio", k: "analisar" }, function () { agir("POST", "/api/reunioes/" + ev.id + "/analisar", {}); }),
+        el("div", { "class": "fila" }, [botao("Analisar", { "class": "bt cheio", k: "analisar" }, function () { delete MARCAS_POS[ev.id]; agir("POST", "/api/reunioes/" + ev.id + "/analisar", {}); }),
           link("Registrar sem análise", "#/pos/" + ev.id, { "class": "bt quieto", k: "sem-analise" })])]));
       corpo.push(cartaoTranscricao(r, [lerLink(r), apagarBotao(r)]));
     } else if (est === "analisando") {

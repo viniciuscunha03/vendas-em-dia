@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-u0MSCxdjPQm9mArAxu226bQ4razZ5qBsmcsiRqd4F0I='; style-src 'sha256-z/cAUaw1AglegmbZAi1z3SZWAOhXpHWY8J8McA8yslE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WcgSz+wo3vPCDs68lQlqUe3eZXQsUrOr+03Y8+FxvbE='; style-src 'sha256-z/cAUaw1AglegmbZAi1z3SZWAOhXpHWY8J8McA8yslE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -6057,7 +6057,7 @@ function blocoConsentimento(montar, privacidade, salvar) {
     tudo.disabled = true; guardar.disabled = true; erro.textContent = "";
     var eid;
     salvar(c).then(function (id) {
-      eid = id; return api("POST", "/api/reunioes/" + id + "/analisar", {});
+      eid = id; delete MARCAS_POS[id]; /* análise nova, marcas novas (revisor, 12/12 11h16) */ return api("POST", "/api/reunioes/" + id + "/analisar", {});
     }).then(function (x) {
       fecharFolha(); RE.auto = eid;
       avisar("Transcrição guardada. " + x.mensagem, false);
@@ -6191,7 +6191,7 @@ function telaReuniao(id) {
     } else if (est === "recebida") {
       corpo.push(el("div", { "class": "papel vazio passo" }, [seloEstado(est, r.estado_rotulo), el("b", { text: "Pronta para analisar" }),
         el("p", { "class": "privacidade" }, [icone("sugestao", 16), el("span", { text: r.privacidade })]),
-        el("div", { "class": "fila" }, [botao("Analisar", { "class": "bt cheio", k: "analisar" }, function () { agir("POST", "/api/reunioes/" + ev.id + "/analisar", {}); }),
+        el("div", { "class": "fila" }, [botao("Analisar", { "class": "bt cheio", k: "analisar" }, function () { delete MARCAS_POS[ev.id]; agir("POST", "/api/reunioes/" + ev.id + "/analisar", {}); }),
           link("Registrar sem análise", "#/pos/" + ev.id, { "class": "bt quieto", k: "sem-analise" })])]));
       corpo.push(cartaoTranscricao(r, [lerLink(r), apagarBotao(r)]));
     } else if (est === "analisando") {
