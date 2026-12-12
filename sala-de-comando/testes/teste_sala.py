@@ -11,9 +11,9 @@ lista=open(repo+"/lista-de-melhorias.md",encoding="utf-8").read()
 # Tarefa de teste: estado "esperando o Vini" com "revisor" e "em construção" depois (deve ir para Esperando)
 lista+="\n### 99. Tarefa de teste da Sala\n- Agente: sessao\n- Estado: esperando o Vini (aprovada pelo revisor; antes estava em construção)\n- Objetivo: teste.\n- Etapas:\n  1. Uma etapa\n"
 # C3 Gestão: tarefa 14 fixa no teste (a real é renomeada para não ser lida)
-lista=lista.replace("### 14. ","### 14x. ",1)+("\n### 14. Redesenho de teste\n- Agente: sessao\n- Estado (10/12, 12h): (10/12, 15h29) sobras ESPERANDO O VINI, aprovadas pelo revisor: Conexões com uma frase no topo; Números do mês comparando com o mês anterior. Antes: APROVADA pelo Vini pela Sala em 10/12 (recado das 12h02) nas telas prontas até as 11h. "
- "Novo esperando o Vini: sobras (Números do mês comparando com o mês anterior; Conexões com a última leitura), todas aprovadas pelo revisor. "
- "Antes: esperando o Vini nas telas prontas, aprovadas pelo revisor: Sala (tarefa 4), Clientes, Agenda, Início, Tarefas, Caixa de entrada, Reuniões, Funil, Bem-estar, Números do mês e Conexões. O botão vale.\n"
+lista=lista.replace("### 14. ","### 14x. ",1)+("\n### 14. Redesenho de teste\n- Agente: sessao\n- Estado: em construção. Sobras esperando o Vini.\n"
+ "- Telas aprovadas pelo Vini em 10/12: Sala (tarefa 4), Clientes, Agenda, Início, Tarefas, Caixa de entrada, Reuniões, Funil, Bem-estar, Números do mês e Conexões.\n"
+ "- Telas com mudança nova esperando o Vini: Números do mês, Conexões.\n"
  "- Rodada de teste: nota da vendedora para Agenda: 4\n"
  "\n### 97. Construção com parte esperando\n- Agente: sessao\n- Estado: em construção (a parte 1 está esperando o Vini)\n- Objetivo: teste.\n"
  "\n### 96. Construção com histórico\n- Agente: sessao\n- Estado: em construção (falta a etapa 2). Antes: esperando o Vini na etapa 1.\n- Objetivo: teste.\n"
@@ -84,6 +84,8 @@ conversas='\n'.join(json.dumps(x) for x in [
 D3=(datetime.datetime.now(BR).date()-datetime.timedelta(days=4)).isoformat()
 DIARIO_3="# Diário\n\n## Rodada das 9h\n\n### Para o Vini\n\n- Pergunta de quatro dias atrás? Opções: A ou B. Recomendamos: A, porque sim.\n\n### Vendedora, teste de verdade\n\n- Funil, tarefa \"achar quem fechar\": cumpriu, nota 4.\n"
 fs={"diario/"+D3+".md":DIARIO_3,"diario/conversas.jsonl":conversas,"diario/"+HOJE+".md":diario_hoje,"recados/"+HOJE+".md":recado_hoje,"painel/demo/painel-demo.html":open(repo+"/painel/demo/painel-demo.html",encoding="utf-8").read(),"lista-de-melhorias.md":lista,"diario/registro.jsonl":reg,"diario/2026-12-08.md":diario,"recados/2026-12-08.md":recado,"documento-do-produto.md":"# Doc\n\nTexto **forte**.","CLAUDE.md":open(repo+"/CLAUDE.md",encoding="utf-8").read()}
+# Em 12/12 o diário de 4 dias atrás é o próprio 08/12: os dois textos ficam juntos no mesmo arquivo, senão um apaga o outro
+if D3=="2026-12-08": fs["diario/2026-12-08.md"]=diario+"\n"+DIARIO_3
 dirs={"diario":[{"name":HOJE+".md","type":"file","path":"diario/"+HOJE+".md"},{"name":"2026-12-08.md","type":"file","path":"diario/2026-12-08.md"},{"name":"registro.jsonl","type":"file","path":"diario/registro.jsonl"}],"recados":[{"name":HOJE+".md","type":"file","path":"recados/"+HOJE+".md"},{"name":"2026-12-08.md","type":"file","path":"recados/2026-12-08.md"}],"descoberta":[{"name":"2026-12-08","type":"dir","path":"descoberta/2026-12-08"}],"cenarios/lojista":[],"cenarios/consumidor":[]}
 trig={"data":[{"name":"Vendas em Dia: rodadas de hora em hora","enabled":True,"cron_expression":"3 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23 * * *","next_run_at":"2026-12-08T18:00:00Z"},{"name":"Vendas em Dia: construção de hoje (15h)","enabled":True,"next_run_at":"2026-12-08T18:00:00Z","run_once_at":"2026-12-08T18:00:00Z"},{"name":"Vendas em Dia: descoberta de hoje (13h45)","enabled":False,"run_once_at":"2026-12-08T16:45:00Z","last_run":{"status":"ROUTINE_RUN_STATUS_PENDING"}}]}
 mock="""window.__FS=%s;window.__DIRS=%s;window.__TRIG=%s;window.__ESCRITO=[];
@@ -207,7 +209,6 @@ async def main():
     assert "Mudança nova esperando você" in ges["Números do mês"] and "Aprovar Números do mês" in ges["Números do mês"], "tela com mudança nova sem botão de aprovar"
     assert "Aprovada por você em 10/12" in ges["Agenda"] and "Aprovar" not in ges["Agenda"].replace("aprovou",""), "tela já aprovada mostra botão de aprovar"
     assert "Nota da vendedora: 4" in ges["Agenda"] and "Sem nota da vendedora ainda" in ges["Clientes"], "nota da vendedora inventada ou faltando"
-    # Devolução do revisor (10/12, 15h29): com uma lista mais nova "aprovadas pelo revisor:" antes da aprovação, valem as telas da lista anterior a ela
     assert "Aprovada por você em 10/12" in ges["Bem-estar"] and "Aprovar" not in ges["Bem-estar"].replace("aprovou",""), "Bem-estar aprovada pelo Vini às 12h02 e a Gestão não reconhece: " + ges["Bem-estar"]
     assert not any("Sem situação escrita" in t for t in ges.values()), "tela sem situação, mas todas estão na lista aprovada: %s" % ges
     # C3 (2) qualidade e (4) pendências com idade, lidas do repositório
@@ -235,6 +236,27 @@ async def main():
     sd = await sp.evaluate("() => ({tit: (document.getElementById('g-plano') || {}).textContent, itens: document.querySelectorAll('#vista-gestao .plano-it').length, vazio: (document.querySelector('#vista-gestao .plano-vazio') || {}).textContent || ''})"); print("plano sem dado:", sd)
     await sp.close()
     assert sd["itens"] == 0 and sd["tit"] == "Plano das próximas rodadas" and sd["vazio"] == "Sem plano escrito ainda.", "plano sem dado devia dizer Sem plano escrito ainda: %s" % sd
+    # Tarefa 4, etapa 1 (revisor, 11/12 16h13): com a lista real, nenhuma tela fica "Sem situação escrita"
+    lista_real=open(repo+"/lista-de-melhorias.md",encoding="utf-8").read()
+    rp=await b.new_page(viewport={"width":1200,"height":900}); await rp.add_init_script(mock)
+    await rp.add_init_script("window.__FS['lista-de-melhorias.md']=%s;" % json.dumps(lista_real))
+    await rp.goto(PAGINA); await rp.wait_for_timeout(1500); await rp.evaluate("location.hash='#gestao'"); await rp.wait_for_timeout(400)
+    assert "aprovadas sem mudança nova (10)" in await rp.inner_text("#btnTelasAprov"), "com a lista real, as 10 telas deviam estar aprovadas"
+    await rp.click("#btnTelasAprov"); await rp.wait_for_timeout(300)
+    sit_real = await rp.evaluate("[...document.querySelectorAll('#vista-gestao .tela-prod')].map(li => li.textContent)"); print("telas com a lista real:", sit_real)
+    await rp.close()
+    # Tarefa 4, etapa 2: o plano vem do "Próximo objetivo" do ESTADO.md, com a hora em que foi escrito
+    ep=await b.new_page(viewport={"width":1200,"height":900}); await ep.add_init_script(mock)
+    await ep.add_init_script("window.__FS['ESTADO.md']=%s;" % json.dumps("# Estado\n\nÚltima atualização: 11/12/2026, 16h16, no fechamento.\n\n## Próximo objetivo\n\n1. Recados do Vini.\n2. Sobras acima.\n\n## Perguntas ao Vini\n\nNenhuma.\n"))
+    await ep.goto(PAGINA); await ep.wait_for_timeout(1500); await ep.evaluate("location.hash='#gestao'"); await ep.wait_for_timeout(400)
+    pe = await ep.evaluate("() => ({tit: document.getElementById('g-plano').textContent, itens: [...document.querySelectorAll('#vista-gestao .plano-it')].map(li => li.innerText), nota: document.querySelector('#g-plano ~ ul + p').textContent})"); print("plano do ESTADO:", pe)
+    # Tarefa 4, etapa 3: sem "entregas hoje" (contava trechos); tarefas que andaram hoje contam só linhas com tarefa
+    await ep.evaluate("location.hash='#geral'"); await ep.wait_for_timeout(300)
+    tres = await ep.inner_text("#vista-geral .tres"); print("três números:", tres.replace("\n"," "))
+    await ep.close()
+    assert pe["tit"] == "Próximo objetivo" and pe["itens"] == ["Recados do Vini.","Sobras acima."] and "em 11/12 às 16h16" in pe["nota"], "plano devia vir do ESTADO.md com a hora: %s" % pe
+    assert "entregas" not in tres and "5 tarefas andaram" in tres.replace("\n"," "), "números do topo errados: %s" % tres
+    assert len(sit_real) == 10 and all("Aprovada por você em 11/12" in s for s in sit_real), "com a lista real, alguma tela ficou sem situação: %s" % sit_real
     # C3 (5), 11/12: lista numerada e linha sem "quem:" também são plano (antes sumiam e a tela dizia que não havia plano)
     dn = "# Diário\n\n### De onde a rodada das 6h continua\n\n1. Item (3) da ordem do Vini, próxima tela: Reuniões, depois Funil.\n2. Cada agente usa nome próprio nos scripts.\n- Tarefa 16 (construtor): pé da revisão dizendo o que cada botão faz; Confirmar do lado pessoal também no quadro Entrou agora; contador de Tarefas igual no ícone e no Início (16 contra 15). Depois o item 2.\n  - detalhe recuado não é item\n\n### Para o Vini\n\n- Nenhuma pergunta.\n"
     for larg in (390, 320):
