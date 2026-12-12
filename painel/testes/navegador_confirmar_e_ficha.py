@@ -90,6 +90,8 @@ def rodar(b, largo, falhas):
     ficha = pg.locator("main").inner_text()
     if "Etapa: Em retomada" not in ficha:
         falhas.append("%s: Levar para a ficha depois de Confirmar tudo não mudou a etapa da Cantina" % nome)
+    if "assumiu a cozinha" not in ficha:  # revisor (12/12, 11h16): o pessoal marcado chega à ficha
+        falhas.append("%s: o lado pessoal marcado antes de Confirmar tudo não chegou à ficha" % nome)
     # sessão das 10h de 12/12 (sobra da tarefa 16): o Pietro, só para entrega, vira segundo contato com Ligar
     outro = pg.locator("[data-k=f-outros]")
     if not outro.count() or "Pietro" not in outro.inner_text() or not pg.locator("[data-k='f-outro-ligar:0']").count():
