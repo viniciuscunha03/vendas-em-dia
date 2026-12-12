@@ -480,6 +480,9 @@ def principal():
         # sessão das 04h de 12/12 (tarefa 11, etapa 2): nota do cliente na ficha
         from testes.navegador_nota import checar as checar_nota
         falhas.extend(checar_nota(b))
+        # sessão das 10h de 12/12 (tarefa 11, etapas 3 e 4): pedir a nota pelo WhatsApp, com trava
+        from testes.navegador_pesquisa import checar as checar_pesquisa
+        falhas.extend(checar_pesquisa(b))
         b.close()
     for k, v in relatorio.items():
         if v["erros"]:

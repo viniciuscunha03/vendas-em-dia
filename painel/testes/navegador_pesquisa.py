@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Teste no Chromium (tarefa 11, etapas 3 e 4, sessão das 10h de 12/12), na demonstração, em 390 e 1280 px.
+
+Na ficha do Mercado Sol, "Pedir a nota pelo WhatsApp" abre a folha com as duas perguntas; Abrir no WhatsApp (simulado)
+e Mandei registram o pedido; pedir de novo mostra só o motivo da trava, sem Abrir. Na ficha da Aurora (problema aberto),
+a folha diz para resolver antes. Na Feira Fina (pediu para não ser chamada), o pedido nem aparece.
+Também roda dentro de testes/navegador.py (checar).
+
+Uso: python3 testes/navegador_pesquisa.py
+"""
+import os
+import sys
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, RAIZ)
+sys.path.insert(0, os.path.join(RAIZ, "ferramentas"))
+
+from playwright.sync_api import sync_playwright  # noqa: E402
+
+from testes.navegador import DEMO, contexto, vigiar  # noqa: E402
+
+
+def rodar(b, largo, falhas):
+    nome = "1280" if largo else "390"
+    c = contexto(b, largo)
+    pg = c.new_page()
+    erros, fora = vigiar(pg, "file://")
+    pg.goto(DEMO + "#/clientes/5")
+    pg.wait_for_selector("[data-k=f-pedir-nota]")
+    caixa = pg.locator("[data-k=f-pedir-nota]").bounding_box()
+    if not caixa or caixa["height"] < 44:
+        falhas.append("%s: Pedir a nota menor que 44 px" % nome)
+    pg.click("[data-k=f-pedir-nota]")
+    pg.wait_for_selector("[data-k=wa-texto]")
+    if "de 0 a 10" not in pg.locator("[data-k=wa-texto]").input_value():
+        falhas.append("%s: a folha não traz as duas perguntas" % nome)
+    pg.click("[data-k=wa-abrir]")
+    pg.wait_for_selector("[data-k=wa-mandei]")
+    pg.click("[data-k=wa-mandei]")
+    pg.wait_for_timeout(600)
+    if "Pedido da nota no WhatsApp" not in pg.locator("main").inner_text():
+        falhas.append("%s: o Mandei não registrou o pedido na linha do tempo" % nome)
+    pg.click("[data-k=f-pedir-nota]")
+    pg.wait_for_selector("[data-k=pq-motivo]")
+    if "Você pediu a nota em" not in pg.locator("[data-k=pq-motivo]").inner_text() or pg.locator("#folha [data-k=wa-abrir]").count():
+        falhas.append("%s: pedir de novo devia só mostrar a trava de 90 dias" % nome)
+    pg.click("[data-k=pq-ok]")
+    pg.goto(DEMO + "#/clientes/1")
+    pg.wait_for_selector("[data-k=f-pedir-nota]")
+    pg.click("[data-k=f-pedir-nota]")
+    pg.wait_for_selector("[data-k=pq-motivo]")
+    if "problema aberto" not in pg.locator("[data-k=pq-motivo]").inner_text():
+        falhas.append("%s: com problema aberto a folha devia mandar resolver antes" % nome)
+    pg.keyboard.press("Escape")
+    pg.goto(DEMO + "#/clientes/20")
+    pg.wait_for_selector("[data-k=f-nota]")
+    if pg.locator("[data-k=f-pedir-nota]").count():
+        falhas.append("%s: quem pediu para não ser chamado não pode ter Pedir a nota" % nome)
+    if pg.evaluate("document.documentElement.scrollWidth > innerWidth + 1"):
+        falhas.append("%s: a ficha passa da largura da tela" % nome)
+    c.close()
+    if erros:
+        falhas.append("%s: erros no console: %s" % (nome, erros))
+    if fora:
+        falhas.append("%s: requisições para fora: %s" % (nome, fora))
+
+
+def checar(b):
+    """Roda as checagens com o navegador já aberto e devolve as falhas (usado também por testes/navegador.py)."""
+    falhas = []
+    rodar(b, False, falhas)
+    rodar(b, True, falhas)
+    return falhas
+
+
+def principal():
+    import gerar_demo
+    gerar_demo.gerar()
+    with sync_playwright() as pw:
+        b = pw.chromium.launch()
+        falhas = checar(b)
+        b.close()
+    if falhas:
+        print("\n".join(falhas))
+        sys.exit(1)
+    print("OK: pedir a nota pelo WhatsApp, com trava e Mandei, 390 e 1280 px.")
+
+
+if __name__ == "__main__":
+    principal()

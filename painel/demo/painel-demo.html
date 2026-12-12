@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vpU9RkaiGh5JX2HpZ1BbTVuNFDHnjzEywYyILOpvY6E='; style-src 'sha256-QLd+FNPiyxxA1BBkSL8Tk4ZAIC7J+mUlcpPc4HE8opc='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9/VA+uVja1VLi+yx3xsuhNjOPqNHdxk0fypNsvBwwCQ='; style-src 'sha256-QLd+FNPiyxxA1BBkSL8Tk4ZAIC7J+mUlcpPc4HE8opc='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -1772,6 +1772,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     "No almoço, deixe o celular de lado por alguns minutos."
   ];
   var DIAS_CONVERSA = 15;
+  var INTERVALO_PESQUISA_DIAS = 90; /* igual a servidor/nucleo.py: pedido da nota uma vez a cada três meses */
   function bemEstar() {
     var h = hoje(), ligada = !!pref("dica_dia", true), n = diasEntre("1970-01-01", h);
     var ultima = pref("conversa_em", ""), dias = ultima ? diasEntre(ultima, h) : null;
@@ -2066,6 +2067,36 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     });
     var prazo = baixa ? ESPERA.prazoExpediente(agora(), ESPERA.PRAZO_PROBLEMA_H, jornada()) : ""; /* a mensagem diz a data do prazo (igual ao servidor) */
     return { ok: true, desfazer: true, mensagem: "Nota " + n + " registrada" + (baixa ? ": ligar até " + ddmm(prazo) + " às " + prazo.slice(11, 16) : nc && n <= 6 ? ". Pediu para não ser chamado: fica só no histórico" : "") };
+  }
+  /* tarefa 11, etapas 3 e 4: pedido da nota, travado como no servidor (igual a pesquisa_nota e pesquisa_mandei) */
+  function pesquisaNota(cid) {
+    var c = contato(cid), p = c.nome.split(/\s+/)[0], motivo = "";
+    if (naoChamarDe(c)) motivo = "Pediu para não ser chamado.";
+    else if (!c.telefone) motivo = "Sem WhatsApp na ficha.";
+    else if (problemaAberto(cid)) motivo = "Tem um problema aberto. Resolva antes de pedir a nota.";
+    else {
+      var l = atividadesDe(cid), h = hoje();
+      for (var i = l.length - 1; i >= 0; i--) {
+        var a = l[i], d = a.quando.slice(0, 10);
+        if (a.resultado === "detrator" && !a.feito) { motivo = "A nota baixa de " + ddmm(d) + " ainda espera sua ligação."; break; }
+        if (["pesquisa", "nota", "detrator"].indexOf(a.resultado) >= 0 && diasEntre(d, h) < INTERVALO_PESQUISA_DIAS) {
+          motivo = "Você " + (a.resultado === "pesquisa" ? "pediu" : "registrou") + " a nota em " + ddmm(d) + ". A próxima, a partir de " + ddmm(maisDias(d, INTERVALO_PESQUISA_DIAS)) + ".";
+          break;
+        }
+      }
+    }
+    var texto = "Oi, " + p + "! " + F.vendedor + ", da " + F.empresa + ". Duas perguntas rápidas: de 0 a 10, qual a chance de você nos recomendar a um amigo ou colega? E qual o principal motivo da sua nota?";
+    return { pode: !motivo, motivo: motivo, texto: motivo ? "" : texto };
+  }
+  function pesquisaMandei(cid, b) {
+    var c = contato(cid), pq = pesquisaNota(cid);
+    if (!pq.pode) throw new Erro(pq.motivo, 409);
+    var texto = limpo(b.texto, 1500, true, "texto da mensagem");
+    grupo("Pedido da nota registrado", function () {
+      var n = negocioAberto(cid);
+      novaAtividade("whatsapp", "Pedido da nota no WhatsApp", texto, cid, n ? n.id : null, { origem: "whatsapp", resultado: "pesquisa" });
+    });
+    return { ok: true, desfazer: true, mensagem: "Pedido da nota registrado. Quando " + c.nome.split(/\s+/)[0] + " responder, registre a nota." };
   }
   function clienteRespondeu(cid, b) {
     var c = contato(cid), r = b.resposta, msg = "";
@@ -3254,6 +3285,8 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     ["POST", /^\/api\/clientes\/(\d+)\/whatsapp$/, function (q, c, i) { return whatsappMandei(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/escreveu$/, function (q, c, i) { return clienteEscreveu(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/nota$/, function (q, c, i) { return notaDoCliente(i, c); }],
+    ["GET", /^\/api\/clientes\/(\d+)\/pesquisa$/, function (q, c, i) { return pesquisaNota(i); }],
+    ["POST", /^\/api\/clientes\/(\d+)\/pesquisa$/, function (q, c, i) { return pesquisaMandei(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/respondeu$/, function (q, c, i) { return clienteRespondeu(i, c); }],
     ["POST", /^\/api\/tarefas\/(\d+)$/, function (q, c, i) { return concluirTarefa(i, c); }],
     ["POST", /^\/api\/atividades\/(\d+)\/pessoal$/, function (q, c, i) { return pessoalConfirmar(i, c); }],
@@ -4953,6 +4986,7 @@ function blocoPorQue(f, escreveu) {
     acoes,
     /* tarefa 11, etapa 2: a nota que o cliente deu (0 a 6 vira "Ligar" em Tarefas, com prazo de 48 horas de trabalho) */
     el("button", { type: "button", "class": "ligacao", k: "f-nota", on: { click: function () { folhaNota(f); } } }, "Registrar a nota que o cliente deu"),
+    f.nao_chamar || !f.whatsapp ? null : el("button", { type: "button", "class": "ligacao", k: "f-pedir-nota", on: { click: function () { folhaWhatsApp(f.id, true); } } }, "Pedir a nota pelo WhatsApp"),
     f.nao_chamar ? el("p", { "class": "nota", k: "f-nao-chamar-nota", text: "Ligação, WhatsApp e e-mail ficam desligados." }) : null,
     pr ? link([icone("reuniao", 18), "Preparar a reunião de " + pr.data_rotulo + ", " + pr.inicio], "#/reunioes/" + pr.id, { "class": "bt quieto pequeno", k: "f-preparar" }) : null]);
 }
@@ -5176,8 +5210,15 @@ function folhaEmail(f) {
 }
 
 /* WhatsApp: o painel prepara a mensagem; o vendedor envia no aplicativo e volta para marcar Mandei */
-function folhaWhatsApp(cid) {
-  api("GET", "/api/clientes/" + cid + "/whatsapp").then(function (w) {
+/* tarefa 11, etapas 3 e 4: com pesquisa, a mesma folha pede a nota; o servidor trava (problema aberto, nota baixa sem
+   ligação, 90 dias) e só registra no Mandei, o sim da vendedora */
+function folhaWhatsApp(cid, pesquisa) {
+  var base = "/api/clientes/" + cid + (pesquisa ? "/pesquisa" : "/whatsapp");
+  api("GET", base).then(function (w) {
+    if (pesquisa && !w.pode) {
+      abrirFolha("Pedir a nota", [el("p", { k: "pq-motivo", text: w.motivo }), botao("Entendi", { "class": "bt cheio", k: "pq-ok" }, fecharFolha)]);
+      return;
+    }
     var texto = el("textarea", { id: "wa-texto", rows: "6", k: "wa-texto", value: w.texto });
     var erro = erroCampo();
     var passo2 = el("div", { "class": "sec", hidden: true });
@@ -5192,15 +5233,16 @@ function folhaWhatsApp(cid) {
             el("details", { "class": "dobra" }, [el("summary", null, "Ver o endereço completo"), el("code", { text: r.endereco })])]) : null,
           el("p", { text: "Enviou a mensagem para o cliente?" }),
           el("div", { "class": "grade-2" }, [
-            botao("Mandei", { "class": "bt cheio", k: "wa-mandei" }, function (ev) { enviarFolha(ev.currentTarget, erro, "POST", "/api/clientes/" + cid + "/whatsapp", { texto: texto.value }); }),
+            botao("Mandei", { "class": "bt cheio", k: "wa-mandei" }, function (ev) { enviarFolha(ev.currentTarget, erro, "POST", base, { texto: texto.value }); }),
             botao("Ainda não", { k: "wa-ainda" }, fecharFolha)])
         ]);
         passo2.hidden = false; abrir.hidden = true;
         var m = passo2.querySelector("[data-k=wa-mandei]"); if (m) m.focus();
       }, function (e) { erro.textContent = e.message; });
     });
-    abrirFolha("Mensagem pronta", [
-      el("p", { "class": "origem" }, [el("span", null, [w.hora ? "Sugestão do " : "", el("b", { text: w.origem }), w.hora ? ", às " + w.hora : "", ". De: " + w.fontes.join(", ") + ". Edite à vontade."])]),
+    abrirFolha(pesquisa ? "Pedir a nota" : "Mensagem pronta", [
+      pesquisa ? el("p", { "class": "origem", k: "pq-origem" }, [el("span", { text: "Duas perguntas. Edite à vontade." })])
+        : el("p", { "class": "origem" }, [el("span", null, [w.hora ? "Sugestão do " : "", el("b", { text: w.origem }), w.hora ? ", às " + w.hora : "", ". De: " + w.fontes.join(", ") + ". Edite à vontade."])]),
       el("label", { "for": "wa-texto", "class": "so-leitor", text: "Texto da mensagem" }), texto, erro, abrir, passo2
     ]);
   }, function (e) { avisar(e.message, false); });

@@ -42,6 +42,7 @@ DICAS_DIA = [
     "No almoço, deixe o celular de lado por alguns minutos.",
 ]
 DIAS_CONVERSA = 15
+INTERVALO_PESQUISA_DIAS = 90  # pedido da nota: uma vez a cada três meses por cliente (documento do produto, achado 10)
 PRAZO_CURTO = " horas"  # passo com prazo em horas (ex.: "até 48 horas") abre os retornos de hoje
 GRUPOS_CAIXA = [("precisa", "Precisa de resposta"), ("aguardando", "Aguardando cliente"), ("outros", "Outros")]
 
@@ -1121,6 +1122,47 @@ class Painel(Reunioes):
         prazo = esp_.prazo_expediente(self.agora(), esp_.PRAZO_PROBLEMA_H, self.jornada) if baixa else ""
         fim = (": ligar até %s às %s" % (u.ddmm(prazo), prazo[11:16])) if baixa else (". Pediu para não ser chamado: fica só no histórico" if nc and n <= 6 else "")
         return {"ok": True, "desfazer": True, "mensagem": "Nota %d registrada%s" % (n, fim)}
+
+    def pesquisa_nota(self, cid):
+        """Tarefa 11, etapas 3 e 4 (sessão das 10h de 12/12): o pedido da nota em duas perguntas (método Bain, documento do
+        produto, achado 10). Travado aqui, não só na tela: quem pediu para não ser chamado, sem WhatsApp, problema aberto,
+        nota baixa ainda sem ligação, ou nota pedida ou registrada nos últimos 90 dias. Igual na demonstração (pesquisaNota)."""
+        c = self.contato(cid)
+        primeiro = c["nome"].split()[0]
+        motivo = ""
+        if self.nao_chamar(c):
+            motivo = "Pediu para não ser chamado."
+        elif not c["telefone"]:
+            motivo = "Sem WhatsApp na ficha."
+        elif self.problema_aberto(cid):
+            motivo = "Tem um problema aberto. Resolva antes de pedir a nota."
+        else:
+            hoje = self.hoje()
+            for a in reversed(self.atividades_de(cid)):
+                if a["resultado"] == "detrator" and not a["feito"]:
+                    motivo = "A nota baixa de %s ainda espera sua ligação." % u.ddmm(a["quando"][:10])
+                    break
+                if a["resultado"] in ("pesquisa", "nota", "detrator") and u.dias_entre(a["quando"][:10], hoje) < INTERVALO_PESQUISA_DIAS:
+                    pediu = "pediu" if a["resultado"] == "pesquisa" else "registrou"
+                    motivo = "Você %s a nota em %s. A próxima, a partir de %s." % (
+                        pediu, u.ddmm(a["quando"][:10]), u.ddmm(u.mais_dias(a["quando"][:10], INTERVALO_PESQUISA_DIAS)))
+                    break
+        texto = ("Oi, %s! %s, da %s. Duas perguntas rápidas: de 0 a 10, qual a chance de você nos recomendar a um amigo "
+                 "ou colega? E qual o principal motivo da sua nota?" % (primeiro, self.vendedor, self.empresa))
+        return {"pode": not motivo, "motivo": motivo, "texto": "" if motivo else texto}
+
+    def pesquisa_mandei(self, cid, corpo):
+        """Só registra quando a vendedora toca em Mandei, depois de abrir o WhatsApp: o painel nunca envia sozinho."""
+        c = self.contato(cid)
+        p = self.pesquisa_nota(cid)
+        if not p["pode"]:
+            raise Erro(p["motivo"], 409)
+        texto = u.limpo(corpo.get("texto"), 1500, True, "texto da mensagem")
+        with self.reg.grupo("Pedido da nota registrado"):
+            neg = self.negocio_aberto(cid)
+            self.nova_atividade("whatsapp", "Pedido da nota no WhatsApp", texto, cid, neg["id"] if neg else None, origem="whatsapp",
+                                resultado="pesquisa")
+        return {"ok": True, "desfazer": True, "mensagem": "Pedido da nota registrado. Quando %s responder, registre a nota." % c["nome"].split()[0]}
 
     def cliente_respondeu(self, cid, corpo):
         c = self.contato(cid)

@@ -125,6 +125,7 @@ function blocoPorQue(f, escreveu) {
     acoes,
     /* tarefa 11, etapa 2: a nota que o cliente deu (0 a 6 vira "Ligar" em Tarefas, com prazo de 48 horas de trabalho) */
     el("button", { type: "button", "class": "ligacao", k: "f-nota", on: { click: function () { folhaNota(f); } } }, "Registrar a nota que o cliente deu"),
+    f.nao_chamar || !f.whatsapp ? null : el("button", { type: "button", "class": "ligacao", k: "f-pedir-nota", on: { click: function () { folhaWhatsApp(f.id, true); } } }, "Pedir a nota pelo WhatsApp"),
     f.nao_chamar ? el("p", { "class": "nota", k: "f-nao-chamar-nota", text: "Ligação, WhatsApp e e-mail ficam desligados." }) : null,
     pr ? link([icone("reuniao", 18), "Preparar a reunião de " + pr.data_rotulo + ", " + pr.inicio], "#/reunioes/" + pr.id, { "class": "bt quieto pequeno", k: "f-preparar" }) : null]);
 }
@@ -348,8 +349,15 @@ function folhaEmail(f) {
 }
 
 /* WhatsApp: o painel prepara a mensagem; o vendedor envia no aplicativo e volta para marcar Mandei */
-function folhaWhatsApp(cid) {
-  api("GET", "/api/clientes/" + cid + "/whatsapp").then(function (w) {
+/* tarefa 11, etapas 3 e 4: com pesquisa, a mesma folha pede a nota; o servidor trava (problema aberto, nota baixa sem
+   ligação, 90 dias) e só registra no Mandei, o sim da vendedora */
+function folhaWhatsApp(cid, pesquisa) {
+  var base = "/api/clientes/" + cid + (pesquisa ? "/pesquisa" : "/whatsapp");
+  api("GET", base).then(function (w) {
+    if (pesquisa && !w.pode) {
+      abrirFolha("Pedir a nota", [el("p", { k: "pq-motivo", text: w.motivo }), botao("Entendi", { "class": "bt cheio", k: "pq-ok" }, fecharFolha)]);
+      return;
+    }
     var texto = el("textarea", { id: "wa-texto", rows: "6", k: "wa-texto", value: w.texto });
     var erro = erroCampo();
     var passo2 = el("div", { "class": "sec", hidden: true });
@@ -364,15 +372,16 @@ function folhaWhatsApp(cid) {
             el("details", { "class": "dobra" }, [el("summary", null, "Ver o endereço completo"), el("code", { text: r.endereco })])]) : null,
           el("p", { text: "Enviou a mensagem para o cliente?" }),
           el("div", { "class": "grade-2" }, [
-            botao("Mandei", { "class": "bt cheio", k: "wa-mandei" }, function (ev) { enviarFolha(ev.currentTarget, erro, "POST", "/api/clientes/" + cid + "/whatsapp", { texto: texto.value }); }),
+            botao("Mandei", { "class": "bt cheio", k: "wa-mandei" }, function (ev) { enviarFolha(ev.currentTarget, erro, "POST", base, { texto: texto.value }); }),
             botao("Ainda não", { k: "wa-ainda" }, fecharFolha)])
         ]);
         passo2.hidden = false; abrir.hidden = true;
         var m = passo2.querySelector("[data-k=wa-mandei]"); if (m) m.focus();
       }, function (e) { erro.textContent = e.message; });
     });
-    abrirFolha("Mensagem pronta", [
-      el("p", { "class": "origem" }, [el("span", null, [w.hora ? "Sugestão do " : "", el("b", { text: w.origem }), w.hora ? ", às " + w.hora : "", ". De: " + w.fontes.join(", ") + ". Edite à vontade."])]),
+    abrirFolha(pesquisa ? "Pedir a nota" : "Mensagem pronta", [
+      pesquisa ? el("p", { "class": "origem", k: "pq-origem" }, [el("span", { text: "Duas perguntas. Edite à vontade." })])
+        : el("p", { "class": "origem" }, [el("span", null, [w.hora ? "Sugestão do " : "", el("b", { text: w.origem }), w.hora ? ", às " + w.hora : "", ". De: " + w.fontes.join(", ") + ". Edite à vontade."])]),
       el("label", { "for": "wa-texto", "class": "so-leitor", text: "Texto da mensagem" }), texto, erro, abrir, passo2
     ]);
   }, function (e) { avisar(e.message, false); });

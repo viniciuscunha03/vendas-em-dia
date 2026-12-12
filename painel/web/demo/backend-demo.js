@@ -587,6 +587,7 @@
     "No almoço, deixe o celular de lado por alguns minutos."
   ];
   var DIAS_CONVERSA = 15;
+  var INTERVALO_PESQUISA_DIAS = 90; /* igual a servidor/nucleo.py: pedido da nota uma vez a cada três meses */
   function bemEstar() {
     var h = hoje(), ligada = !!pref("dica_dia", true), n = diasEntre("1970-01-01", h);
     var ultima = pref("conversa_em", ""), dias = ultima ? diasEntre(ultima, h) : null;
@@ -881,6 +882,36 @@
     });
     var prazo = baixa ? ESPERA.prazoExpediente(agora(), ESPERA.PRAZO_PROBLEMA_H, jornada()) : ""; /* a mensagem diz a data do prazo (igual ao servidor) */
     return { ok: true, desfazer: true, mensagem: "Nota " + n + " registrada" + (baixa ? ": ligar até " + ddmm(prazo) + " às " + prazo.slice(11, 16) : nc && n <= 6 ? ". Pediu para não ser chamado: fica só no histórico" : "") };
+  }
+  /* tarefa 11, etapas 3 e 4: pedido da nota, travado como no servidor (igual a pesquisa_nota e pesquisa_mandei) */
+  function pesquisaNota(cid) {
+    var c = contato(cid), p = c.nome.split(/\s+/)[0], motivo = "";
+    if (naoChamarDe(c)) motivo = "Pediu para não ser chamado.";
+    else if (!c.telefone) motivo = "Sem WhatsApp na ficha.";
+    else if (problemaAberto(cid)) motivo = "Tem um problema aberto. Resolva antes de pedir a nota.";
+    else {
+      var l = atividadesDe(cid), h = hoje();
+      for (var i = l.length - 1; i >= 0; i--) {
+        var a = l[i], d = a.quando.slice(0, 10);
+        if (a.resultado === "detrator" && !a.feito) { motivo = "A nota baixa de " + ddmm(d) + " ainda espera sua ligação."; break; }
+        if (["pesquisa", "nota", "detrator"].indexOf(a.resultado) >= 0 && diasEntre(d, h) < INTERVALO_PESQUISA_DIAS) {
+          motivo = "Você " + (a.resultado === "pesquisa" ? "pediu" : "registrou") + " a nota em " + ddmm(d) + ". A próxima, a partir de " + ddmm(maisDias(d, INTERVALO_PESQUISA_DIAS)) + ".";
+          break;
+        }
+      }
+    }
+    var texto = "Oi, " + p + "! " + F.vendedor + ", da " + F.empresa + ". Duas perguntas rápidas: de 0 a 10, qual a chance de você nos recomendar a um amigo ou colega? E qual o principal motivo da sua nota?";
+    return { pode: !motivo, motivo: motivo, texto: motivo ? "" : texto };
+  }
+  function pesquisaMandei(cid, b) {
+    var c = contato(cid), pq = pesquisaNota(cid);
+    if (!pq.pode) throw new Erro(pq.motivo, 409);
+    var texto = limpo(b.texto, 1500, true, "texto da mensagem");
+    grupo("Pedido da nota registrado", function () {
+      var n = negocioAberto(cid);
+      novaAtividade("whatsapp", "Pedido da nota no WhatsApp", texto, cid, n ? n.id : null, { origem: "whatsapp", resultado: "pesquisa" });
+    });
+    return { ok: true, desfazer: true, mensagem: "Pedido da nota registrado. Quando " + c.nome.split(/\s+/)[0] + " responder, registre a nota." };
   }
   function clienteRespondeu(cid, b) {
     var c = contato(cid), r = b.resposta, msg = "";
@@ -2069,6 +2100,8 @@
     ["POST", /^\/api\/clientes\/(\d+)\/whatsapp$/, function (q, c, i) { return whatsappMandei(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/escreveu$/, function (q, c, i) { return clienteEscreveu(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/nota$/, function (q, c, i) { return notaDoCliente(i, c); }],
+    ["GET", /^\/api\/clientes\/(\d+)\/pesquisa$/, function (q, c, i) { return pesquisaNota(i); }],
+    ["POST", /^\/api\/clientes\/(\d+)\/pesquisa$/, function (q, c, i) { return pesquisaMandei(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/respondeu$/, function (q, c, i) { return clienteRespondeu(i, c); }],
     ["POST", /^\/api\/tarefas\/(\d+)$/, function (q, c, i) { return concluirTarefa(i, c); }],
     ["POST", /^\/api\/atividades\/(\d+)\/pessoal$/, function (q, c, i) { return pessoalConfirmar(i, c); }],
