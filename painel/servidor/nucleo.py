@@ -1046,7 +1046,9 @@ class Painel(Reunioes):
                     contou=self.o_que_contou(c, linha),
                     whatsapp=bool(c["telefone"]) and not l["nao_chamar"], espera=esp,
                     # 10/12 (vendedora, 15h24): quem pediu para não ser chamado não tem Ligar nem E-mail ativos
-                    pode_ligar=bool(c["telefone"]) and not l["nao_chamar"], pode_email=bool(c["email"]) and not l["nao_chamar"])
+                    pode_ligar=bool(c["telefone"]) and not l["nao_chamar"], pode_email=bool(c["email"]) and not l["nao_chamar"],
+                    # usuária de teste (12/12, 10h20): a trava do pedido da nota aparece na ficha, antes de tocar
+                    pedir_nota={k: v for k, v in self.pesquisa_nota(cid).items() if k != "texto"})
 
     def o_que_contou(self, c, linha):
         """Tarefa 12, etapa 5: o que a pessoa contou, para o Antes de ligar. Só lembrete, nunca mensagem pronta.
@@ -1135,7 +1137,7 @@ class Painel(Reunioes):
         elif not c["telefone"]:
             motivo = "Sem WhatsApp na ficha."
         elif self.problema_aberto(cid):
-            motivo = "Tem um problema aberto. Resolva antes de pedir a nota."
+            motivo = "Tem um problema aberto: resolva antes."
         else:
             hoje = self.hoje()
             for a in reversed(self.atividades_de(cid)):
@@ -1273,6 +1275,10 @@ class Painel(Reunioes):
         c = self.contato(cid)
         if self.nao_chamar(c):
             raise Erro("Este cliente pediu para não ser chamado.")
+        if corpo.get("pesquisa") is True:  # revisor (12/12, 10h19): o pedido da nota confere a trava também ao abrir
+            p = self.pesquisa_nota(cid)
+            if not p["pode"]:
+                raise Erro(p["motivo"], 409)
         texto = u.limpo(corpo.get("texto"), 1500, True, "texto da mensagem")
         r = self.con["mensageria"].preparar(c["telefone"], texto)
         self.lidos["mensageria"] = self.agora()   # o WhatsApp não lê nada: guarda a última conversa aberta

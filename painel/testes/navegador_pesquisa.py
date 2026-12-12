@@ -40,18 +40,18 @@ def rodar(b, largo, falhas):
     pg.wait_for_timeout(600)
     if "Pedido da nota no WhatsApp" not in pg.locator("main").inner_text():
         falhas.append("%s: o Mandei não registrou o pedido na linha do tempo" % nome)
-    pg.click("[data-k=f-pedir-nota]")
-    pg.wait_for_selector("[data-k=pq-motivo]")
-    if "Você pediu a nota em" not in pg.locator("[data-k=pq-motivo]").inner_text() or pg.locator("#folha [data-k=wa-abrir]").count():
-        falhas.append("%s: pedir de novo devia só mostrar a trava de 90 dias" % nome)
-    pg.click("[data-k=pq-ok]")
+    if pg.locator("[data-k=f-pedir-nota]").count() or "você pediu a nota em" not in pg.locator("[data-k=f-pedir-trava]").inner_text():
+        falhas.append("%s: depois do Mandei a ficha devia mostrar a trava de 90 dias" % nome)
+    if "WhatsApp, WhatsApp" in pg.locator("main").inner_text():
+        falhas.append("%s: a linha do tempo repete WhatsApp, WhatsApp" % nome)
+    pg.wait_for_timeout(300)
+    # usuária de teste (12/12, 10h20): a trava aparece na ficha antes de tocar, sem o link
     pg.goto(DEMO + "#/clientes/1")
-    pg.wait_for_selector("[data-k=f-pedir-nota]")
-    pg.click("[data-k=f-pedir-nota]")
-    pg.wait_for_selector("[data-k=pq-motivo]")
-    if "problema aberto" not in pg.locator("[data-k=pq-motivo]").inner_text():
-        falhas.append("%s: com problema aberto a folha devia mandar resolver antes" % nome)
-    pg.keyboard.press("Escape")
+    pg.wait_for_selector("[data-k=f-nota]")
+    if pg.locator("[data-k=f-pedir-nota]").count() or "problema aberto" not in pg.locator("[data-k=f-pedir-trava]").inner_text():
+        falhas.append("%s: com problema aberto a ficha devia dizer a trava, sem o Pedir" % nome)
+    if "WhatsApp, WhatsApp" in pg.locator("main").inner_text():
+        falhas.append("%s: a linha do tempo repete WhatsApp, WhatsApp" % nome)
     pg.goto(DEMO + "#/clientes/20")
     pg.wait_for_selector("[data-k=f-nota]")
     if pg.locator("[data-k=f-pedir-nota]").count():

@@ -1157,3 +1157,7 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .origem.com-fontes > span{white-space:normal;overflow:visible}
 
 @media (min-width:900px){ .caixa-email #resposta{min-height:72px} }
+/* tarefa 11, etapas 3 e 4 (12/12, 10h): nota do cliente na ficha, pedir e registrar na mesma linha; a trava aparece antes de tocar */
+.nota-cli .r{font-size:var(--t-meta);color:var(--suave);margin:0}
+.nota-cli-bts{display:flex;flex-wrap:wrap;column-gap:var(--e3);margin-left:calc(-1 * var(--e1))}
+.nota-cli .nota{margin:0}

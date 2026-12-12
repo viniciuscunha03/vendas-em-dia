@@ -71,6 +71,16 @@ class TestPesquisaNota(unittest.TestCase):
         self.assertEqual(r["motivo"], "Pediu para não ser chamado.")
         self.assertEqual(chamar(p, "POST", "/api/clientes/%d/pesquisa" % FEIRA, {"texto": "Oi"})[0], 409)
 
+    def test_abrir_confere_a_trava_e_a_ficha_mostra_antes(self):
+        """Revisor e usuária de teste (12/12, 10h20): Abrir no WhatsApp do pedido da nota também trava; a ficha diz o motivo."""
+        p = apoio.painel()
+        self.assertEqual(chamar(p, "POST", "/api/clientes/%d/whatsapp/abrir" % AURORA, {"texto": "Oi! De 0 a 10?", "pesquisa": True})[0], 409)
+        self.assertEqual(chamar(p, "POST", "/api/clientes/%d/whatsapp/abrir" % AURORA, {"texto": "Oi, tudo bem?"})[0], 200)
+        f = chamar(p, "GET", "/api/clientes/%d" % AURORA)[1]
+        self.assertFalse(f["pedir_nota"]["pode"])
+        self.assertIn("problema aberto", f["pedir_nota"]["motivo"])
+        self.assertTrue(chamar(p, "GET", "/api/clientes/%d" % SOL)[1]["pedir_nota"]["pode"])
+
     def test_sem_texto_recusa(self):
         p = apoio.painel()
         self.assertEqual(chamar(p, "POST", "/api/clientes/%d/pesquisa" % SOL, {"texto": "  "})[0], 400)
@@ -83,7 +93,7 @@ class TestParidadePesquisa(unittest.TestCase):
         pedidos = [["GET", "/api/clientes/1/pesquisa"], ["GET", "/api/clientes/20/pesquisa"], ["GET", "/api/clientes/5/pesquisa"],
                    ["POST", "/api/clientes/1/pesquisa", {"texto": "Oi"}], ["POST", "/api/clientes/5/pesquisa", {"texto": "Oi, Sol! De 0 a 10?"}],
                    ["GET", "/api/clientes/5/pesquisa"], ["POST", "/api/clientes/9/nota", {"nota": 2}], ["GET", "/api/clientes/9/pesquisa"],
-                   ["GET", "/api/clientes/5"]]
+                   ["GET", "/api/clientes/5"], ["GET", "/api/clientes/1"], ["POST", "/api/clientes/1/whatsapp/abrir", {"texto": "Oi", "pesquisa": True}]]
         py = [dict(zip(("status", "dados"), chamar(p, x[0], x[1], x[2] if len(x) > 2 else None))) for x in pedidos]
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
             json.dump(pedidos, f)
@@ -95,6 +105,7 @@ class TestParidadePesquisa(unittest.TestCase):
         self.assertEqual(py, json.loads(saida))
         self.assertEqual(py[3]["status"], 409)
         self.assertFalse(py[5]["dados"]["pode"])
+        self.assertEqual(py[10]["status"], 409)
 
 
 if __name__ == "__main__":

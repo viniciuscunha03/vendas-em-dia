@@ -124,8 +124,8 @@ function blocoPorQue(f, escreveu) {
       el("div", { "class": "proximo-bts" }, [f.nao_chamar ? null : botao("Mudar", { "class": "bt quieto pequeno", k: "f-proximo", "aria-label": "Mudar o próximo passo" }, function () { folhaProximo(f); }), escreveu])]),
     acoes,
     /* tarefa 11, etapa 2: a nota que o cliente deu (0 a 6 vira "Ligar" em Tarefas, com prazo de 48 horas de trabalho) */
-    el("button", { type: "button", "class": "ligacao", k: "f-nota", on: { click: function () { folhaNota(f); } } }, "Registrar a nota que o cliente deu"),
-    f.nao_chamar || !f.whatsapp ? null : el("button", { type: "button", "class": "ligacao", k: "f-pedir-nota", on: { click: function () { folhaWhatsApp(f.id, true); } } }, "Pedir a nota pelo WhatsApp"),
+    /* etapas 3 e 4 (usuária de teste, 12/12 10h20): pedir e registrar juntos, sob "Nota do cliente"; a trava aparece antes de tocar */
+    blocoNotaCliente(f),
     f.nao_chamar ? el("p", { "class": "nota", k: "f-nao-chamar-nota", text: "Ligação, WhatsApp e e-mail ficam desligados." }) : null,
     pr ? link([icone("reuniao", 18), "Preparar a reunião de " + pr.data_rotulo + ", " + pr.inicio], "#/reunioes/" + pr.id, { "class": "bt quieto pequeno", k: "f-preparar" }) : null]);
 }
@@ -170,7 +170,7 @@ function telaFicha(id, lado) {
         return el("li", { "class": "ev-t" }, [el("span", { "class": "ic" }, icone(ICONE_TIPO[a.tipo] || "nota", 18)),
           el("div", { "class": "l1" }, [el("b", { text: a.titulo }), el("span", { "class": "q", text: a.quando_rotulo })]),
           a.corpo ? el("div", { "class": "c", text: a.corpo }) : null,
-          el("div", { "class": "o", text: a.tipo_rotulo + ", " + a.origem_rotulo }),
+          el("div", { "class": "o", text: a.tipo_rotulo === a.origem_rotulo ? a.tipo_rotulo : a.tipo_rotulo + ", " + a.origem_rotulo }),
           /* rodada das 5h de 11/12 (vendedora: "não achei onde confirmar"): o lado pessoal a confirmar se resolve aqui */
           aConfirmar(a) ? botoesPessoal(a, "") : null]);
       })) : el("p", { "class": "nota", text: "Nenhum contato registrado ainda." })]);
@@ -300,6 +300,15 @@ function blocoEspera(f) {
         botao("Não", { "class": "bt quieto", k: "f-resp-nao" }, resp("nao")), botao("Depois", { "class": "bt quieto", k: "f-resp-depois" }, resp("depois"))])]) : null]);
 }
 
+function blocoNotaCliente(f) {
+  var pn = f.pedir_nota || {}, pede = !f.nao_chamar && f.whatsapp && pn.pode;
+  return el("div", { "class": "nota-cli", role: "group", "aria-labelledby": "f-nota-t" }, [
+    el("p", { "class": "r", id: "f-nota-t", text: "Nota do cliente, de 0 a 10" }),
+    el("div", { "class": "nota-cli-bts" }, [
+      pede ? el("button", { type: "button", "class": "ligacao", k: "f-pedir-nota", on: { click: function () { folhaWhatsApp(f.id, true); } } }, "Pedir pelo WhatsApp") : null,
+      el("button", { type: "button", "class": "ligacao", k: "f-nota", "aria-label": "Registrar a nota que o cliente deu", on: { click: function () { folhaNota(f); } } }, "Registrar a nota")]),
+    !pede && pn.motivo && !f.nao_chamar ? el("p", { "class": "nota", k: "f-pedir-trava", text: "Pedir a nota: " + pn.motivo.charAt(0).toLowerCase() + pn.motivo.slice(1) }) : null]);
+}
 function folhaNota(f) {
   var nota = el("select", { k: "nota-n" }, [el("option", { value: "", text: "Escolha" })].concat([10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map(function (n) { return el("option", { value: String(n), text: String(n) }); })));
   var motivo = el("textarea", { rows: "3", maxlength: "500", placeholder: "O que o cliente disse", k: "nota-motivo" });
@@ -363,7 +372,7 @@ function folhaWhatsApp(cid, pesquisa) {
     var passo2 = el("div", { "class": "sec", hidden: true });
     var abrir = botao([icone("whats", 20), "Abrir no WhatsApp"], { "class": "bt cheio", k: "wa-abrir" }, function () {
       erro.textContent = "";
-      api("POST", "/api/clientes/" + cid + "/whatsapp/abrir", { texto: texto.value }).then(function (r) {
+      api("POST", "/api/clientes/" + cid + "/whatsapp/abrir", { texto: texto.value, pesquisa: pesquisa ? true : null }).then(function (r) {
         limpar(passo2);
         junta(passo2, [
           r.simulado ? el("div", { "class": "simulacao", role: "status" }, [el("b", { text: "Simulação: nada foi aberto." }),

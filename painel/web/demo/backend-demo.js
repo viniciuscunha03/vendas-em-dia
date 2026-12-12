@@ -831,7 +831,8 @@
       ultimo_combinado: ultimoCombinado(cid), problema_aberto: problemaAberto(cid), contou: oQueContou(c, linha),
       conversas: associados("contato", cid, "conversa").map(function (i) { return { id: i, assunto: um("conversas", i).assunto }; }),
       whatsapp: !!c.telefone && !l.nao_chamar, espera: esp,
-      pode_ligar: !!c.telefone && !l.nao_chamar, pode_email: !!c.email && !l.nao_chamar });
+      pode_ligar: !!c.telefone && !l.nao_chamar, pode_email: !!c.email && !l.nao_chamar,
+      pedir_nota: (function (p) { return { pode: p.pode, motivo: p.motivo }; })(pesquisaNota(cid)) });
   }
   /* tarefa 12, etapa 5: o que a pessoa contou, para o Antes de ligar (igual a servidor/nucleo.py, o_que_contou) */
   function oQueContou(c, linha) {  /* só o lado pessoal confirmado pela vendedora (decisão de 08/12) */
@@ -888,7 +889,7 @@
     var c = contato(cid), p = c.nome.split(/\s+/)[0], motivo = "";
     if (naoChamarDe(c)) motivo = "Pediu para não ser chamado.";
     else if (!c.telefone) motivo = "Sem WhatsApp na ficha.";
-    else if (problemaAberto(cid)) motivo = "Tem um problema aberto. Resolva antes de pedir a nota.";
+    else if (problemaAberto(cid)) motivo = "Tem um problema aberto: resolva antes.";
     else {
       var l = atividadesDe(cid), h = hoje();
       for (var i = l.length - 1; i >= 0; i--) {
@@ -983,6 +984,7 @@
   }
   function whatsappAbrir(cid, b) {
     var c = contato(cid); if (naoChamarDe(c)) throw new Erro("Este cliente pediu para não ser chamado.");
+    if (b.pesquisa === true) { var pq = pesquisaNota(cid); if (!pq.pode) throw new Erro(pq.motivo, 409); } /* igual ao servidor */
     var r = CON.mensageria.preparar(c.telefone, limpo(b.texto, 1500, true, "texto da mensagem"));
     lido("mensageria");   /* o WhatsApp não lê nada: guarda a última conversa aberta */
     return r;
