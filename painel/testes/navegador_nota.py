@@ -46,6 +46,12 @@ def rodar(b, largo, falhas):
     # revisor (12/12, 06h35): a ficha de quem pediu para não ser chamado (Feira Fina) cabe na tela do celular
     pg.goto(DEMO + "#/clientes/20")
     pg.wait_for_selector("[data-k=f-nota]")
+    pg.click("[data-k=f-nota]")
+    pg.wait_for_selector("[data-k=nota-aviso]")
+    if "fica só no histórico" not in pg.locator("[data-k=nota-aviso]").inner_text():
+        falhas.append("%s: a folha da nota não avisa antes que quem pediu para não ser chamado fica sem ligação" % nome)
+    pg.keyboard.press("Escape")
+    pg.wait_for_timeout(300)
     largo_max = pg.evaluate("Math.max(...[...document.querySelectorAll('.ficha-col > *')].map(e => e.getBoundingClientRect().right))")
     if largo_max > pg.viewport_size["width"] + 1:
         falhas.append("%s: a ficha de quem pediu para não ser chamado passa da tela (%d px)" % (nome, largo_max))

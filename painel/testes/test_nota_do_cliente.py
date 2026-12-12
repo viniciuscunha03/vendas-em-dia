@@ -20,7 +20,8 @@ class TestNotaDoCliente(unittest.TestCase):
     def test_nota_baixa_vira_ligar_com_motivo_e_prazo(self):
         p = apoio.painel()
         s, r = chamar(p, "POST", "/api/clientes/5/nota", {"nota": 4, "motivo": "A entrega veio sem aviso."})
-        self.assertEqual((s, r["mensagem"]), (200, "Nota 4 registrada: ligar em até 48 horas de trabalho"))
+        self.assertEqual(s, 200)
+        self.assertRegex(r["mensagem"], r"^Nota 4 registrada: ligar até \d{2}/\d{2} às \d{2}:\d{2}$")  # a data, não "48 horas"
         it = [x for x in itens(p) if x["titulo"].startswith("Ligar para ")][0]
         self.assertEqual(it["titulo"], "Ligar para Mercado Sol: nota 4 de 10")
         self.assertEqual(it["motivo"], "A entrega veio sem aviso.")

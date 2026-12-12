@@ -1806,7 +1806,8 @@ function folhaNota(f) {
     if (nota.value === "") { erro.textContent = "Escolha a nota de 0 a 10."; return; }
     enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/nota", { nota: +nota.value, motivo: motivo.value });
   });
-  abrirFolha("Nota do cliente", [el("p", { "class": "nota", text: f.nome + ". De 0 a 6, entra em Tarefas para você ligar em até 48 horas de trabalho." }),
+  /* usuária de teste (12/12, 06h48): quem pediu para não ser chamado fica sabendo antes de salvar */
+  abrirFolha("Nota do cliente", [el("p", { "class": "nota", k: "nota-aviso", text: f.nome + (f.nao_chamar ? ". Pediu para não ser chamado: a nota fica só no histórico, sem ligação." : ". De 0 a 6, entra em Tarefas para você ligar.") }),
     campo("Nota, de 0 a 10", nota), campo("Motivo, nas palavras do cliente", motivo), erro, salvar]);
 }
 function folhaRegistrar(f) {

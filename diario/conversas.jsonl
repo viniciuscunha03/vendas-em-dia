@@ -204,3 +204,4 @@
 {"data": "2026-12-12", "rodada": "04h", "hora": "06:32", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 11, "texto": "Pedi a revisão de 0380616: nota do cliente vira Ligar com prazo de 48 h."}
 {"data": "2026-12-12", "rodada": "04h", "hora": "06:35", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 11, "texto": "Devolvi 0380616: nota baixa de quem pediu para não ser chamado criava Ligar."}
 {"data": "2026-12-12", "rodada": "04h", "hora": "06:40", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 11, "texto": "Aprovado d6e99a4: nota de quem pediu para não ser chamado só no histórico."}
+{"data": "2026-12-12", "rodada": "04h", "hora": "06:44", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 11, "texto": "Pedi a revisão de 382f771: ficha de quem não quer ser chamado cabe no celular."}

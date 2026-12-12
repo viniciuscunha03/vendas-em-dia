@@ -1116,7 +1116,9 @@ class Painel(Reunioes):
             neg = self.negocio_aberto(cid)
             self.nova_atividade("anotacao", "Nota %d de 10" % n, motivo, cid, neg["id"] if neg else None, origem="mao",
                                 feito=0 if baixa else 1, resultado="detrator" if baixa else "nota")
-        fim = ": ligar em até 48 horas de trabalho" if baixa else (". Pediu para não ser chamado: fica só no histórico" if nc and n <= 6 else "")
+        # usuária de teste (12/12, 06h48: "48 horas e depois até 14/12 me confundiu"): a mensagem diz a data do prazo
+        prazo = esp_.prazo_expediente(self.agora(), esp_.PRAZO_PROBLEMA_H, self.jornada) if baixa else ""
+        fim = (": ligar até %s às %s" % (u.ddmm(prazo), prazo[11:16])) if baixa else (". Pediu para não ser chamado: fica só no histórico" if nc and n <= 6 else "")
         return {"ok": True, "desfazer": True, "mensagem": "Nota %d registrada%s" % (n, fim)}
 
     def cliente_respondeu(self, cid, corpo):

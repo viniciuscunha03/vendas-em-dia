@@ -879,7 +879,8 @@
       var neg = negocioAberto(cid);
       novaAtividade("anotacao", "Nota " + n + " de 10", motivo, cid, neg ? neg.id : null, { origem: "mao", feito: baixa ? 0 : 1, resultado: baixa ? "detrator" : "nota" });
     });
-    return { ok: true, desfazer: true, mensagem: "Nota " + n + " registrada" + (baixa ? ": ligar em até 48 horas de trabalho" : nc && n <= 6 ? ". Pediu para não ser chamado: fica só no histórico" : "") };
+    var prazo = baixa ? ESPERA.prazoExpediente(agora(), ESPERA.PRAZO_PROBLEMA_H, jornada()) : ""; /* a mensagem diz a data do prazo (igual ao servidor) */
+    return { ok: true, desfazer: true, mensagem: "Nota " + n + " registrada" + (baixa ? ": ligar até " + ddmm(prazo) + " às " + prazo.slice(11, 16) : nc && n <= 6 ? ". Pediu para não ser chamado: fica só no histórico" : "") };
   }
   function clienteRespondeu(cid, b) {
     var c = contato(cid), r = b.resposta, msg = "";

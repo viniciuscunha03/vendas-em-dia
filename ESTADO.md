@@ -1,39 +1,35 @@
 # Estado da fábrica: Vendas em Dia
 
-Última atualização: 11/12/2026, 16h16, no fechamento da sessão das 13h30. A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
+Última atualização: 12/12/2026, 07h20, no fechamento da sessão das 04h (fecha o dia). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
 
 ## Esperando o Vini (aprovar ou devolver na Sala)
 
-- Tarefa 4, Sala: tela Tarefas refeita (o que espera você em cima, idade em cada cartão, Entregues recolhidas) e Sala rápida (dados em meio segundo; sem mudança, não baixa nada a cada minuto). Publicada.
-- Tarefa 16: e-mail em branco não trava Confirmar tudo; o assistente de teste lê Cantina e Boa Mesa; combinado sem data vira pergunta, nunca data inventada; botão sem o "(6)"; lado pessoal marcado entra confirmado, sem confirmar de novo; aviso do Levar para a ficha diz por tipo o que entrou.
-- Tarefa 10, etapa 4: e-mails do dia por quem espera mais, com "Espera há N dias" na linha.
-- Tarefa 8: filtro de dado sensível revisado e reforçado (saúde dita de jeitos comuns).
-- Tarefa 12: etapas 5 (Para lembrar na conversa), 7, 12 e 13.
-- Tarefa 14: tema escuro conferido em todas as telas; antes disso, as sobras de 10/12 às 15h29.
+- Tarefa 16, sobras de 11/12: depois de Confirmar tudo, a tela diz no topo o que falta levar para a ficha; etapa sugerida e contato do Pietro chegam à ficha; reunião entra com a data certa; prazo vencido tem selo.
+- Tarefa 10, etapas 5 a 8 (tarefa pronta): horário de trabalho em Bem-estar; espera com os dois tempos ("Espera há 2 dias, 2 h do seu horário"); quem passa de 4 h do horário fica vermelho; marcado à mão entra na fila com "cerca de".
+- Tarefa 11, etapas 1 e 2: problema aberto e nota de 0 a 6 viram item em Tarefas com prazo de 48 horas de trabalho; Resolvido com Desfazer; Ligar no cartão Agora.
+- Tarefa 4 (Sala): Gestão com as 10 telas aprovadas, plano do Estado com a hora, sem o número falso de entregas. Publicada.
+- Lista enxuta: histórico até 12/12 em `arquivo/lista-de-melhorias-ate-2026-12-12.md`.
 
 ## Em andamento e onde parou
 
-- Tarefa 16: itens 1 a 4 feitos. Faltam as sobras abaixo.
+- Tarefa 11: faltam as etapas 3 (pesquisa de nota travada enquanto há problema aberto; hoje o painel não manda pesquisa, então a etapa começa por decidir onde ela nasce), 4 (pesquisa só com o sim dela) e 5 (teste de verdade com o cenário do detrator).
+- Tarefa 16: falta a etapa 6 (sobras de 12/12, abaixo).
 - Tarefa 12: falta só a etapa 8 (Bling real, depende da tarefa 1 e da conta de teste).
-- Tarefa 15: segue com sobras, sem plano escrito; ver a tarefa na lista.
-- Tarefa 10: etapas 1 a 4 feitas (a 4 hoje, esperando o Vini). Faltam 5 a 8: horário de trabalho na tela, alerta de atraso, "aproximado", relógio ou expediente.
+- Tarefa 15: sem sobra aberta.
 
 ## Sobras abertas (idade em sessões)
 
-- Telefone do Pietro e assunto a retomar da Boa Mesa não vão à ficha (16; 1).
-- Etapa sugerida não muda a etapa do cliente sem negócio (16; 1).
-- Aviso "Confirmado na ficha" cobre o Para lembrar por 1 segundo (12; 1).
-
-- Com a mesma hora de espera, Caixa e Tarefas podem desempatar diferente (10; 1).
-- Sala, Gestão: Telas do produto dizem "Sem situação escrita" (4; vinha de antes); plano da rodada velho; "58 entregas" conta trechos (4; 1).
-- Pedido do Vini das 13h19, item 4 (registro por dia): não feito por decisão; as tarefas agendadas gravam em diario/registro.jsonl.
+- Pietro como segundo contato da ficha, com telefone e Ligar; tarefa do estoque aparece como "Nós" (16; 1).
+- Combinado "Verificar a entrega atrasada" segue aberto depois de resolver o problema da Aurora (11; 1).
+- Nota de quem pediu para não ser chamado conta como último contato; a nota não puxa a reclamação ligada (11; 1).
+- Aviso preto "Confirmado na ficha" cobre o Para lembrar por 1 segundo (12; 2). Passou de duas sessões: primeira coisa da próxima.
+- Com a mesma hora de espera, Caixa e Tarefas podem desempatar diferente (10; 2). Passou de duas sessões: primeira coisa da próxima.
 
 ## Próximo objetivo
 
 1. Recados do Vini na Sala (aprovações e devoluções desta sessão).
-2. Sobras acima.
-3. Tarefa 10, etapa 5 (horário de trabalho na tela) em diante.
-4. Lista de melhorias enxuta: tirar o histórico das tarefas 14 e 4 para `arquivo/` (a Sala lê a lista inteira a cada commit), cuidando da Gestão, que lê o Estado da tarefa 14.
+2. As duas sobras com duas sessões (aviso que cobre o Para lembrar; desempate Caixa e Tarefas).
+3. Tarefa 11, etapas 3 a 5; depois a tarefa 6 (placar), na ordem da lista.
 
 ## Perguntas ao Vini
 

@@ -148,13 +148,13 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 4. Sala de comando: melhoria contínua
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: em construção. Tela Tarefas refeita e Sala rápida aprovadas pelo Vini em 11/12 às 16h28. Faltam as etapas abaixo. (histórico em arquivo/lista-de-melhorias-ate-2026-12-12.md)
+- Estado: esperando o Vini nas etapas 1 a 3, tarefa segue em construção (Revisor 12/12 às 04h13: APROVADO eb70521. Resumo para o Vini: na Sala, a tela Gestão mostra as 10 telas aprovadas por você em 11/12, o plano mostra o Próximo objetivo com o dia e a hora em que foi escrito e saiu o número falso "entregas hoje". Como ver: abrir a Sala, Gestão e Visão geral. Sala publicada às 04h14.) Tela Tarefas refeita e Sala rápida aprovadas pelo Vini em 11/12 às 16h28. (histórico em arquivo/lista-de-melhorias-ate-2026-12-12.md)
 - Objetivo: a Sala de comando (`sala-de-comando/`, ver o LEIA-ME de lá) é o painel do Vini: o que espera por ele, o que cada um está fazendo, quanto falta, com pouco texto e sempre verdade. O revisor acrescenta aqui as etapas que sugerir.
 - Decisões que valem: visual com carinhas dos agentes só com pedido do Vini (maquete com 2 estilos); registro não é dividido por dia (as tarefas agendadas gravam em `diario/registro.jsonl`).
 - Etapas:
-  1. Gestão, Telas do produto: ler a situação das telas de uma linha fixa na tarefa 14 e testar com a lista real (sugestão do revisor em 11/12, 16h13)
-  2. Plano de rodada anterior diz de quando é, ou some (sugestão do revisor em 11/12, 16h13)
-  3. Trocar "58 entregas hoje" por algo verdadeiro, que não conte trechos (sugestão do revisor em 11/12, 16h13)
+  1. Gestão, Telas do produto: ler a situação das telas de uma linha fixa na tarefa 14 e testar com a lista real (feito 12/12)
+  2. Plano de rodada anterior diz de quando é, ou some (feito 12/12: vem do Próximo objetivo do ESTADO.md, com a hora)
+  3. Trocar "58 entregas hoje" por algo verdadeiro, que não conte trechos (feito 12/12: saiu)
 
 ### 1. Juntar o painel ao agente de vendas com a trava do modo protegido
 - Agente: sessao (conferido por revisor e usuario-de-teste)
