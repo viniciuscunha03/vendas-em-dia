@@ -477,6 +477,9 @@ def principal():
         # sessão das 04h de 12/12 (tarefa 10, etapa 5): horário de trabalho em Bem-estar
         from testes.navegador_horario import checar as checar_horario
         falhas.extend(checar_horario(b))
+        # sessão das 04h de 12/12 (tarefa 11, etapa 2): nota do cliente na ficha
+        from testes.navegador_nota import checar as checar_nota
+        falhas.extend(checar_nota(b))
         b.close()
     for k, v in relatorio.items():
         if v["erros"]:

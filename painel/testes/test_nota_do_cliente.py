@@ -1,0 +1,75 @@
+"""Tarefa 11, etapa 2 (sessão das 04h de 12/12): a vendedora registra na ficha a nota que o cliente deu (0 a 10) e o
+motivo. Nota de 0 a 6 vira item em Tarefas ("Ligar para X: nota 4 de 10"), com o motivo e prazo de 48 horas de
+expediente; o motivo passa pelo filtro de dado sensível; Resolvido e Desfazer como no problema aberto. Demonstração igual."""
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+from testes import apoio
+from testes.apoio import chamar
+
+
+def itens(p):
+    return [it for b in chamar(p, "GET", "/api/hoje")[1]["blocos"] if b["id"] == "b-problemas" for it in b["itens"]]
+
+
+class TestNotaDoCliente(unittest.TestCase):
+    def test_nota_baixa_vira_ligar_com_motivo_e_prazo(self):
+        p = apoio.painel()
+        s, r = chamar(p, "POST", "/api/clientes/5/nota", {"nota": 4, "motivo": "A entrega veio sem aviso."})
+        self.assertEqual((s, r["mensagem"]), (200, "Nota 4 registrada: ligar em até 48 horas de trabalho"))
+        it = [x for x in itens(p) if x["titulo"].startswith("Ligar para ")][0]
+        self.assertEqual(it["titulo"], "Ligar para Mercado Sol: nota 4 de 10")
+        self.assertEqual(it["motivo"], "A entrega veio sem aviso.")
+        self.assertTrue(it["selo"].startswith("Resolver até "))
+        self.assertEqual(it["prioridade"], "hoje")
+
+    def test_nota_boa_nao_vira_item(self):
+        p = apoio.painel()
+        antes = len(itens(p))
+        chamar(p, "POST", "/api/clientes/5/nota", {"nota": 9, "motivo": "Gostou do kit."})
+        self.assertEqual(len(itens(p)), antes)
+        self.assertIn("Nota 9 de 10", [a["titulo"] for a in chamar(p, "GET", "/api/clientes/5")[1]["linha"]])
+
+    def test_motivo_sensivel_e_descartado(self):
+        p = apoio.painel()
+        chamar(p, "POST", "/api/clientes/5/nota", {"nota": 3, "motivo": "Atrasou de novo. Eu estava internada no hospital."})
+        it = [x for x in itens(p) if x["titulo"].startswith("Ligar para ")][0]
+        self.assertIn("Atrasou de novo.", it["motivo"])
+        self.assertNotIn("internada", json.dumps(chamar(p, "GET", "/api/clientes/5")[1], ensure_ascii=False))
+
+    def test_recusa_nota_fora(self):
+        p = apoio.painel()
+        for n in (11, -1, "5", True, None, 4.5):
+            self.assertEqual(chamar(p, "POST", "/api/clientes/5/nota", {"nota": n})[0], 400, n)
+
+    def test_desfazer_tira(self):
+        p = apoio.painel()
+        antes = len(itens(p))
+        chamar(p, "POST", "/api/clientes/5/nota", {"nota": 2})
+        chamar(p, "POST", "/api/desfazer", {})
+        self.assertEqual(len(itens(p)), antes)
+
+
+@unittest.skipUnless(shutil.which("node"), "Node não instalado")
+class TestParidadeNota(unittest.TestCase):
+    def test_mesmo_resultado_na_demonstracao(self):
+        p = apoio.painel()
+        pedidos = [["POST", "/api/clientes/5/nota", {"nota": 11}], ["POST", "/api/clientes/5/nota", {"nota": 4, "motivo": "Veio sem aviso. Estou com dengue."}],
+                   ["POST", "/api/clientes/1/nota", {"nota": 9}], ["GET", "/api/hoje"], ["GET", "/api/clientes/5"]]
+        py = [dict(zip(("status", "dados"), chamar(p, x[0], x[1], x[2] if len(x) > 2 else None))) for x in pedidos]
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump(pedidos, f)
+        try:
+            saida = subprocess.run(["node", os.path.join(apoio.RAIZ, "testes", "paridade_runner.js"), f.name],
+                                   capture_output=True, text=True, timeout=60, check=True).stdout
+        finally:
+            os.unlink(f.name)
+        self.assertEqual(py, json.loads(saida))
+
+
+if __name__ == "__main__":
+    unittest.main()

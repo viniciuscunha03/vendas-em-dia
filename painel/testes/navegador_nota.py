@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Teste no Chromium (tarefa 11, etapa 2, sessão das 04h de 12/12), na demonstração, em 390 e 1280 px.
+
+Na ficha do Mercado Sol, "Registrar a nota que o cliente deu" abre a folha; sem nota, o motivo aparece na folha;
+nota 4 com o motivo salva e, em Tarefas, o grupo "Problemas abertos" passa a ter 2 itens (o da Aurora e o de ligar
+para o Mercado Sol). Também roda dentro de testes/navegador.py (checar).
+
+Uso: python3 testes/navegador_nota.py
+"""
+import os
+import sys
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, RAIZ)
+sys.path.insert(0, os.path.join(RAIZ, "ferramentas"))
+
+from playwright.sync_api import sync_playwright  # noqa: E402
+
+from testes.navegador import DEMO, contexto, vigiar  # noqa: E402
+
+
+def rodar(b, largo, falhas):
+    nome = "1280" if largo else "390"
+    c = contexto(b, largo)
+    pg = c.new_page()
+    erros, fora = vigiar(pg, "file://")
+    pg.goto(DEMO + "#/clientes/5")
+    pg.wait_for_selector("[data-k=f-nota]")
+    caixa = pg.locator("[data-k=f-nota]").bounding_box()
+    if not caixa or caixa["height"] < 44:
+        falhas.append("%s: Registrar a nota menor que 44 px" % nome)
+    pg.click("[data-k=f-nota]")
+    pg.wait_for_selector("[data-k=nota-salvar]")
+    pg.click("[data-k=nota-salvar]")
+    if "de 0 a 10" not in pg.locator("#folha .erro-campo").inner_text():
+        falhas.append("%s: sem nota, a folha não diz o que falta" % nome)
+    pg.select_option("[data-k=nota-n]", "4")
+    pg.fill("[data-k=nota-motivo]", "A entrega veio sem aviso.")
+    pg.click("[data-k=nota-salvar]")
+    pg.wait_for_timeout(600)
+    pg.evaluate("location.hash='#/hoje'")
+    pg.wait_for_timeout(1500)
+    texto = pg.locator("main").inner_text()
+    if "2 pendentes" not in texto.split("Problemas abertos", 2)[-1][:60]:
+        falhas.append("%s: Problemas abertos devia ter 2 pendentes depois da nota 4: %s" % (nome, texto[:300]))
+    c.close()
+    if erros:
+        falhas.append("%s: erros no console: %s" % (nome, erros))
+    if fora:
+        falhas.append("%s: requisições para fora: %s" % (nome, fora))
+
+
+def checar(b):
+    """Roda as checagens com o navegador já aberto e devolve as falhas (usado também por testes/navegador.py)."""
+    falhas = []
+    rodar(b, False, falhas)
+    rodar(b, True, falhas)
+    return falhas
+
+
+def principal():
+    import gerar_demo
+    gerar_demo.gerar()
+    with sync_playwright() as pw:
+        b = pw.chromium.launch()
+        falhas = checar(b)
+        b.close()
+    if falhas:
+        print("\n".join(falhas))
+        sys.exit(1)
+    print("OK: nota do cliente na ficha vira item em Problemas abertos, 390 e 1280 px.")
+
+
+if __name__ == "__main__":
+    principal()

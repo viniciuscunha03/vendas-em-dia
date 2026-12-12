@@ -1622,6 +1622,8 @@ function blocoPorQue(f, escreveu) {
       f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, rotuloRetorno(f.proximo_rotulo, f.atrasado) + (f.atrasado ? combinadoPara(f.proximo_data) : "")]) : null]),
       el("div", { "class": "proximo-bts" }, [f.nao_chamar ? null : botao("Mudar", { "class": "bt quieto pequeno", k: "f-proximo", "aria-label": "Mudar o próximo passo" }, function () { folhaProximo(f); }), escreveu])]),
     acoes,
+    /* tarefa 11, etapa 2: a nota que o cliente deu (0 a 6 vira "Ligar" em Tarefas, com prazo de 48 horas de trabalho) */
+    el("button", { type: "button", "class": "ligacao", k: "f-nota", on: { click: function () { folhaNota(f); } } }, "Registrar a nota que o cliente deu"),
     f.nao_chamar ? el("p", { "class": "nota", k: "f-nao-chamar-nota", text: "Ligação, WhatsApp e e-mail ficam desligados." }) : null,
     pr ? link([icone("reuniao", 18), "Preparar a reunião de " + pr.data_rotulo + ", " + pr.inicio], "#/reunioes/" + pr.id, { "class": "bt quieto pequeno", k: "f-preparar" }) : null]);
 }
@@ -1796,6 +1798,17 @@ function blocoEspera(f) {
         botao("Não", { "class": "bt quieto", k: "f-resp-nao" }, resp("nao")), botao("Depois", { "class": "bt quieto", k: "f-resp-depois" }, resp("depois"))])]) : null]);
 }
 
+function folhaNota(f) {
+  var nota = el("select", { k: "nota-n" }, [el("option", { value: "", text: "Escolha" })].concat([10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map(function (n) { return el("option", { value: String(n), text: String(n) }); })));
+  var motivo = el("textarea", { rows: "3", maxlength: "500", placeholder: "O que o cliente disse", k: "nota-motivo" });
+  var erro = erroCampo();
+  var salvar = botao("Salvar", { "class": "bt cheio", k: "nota-salvar" }, function () {
+    if (nota.value === "") { erro.textContent = "Escolha a nota de 0 a 10."; return; }
+    enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/nota", { nota: +nota.value, motivo: motivo.value });
+  });
+  abrirFolha("Nota do cliente", [el("p", { "class": "nota", text: f.nome + ". De 0 a 6, entra em Tarefas para você ligar em até 48 horas de trabalho." }),
+    campo("Nota, de 0 a 10", nota), campo("Motivo, nas palavras do cliente", motivo), erro, salvar]);
+}
 function folhaRegistrar(f) {
   var tipos = [["whatsapp", "WhatsApp"], ["ligacao", "Ligação"], ["email", "E-mail"], ["reuniao", "Reunião"], ["anotacao", "Anotação"]];
   var grupo = el("div", { "class": "radios", role: "radiogroup", "aria-label": "Como foi" }, tipos.map(function (t, i) {

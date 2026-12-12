@@ -381,10 +381,11 @@
     });
     /* tarefa 11, etapa 1: problema aberto vira item, com prazo de 48 horas de expediente (igual ao servidor) */
     var its = [];
-    todos("atividades", function (a) { return a.resultado === "problema" && (!a.feito || marcados["p-" + a.id]); }, porChaves("quando", "id")).forEach(function (a) {
+    todos("atividades", function (a) { return (a.resultado === "problema" || a.resultado === "detrator") && (!a.feito || marcados["p-" + a.id]); }, porChaves("quando", "id")).forEach(function (a) {
       var cid = primeiro("atividade", a.id, "contato"), cli = resumoCliente(cid);
       var prazo = ESPERA.prazoExpediente(a.quando, ESPERA.PRAZO_PROBLEMA_H, jornada()), passou = prazo <= agora().slice(0, 16);
-      its.push(item("p-" + a.id, "Resolver o problema de " + (cli ? cli.nome : "cliente"), a.corpo || a.titulo, prazo.slice(0, 10) <= h ? "urgente" : "hoje", 15,
+      var nomeCli = cli ? cli.nome : "cliente"; /* etapa 2: nota de 0 a 6 é ligar para o cliente (igual ao servidor) */
+      its.push(item("p-" + a.id, a.resultado === "detrator" ? "Ligar para " + nomeCli + ": " + a.titulo.toLowerCase() : "Resolver o problema de " + nomeCli, a.corpo || a.titulo, prazo.slice(0, 10) <= h ? "urgente" : "hoje", 15,
         { tipo: "problema", atividade_id: a.id, contato_id: cid },
         (passou ? "Passou do prazo de " + ESPERA.PRAZO_PROBLEMA_H + " h, era até " : "Resolver até ") + (prazo.slice(0, 10) === h ? "hoje" : ddmm(prazo)) + " às " + prazo.slice(11, 16)));
     });
@@ -865,6 +866,18 @@
         { origem: "mao", vence: hoje(), feito: 0, resultado: "espera" });
     });
     return { ok: true, mensagem: "Marcado: " + p + " espera resposta", desfazer: true };
+  }
+  /* tarefa 11, etapa 2: nota que o cliente deu; de 0 a 6 vira item com prazo de 48 horas (igual a nota_do_cliente) */
+  function notaDoCliente(cid, b) {
+    contato(cid);
+    var n = b.nota;
+    if (typeof n !== "number" || n % 1 !== 0 || n < 0 || n > 10) throw new Erro("Escolha a nota de 0 a 10.");
+    var motivo = SENSIVEL.texto(limpo(b.motivo, 500, false, "motivo"))[0], baixa = n <= 6;
+    grupo("Nota registrada", function () {
+      var neg = negocioAberto(cid);
+      novaAtividade("anotacao", "Nota " + n + " de 10", motivo, cid, neg ? neg.id : null, { origem: "mao", feito: baixa ? 0 : 1, resultado: baixa ? "detrator" : "nota" });
+    });
+    return { ok: true, desfazer: true, mensagem: "Nota " + n + " registrada" + (baixa ? ": ligar em até 48 horas de trabalho" : "") };
   }
   function clienteRespondeu(cid, b) {
     var c = contato(cid), r = b.resposta, msg = "";
@@ -2052,6 +2065,7 @@
     ["POST", /^\/api\/clientes\/(\d+)\/whatsapp\/abrir$/, function (q, c, i) { return whatsappAbrir(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/whatsapp$/, function (q, c, i) { return whatsappMandei(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/escreveu$/, function (q, c, i) { return clienteEscreveu(i, c); }],
+    ["POST", /^\/api\/clientes\/(\d+)\/nota$/, function (q, c, i) { return notaDoCliente(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/respondeu$/, function (q, c, i) { return clienteRespondeu(i, c); }],
     ["POST", /^\/api\/tarefas\/(\d+)$/, function (q, c, i) { return concluirTarefa(i, c); }],
     ["POST", /^\/api\/atividades\/(\d+)\/pessoal$/, function (q, c, i) { return pessoalConfirmar(i, c); }],

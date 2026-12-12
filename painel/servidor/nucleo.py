@@ -350,7 +350,7 @@ class Painel(Reunioes):
         # tarefa 11, etapa 1 (sessão das 04h de 12/12; antes das tarefas, para vir antes do prazo): problema aberto vira item, com o motivo do cliente e prazo de
         # 48 horas de expediente desde que foi registrado; passou do prazo, é urgente. Some quando ela marca Resolvido na ficha.
         its = []
-        for a in self.reg.todos("atividades", "resultado='problema'", (), "quando, id"):
+        for a in self.reg.todos("atividades", "resultado IN ('problema', 'detrator')", (), "quando, id"):
             # aberto, ou resolvido hoje pela caixa do dia (continua na lista como feito, como as tarefas)
             if a["feito"] and "p-%d" % a["id"] not in marcados:
                 continue
@@ -359,7 +359,10 @@ class Painel(Reunioes):
             prazo = esp_.prazo_expediente(a["quando"], esp_.PRAZO_PROBLEMA_H, self.jornada)
             passou = prazo <= self.agora()[:16]
             # revisor (12/12, 05h59): prazo que cai hoje já é urgente, para o dia não mandar resolver depois do prazo
-            its.append(item("p-%d" % a["id"], "Resolver o problema de " + (cli["nome"] if cli else "cliente"),
+            nome_cli = cli["nome"] if cli else "cliente"
+            # etapa 2: nota de 0 a 6 é ligar para o cliente, com o motivo dele (o título da atividade diz a nota)
+            its.append(item("p-%d" % a["id"], ("Ligar para %s: %s" % (nome_cli, a["titulo"].lower())) if a["resultado"] == "detrator"
+                            else "Resolver o problema de " + nome_cli,
                             a["corpo"] or a["titulo"], "urgente" if prazo[:10] <= hoje else "hoje", 15,
                             {"tipo": "problema", "atividade_id": a["id"], "contato_id": cid},
                             ("Passou do prazo de %d h, era até " % esp_.PRAZO_PROBLEMA_H if passou else "Resolver até ")
@@ -1094,6 +1097,22 @@ class Painel(Reunioes):
                                 % (CANAIS_ESCREVEU[canal], self.agora()[11:16]), cid, neg["id"] if neg else None,
                                 origem="mao", vence=self.hoje(), feito=0, resultado="espera")
         return {"ok": True, "mensagem": "Marcado: %s espera resposta" % c["nome"].split()[0], "desfazer": True}
+
+    def nota_do_cliente(self, cid, corpo):
+        """Tarefa 11, etapa 2 (sessão das 04h de 12/12): a vendedora registra a nota que o cliente deu (0 a 10) e o motivo.
+        Nota de 0 a 6 vira item em Tarefas com prazo de 48 horas de expediente, como o problema aberto. O motivo passa
+        pelo filtro de dado sensível antes de gravar. Um passo do Desfazer. Igual na demonstração (notaDoCliente)."""
+        c = self.contato(cid)
+        n = corpo.get("nota")
+        if isinstance(n, bool) or not isinstance(n, int) or not 0 <= n <= 10:
+            raise Erro("Escolha a nota de 0 a 10.")
+        motivo = sensivel.limpar_texto(u.limpo(corpo.get("motivo"), 500, False, "motivo"))[0]
+        baixa = n <= 6
+        with self.reg.grupo("Nota registrada"):
+            neg = self.negocio_aberto(cid)
+            self.nova_atividade("anotacao", "Nota %d de 10" % n, motivo, cid, neg["id"] if neg else None, origem="mao",
+                                feito=0 if baixa else 1, resultado="detrator" if baixa else "nota")
+        return {"ok": True, "desfazer": True, "mensagem": "Nota %d registrada%s" % (n, ": ligar em até 48 horas de trabalho" if baixa else "")}
 
     def cliente_respondeu(self, cid, corpo):
         c = self.contato(cid)

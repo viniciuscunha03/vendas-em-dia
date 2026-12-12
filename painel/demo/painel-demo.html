@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CV8pzJ0Pjaeihsda+mSQnajALQO6OUOtYM1OlDgB9UY='; style-src 'sha256-5u1YpAATO2F0cZ9B7fTcD1wnwON0A48cvnryJE96zUA='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UX0z1E8hk+RuTBVoMz7VuKpeRcvQH464W/as2TcxObM='; style-src 'sha256-5u1YpAATO2F0cZ9B7fTcD1wnwON0A48cvnryJE96zUA='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -1566,10 +1566,11 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     });
     /* tarefa 11, etapa 1: problema aberto vira item, com prazo de 48 horas de expediente (igual ao servidor) */
     var its = [];
-    todos("atividades", function (a) { return a.resultado === "problema" && (!a.feito || marcados["p-" + a.id]); }, porChaves("quando", "id")).forEach(function (a) {
+    todos("atividades", function (a) { return (a.resultado === "problema" || a.resultado === "detrator") && (!a.feito || marcados["p-" + a.id]); }, porChaves("quando", "id")).forEach(function (a) {
       var cid = primeiro("atividade", a.id, "contato"), cli = resumoCliente(cid);
       var prazo = ESPERA.prazoExpediente(a.quando, ESPERA.PRAZO_PROBLEMA_H, jornada()), passou = prazo <= agora().slice(0, 16);
-      its.push(item("p-" + a.id, "Resolver o problema de " + (cli ? cli.nome : "cliente"), a.corpo || a.titulo, prazo.slice(0, 10) <= h ? "urgente" : "hoje", 15,
+      var nomeCli = cli ? cli.nome : "cliente"; /* etapa 2: nota de 0 a 6 é ligar para o cliente (igual ao servidor) */
+      its.push(item("p-" + a.id, a.resultado === "detrator" ? "Ligar para " + nomeCli + ": " + a.titulo.toLowerCase() : "Resolver o problema de " + nomeCli, a.corpo || a.titulo, prazo.slice(0, 10) <= h ? "urgente" : "hoje", 15,
         { tipo: "problema", atividade_id: a.id, contato_id: cid },
         (passou ? "Passou do prazo de " + ESPERA.PRAZO_PROBLEMA_H + " h, era até " : "Resolver até ") + (prazo.slice(0, 10) === h ? "hoje" : ddmm(prazo)) + " às " + prazo.slice(11, 16)));
     });
@@ -2050,6 +2051,18 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
         { origem: "mao", vence: hoje(), feito: 0, resultado: "espera" });
     });
     return { ok: true, mensagem: "Marcado: " + p + " espera resposta", desfazer: true };
+  }
+  /* tarefa 11, etapa 2: nota que o cliente deu; de 0 a 6 vira item com prazo de 48 horas (igual a nota_do_cliente) */
+  function notaDoCliente(cid, b) {
+    contato(cid);
+    var n = b.nota;
+    if (typeof n !== "number" || n % 1 !== 0 || n < 0 || n > 10) throw new Erro("Escolha a nota de 0 a 10.");
+    var motivo = SENSIVEL.texto(limpo(b.motivo, 500, false, "motivo"))[0], baixa = n <= 6;
+    grupo("Nota registrada", function () {
+      var neg = negocioAberto(cid);
+      novaAtividade("anotacao", "Nota " + n + " de 10", motivo, cid, neg ? neg.id : null, { origem: "mao", feito: baixa ? 0 : 1, resultado: baixa ? "detrator" : "nota" });
+    });
+    return { ok: true, desfazer: true, mensagem: "Nota " + n + " registrada" + (baixa ? ": ligar em até 48 horas de trabalho" : "") };
   }
   function clienteRespondeu(cid, b) {
     var c = contato(cid), r = b.resposta, msg = "";
@@ -3237,6 +3250,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     ["POST", /^\/api\/clientes\/(\d+)\/whatsapp\/abrir$/, function (q, c, i) { return whatsappAbrir(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/whatsapp$/, function (q, c, i) { return whatsappMandei(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/escreveu$/, function (q, c, i) { return clienteEscreveu(i, c); }],
+    ["POST", /^\/api\/clientes\/(\d+)\/nota$/, function (q, c, i) { return notaDoCliente(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/respondeu$/, function (q, c, i) { return clienteRespondeu(i, c); }],
     ["POST", /^\/api\/tarefas\/(\d+)$/, function (q, c, i) { return concluirTarefa(i, c); }],
     ["POST", /^\/api\/atividades\/(\d+)\/pessoal$/, function (q, c, i) { return pessoalConfirmar(i, c); }],
@@ -4934,6 +4948,8 @@ function blocoPorQue(f, escreveu) {
       f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, rotuloRetorno(f.proximo_rotulo, f.atrasado) + (f.atrasado ? combinadoPara(f.proximo_data) : "")]) : null]),
       el("div", { "class": "proximo-bts" }, [f.nao_chamar ? null : botao("Mudar", { "class": "bt quieto pequeno", k: "f-proximo", "aria-label": "Mudar o próximo passo" }, function () { folhaProximo(f); }), escreveu])]),
     acoes,
+    /* tarefa 11, etapa 2: a nota que o cliente deu (0 a 6 vira "Ligar" em Tarefas, com prazo de 48 horas de trabalho) */
+    el("button", { type: "button", "class": "ligacao", k: "f-nota", on: { click: function () { folhaNota(f); } } }, "Registrar a nota que o cliente deu"),
     f.nao_chamar ? el("p", { "class": "nota", k: "f-nao-chamar-nota", text: "Ligação, WhatsApp e e-mail ficam desligados." }) : null,
     pr ? link([icone("reuniao", 18), "Preparar a reunião de " + pr.data_rotulo + ", " + pr.inicio], "#/reunioes/" + pr.id, { "class": "bt quieto pequeno", k: "f-preparar" }) : null]);
 }
@@ -5108,6 +5124,17 @@ function blocoEspera(f) {
         botao("Não", { "class": "bt quieto", k: "f-resp-nao" }, resp("nao")), botao("Depois", { "class": "bt quieto", k: "f-resp-depois" }, resp("depois"))])]) : null]);
 }
 
+function folhaNota(f) {
+  var nota = el("select", { k: "nota-n" }, [el("option", { value: "", text: "Escolha" })].concat([10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map(function (n) { return el("option", { value: String(n), text: String(n) }); })));
+  var motivo = el("textarea", { rows: "3", maxlength: "500", placeholder: "O que o cliente disse", k: "nota-motivo" });
+  var erro = erroCampo();
+  var salvar = botao("Salvar", { "class": "bt cheio", k: "nota-salvar" }, function () {
+    if (nota.value === "") { erro.textContent = "Escolha a nota de 0 a 10."; return; }
+    enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/nota", { nota: +nota.value, motivo: motivo.value });
+  });
+  abrirFolha("Nota do cliente", [el("p", { "class": "nota", text: f.nome + ". De 0 a 6, entra em Tarefas para você ligar em até 48 horas de trabalho." }),
+    campo("Nota, de 0 a 10", nota), campo("Motivo, nas palavras do cliente", motivo), erro, salvar]);
+}
 function folhaRegistrar(f) {
   var tipos = [["whatsapp", "WhatsApp"], ["ligacao", "Ligação"], ["email", "E-mail"], ["reuniao", "Reunião"], ["anotacao", "Anotação"]];
   var grupo = el("div", { "class": "radios", role: "radiogroup", "aria-label": "Como foi" }, tipos.map(function (t, i) {
