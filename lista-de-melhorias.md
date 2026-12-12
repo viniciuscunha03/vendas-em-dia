@@ -94,7 +94,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 11. Nota baixa e problema aberto viram item no Hoje
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: esperando o Vini na etapa 1, tarefa segue em construção (Revisor 12/12: APROVADOS 5d10870 às 06h11, depois de uma devolução, e 11a7eff. Resumo para o Vini: quando um cliente tem um problema registrado, ele entra em Tarefas com o prazo de 48 horas de trabalho ("Resolver até hoje às 11:00"); no dia do prazo ou depois, fica vermelho e vem primeiro; a Bia marca Resolvido ali ou na ficha, e pode desfazer; o cartão Agora ganhou Ligar. Como ver: demonstração, Tarefas. Usuária de teste: nota 4.) Também esperando o Vini a etapa 2 (Revisor 12/12: APROVADO d6e99a4, depois de uma devolução. Resumo para o Vini: na ficha, a Bia registra a nota de 0 a 10 que o cliente deu e o motivo; nota de 0 a 6 vira "Ligar" em Tarefas, com prazo de 48 horas de trabalho e botão Resolvido; para quem pediu para não ser chamado, a nota fica só no histórico. Como ver: demonstração, Clientes, Mercado Sol, Registrar a nota que o cliente deu.) Faltam as etapas 3 a 5.
+- Estado: esperando o Vini nas etapas 1 e 2, tarefa segue em construção (Revisor 12/12: APROVADOS 5d10870 às 06h11, depois de uma devolução, e 11a7eff. Resumo para o Vini: quando um cliente tem um problema registrado, ele entra em Tarefas com o prazo de 48 horas de trabalho ("Resolver até hoje às 11:00"); no dia do prazo ou depois, fica vermelho e vem primeiro; a Bia marca Resolvido ali ou na ficha, e pode desfazer; o cartão Agora ganhou Ligar. Como ver: demonstração, Tarefas. Usuária de teste: nota 4.) Etapa 2 (Revisor 12/12: APROVADOS d6e99a4, depois de uma devolução, e 0db4541. Resumo para o Vini: na ficha, a Bia registra a nota de 0 a 10 que o cliente deu e o motivo; nota de 0 a 6 vira "Ligar" em Tarefas, com prazo de 48 horas de trabalho e botão Resolvido; para quem pediu para não ser chamado, a nota fica só no histórico. Como ver: demonstração, Clientes, Mercado Sol, Registrar a nota que o cliente deu.) Faltam as etapas 3 a 5.
 - Objetivo: item 5 da proposta. Nota de 0 a 6 e problema aberto viram item no Hoje com o motivo do cliente e prazo de 48 horas de expediente. Pesquisa de nota travada no código enquanto houver problema aberto e nunca enviada sem o sim da vendedora.
 - Etapas:
   1. Problema aberto vira item em Tarefas ("Problemas abertos"), com o motivo e prazo de 48 horas de expediente desde o registro; passou, é urgente; some com Resolvido na ficha (feito 12/12, test_problema_no_hoje.py)
@@ -148,13 +148,15 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 4. Sala de comando: melhoria contínua
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: esperando o Vini nas etapas 1 a 3, tarefa segue em construção (Revisor 12/12 às 04h13: APROVADO eb70521. Resumo para o Vini: na Sala, a tela Gestão mostra as 10 telas aprovadas por você em 11/12, o plano mostra o Próximo objetivo com o dia e a hora em que foi escrito e saiu o número falso "entregas hoje". Como ver: abrir a Sala, Gestão e Visão geral. Sala publicada às 04h14.) Tela Tarefas refeita e Sala rápida aprovadas pelo Vini em 11/12 às 16h28. (histórico em arquivo/lista-de-melhorias-ate-2026-12-12.md)
+- Estado: esperando o Vini nas etapas 1 a 3, tarefa segue em construção (Revisor 12/12 às 04h13: APROVADO eb70521. Resumo para o Vini: na Sala, a tela Gestão mostra as 10 telas aprovadas por você em 11/12, o plano mostra o Próximo objetivo com o dia e a hora em que foi escrito e saiu o número falso "entregas hoje". Como ver: abrir a Sala, Gestão e Visão geral. Sala publicada às 04h14.) Faltam as etapas 4 e 5. Tela Tarefas refeita e Sala rápida aprovadas pelo Vini em 11/12 às 16h28. (histórico em arquivo/lista-de-melhorias-ate-2026-12-12.md)
 - Objetivo: a Sala de comando (`sala-de-comando/`, ver o LEIA-ME de lá) é o painel do Vini: o que espera por ele, o que cada um está fazendo, quanto falta, com pouco texto e sempre verdade. O revisor acrescenta aqui as etapas que sugerir.
 - Decisões que valem: visual com carinhas dos agentes só com pedido do Vini (maquete com 2 estilos); registro não é dividido por dia (as tarefas agendadas gravam em `diario/registro.jsonl`).
 - Etapas:
   1. Gestão, Telas do produto: ler a situação das telas de uma linha fixa na tarefa 14 e testar com a lista real (feito 12/12)
   2. Plano de rodada anterior diz de quando é, ou some (feito 12/12: vem do Próximo objetivo do ESTADO.md, com a hora)
   3. Trocar "58 entregas hoje" por algo verdadeiro, que não conte trechos (feito 12/12: saiu)
+  4. Uma linha do revisor no registro por revisão entregue (sugestão do revisor em 12/12, 07h05)
+  5. A Sala marcar como "a conferir" uma hora do ESTADO.md que esteja no futuro (sugestão do revisor em 12/12, 07h05)
 
 ### 1. Juntar o painel ao agente de vendas com a trava do modo protegido
 - Agente: sessao (conferido por revisor e usuario-de-teste)

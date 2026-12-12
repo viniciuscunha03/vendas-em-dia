@@ -62,6 +62,20 @@ class TestDadosDaFicha(unittest.TestCase):
         chamar(p2, "POST", "/api/desfazer", {})
         self.assertFalse([t for t in linha_do_tempo(p2, cid2) if t[0] == "Dado novo da ficha"])
 
+    def test_dado_novo_sensivel_nao_entra(self):
+        """Revisor (04h37) e auditor (07h05): dado novo com saúde é descartado, como o lado pessoal."""
+        p = apoio.painel()
+        cid, eid = preparar(p, "cantina-da-nonna-2026-12-03.txt")
+        s = p.reg.um("sugestoes", chamar(p, "GET", "/api/pos/%d" % eid)[1]["sugestao"]["id"])
+        c = json.loads(s["conteudo"])
+        c["dados_ficha"] = [{"texto": "Contato para entrega: Pietro"}, {"texto": "A Gio ficou internada com pressão alta"}]
+        with p.reg.grupo("teste"):
+            p.reg.atualizar("sugestoes", s["id"], {"conteudo": json.dumps(c, ensure_ascii=False)})
+        chamar(p, "POST", "/api/pos/%d/ficha" % eid, {"dados": [0, 1]})
+        textos = " ".join(t[1] for t in linha_do_tempo(p, cid))
+        self.assertIn("Contato para entrega: Pietro", textos)
+        self.assertNotIn("internada", textos)
+
     def test_mensagem_por_tipo(self):
         self.assertEqual(mensagem_levado({"etapa": True, "dados": 2, "lembretes": 1}, []),
                          "Levado para a ficha: a etapa, 2 dados novos e 1 lembrete")
