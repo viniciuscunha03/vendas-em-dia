@@ -1,0 +1,98 @@
+"""Tarefa 16, sobra de 11/12 (sessão das 04h de 12/12): o dado de negócio novo que a conversa traz vai para a ficha,
+como pedem os gabaritos da Cantina da Nonna (contato do Pietro, só para entrega) e da Boa Mesa (assunto a retomar
+passa de dezembro para janeiro). Vem marcado no bloco "Para conferir na ficha", entra com Levar para a ficha e
+sai com o Desfazer. Servidor e demonstração iguais. Só dados fictícios."""
+import base64
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+from servidor.nucleo import mensagem_levado
+from testes import apoio
+from testes.apoio import chamar
+
+ENTRADA = os.path.join(apoio.RAIZ, "reunioes", "entrada")
+CASOS = {"cantina-da-nonna-2026-12-03.txt": "giovana@cantinadanonna.example",
+         "boa-mesa-2026-12-03.vtt": "wagner@restauranteboamesa.example"}
+
+
+def preparar(p, nome):
+    cid = p.reg.db.execute("SELECT id FROM contatos WHERE email=?", (CASOS[nome],)).fetchone()[0]
+    shutil.copy(os.path.join(ENTRADA, nome), p.pasta().entrada)
+    r = chamar(p, "POST", "/api/reunioes/registrar", {"nome": nome, "cliente_id": cid, "consentimento": True})[1]
+    chamar(p, "POST", "/api/reunioes/%d/analisar" % r["id"], {})
+    return cid, r["id"]
+
+
+def linha_do_tempo(p, cid):
+    return [(a["titulo"], a["corpo"]) for a in chamar(p, "GET", "/api/clientes/%d" % cid)[1]["linha"]]
+
+
+class TestDadosDaFicha(unittest.TestCase):
+    def test_pietro_vai_para_a_ficha_so_para_entrega(self):
+        p = apoio.painel()
+        cid, eid = preparar(p, "cantina-da-nonna-2026-12-03.txt")
+        f = chamar(p, "GET", "/api/pos/%d" % eid)[1]["ficha"]
+        self.assertEqual(len(f["dados"]), 1)
+        self.assertIn("(00) 90000-0313", f["dados"][0])
+        self.assertIn("Pedido e preço continuam com a Gio", f["dados"][0])
+        r = chamar(p, "POST", "/api/pos/%d/ficha" % eid, {"etapa": True, "dados": [0], "pessoal": [], "lembretes": []})[1]
+        self.assertIn("1 dado novo", r["mensagem"])
+        self.assertIn(("Dado novo da ficha", f["dados"][0]), linha_do_tempo(p, cid))
+
+    def test_assunto_a_retomar_da_boa_mesa_passa_para_janeiro(self):
+        p = apoio.painel()
+        cid, eid = preparar(p, "boa-mesa-2026-12-03.vtt")
+        f = chamar(p, "GET", "/api/pos/%d" % eid)[1]["ficha"]
+        self.assertEqual(len(f["dados"]), 1)
+        self.assertIn("de dezembro para janeiro", f["dados"][0])
+        chamar(p, "POST", "/api/pos/%d/ficha" % eid, {"dados": [0]})
+
+    def test_desmarcado_nao_entra_e_desfazer_tira(self):
+        p = apoio.painel()
+        cid, eid = preparar(p, "cantina-da-nonna-2026-12-03.txt")
+        chamar(p, "POST", "/api/pos/%d/ficha" % eid, {"dados": []})
+        self.assertFalse([t for t in linha_do_tempo(p, cid) if t[0] == "Dado novo da ficha"])
+        p2 = apoio.painel()
+        cid2, eid2 = preparar(p2, "cantina-da-nonna-2026-12-03.txt")
+        chamar(p2, "POST", "/api/pos/%d/ficha" % eid2, {"dados": [0]})
+        chamar(p2, "POST", "/api/desfazer", {})
+        self.assertFalse([t for t in linha_do_tempo(p2, cid2) if t[0] == "Dado novo da ficha"])
+
+    def test_mensagem_por_tipo(self):
+        self.assertEqual(mensagem_levado({"etapa": True, "dados": 2, "lembretes": 1}, []),
+                         "Levado para a ficha: a etapa, 2 dados novos e 1 lembrete")
+
+
+@unittest.skipUnless(shutil.which("node"), "Node não instalado")
+class TestParidadeDadosDaFicha(unittest.TestCase):
+    def test_mesmo_resultado_na_demonstracao(self):
+        for nome in CASOS:
+            p = apoio.painel()
+            cid = p.reg.db.execute("SELECT id FROM contatos WHERE email=?", (CASOS[nome],)).fetchone()[0]
+            with open(os.path.join(ENTRADA, nome), "rb") as f:
+                conteudo = base64.b64encode(f.read()).decode()
+            eid = 7
+            pedidos = [["POST", "/api/reunioes/registrar", {"origem": "arquivo", "nome": nome, "conteudo": conteudo, "cliente_id": cid, "consentimento": True}],
+                       ["POST", "/api/reunioes/%d/analisar" % eid, {}],
+                       ["GET", "/api/pos/%d" % eid],
+                       ["POST", "/api/pos/%d/ficha" % eid, {"etapa": True, "dados": [0], "pessoal": [], "lembretes": [0]}]]
+            py = [dict(zip(("status", "dados"), chamar(p, x[0], x[1], x[2] if len(x) > 2 else None))) for x in pedidos]
+            self.assertTrue(py[2]["dados"]["ficha"]["dados"])
+            with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+                json.dump(pedidos, f)
+            try:
+                saida = subprocess.run(["node", os.path.join(apoio.RAIZ, "testes", "paridade_runner.js"), f.name],
+                                       capture_output=True, text=True, timeout=60, check=True).stdout
+            finally:
+                os.unlink(f.name)
+            js = json.loads(saida)
+            for i, (a, b) in enumerate(zip(py, js)):
+                self.assertEqual(a, b, "%s, pedido %d: %s" % (nome, i, pedidos[i][1]))
+
+
+if __name__ == "__main__":
+    unittest.main()

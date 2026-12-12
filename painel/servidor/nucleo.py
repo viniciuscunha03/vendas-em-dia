@@ -54,8 +54,9 @@ def mensagem_levado(marcados, extras):
     """Rodada das 10h de 11/12 (vendedora, 10h08: "diz 6 itens, mas marquei 4"): só o que ela marcou, e o registro da
     reunião e o próximo passo, que entram sem caixa, pelo nome. Sessão das 13h30 (usuária de teste: "diz 4, marquei 2"):
     o número vem por tipo ("a etapa, 2 do lado pessoal e 1 lembrete"), porque etapa e lembrete já vêm marcados.
-    `marcados` = {"etapa": bool, "pessoal": n, "lembretes": n}. Igual na demonstração."""
+    `marcados` = {"etapa": bool, "pessoal": n, "lembretes": n, "dados": n}. Igual na demonstração."""
     partes = (["a etapa"] if marcados.get("etapa") else []) + \
+             (["1 dado novo" if marcados.get("dados") == 1 else "%d dados novos" % marcados["dados"]] if marcados.get("dados") else []) + \
              (["%d do lado pessoal" % marcados["pessoal"]] if marcados.get("pessoal") else []) + \
              (["1 lembrete" if marcados.get("lembretes") == 1 else "%d lembretes" % marcados["lembretes"]] if marcados.get("lembretes") else [])
     partes += extras
@@ -85,7 +86,7 @@ class Painel(Reunioes):
         self.regras = ficticios.get("regras", {"dias_parado": 60, "dias_proposta_aberta": 7, "dias_sem_movimento": 10,
                                                "intervalo_contatos": 15})
         self.funis = ficticios["funis"]
-        self.jornada = ficticios["jornada"]
+        self.jornada_padrao = ficticios["jornada"]
         self.empresa = ficticios.get("empresa", "")
         self.vendedor = ficticios.get("vendedor", "")
         self.eu = ficticios.get("vendedor_email", "")
@@ -620,8 +621,13 @@ class Painel(Reunioes):
             self.reg.definir_pref("tema", corpo["tema"])
         return {"ok": True}
 
+    @property
+    def jornada(self):
+        """Tarefa 10, etapa 5: o horário que a vendedora configurou em Bem-estar; sem configuração, o dos dados fictícios."""
+        return self.reg.pref("jornada", None) or self.jornada_padrao
+
     # ================================================================ Bem-estar (só da vendedora)
-    # Guarda só duas preferências: se a dica do dia está ligada e a data da última conversa marcada.
+    # Guarda só três preferências: se a dica do dia está ligada, a data da última conversa marcada e o horário de trabalho.
     # Nada de humor, sono, sintoma ou pergunta sobre como ela se sente.
     def bem_estar(self):
         hoje = self.hoje()
@@ -672,8 +678,15 @@ class Painel(Reunioes):
                 "urgentes": sum(1 for it in pend if it["prioridade"] == "urgente"), "adiar": adiar}
 
     def mudar_bem_estar(self, corpo):
-        if set(corpo) - {"dica", "conversa"} or not corpo:
+        if set(corpo) - {"dica", "conversa", "jornada"} or not corpo:
             raise Erro("Pedido inválido.")
+        if "jornada" in corpo:
+            try:
+                j = esp_.validar_jornada(corpo["jornada"])
+            except ValueError as e:
+                raise Erro(str(e))
+            self.reg.definir_pref("jornada", j)
+            return {"ok": True, "mensagem": "Horário salvo: das %s às %s" % (j["inicio"], j["fim"])}
         if "dica" in corpo:
             self.reg.definir_pref("dica_dia", bool(corpo["dica"]))
         if "conversa" in corpo:
@@ -1263,9 +1276,11 @@ class Painel(Reunioes):
         if not n and co and c.get("etapa") and c.get("etapa") != co["etapa"]:
             etapa = {"atual": co["etapa"], "sugerida": str(c["etapa"])}
         ta = c.get("tarefa_antiga") if isinstance(c.get("tarefa_antiga"), dict) else None
-        f = {"etapa": etapa, "pessoal": textos(c.get("pessoal_itens")), "lembretes": textos(c.get("lembretes")),
+        # sessão das 04h de 12/12 (sobra da tarefa 16, gabaritos da Cantina e da Boa Mesa): dado de negócio novo para a ficha,
+        # como o contato do Pietro só para entrega ou o assunto a retomar que mudou de mês
+        f = {"etapa": etapa, "dados": textos(c.get("dados_ficha")), "pessoal": textos(c.get("pessoal_itens")), "lembretes": textos(c.get("lembretes")),
              "tarefa_antiga": {"titulo": str(ta.get("titulo", "")), "nota": str(ta.get("nota", ""))} if ta else None}
-        return f if (f["etapa"] or f["pessoal"] or f["lembretes"] or f["tarefa_antiga"]) else None
+        return f if (f["etapa"] or f["dados"] or f["pessoal"] or f["lembretes"] or f["tarefa_antiga"]) else None
 
     def pos_para_ficha(self, eid, corpo):
         """Tarefa 16 (rodada das 4h de 11/12): leva para a ficha, com um toque, o que a vendedora deixou marcado no bloco
@@ -1294,7 +1309,7 @@ class Painel(Reunioes):
         n = dados["negocio"]
         quando = ev["inicio"][:16]
         entrou = []
-        marcados_n, extras = {"etapa": False, "pessoal": 0, "lembretes": 0}, []
+        marcados_n, extras = {"etapa": False, "pessoal": 0, "lembretes": 0, "dados": 0}, []
         # rodada das 5h de 11/12 (vendedora, 04h18: "Desfazer apagou também a reunião"): o registro da reunião na linha
         # do tempo fica num passo próprio, antes; o Desfazer do Levar para a ficha volta só o que foi levado à ficha.
         if "resumo" not in ja:
@@ -1314,7 +1329,7 @@ class Painel(Reunioes):
                 marcados_n["etapa"] = True
             # sessão das 13h30 de 11/12 (usuária de teste: "confirmei a mesma coisa duas vezes"): marcar na revisão e tocar
             # em Levar para a ficha já é o sim da vendedora; o lado pessoal entra confirmado, e o Desfazer volta tudo
-            for tit, nome in (("Lado pessoal", "pessoal"), ("Lembrete (não é tarefa)", "lembretes")):
+            for tit, nome in (("Dado novo da ficha", "dados"), ("Lado pessoal", "pessoal"), ("Lembrete (não é tarefa)", "lembretes")):
                 for texto in marcados(nome, f[nome]):
                     if sensivel.tem_sensivel(texto):
                         continue  # dado sensível continua descartado

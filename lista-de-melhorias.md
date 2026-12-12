@@ -39,14 +39,14 @@ Horário de Brasília. Fábrica nova desde 11/12 às 12h51 (decisão do Vini): u
 ### 16. Teste de reunião com gabarito
 - Origem: frente B, decisão do Vini em 10/12 às 12h47
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: em construção. O que estava pronto foi aprovado pelo Vini em 11/12 às 16h28. Faltam duas sobras: telefone do Pietro (Cantina) e assunto a retomar da Boa Mesa não vão à ficha; etapa sugerida não muda a etapa do cliente sem negócio. (histórico em arquivo/lista-de-melhorias-ate-2026-12-12.md)
+- Estado: em construção. O que estava pronto foi aprovado pelo Vini em 11/12 às 16h28. As duas sobras foram feitas em 12/12 e estão com o revisor: depois de Confirmar tudo, a etapa sugerida e o lado pessoal continuam para levar à ficha; o contato do Pietro e o assunto a retomar da Boa Mesa vão à ficha como "Dado novo". (histórico em arquivo/lista-de-melhorias-ate-2026-12-12.md)
 - Objetivo: testar de ponta a ponta o que acontece depois de uma reunião: transcrição, resumo, o que vai para a ficha do cliente, o lado pessoal que o cliente contou, tarefas, agenda e follow-up, comparando com um gabarito.
 - Etapas:
   1. Três transcrições novas com clientes da base em `painel/reunioes/entrada/` (uma com assunto de saúde, uma bagunçada com combinado vago) (feito)
   2. Gabaritos em `cenarios/gabaritos/` (feito)
   3. Teste de verdade da usuária nas três, comparando com o gabarito (feito 11/12: Ateliê 4, Cantina 4, Boa Mesa 3)
   4. Construir o que faltou: lado pessoal a confirmar, combinado sem data vira pergunta, registrar conversa da pasta, e-mail em branco não trava (feito 11/12)
-  5. Sobras: telefone e assunto a retomar na ficha; etapa sugerida para cliente sem negócio (falta)
+  5. Sobras: telefone e assunto a retomar na ficha; etapa sugerida para cliente sem negócio (feito 12/12)
 
 ### 14. Redesenho do Vendas em Dia
 - Origem: pedido do Vini em 08/12 às 18h49
@@ -79,14 +79,14 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 10. Quem está esperando vem primeiro
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: em construção. Etapas 1 a 4 aprovadas pelo Vini em 11/12 às 16h28. Faltam as etapas 5 a 8.
+- Estado: em construção. Etapas 1 a 4 aprovadas pelo Vini em 11/12 às 16h28. Etapa 5 feita em 12/12, com o revisor. Faltam as etapas 6 a 8.
 - Objetivo: item 4 da proposta. Caixa e cartão Agora ordenados pela espera em horas de expediente, mensagens seguidas num item só, número visível só para a vendedora. Primeiro configurar o horário de trabalho; alerta de atraso só depois disso. Espera marcada à mão aparece como "aproximado".
 - Etapas:
   1. Conta da espera em horas de expediente, sem noite, almoço e fim de semana, servidor e demonstração iguais (feito antes de 11/12: servidor/espera.py, test_espera.py)
   2. Caixa mostra primeiro quem espera há mais tempo (feito; ordena pela mensagem sem resposta mais antiga; a tela mostra o tempo de relógio desde a tarefa 14)
   3. Mensagens seguidas num item só, "N mensagens seguidas" (feito, test_espera.py)
   4. Cartão Agora e Tarefas ordenados pela espera, com o tempo na linha (feito 11/12, sessão das 13h30)
-  5. Configurar o horário de trabalho na tela (falta; hoje a jornada vem fixa dos dados fictícios)
+  5. Configurar o horário de trabalho na tela (feito 12/12: Bem-estar, Mudar meu horário; testes test_horario.py e navegador_horario.py)
   6. Alerta de atraso, só depois do horário configurado (falta)
   7. Espera marcada à mão aparece como "aproximado" (falta)
   8. Decidir com a usuária de teste: tela mostra tempo de relógio (hoje) ou horas de expediente (objetivo); teste que prove que só a vendedora vê a espera (falta)

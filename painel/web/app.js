@@ -2028,7 +2028,7 @@ function blocoFicha(f, id, cliente, gravados) {
   var erro = erroCampo();
   var bt = null;
   function levar(b) {
-    var corpo = { etapa: false, pessoal: [], lembretes: [] };
+    var corpo = { etapa: false, dados: [], pessoal: [], lembretes: [] };
     marcas.forEach(function (m) { if (!m.c.checked) return; if (m.nome === "etapa") corpo.etapa = true; else corpo[m.nome].push(m.i); });
     erro.textContent = ""; bt.disabled = true; if (b) b.disabled = true;
     api("POST", "/api/pos/" + id + "/ficha", corpo).then(function (x) {
@@ -2047,6 +2047,7 @@ function blocoFicha(f, id, cliente, gravados) {
     f.etapa ? grupo("Etapa", "etapa", ["Está em " + f.etapa.atual + ". A conversa sugere " + f.etapa.sugerida + "."], "ficha-etapa") : null,
     f.tarefa_antiga ? el("div", { "class": "ficha-grupo", k: "ficha-tarefa-antiga" }, [el("b", { text: "Tarefa que já estava aberta" }),
       el("ul", null, el("li", { text: f.tarefa_antiga.titulo + ". " + f.tarefa_antiga.nota }))]) : null,
+    grupo("Dado novo para a ficha", "dados", f.dados || [], "ficha-dados"),
     grupo("Lado pessoal: marque o que guardar", "pessoal", f.pessoal, "ficha-pessoal"),
     grupo("Lembrete (não é tarefa)", "lembretes", f.lembretes, "ficha-lembretes"),
     erro,
@@ -2281,7 +2282,10 @@ TELAS.pos = function (args) {
           gravados.indexOf("email") >= 0 && r.cliente ? link("Abrir rascunho do e-mail", "#/caixa", { "class": convite ? "bt quieto" : "bt cheio", k: "pos-rascunho", on: { click: function () { CX.grupo = "precisa"; } } }) : null,
           link("Ver no Hoje", "#/hoje", { "class": "bt quieto", k: "pos-hoje" }),
           r.cliente ? link("Ver ficha", "#/clientes/" + r.cliente.id, { "class": "bt quieto", k: "pos-ficha" }) : null,
-          recem ? botao("Desfazer", { "class": "bt quieto", k: "pos-desfazer" }, function () { desfazer(); }) : null])])])];
+          recem ? botao("Desfazer", { "class": "bt quieto", k: "pos-desfazer" }, function () { desfazer(); }) : null])]),
+        /* sessão das 04h de 12/12 (sobra da usuária de teste, Cantina): Confirmar tudo não leva a etapa sugerida nem o lado
+           pessoal; o bloco "Para conferir na ficha" continua aqui até ela levar, senão a sugestão se perdia. */
+        gravados.indexOf("ficha") < 0 ? blocoFicha(r.ficha, id, r.cliente, gravados) : null])];
     }
     var origem;
     if (s) {
@@ -2947,6 +2951,31 @@ function cartaoBem(ic, titulo, k, filhos) {
 }
 /* fraseFechamento (o que ela resolveu, ou frase neutra) mora em 02-hoje.js, igual para Tarefas e Bem-estar */
 
+/* tarefa 10, etapa 5 (sessão das 04h de 12/12): ela escreve o próprio horário; a espera dos clientes e o "seu dia cabe"
+   passam a contar por ele. O servidor confere de novo (servidor/espera.py, validar_jornada). */
+function folhaHorario(jor) {
+  var a = jor.almoco || null;
+  var ini = el("input", { type: "time", value: jor.inicio, step: "900", k: "hor-ini" });
+  var fim = el("input", { type: "time", value: jor.fim, step: "900", k: "hor-fim" });
+  var temAlmoco = el("input", { type: "checkbox", k: "hor-tem-almoco" }); temAlmoco.checked = !!a;
+  var aIni = el("input", { type: "time", value: a ? a.inicio : "12:00", step: "900", k: "hor-alm-ini" });
+  var aFim = el("input", { type: "time", value: a ? a.fim : "13:00", step: "900", k: "hor-alm-fim" });
+  var linhaAlm = el("div", { "class": "grade-2" }, [campo("Almoço das", aIni), campo("às", aFim)]);
+  function mostrarAlm() { linhaAlm.hidden = !temAlmoco.checked; }
+  temAlmoco.addEventListener("change", mostrarAlm); mostrarAlm();
+  var erro = erroCampo();
+  var salvar = botao("Salvar", { "class": "bt cheio", k: "hor-salvar" }, function () {
+    enviarFolha(salvar, erro, "POST", "/api/bem-estar", { jornada: { inicio: ini.value, fim: fim.value,
+      almoco: temAlmoco.checked ? { inicio: aIni.value, fim: aFim.value } : null } });
+  });
+  abrirFolha("Seu horário de trabalho", [
+    el("p", { "class": "nota", text: "A espera dos clientes conta só dentro deste horário, de segunda a sexta." }),
+    el("div", { "class": "grade-2" }, [campo("Começo", ini), campo("Fim", fim)]),
+    el("label", { "class": "ficha-marca" }, [temAlmoco, el("span", { text: "Tenho horário de almoço" })]),
+    linhaAlm, erro, salvar
+  ]);
+}
+
 TELAS["bem-estar"] = function () {
   var p;
   return api("GET", "/api/hoje").then(function (x) { p = x; return api("GET", "/api/bem-estar"); }).then(function (bem) {
@@ -3006,7 +3035,8 @@ TELAS["bem-estar"] = function () {
     ] : [el("p", { "class": "bem-m", text: "Próximo lembrete em " + plural(bem.conversa.faltam, "dia", "dias") + "." })];
 
     return [topo("Bem-estar"), el("main", { "class": "bem-grade" }, [
-      cartaoBem("relogio", fechamento ? "Fechamento do dia" : "Seu dia", "bem-dia", dia),
+      cartaoBem("relogio", fechamento ? "Fechamento do dia" : "Seu dia", "bem-dia", dia.concat([
+        botao("Mudar meu horário", { "class": quieto, k: "bem-horario" }, function () { folhaHorario(bem.jornada); })])),
       cartaoBem("nota", "Dica do dia", "bem-dica-c", dica),
       cartaoBem("clientes", "Conversa", "bem-conversa-c", conversa),
       el("p", { "class": "bem-rodape", text: "O que está aqui é só seu." })

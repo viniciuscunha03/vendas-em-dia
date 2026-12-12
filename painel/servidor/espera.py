@@ -20,6 +20,32 @@ def janelas(jornada):
     return [(ini, fim)]
 
 
+def validar_jornada(j):
+    """Tarefa 10, etapa 5: o horário que a vendedora escreve em Bem-estar. Devolve o horário arrumado ou a frase do
+    problema (ValueError). Começo antes do fim, pelo menos 1 hora de trabalho, almoço dentro do horário e mais curto
+    que ele. Sem almoço vale. A mesma regra existe em web/demo/backend-demo.js (ESPERA.validarJornada)."""
+    def hora(v, nome):
+        s = str(v or "").strip()
+        if len(s) != 5 or s[2] != ":" or not (s[:2] + s[3:]).isdigit() or int(s[:2]) > 23 or int(s[3:]) > 59:
+            raise ValueError("Escreva %s no formato 08:30." % nome)
+        return s
+    if not isinstance(j, dict):
+        raise ValueError("Horário inválido.")
+    ini, fim = hora(j.get("inicio"), "o começo"), hora(j.get("fim"), "o fim")
+    if _min(fim) - _min(ini) < 60:
+        raise ValueError("O fim tem que ser pelo menos 1 hora depois do começo.")
+    novo = {"inicio": ini, "fim": fim}
+    a = j.get("almoco")
+    if a:
+        if not isinstance(a, dict):
+            raise ValueError("Horário inválido.")
+        a_ini, a_fim = hora(a.get("inicio"), "o começo do almoço"), hora(a.get("fim"), "o fim do almoço")
+        if not (_min(ini) < _min(a_ini) < _min(a_fim) < _min(fim)):
+            raise ValueError("O almoço tem que começar e acabar dentro do horário de trabalho.")
+        novo["almoco"] = {"inicio": a_ini, "fim": a_fim}
+    return novo
+
+
 def minutos_expediente(desde, ate, jornada):
     """Minutos de expediente (segunda a sexta, dentro da jornada) entre dois instantes "AAAA-MM-DDTHH:MM"."""
     a = datetime.strptime(desde[:16], "%Y-%m-%dT%H:%M")

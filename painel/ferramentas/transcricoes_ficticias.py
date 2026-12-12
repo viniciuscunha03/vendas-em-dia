@@ -311,6 +311,8 @@ def cantina():
             "tarefa": {"titulo": "Ligar para a Gio e confirmar que a troca chegou sem amassado", "data": "2026-12-08", "trecho": f("f14")},
             # a Bia preferiu ligar a mandar mensagem; e-mail pronto não ajuda aqui
             "email": {"assunto": "", "corpo": ""},
+            # sobra da tarefa 16 (sessão das 04h de 12/12): o contato novo vai para a ficha, só para entrega (gabarito)
+            "dados_ficha": [{"texto": "Contato para entrega: Pietro, filho da Gio, (00) 90000-0313. Pedido e preço continuam com a Gio", "trecho": f("f15", "f16", "f17")}],
             "pessoal_itens": [
                 {"texto": "Viaja de 26/12 a 04/01 para ver a irmã na Cidade B", "a_confirmar": True, "trecho": f("f25")},
                 {"texto": "O filho, Pietro, assumiu a cozinha este ano", "a_confirmar": True, "trecho": f("f15")},
@@ -359,6 +361,8 @@ def boa_mesa():
             "tarefa": {"titulo": "Mandar a proposta nova por e-mail para a Cecília e o Wagner", "data": "2026-12-04", "trecho": f("f27", "f29")},
             "email": {"assunto": "Proposta nova da Serra Clara",
                       "corpo": "Oi, Cecília e Wagner, tudo bem?\n\nObrigada pela conversa de hoje. Como combinamos, mando a proposta nova com as duas opções, 2.400 e 3.000 embalagens, entrega dividida entre janeiro e fevereiro e as sacolas separadas.\n\nAs dez amostras com tampa chegam até amanhã.\n\nBia, Serra Clara"},
+            # sobra da tarefa 16 (sessão das 04h de 12/12): o assunto a retomar da base muda de dezembro para janeiro (gabarito)
+            "dados_ficha": [{"texto": "Assunto a retomar: a troca do fornecedor do delivery passa de dezembro para janeiro (o contrato de hoje vai até 31/12)", "trecho": f("f21")}],
             "pessoal_itens": [
                 {"texto": "Theo, filho da Cecília, se forma em gastronomia em 19/12 e vai cuidar do delivery no ano que vem", "a_confirmar": True, "trecho": f("f36", "f38")},
                 {"texto": "O restaurante faz dez anos em 20 de janeiro e vai ter festa", "a_confirmar": True, "trecho": f("f51")},

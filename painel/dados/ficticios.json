@@ -5433,6 +5433,18 @@
      "assunto": "",
      "corpo": ""
     },
+    "dados_ficha": [
+     {
+      "texto": "Contato para entrega: Pietro, filho da Gio, (00) 90000-0313. Pedido e preço continuam com a Gio",
+      "trecho": {
+       "falas": [
+        "f15",
+        "f16",
+        "f17"
+       ]
+      }
+     }
+    ],
     "pessoal_itens": [
      {
       "texto": "Viaja de 26/12 a 04/01 para ver a irmã na Cidade B",
@@ -5623,6 +5635,14 @@
      "assunto": "Proposta nova da Serra Clara",
      "corpo": "Oi, Cecília e Wagner, tudo bem?\n\nObrigada pela conversa de hoje. Como combinamos, mando a proposta nova com as duas opções, 2.400 e 3.000 embalagens, entrega dividida entre janeiro e fevereiro e as sacolas separadas.\n\nAs dez amostras com tampa chegam até amanhã.\n\nBia, Serra Clara"
     },
+    "dados_ficha": [
+     {
+      "texto": "Assunto a retomar: a troca do fornecedor do delivery passa de dezembro para janeiro (o contrato de hoje vai até 31/12)",
+      "trecho": {
+       "fala": "f21"
+      }
+     }
+    ],
     "pessoal_itens": [
      {
       "texto": "Theo, filho da Cecília, se forma em gastronomia em 19/12 e vai cuidar do delivery no ano que vem",

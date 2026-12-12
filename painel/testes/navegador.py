@@ -471,6 +471,12 @@ def principal():
         # sessão das 13h30 de 11/12 (tarefa 12, etapas 5 e 7): Para lembrar na conversa na ficha
         from testes.navegador_para_lembrar import checar as checar_lembrar
         falhas.extend(checar_lembrar(b))
+        # sessão das 04h de 12/12 (sobra da tarefa 16): depois de Confirmar tudo, a etapa sugerida ainda vai para a ficha
+        from testes.navegador_confirmar_e_ficha import checar as checar_confirmar_ficha
+        falhas.extend(checar_confirmar_ficha(b))
+        # sessão das 04h de 12/12 (tarefa 10, etapa 5): horário de trabalho em Bem-estar
+        from testes.navegador_horario import checar as checar_horario
+        falhas.extend(checar_horario(b))
         b.close()
     for k, v in relatorio.items():
         if v["erros"]:

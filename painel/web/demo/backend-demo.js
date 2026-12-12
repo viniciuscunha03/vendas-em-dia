@@ -258,7 +258,9 @@
   var BASE = new Date(F.relogio + ":00Z").getTime(), INICIO = Date.now();
   function agora() { return new Date(BASE + (S && S.desloc ? S.desloc * 86400000 : 0) + Math.floor((Date.now() - INICIO) / 60000) * 60000).toISOString().slice(0, 16); }
   function hoje() { return agora().slice(0, 10); }
-  var REGRAS = F.regras, FUNIS = F.funis, J = F.jornada;
+  var REGRAS = F.regras, FUNIS = F.funis;
+  /* tarefa 10, etapa 5: o horário que ela configurou em Bem-estar; sem configuração, o dos dados fictícios (igual ao servidor) */
+  function jornada() { return S.prefs.jornada || F.jornada; }
 
   /* ------------------------------------------------------------ básicos */
   function contato(cid) { var c = um("contatos", cid); if (!c) throw new Erro("Cliente não encontrado.", 404); return c; }
@@ -357,7 +359,7 @@
   function eventosDoDia(d) { return todos("eventos", function (e) { return e.inicio.slice(0, 10) === d; }, porChaves("inicio", "id")); }
   function eventosHojeCom(cid, d) { return eventosDoDia(d).filter(function (e) { return associados("evento", e.id, "contato").indexOf(cid) >= 0; }); }
   function planoHoje() {
-    var h = hoje(), ag = agora(), ini = minutos(J.inicio), fim = minutos(J.fim), blocos = [], usados = {}, avisos = [];
+    var h = hoje(), ag = agora(), ini = minutos(jornada().inicio), fim = minutos(jornada().fim), blocos = [], usados = {}, avisos = [];
     var marcados = plano(h, "estados", {});
     function item(id, titulo, motivo, prio, dur, acao, selo, msg) { return { id: id, titulo: titulo, motivo: motivo, prioridade: prio, duracao: dur, acao: acao, selo: selo || "", mensagem: !!msg, estado: "pendente" }; }
     function bloco(id, cat, titulo, pede, itens, tipo, fim_, unico) { if (itens.length) blocos.push({ id: id, tipo: tipo || "sugestao", categoria: cat, titulo: titulo, pede: pede, fim: fim_ == null ? null : fim_, unico: !!unico, itens: itens }); }
@@ -468,7 +470,7 @@
     bloco("b-fechar", "fechar_dia", "Fechar o dia", fim - 30, [item("fechar", "Fechar o dia", "Ver o que você resolveu hoje", "hoje", 15, { tipo: "fechar" })], null, null, true);
     blocos.forEach(function (b) { b.itens.forEach(function (it) { it.estado = marcados[it.id] || estadoDerivado(it, h, ag); }); });
     var pri = sugestao("prioridades", "dia", parseInt(h.replace(/-/g, ""), 10));
-    return { data: h, agora: ag.slice(11, 16), dia_rotulo: rotuloDia(h), jornada: J, blocos: blocos,
+    return { data: h, agora: ag.slice(11, 16), dia_rotulo: rotuloDia(h), jornada: jornada(), blocos: blocos,
       estado: { ref: plano(h, "ref", null), pede: plano(h, "pede", {}), mov: plano(h, "mov", {}), fechado: plano(h, "fechado", null) },
       avisos: avisos, prioridades: pri ? { itens: pri.conteudo.itens, origem: pri.origem, hora: pri.hora } : null };
   }
@@ -562,13 +564,13 @@
     var h = hoje(), ligada = !!pref("dica_dia", true), n = diasEntre("1970-01-01", h);
     var ultima = pref("conversa_em", ""), dias = ultima ? diasEntre(ultima, h) : null;
     var lembrar = dias === null || dias >= DIAS_CONVERSA;
-    return { jornada: J, dia: diaCabe(), dica: { ligada: ligada, texto: ligada ? DICAS_DIA[((n % DICAS_DIA.length) + DICAS_DIA.length) % DICAS_DIA.length] : "" },
+    return { jornada: jornada(), dia: diaCabe(), dica: { ligada: ligada, texto: ligada ? DICAS_DIA[((n % DICAS_DIA.length) + DICAS_DIA.length) % DICAS_DIA.length] : "" },
       conversa: { lembrar: lembrar, faltam: lembrar ? 0 : DIAS_CONVERSA - dias } };
   }
   /* o que falta cabe de agora até o fim do dia? (igual a _dia_cabe em servidor/nucleo.py) */
   function diaCabe() {
-    var p = planoHoje(), ini = minutos(J.inicio), fim = minutos(J.fim), comeco = Math.max(minutos(p.agora), ini), ocupado = [], pend = [];
-    if (J.almoco) ocupado.push([minutos(J.almoco.inicio), minutos(J.almoco.fim)]);
+    var p = planoHoje(), ini = minutos(jornada().inicio), fim = minutos(jornada().fim), comeco = Math.max(minutos(p.agora), ini), ocupado = [], pend = [];
+    if (jornada().almoco) ocupado.push([minutos(jornada().almoco.inicio), minutos(jornada().almoco.fim)]);
     p.blocos.forEach(function (b) {
       b.itens.forEach(function (it) {
         if (b.tipo === "fixo") { if (it.estado === "pendente" && b.fim != null) ocupado.push([b.pede, b.fim]); }
@@ -590,7 +592,13 @@
   }
   function mudarBemEstar(c) {
     var ks = Object.keys(c);
-    if (!ks.length || ks.some(function (k) { return k !== "dica" && k !== "conversa"; })) throw new Erro("Pedido inválido.");
+    if (!ks.length || ks.some(function (k) { return k !== "dica" && k !== "conversa" && k !== "jornada"; })) throw new Erro("Pedido inválido.");
+    if ("jornada" in c) {
+      var j = ESPERA.validarJornada(c.jornada);
+      if (typeof j === "string") throw new Erro(j);
+      S.prefs.jornada = j; guardar();
+      return { ok: true, mensagem: "Horário salvo: das " + j.inicio + " às " + j.fim };
+    }
     if ("dica" in c) S.prefs.dica_dia = !!c.dica;
     if ("conversa" in c) { if (c.conversa !== "feito") throw new Erro("Pedido inválido."); S.prefs.conversa_em = hoje(); }
     guardar();
@@ -607,7 +615,7 @@
       quando: cv.ultima_em, quando_rotulo: rotuloQuando(cv.ultima_em, h), rascunho: !!cv.rascunho, estado: cv.estado };
     if (cv.estado === "precisa") {  /* tarefa 10: quanto tempo espera, só em horas de expediente */
       var dc = ESPERA.daConversa(msgs);
-      r.espera = dc.seguidas ? ESPERA.espera(dc.desde, agora(), J) : null;  /* sem mensagem do cliente (só rascunho meu): sem espera */
+      r.espera = dc.seguidas ? ESPERA.espera(dc.desde, agora(), jornada()) : null;  /* sem mensagem do cliente (só rascunho meu): sem espera */
       r.espera_real = dc.seguidas ? ESPERA.esperaReal(dc.desde, agora()) : null;  /* tarefa 14: o que a tela mostra */
       r.seguidas = dc.seguidas;
     }
@@ -1032,7 +1040,7 @@
       var u = {}; v.forEach(function (i) { if (typeof i === "number" && i % 1 === 0 && i >= 0 && i < lista.length) u[i] = 1; });
       return Object.keys(u).map(Number).sort(function (a, c) { return a - c; }).map(function (i) { return lista[i]; });
     }
-    var ev = um("eventos", id), nid = d.negocio ? d.negocio.id : null, quando = ev.inicio.slice(0, 16), entrou = [], marcadosN = { etapa: false, pessoal: 0, lembretes: 0 }, extras = [];
+    var ev = um("eventos", id), nid = d.negocio ? d.negocio.id : null, quando = ev.inicio.slice(0, 16), entrou = [], marcadosN = { etapa: false, pessoal: 0, lembretes: 0, dados: 0 }, extras = [];
     /* rodada das 5h de 11/12: o registro da reunião é um passo próprio; o Desfazer volta só o que foi levado à ficha */
     if (!ja.resumo) {
       var resumo = String(s.conteudo.resumo || "").trim();
@@ -1048,7 +1056,7 @@
     grupo("Levado para a ficha", function () {
       if (b.etapa === true && f.etapa) { atualizar("contatos", cid, { etapa: f.etapa.sugerida }); entrou.push("Etapa: " + f.etapa.sugerida); marcadosN.etapa = true; }
       /* marcar na revisão e tocar em Levar para a ficha já é o sim dela: o lado pessoal entra confirmado (igual ao servidor) */
-      [["Lado pessoal", "pessoal"], ["Lembrete (não é tarefa)", "lembretes"]].forEach(function (p) {
+      [["Dado novo da ficha", "dados"], ["Lado pessoal", "pessoal"], ["Lembrete (não é tarefa)", "lembretes"]].forEach(function (p) {
         marcados(p[1], f[p[1]]).forEach(function (texto) {
           if (SENSIVEL.tem(texto)) return; /* dado sensível continua descartado */
           novaAtividade("anotacao", p[0], texto, cid, nid, { origem: "ia", externos: { quando: quando } });
@@ -1065,7 +1073,7 @@
   }
   /* igual a servidor/nucleo.py mensagem_levado: o número é só o que ela marcou; registro e próximo passo vêm pelo nome */
   function mensagemLevado(m, extras) {  /* por tipo: "a etapa, 2 do lado pessoal e 1 lembrete" (igual ao servidor) */
-    var partes = (m.etapa ? ["a etapa"] : []).concat(m.pessoal ? [m.pessoal + " do lado pessoal"] : [],
+    var partes = (m.etapa ? ["a etapa"] : []).concat(m.dados ? [m.dados === 1 ? "1 dado novo" : m.dados + " dados novos"] : [], m.pessoal ? [m.pessoal + " do lado pessoal"] : [],
       m.lembretes ? [m.lembretes === 1 ? "1 lembrete" : m.lembretes + " lembretes"] : [], extras);
     if (!partes.length) return "Levado para a ficha: nenhum item marcado";
     return "Levado para a ficha: " + (partes.length === 1 ? partes[0] : partes.slice(0, -1).join(", ") + " e " + partes[partes.length - 1]);
@@ -1366,6 +1374,25 @@
       }
       return total;
     }
+    /* igual a servidor/espera.py validar_jornada: devolve o horário arrumado ou a frase do problema */
+    function validarJornada(j) {
+      function hora(v) { var s = String(v == null ? "" : v).trim(); return /^\d{2}:\d{2}$/.test(s) && +s.slice(0, 2) <= 23 && +s.slice(3) <= 59 ? s : null; }
+      if (!j || typeof j !== "object" || Array.isArray(j)) return "Horário inválido.";
+      var ini = hora(j.inicio), fim = hora(j.fim);
+      if (!ini) return "Escreva o começo no formato 08:30.";
+      if (!fim) return "Escreva o fim no formato 08:30.";
+      if (mn(fim) - mn(ini) < 60) return "O fim tem que ser pelo menos 1 hora depois do começo.";
+      var novo = { inicio: ini, fim: fim }, a = j.almoco;
+      if (a) {
+        if (typeof a !== "object" || Array.isArray(a)) return "Horário inválido.";
+        var ai = hora(a.inicio), af = hora(a.fim);
+        if (!ai) return "Escreva o começo do almoço no formato 08:30.";
+        if (!af) return "Escreva o fim do almoço no formato 08:30.";
+        if (!(mn(ini) < mn(ai) && mn(ai) < mn(af) && mn(af) < mn(fim))) return "O almoço tem que começar e acabar dentro do horário de trabalho.";
+        novo.almoco = { inicio: ai, fim: af };
+      }
+      return novo;
+    }
     function rotulo(m) { return m < 60 ? "esperando há " + m + " min" : "esperando há " + Math.floor(m / 60) + " h"; }
     function espera(desde, ag, j) { var m = minutosExpediente(desde, ag, j); return { desde: desde, minutos: m, rotulo: rotulo(m) }; }
     function daConversa(msgs) {
@@ -1382,7 +1409,7 @@
       var d = Math.floor(m / 1440); return "Espera há " + d + (d === 1 ? " dia" : " dias");
     }
     function esperaReal(desde, ag) { var m = minutosReais(desde, ag); return { minutos: m, rotulo: rotuloReal(m) }; }
-    return { minutosExpediente: minutosExpediente, rotulo: rotulo, espera: espera, daConversa: daConversa, minutosReais: minutosReais, rotuloReal: rotuloReal, esperaReal: esperaReal };
+    return { minutosExpediente: minutosExpediente, validarJornada: validarJornada, rotulo: rotulo, espera: espera, daConversa: daConversa, minutosReais: minutosReais, rotuloReal: rotuloReal, esperaReal: esperaReal };
   })();
   /* tarefa 9: promessa vaga vira combinado com prazo (igual a servidor/promessas.py) */
   var PROMESSAS = (function () {
@@ -1748,9 +1775,9 @@
     function textos(l) { return (Array.isArray(l) ? l : []).filter(function (x) { return x && typeof x === "object" && String(x.texto == null ? "" : x.texto).trim(); }).map(function (x) { return String(x.texto); }); }
     var etapa = !n && co && c.etapa && c.etapa !== co.etapa ? { atual: co.etapa, sugerida: String(c.etapa) } : null;
     var ta = c.tarefa_antiga && typeof c.tarefa_antiga === "object" && !Array.isArray(c.tarefa_antiga) ? c.tarefa_antiga : null;
-    var f = { etapa: etapa, pessoal: textos(c.pessoal_itens), lembretes: textos(c.lembretes),
+    var f = { etapa: etapa, dados: textos(c.dados_ficha), pessoal: textos(c.pessoal_itens), lembretes: textos(c.lembretes),
       tarefa_antiga: ta ? { titulo: String(ta.titulo == null ? "" : ta.titulo), nota: String(ta.nota == null ? "" : ta.nota) } : null };
-    return f.etapa || f.pessoal.length || f.lembretes.length || f.tarefa_antiga ? f : null;
+    return f.etapa || f.dados.length || f.pessoal.length || f.lembretes.length || f.tarefa_antiga ? f : null;
   }
   function conferencia(ev, cid, s, falas) {
     if (!s || !falas.length) return null;
@@ -1834,7 +1861,7 @@
     return { ok: true, mensagem: "Análise pedida", desfazer: true, codigo: codigo };
   }
   function primeiroLivre(ate, dur) {
-    var ag = agora(), ini = minutos(J.inicio), fim = minutos(J.fim), alm = J.almoco ? [minutos(J.almoco.inicio), minutos(J.almoco.fim)] : null, d = hoje();
+    var ag = agora(), ini = minutos(jornada().inicio), fim = minutos(jornada().fim), alm = jornada().almoco ? [minutos(jornada().almoco.inicio), minutos(jornada().almoco.fim)] : null, d = hoje();
     ate = ate && ate >= d ? ate : maisDias(d, 1);
     while (d <= ate) {
       var dia = rotuloDia(d).slice(0, 3);
@@ -1850,7 +1877,7 @@
       }
       d = maisDias(d, 1);
     }
-    return { data: ate, inicio: J.inicio, fim: hhm(ini + dur) };
+    return { data: ate, inicio: jornada().inicio, fim: hhm(ini + dur) };
   }
   function prepararCombinados(c, falas) {
     var s = [];
