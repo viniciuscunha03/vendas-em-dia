@@ -32,6 +32,21 @@ class TestFilaDeQuemEspera(unittest.TestCase):
         self.assertEqual(ids[-1], "Responder a Sérgio Alves")  # acabou de escrever: espera menos que os e-mails
         self.assertNotIn("Responder a Sérgio Alves", [it["titulo"] for b in blocos.values() if b["id"] != "b-emails" for it in b["itens"]])
 
+    def test_feito_e_atrasado_continuam_no_grupo(self):
+        """Revisor (05h15): marcar Feito não pode mandar a linha para Tarefas avulsas; no dia seguinte também não."""
+        p = apoio.painel()
+        chamar(p, "POST", "/api/clientes/5/escreveu", {"canal": "whatsapp"})
+        it = [i for b in chamar(p, "GET", "/api/hoje")[1]["blocos"] for i in b["itens"] if i["titulo"] == "Responder a Sérgio Alves"][0]
+        chamar(p, "POST", "/api/hoje", {"estados": {it["id"]: "feito"}, "rotulo": "Feito"})  # como a tela faz
+        blocos = {b["id"]: b for b in chamar(p, "GET", "/api/hoje")[1]["blocos"]}
+        self.assertEqual(blocos["b-emails"]["titulo"], "Responder clientes")
+        self.assertIn("Responder a Sérgio Alves", [i["titulo"] for i in blocos["b-emails"]["itens"]])
+        p2 = apoio.painel()
+        chamar(p2, "POST", "/api/clientes/5/escreveu", {"canal": "whatsapp"})
+        chamar(p2, "POST", "/api/relogio", {"dias": 1})
+        blocos = {b["id"]: b for b in chamar(p2, "GET", "/api/hoje")[1]["blocos"]}
+        self.assertIn("Responder a Sérgio Alves", [i["titulo"] for i in blocos["b-emails"]["itens"]])
+
     def test_sem_marcado_a_mao_o_titulo_continua(self):
         p = apoio.painel()
         blocos = {b["id"]: b for b in chamar(p, "GET", "/api/hoje")[1]["blocos"]}

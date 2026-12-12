@@ -2961,7 +2961,7 @@ function cartaoBem(ic, titulo, k, filhos) {
 
 /* tarefa 10, etapa 5 (sessão das 04h de 12/12): ela escreve o próprio horário; a espera dos clientes e o "seu dia cabe"
    passam a contar por ele. O servidor confere de novo (servidor/espera.py, validar_jornada). */
-function folhaHorario(jor) {
+function folhaHorario(jor, limite) {
   var a = jor.almoco || null;
   var ini = el("input", { type: "time", value: jor.inicio, step: "900", k: "hor-ini" });
   var fim = el("input", { type: "time", value: jor.fim, step: "900", k: "hor-fim" });
@@ -2977,7 +2977,7 @@ function folhaHorario(jor) {
       almoco: temAlmoco.checked ? { inicio: aIni.value, fim: aFim.value } : null } });
   });
   abrirFolha("Seu horário de trabalho", [
-    el("p", { "class": "nota", text: "A espera dos clientes conta só dentro deste horário, de segunda a sexta." }),
+    el("p", { "class": "nota", text: "A espera dos clientes conta só dentro deste horário, de segunda a sexta. Quem espera " + limite + " h ou mais dele vira urgente em Tarefas." }),
     el("div", { "class": "grade-2" }, [campo("Começo", ini), campo("Fim", fim)]),
     el("label", { "class": "ficha-marca" }, [temAlmoco, el("span", { text: "Tenho horário de almoço" })]),
     linhaAlm, erro, salvar
@@ -3044,7 +3044,9 @@ TELAS["bem-estar"] = function () {
 
     return [topo("Bem-estar"), el("main", { "class": "bem-grade" }, [
       cartaoBem("relogio", fechamento ? "Fechamento do dia" : "Seu dia", "bem-dia", dia.concat([
-        botao("Mudar meu horário", { "class": quieto, k: "bem-horario" }, function () { folhaHorario(bem.jornada); })])),
+        /* tarefa 10, etapa 6: o aviso de quem espera demais só liga depois que ela escreve o próprio horário */
+        bem.horario_configurado ? null : el("p", { "class": "bem-m", k: "bem-horario-nota", text: "Confirme seu horário e o painel avisa quem espera resposta há " + bem.limite_atraso_h + " h ou mais dele." }),
+        botao(bem.horario_configurado ? "Mudar meu horário" : "Confirmar meu horário", { "class": quieto, k: "bem-horario" }, function () { folhaHorario(bem.jornada, bem.limite_atraso_h); })])),
       cartaoBem("nota", "Dica do dia", "bem-dica-c", dica),
       cartaoBem("clientes", "Conversa", "bem-conversa-c", conversa),
       el("p", { "class": "bem-rodape", text: "O que está aqui é só seu." })

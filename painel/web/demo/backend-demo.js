@@ -384,9 +384,9 @@
       var cid = primeiro("atividade", t.id, "contato"), atraso = diasEntre(t.vence, h), cli = resumoCliente(cid), k = deComb[t.id];
       var evk = k && k.evento_id ? um("eventos", k.evento_id) : (t.google_event_id ? achar("eventos", { google_event_id: t.google_event_id }) : null);
       its.push(item("t-" + t.id, t.titulo, evk ? origemReuniao(evk) : (cli ? cli.nome : "Tarefa"), atraso > 0 ? "urgente" : "hoje", 10, { tipo: "tarefa", atividade_id: t.id, contato_id: cid }, atraso > 0 ? plural(atraso, "dia de atraso", "dias de atraso") : ""));
-      if (atraso <= 0 && !t.feito && t.origem === "mao" && t.resultado === "espera") {
-        its[its.length - 1].selo = ESPERA.esperaAproximada(t.quando, agora()).rotulo; /* tarefa 10, etapa 7 */
-        esperaMao.push([t.quando, its.pop()]); /* entra na fila de quem espera resposta (igual ao servidor) */
+      if (t.origem === "mao" && t.resultado === "espera") {
+        if (atraso <= 0 && !t.feito) its[its.length - 1].selo = ESPERA.esperaAproximada(t.quando, agora()).rotulo; /* tarefa 10, etapa 7 */
+        esperaMao.push([t.quando, its.pop()]); /* fica na fila de quem espera resposta, também feito ou atrasado (igual ao servidor) */
       }
     });
     bloco("b-tarefas", "tarefa", "Tarefas", ini, its);
@@ -421,6 +421,8 @@
       if (cid) usados[cid] = 1;
     });
     esperaMao.forEach(function (x) { its.push(x[1]); desdeDe[x[1].id] = x[0]; });
+    /* tarefa 10, etapa 6: só depois que ela configura o horário, quem espera além do limite vira urgente (igual ao servidor) */
+    if (S.prefs.jornada) its.forEach(function (x) { if (desdeDe[x.id] && ESPERA.atrasada(desdeDe[x.id], agora(), jornada())) x.prioridade = "urgente"; });
     /* tarefa 10, etapa 4: quem espera há mais tempo vem primeiro, como na Caixa (igual ao servidor; sort estável) */
     its = its.map(function (x, i) { return [x, i]; }).sort(function (a, b) {
       var da = desdeDe[a[0].id], db = desdeDe[b[0].id];
@@ -569,7 +571,7 @@
     var h = hoje(), ligada = !!pref("dica_dia", true), n = diasEntre("1970-01-01", h);
     var ultima = pref("conversa_em", ""), dias = ultima ? diasEntre(ultima, h) : null;
     var lembrar = dias === null || dias >= DIAS_CONVERSA;
-    return { jornada: jornada(), dia: diaCabe(), dica: { ligada: ligada, texto: ligada ? DICAS_DIA[((n % DICAS_DIA.length) + DICAS_DIA.length) % DICAS_DIA.length] : "" },
+    return { jornada: jornada(), horario_configurado: !!S.prefs.jornada, limite_atraso_h: ESPERA.LIMITE_ATRASO_H, dia: diaCabe(), dica: { ligada: ligada, texto: ligada ? DICAS_DIA[((n % DICAS_DIA.length) + DICAS_DIA.length) % DICAS_DIA.length] : "" },
       conversa: { lembrar: lembrar, faltam: lembrar ? 0 : DIAS_CONVERSA - dias } };
   }
   /* o que falta cabe de agora até o fim do dia? (igual a _dia_cabe em servidor/nucleo.py) */
@@ -1398,6 +1400,8 @@
       }
       return novo;
     }
+    var LIMITE_ATRASO_H = 4; /* igual a servidor/espera.py */
+    function atrasada(desde, ag, j) { return minutosExpediente(desde, ag, j) >= LIMITE_ATRASO_H * 60; }
     function rotulo(m) { return m < 60 ? "esperando há " + m + " min" : "esperando há " + Math.floor(m / 60) + " h"; }
     function espera(desde, ag, j) { var m = minutosExpediente(desde, ag, j); return { desde: desde, minutos: m, rotulo: rotulo(m) }; }
     function daConversa(msgs) {
@@ -1416,7 +1420,7 @@
     function esperaReal(desde, ag) { var m = minutosReais(desde, ag); return { minutos: m, rotulo: rotuloReal(m) }; }
     /* tarefa 10, etapa 7: espera marcada à mão não tem a hora exata da mensagem (igual a servidor/espera.py) */
     function esperaAproximada(desde, ag) { var r = esperaReal(desde, ag); return { minutos: r.minutos, rotulo: r.minutos < 60 ? "Espera há menos de 1 h" : r.rotulo.replace("Espera há ", "Espera há cerca de ") }; }
-    return { minutosExpediente: minutosExpediente, validarJornada: validarJornada, rotulo: rotulo, espera: espera, daConversa: daConversa, minutosReais: minutosReais, rotuloReal: rotuloReal, esperaReal: esperaReal, esperaAproximada: esperaAproximada };
+    return { minutosExpediente: minutosExpediente, validarJornada: validarJornada, atrasada: atrasada, LIMITE_ATRASO_H: LIMITE_ATRASO_H, rotulo: rotulo, espera: espera, daConversa: daConversa, minutosReais: minutosReais, rotuloReal: rotuloReal, esperaReal: esperaReal, esperaAproximada: esperaAproximada };
   })();
   /* tarefa 9: promessa vaga vira combinado com prazo (igual a servidor/promessas.py) */
   var PROMESSAS = (function () {

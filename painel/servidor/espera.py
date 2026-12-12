@@ -46,6 +46,16 @@ def validar_jornada(j):
     return novo
 
 
+# Tarefa 10, etapa 6 (decisão da sessão das 04h de 12/12, valor de partida que o Vini pode mudar): quem espera 4 horas
+# ou mais do horário de trabalho da vendedora vira urgente. Só vale depois que ela configura o horário (decisão de 08/12).
+LIMITE_ATRASO_H = 4
+
+
+def atrasada(desde, agora, jornada):
+    """A espera passou do limite, contada só dentro do horário de trabalho? Igual em web/demo/backend-demo.js."""
+    return minutos_expediente(desde, agora, jornada) >= LIMITE_ATRASO_H * 60
+
+
 def minutos_expediente(desde, ate, jornada):
     """Minutos de expediente (segunda a sexta, dentro da jornada) entre dois instantes "AAAA-MM-DDTHH:MM"."""
     a = datetime.strptime(desde[:16], "%Y-%m-%dT%H:%M")

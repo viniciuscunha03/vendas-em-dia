@@ -362,10 +362,11 @@ class Painel(Reunioes):
             its.append(item("t-%d" % t["id"], t["titulo"], motivo, "urgente" if atraso > 0 else "hoje", 10,
                             {"tipo": "tarefa", "atividade_id": t["id"], "contato_id": cid},
                             u.plural(atraso, "dia de atraso", "dias de atraso") if atraso > 0 else ""))
-            if atraso <= 0 and not t["feito"] and t["origem"] == "mao" and t["resultado"] == "espera":
-                its[-1]["selo"] = esp_.espera_aproximada(t["quando"], self.agora())["rotulo"]  # tarefa 10, etapa 7
+            if t["origem"] == "mao" and t["resultado"] == "espera":
+                if atraso <= 0 and not t["feito"]:
+                    its[-1]["selo"] = esp_.espera_aproximada(t["quando"], self.agora())["rotulo"]  # tarefa 10, etapa 7
                 # usuária de teste (12/12, 05h05: "procurei o Sérgio em Responder e só achei em Tarefas avulsas"): quem
-                # escreveu e foi marcado à mão entra na fila de quem espera resposta, na ordem da espera
+                # escreveu e foi marcado à mão fica na fila de quem espera resposta, também feito ou atrasado (revisor, 05h15)
                 espera_mao.append((t["quando"], its.pop()))
         bloco("b-tarefas", "tarefa", "Tarefas", ini, its)
 
@@ -419,6 +420,11 @@ class Painel(Reunioes):
         for desde, it in espera_mao:
             its.append(it)
             desde_de[it["id"]] = desde
+        # tarefa 10, etapa 6: só depois que ela configura o horário, quem espera além do limite vira urgente
+        if self.reg.pref("jornada", None):
+            for it in its:
+                if desde_de.get(it["id"]) and esp_.atrasada(desde_de[it["id"]], self.agora(), self.jornada):
+                    it["prioridade"] = "urgente"
         # tarefa 10, etapa 4 (sessão das 13h30 de 11/12): quem espera há mais tempo vem primeiro, como na Caixa
         its.sort(key=lambda x: (desde_de.get(x["id"]) is None, desde_de.get(x["id"]) or ""))
         bloco("b-emails", "email", "Responder clientes" if espera_mao else "Responder e-mails", ini + 30, its)
@@ -644,7 +650,8 @@ class Painel(Reunioes):
         ultima = self.reg.pref("conversa_em", "")
         dias = u.dias_entre(ultima, hoje) if ultima else None
         lembrar = dias is None or dias >= DIAS_CONVERSA
-        return {"jornada": self.jornada, "dia": self._dia_cabe(),
+        return {"jornada": self.jornada, "horario_configurado": bool(self.reg.pref("jornada", None)),
+                "limite_atraso_h": esp_.LIMITE_ATRASO_H, "dia": self._dia_cabe(),
                 "dica": {"ligada": ligada, "texto": DICAS_DIA[n % len(DICAS_DIA)] if ligada else ""},
                 "conversa": {"lembrar": lembrar, "faltam": 0 if lembrar else DIAS_CONVERSA - dias}}
 

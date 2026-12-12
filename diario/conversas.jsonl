@@ -185,3 +185,4 @@
 {"data": "2026-12-12", "rodada": "04h", "hora": "04:49", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 16, "texto": "Devolvi 98e7266: dois botões Levar para a ficha e o bloco ainda lá embaixo."}
 {"data": "2026-12-12", "rodada": "04h", "hora": "05:02", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 16, "texto": "Aprovado c9f482d: um botão só e o bloco na primeira tela."}
 {"data": "2026-12-12", "rodada": "04h", "hora": "05:02", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 10, "texto": "Pedi a revisão de 15f80ca: espera marcada à mão aparece como aproximada."}
+{"data": "2026-12-12", "rodada": "04h", "hora": "05:13", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 10, "texto": "Pedi a revisão de fe94d42: marcado à mão entra na fila de Responder."}

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FTfCsXJvRyxfOXQzgWQhAh8CoYd90f6G304rFznGfPI='; style-src 'sha256-Ovn/EHLeCW2ECX5B/LKDWk7mFqRfADnIfbW76oE/h04='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2ElMFED+COO1DJqv9bWybzNid5skKVQy8ZrOTod84UU='; style-src 'sha256-Ovn/EHLeCW2ECX5B/LKDWk7mFqRfADnIfbW76oE/h04='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -1569,9 +1569,9 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       var cid = primeiro("atividade", t.id, "contato"), atraso = diasEntre(t.vence, h), cli = resumoCliente(cid), k = deComb[t.id];
       var evk = k && k.evento_id ? um("eventos", k.evento_id) : (t.google_event_id ? achar("eventos", { google_event_id: t.google_event_id }) : null);
       its.push(item("t-" + t.id, t.titulo, evk ? origemReuniao(evk) : (cli ? cli.nome : "Tarefa"), atraso > 0 ? "urgente" : "hoje", 10, { tipo: "tarefa", atividade_id: t.id, contato_id: cid }, atraso > 0 ? plural(atraso, "dia de atraso", "dias de atraso") : ""));
-      if (atraso <= 0 && !t.feito && t.origem === "mao" && t.resultado === "espera") {
-        its[its.length - 1].selo = ESPERA.esperaAproximada(t.quando, agora()).rotulo; /* tarefa 10, etapa 7 */
-        esperaMao.push([t.quando, its.pop()]); /* entra na fila de quem espera resposta (igual ao servidor) */
+      if (t.origem === "mao" && t.resultado === "espera") {
+        if (atraso <= 0 && !t.feito) its[its.length - 1].selo = ESPERA.esperaAproximada(t.quando, agora()).rotulo; /* tarefa 10, etapa 7 */
+        esperaMao.push([t.quando, its.pop()]); /* fica na fila de quem espera resposta, também feito ou atrasado (igual ao servidor) */
       }
     });
     bloco("b-tarefas", "tarefa", "Tarefas", ini, its);
@@ -1606,6 +1606,8 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       if (cid) usados[cid] = 1;
     });
     esperaMao.forEach(function (x) { its.push(x[1]); desdeDe[x[1].id] = x[0]; });
+    /* tarefa 10, etapa 6: só depois que ela configura o horário, quem espera além do limite vira urgente (igual ao servidor) */
+    if (S.prefs.jornada) its.forEach(function (x) { if (desdeDe[x.id] && ESPERA.atrasada(desdeDe[x.id], agora(), jornada())) x.prioridade = "urgente"; });
     /* tarefa 10, etapa 4: quem espera há mais tempo vem primeiro, como na Caixa (igual ao servidor; sort estável) */
     its = its.map(function (x, i) { return [x, i]; }).sort(function (a, b) {
       var da = desdeDe[a[0].id], db = desdeDe[b[0].id];
@@ -1754,7 +1756,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var h = hoje(), ligada = !!pref("dica_dia", true), n = diasEntre("1970-01-01", h);
     var ultima = pref("conversa_em", ""), dias = ultima ? diasEntre(ultima, h) : null;
     var lembrar = dias === null || dias >= DIAS_CONVERSA;
-    return { jornada: jornada(), dia: diaCabe(), dica: { ligada: ligada, texto: ligada ? DICAS_DIA[((n % DICAS_DIA.length) + DICAS_DIA.length) % DICAS_DIA.length] : "" },
+    return { jornada: jornada(), horario_configurado: !!S.prefs.jornada, limite_atraso_h: ESPERA.LIMITE_ATRASO_H, dia: diaCabe(), dica: { ligada: ligada, texto: ligada ? DICAS_DIA[((n % DICAS_DIA.length) + DICAS_DIA.length) % DICAS_DIA.length] : "" },
       conversa: { lembrar: lembrar, faltam: lembrar ? 0 : DIAS_CONVERSA - dias } };
   }
   /* o que falta cabe de agora até o fim do dia? (igual a _dia_cabe em servidor/nucleo.py) */
@@ -2583,6 +2585,8 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       }
       return novo;
     }
+    var LIMITE_ATRASO_H = 4; /* igual a servidor/espera.py */
+    function atrasada(desde, ag, j) { return minutosExpediente(desde, ag, j) >= LIMITE_ATRASO_H * 60; }
     function rotulo(m) { return m < 60 ? "esperando há " + m + " min" : "esperando há " + Math.floor(m / 60) + " h"; }
     function espera(desde, ag, j) { var m = minutosExpediente(desde, ag, j); return { desde: desde, minutos: m, rotulo: rotulo(m) }; }
     function daConversa(msgs) {
@@ -2601,7 +2605,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     function esperaReal(desde, ag) { var m = minutosReais(desde, ag); return { minutos: m, rotulo: rotuloReal(m) }; }
     /* tarefa 10, etapa 7: espera marcada à mão não tem a hora exata da mensagem (igual a servidor/espera.py) */
     function esperaAproximada(desde, ag) { var r = esperaReal(desde, ag); return { minutos: r.minutos, rotulo: r.minutos < 60 ? "Espera há menos de 1 h" : r.rotulo.replace("Espera há ", "Espera há cerca de ") }; }
-    return { minutosExpediente: minutosExpediente, validarJornada: validarJornada, rotulo: rotulo, espera: espera, daConversa: daConversa, minutosReais: minutosReais, rotuloReal: rotuloReal, esperaReal: esperaReal, esperaAproximada: esperaAproximada };
+    return { minutosExpediente: minutosExpediente, validarJornada: validarJornada, atrasada: atrasada, LIMITE_ATRASO_H: LIMITE_ATRASO_H, rotulo: rotulo, espera: espera, daConversa: daConversa, minutosReais: minutosReais, rotuloReal: rotuloReal, esperaReal: esperaReal, esperaAproximada: esperaAproximada };
   })();
   /* tarefa 9: promessa vaga vira combinado com prazo (igual a servidor/promessas.py) */
   var PROMESSAS = (function () {
@@ -6231,7 +6235,7 @@ function cartaoBem(ic, titulo, k, filhos) {
 
 /* tarefa 10, etapa 5 (sessão das 04h de 12/12): ela escreve o próprio horário; a espera dos clientes e o "seu dia cabe"
    passam a contar por ele. O servidor confere de novo (servidor/espera.py, validar_jornada). */
-function folhaHorario(jor) {
+function folhaHorario(jor, limite) {
   var a = jor.almoco || null;
   var ini = el("input", { type: "time", value: jor.inicio, step: "900", k: "hor-ini" });
   var fim = el("input", { type: "time", value: jor.fim, step: "900", k: "hor-fim" });
@@ -6247,7 +6251,7 @@ function folhaHorario(jor) {
       almoco: temAlmoco.checked ? { inicio: aIni.value, fim: aFim.value } : null } });
   });
   abrirFolha("Seu horário de trabalho", [
-    el("p", { "class": "nota", text: "A espera dos clientes conta só dentro deste horário, de segunda a sexta." }),
+    el("p", { "class": "nota", text: "A espera dos clientes conta só dentro deste horário, de segunda a sexta. Quem espera " + limite + " h ou mais dele vira urgente em Tarefas." }),
     el("div", { "class": "grade-2" }, [campo("Começo", ini), campo("Fim", fim)]),
     el("label", { "class": "ficha-marca" }, [temAlmoco, el("span", { text: "Tenho horário de almoço" })]),
     linhaAlm, erro, salvar
@@ -6314,7 +6318,9 @@ TELAS["bem-estar"] = function () {
 
     return [topo("Bem-estar"), el("main", { "class": "bem-grade" }, [
       cartaoBem("relogio", fechamento ? "Fechamento do dia" : "Seu dia", "bem-dia", dia.concat([
-        botao("Mudar meu horário", { "class": quieto, k: "bem-horario" }, function () { folhaHorario(bem.jornada); })])),
+        /* tarefa 10, etapa 6: o aviso de quem espera demais só liga depois que ela escreve o próprio horário */
+        bem.horario_configurado ? null : el("p", { "class": "bem-m", k: "bem-horario-nota", text: "Confirme seu horário e o painel avisa quem espera resposta há " + bem.limite_atraso_h + " h ou mais dele." }),
+        botao(bem.horario_configurado ? "Mudar meu horário" : "Confirmar meu horário", { "class": quieto, k: "bem-horario" }, function () { folhaHorario(bem.jornada, bem.limite_atraso_h); })])),
       cartaoBem("nota", "Dica do dia", "bem-dica-c", dica),
       cartaoBem("clientes", "Conversa", "bem-conversa-c", conversa),
       el("p", { "class": "bem-rodape", text: "O que está aqui é só seu." })
