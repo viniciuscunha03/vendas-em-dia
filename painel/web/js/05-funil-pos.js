@@ -421,7 +421,7 @@ TELAS.pos = function (args) {
         el("b", { text: "Reunião registrada" }), el("span", { "class": "nota", text: frase ? "Criado: " + frase + "." : "Ficou tudo na ficha do cliente." }),
         fichaFalta ? el("p", { "class": "falta-ficha", k: "pos-falta-ficha" }, [el("b", { text: "Falta levar para a ficha" }),
           el("span", { text: (falta.length ? (falta.length > 1 ? falta.slice(0, -1).join(", ") + " e " + falta[falta.length - 1] : falta[0]).replace(/^./, function (c) { return c.toUpperCase(); }) + ". " : "")
-            + (r.ficha.pessoal.length ? "O lado pessoal só vai se você marcar logo abaixo." : "Confira logo abaixo o que vai.") })]) : null]),
+            + "Confira logo abaixo o que vai." })]) : null]),
         fichaFalta,
         el("div", { "class": "feito-criados" }, [
         r.criados.length ? el("ul", { "class": "combs criados" }, r.criados.map(function (k) {

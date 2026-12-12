@@ -384,6 +384,7 @@
       var cid = primeiro("atividade", t.id, "contato"), atraso = diasEntre(t.vence, h), cli = resumoCliente(cid), k = deComb[t.id];
       var evk = k && k.evento_id ? um("eventos", k.evento_id) : (t.google_event_id ? achar("eventos", { google_event_id: t.google_event_id }) : null);
       its.push(item("t-" + t.id, t.titulo, evk ? origemReuniao(evk) : (cli ? cli.nome : "Tarefa"), atraso > 0 ? "urgente" : "hoje", 10, { tipo: "tarefa", atividade_id: t.id, contato_id: cid }, atraso > 0 ? plural(atraso, "dia de atraso", "dias de atraso") : ""));
+      if (atraso <= 0 && !t.feito && t.origem === "mao" && t.resultado === "espera") its[its.length - 1].selo = ESPERA.esperaAproximada(t.quando, agora()).rotulo; /* tarefa 10, etapa 7 */
     });
     bloco("b-tarefas", "tarefa", "Tarefas", ini, its);
     its = [];
@@ -1409,7 +1410,9 @@
       var d = Math.floor(m / 1440); return "Espera há " + d + (d === 1 ? " dia" : " dias");
     }
     function esperaReal(desde, ag) { var m = minutosReais(desde, ag); return { minutos: m, rotulo: rotuloReal(m) }; }
-    return { minutosExpediente: minutosExpediente, validarJornada: validarJornada, rotulo: rotulo, espera: espera, daConversa: daConversa, minutosReais: minutosReais, rotuloReal: rotuloReal, esperaReal: esperaReal };
+    /* tarefa 10, etapa 7: espera marcada à mão não tem a hora exata da mensagem (igual a servidor/espera.py) */
+    function esperaAproximada(desde, ag) { var r = esperaReal(desde, ag); return { minutos: r.minutos, rotulo: r.minutos < 60 ? "Espera há menos de 1 h" : r.rotulo.replace("Espera há ", "Espera há cerca de ") }; }
+    return { minutosExpediente: minutosExpediente, validarJornada: validarJornada, rotulo: rotulo, espera: espera, daConversa: daConversa, minutosReais: minutosReais, rotuloReal: rotuloReal, esperaReal: esperaReal, esperaAproximada: esperaAproximada };
   })();
   /* tarefa 9: promessa vaga vira combinado com prazo (igual a servidor/promessas.py) */
   var PROMESSAS = (function () {

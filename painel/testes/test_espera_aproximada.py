@@ -1,0 +1,69 @@
+"""Tarefa 10, etapa 7 (sessão das 04h de 12/12): a espera marcada à mão ("Cliente escreveu") aparece em Tarefas como
+aproximada, porque o painel não sabe a hora exata da mensagem do WhatsApp: "Espera há cerca de 2 h", ou "Espera há
+menos de 1 h". A espera dos e-mails, que tem a hora certa, continua sem o "cerca de". Servidor e demonstração iguais."""
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+from datetime import datetime, timedelta
+
+from servidor import espera
+from testes import apoio
+from testes.apoio import chamar
+
+
+class TestRotuloAproximado(unittest.TestCase):
+    def test_rotulos(self):
+        self.assertEqual(espera.espera_aproximada("2026-12-07T10:00", "2026-12-07T10:20")["rotulo"], "Espera há menos de 1 h")
+        self.assertEqual(espera.espera_aproximada("2026-12-07T08:00", "2026-12-07T10:30")["rotulo"], "Espera há cerca de 2 h")
+        self.assertEqual(espera.espera_aproximada("2026-12-05T10:00", "2026-12-07T10:30")["rotulo"], "Espera há cerca de 2 dias")
+
+
+def linha_responder(p):
+    h = chamar(p, "GET", "/api/hoje")[1]
+    return [it for b in h["blocos"] for it in b["itens"] if it["titulo"].startswith("Responder a ")]
+
+
+class TestTarefasMostramAproximado(unittest.TestCase):
+    def test_cliente_escreveu_vira_linha_aproximada(self):
+        p = apoio.painel()
+        chamar(p, "POST", "/api/clientes/5/escreveu", {"canal": "whatsapp"})
+        its = linha_responder(p)
+        self.assertEqual(len(its), 1)
+        self.assertEqual(its[0]["selo"], "Espera há menos de 1 h")
+        aid = its[0]["acao"]["atividade_id"]
+        with p.reg.grupo("teste"):
+            tres_horas_antes = (datetime.strptime(p.agora()[:16], "%Y-%m-%dT%H:%M") - timedelta(hours=3)).strftime("%Y-%m-%dT%H:%M")
+            p.reg.atualizar("atividades", aid, {"quando": tres_horas_antes})
+        self.assertEqual(linha_responder(p)[0]["selo"], "Espera há cerca de 3 h")
+
+    def test_email_continua_sem_cerca_de(self):
+        p = apoio.painel()
+        h = chamar(p, "GET", "/api/hoje")[1]
+        selos = [it["selo"] for b in h["blocos"] for it in b["itens"] if it["acao"].get("tipo") == "email" and it["selo"]]
+        self.assertTrue(selos)
+        self.assertFalse([s for s in selos if "cerca de" in s or "menos de" in s])
+
+
+@unittest.skipUnless(shutil.which("node"), "Node não instalado")
+class TestParidadeAproximado(unittest.TestCase):
+    def test_mesmo_resultado_na_demonstracao(self):
+        p = apoio.painel()
+        pedidos = [["POST", "/api/clientes/5/escreveu", {"canal": "whatsapp"}], ["GET", "/api/hoje"]]
+        py = [dict(zip(("status", "dados"), chamar(p, x[0], x[1], x[2] if len(x) > 2 else None))) for x in pedidos]
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump(pedidos, f)
+        try:
+            saida = subprocess.run(["node", os.path.join(apoio.RAIZ, "testes", "paridade_runner.js"), f.name],
+                                   capture_output=True, text=True, timeout=60, check=True).stdout
+        finally:
+            os.unlink(f.name)
+        js = json.loads(saida)
+        self.assertEqual(py, js)
+        self.assertIn("Espera há menos de 1 h", json.dumps(js, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    unittest.main()

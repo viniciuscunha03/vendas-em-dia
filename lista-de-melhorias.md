@@ -39,7 +39,7 @@ Horário de Brasília. Fábrica nova desde 11/12 às 12h51 (decisão do Vini): u
 ### 16. Teste de reunião com gabarito
 - Origem: frente B, decisão do Vini em 10/12 às 12h47
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: em construção. O que estava pronto foi aprovado pelo Vini em 11/12 às 16h28. As duas sobras foram feitas em 12/12 e estão com o revisor: depois de Confirmar tudo, a etapa sugerida e o lado pessoal continuam para levar à ficha; o contato do Pietro e o assunto a retomar da Boa Mesa vão à ficha como "Dado novo". (histórico em arquivo/lista-de-melhorias-ate-2026-12-12.md)
+- Estado: esperando o Vini nas sobras de 11/12, tarefa segue em construção (Revisor 12/12: APROVADOS 099062d às 04h37 e c9f482d às 05h05, depois de uma devolução. Resumo para o Vini: depois de Confirmar tudo, a tela diz no topo o que ainda falta passar para a ficha, com a lista para conferir logo abaixo e um botão só; a etapa da Cantina (Parado para Em retomada) e o contato do Pietro, só para entrega, chegam à ficha; a reunião entra com o dia em que aconteceu e o total de pedidos sem erro de conta. Como ver: demonstração, Reuniões, Registrar conversa da pasta, Cantina, Confirmar tudo. Usuária de teste: nota 3 antes da correção.) Falta a etapa 6 (sobras de 12/12). (histórico em arquivo/lista-de-melhorias-ate-2026-12-12.md)
 - Objetivo: testar de ponta a ponta o que acontece depois de uma reunião: transcrição, resumo, o que vai para a ficha do cliente, o lado pessoal que o cliente contou, tarefas, agenda e follow-up, comparando com um gabarito.
 - Etapas:
   1. Três transcrições novas com clientes da base em `painel/reunioes/entrada/` (uma com assunto de saúde, uma bagunçada com combinado vago) (feito)
@@ -80,7 +80,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 10. Quem está esperando vem primeiro
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: em construção. Etapas 1 a 4 aprovadas pelo Vini em 11/12 às 16h28. Etapa 5 feita em 12/12, com o revisor. Faltam as etapas 6 a 8.
+- Estado: esperando o Vini na etapa 5, tarefa segue em construção (Revisor 12/12 às 04h37: APROVADO 099062d. Resumo para o Vini: em Bem-estar, o botão Mudar meu horário deixa a vendedora escrever começo, fim e almoço; a espera dos clientes e o Meu dia passam a contar por esse horário. Como ver: demonstração, Bem-estar. Usuária de teste: nota 4.) Etapas 1 a 4 aprovadas pelo Vini em 11/12 às 16h28. Etapa 7 feita em 12/12, com o revisor. Faltam as etapas 6 e 8.
 - Objetivo: item 4 da proposta. Caixa e cartão Agora ordenados pela espera em horas de expediente, mensagens seguidas num item só, número visível só para a vendedora. Primeiro configurar o horário de trabalho; alerta de atraso só depois disso. Espera marcada à mão aparece como "aproximado".
 - Etapas:
   1. Conta da espera em horas de expediente, sem noite, almoço e fim de semana, servidor e demonstração iguais (feito antes de 11/12: servidor/espera.py, test_espera.py)
@@ -89,7 +89,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   4. Cartão Agora e Tarefas ordenados pela espera, com o tempo na linha (feito 11/12, sessão das 13h30)
   5. Configurar o horário de trabalho na tela (feito 12/12: Bem-estar, Mudar meu horário; testes test_horario.py e navegador_horario.py)
   6. Alerta de atraso, só depois do horário configurado (falta)
-  7. Espera marcada à mão aparece como "aproximado" (falta)
+  7. Espera marcada à mão aparece como "aproximado" (feito 12/12: em Tarefas, "Espera há cerca de 2 h" ou "menos de 1 h"; test_espera_aproximada.py)
   8. Decidir com a usuária de teste: tela mostra tempo de relógio (hoje) ou horas de expediente (objetivo); teste que prove que só a vendedora vê a espera (falta)
 
 ### 11. Nota baixa e problema aberto viram item no Hoje

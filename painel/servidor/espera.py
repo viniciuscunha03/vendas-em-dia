@@ -98,6 +98,15 @@ def espera_real(desde, agora):
     return {"minutos": m, "rotulo": rotulo_real(m)}
 
 
+def espera_aproximada(desde, agora):
+    """Tarefa 10, etapa 7: espera marcada à mão (o cliente escreveu no WhatsApp e a vendedora marcou depois) não tem a
+    hora exata da mensagem; a linha diz "Espera há cerca de 2 h". Igual em web/demo/backend-demo.js (ESPERA)."""
+    r = espera_real(desde, agora)
+    if r["minutos"] < 60:
+        return {"minutos": r["minutos"], "rotulo": "Espera há menos de 1 h"}
+    return {"minutos": r["minutos"], "rotulo": r["rotulo"].replace("Espera há ", "Espera há cerca de ", 1)}
+
+
 def da_conversa(mensagens):
     """Recebe as mensagens em ordem (cada uma com "quando" e "minha"). Devolve (desde, seguidas): a primeira mensagem
     do cliente depois da minha última resposta (ou a primeira de todas, se nunca respondi) e quantas vieram seguidas."""

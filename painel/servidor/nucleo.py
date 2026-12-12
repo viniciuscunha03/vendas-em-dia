@@ -362,6 +362,8 @@ class Painel(Reunioes):
             its.append(item("t-%d" % t["id"], t["titulo"], motivo, "urgente" if atraso > 0 else "hoje", 10,
                             {"tipo": "tarefa", "atividade_id": t["id"], "contato_id": cid},
                             u.plural(atraso, "dia de atraso", "dias de atraso") if atraso > 0 else ""))
+            if atraso <= 0 and not t["feito"] and t["origem"] == "mao" and t["resultado"] == "espera":
+                its[-1]["selo"] = esp_.espera_aproximada(t["quando"], self.agora())["rotulo"]  # tarefa 10, etapa 7
         bloco("b-tarefas", "tarefa", "Tarefas", ini, its)
 
         # 2b. cobranças: o que o cliente ficou de fazer, a partir do dia seguinte ao prazo
