@@ -1161,3 +1161,9 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .nota-cli .r{font-size:var(--t-meta);color:var(--suave);margin:0}
 .nota-cli-bts{display:flex;flex-wrap:wrap;column-gap:var(--e3);margin-left:calc(-1 * var(--e1))}
 .nota-cli .nota{margin:0}
+/* sobra da tarefa 16 (12/12, 10h): segundo contato da ficha (Pietro, só para entrega), com telefone e Ligar */
+.cl-outros{list-style:none;margin:0;padding:var(--e2) 0 0;border-top:1px solid var(--traco);display:grid;gap:var(--e2)}
+.cl-outros li{display:grid;gap:var(--e1)}
+.cl-outro-tx{font-size:var(--t-meta);color:var(--suave)}
+.cl-outros .cl-tel{display:inline-flex;align-items:center;gap:var(--e2);flex-wrap:wrap;font-size:var(--t-corpo)}
+.cl-outros svg{flex:none;color:var(--suave)}

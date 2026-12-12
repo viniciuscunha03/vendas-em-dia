@@ -834,7 +834,17 @@
       conversas: associados("contato", cid, "conversa").map(function (i) { return { id: i, assunto: um("conversas", i).assunto }; }),
       whatsapp: !!c.telefone && !l.nao_chamar, espera: esp,
       pode_ligar: !!c.telefone && !l.nao_chamar, pode_email: !!c.email && !l.nao_chamar,
-      pedir_nota: (function (p) { return { pode: p.pode, motivo: p.motivo }; })(pesquisaNota(cid)) });
+      pedir_nota: (function (p) { return { pode: p.pode, motivo: p.motivo }; })(pesquisaNota(cid)),
+      outros_contatos: outrosContatos(linha, c.telefone) });
+  }
+  /* igual a outros_contatos do servidor: dado novo com telefone vira segundo contato no alto da ficha */
+  function outrosContatos(linha, principal) {
+    var saida = [], vistos = {}; vistos[principal] = true;
+    linha.forEach(function (x) {
+      var m = x.tipo === "anotacao" && x.titulo === "Dado novo da ficha" ? /,?\s*(\(\d{2}\) \d{4,5}-\d{4})/.exec(x.corpo || "") : null;
+      if (m && !vistos[m[1]]) { vistos[m[1]] = true; saida.push({ texto: (x.corpo.slice(0, m.index) + x.corpo.slice(m.index + m[0].length)).trim(), telefone: m[1] }); }
+    });
+    return saida;
   }
   /* tarefa 12, etapa 5: o que a pessoa contou, para o Antes de ligar (igual a servidor/nucleo.py, o_que_contou) */
   function oQueContou(c, linha) {  /* só o lado pessoal confirmado pela vendedora (decisão de 08/12) */

@@ -42,6 +42,7 @@ DICAS_DIA = [
     "No almoço, deixe o celular de lado por alguns minutos.",
 ]
 DIAS_CONVERSA = 15
+TELEFONE_NO_TEXTO = re.compile(r",?\s*(\(\d{2}\) \d{4,5}-\d{4})")
 INTERVALO_PESQUISA_DIAS = 90  # pedido da nota: uma vez a cada três meses por cliente (documento do produto, achado 10)
 PRAZO_CURTO = " horas"  # passo com prazo em horas (ex.: "até 48 horas") abre os retornos de hoje
 GRUPOS_CAIXA = [("precisa", "Precisa de resposta"), ("aguardando", "Aguardando cliente"), ("outros", "Outros")]
@@ -69,6 +70,18 @@ def mensagem_levado(marcados, extras):
 def motivo_atraso(data, passo):
     """Motivo do retorno atrasado: a data combinada e o que foi combinado (ex.: "Chamar no começo de dezembro")."""
     return "Retorno combinado para " + u.ddmm(data) + (": " + passo if passo else "")
+
+
+def outros_contatos(linha, principal):
+    """Sobra da tarefa 16 (gabarito da Cantina): um dado novo levado à ficha com telefone ("Contato para entrega: Pietro,
+    filho da Gio, (00) 90000-0313") vira um segundo contato no alto da ficha, com o telefone à parte. Igual na demonstração."""
+    saida, vistos = [], {principal}
+    for x in linha:
+        m = TELEFONE_NO_TEXTO.search(x["corpo"] or "") if x["tipo"] == "anotacao" and x["titulo"] == "Dado novo da ficha" else None
+        if m and m.group(1) not in vistos:
+            vistos.add(m.group(1))
+            saida.append({"texto": TELEFONE_NO_TEXTO.sub("", x["corpo"], count=1).strip(), "telefone": m.group(1)})
+    return saida
 
 
 class Painel(Reunioes):
@@ -1051,7 +1064,8 @@ class Painel(Reunioes):
                     # 10/12 (vendedora, 15h24): quem pediu para não ser chamado não tem Ligar nem E-mail ativos
                     pode_ligar=bool(c["telefone"]) and not l["nao_chamar"], pode_email=bool(c["email"]) and not l["nao_chamar"],
                     # usuária de teste (12/12, 10h20): a trava do pedido da nota aparece na ficha, antes de tocar
-                    pedir_nota={k: v for k, v in self.pesquisa_nota(cid).items() if k != "texto"})
+                    pedir_nota={k: v for k, v in self.pesquisa_nota(cid).items() if k != "texto"},
+                    outros_contatos=outros_contatos(linha, c["telefone"]))
 
     def o_que_contou(self, c, linha):
         """Tarefa 12, etapa 5: o que a pessoa contou, para o Antes de ligar. Só lembrete, nunca mensagem pronta.

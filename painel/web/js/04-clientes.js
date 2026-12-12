@@ -95,6 +95,13 @@ function cabecalhoFicha(f) {
         nc ? null : link("Ligar", "tel:" + f.telefone.replace(/[^\d+]/g, ""), { "class": "ligacao", k: "f-ligar", "aria-label": "Ligar para " + f.telefone }),
         nc ? null : el("button", { type: "button", "class": "ligacao", k: "f-copiar", "aria-label": "Copiar telefone", on: { click: function () { copiar(f.telefone); } } }, "Copiar")] : [icone("tel", 18), "Sem telefone"]),
       el("span", { "class": "cl-mail" }, [icone("email", 18), el("span", { text: f.email || "Sem e-mail" })])]),
+    /* sobra da tarefa 16 (usuária de teste, 12/12 04h): o Pietro, só para entrega, como segundo contato, com Ligar */
+    (f.outros_contatos || []).length ? el("ul", { "class": "cl-outros", "aria-label": "Outros contatos", k: "f-outros" }, f.outros_contatos.map(function (o, i) {
+      return el("li", null, [el("span", { "class": "cl-outro-tx", text: o.texto }),
+        el("span", { "class": "cl-tel" }, [icone("tel", 18), el("b", { text: o.telefone }),
+          nc ? null : link("Ligar", "tel:" + o.telefone.replace(/[^\d+]/g, ""), { "class": "ligacao", k: "f-outro-ligar:" + i, "aria-label": "Ligar para " + o.telefone }),
+          nc ? null : el("button", { type: "button", "class": "ligacao", k: "f-outro-copiar:" + i, "aria-label": "Copiar telefone " + o.telefone, on: { click: function () { copiar(o.telefone); } } }, "Copiar")])]);
+    })) : null,
     el("div", { "class": "cl-etapa" }, [
       nc ? el("span", { "class": "selo-etapa", k: "f-nao-chamar", text: "Pediu para não ser chamado" }) : el("span", { "class": "selo-etapa", text: f.encerrado ? "Não chamar" : f.etapa }),
       f.negocios.length ? el("span", null, ["Em aberto ", el("b", { text: reaisBR(aberto) }), dias != null ? ", há " + plural(dias, "dia", "dias") + " nesta etapa" : ""]) : null,

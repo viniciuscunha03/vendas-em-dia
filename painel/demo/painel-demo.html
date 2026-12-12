@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YpTOY5k9S5Qm4b5m+sQlL2I6lRKz9scfMqjTJHAKCKI='; style-src 'sha256-p9bckH2BtGLwIMa0SgcYoKtfrTVx8I+uzJqXJPQGN8g='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VSM3dvkOn025vfR3X3OXljJAhYtDmn1L5N8lTK+nQOw='; style-src 'sha256-z/cAUaw1AglegmbZAi1z3SZWAOhXpHWY8J8McA8yslE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -1171,6 +1171,12 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .nota-cli .r{font-size:var(--t-meta);color:var(--suave);margin:0}
 .nota-cli-bts{display:flex;flex-wrap:wrap;column-gap:var(--e3);margin-left:calc(-1 * var(--e1))}
 .nota-cli .nota{margin:0}
+/* sobra da tarefa 16 (12/12, 10h): segundo contato da ficha (Pietro, só para entrega), com telefone e Ligar */
+.cl-outros{list-style:none;margin:0;padding:var(--e2) 0 0;border-top:1px solid var(--traco);display:grid;gap:var(--e2)}
+.cl-outros li{display:grid;gap:var(--e1)}
+.cl-outro-tx{font-size:var(--t-meta);color:var(--suave)}
+.cl-outros .cl-tel{display:inline-flex;align-items:center;gap:var(--e2);flex-wrap:wrap;font-size:var(--t-corpo)}
+.cl-outros svg{flex:none;color:var(--suave)}
 </style>
 </head>
 <body>
@@ -2023,7 +2029,17 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       conversas: associados("contato", cid, "conversa").map(function (i) { return { id: i, assunto: um("conversas", i).assunto }; }),
       whatsapp: !!c.telefone && !l.nao_chamar, espera: esp,
       pode_ligar: !!c.telefone && !l.nao_chamar, pode_email: !!c.email && !l.nao_chamar,
-      pedir_nota: (function (p) { return { pode: p.pode, motivo: p.motivo }; })(pesquisaNota(cid)) });
+      pedir_nota: (function (p) { return { pode: p.pode, motivo: p.motivo }; })(pesquisaNota(cid)),
+      outros_contatos: outrosContatos(linha, c.telefone) });
+  }
+  /* igual a outros_contatos do servidor: dado novo com telefone vira segundo contato no alto da ficha */
+  function outrosContatos(linha, principal) {
+    var saida = [], vistos = {}; vistos[principal] = true;
+    linha.forEach(function (x) {
+      var m = x.tipo === "anotacao" && x.titulo === "Dado novo da ficha" ? /,?\s*(\(\d{2}\) \d{4,5}-\d{4})/.exec(x.corpo || "") : null;
+      if (m && !vistos[m[1]]) { vistos[m[1]] = true; saida.push({ texto: (x.corpo.slice(0, m.index) + x.corpo.slice(m.index + m[0].length)).trim(), telefone: m[1] }); }
+    });
+    return saida;
   }
   /* tarefa 12, etapa 5: o que a pessoa contou, para o Antes de ligar (igual a servidor/nucleo.py, o_que_contou) */
   function oQueContou(c, linha) {  /* só o lado pessoal confirmado pela vendedora (decisão de 08/12) */
@@ -4970,6 +4986,13 @@ function cabecalhoFicha(f) {
         nc ? null : link("Ligar", "tel:" + f.telefone.replace(/[^\d+]/g, ""), { "class": "ligacao", k: "f-ligar", "aria-label": "Ligar para " + f.telefone }),
         nc ? null : el("button", { type: "button", "class": "ligacao", k: "f-copiar", "aria-label": "Copiar telefone", on: { click: function () { copiar(f.telefone); } } }, "Copiar")] : [icone("tel", 18), "Sem telefone"]),
       el("span", { "class": "cl-mail" }, [icone("email", 18), el("span", { text: f.email || "Sem e-mail" })])]),
+    /* sobra da tarefa 16 (usuária de teste, 12/12 04h): o Pietro, só para entrega, como segundo contato, com Ligar */
+    (f.outros_contatos || []).length ? el("ul", { "class": "cl-outros", "aria-label": "Outros contatos", k: "f-outros" }, f.outros_contatos.map(function (o, i) {
+      return el("li", null, [el("span", { "class": "cl-outro-tx", text: o.texto }),
+        el("span", { "class": "cl-tel" }, [icone("tel", 18), el("b", { text: o.telefone }),
+          nc ? null : link("Ligar", "tel:" + o.telefone.replace(/[^\d+]/g, ""), { "class": "ligacao", k: "f-outro-ligar:" + i, "aria-label": "Ligar para " + o.telefone }),
+          nc ? null : el("button", { type: "button", "class": "ligacao", k: "f-outro-copiar:" + i, "aria-label": "Copiar telefone " + o.telefone, on: { click: function () { copiar(o.telefone); } } }, "Copiar")])]);
+    })) : null,
     el("div", { "class": "cl-etapa" }, [
       nc ? el("span", { "class": "selo-etapa", k: "f-nao-chamar", text: "Pediu para não ser chamado" }) : el("span", { "class": "selo-etapa", text: f.encerrado ? "Não chamar" : f.etapa }),
       f.negocios.length ? el("span", null, ["Em aberto ", el("b", { text: reaisBR(aberto) }), dias != null ? ", há " + plural(dias, "dia", "dias") + " nesta etapa" : ""]) : null,

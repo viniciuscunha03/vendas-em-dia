@@ -43,6 +43,18 @@ class TestDadosDaFicha(unittest.TestCase):
         self.assertIn("1 dado novo", r["mensagem"])
         self.assertIn(("Dado novo da ficha", f["dados"][0]), linha_do_tempo(p, cid))
 
+    def test_pietro_vira_segundo_contato_com_telefone(self):
+        """Sobra da tarefa 16 (usuária de teste, 12/12 04h): o Pietro aparece no alto da ficha como segundo contato."""
+        p = apoio.painel()
+        cid, eid = preparar(p, "cantina-da-nonna-2026-12-03.txt")
+        self.assertEqual(chamar(p, "GET", "/api/clientes/%d" % cid)[1]["outros_contatos"], [])
+        chamar(p, "POST", "/api/pos/%d/ficha" % eid, {"dados": [0], "pessoal": [], "lembretes": []})
+        o = chamar(p, "GET", "/api/clientes/%d" % cid)[1]["outros_contatos"]
+        self.assertEqual(o, [{"texto": "Contato para entrega: Pietro, filho da Gio. Pedido e preço continuam com a Gio",
+                              "telefone": "(00) 90000-0313"}])
+        chamar(p, "POST", "/api/desfazer", {})
+        self.assertEqual(chamar(p, "GET", "/api/clientes/%d" % cid)[1]["outros_contatos"], [])
+
     def test_assunto_a_retomar_da_boa_mesa_passa_para_janeiro(self):
         p = apoio.painel()
         cid, eid = preparar(p, "boa-mesa-2026-12-03.vtt")
@@ -93,7 +105,8 @@ class TestParidadeDadosDaFicha(unittest.TestCase):
             pedidos = [["POST", "/api/reunioes/registrar", {"origem": "arquivo", "nome": nome, "conteudo": conteudo, "cliente_id": cid, "consentimento": True}],
                        ["POST", "/api/reunioes/%d/analisar" % eid, {}],
                        ["GET", "/api/pos/%d" % eid],
-                       ["POST", "/api/pos/%d/ficha" % eid, {"etapa": True, "dados": [0], "pessoal": [], "lembretes": [0]}]]
+                       ["POST", "/api/pos/%d/ficha" % eid, {"etapa": True, "dados": [0], "pessoal": [], "lembretes": [0]}],
+                       ["GET", "/api/clientes/%d" % cid]]  # sessão das 10h de 12/12: outros contatos iguais na demonstração
             py = [dict(zip(("status", "dados"), chamar(p, x[0], x[1], x[2] if len(x) > 2 else None))) for x in pedidos]
             self.assertTrue(py[2]["dados"]["ficha"]["dados"])
             with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:

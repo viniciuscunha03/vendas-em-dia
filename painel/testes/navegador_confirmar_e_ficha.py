@@ -84,6 +84,14 @@ def rodar(b, largo, falhas):
     ficha = pg.locator("main").inner_text()
     if "Etapa: Em retomada" not in ficha:
         falhas.append("%s: Levar para a ficha depois de Confirmar tudo não mudou a etapa da Cantina" % nome)
+    # sessão das 10h de 12/12 (sobra da tarefa 16): o Pietro, só para entrega, vira segundo contato com Ligar
+    outro = pg.locator("[data-k=f-outros]")
+    if not outro.count() or "Pietro" not in outro.inner_text() or not pg.locator("[data-k='f-outro-ligar:0']").count():
+        falhas.append("%s: a ficha da Cantina não mostra o Pietro como segundo contato com Ligar" % nome)
+    elif pg.locator("[data-k='f-outro-ligar:0']").get_attribute("href") != "tel:00900000313":
+        falhas.append("%s: o Ligar do Pietro não aponta para o telefone dele" % nome)
+    if pg.evaluate("document.documentElement.scrollWidth > innerWidth + 1"):
+        falhas.append("%s: a ficha da Cantina passa da largura da tela" % nome)
 
     # 3. já levado, a reunião registrada não mostra o bloco de novo
     pg.evaluate("history.back()")
