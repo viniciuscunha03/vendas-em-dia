@@ -1165,9 +1165,10 @@ function linhaConversa(c, ativa) {
 /* no "Responder", há quanto tempo o cliente espera (tempo de relógio, tarefa 14) e quantas mensagens mandou seguidas, escrito.
    Quem não espera resposta não mostra tempo. */
 function chipsConversa(c) {
-  var esp = c.espera_real ? c.espera_real.rotulo : null;
+  /* tarefa 10, etapas 6 e 8: com o horário confirmado, o tempo no horário dela vem junto, e quem passou do limite é urgente */
+  var esp = c.espera_real ? c.espera_real.rotulo + (c.espera_horario ? ", " + c.espera_horario : "") : null;
   var seg = c.seguidas >= 2 ? c.seguidas + " mensagens seguidas" : null;
-  var itens = [esp ? selo("neutro espera", esp) : null, seg ? selo("neutro", seg) : null,
+  var itens = [c.atrasada ? selo("urgente", "Urgente") : null, esp ? selo("neutro espera", esp) : null, seg ? selo("neutro", seg) : null,
     c.rascunho ? selo("sim", "Rascunho") : null, !c.cliente ? selo("neutro", "Sem cliente") : null].filter(Boolean);
   return itens.length ? el("div", { "class": "chips" }, itens) : null;
 }

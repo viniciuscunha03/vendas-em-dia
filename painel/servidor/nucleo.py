@@ -415,6 +415,8 @@ class Painel(Reunioes):
                     desde_de[its[-1]["id"]] = desde
                     if desde:  # usuária de teste (11/12, 15h58): a linha diz há quanto tempo espera, como na Caixa
                         its[-1]["selo"] = esp_.espera_real(desde, self.agora())["rotulo"]
+                        if self.reg.pref("jornada", None):  # etapa 8: e quanto disso foi no horário dela
+                            its[-1]["selo"] += ", " + esp_.rotulo_horario(esp_.minutos_expediente(desde, self.agora(), self.jornada))
             if cid:
                 usados.add(cid)
         for desde, it in espera_mao:
@@ -729,6 +731,9 @@ class Painel(Reunioes):
             # tarefa 14: o que a tela mostra é o tempo de relógio desde a mensagem sem resposta ("Espera há 2 dias")
             r["espera_real"] = esp_.espera_real(desde, self.agora()) if seguidas else None
             r["seguidas"] = seguidas
+            if seguidas and self.reg.pref("jornada", None):  # tarefa 10, etapas 6 e 8: só com o horário confirmado por ela
+                r["espera_horario"] = esp_.rotulo_horario(r["espera"]["minutos"])
+                r["atrasada"] = esp_.atrasada(desde, self.agora(), self.jornada)
         return r
 
     def caixa(self):

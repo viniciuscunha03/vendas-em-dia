@@ -415,7 +415,10 @@
         if (cv.estado === "precisa") {
           var desde = ESPERA.daConversa(todos("mensagens", function (m) { return m.conversa_id === cv.id; }, porChaves("quando", "id"))).desde;
           desdeDe[its[its.length - 1].id] = desde;
-          if (desde) its[its.length - 1].selo = ESPERA.esperaReal(desde, agora()).rotulo; /* a linha diz há quanto tempo espera (igual ao servidor) */
+          if (desde) {
+            its[its.length - 1].selo = ESPERA.esperaReal(desde, agora()).rotulo; /* a linha diz há quanto tempo espera (igual ao servidor) */
+            if (S.prefs.jornada) its[its.length - 1].selo += ", " + ESPERA.rotuloHorario(ESPERA.minutosExpediente(desde, agora(), jornada())); /* etapa 8 */
+          }
         }
       }
       if (cid) usados[cid] = 1;
@@ -625,6 +628,10 @@
       r.espera = dc.seguidas ? ESPERA.espera(dc.desde, agora(), jornada()) : null;  /* sem mensagem do cliente (só rascunho meu): sem espera */
       r.espera_real = dc.seguidas ? ESPERA.esperaReal(dc.desde, agora()) : null;  /* tarefa 14: o que a tela mostra */
       r.seguidas = dc.seguidas;
+      if (dc.seguidas && S.prefs.jornada) { /* tarefa 10, etapas 6 e 8: só com o horário confirmado por ela (igual ao servidor) */
+        r.espera_horario = ESPERA.rotuloHorario(r.espera.minutos);
+        r.atrasada = ESPERA.atrasada(dc.desde, agora(), jornada());
+      }
     }
     return r;
   }
@@ -1401,6 +1408,7 @@
       return novo;
     }
     var LIMITE_ATRASO_H = 4; /* igual a servidor/espera.py */
+    function rotuloHorario(m) { return (m < 60 ? m + " min" : Math.floor(m / 60) + " h") + " do seu horário"; }
     function atrasada(desde, ag, j) { return minutosExpediente(desde, ag, j) >= LIMITE_ATRASO_H * 60; }
     function rotulo(m) { return m < 60 ? "esperando há " + m + " min" : "esperando há " + Math.floor(m / 60) + " h"; }
     function espera(desde, ag, j) { var m = minutosExpediente(desde, ag, j); return { desde: desde, minutos: m, rotulo: rotulo(m) }; }
@@ -1420,7 +1428,7 @@
     function esperaReal(desde, ag) { var m = minutosReais(desde, ag); return { minutos: m, rotulo: rotuloReal(m) }; }
     /* tarefa 10, etapa 7: espera marcada à mão não tem a hora exata da mensagem (igual a servidor/espera.py) */
     function esperaAproximada(desde, ag) { var r = esperaReal(desde, ag); return { minutos: r.minutos, rotulo: r.minutos < 60 ? "Espera há menos de 1 h" : r.rotulo.replace("Espera há ", "Espera há cerca de ") }; }
-    return { minutosExpediente: minutosExpediente, validarJornada: validarJornada, atrasada: atrasada, LIMITE_ATRASO_H: LIMITE_ATRASO_H, rotulo: rotulo, espera: espera, daConversa: daConversa, minutosReais: minutosReais, rotuloReal: rotuloReal, esperaReal: esperaReal, esperaAproximada: esperaAproximada };
+    return { minutosExpediente: minutosExpediente, validarJornada: validarJornada, atrasada: atrasada, rotuloHorario: rotuloHorario, LIMITE_ATRASO_H: LIMITE_ATRASO_H, rotulo: rotulo, espera: espera, daConversa: daConversa, minutosReais: minutosReais, rotuloReal: rotuloReal, esperaReal: esperaReal, esperaAproximada: esperaAproximada };
   })();
   /* tarefa 9: promessa vaga vira combinado com prazo (igual a servidor/promessas.py) */
   var PROMESSAS = (function () {

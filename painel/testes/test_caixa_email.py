@@ -99,7 +99,8 @@ class TestTempoDeEspera(unittest.TestCase):
 
     def test_tela_usa_o_tempo_de_relogio(self):
         js = ler("web", "js", "03-caixa-agenda.js")
-        self.assertIn("c.espera_real ? c.espera_real.rotulo : null", js)
+        # o relógio continua a base; desde 12/12 (tarefa 10, etapa 8) o tempo do horário dela vem junto, quando confirmado
+        self.assertIn('c.espera_real ? c.espera_real.rotulo + (c.espera_horario ? ", " + c.espera_horario : "") : null', js)
         self.assertNotIn("Esperando há", js)
         self.assertIn('cv.espera_real ? cv.espera_real.rotulo.replace("Espera há ", "há ")', ler("web", "js", "02a-inicio.js"))
         self.assertIn("rotuloReal", ler("demo", "painel-demo.html"))

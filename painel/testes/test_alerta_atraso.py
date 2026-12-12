@@ -52,6 +52,24 @@ class TestAlertaNoPainel(unittest.TestCase):
             if nome in caixa:
                 self.assertEqual(prio == "urgente", caixa[nome]["espera"]["minutos"] >= espera.LIMITE_ATRASO_H * 60, nome)
 
+    def test_linha_diz_relogio_e_horario(self):
+        """Etapa 8 (usuária de teste, 12/12: "escolho os dois na linha"): "Espera há 2 dias, 3 h do seu horário"."""
+        p = apoio.painel()
+        caixa = lambda: [c for g in chamar(p, "GET", "/api/caixa")[1]["grupos"] for c in g["conversas"] if c.get("espera_real")]
+        self.assertTrue(caixa())
+        self.assertFalse([c for c in caixa() if "espera_horario" in c or "atrasada" in c])
+        sem = [it["selo"] for b in chamar(p, "GET", "/api/hoje")[1]["blocos"] if b["id"] == "b-emails" for it in b["itens"] if it["selo"]]
+        self.assertFalse([s for s in sem if "do seu horário" in s])
+        chamar(p, "POST", "/api/bem-estar", {"jornada": JORNADA})
+        for c in caixa():
+            self.assertEqual(c["espera_horario"], espera.rotulo_horario(c["espera"]["minutos"]))
+            self.assertEqual(c["atrasada"], c["espera"]["minutos"] >= espera.LIMITE_ATRASO_H * 60)
+        selos = [it["selo"] for b in chamar(p, "GET", "/api/hoje")[1]["blocos"] if b["id"] == "b-emails" for it in b["itens"] if it["selo"]]
+        self.assertTrue(selos)
+        self.assertTrue(all(", " in s and s.endswith(" do seu horário") for s in selos), selos)
+        self.assertEqual(espera.rotulo_horario(40), "40 min do seu horário")
+        self.assertEqual(espera.rotulo_horario(190), "3 h do seu horário")
+
     def test_quem_acabou_de_ser_marcado_nao_vira_urgente(self):
         p = apoio.painel()
         chamar(p, "POST", "/api/bem-estar", {"jornada": JORNADA})
@@ -64,7 +82,7 @@ class TestParidadeAlerta(unittest.TestCase):
     def test_mesmo_resultado_na_demonstracao(self):
         p = apoio.painel()
         pedidos = [["POST", "/api/relogio", {"dias": 1}], ["GET", "/api/hoje"], ["POST", "/api/bem-estar", {"jornada": JORNADA}],
-                   ["GET", "/api/hoje"], ["GET", "/api/bem-estar"]]
+                   ["GET", "/api/hoje"], ["GET", "/api/bem-estar"], ["GET", "/api/caixa"]]
         py = [dict(zip(("status", "dados"), chamar(p, x[0], x[1], x[2] if len(x) > 2 else None))) for x in pedidos]
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
             json.dump(pedidos, f)

@@ -186,3 +186,6 @@
 {"data": "2026-12-12", "rodada": "04h", "hora": "05:02", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 16, "texto": "Aprovado c9f482d: um botão só e o bloco na primeira tela."}
 {"data": "2026-12-12", "rodada": "04h", "hora": "05:02", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 10, "texto": "Pedi a revisão de 15f80ca: espera marcada à mão aparece como aproximada."}
 {"data": "2026-12-12", "rodada": "04h", "hora": "05:13", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 10, "texto": "Pedi a revisão de fe94d42: marcado à mão entra na fila de Responder."}
+{"data": "2026-12-12", "rodada": "04h", "hora": "05:15", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 10, "texto": "Devolvi fe94d42: marcar Feito mandava o Sérgio de volta para Tarefas avulsas."}
+{"data": "2026-12-12", "rodada": "04h", "hora": "05:22", "de": "sessao", "para": "sessao", "tipo": "decisao", "tarefa": 10, "texto": "Limite do alerta de atraso: 4 h do horário da vendedora, valor de partida."}
+{"data": "2026-12-12", "rodada": "04h", "hora": "05:24", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 10, "texto": "Pedi a revisão de ac6be67: correção do Feito e alerta de atraso (etapa 6)."}

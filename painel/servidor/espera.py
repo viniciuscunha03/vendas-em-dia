@@ -56,6 +56,12 @@ def atrasada(desde, agora, jornada):
     return minutos_expediente(desde, agora, jornada) >= LIMITE_ATRASO_H * 60
 
 
+def rotulo_horario(minutos):
+    """Tarefa 10, etapa 8 (usuária de teste, 12/12: "escolho os dois na linha"): a espera contada só no horário dela,
+    junto do tempo de relógio: "Espera há 2 dias, 3 h do seu horário". Igual em web/demo/backend-demo.js."""
+    return ("%d min" % minutos if minutos < 60 else "%d h" % (minutos // 60)) + " do seu horário"
+
+
 def minutos_expediente(desde, ate, jornada):
     """Minutos de expediente (segunda a sexta, dentro da jornada) entre dois instantes "AAAA-MM-DDTHH:MM"."""
     a = datetime.strptime(desde[:16], "%Y-%m-%dT%H:%M")
