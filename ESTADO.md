@@ -1,34 +1,33 @@
 # Estado da fábrica: Vendas em Dia
 
-Última atualização: 12/12/2026, 07h07, no fechamento da sessão das 04h (fecha o dia). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
+Última atualização: 12/12/2026, 11h25, no fechamento da sessão de ajustes das 10h. A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
 
 ## Esperando o Vini (aprovar ou devolver na Sala)
 
-- Tarefa 16, sobras de 11/12: depois de Confirmar tudo, a tela diz no topo o que falta levar para a ficha; etapa sugerida e contato do Pietro chegam à ficha; reunião entra com a data certa; prazo vencido tem selo.
-- Tarefa 10, etapas 5 a 8 (tarefa pronta): horário de trabalho em Bem-estar; espera com os dois tempos ("Espera há 2 dias, 2 h do seu horário"); quem passa de 4 h do horário fica vermelho; marcado à mão entra na fila com "cerca de".
-- Tarefa 11, etapas 1 e 2: problema aberto e nota de 0 a 6 viram item em Tarefas com prazo de 48 horas de trabalho; Resolvido com Desfazer; Ligar no cartão Agora.
-- Tarefa 4 (Sala): Gestão com as 10 telas aprovadas, plano do Estado com a hora, sem o número falso de entregas. Publicada.
-- Lista enxuta: histórico até 12/12 em `arquivo/lista-de-melhorias-ate-2026-12-12.md`.
+- Tarefa 11, etapas 3 e 4 (novas): na ficha, "Nota do cliente" com "Pedir pelo WhatsApp" (duas perguntas, registra só no Mandei); travado com problema aberto, nota baixa sem ligação, pedido de não ser chamado ou nota nos últimos 90 dias, e a ficha diz por quê. Resolvido o problema, o aviso lembra o combinado seu que segue aberto.
+- Tarefa 16, etapa 6 (nova): o Pietro aparece no alto da ficha da Cantina como segundo contato, com Ligar; o lado pessoal marcado não se perde mais no Confirmar tudo.
+- De antes, ainda esperando: tarefa 16 (sobras de 11/12), tarefa 10 inteira (etapas 5 a 8), tarefa 11 etapas 1 e 2, tarefa 4 etapas 1 a 3.
+- Demonstração publicada às 11h21 com tudo isso.
 
 ## Em andamento e onde parou
 
-- Tarefa 11: faltam as etapas 3 (pesquisa de nota travada enquanto há problema aberto; hoje o painel não manda pesquisa, então a etapa começa por decidir onde ela nasce), 4 (pesquisa só com o sim dela) e 5 (teste de verdade com o cenário do detrator).
-- Tarefa 16: falta a etapa 6 (sobras de 12/12, abaixo).
+- Tarefa 11: faltam a etapa 5 (teste de verdade com o cenário do detrator) e a 6 (pedir a nota poucos dias depois da entrega).
+- Tarefa 16: falta a etapa 7 (sobras da usuária de teste das 11h, abaixo).
 - Tarefa 12: falta só a etapa 8 (Bling real, depende da tarefa 1 e da conta de teste).
-- Tarefa 15: sem sobra aberta.
+- Tarefa 4: faltam as etapas 4 e 5 (linha do revisor por revisão; hora futura do ESTADO marcada "a conferir").
 
 ## Sobras abertas (idade em sessões)
 
-- Pietro como segundo contato da ficha, com telefone e Ligar; tarefa do estoque aparece como "Nós" (16; 1).
-- Combinado "Verificar a entrega atrasada" segue aberto depois de resolver o problema da Aurora (11; 1).
-- Nota de quem pediu para não ser chamado conta como último contato; a nota não puxa a reclamação ligada (11; 1).
-- Aviso preto "Confirmado na ficha" cobre o Para lembrar por 1 segundo (12; 2). Passou de duas sessões: primeira coisa da próxima.
+- Busca não acha o Pietro; "Combinar a entrega com o Pietro" fica até 04/12 (gabarito: 04/12 a 08/12); dois Levar para a ficha e um Confirmar tudo confundem (16; 1).
+- Faltam testes de navegador: não chamar com segundo contato; marca limpa ao analisar de novo (16; 1).
+- Ligação feita para quem deu nota baixa conta como contato na data da nota; lembrete "Ainda aberto" repetido ao resolver vários de uma vez (11; 1).
+- Fechadas nesta sessão: aviso que cobria o Para lembrar (não acontece mais), Pietro como segundo contato, combinado aberto depois do Resolvido (agora o aviso lembra), nota contando como último contato, estoque como "Nós" (decisão: fica).
 
 ## Próximo objetivo
 
-1. Recados do Vini na Sala (aprovações e devoluções desta sessão).
-2. A sobra com duas sessões (aviso que cobre o Para lembrar).
-3. Tarefa 11, etapas 3 a 5; depois a tarefa 6 (placar), na ordem da lista.
+1. Recados do Vini na Sala.
+2. Sobras da tarefa 16 (busca do Pietro, prazo do Pietro, testes que faltam).
+3. Tarefa 11, etapas 5 e 6; depois a tarefa 6 (placar), na ordem da lista.
 
 ## Perguntas ao Vini
 

@@ -39,7 +39,7 @@ Horário de Brasília. Fábrica nova desde 11/12 às 12h51 (decisão do Vini): u
 ### 16. Teste de reunião com gabarito
 - Origem: frente B, decisão do Vini em 10/12 às 12h47
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: esperando o Vini nas sobras de 11/12, tarefa segue em construção (Revisor 12/12: APROVADOS 099062d às 04h37 e c9f482d às 05h05, depois de uma devolução. Resumo para o Vini: depois de Confirmar tudo, a tela diz no topo o que ainda falta passar para a ficha, com a lista para conferir logo abaixo e um botão só; a etapa da Cantina (Parado para Em retomada) e o contato do Pietro, só para entrega, chegam à ficha; a reunião entra com o dia em que aconteceu e o total de pedidos sem erro de conta. Como ver: demonstração, Reuniões, Registrar conversa da pasta, Cantina, Confirmar tudo. Usuária de teste: nota 3 antes da correção.) Falta a etapa 6 (sobras de 12/12). (histórico em arquivo/lista-de-melhorias-ate-2026-12-12.md)
+- Estado: esperando o Vini nas sobras de 11/12 e 12/12, tarefa segue em construção. Sobras de 11/12: aprovadas pelo revisor às 04h37 e 05h05 (resumo no diário das 04h). Etapa 6 (Revisor 12/12: APROVADOS e6ecba3, fcdb05e e 9c69dcd. Resumo para o Vini: o Pietro, levado da conversa da Cantina, aparece no alto da ficha como segundo contato, com Ligar e Copiar; o lado pessoal marcado antes de Confirmar tudo não se perde mais e chega à ficha. Como ver: demonstração, Reuniões, Registrar conversa da pasta, Cantina, marcar o lado pessoal, Confirmar tudo, Levar para a ficha. Usuária de teste: nota 3, antes da correção das marcas.) (histórico em arquivo/lista-de-melhorias-ate-2026-12-12.md)
 - Objetivo: testar de ponta a ponta o que acontece depois de uma reunião: transcrição, resumo, o que vai para a ficha do cliente, o lado pessoal que o cliente contou, tarefas, agenda e follow-up, comparando com um gabarito.
 - Etapas:
   1. Três transcrições novas com clientes da base em `painel/reunioes/entrada/` (uma com assunto de saúde, uma bagunçada com combinado vago) (feito)
@@ -47,7 +47,8 @@ Horário de Brasília. Fábrica nova desde 11/12 às 12h51 (decisão do Vini): u
   3. Teste de verdade da usuária nas três, comparando com o gabarito (feito 11/12: Ateliê 4, Cantina 4, Boa Mesa 3)
   4. Construir o que faltou: lado pessoal a confirmar, combinado sem data vira pergunta, registrar conversa da pasta, e-mail em branco não trava (feito 11/12)
   5. Sobras: telefone e assunto a retomar na ficha; etapa sugerida para cliente sem negócio (feito 12/12)
-  6. Sobras de 12/12 (usuária de teste e revisor): Pietro como segundo contato da ficha, com telefone e Ligar; tarefa do estoque aparece como "Nós"; na tela Reunião registrada, tarefa com prazo já vencido aparece sem aviso (feito 12/12, selo "Prazo já passou"). Falta o Pietro como segundo contato e a tarefa do estoque
+  6. Sobras de 12/12: Pietro como segundo contato com telefone e Ligar (feito 12/12 às 10h55); prazo vencido com selo (feito); tarefa do estoque como "Nós" fica como está (decisão de 12/12: os combinados têm dois lados, Nós e Cliente, e o texto já diz "estoque")
+  7. Sobras da usuária de teste em 12/12, 11h: a busca não acha o Pietro; "Combinar a entrega com o Pietro" fica até 04/12, o gabarito diz de 04/12 a 08/12; dois botões Levar para a ficha e um Confirmar tudo confundem; teste de navegador do não chamar com segundo contato e da marca limpa ao analisar de novo (falta)
 
 ### 14. Redesenho do Vendas em Dia
 - Origem: pedido do Vini em 08/12 às 18h49
@@ -94,15 +95,17 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 11. Nota baixa e problema aberto viram item no Hoje
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: esperando o Vini nas etapas 1 e 2, tarefa segue em construção (Revisor 12/12: APROVADOS 5d10870 às 06h11, depois de uma devolução, e 11a7eff. Resumo para o Vini: quando um cliente tem um problema registrado, ele entra em Tarefas com o prazo de 48 horas de trabalho ("Resolver até hoje às 11:00"); no dia do prazo ou depois, fica vermelho e vem primeiro; a Bia marca Resolvido ali ou na ficha, e pode desfazer; o cartão Agora ganhou Ligar. Como ver: demonstração, Tarefas. Usuária de teste: nota 4.) Etapa 2 (Revisor 12/12: APROVADOS d6e99a4, depois de uma devolução, e 0db4541. Resumo para o Vini: na ficha, a Bia registra a nota de 0 a 10 que o cliente deu e o motivo; nota de 0 a 6 vira "Ligar" em Tarefas, com prazo de 48 horas de trabalho e botão Resolvido; para quem pediu para não ser chamado, a nota fica só no histórico. Como ver: demonstração, Clientes, Mercado Sol, Registrar a nota que o cliente deu.) Faltam as etapas 3 a 5.
+- Estado: esperando o Vini nas etapas 1 a 4, tarefa segue em construção. Etapas 1 e 2: aprovadas pelo revisor em 12/12 de madrugada (resumo no diário das 04h: problema aberto e nota de 0 a 6 viram item em Tarefas com prazo de 48 horas de trabalho, Resolvido com Desfazer). Etapas 3 e 4 (Revisor 12/12: APROVADOS d01d415, a525a74, e62eb10 depois de uma devolução. Resumo para o Vini: na ficha, em "Nota do cliente", o link "Pedir pelo WhatsApp" prepara as duas perguntas (nota de 0 a 10 e o motivo); a Bia envia no WhatsApp e toca Mandei, e só então o pedido fica registrado. Com problema aberto, nota baixa ainda sem ligação, pedido de não ser chamado ou nota nos últimos 90 dias, o link some e a ficha diz por quê; o servidor também trava. Resolvido o problema, o aviso lembra o combinado seu que segue aberto. Como ver: demonstração, Clientes, Mercado Sol e Empório Aurora. Usuária de teste: nota 4.) Faltam as etapas 5 e 6.
 - Objetivo: item 5 da proposta. Nota de 0 a 6 e problema aberto viram item no Hoje com o motivo do cliente e prazo de 48 horas de expediente. Pesquisa de nota travada no código enquanto houver problema aberto e nunca enviada sem o sim da vendedora.
 - Etapas:
-  1. Problema aberto vira item em Tarefas ("Problemas abertos"), com o motivo e prazo de 48 horas de expediente desde o registro; passou, é urgente; some com Resolvido na ficha (feito 12/12, test_problema_no_hoje.py)
-  2. Nota de 0 a 6: registrar a nota e o motivo do cliente (à mão, na ficha, com o filtro de dado sensível) e virar item com prazo de 48 horas de expediente (feito 12/12: "Registrar a nota que o cliente deu" na ficha; test_nota_do_cliente.py, navegador_nota.py)
-  3. Pesquisa de nota travada no código enquanto houver problema aberto (falta)
-  4. Pesquisa de nota nunca sai sem o sim da vendedora (falta)
+  1. Problema aberto vira item em Tarefas, com prazo de 48 horas de expediente (feito 12/12)
+  2. Nota de 0 a 6 registrada na ficha vira item com prazo de 48 horas de expediente (feito 12/12)
+  3. Pesquisa de nota travada no código enquanto houver problema aberto (feito 12/12, test_pesquisa_nota.py)
+  4. Pesquisa de nota nunca sai sem o sim da vendedora (feito 12/12: só registra no Mandei)
   5. Teste de verdade da usuária com o cenário do detrator (cenarios/consumidor/2026-12-08-detrator-sem-resposta.md) (falta)
-- Sobras de 12/12: o combinado "Verificar a entrega atrasada" segue aberto depois de resolver o problema da Aurora. A ficha de quem pediu para não ser chamado mais larga que a tela em 390 px foi corrigida em 12/12 (com o revisor).
+  6. Pedir a nota poucos dias depois da entrega (achado 10 do documento do produto; sobra do revisor em 12/12) (falta)
+- Decisões de 12/12 (sessão, o Vini pode mudar): a nota registrada à mão também conta nos 90 dias; registrar a nota não conta como último contato (a ligação feita conta); a nota não se liga sozinha a uma reclamação, porque o painel não sabe qual é.
+- Sobras: a ligação feita para quem deu nota baixa conta como contato na data da nota, não na da ligação; lembrete "Ainda aberto" repetido se ela resolver vários problemas do mesmo cliente de uma vez.
 
 ### 6. Placar do vendedor
 - Agente: sessao (conferido por revisor e usuario-de-teste)
@@ -113,7 +116,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 12. Ficha antes de ligar
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: em construção. Etapas 1 a 7 e 9 a 13 aprovadas pelo Vini (as últimas em 11/12 às 16h28). Falta a etapa 8 (Bling real, depende da tarefa 1 e da conta de teste) e uma sobra: o aviso "Confirmado na ficha" cobre o Para lembrar por 1 segundo. (histórico em arquivo/lista-de-melhorias-ate-2026-12-12.md)
+- Estado: em construção. Etapas 1 a 7 e 9 a 13 aprovadas pelo Vini (as últimas em 11/12 às 16h28). Falta a etapa 8 (Bling real, depende da tarefa 1 e da conta de teste) (a sobra do aviso "Confirmado na ficha" foi fechada em 12/12: nenhum caminho cria mais lado pessoal a confirmar, porque o que ela marca já entra confirmado). (histórico em arquivo/lista-de-melhorias-ate-2026-12-12.md)
 - Objetivo: item 7 da proposta. Último pedido e giro, último combinado e problema aberto, e o que a pessoa contou (só com o sim da vendedora, com Desfazer, só como lembrete, nunca mensagem pronta).
 - Regra do giro (em `painel/servidor/giro.py` e igual na demonstração): soma das quantidades do produto nos pedidos dos últimos 365 dias, dividida pelos meses de histórico (do primeiro pedido na janela até hoje, entre 1 e 12, meses sem compra contam zero). Arredonda para o inteiro; só há giro com 2 pedidos ou mais do produto.
 - Etapas:
