@@ -60,7 +60,9 @@ class TestProblemaNoHoje(unittest.TestCase):
         """Revisor (05h59): a caixa do dia diz Resolvido e vale como o Resolvido da ficha, com Desfazer."""
         p = apoio.painel()
         it = problemas(p)[0]
-        chamar(p, "POST", "/api/hoje", {"estados": {it["id"]: "feito"}, "rotulo": "Resolvido"})
+        s, r = chamar(p, "POST", "/api/hoje", {"estados": {it["id"]: "feito"}, "rotulo": "Resolvido"})
+        # revisor (12/12, 10h42): no dia, o aviso também lembra o combinado seu que segue aberto, como na ficha
+        self.assertEqual(r["mensagem"], "Resolvido. Ainda aberto: Verificar a entrega atrasada e dar retorno")
         self.assertIsNone(chamar(p, "GET", "/api/clientes/%d" % it["acao"]["contato_id"])[1]["problema_aberto"])
         self.assertEqual([x["estado"] for x in problemas(p)], ["feito"])  # continua no dia, como feito
         titulos = [a["titulo"] for a in chamar(p, "GET", "/api/clientes/%d" % it["acao"]["contato_id"])[1]["linha"] if a["id"] == it["acao"]["atividade_id"]]

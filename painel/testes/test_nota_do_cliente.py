@@ -67,6 +67,14 @@ class TestNotaDoCliente(unittest.TestCase):
         self.assertEqual(chamar(p, "GET", "/api/clientes/20")[1]["ultimo_dia"], antes)
         self.assertNotEqual(chamar(p, "GET", "/api/clientes/5")[1]["ultimo_rotulo"], "Hoje")
 
+    def test_ligacao_feita_da_nota_baixa_conta_como_contato(self):
+        """Revisor (12/12, 10h42): ligar para quem deu nota baixa, marcado no dia, atualiza o Último contato."""
+        p = apoio.painel()
+        chamar(p, "POST", "/api/clientes/5/nota", {"nota": 3, "motivo": "Atrasou."})
+        it = [x for x in itens(p) if x["titulo"].startswith("Ligar para ")][0]
+        chamar(p, "POST", "/api/hoje", {"estados": {it["id"]: "feito"}, "rotulo": "Resolvido"})
+        self.assertEqual(chamar(p, "GET", "/api/clientes/5")[1]["ultimo_rotulo"], "Hoje")
+
     def test_desfazer_tira(self):
         p = apoio.painel()
         antes = len(itens(p))

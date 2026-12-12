@@ -812,10 +812,15 @@ class Reunioes:
         with self.reg.grupo("Problema resolvido" if sim else "Problema reaberto"):
             self.reg.atualizar("atividades", aid, {"feito": 1 if sim else 0})
         # usuária de teste (12/12, 06h13): resolvido o problema, o que você combinou com o cliente pode seguir aberto; o aviso lembra
+        return {"ok": True, "mensagem": ("Problema resolvido" + self.ainda_aberto(aid)) if sim else "Problema reaberto", "desfazer": True}
+
+    def ainda_aberto(self, aid):
+        """Resolvido o problema (na ficha ou no dia), o aviso lembra o que você combinou com o cliente e segue aberto."""
         cid = self.reg.primeiro("atividade", aid, "contato")
-        nos = self.combinados_do_cliente(cid)["nos"]["abertos"] if sim and cid else []
-        resto = (". Ainda aberto: " + nos[0]["texto"] if len(nos) == 1 else ". Ainda abertos: %d combinados seus" % len(nos)) if nos else ""
-        return {"ok": True, "mensagem": ("Problema resolvido" + resto) if sim else "Problema reaberto", "desfazer": True}
+        nos = self.combinados_do_cliente(cid)["nos"]["abertos"] if cid else []
+        if not nos:
+            return ""
+        return ". Ainda aberto: " + nos[0]["texto"] if len(nos) == 1 else ". Ainda abertos: %d combinados seus" % len(nos)
 
     def tarefa_mudou(self, aid, feito):
         """Tarefa ligada a um combinado: marcar num lugar vale para todos."""

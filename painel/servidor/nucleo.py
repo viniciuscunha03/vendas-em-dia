@@ -153,7 +153,7 @@ class Painel(Reunioes):
     def ultimo_contato(self, cid):
         for a in reversed(self.atividades_de(cid)):
             # usuária de teste (12/12, 06h48): registrar a nota que o cliente deu não é conversar com ele (Feira Fina virava "hoje")
-            if a["tipo"] in TIPOS_CONTATO and a["feito"] and a["resultado"] not in ("nota", "detrator"):
+            if a["tipo"] in TIPOS_CONTATO and a["feito"] and a["resultado"] != "nota":
                 return a["quando"]
         return ""
 
@@ -603,7 +603,7 @@ class Painel(Reunioes):
                     if est not in ("pendente", "feito", "sem_resposta", "amanha") or iid not in itens:
                         raise Erro("Ação desconhecida.")
                     atual[iid] = est
-                    self._efeito_do_estado(itens[iid], est)
+                    rotulo += self._efeito_do_estado(itens[iid], est) or ""
                 self.reg.definir_plano(hoje, "estados", atual)
             for chave in ("pede", "mov"):
                 if corpo.get(chave):
@@ -631,6 +631,8 @@ class Painel(Reunioes):
             self.reg.atualizar("combinados", a["combinado_id"], {"cobrado_em": self.agora() if est == "feito" else ""})
         if a["tipo"] == "problema":  # revisor (12/12, 05h59): Resolvido no dia vale como o Resolvido da ficha, com Desfazer
             self.reg.atualizar("atividades", a["atividade_id"], {"feito": 1 if est == "feito" else 0})
+            return self.ainda_aberto(a["atividade_id"]) if est == "feito" else ""  # revisor (12/12, 10h42): o mesmo lembrete da ficha
+        return ""
 
     # ================================================================ contadores da navegação
     def contadores(self):
