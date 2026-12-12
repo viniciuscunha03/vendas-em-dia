@@ -138,3 +138,11 @@ Ritmo combinado (desde 11/12): uma sessão de construção das 4h03 às 7h45, o 
 - Ações: chamar sessão sob demanda (`trig_01PvrZfSt5dgyRoZF4Cahpuh`, até 2h, pedido no texto), pausar ou religar madrugada (`trig_01HEsAtzZcKcUCfnnJXTJobm`) e manhã (`trig_018gWigztSDrtWijSCWmxx62`), aprovar, devolver, ordem, recado.
 - Cada ação grava recado de registro para a sessão. Regras, skills, agentes, horários e dinheiro continuam só na conversa com o gerente.
 - Sala publicada na versão 1797018326-6bf9 com as permissões update_trigger e fire_trigger.
+
+## 12/12, 08h10: primeira noite da fábrica nova (sessão 04h03 a 07h07)
+
+- Entregou: tarefa 10 inteira (etapas 5 a 8), tarefa 11 etapas 1 e 2, sobras da 16, Gestão da Sala. 14 entregas revisadas, 4 devoluções corrigidas na mesma sessão. Travou: nada.
+- Consumo: cerca de 216 minutos (sessão 184). Dias inteiros antes: 08/12 534, 09/12 1887, 10/12 952, 11/12 632 (números do auditor). Comparação justa só depois da sessão das 10h03.
+- Usuária de teste: média 3,6 em 8 notas (11/12: 3,8). Telas ainda pedem procura.
+- Falha: aprovações do revisor anotadas só no fechamento e sem minutos. Ajuste feito na skill sessao-de-construcao: anotar na hora, com início e fim.
+- Esperando o Vini: 16 (sobras), 10 (inteira), 11 (etapas 1 e 2), 4 (Sala).

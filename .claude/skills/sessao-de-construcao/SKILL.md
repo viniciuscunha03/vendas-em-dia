@@ -22,7 +22,7 @@ Repita até o objetivo ou até 15 minutos antes do fim da janela:
 1. Pegue o próximo pedaço pequeno (cabe em 20 a 40 minutos).
 2. Construa seguindo as skills. Teste que falha sem a mudança, rode todos os testes da pasta.
 3. Se mudou tela: gere a demonstração (`python3 ferramentas/gerar_demo.py`, dentro de `painel/`) e chame o **usuario-de-teste** para o teste de verdade.
-4. Chame o **revisor** com o que mudou (commits) e como ver. Devolvido: corrija na hora, sem abrir outra frente. Aprovado: a tarefa vai para "esperando o Vini" com o resumo do revisor.
+4. Chame o **revisor** com o que mudou (commits) e como ver. Devolvido: corrija na hora, sem abrir outra frente. Aprovado: a tarefa vai para "esperando o Vini" com o resumo do revisor. Na hora da resposta, não no fechamento: uma linha em `conversas.jsonl` com o veredito e o commit, e uma no `registro.jsonl` do revisor com `inicio` e `fim` daquela chamada.
 5. Grave e envie ao `homologacao` a cada pedaço aprovado (traga o `homologacao` antes de enviar). Nunca envie ao `main`, nunca faça merge, nunca abra pedido de aprovação.
 6. Uma linha em `diario/registro.jsonl` a cada mudança de atividade (formato em `diario/LEIA-ME.md`, `agente` = `sessao`, `revisor`, `usuario-de-teste` ou `auditor`) e uma linha curta em `diario/conversas.jsonl` a cada pedido, devolução ou decisão entre você e quem confere. É isso que o Vini vê ao vivo na Sala.
 
@@ -39,7 +39,7 @@ Sobras que o revisor ou o usuário de teste apontarem: resolva na mesma sessão 
 1. Reescreva o `ESTADO.md` inteiro (uma página, no formato que já está nele): o que ficou pronto e espera o Vini, o que está em andamento e onde parou, sobras abertas com a idade, próximo objetivo, perguntas ao Vini. É a única coisa que a próxima sessão lê com certeza.
 2. Atualize as tarefas mexidas na `lista-de-melhorias.md` com o estado atual em uma ou duas frases. Não acumule histórico na lista: histórico fica no diário.
 3. Diário: o que foi feito, testes, o que o revisor e o usuário de teste disseram, minutos (calculados em Python).
-4. Se a tarefa agendada disser que esta sessão fecha o dia: chame o **auditor**, chame o **revisor** para a supervisão da Sala e escreva o "Boletim" no diário. Termine a resposta final com o boletim em até 8 linhas: o que ficou pronto, o que espera o Vini (perguntas no formato da regra 12 do CLAUDE.md), o que travou, o que o auditor apontou de grave, minutos. Sem fechar o dia: termine com 3 linhas.
+4. Se a tarefa agendada disser que esta sessão fecha o dia: chame o **auditor**, chame o **revisor** para a supervisão da Sala e escreva o "Boletim" no diário. Termine a resposta final com o boletim em até 8 linhas: o que ficou pronto, o que espera o Vini (perguntas no formato da regra 8 do CLAUDE.md), o que travou, o que o auditor apontou de grave, minutos. Sem fechar o dia: termine com 3 linhas.
 
 ## Sessão de descoberta (quando a lista pedir)
 
