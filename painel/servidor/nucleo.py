@@ -404,7 +404,11 @@ class Painel(Reunioes):
             atraso = u.dias_entre(pdata, hoje) if pdata and pdata < hoje and cid not in usados else 0
             nome = cli["nome"] if cli else (cv["outro_nome"] or cv["outro_email"])
             if atraso:  # retorno atrasado com e-mail esperando: fica em Retornos atrasados (mesma conta do Início)
-                email_atrasado.append((pdata, item("m-%d" % cv["id"], nome, motivo_atraso(pdata, ppasso) + ". E-mail: " + cv["assunto"],
+                # usuária de teste (12/12, 05h28: "a Caixa diz Espera há 3 dias e Tarefas diz 1 dia de atraso"): a linha diz
+                # também há quanto tempo o e-mail espera, com o mesmo tempo da Caixa
+                d_ = esp_.da_conversa(self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id"))[0] if cv["estado"] == "precisa" else None
+                email_txt = (". E-mail " + esp_.espera_real(d_, self.agora())["rotulo"].replace("Espera há ", "esperando há ") + ": ") if d_ else ". E-mail: "
+                email_atrasado.append((pdata, item("m-%d" % cv["id"], nome, motivo_atraso(pdata, ppasso) + email_txt + cv["assunto"],
                                                    "urgente", 5, {"tipo": "email", "conversa_id": cv["id"], "contato_id": cid},
                                                    u.plural(atraso, "dia de atraso", "dias de atraso"))))
             else:
@@ -416,7 +420,8 @@ class Painel(Reunioes):
                     if desde:  # usuária de teste (11/12, 15h58): a linha diz há quanto tempo espera, como na Caixa
                         its[-1]["selo"] = esp_.espera_real(desde, self.agora())["rotulo"]
                         if self.reg.pref("jornada", None):  # etapa 8: e quanto disso foi no horário dela
-                            its[-1]["selo"] += ", " + esp_.rotulo_horario(esp_.minutos_expediente(desde, self.agora(), self.jornada))
+                            h = esp_.com_horario(its[-1]["selo"], esp_.minutos_expediente(desde, self.agora(), self.jornada))
+                            its[-1]["selo"] += ", " + h if h else ""
             if cid:
                 usados.add(cid)
         for desde, it in espera_mao:
@@ -732,7 +737,7 @@ class Painel(Reunioes):
             r["espera_real"] = esp_.espera_real(desde, self.agora()) if seguidas else None
             r["seguidas"] = seguidas
             if seguidas and self.reg.pref("jornada", None):  # tarefa 10, etapas 6 e 8: só com o horário confirmado por ela
-                r["espera_horario"] = esp_.rotulo_horario(r["espera"]["minutos"])
+                r["espera_horario"] = esp_.com_horario(r["espera_real"]["rotulo"], r["espera"]["minutos"])
                 r["atrasada"] = esp_.atrasada(desde, self.agora(), self.jornada)
         return r
 

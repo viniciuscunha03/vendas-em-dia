@@ -47,7 +47,7 @@ Horário de Brasília. Fábrica nova desde 11/12 às 12h51 (decisão do Vini): u
   3. Teste de verdade da usuária nas três, comparando com o gabarito (feito 11/12: Ateliê 4, Cantina 4, Boa Mesa 3)
   4. Construir o que faltou: lado pessoal a confirmar, combinado sem data vira pergunta, registrar conversa da pasta, e-mail em branco não trava (feito 11/12)
   5. Sobras: telefone e assunto a retomar na ficha; etapa sugerida para cliente sem negócio (feito 12/12)
-  6. Sobras de 12/12 (usuária de teste e revisor): Pietro como segundo contato da ficha, com telefone e Ligar; tarefa do estoque aparece como "Nós"; na tela Reunião registrada, tarefa com prazo já vencido ("até 4/12" com o relógio em 7/12) aparece sem aviso (falta)
+  6. Sobras de 12/12 (usuária de teste e revisor): Pietro como segundo contato da ficha, com telefone e Ligar; tarefa do estoque aparece como "Nós"; na tela Reunião registrada, tarefa com prazo já vencido aparece sem aviso (feito 12/12, selo "Prazo já passou"). Falta o Pietro como segundo contato e a tarefa do estoque
 
 ### 14. Redesenho do Vendas em Dia
 - Origem: pedido do Vini em 08/12 às 18h49
@@ -80,7 +80,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 10. Quem está esperando vem primeiro
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: esperando o Vini na etapa 5, tarefa segue em construção (Revisor 12/12 às 04h37: APROVADO 099062d. Resumo para o Vini: em Bem-estar, o botão Mudar meu horário deixa a vendedora escrever começo, fim e almoço; a espera dos clientes e o Meu dia passam a contar por esse horário. Como ver: demonstração, Bem-estar. Usuária de teste: nota 4.) Etapas 1 a 4 aprovadas pelo Vini em 11/12 às 16h28. Etapas 6, 7 e quase toda a 8 feitas em 12/12, com o revisor. Falta o teste de que só a vendedora vê a espera.
+- Estado: esperando o Vini na etapa 5, tarefa segue em construção (Revisor 12/12 às 04h37: APROVADO 099062d. Resumo para o Vini: em Bem-estar, o botão Mudar meu horário deixa a vendedora escrever começo, fim e almoço; a espera dos clientes e o Meu dia passam a contar por esse horário. Como ver: demonstração, Bem-estar. Usuária de teste: nota 4.) Etapas 1 a 4 aprovadas pelo Vini em 11/12 às 16h28. Etapas 6 a 8 feitas em 12/12, com o revisor.
 - Objetivo: item 4 da proposta. Caixa e cartão Agora ordenados pela espera em horas de expediente, mensagens seguidas num item só, número visível só para a vendedora. Primeiro configurar o horário de trabalho; alerta de atraso só depois disso. Espera marcada à mão aparece como "aproximado".
 - Etapas:
   1. Conta da espera em horas de expediente, sem noite, almoço e fim de semana, servidor e demonstração iguais (feito antes de 11/12: servidor/espera.py, test_espera.py)
@@ -90,7 +90,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   5. Configurar o horário de trabalho na tela (feito 12/12: Bem-estar, Mudar meu horário; testes test_horario.py e navegador_horario.py)
   6. Alerta de atraso, só depois do horário configurado (feito 12/12: quem espera 4 h ou mais do horário dela vira urgente em Tarefas; em Bem-estar, Confirmar meu horário liga o aviso; test_alerta_atraso.py)
   7. Espera marcada à mão aparece como "aproximado" (feito 12/12: em Tarefas, "Espera há cerca de 2 h" ou "menos de 1 h"; test_espera_aproximada.py)
-  8. Decidir com a usuária de teste: tela mostra tempo de relógio ou horas de expediente (feito 12/12: ela escolheu os dois, "Espera há 2 dias, 2 h do seu horário", na Caixa e em Tarefas, só com o horário confirmado; Caixa marca Urgente quem passou do limite). Falta o teste que prove que só a vendedora vê a espera
+  8. Decidir com a usuária de teste: tela mostra tempo de relógio ou horas de expediente (feito 12/12: ela escolheu os dois, "Espera há 2 dias, 2 h do seu horário", na Caixa e em Tarefas, só com o horário confirmado; Caixa marca Urgente quem passou do limite). Teste de que só a vendedora vê a espera: test_espera_so_da_vendedora.py (feito 12/12)
 
 ### 11. Nota baixa e problema aberto viram item no Hoje
 - Agente: sessao (conferido por revisor e usuario-de-teste)

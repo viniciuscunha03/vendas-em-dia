@@ -62,6 +62,13 @@ def rotulo_horario(minutos):
     return ("%d min" % minutos if minutos < 60 else "%d h" % (minutos // 60)) + " do seu horário"
 
 
+def com_horario(rotulo_relogio, minutos_horario):
+    """Junta os dois tempos ("Espera há 2 dias, 2 h do seu horário"); quando dizem o mesmo ("Espera há 2 h" e
+    "2 h do seu horário"), fica só o primeiro (revisor, 12/12 05h36). Devolve o complemento ou "" para não repetir."""
+    h = rotulo_horario(minutos_horario)
+    return "" if rotulo_relogio.replace("Espera há ", "") + " do seu horário" == h else h
+
+
 def minutos_expediente(desde, ate, jornada):
     """Minutos de expediente (segunda a sexta, dentro da jornada) entre dois instantes "AAAA-MM-DDTHH:MM"."""
     a = datetime.strptime(desde[:16], "%Y-%m-%dT%H:%M")

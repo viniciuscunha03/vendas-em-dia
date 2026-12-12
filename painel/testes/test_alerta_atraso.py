@@ -62,13 +62,18 @@ class TestAlertaNoPainel(unittest.TestCase):
         self.assertFalse([s for s in sem if "do seu horário" in s])
         chamar(p, "POST", "/api/bem-estar", {"jornada": JORNADA})
         for c in caixa():
-            self.assertEqual(c["espera_horario"], espera.rotulo_horario(c["espera"]["minutos"]))
+            self.assertEqual(c["espera_horario"], espera.com_horario(c["espera_real"]["rotulo"], c["espera"]["minutos"]))
             self.assertEqual(c["atrasada"], c["espera"]["minutos"] >= espera.LIMITE_ATRASO_H * 60)
         selos = [it["selo"] for b in chamar(p, "GET", "/api/hoje")[1]["blocos"] if b["id"] == "b-emails" for it in b["itens"] if it["selo"]]
         self.assertTrue(selos)
-        self.assertTrue(all(", " in s and s.endswith(" do seu horário") for s in selos), selos)
+        self.assertTrue(any(s.endswith(" do seu horário") for s in selos), selos)
+        repetidos = [s for s in selos if ", " in s and s.split(", ")[0].replace("Espera há ", "") + " do seu horário" == s.split(", ")[1]]
+        self.assertFalse(repetidos, selos)
         self.assertEqual(espera.rotulo_horario(40), "40 min do seu horário")
         self.assertEqual(espera.rotulo_horario(190), "3 h do seu horário")
+        # revisor (05h36): quando os dois tempos dizem o mesmo, não repete
+        self.assertEqual(espera.com_horario("Espera há 2 h", 150), "")
+        self.assertEqual(espera.com_horario("Espera há 2 dias", 150), "2 h do seu horário")
 
     def test_quem_acabou_de_ser_marcado_nao_vira_urgente(self):
         p = apoio.painel()

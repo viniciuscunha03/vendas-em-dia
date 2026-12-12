@@ -72,6 +72,12 @@ def rodar(b, largo, falhas):
     if pg.locator("main button:has-text('Levar para a ficha')").count() != 1:
         falhas.append("%s: mais de um botão Levar para a ficha na tela" % nome)
 
+    # 1c. revisor (12/12, 04h49): tarefa com prazo vencido (até 4/12, relógio em 7/12) não aparece como se estivesse em dia
+    criados = pg.locator(".feito-criados li.rev-it")
+    vencidos = [criados.nth(i).inner_text() for i in range(criados.count()) if "Prazo já passou" in criados.nth(i).inner_text()]
+    if len(vencidos) != 3 or any("8/12" in v for v in vencidos):
+        falhas.append("%s: as 3 tarefas até 4/12 deviam dizer Prazo já passou, e a de 8/12 não: %s" % (nome, vencidos))
+
     # 2. Levar para a ficha dali muda a etapa
     r.toque(".pos-main [data-k=pos-levar-ficha]")
     pg.wait_for_selector("[data-k=f-entrou]", timeout=5000)

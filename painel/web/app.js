@@ -823,7 +823,8 @@ function linhaItem(D, it) {
     el("button", { type: "button", "class": "toca", k: "abre:" + it.id, on: { click: function () { abrirItem(it); } } }, [
       el("span", { "class": "txt" }, [el("span", { "class": "t", text: it.titulo }),
         /* 11/12 (vendedora, 04h18): no celular a linha do retorno atrasado quebra em 2 linhas e não corta antes da data */
-        el("span", { "class": "m" + (/^Retorno combinado/.test(it.motivo || "") ? " m2" : "") }, [it.selo ? it.selo + ". " : "", it.motivo])]), icone("seta", 18)]),
+        /* 12/12 (revisor, 05h36): com os dois tempos de espera, a linha também quebra em 2, sem perder o assunto */
+        el("span", { "class": "m" + (/^Retorno combinado/.test(it.motivo || "") || / do seu horário$/.test(it.selo || "") ? " m2" : "") }, [it.selo ? it.selo + ". " : "", it.motivo])]), icone("seta", 18)]),
     caixaMarca(it)
   ]);
 }
@@ -2285,7 +2286,9 @@ TELAS.pos = function (args) {
         fichaFalta,
         el("div", { "class": "feito-criados" }, [
         r.criados.length ? el("ul", { "class": "combs criados" }, r.criados.map(function (k) {
+          /* 12/12 (revisor, 04h49): prazo que já passou não aparece como se estivesse em dia */
           return el("li", { "class": "rev-it" }, [el("span", { "class": "ic" }, icone(ICONE_COMB[k.tipo] || "tarefa", 18)), el("div", { "class": "tx" }, [el("span", { "class": "t", text: k.texto }),
+            k.atrasado ? selo("urgente", "Prazo já passou") : null,
             el("span", { "class": "m", text: k.quem === "Cliente" ? "Aguardando o cliente até " + k.data_rotulo + ". Cobrança no Hoje a partir do dia seguinte." :
               (k.agenda ? (k.tipo === "reuniao" ? "Reunião " : "Na agenda ") + k.agenda.data_rotulo + ", " + k.agenda.inicio + (k.tipo === "reuniao" ? (k.agenda.convite === "enviado" ? ". Convite enviado" : ". Convite não enviado") : ". Tarefa até " + k.data_rotulo) : "Tarefa até " + k.data_rotulo) })])]);
         })) : null,

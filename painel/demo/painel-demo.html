@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3LztkTUJgR4ZRR/Awdv43w8aGciHHN5n/wIMJqvi018='; style-src 'sha256-Ovn/EHLeCW2ECX5B/LKDWk7mFqRfADnIfbW76oE/h04='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HLqdjf8UKF4BAuL9rCafBsA4aukaHqD6Dhxug5M0PeE='; style-src 'sha256-Ovn/EHLeCW2ECX5B/LKDWk7mFqRfADnIfbW76oE/h04='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -1594,7 +1594,10 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       var pr = c ? proximoDoCliente(c) : ["", ""], pdata = pr[1];
       var atraso = pdata && pdata < h && !usados[cid] ? diasEntre(pdata, h) : 0, nome = cli ? cli.nome : (cv.outro_nome || cv.outro_email);
       /* retorno atrasado com e-mail esperando: fica em Retornos atrasados (mesma conta do Início) */
-      if (atraso) emailAtrasado.push([pdata, item("m-" + cv.id, nome, motivoAtraso(pdata, pr[0]) + ". E-mail: " + cv.assunto, "urgente", 5, { tipo: "email", conversa_id: cv.id, contato_id: cid }, plural(atraso, "dia de atraso", "dias de atraso"))]);
+      /* a linha do retorno atrasado diz também há quanto tempo o e-mail espera, como na Caixa (igual ao servidor) */
+      var d_ = atraso && cv.estado === "precisa" ? ESPERA.daConversa(todos("mensagens", function (m) { return m.conversa_id === cv.id; }, porChaves("quando", "id"))).desde : null;
+      var emailTxt = d_ ? ". E-mail " + ESPERA.esperaReal(d_, agora()).rotulo.replace("Espera há ", "esperando há ") + ": " : ". E-mail: ";
+      if (atraso) emailAtrasado.push([pdata, item("m-" + cv.id, nome, motivoAtraso(pdata, pr[0]) + emailTxt + cv.assunto, "urgente", 5, { tipo: "email", conversa_id: cv.id, contato_id: cid }, plural(atraso, "dia de atraso", "dias de atraso"))]);
       else {
         its.push(item("m-" + cv.id, nome, cv.assunto, "hoje", 5, { tipo: "email", conversa_id: cv.id, contato_id: cid }, ""));
         if (cv.estado === "precisa") {
@@ -1602,7 +1605,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
           desdeDe[its[its.length - 1].id] = desde;
           if (desde) {
             its[its.length - 1].selo = ESPERA.esperaReal(desde, agora()).rotulo; /* a linha diz há quanto tempo espera (igual ao servidor) */
-            if (S.prefs.jornada) its[its.length - 1].selo += ", " + ESPERA.rotuloHorario(ESPERA.minutosExpediente(desde, agora(), jornada())); /* etapa 8 */
+            if (S.prefs.jornada) { var hh_ = ESPERA.comHorario(its[its.length - 1].selo, ESPERA.minutosExpediente(desde, agora(), jornada())); if (hh_) its[its.length - 1].selo += ", " + hh_; } /* etapa 8 */
           }
         }
       }
@@ -1814,7 +1817,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       r.espera_real = dc.seguidas ? ESPERA.esperaReal(dc.desde, agora()) : null;  /* tarefa 14: o que a tela mostra */
       r.seguidas = dc.seguidas;
       if (dc.seguidas && S.prefs.jornada) { /* tarefa 10, etapas 6 e 8: só com o horário confirmado por ela (igual ao servidor) */
-        r.espera_horario = ESPERA.rotuloHorario(r.espera.minutos);
+        r.espera_horario = ESPERA.comHorario(r.espera_real.rotulo, r.espera.minutos);
         r.atrasada = ESPERA.atrasada(dc.desde, agora(), jornada());
       }
     }
@@ -2594,6 +2597,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     }
     var LIMITE_ATRASO_H = 4; /* igual a servidor/espera.py */
     function rotuloHorario(m) { return (m < 60 ? m + " min" : Math.floor(m / 60) + " h") + " do seu horário"; }
+    function comHorario(rel, m) { var h = rotuloHorario(m); return rel.replace("Espera há ", "") + " do seu horário" === h ? "" : h; } /* igual a com_horario */
     function atrasada(desde, ag, j) { return minutosExpediente(desde, ag, j) >= LIMITE_ATRASO_H * 60; }
     function rotulo(m) { return m < 60 ? "esperando há " + m + " min" : "esperando há " + Math.floor(m / 60) + " h"; }
     function espera(desde, ag, j) { var m = minutosExpediente(desde, ag, j); return { desde: desde, minutos: m, rotulo: rotulo(m) }; }
@@ -2613,7 +2617,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     function esperaReal(desde, ag) { var m = minutosReais(desde, ag); return { minutos: m, rotulo: rotuloReal(m) }; }
     /* tarefa 10, etapa 7: espera marcada à mão não tem a hora exata da mensagem (igual a servidor/espera.py) */
     function esperaAproximada(desde, ag) { var r = esperaReal(desde, ag); return { minutos: r.minutos, rotulo: r.minutos < 60 ? "Espera há menos de 1 h" : r.rotulo.replace("Espera há ", "Espera há cerca de ") }; }
-    return { minutosExpediente: minutosExpediente, validarJornada: validarJornada, atrasada: atrasada, rotuloHorario: rotuloHorario, LIMITE_ATRASO_H: LIMITE_ATRASO_H, rotulo: rotulo, espera: espera, daConversa: daConversa, minutosReais: minutosReais, rotuloReal: rotuloReal, esperaReal: esperaReal, esperaAproximada: esperaAproximada };
+    return { minutosExpediente: minutosExpediente, validarJornada: validarJornada, atrasada: atrasada, rotuloHorario: rotuloHorario, comHorario: comHorario, LIMITE_ATRASO_H: LIMITE_ATRASO_H, rotulo: rotulo, espera: espera, daConversa: daConversa, minutosReais: minutosReais, rotuloReal: rotuloReal, esperaReal: esperaReal, esperaAproximada: esperaAproximada };
   })();
   /* tarefa 9: promessa vaga vira combinado com prazo (igual a servidor/promessas.py) */
   var PROMESSAS = (function () {
@@ -4105,7 +4109,8 @@ function linhaItem(D, it) {
     el("button", { type: "button", "class": "toca", k: "abre:" + it.id, on: { click: function () { abrirItem(it); } } }, [
       el("span", { "class": "txt" }, [el("span", { "class": "t", text: it.titulo }),
         /* 11/12 (vendedora, 04h18): no celular a linha do retorno atrasado quebra em 2 linhas e não corta antes da data */
-        el("span", { "class": "m" + (/^Retorno combinado/.test(it.motivo || "") ? " m2" : "") }, [it.selo ? it.selo + ". " : "", it.motivo])]), icone("seta", 18)]),
+        /* 12/12 (revisor, 05h36): com os dois tempos de espera, a linha também quebra em 2, sem perder o assunto */
+        el("span", { "class": "m" + (/^Retorno combinado/.test(it.motivo || "") || / do seu horário$/.test(it.selo || "") ? " m2" : "") }, [it.selo ? it.selo + ". " : "", it.motivo])]), icone("seta", 18)]),
     caixaMarca(it)
   ]);
 }
@@ -5567,7 +5572,9 @@ TELAS.pos = function (args) {
         fichaFalta,
         el("div", { "class": "feito-criados" }, [
         r.criados.length ? el("ul", { "class": "combs criados" }, r.criados.map(function (k) {
+          /* 12/12 (revisor, 04h49): prazo que já passou não aparece como se estivesse em dia */
           return el("li", { "class": "rev-it" }, [el("span", { "class": "ic" }, icone(ICONE_COMB[k.tipo] || "tarefa", 18)), el("div", { "class": "tx" }, [el("span", { "class": "t", text: k.texto }),
+            k.atrasado ? selo("urgente", "Prazo já passou") : null,
             el("span", { "class": "m", text: k.quem === "Cliente" ? "Aguardando o cliente até " + k.data_rotulo + ". Cobrança no Hoje a partir do dia seguinte." :
               (k.agenda ? (k.tipo === "reuniao" ? "Reunião " : "Na agenda ") + k.agenda.data_rotulo + ", " + k.agenda.inicio + (k.tipo === "reuniao" ? (k.agenda.convite === "enviado" ? ". Convite enviado" : ". Convite não enviado") : ". Tarefa até " + k.data_rotulo) : "Tarefa até " + k.data_rotulo) })])]);
         })) : null,

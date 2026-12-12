@@ -189,3 +189,6 @@
 {"data": "2026-12-12", "rodada": "04h", "hora": "05:15", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 10, "texto": "Devolvi fe94d42: marcar Feito mandava o Sérgio de volta para Tarefas avulsas."}
 {"data": "2026-12-12", "rodada": "04h", "hora": "05:22", "de": "sessao", "para": "sessao", "tipo": "decisao", "tarefa": 10, "texto": "Limite do alerta de atraso: 4 h do horário da vendedora, valor de partida."}
 {"data": "2026-12-12", "rodada": "04h", "hora": "05:24", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 10, "texto": "Pedi a revisão de ac6be67: correção do Feito e alerta de atraso (etapa 6)."}
+{"data": "2026-12-12", "rodada": "04h", "hora": "05:26", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 10, "texto": "Aprovado ac6be67: Feito fica no grupo e alerta de atraso."}
+{"data": "2026-12-12", "rodada": "04h", "hora": "05:28", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "tarefa": 10, "texto": "Nota 3: Espera há 2 dias sem vermelho confunde; quero os dois tempos na linha."}
+{"data": "2026-12-12", "rodada": "04h", "hora": "05:34", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 10, "texto": "Pedi a revisão de 40c05dd: os dois tempos na linha e Urgente na Caixa."}
