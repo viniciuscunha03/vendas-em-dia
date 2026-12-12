@@ -152,7 +152,8 @@ class Painel(Reunioes):
 
     def ultimo_contato(self, cid):
         for a in reversed(self.atividades_de(cid)):
-            if a["tipo"] in TIPOS_CONTATO and a["feito"]:
+            # usuária de teste (12/12, 06h48): registrar a nota que o cliente deu não é conversar com ele (Feira Fina virava "hoje")
+            if a["tipo"] in TIPOS_CONTATO and a["feito"] and a["resultado"] not in ("nota", "detrator"):
                 return a["quando"]
         return ""
 

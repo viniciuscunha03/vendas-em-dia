@@ -270,7 +270,7 @@
   function pedidosDe(cid) { return associados("contato", cid, "pedido").map(function (i) { return um("pedidos", i); }).filter(Boolean).sort(porChaves("data")); }
   function ultimoPedido(cid) { var p = pedidosDe(cid); return p.length ? p[p.length - 1] : null; }
   function atividadesDe(cid) { return associados("contato", cid, "atividade").map(function (i) { return um("atividades", i); }).filter(Boolean).sort(porChaves("quando", "id")); }
-  function ultimoContato(cid) { var a = atividadesDe(cid); for (var i = a.length - 1; i >= 0; i--) if (TIPOS_CONTATO[a[i].tipo] && a[i].feito) return a[i].quando; return ""; }
+  function ultimoContato(cid) { var a = atividadesDe(cid); for (var i = a.length - 1; i >= 0; i--) if (TIPOS_CONTATO[a[i].tipo] && a[i].feito && a[i].resultado !== "nota" && a[i].resultado !== "detrator") return a[i].quando; return ""; } /* a nota registrada não é conversa (igual ao servidor) */
   function contatoPorEmail(email) { email = String(email || "").trim().toLowerCase(); if (!email) return null; var l = todos("contatos"); for (var i = 0; i < l.length; i++) if (l[i].email.toLowerCase() === email) return l[i]; return null; }
   function associarAtividade(aid, cid, neg) {
     if (cid) { associar("atividade", aid, "contato", cid); var e = empresaDe(cid); if (e) associar("atividade", aid, "empresa", e.id); }
@@ -2042,7 +2042,9 @@
     var a = um("atividades", aid); if (!a || a.resultado !== "problema") throw new Erro("Problema não encontrado.", 404);
     var sim = b.resolvido !== false;
     grupo(sim ? "Problema resolvido" : "Problema reaberto", function () { atualizar("atividades", aid, { feito: sim ? 1 : 0 }); });
-    return { ok: true, mensagem: sim ? "Problema resolvido" : "Problema reaberto", desfazer: true };
+    var cid = primeiro("atividade", aid, "contato"), nos = sim && cid ? combinadosDoCliente(cid).nos.abertos : []; /* igual ao servidor: lembra o combinado seu ainda aberto */
+    var resto = nos.length ? (nos.length === 1 ? ". Ainda aberto: " + nos[0].texto : ". Ainda abertos: " + nos.length + " combinados seus") : "";
+    return { ok: true, mensagem: sim ? "Problema resolvido" + resto : "Problema reaberto", desfazer: true };
   }
   function tarefaMudou(aid, feito) { todos("combinados", function (c) { return c.atividade_id === aid; }).forEach(function (k) { atualizar("combinados", k.id, { cumprido: feito ? 1 : 0, cumprido_em: feito ? agora() : "" }); }); }
   function marcarCobrado(kid) { if (!kid) return; var k = um("combinados", parseInt(kid, 10)); if (k && k.quem === "Cliente") atualizar("combinados", k.id, { cobrado_em: agora() }); }

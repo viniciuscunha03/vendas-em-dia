@@ -58,6 +58,15 @@ class TestNotaDoCliente(unittest.TestCase):
         self.assertEqual(len(itens(p)), antes)
         self.assertIn("Nota 3 de 10", [a["titulo"] for a in chamar(p, "GET", "/api/clientes/%d" % nc["id"])[1]["linha"]])
 
+    def test_nota_nao_conta_como_ultimo_contato(self):
+        """Usuária de teste (12/12, 06h48): na Feira Fina o Último contato virava hoje só por registrar a nota."""
+        p = apoio.painel()
+        antes = chamar(p, "GET", "/api/clientes/20")[1]["ultimo_dia"]
+        chamar(p, "POST", "/api/clientes/20/nota", {"nota": 3, "motivo": "Não gostou."})
+        chamar(p, "POST", "/api/clientes/5/nota", {"nota": 9})
+        self.assertEqual(chamar(p, "GET", "/api/clientes/20")[1]["ultimo_dia"], antes)
+        self.assertNotEqual(chamar(p, "GET", "/api/clientes/5")[1]["ultimo_rotulo"], "Hoje")
+
     def test_desfazer_tira(self):
         p = apoio.painel()
         antes = len(itens(p))

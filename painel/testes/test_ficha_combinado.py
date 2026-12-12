@@ -64,7 +64,8 @@ class TestFichaServidor(unittest.TestCase):
         """Etapa 12: "Resolvido" tira o problema da ficha; Desfazer traz de volta."""
         p = apoio.painel()
         st, r = apoio.chamar(p, "POST", "/api/problemas/15", {"resolvido": True})
-        self.assertEqual((st, r["mensagem"], r["desfazer"]), (200, "Problema resolvido", True))
+        # sessão das 10h de 12/12 (sobra da usuária de teste): o aviso lembra o combinado seu que segue aberto
+        self.assertEqual((st, r["mensagem"], r["desfazer"]), (200, "Problema resolvido. Ainda aberto: Verificar a entrega atrasada e dar retorno", True))
         self.assertIsNone(apoio.chamar(p, "GET", "/api/clientes/1")[1]["problema_aberto"])
         apoio.chamar(p, "POST", "/api/desfazer")
         self.assertEqual(apoio.chamar(p, "GET", "/api/clientes/1")[1]["problema_aberto"]["id"], 15)
