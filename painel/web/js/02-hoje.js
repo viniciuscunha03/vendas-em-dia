@@ -255,6 +255,7 @@ function cartaoAgora(D, p) {
   } else {
     var principal = { email: ["Responder", function () { abrirItem(it); }], pos: ["Registrar reunião", function () { abrirItem(it); }],
       fechar: ["Fechar o dia", folhaFecharDia],
+      problema: ["Resolvido", function () { baixa("feito", "Resolvido: " + it.titulo); }],
       evento: a.contato_id ? ["Terminou", function () { location.hash = "#/pos/" + a.evento_id; }] : ["Feito", function () { baixa("feito", "Feito: " + it.titulo); }] }[a.tipo]
       || ["Feito", function () { baixa("feito", "Feito: " + it.titulo); }];
     botoes = el("div", { "class": "agora-botoes dois" }, [
@@ -282,7 +283,7 @@ function cartaoAgora(D, p) {
 
 function caixaMarca(it, fixo) {
   var sim = it.estado !== "pendente";
-  var nome = (it.acao.tipo === "contato" ? "Respondeu: " : it.acao.tipo === "cobranca" ? "Cobrado: " : "Feito: ") + it.titulo;
+  var nome = (it.acao.tipo === "contato" ? "Respondeu: " : it.acao.tipo === "cobranca" ? "Cobrado: " : it.acao.tipo === "problema" ? "Resolvido: " : "Feito: ") + it.titulo;
   return el("button", { type: "button", "class": "marca" + (sim ? " sim" : ""), role: "checkbox", "aria-checked": sim ? "true" : "false", "aria-label": nome, k: "marca:" + it.id,
     on: { click: function () { marcar(it.id, sim ? "pendente" : "feito", sim ? "Voltou para a lista: " + it.titulo : nome); } } }, el("i", null, icone("check", 20)));
 }
@@ -292,7 +293,7 @@ function linhaItem(D, it) {
       el("span", { "class": "txt" }, [el("span", { "class": "t", text: it.titulo }),
         /* 11/12 (vendedora, 04h18): no celular a linha do retorno atrasado quebra em 2 linhas e não corta antes da data */
         /* 12/12 (revisor, 05h36): com os dois tempos de espera, a linha também quebra em 2, sem perder o assunto */
-        el("span", { "class": "m" + (/^Retorno combinado/.test(it.motivo || "") || / do seu horário$/.test(it.selo || "") ? " m2" : "") }, [it.selo ? it.selo + ". " : "", it.motivo])]), icone("seta", 18)]),
+        el("span", { "class": "m" + (/^Retorno combinado/.test(it.motivo || "") || / do seu horário$/.test(it.selo || "") || it.acao.tipo === "problema" ? " m2" : "") }, [it.selo ? it.selo + ". " : "", it.motivo])]), icone("seta", 18)]),
     caixaMarca(it)
   ]);
 }

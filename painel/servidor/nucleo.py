@@ -347,6 +347,25 @@ class Painel(Reunioes):
                             {"tipo": "pos", "evento_id": ev["id"], "contato_id": cid})], unico=True)
 
         # 2. tarefas vencidas e de hoje (a de um combinado leva a reunião de origem em uma linha)
+        # tarefa 11, etapa 1 (sessão das 04h de 12/12; antes das tarefas, para vir antes do prazo): problema aberto vira item, com o motivo do cliente e prazo de
+        # 48 horas de expediente desde que foi registrado; passou do prazo, é urgente. Some quando ela marca Resolvido na ficha.
+        its = []
+        for a in self.reg.todos("atividades", "resultado='problema'", (), "quando, id"):
+            # aberto, ou resolvido hoje pela caixa do dia (continua na lista como feito, como as tarefas)
+            if a["feito"] and "p-%d" % a["id"] not in marcados:
+                continue
+            cid = self.reg.primeiro("atividade", a["id"], "contato")
+            cli = self.resumo_cliente(cid)
+            prazo = esp_.prazo_expediente(a["quando"], esp_.PRAZO_PROBLEMA_H, self.jornada)
+            passou = prazo <= self.agora()[:16]
+            # revisor (12/12, 05h59): prazo que cai hoje já é urgente, para o dia não mandar resolver depois do prazo
+            its.append(item("p-%d" % a["id"], "Resolver o problema de " + (cli["nome"] if cli else "cliente"),
+                            a["corpo"] or a["titulo"], "urgente" if prazo[:10] <= hoje else "hoje", 15,
+                            {"tipo": "problema", "atividade_id": a["id"], "contato_id": cid},
+                            ("Passou do prazo de %d h, era até " % esp_.PRAZO_PROBLEMA_H if passou else "Resolver até ")
+                            + ("hoje" if prazo[:10] == hoje else u.ddmm(prazo)) + " às " + prazo[11:16]))
+        bloco("b-problemas", "problema", "Problemas abertos", ini, its)
+
         its, espera_mao = [], []
         de_combinado = self.tarefas_de_combinado()
         for t in self.reg.todos("atividades", "tipo='tarefa' AND vence<>'' AND vence<=?", (hoje,), "vence, id"):
@@ -370,21 +389,6 @@ class Painel(Reunioes):
                 espera_mao.append((t["quando"], its.pop()))
         bloco("b-tarefas", "tarefa", "Tarefas", ini, its)
 
-        # tarefa 11, etapa 1 (sessão das 04h de 12/12): problema aberto vira item, com o motivo do cliente e prazo de
-        # 48 horas de expediente desde que foi registrado; passou do prazo, é urgente. Some quando ela marca Resolvido na ficha.
-        its = []
-        for c in self.reg.todos("contatos", ordem="id"):
-            pa = self.problema_aberto(c["id"])
-            if not pa:
-                continue
-            prazo = esp_.prazo_expediente(self.reg.um("atividades", pa["id"])["quando"], esp_.PRAZO_PROBLEMA_H, self.jornada)
-            passou = prazo <= self.agora()[:16]
-            its.append(item("p-%d" % pa["id"], "Resolver o problema de " + (self.resumo_cliente(c["id"]) or {}).get("nome", c["nome"]),
-                            pa["texto"], "urgente" if passou else "hoje", 15,
-                            {"tipo": "problema", "atividade_id": pa["id"], "contato_id": c["id"]},
-                            ("Passou do prazo de %d h, era até " % esp_.PRAZO_PROBLEMA_H if passou else "Resolver até ")
-                            + ("hoje" if prazo[:10] == self.hoje() else u.ddmm(prazo)) + " às " + prazo[11:16]))
-        bloco("b-problemas", "problema", "Problemas abertos", ini, its)
 
         # 2b. cobranças: o que o cliente ficou de fazer, a partir do dia seguinte ao prazo
         its = []
@@ -617,6 +621,8 @@ class Painel(Reunioes):
             self.tarefa_mudou(a["atividade_id"], est == "feito")
         if a["tipo"] == "cobranca":
             self.reg.atualizar("combinados", a["combinado_id"], {"cobrado_em": self.agora() if est == "feito" else ""})
+        if a["tipo"] == "problema":  # revisor (12/12, 05h59): Resolvido no dia vale como o Resolvido da ficha, com Desfazer
+            self.reg.atualizar("atividades", a["atividade_id"], {"feito": 1 if est == "feito" else 0})
 
     # ================================================================ contadores da navegação
     def contadores(self):

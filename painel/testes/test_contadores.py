@@ -31,8 +31,8 @@ class TestContadorTarefas(unittest.TestCase):
         self.assertEqual(ct["hoje"], sum(c.values()))
         # desde 11/12 a base usa o dia de exemplo (07/12): os retornos que ela marca para hoje entram (Marcos, Rafael,
         # Júlia, Ateliê); atrasados só Casa Pimenta e Quitanda do Ipê
-        # desde 12/12 (tarefa 11) o problema aberto do Empório Aurora também é item do dia: 13 para hoje viraram 14
-        self.assertEqual(c, {"urgente": 3, "hoje": 14, "se_der_tempo": 0})
+        # desde 12/12 (tarefa 11) o problema aberto do Empório Aurora também é item do dia, urgente (prazo hoje): 3 viraram 4
+        self.assertEqual(c, {"urgente": 4, "hoje": 13, "se_der_tempo": 0})
         self.assertEqual(ct["hoje"], 17)
         _, ini = apoio.chamar(p, "GET", "/api/inicio")
         self.assertEqual(ini["contadores"]["hoje"], 17)
@@ -45,7 +45,7 @@ class TestContadorTarefas(unittest.TestCase):
         self.assertGreater(c["se_der_tempo"], 0)
         _, ct = apoio.chamar(p, "GET", "/api/contadores")
         self.assertEqual(ct["hoje"], sum(c.values()))
-        self.assertEqual(ct["hoje"], 20)            # 3 urgentes + 14 para hoje (com o problema aberto) + 3 se der tempo
+        self.assertEqual(ct["hoje"], 20)            # 4 urgentes (com o problema aberto) + 13 para hoje + 3 se der tempo
 
     def test_feito_tira_um_e_fechar_nao_conta(self):
         p = apoio.painel()

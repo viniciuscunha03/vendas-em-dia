@@ -36,7 +36,7 @@ class TestProblemaNoHoje(unittest.TestCase):
         it = its[0]
         self.assertEqual(it["titulo"], "Resolver o problema de Empório Aurora")
         self.assertIn("Entrega atrasada", it["motivo"])
-        self.assertEqual(it["prioridade"], "hoje")
+        self.assertEqual(it["prioridade"], "urgente")  # revisor (05h59): prazo hoje já é urgente, vem antes do prazo
         self.assertEqual(it["selo"], "Resolver até hoje às 11:00")
 
     def test_passou_do_prazo_vira_urgente(self):
@@ -45,6 +45,27 @@ class TestProblemaNoHoje(unittest.TestCase):
         it = problemas(p)[0]
         self.assertEqual(it["prioridade"], "urgente")
         self.assertEqual(it["selo"], "Passou do prazo de 48 h, era até 07/12 às 11:00")
+
+    def test_prazo_noutro_dia_fica_para_hoje(self):
+        p = apoio.painel()
+        aid = problemas(p)[0]["acao"]["atividade_id"]
+        with p.reg.grupo("teste"):
+            p.reg.atualizar("atividades", aid, {"quando": p.agora()[:16]})  # registrado agora: prazo daqui a 48 h
+        it = problemas(p)[0]
+        self.assertEqual(it["prioridade"], "hoje")
+        self.assertTrue(it["selo"].startswith("Resolver até "), it["selo"])
+        self.assertNotIn("hoje", it["selo"])
+
+    def test_resolvido_no_dia_resolve_e_desfazer_reabre(self):
+        """Revisor (05h59): a caixa do dia diz Resolvido e vale como o Resolvido da ficha, com Desfazer."""
+        p = apoio.painel()
+        it = problemas(p)[0]
+        chamar(p, "POST", "/api/hoje", {"estados": {it["id"]: "feito"}, "rotulo": "Resolvido"})
+        self.assertIsNone(chamar(p, "GET", "/api/clientes/%d" % it["acao"]["contato_id"])[1]["problema_aberto"])
+        self.assertEqual([x["estado"] for x in problemas(p)], ["feito"])  # continua no dia, como feito
+        chamar(p, "POST", "/api/desfazer", {})
+        self.assertIsNotNone(chamar(p, "GET", "/api/clientes/%d" % it["acao"]["contato_id"])[1]["problema_aberto"])
+        self.assertEqual([x["estado"] for x in problemas(p)], ["pendente"])
 
     def test_resolvido_some(self):
         p = apoio.painel()
@@ -58,7 +79,8 @@ class TestProblemaNoHoje(unittest.TestCase):
 class TestParidadeProblema(unittest.TestCase):
     def test_mesmo_resultado_na_demonstracao(self):
         p = apoio.painel()
-        pedidos = [["GET", "/api/hoje"], ["POST", "/api/relogio", {"dias": 1}], ["GET", "/api/hoje"]]
+        pedidos = [["GET", "/api/hoje"], ["POST", "/api/hoje", {"estados": {"p-15": "feito"}, "rotulo": "Resolvido"}], ["GET", "/api/hoje"],
+                   ["GET", "/api/clientes/1"], ["POST", "/api/desfazer", {}], ["POST", "/api/relogio", {"dias": 1}], ["GET", "/api/hoje"]]
         py = [dict(zip(("status", "dados"), chamar(p, x[0], x[1], x[2] if len(x) > 2 else None))) for x in pedidos]
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
             json.dump(pedidos, f)

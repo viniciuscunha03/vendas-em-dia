@@ -379,7 +379,17 @@
         bloco("pos-" + ev.id, "pos_reuniao", "Registrar reunião", ini, [item("pos-" + ev.id, "Registrar reunião", cli.nome + ", " + dm(ev.inicio), "hoje", 10, { tipo: "pos", evento_id: ev.id, contato_id: cid })], null, null, true);
       }
     });
-    var its = [], deComb = tarefasDeCombinado(), esperaMao = [];
+    /* tarefa 11, etapa 1: problema aberto vira item, com prazo de 48 horas de expediente (igual ao servidor) */
+    var its = [];
+    todos("atividades", function (a) { return a.resultado === "problema" && (!a.feito || marcados["p-" + a.id]); }, porChaves("quando", "id")).forEach(function (a) {
+      var cid = primeiro("atividade", a.id, "contato"), cli = resumoCliente(cid);
+      var prazo = ESPERA.prazoExpediente(a.quando, ESPERA.PRAZO_PROBLEMA_H, jornada()), passou = prazo <= agora().slice(0, 16);
+      its.push(item("p-" + a.id, "Resolver o problema de " + (cli ? cli.nome : "cliente"), a.corpo || a.titulo, prazo.slice(0, 10) <= h ? "urgente" : "hoje", 15,
+        { tipo: "problema", atividade_id: a.id, contato_id: cid },
+        (passou ? "Passou do prazo de " + ESPERA.PRAZO_PROBLEMA_H + " h, era até " : "Resolver até ") + (prazo.slice(0, 10) === h ? "hoje" : ddmm(prazo)) + " às " + prazo.slice(11, 16)));
+    });
+    bloco("b-problemas", "problema", "Problemas abertos", ini, its);
+    its = []; var deComb = tarefasDeCombinado(), esperaMao = [];
     todos("atividades", function (t) { return t.tipo === "tarefa" && t.vence !== "" && t.vence <= h && (!t.feito || marcados["t-" + t.id]); }, porChaves("vence", "id")).forEach(function (t) {
       var cid = primeiro("atividade", t.id, "contato"), atraso = diasEntre(t.vence, h), cli = resumoCliente(cid), k = deComb[t.id];
       var evk = k && k.evento_id ? um("eventos", k.evento_id) : (t.google_event_id ? achar("eventos", { google_event_id: t.google_event_id }) : null);
@@ -390,17 +400,6 @@
       }
     });
     bloco("b-tarefas", "tarefa", "Tarefas", ini, its);
-    /* tarefa 11, etapa 1: problema aberto vira item, com prazo de 48 horas de expediente (igual ao servidor) */
-    its = [];
-    todos("contatos", null, porChaves("id")).forEach(function (c) {
-      var pa = problemaAberto(c.id); if (!pa) return;
-      var prazo = ESPERA.prazoExpediente(um("atividades", pa.id).quando, ESPERA.PRAZO_PROBLEMA_H, jornada()), passou = prazo <= agora().slice(0, 16);
-      var cli = resumoCliente(c.id);
-      its.push(item("p-" + pa.id, "Resolver o problema de " + (cli ? cli.nome : c.nome), pa.texto, passou ? "urgente" : "hoje", 15,
-        { tipo: "problema", atividade_id: pa.id, contato_id: c.id },
-        (passou ? "Passou do prazo de " + ESPERA.PRAZO_PROBLEMA_H + " h, era até " : "Resolver até ") + (prazo.slice(0, 10) === hoje() ? "hoje" : ddmm(prazo)) + " às " + prazo.slice(11, 16)));
-    });
-    bloco("b-problemas", "problema", "Problemas abertos", ini, its);
     its = [];
     todos("combinados", function (k) { return k.quem === "Cliente" && !k.cumprido && k.data !== "" && k.data < h; }, porChaves("data", "id")).forEach(function (k) {
       var c = k.contato_id ? um("contatos", k.contato_id) : null; if (!c) return;
@@ -544,6 +543,7 @@
       novaAtividade("anotacao", e === "feito" ? "Respondeu" : "Sem resposta", "Marcado no Hoje: " + it.motivo, a.contato_id, a.negocio_id, { resultado: e === "feito" ? "respondeu" : "sem_resposta" });
     if (a.tipo === "tarefa") { atualizar("atividades", a.atividade_id, { feito: e === "feito" ? 1 : 0 }); tarefaMudou(a.atividade_id, e === "feito"); }
     if (a.tipo === "cobranca") atualizar("combinados", a.combinado_id, { cobrado_em: e === "feito" ? agora() : "" });
+    if (a.tipo === "problema") atualizar("atividades", a.atividade_id, { feito: e === "feito" ? 1 : 0 }); /* Resolvido no dia vale como na ficha (igual ao servidor) */
   }
   /* Tarefas: a mesma conta do cartão do Início e da tela Tarefas (urgentes, para hoje e se der tempo, sem o Fechar o dia) */
   function contadores() {

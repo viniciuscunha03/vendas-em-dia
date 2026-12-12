@@ -194,3 +194,4 @@
 {"data": "2026-12-12", "rodada": "04h", "hora": "05:34", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 10, "texto": "Pedi a revisão de 40c05dd: os dois tempos na linha e Urgente na Caixa."}
 {"data": "2026-12-12", "rodada": "04h", "hora": "05:36", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 10, "texto": "Devolvi 40c05dd: no celular a linha cortava e o assunto sumia; os dois tempos repetiam quando iguais."}
 {"data": "2026-12-12", "rodada": "04h", "hora": "05:49", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 10, "texto": "Pedi a revisão de 59920a0: correção da linha, prazo vencido, retorno com e-mail e teste da espera só dela."}
+{"data": "2026-12-12", "rodada": "04h", "hora": "05:58", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 11, "texto": "Pedi a revisão de 30a15ef: problema aberto vira item com prazo de 48 h."}
