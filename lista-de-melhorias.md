@@ -47,6 +47,7 @@ Horário de Brasília. Fábrica nova desde 11/12 às 12h51 (decisão do Vini): u
   3. Teste de verdade da usuária nas três, comparando com o gabarito (feito 11/12: Ateliê 4, Cantina 4, Boa Mesa 3)
   4. Construir o que faltou: lado pessoal a confirmar, combinado sem data vira pergunta, registrar conversa da pasta, e-mail em branco não trava (feito 11/12)
   5. Sobras: telefone e assunto a retomar na ficha; etapa sugerida para cliente sem negócio (feito 12/12)
+  6. Sobras de 12/12 (usuária de teste e revisor): Pietro como segundo contato da ficha, com telefone e Ligar; tarefa do estoque aparece como "Nós"; na tela Reunião registrada, tarefa com prazo já vencido ("até 4/12" com o relógio em 7/12) aparece sem aviso (falta)
 
 ### 14. Redesenho do Vendas em Dia
 - Origem: pedido do Vini em 08/12 às 18h49

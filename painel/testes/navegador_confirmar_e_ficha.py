@@ -58,17 +58,22 @@ def rodar(b, largo, falhas):
     if "A conversa sugere Em retomada" not in bloco.inner_text():
         falhas.append("%s: o bloco depois de Confirmar tudo não mostra a etapa sugerida" % nome)
 
-    # 1b. usuária de teste (12/12): "achei que tinha acabado". O que falta e o botão aparecem sem rolar a tela
+    # 1b. usuária de teste (12/12): "achei que tinha acabado". O que falta aparece sem rolar, e o bloco com as caixas
+    # começa logo abaixo, ainda na primeira tela (revisor, 04h49: um botão só de levar, sem o bloco lá embaixo)
     altura = pg.viewport_size["height"]
-    for k in ("pos-falta-ficha", "pos-levar-agora"):
-        caixa = pg.locator("[data-k=%s]" % k).bounding_box()
-        if not caixa or caixa["y"] + caixa["height"] > altura:
-            falhas.append("%s: %s não aparece sem rolar depois de Confirmar tudo" % (nome, k))
+    caixa = pg.locator("[data-k=pos-falta-ficha]").bounding_box()
+    if not caixa or caixa["y"] + caixa["height"] > altura:
+        falhas.append("%s: o que falta levar para a ficha não aparece sem rolar depois de Confirmar tudo" % nome)
+    topo = bloco.bounding_box()
+    if not topo or topo["y"] > altura:
+        falhas.append("%s: o bloco com as caixas não começa na primeira tela" % nome)
     if "A etapa sugerida, 1 dado novo e 2 lembretes" not in pg.locator("[data-k=pos-falta-ficha]").inner_text():
         falhas.append("%s: a tela não diz o que falta levar para a ficha" % nome)
+    if pg.locator("main button:has-text('Levar para a ficha')").count() != 1:
+        falhas.append("%s: mais de um botão Levar para a ficha na tela" % nome)
 
     # 2. Levar para a ficha dali muda a etapa
-    r.toque("[data-k=pos-levar-agora]")
+    r.toque(".pos-main [data-k=pos-levar-ficha]")
     pg.wait_for_selector("[data-k=f-entrou]", timeout=5000)
     ficha = pg.locator("main").inner_text()
     if "Etapa: Em retomada" not in ficha:
@@ -77,7 +82,7 @@ def rodar(b, largo, falhas):
     # 3. já levado, a reunião registrada não mostra o bloco de novo
     pg.evaluate("history.back()")
     pg.wait_for_selector(".feito-tela", timeout=5000)
-    if pg.locator(".pos-main [data-k=pos-levar-ficha]").count() or pg.locator("[data-k=pos-levar-agora]").count():
+    if pg.locator(".pos-main [data-k=pos-levar-ficha]").count():
         falhas.append("%s: já levado para a ficha, a tela ainda oferece Levar para a ficha" % nome)
 
     c.close()

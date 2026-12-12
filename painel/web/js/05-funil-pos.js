@@ -413,14 +413,17 @@ TELAS.pos = function (args) {
       var convite = r.criados.filter(function (k) { return k.tipo === "reuniao" && k.agenda && k.agenda.convite === "rascunho"; })[0];
       /* sessão das 04h de 12/12 (usuária de teste: "depois do Confirmar tudo achei que tinha acabado; o bloco fica lá embaixo"):
          o que falta levar para a ficha é dito logo abaixo do "Reunião registrada", com o botão de levar em destaque. */
-      var fichaFalta = gravados.indexOf("ficha") < 0 ? blocoFicha(r.ficha, id, r.cliente, gravados) : null, levarAgora = LEVAR_FICHA;
+      var fichaFalta = gravados.indexOf("ficha") < 0 ? blocoFicha(r.ficha, id, r.cliente, gravados) : null;
       var falta = fichaFalta ? [r.ficha.etapa ? "a etapa sugerida" : "", r.ficha.dados.length ? plural(r.ficha.dados.length, "dado novo", "dados novos") : "",
         r.ficha.lembretes.length ? plural(r.ficha.lembretes.length, "lembrete", "lembretes") : ""].filter(Boolean) : [];
+      /* revisor (12/12, 04h49): o bloco vem logo abaixo do aviso, com um botão só de levar; tarefas criadas e atalhos depois */
       return [cab, el("main", { "class": "pos-main" }, [el("div", { "class": "feito-tela", role: "status" }, [el("span", { "class": "marca-ok", "aria-hidden": "true" }, icone("check", 22)),
         el("b", { text: "Reunião registrada" }), el("span", { "class": "nota", text: frase ? "Criado: " + frase + "." : "Ficou tudo na ficha do cliente." }),
         fichaFalta ? el("p", { "class": "falta-ficha", k: "pos-falta-ficha" }, [el("b", { text: "Falta levar para a ficha" }),
-          el("span", { text: (falta.length ? (falta.length > 1 ? falta.slice(0, -1).join(", ") + " e " + falta[falta.length - 1] : falta[0]).replace(/^./, function (c) { return c.toUpperCase(); }) + ". " : "") + (r.ficha.pessoal.length ? "O lado pessoal só vai se você marcar abaixo." : "Confira abaixo o que vai.") })]) : null,
-        fichaFalta && levarAgora ? botao("Levar para a ficha", { "class": "bt cheio", k: "pos-levar-agora" }, function (ev) { levarAgora(ev.currentTarget); }) : null,
+          el("span", { text: (falta.length ? (falta.length > 1 ? falta.slice(0, -1).join(", ") + " e " + falta[falta.length - 1] : falta[0]).replace(/^./, function (c) { return c.toUpperCase(); }) + ". " : "")
+            + (r.ficha.pessoal.length ? "O lado pessoal só vai se você marcar logo abaixo." : "Confira logo abaixo o que vai.") })]) : null]),
+        fichaFalta,
+        el("div", { "class": "feito-criados" }, [
         r.criados.length ? el("ul", { "class": "combs criados" }, r.criados.map(function (k) {
           return el("li", { "class": "rev-it" }, [el("span", { "class": "ic" }, icone(ICONE_COMB[k.tipo] || "tarefa", 18)), el("div", { "class": "tx" }, [el("span", { "class": "t", text: k.texto }),
             el("span", { "class": "m", text: k.quem === "Cliente" ? "Aguardando o cliente até " + k.data_rotulo + ". Cobrança no Hoje a partir do dia seguinte." :
@@ -431,10 +434,7 @@ TELAS.pos = function (args) {
           gravados.indexOf("email") >= 0 && r.cliente ? link("Abrir rascunho do e-mail", "#/caixa", { "class": convite || fichaFalta ? "bt quieto" : "bt cheio", k: "pos-rascunho", on: { click: function () { CX.grupo = "precisa"; } } }) : null,
           link("Ver no Hoje", "#/hoje", { "class": "bt quieto", k: "pos-hoje" }),
           r.cliente ? link("Ver ficha", "#/clientes/" + r.cliente.id, { "class": "bt quieto", k: "pos-ficha" }) : null,
-          recem ? botao("Desfazer", { "class": "bt quieto", k: "pos-desfazer" }, function () { desfazer(); }) : null])]),
-        /* sessão das 04h de 12/12 (sobra da usuária de teste, Cantina): Confirmar tudo não leva a etapa sugerida nem o lado
-           pessoal; o bloco "Para conferir na ficha" continua aqui até ela levar, senão a sugestão se perdia. */
-        fichaFalta])];
+          recem ? botao("Desfazer", { "class": "bt quieto", k: "pos-desfazer" }, function () { desfazer(); }) : null])])])];
     }
     var origem;
     if (s) {

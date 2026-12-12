@@ -511,7 +511,7 @@ body.arrasto{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .pe-fixo .pe-marca input{width:20px;height:20px;margin-top:2px;flex:none}
 @media (min-width:900px){ .pe-fixo .pe-pessoal{display:none} }
 .pe-fixo .pe-diz{grid-column:1/-1;margin:0;font-size:var(--t-meta);line-height:var(--entrelinha);color:var(--suave)}
-.feito-tela{display:grid;gap:var(--e3);justify-items:start;padding:var(--e5) var(--e4);background:var(--papel);border-radius:var(--raio)}
+.feito-tela,.feito-criados{display:grid;gap:var(--e3);justify-items:start;padding:var(--e5) var(--e4);background:var(--papel);border-radius:var(--raio)}
 .feito-tela .marca-ok{width:40px;height:40px;border-radius:50%;background:var(--feito-fundo);color:var(--feito);display:grid;place-items:center}
 .feito-tela b{font-size:var(--t-item)}
 
@@ -579,7 +579,7 @@ main.estreita{max-width:760px}
 .combs-ed > .bt{justify-self:start}
 .criados{width:100%}
 .criados > li + li{border-top:1px solid var(--traco)}
-.feito-tela .fila{margin-top:var(--e1)}
+.feito-tela .fila,.feito-criados .fila{margin-top:var(--e1)}
 /* leitura da conversa */
 .leitura{display:grid;gap:var(--e3);min-width:0}
 .barra-busca{display:flex;align-items:center;gap:var(--e1);padding:var(--e2) 0 0;flex-wrap:wrap}
