@@ -458,7 +458,8 @@ class Painel(Reunioes):
                 if desde_de.get(it["id"]) and esp_.atrasada(desde_de[it["id"]], self.agora(), self.jornada):
                     it["prioridade"] = "urgente"
         # tarefa 10, etapa 4 (sessão das 13h30 de 11/12): quem espera há mais tempo vem primeiro, como na Caixa
-        its.sort(key=lambda x: (desde_de.get(x["id"]) is None, desde_de.get(x["id"]) or ""))
+        # mesma hora de espera: desempata pela conversa, como a Caixa (sobra de 11/12)
+        its.sort(key=lambda x: (desde_de.get(x["id"]) is None, desde_de.get(x["id"]) or "", x["acao"].get("conversa_id") or 0))
         bloco("b-emails", "email", "Responder clientes" if espera_mao else "Responder e-mails", ini + 30, its)
 
         # 4. retornos atrasados, do mais atrasado para o menos (a mesma ordem de Início e Clientes)

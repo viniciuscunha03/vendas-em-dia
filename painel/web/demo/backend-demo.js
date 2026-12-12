@@ -445,7 +445,7 @@
     /* tarefa 10, etapa 4: quem espera há mais tempo vem primeiro, como na Caixa (igual ao servidor; sort estável) */
     its = its.map(function (x, i) { return [x, i]; }).sort(function (a, b) {
       var da = desdeDe[a[0].id], db = desdeDe[b[0].id];
-      return ((da == null) - (db == null)) || cmp(da || "", db || "") || (a[1] - b[1]);
+      return ((da == null) - (db == null)) || cmp(da || "", db || "") || ((a[0].acao.conversa_id || 0) - (b[0].acao.conversa_id || 0)) || (a[1] - b[1]); /* desempate como a Caixa */
     }).map(function (x) { return x[0]; });
     bloco("b-emails", "email", esperaMao.length ? "Responder clientes" : "Responder e-mails", ini + 30, its);
     /* retornos atrasados, do mais atrasado para o menos (a mesma ordem de Início e Clientes; igual ao servidor) */

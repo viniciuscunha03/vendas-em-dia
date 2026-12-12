@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IONKID9MdJtWyCV0r8cI5cOZxJMvJWRMu5wGsKS6+6c='; style-src 'sha256-QLd+FNPiyxxA1BBkSL8Tk4ZAIC7J+mUlcpPc4HE8opc='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vpU9RkaiGh5JX2HpZ1BbTVuNFDHnjzEywYyILOpvY6E='; style-src 'sha256-QLd+FNPiyxxA1BBkSL8Tk4ZAIC7J+mUlcpPc4HE8opc='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -1630,7 +1630,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     /* tarefa 10, etapa 4: quem espera há mais tempo vem primeiro, como na Caixa (igual ao servidor; sort estável) */
     its = its.map(function (x, i) { return [x, i]; }).sort(function (a, b) {
       var da = desdeDe[a[0].id], db = desdeDe[b[0].id];
-      return ((da == null) - (db == null)) || cmp(da || "", db || "") || (a[1] - b[1]);
+      return ((da == null) - (db == null)) || cmp(da || "", db || "") || ((a[0].acao.conversa_id || 0) - (b[0].acao.conversa_id || 0)) || (a[1] - b[1]); /* desempate como a Caixa */
     }).map(function (x) { return x[0]; });
     bloco("b-emails", "email", esperaMao.length ? "Responder clientes" : "Responder e-mails", ini + 30, its);
     /* retornos atrasados, do mais atrasado para o menos (a mesma ordem de Início e Clientes; igual ao servidor) */

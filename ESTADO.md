@@ -23,12 +23,11 @@
 - Combinado "Verificar a entrega atrasada" segue aberto depois de resolver o problema da Aurora (11; 1).
 - Nota de quem pediu para não ser chamado conta como último contato; a nota não puxa a reclamação ligada (11; 1).
 - Aviso preto "Confirmado na ficha" cobre o Para lembrar por 1 segundo (12; 2). Passou de duas sessões: primeira coisa da próxima.
-- Com a mesma hora de espera, Caixa e Tarefas podem desempatar diferente (10; 2). Passou de duas sessões: primeira coisa da próxima.
 
 ## Próximo objetivo
 
 1. Recados do Vini na Sala (aprovações e devoluções desta sessão).
-2. As duas sobras com duas sessões (aviso que cobre o Para lembrar; desempate Caixa e Tarefas).
+2. A sobra com duas sessões (aviso que cobre o Para lembrar).
 3. Tarefa 11, etapas 3 a 5; depois a tarefa 6 (placar), na ordem da lista.
 
 ## Perguntas ao Vini
