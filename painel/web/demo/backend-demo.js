@@ -382,7 +382,9 @@
     /* tarefa 11, etapa 1: problema aberto vira item, com prazo de 48 horas de expediente (igual ao servidor) */
     var its = [];
     todos("atividades", function (a) { return (a.resultado === "problema" || a.resultado === "detrator") && (!a.feito || marcados["p-" + a.id]); }, porChaves("quando", "id")).forEach(function (a) {
-      var cid = primeiro("atividade", a.id, "contato"), cli = resumoCliente(cid);
+      var cid = primeiro("atividade", a.id, "contato");
+      if (a.resultado === "detrator" && cid && naoChamarDe(um("contatos", cid))) return; /* nunca Ligar para quem pediu (igual ao servidor) */
+      var cli = resumoCliente(cid);
       var prazo = ESPERA.prazoExpediente(a.quando, ESPERA.PRAZO_PROBLEMA_H, jornada()), passou = prazo <= agora().slice(0, 16);
       var nomeCli = cli ? cli.nome : "cliente"; /* etapa 2: nota de 0 a 6 é ligar para o cliente (igual ao servidor) */
       its.push(item("p-" + a.id, a.resultado === "detrator" ? "Ligar para " + nomeCli + ": " + a.titulo.toLowerCase() : "Resolver o problema de " + nomeCli, a.corpo || a.titulo, prazo.slice(0, 10) <= h ? "urgente" : "hoje", 15,
@@ -869,15 +871,15 @@
   }
   /* tarefa 11, etapa 2: nota que o cliente deu; de 0 a 6 vira item com prazo de 48 horas (igual a nota_do_cliente) */
   function notaDoCliente(cid, b) {
-    contato(cid);
+    var c = contato(cid);
     var n = b.nota;
     if (typeof n !== "number" || n % 1 !== 0 || n < 0 || n > 10) throw new Erro("Escolha a nota de 0 a 10.");
-    var motivo = SENSIVEL.texto(limpo(b.motivo, 500, false, "motivo"))[0], baixa = n <= 6;
+    var nc = naoChamarDe(c), motivo = SENSIVEL.texto(limpo(b.motivo, 500, false, "motivo"))[0], baixa = n <= 6 && !nc; /* quem pediu para não ser chamado não ganha Ligar */
     grupo("Nota registrada", function () {
       var neg = negocioAberto(cid);
       novaAtividade("anotacao", "Nota " + n + " de 10", motivo, cid, neg ? neg.id : null, { origem: "mao", feito: baixa ? 0 : 1, resultado: baixa ? "detrator" : "nota" });
     });
-    return { ok: true, desfazer: true, mensagem: "Nota " + n + " registrada" + (baixa ? ": ligar em até 48 horas de trabalho" : "") };
+    return { ok: true, desfazer: true, mensagem: "Nota " + n + " registrada" + (baixa ? ": ligar em até 48 horas de trabalho" : nc && n <= 6 ? ". Pediu para não ser chamado: fica só no histórico" : "") };
   }
   function clienteRespondeu(cid, b) {
     var c = contato(cid), r = b.resposta, msg = "";

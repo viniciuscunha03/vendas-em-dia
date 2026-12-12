@@ -102,6 +102,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   3. Pesquisa de nota travada no código enquanto houver problema aberto (falta)
   4. Pesquisa de nota nunca sai sem o sim da vendedora (falta)
   5. Teste de verdade da usuária com o cenário do detrator (cenarios/consumidor/2026-12-08-detrator-sem-resposta.md) (falta)
+- Sobras de 12/12: o combinado "Verificar a entrega atrasada" segue aberto depois de resolver o problema da Aurora; em 390 px a ficha de quem pediu para não ser chamado fica mais larga que a tela (447 px), cortando WhatsApp e E-mail (já era assim, visto pelo revisor às 06h35).
 
 ### 6. Placar do vendedor
 - Agente: sessao (conferido por revisor e usuario-de-teste)

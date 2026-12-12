@@ -200,3 +200,5 @@
 {"data": "2026-12-12", "rodada": "04h", "hora": "06:11", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 11, "texto": "Aprovado 5d10870: problema aberto no dia, Resolvido com Desfazer."}
 {"data": "2026-12-12", "rodada": "04h", "hora": "06:13", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "tarefa": 11, "texto": "Nota 4: entendi o prazo; motivo cortado, sem Ligar em Tarefas, linha do tempo sem dizer que resolvi."}
 {"data": "2026-12-12", "rodada": "04h", "hora": "06:25", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 11, "texto": "Pedi a revisão de 11a7eff: o que a usuária apontou no problema aberto."}
+{"data": "2026-12-12", "rodada": "04h", "hora": "06:27", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 11, "texto": "Aprovado 11a7eff: problema resolvido na linha do tempo e Ligar no Agora."}
+{"data": "2026-12-12", "rodada": "04h", "hora": "06:32", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 11, "texto": "Pedi a revisão de 0380616: nota do cliente vira Ligar com prazo de 48 h."}

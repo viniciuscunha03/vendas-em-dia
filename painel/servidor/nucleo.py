@@ -355,6 +355,8 @@ class Painel(Reunioes):
             if a["feito"] and "p-%d" % a["id"] not in marcados:
                 continue
             cid = self.reg.primeiro("atividade", a["id"], "contato")
+            if a["resultado"] == "detrator" and cid and self.nao_chamar(self.reg.um("contatos", cid)):
+                continue  # nunca "Ligar" para quem pediu para não ser chamado (revisor, 06h35)
             cli = self.resumo_cliente(cid)
             prazo = esp_.prazo_expediente(a["quando"], esp_.PRAZO_PROBLEMA_H, self.jornada)
             passou = prazo <= self.agora()[:16]
@@ -1107,12 +1109,15 @@ class Painel(Reunioes):
         if isinstance(n, bool) or not isinstance(n, int) or not 0 <= n <= 10:
             raise Erro("Escolha a nota de 0 a 10.")
         motivo = sensivel.limpar_texto(u.limpo(corpo.get("motivo"), 500, False, "motivo"))[0]
-        baixa = n <= 6
+        # revisor (12/12, 06h35): quem pediu para não ser chamado não ganha "Ligar"; a nota fica só no histórico
+        nc = self.nao_chamar(c)
+        baixa = n <= 6 and not nc
         with self.reg.grupo("Nota registrada"):
             neg = self.negocio_aberto(cid)
             self.nova_atividade("anotacao", "Nota %d de 10" % n, motivo, cid, neg["id"] if neg else None, origem="mao",
                                 feito=0 if baixa else 1, resultado="detrator" if baixa else "nota")
-        return {"ok": True, "desfazer": True, "mensagem": "Nota %d registrada%s" % (n, ": ligar em até 48 horas de trabalho" if baixa else "")}
+        fim = ": ligar em até 48 horas de trabalho" if baixa else (". Pediu para não ser chamado: fica só no histórico" if nc and n <= 6 else "")
+        return {"ok": True, "desfazer": True, "mensagem": "Nota %d registrada%s" % (n, fim)}
 
     def cliente_respondeu(self, cid, corpo):
         c = self.contato(cid)

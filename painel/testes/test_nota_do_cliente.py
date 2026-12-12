@@ -46,6 +46,17 @@ class TestNotaDoCliente(unittest.TestCase):
         for n in (11, -1, "5", True, None, 4.5):
             self.assertEqual(chamar(p, "POST", "/api/clientes/5/nota", {"nota": n})[0], 400, n)
 
+    def test_quem_pediu_para_nao_ser_chamado_nao_ganha_ligar(self):
+        """Revisor (06h35): a nota baixa de quem pediu para não ser chamado fica só no histórico."""
+        p = apoio.painel()
+        nc = [c for c in chamar(p, "GET", "/api/clientes")[1]["clientes"] if c.get("nao_chamar")][0]
+        antes = len(itens(p))
+        s, r = chamar(p, "POST", "/api/clientes/%d/nota" % nc["id"], {"nota": 3, "motivo": "Não gostou."})
+        self.assertEqual(s, 200)
+        self.assertIn("fica só no histórico", r["mensagem"])
+        self.assertEqual(len(itens(p)), antes)
+        self.assertIn("Nota 3 de 10", [a["titulo"] for a in chamar(p, "GET", "/api/clientes/%d" % nc["id"])[1]["linha"]])
+
     def test_desfazer_tira(self):
         p = apoio.painel()
         antes = len(itens(p))
@@ -59,7 +70,8 @@ class TestParidadeNota(unittest.TestCase):
     def test_mesmo_resultado_na_demonstracao(self):
         p = apoio.painel()
         pedidos = [["POST", "/api/clientes/5/nota", {"nota": 11}], ["POST", "/api/clientes/5/nota", {"nota": 4, "motivo": "Veio sem aviso. Estou com dengue."}],
-                   ["POST", "/api/clientes/1/nota", {"nota": 9}], ["GET", "/api/hoje"], ["GET", "/api/clientes/5"]]
+                   ["POST", "/api/clientes/1/nota", {"nota": 9}], ["POST", "/api/clientes/20/nota", {"nota": 2}], ["GET", "/api/hoje"],
+                   ["GET", "/api/clientes/5"], ["GET", "/api/clientes/20"]]
         py = [dict(zip(("status", "dados"), chamar(p, x[0], x[1], x[2] if len(x) > 2 else None))) for x in pedidos]
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
             json.dump(pedidos, f)
@@ -69,6 +81,8 @@ class TestParidadeNota(unittest.TestCase):
         finally:
             os.unlink(f.name)
         self.assertEqual(py, json.loads(saida))
+        self.assertTrue(py[6]["dados"]["nao_chamar"])
+        self.assertNotIn("Ligar para " + py[6]["dados"]["nome"], json.dumps(py[5], ensure_ascii=False))
 
 
 if __name__ == "__main__":
