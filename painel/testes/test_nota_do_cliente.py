@@ -75,6 +75,21 @@ class TestNotaDoCliente(unittest.TestCase):
         chamar(p, "POST", "/api/hoje", {"estados": {it["id"]: "feito"}, "rotulo": "Resolvido"})
         self.assertEqual(chamar(p, "GET", "/api/clientes/5")[1]["ultimo_rotulo"], "Hoje")
 
+    def test_ligacao_conta_no_dia_dela_nao_no_da_nota(self):
+        """Sobra da tarefa 11 (12/12): a ligação feita dias depois contava como contato na data da nota."""
+        p = apoio.painel()
+        chamar(p, "POST", "/api/clientes/5/nota", {"nota": 3, "motivo": "Atrasou."})
+        dia_nota = chamar(p, "GET", "/api/clientes/5")[1]["ultimo_dia"]
+        chamar(p, "POST", "/api/relogio", {"dias": 1})
+        it = [x for x in itens(p) if x["titulo"].startswith("Ligar para ")][0]
+        chamar(p, "POST", "/api/hoje", {"estados": {it["id"]: "feito"}, "rotulo": "Resolvido"})
+        f = chamar(p, "GET", "/api/clientes/5")[1]
+        self.assertEqual(f["ultimo_rotulo"], "Hoje")
+        self.assertNotEqual(f["ultimo_dia"], dia_nota)
+        self.assertIn("Ligação sobre a nota 3 de 10", [a["titulo"] for a in f["linha"]])
+        chamar(p, "POST", "/api/desfazer", {})  # o Desfazer tira a ligação junto
+        self.assertNotIn("Ligação sobre a nota 3 de 10", [a["titulo"] for a in chamar(p, "GET", "/api/clientes/5")[1]["linha"]])
+
     def test_desfazer_tira(self):
         p = apoio.painel()
         antes = len(itens(p))
@@ -89,8 +104,13 @@ class TestParidadeNota(unittest.TestCase):
         p = apoio.painel()
         pedidos = [["POST", "/api/clientes/5/nota", {"nota": 11}], ["POST", "/api/clientes/5/nota", {"nota": 4, "motivo": "Veio sem aviso. Estou com dengue."}],
                    ["POST", "/api/clientes/1/nota", {"nota": 9}], ["POST", "/api/clientes/20/nota", {"nota": 2}], ["GET", "/api/hoje"],
-                   ["GET", "/api/clientes/5"], ["GET", "/api/clientes/20"]]
+                   ["GET", "/api/clientes/5"], ["GET", "/api/clientes/20"],
+                   ["POST", "/api/relogio", {"dias": 1}]]  # sessão das 04h de 13/12: a ligação no dia em que foi feita
         py = [dict(zip(("status", "dados"), chamar(p, x[0], x[1], x[2] if len(x) > 2 else None))) for x in pedidos]
+        it = [x for x in itens(p) if x["titulo"].startswith("Ligar para Mercado Sol")][0]
+        mais = [["POST", "/api/hoje", {"estados": {it["id"]: "feito"}, "rotulo": "Resolvido"}], ["GET", "/api/clientes/5"]]
+        py += [dict(zip(("status", "dados"), chamar(p, *x))) for x in mais]
+        pedidos += mais
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
             json.dump(pedidos, f)
         try:

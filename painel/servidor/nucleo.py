@@ -166,7 +166,8 @@ class Painel(Reunioes):
     def ultimo_contato(self, cid):
         for a in reversed(self.atividades_de(cid)):
             # usuária de teste (12/12, 06h48): registrar a nota que o cliente deu não é conversar com ele (Feira Fina virava "hoje")
-            if a["tipo"] in TIPOS_CONTATO and a["feito"] and a["resultado"] != "nota":
+            # sobra da tarefa 11 (13/12): a nota baixa resolvida também não é conversa; a ligação entra com a data dela
+            if a["tipo"] in TIPOS_CONTATO and a["feito"] and a["resultado"] not in ("nota", "detrator"):
                 return a["quando"]
         return ""
 
@@ -616,7 +617,9 @@ class Painel(Reunioes):
                     if est not in ("pendente", "feito", "sem_resposta", "amanha") or iid not in itens:
                         raise Erro("Ação desconhecida.")
                     atual[iid] = est
-                    rotulo += self._efeito_do_estado(itens[iid], est) or ""
+                    extra = self._efeito_do_estado(itens[iid], est) or ""
+                    if extra not in rotulo:  # sobra da tarefa 11 (13/12): vários problemas do mesmo cliente, um lembrete só
+                        rotulo += extra
                 self.reg.definir_plano(hoje, "estados", atual)
             for chave in ("pede", "mov"):
                 if corpo.get(chave):
@@ -644,6 +647,11 @@ class Painel(Reunioes):
             self.reg.atualizar("combinados", a["combinado_id"], {"cobrado_em": self.agora() if est == "feito" else ""})
         if a["tipo"] == "problema":  # revisor (12/12, 05h59): Resolvido no dia vale como o Resolvido da ficha, com Desfazer
             self.reg.atualizar("atividades", a["atividade_id"], {"feito": 1 if est == "feito" else 0})
+            at = self.reg.um("atividades", a["atividade_id"])
+            if est == "feito" and at and at["resultado"] == "detrator":
+                # sobra da tarefa 11 (13/12): a ligação para quem deu nota baixa conta no dia em que foi feita
+                self.nova_atividade("ligacao", "Ligação sobre a " + at["titulo"].lower(), "Marcado no Hoje: " + it["motivo"],
+                                    a["contato_id"], self.reg.primeiro("atividade", at["id"], "negocio"))
             return self.ainda_aberto(a["atividade_id"]) if est == "feito" else ""  # revisor (12/12, 10h42): o mesmo lembrete da ficha
         return ""
 

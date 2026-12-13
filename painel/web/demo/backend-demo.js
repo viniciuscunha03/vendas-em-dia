@@ -270,7 +270,7 @@
   function pedidosDe(cid) { return associados("contato", cid, "pedido").map(function (i) { return um("pedidos", i); }).filter(Boolean).sort(porChaves("data")); }
   function ultimoPedido(cid) { var p = pedidosDe(cid); return p.length ? p[p.length - 1] : null; }
   function atividadesDe(cid) { return associados("contato", cid, "atividade").map(function (i) { return um("atividades", i); }).filter(Boolean).sort(porChaves("quando", "id")); }
-  function ultimoContato(cid) { var a = atividadesDe(cid); for (var i = a.length - 1; i >= 0; i--) if (TIPOS_CONTATO[a[i].tipo] && a[i].feito && a[i].resultado !== "nota") return a[i].quando; return ""; } /* a nota registrada não é conversa (igual ao servidor) */
+  function ultimoContato(cid) { var a = atividadesDe(cid); for (var i = a.length - 1; i >= 0; i--) if (TIPOS_CONTATO[a[i].tipo] && a[i].feito && a[i].resultado !== "nota" && a[i].resultado !== "detrator") return a[i].quando; return ""; } /* a nota registrada não é conversa (igual ao servidor) */
   function contatoPorEmail(email) { email = String(email || "").trim().toLowerCase(); if (!email) return null; var l = todos("contatos"); for (var i = 0; i < l.length; i++) if (l[i].email.toLowerCase() === email) return l[i]; return null; }
   function associarAtividade(aid, cid, neg) {
     if (cid) { associar("atividade", aid, "contato", cid); var e = empresaDe(cid); if (e) associar("atividade", aid, "empresa", e.id); }
@@ -528,7 +528,9 @@
         Object.keys(ests).forEach(function (iid) {
           var e = ests[iid];
           if (["pendente", "feito", "sem_resposta", "amanha"].indexOf(e) < 0 || !itens[iid]) throw new Erro("Ação desconhecida.");
-          atual[iid] = e; rotulo += efeitoDoEstado(itens[iid], e) || "";
+          atual[iid] = e;
+          var extra = efeitoDoEstado(itens[iid], e) || "";
+          if (rotulo.indexOf(extra) < 0) rotulo += extra;  /* vários problemas do mesmo cliente, um lembrete só (igual ao servidor) */
         });
         definirPlano(h, "estados", atual);
       }
@@ -547,6 +549,10 @@
     if (a.tipo === "tarefa") { atualizar("atividades", a.atividade_id, { feito: e === "feito" ? 1 : 0 }); tarefaMudou(a.atividade_id, e === "feito"); }
     if (a.tipo === "cobranca") atualizar("combinados", a.combinado_id, { cobrado_em: e === "feito" ? agora() : "" });
     if (a.tipo === "problema") { atualizar("atividades", a.atividade_id, { feito: e === "feito" ? 1 : 0 }); /* Resolvido no dia vale como na ficha (igual ao servidor) */
+      var at = um("atividades", a.atividade_id);
+      /* a ligação para quem deu nota baixa conta no dia em que foi feita (igual ao servidor) */
+      if (e === "feito" && at && at.resultado === "detrator")
+        novaAtividade("ligacao", "Ligação sobre a " + at.titulo.toLowerCase(), "Marcado no Hoje: " + it.motivo, a.contato_id, primeiro("atividade", at.id, "negocio"));
       return e === "feito" ? aindaAberto(a.atividade_id) : ""; }
     return "";
   }

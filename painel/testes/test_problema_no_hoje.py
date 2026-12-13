@@ -56,6 +56,27 @@ class TestProblemaNoHoje(unittest.TestCase):
         self.assertTrue(it["selo"].startswith("Resolver até "), it["selo"])
         self.assertNotIn("hoje", it["selo"])
 
+    def test_dois_do_mesmo_cliente_um_lembrete_so(self):
+        """Sobra da tarefa 11 (12/12): resolver de uma vez dois itens do mesmo cliente repetia o "Ainda aberto"."""
+        p = apoio.painel()
+        cid = problemas(p)[0]["acao"]["contato_id"]
+        chamar(p, "POST", "/api/clientes/%d/nota" % cid, {"nota": 2, "motivo": "Atrasou."})
+        its = [it for it in problemas(p) if it["acao"]["contato_id"] == cid]
+        self.assertEqual(len(its), 2)
+        r = chamar(p, "POST", "/api/hoje", {"estados": {it["id"]: "feito" for it in its}, "rotulo": "Resolvido"})[1]
+        self.assertEqual(r["mensagem"].count("Ainda aberto"), 1, r["mensagem"])
+        if shutil.which("node"):  # demonstração igual
+            pedidos = [["POST", "/api/clientes/%d/nota" % cid, {"nota": 2, "motivo": "Atrasou."}],
+                       ["POST", "/api/hoje", {"estados": {it["id"]: "feito" for it in its}, "rotulo": "Resolvido"}]]
+            with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+                json.dump(pedidos, f)
+            try:
+                saida = subprocess.run(["node", os.path.join(apoio.RAIZ, "testes", "paridade_runner.js"), f.name],
+                                       capture_output=True, text=True, timeout=60, check=True).stdout
+            finally:
+                os.unlink(f.name)
+            self.assertEqual(json.loads(saida)[1]["dados"]["mensagem"], r["mensagem"])
+
     def test_resolvido_no_dia_resolve_e_desfazer_reabre(self):
         """Revisor (05h59): a caixa do dia diz Resolvido e vale como o Resolvido da ficha, com Desfazer."""
         p = apoio.painel()
