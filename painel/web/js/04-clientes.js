@@ -131,8 +131,8 @@ function blocoPorQue(f, escreveu) {
     f.nota_baixa ? el("div", { "class": "proximo", k: "f-nota-baixa" }, [el("div", { "class": "tx" }, [
       el("div", { text: f.nota_baixa.texto }),
       f.nota_baixa.motivo ? el("div", { "class": "d", text: "Motivo: " + f.nota_baixa.motivo }) : null,
-      el("div", { "class": "d" + (f.nota_baixa.passou ? " atrasado" : "") }, [f.nota_baixa.passou ? icone("alerta", 14) : null,
-        (f.nota_baixa.passou ? "Passou do prazo, era " : "Ligar ") + f.nota_baixa.prazo_rotulo])])]) : null,
+      el("div", { "class": "d" + (f.nota_baixa.urgente ? " atrasado" : ""), k: "f-nota-baixa-prazo" }, [f.nota_baixa.urgente ? icone("alerta", 14) : null,
+        (f.nota_baixa.passou ? "Passou do prazo, era até " : "Prazo: até ") + f.nota_baixa.prazo_rotulo])])]) : null,
     el("div", { "class": "proximo" }, [el("div", { "class": "tx" }, [
       el("div", { text: f.proximo_passo || "Nenhum próximo passo combinado" }),
       f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, rotuloRetorno(f.proximo_rotulo, f.atrasado) + (f.atrasado ? combinadoPara(f.proximo_data) : "")]) : null]),

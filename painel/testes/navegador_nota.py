@@ -43,6 +43,8 @@ def rodar(b, largo, falhas):
     if not nb.count() or "nota 4 de 10" not in nb.inner_text() or "A entrega veio sem aviso" not in nb.inner_text():
         falhas.append("%s: Por que falar hoje não diz que a nota baixa espera a ligação" % nome)
     else:
+        if "Prazo: até" not in nb.inner_text() or "Ligar até" in nb.inner_text():
+            falhas.append("%s: o prazo da nota baixa devia dizer Prazo: até" % nome)
         cx = nb.bounding_box()
         if cx["y"] + cx["height"] > pg.viewport_size["height"]:
             falhas.append("%s: a nota baixa em Por que falar hoje fica abaixo da dobra" % nome)

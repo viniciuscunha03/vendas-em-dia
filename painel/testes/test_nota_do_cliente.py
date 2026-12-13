@@ -128,9 +128,13 @@ class TestNotaDoCliente(unittest.TestCase):
         nb = chamar(p, "GET", "/api/clientes/5")[1]["nota_baixa"]
         self.assertTrue(nb["texto"].startswith("Ligar sobre a nota 2 de 10 que deu em "))
         self.assertEqual(nb["motivo"], "Atrasou.")
-        self.assertRegex(nb["prazo_rotulo"], r"^até \d{2}/\d{2} às \d{2}:\d{2}$")
-        self.assertFalse(nb["passou"])
-        chamar(p, "POST", "/api/clientes/5/registrar", {"tipo": "ligacao", "resultado": "respondeu"})
+        self.assertRegex(nb["prazo_rotulo"], r"^\d{2}/\d{2} às \d{2}:\d{2}$")
+        self.assertFalse(nb["passou"] or nb["urgente"])
+        chamar(p, "POST", "/api/relogio", {"dias": 10})  # revisor (13/12): prazo vencido
+        nb = chamar(p, "GET", "/api/clientes/5")[1]["nota_baixa"]
+        self.assertTrue(nb["passou"] and nb["urgente"])
+        r = chamar(p, "POST", "/api/clientes/5/registrar", {"tipo": "ligacao", "resultado": "respondeu"})[1]
+        self.assertRegex(r["mensagem"], r"^Contato registrado\. A ligação da nota baixa saiu de Tarefas")
         self.assertIsNone(chamar(p, "GET", "/api/clientes/5")[1]["nota_baixa"])
         chamar(p, "POST", "/api/clientes/20/nota", {"nota": 2})  # pediu para não ser chamado
         self.assertIsNone(chamar(p, "GET", "/api/clientes/20")[1]["nota_baixa"])
