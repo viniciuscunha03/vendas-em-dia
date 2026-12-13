@@ -43,6 +43,9 @@ DICAS_DIA = [
 ]
 DIAS_CONVERSA = 15
 TELEFONE_NO_TEXTO = re.compile(r",?\s*(\(\d{2}\) \d{4,5}-\d{4})")
+# tarefa 11, etapa 6: "poucos dias depois da entrega" (documento do produto, 3.5 e achado 10). O pedido simulado do Bling
+# só traz a data do pedido; tomamos o pedido atendido como entregue nessa data (data de entrega no Bling: a confirmar).
+PEDIR_NOTA_DE, PEDIR_NOTA_ATE = 3, 7
 INTERVALO_PESQUISA_DIAS = 90  # pedido da nota: uma vez a cada três meses por cliente (documento do produto, achado 10)
 PRAZO_CURTO = " horas"  # passo com prazo em horas (ex.: "até 48 horas") abre os retornos de hoje
 GRUPOS_CAIXA = [("precisa", "Precisa de resposta"), ("aguardando", "Aguardando cliente"), ("outros", "Outros")]
@@ -513,6 +516,18 @@ class Painel(Reunioes):
                 its.append(item("c-%d" % cid, self.nome_cliente(c), "Proposta enviada há %d dias" % dias, "hoje", 10,
                                 {"tipo": "contato", "contato_id": cid, "negocio_id": n["id"]}, "", True))
         bloco("b-propostas", "proposta_aberta", "Propostas em aberto", u.minutos("15:00"), its)
+
+        # 6b. tarefa 11, etapa 6: pedir a nota poucos dias depois do pedido atendido, só para quem pode receber o pedido
+        # (a mesma trava da ficha: problema aberto, nota baixa sem ligação, 90 dias, não chamar). Nunca envia sozinho.
+        its = []
+        for c in contatos:
+            p = self.ultimo_pedido(c["id"])
+            if c["id"] in usados or not p or p["situacao"] != "Atendido":
+                continue
+            dias = u.dias_entre(p["data"], hoje)
+            if PEDIR_NOTA_DE <= dias <= PEDIR_NOTA_ATE and self.pesquisa_nota(c["id"])["pode"]:
+                its.append(item("n-%d" % c["id"], self.nome_cliente(c), "Pedido atendido há %d dias (%s)" % (dias, u.ddmm(p["data"])), "se_der_tempo", 3, {"tipo": "pedir_nota", "contato_id": c["id"]}))
+        bloco("b-nota", "pedir_nota", "Pedir a nota", u.minutos("16:00"), its)
 
         # 7. clientes parados
         parados = []

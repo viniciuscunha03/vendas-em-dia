@@ -37,7 +37,7 @@ LOJAS = [
     ("Doceria Lume", "Clara Teles", "Dona", "Cidade A", 71, 5, 546),
     ("Venda do Zé", "José Barros", "Dono", "Cidade C", 121, 4, 1004),
     ("Loja Ninho", "Fernanda Reis", "Sócia", "Cidade A", None, 0, 0),
-    ("Floricultura Jasmim", "Beatriz Kato", "Dona", "Cidade B", 9, 10, 820),
+    ("Floricultura Jasmim", "Beatriz Kato", "Dona", "Cidade B", 4, 10, 820),  # 13/12: pedido atendido há 4 dias (pedir a nota, tarefa 11)
     ("Papelaria Traço", "Otávio Lima", "Comprador", "Cidade A", 26, 8, 1210),
     ("Casa do Chá Serena", "Yara Mendes", "Dona", "Cidade D", 33, 7, 690),
     ("Feira Fina", "Rogério Paiva", "Gerente", "Cidade C", 200, 3, 2400),

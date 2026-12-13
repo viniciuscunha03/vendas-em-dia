@@ -256,6 +256,8 @@ function cartaoAgora(D, p) {
     var principal = { email: ["Responder", function () { abrirItem(it); }], pos: ["Registrar reunião", function () { abrirItem(it); }],
       fechar: ["Fechar o dia", folhaFecharDia],
       problema: ["Resolvido", function () { baixa("feito", "Resolvido: " + it.titulo); }],
+      /* tarefa 11, etapa 6: abre a mensagem pronta das duas perguntas; o registro só sai no Mandei */
+      pedir_nota: ["Pedir a nota", function () { folhaWhatsApp(a.contato_id, true); }],
       evento: a.contato_id ? ["Terminou", function () { location.hash = "#/pos/" + a.evento_id; }] : ["Feito", function () { baixa("feito", "Feito: " + it.titulo); }] }[a.tipo]
       || ["Feito", function () { baixa("feito", "Feito: " + it.titulo); }];
     botoes = el("div", { "class": "agora-botoes dois" }, [

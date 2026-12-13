@@ -25,6 +25,24 @@ def rodar(b, largo, falhas):
     c = contexto(b, largo)
     pg = c.new_page()
     erros, fora = vigiar(pg, "file://")
+    # tarefa 11, etapa 6 (13/12): o pedido atendido há 4 dias aparece em Tarefas como "Pedir a nota"; o toque leva à ficha
+    pg.goto(DEMO + "#/hoje")
+    pg.wait_for_timeout(800)
+    if pg.locator("#dica").is_visible():
+        pg.click("[data-k=dica-pular]")
+    texto = pg.locator("main").inner_text()
+    if "Pedir a nota" not in texto:
+        falhas.append("%s: Tarefas não mostra o grupo Pedir a nota" % nome)
+    else:
+        grupo = pg.locator("summary, button, h2, h3", has_text="Pedir a nota").first
+        if grupo.count():
+            grupo.click()
+            pg.wait_for_timeout(200)
+        lin = pg.locator("a, button", has_text="Floricultura Jasmim").first
+        if not lin.count() or not lin.is_visible():
+            falhas.append("%s: Pedir a nota não mostra a Floricultura Jasmim" % nome)
+        elif "atendido há 4 dias" not in lin.inner_text():
+            falhas.append("%s: o item não diz de quando é o pedido: %r" % (nome, lin.inner_text()))
     pg.goto(DEMO + "#/clientes/5")
     pg.wait_for_selector("[data-k=f-pedir-nota]")
     caixa = pg.locator("[data-k=f-pedir-nota]").bounding_box()

@@ -1608,30 +1608,6 @@
     ]
    },
    {
-    "bling_id": "P1091",
-    "numero": "1091",
-    "cliente_bling_id": "B0217",
-    "data": "2026-01-21",
-    "valor": 1037.22,
-    "situacao": "Atendido",
-    "itens": [
-     {
-      "codigo": "SC-09",
-      "produto": "Saco de papel para pão",
-      "quantidade": 1137,
-      "unidade": "un",
-      "valor_unitario": 0.45
-     },
-     {
-      "codigo": "SC-05",
-      "produto": "Pote de vidro 250 ml",
-      "quantidade": 116,
-      "unidade": "un",
-      "valor_unitario": 4.2
-     }
-    ]
-   },
-   {
     "bling_id": "P1109",
     "numero": "1109",
     "cliente_bling_id": "B0219",
@@ -1700,6 +1676,30 @@
       "quantidade": 271,
       "unidade": "un",
       "valor_unitario": 1.9
+     }
+    ]
+   },
+   {
+    "bling_id": "P1091",
+    "numero": "1091",
+    "cliente_bling_id": "B0217",
+    "data": "2026-01-26",
+    "valor": 1037.22,
+    "situacao": "Atendido",
+    "itens": [
+     {
+      "codigo": "SC-09",
+      "produto": "Saco de papel para pão",
+      "quantidade": 1137,
+      "unidade": "un",
+      "valor_unitario": 0.45
+     },
+     {
+      "codigo": "SC-05",
+      "produto": "Pote de vidro 250 ml",
+      "quantidade": 116,
+      "unidade": "un",
+      "valor_unitario": 4.2
      }
     ]
    },
@@ -1927,30 +1927,6 @@
     ]
    },
    {
-    "bling_id": "P1092",
-    "numero": "1092",
-    "cliente_bling_id": "B0217",
-    "data": "2026-02-25",
-    "valor": 1028.01,
-    "situacao": "Atendido",
-    "itens": [
-     {
-      "codigo": "SC-04",
-      "produto": "Papel de seda",
-      "quantidade": 1334,
-      "unidade": "un",
-      "valor_unitario": 0.35
-     },
-     {
-      "codigo": "SC-08",
-      "produto": "Caixa para doces",
-      "quantidade": 250,
-      "unidade": "un",
-      "valor_unitario": 1.9
-     }
-    ]
-   },
-   {
     "bling_id": "P1057",
     "numero": "1057",
     "cliente_bling_id": "B0209",
@@ -1993,6 +1969,30 @@
       "codigo": "SC-08",
       "produto": "Caixa para doces",
       "quantidade": 443,
+      "unidade": "un",
+      "valor_unitario": 1.9
+     }
+    ]
+   },
+   {
+    "bling_id": "P1092",
+    "numero": "1092",
+    "cliente_bling_id": "B0217",
+    "data": "2026-03-02",
+    "valor": 1028.01,
+    "situacao": "Atendido",
+    "itens": [
+     {
+      "codigo": "SC-04",
+      "produto": "Papel de seda",
+      "quantidade": 1334,
+      "unidade": "un",
+      "valor_unitario": 0.35
+     },
+     {
+      "codigo": "SC-08",
+      "produto": "Caixa para doces",
+      "quantidade": 250,
       "unidade": "un",
       "valor_unitario": 1.9
      }
@@ -2294,30 +2294,6 @@
     ]
    },
    {
-    "bling_id": "P1093",
-    "numero": "1093",
-    "cliente_bling_id": "B0217",
-    "data": "2026-03-31",
-    "valor": 641.47,
-    "situacao": "Atendido",
-    "itens": [
-     {
-      "codigo": "SC-02",
-      "produto": "Sacola de papel com alça",
-      "quantidade": 110,
-      "unidade": "un",
-      "valor_unitario": 2.4
-     },
-     {
-      "codigo": "SC-07",
-      "produto": "Etiqueta adesiva",
-      "quantidade": 2424,
-      "unidade": "un",
-      "valor_unitario": 0.12
-     }
-    ]
-   },
-   {
     "bling_id": "P1051",
     "numero": "1051",
     "cliente_bling_id": "B0208",
@@ -2362,6 +2338,30 @@
       "quantidade": 42,
       "unidade": "un",
       "valor_unitario": 3.9
+     }
+    ]
+   },
+   {
+    "bling_id": "P1093",
+    "numero": "1093",
+    "cliente_bling_id": "B0217",
+    "data": "2026-04-05",
+    "valor": 641.47,
+    "situacao": "Atendido",
+    "itens": [
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 110,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-07",
+      "produto": "Etiqueta adesiva",
+      "quantidade": 2424,
+      "unidade": "un",
+      "valor_unitario": 0.12
      }
     ]
    },
@@ -2572,30 +2572,6 @@
     ]
    },
    {
-    "bling_id": "P1094",
-    "numero": "1094",
-    "cliente_bling_id": "B0217",
-    "data": "2026-05-09",
-    "valor": 791.52,
-    "situacao": "Atendido",
-    "itens": [
-     {
-      "codigo": "SC-02",
-      "produto": "Sacola de papel com alça",
-      "quantidade": 155,
-      "unidade": "un",
-      "valor_unitario": 2.4
-     },
-     {
-      "codigo": "SC-04",
-      "produto": "Papel de seda",
-      "quantidade": 994,
-      "unidade": "un",
-      "valor_unitario": 0.35
-     }
-    ]
-   },
-   {
     "bling_id": "P1052",
     "numero": "1052",
     "cliente_bling_id": "B0208",
@@ -2681,6 +2657,30 @@
       "quantidade": 99,
       "unidade": "un",
       "valor_unitario": 6.5
+     }
+    ]
+   },
+   {
+    "bling_id": "P1094",
+    "numero": "1094",
+    "cliente_bling_id": "B0217",
+    "data": "2026-05-14",
+    "valor": 791.52,
+    "situacao": "Atendido",
+    "itens": [
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 155,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-04",
+      "produto": "Papel de seda",
+      "quantidade": 994,
+      "unidade": "un",
+      "valor_unitario": 0.35
      }
     ]
    },
@@ -2997,30 +2997,6 @@
     ]
    },
    {
-    "bling_id": "P1095",
-    "numero": "1095",
-    "cliente_bling_id": "B0217",
-    "data": "2026-06-13",
-    "valor": 784.74,
-    "situacao": "Atendido",
-    "itens": [
-     {
-      "codigo": "SC-04",
-      "produto": "Papel de seda",
-      "quantidade": 952,
-      "unidade": "un",
-      "valor_unitario": 0.35
-     },
-     {
-      "codigo": "SC-05",
-      "produto": "Pote de vidro 250 ml",
-      "quantidade": 82,
-      "unidade": "un",
-      "valor_unitario": 4.2
-     }
-    ]
-   },
-   {
     "bling_id": "P1060",
     "numero": "1060",
     "cliente_bling_id": "B0209",
@@ -3065,6 +3041,30 @@
       "quantidade": 2102,
       "unidade": "un",
       "valor_unitario": 0.45
+     }
+    ]
+   },
+   {
+    "bling_id": "P1095",
+    "numero": "1095",
+    "cliente_bling_id": "B0217",
+    "data": "2026-06-18",
+    "valor": 784.74,
+    "situacao": "Atendido",
+    "itens": [
+     {
+      "codigo": "SC-04",
+      "produto": "Papel de seda",
+      "quantidade": 952,
+      "unidade": "un",
+      "valor_unitario": 0.35
+     },
+     {
+      "codigo": "SC-05",
+      "produto": "Pote de vidro 250 ml",
+      "quantidade": 82,
+      "unidade": "un",
+      "valor_unitario": 4.2
      }
     ]
    },
@@ -3302,30 +3302,6 @@
     ]
    },
    {
-    "bling_id": "P1096",
-    "numero": "1096",
-    "cliente_bling_id": "B0217",
-    "data": "2026-07-18",
-    "valor": 959.7,
-    "situacao": "Atendido",
-    "itens": [
-     {
-      "codigo": "SC-03",
-      "produto": "Caixa para presente",
-      "quantidade": 86,
-      "unidade": "un",
-      "valor_unitario": 4.8
-     },
-     {
-      "codigo": "SC-06",
-      "produto": "Fita de cetim",
-      "quantidade": 69,
-      "unidade": "un",
-      "valor_unitario": 6.5
-     }
-    ]
-   },
-   {
     "bling_id": "P1086",
     "numero": "1086",
     "cliente_bling_id": "B0214",
@@ -3416,6 +3392,30 @@
       "codigo": "SC-06",
       "produto": "Fita de cetim",
       "quantidade": 21,
+      "unidade": "un",
+      "valor_unitario": 6.5
+     }
+    ]
+   },
+   {
+    "bling_id": "P1096",
+    "numero": "1096",
+    "cliente_bling_id": "B0217",
+    "data": "2026-07-23",
+    "valor": 959.7,
+    "situacao": "Atendido",
+    "itens": [
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 86,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     },
+     {
+      "codigo": "SC-06",
+      "produto": "Fita de cetim",
+      "quantidade": 69,
       "unidade": "un",
       "valor_unitario": 6.5
      }
@@ -3645,30 +3645,6 @@
     ]
    },
    {
-    "bling_id": "P1097",
-    "numero": "1097",
-    "cliente_bling_id": "B0217",
-    "data": "2026-08-21",
-    "valor": 644.35,
-    "situacao": "Atendido",
-    "itens": [
-     {
-      "codigo": "SC-03",
-      "produto": "Caixa para presente",
-      "quantidade": 56,
-      "unidade": "un",
-      "valor_unitario": 4.8
-     },
-     {
-      "codigo": "SC-08",
-      "produto": "Caixa para doces",
-      "quantidade": 139,
-      "unidade": "un",
-      "valor_unitario": 1.9
-     }
-    ]
-   },
-   {
     "bling_id": "P1106",
     "numero": "1106",
     "cliente_bling_id": "B0218",
@@ -3689,6 +3665,30 @@
       "quantidade": 100,
       "unidade": "un",
       "valor_unitario": 3.9
+     }
+    ]
+   },
+   {
+    "bling_id": "P1097",
+    "numero": "1097",
+    "cliente_bling_id": "B0217",
+    "data": "2026-08-26",
+    "valor": 644.35,
+    "situacao": "Atendido",
+    "itens": [
+     {
+      "codigo": "SC-03",
+      "produto": "Caixa para presente",
+      "quantidade": 56,
+      "unidade": "un",
+      "valor_unitario": 4.8
+     },
+     {
+      "codigo": "SC-08",
+      "produto": "Caixa para doces",
+      "quantidade": 139,
+      "unidade": "un",
+      "valor_unitario": 1.9
      }
     ]
    },
@@ -3926,30 +3926,6 @@
     ]
    },
    {
-    "bling_id": "P1098",
-    "numero": "1098",
-    "cliente_bling_id": "B0217",
-    "data": "2026-09-21",
-    "valor": 682.04,
-    "situacao": "Atendido",
-    "itens": [
-     {
-      "codigo": "SC-02",
-      "produto": "Sacola de papel com alça",
-      "quantidade": 123,
-      "unidade": "un",
-      "valor_unitario": 2.4
-     },
-     {
-      "codigo": "SC-07",
-      "produto": "Etiqueta adesiva",
-      "quantidade": 2669,
-      "unidade": "un",
-      "valor_unitario": 0.12
-     }
-    ]
-   },
-   {
     "bling_id": "P1067",
     "numero": "1067",
     "cliente_bling_id": "B0210",
@@ -3970,6 +3946,30 @@
       "quantidade": 220,
       "unidade": "un",
       "valor_unitario": 6.5
+     }
+    ]
+   },
+   {
+    "bling_id": "P1098",
+    "numero": "1098",
+    "cliente_bling_id": "B0217",
+    "data": "2026-09-26",
+    "valor": 682.04,
+    "situacao": "Atendido",
+    "itens": [
+     {
+      "codigo": "SC-02",
+      "produto": "Sacola de papel com alça",
+      "quantidade": 123,
+      "unidade": "un",
+      "valor_unitario": 2.4
+     },
+     {
+      "codigo": "SC-07",
+      "produto": "Etiqueta adesiva",
+      "quantidade": 2669,
+      "unidade": "un",
+      "valor_unitario": 0.12
      }
     ]
    },
@@ -4207,7 +4207,7 @@
     "bling_id": "P1099",
     "numero": "1099",
     "cliente_bling_id": "B0217",
-    "data": "2026-10-29",
+    "data": "2026-11-03",
     "valor": 1009.39,
     "situacao": "Atendido",
     "itens": [
@@ -4372,10 +4372,27 @@
     ]
    },
    {
+    "bling_id": "P1123",
+    "numero": "1123",
+    "cliente_bling_id": "B0304",
+    "data": "2026-12-02",
+    "valor": 356.74,
+    "situacao": "Atendido",
+    "itens": [
+     {
+      "codigo": "SC-01",
+      "produto": "Caixa kraft média",
+      "quantidade": 80,
+      "unidade": "un",
+      "valor_unitario": 3.9
+     }
+    ]
+   },
+   {
     "bling_id": "P1100",
     "numero": "1100",
     "cliente_bling_id": "B0217",
-    "data": "2026-11-28",
+    "data": "2026-12-03",
     "valor": 653.44,
     "situacao": "Atendido",
     "itens": [
@@ -4392,23 +4409,6 @@
       "quantidade": 634,
       "unidade": "un",
       "valor_unitario": 0.45
-     }
-    ]
-   },
-   {
-    "bling_id": "P1123",
-    "numero": "1123",
-    "cliente_bling_id": "B0304",
-    "data": "2026-12-02",
-    "valor": 356.74,
-    "situacao": "Atendido",
-    "itens": [
-     {
-      "codigo": "SC-01",
-      "produto": "Caixa kraft média",
-      "quantidade": 80,
-      "unidade": "un",
-      "valor_unitario": 3.9
      }
     ]
    }

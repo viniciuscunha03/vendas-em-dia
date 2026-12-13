@@ -478,6 +478,16 @@
       }
     });
     bloco("b-propostas", "proposta_aberta", "Propostas em aberto", minutos("15:00"), its);
+    /* tarefa 11, etapa 6: pedir a nota poucos dias depois do pedido atendido (igual ao servidor) */
+    its = [];
+    contatos.forEach(function (c) {
+      var p = ultimoPedido(c.id);
+      if (usados[c.id] || !p || p.situacao !== "Atendido") return;
+      var dias = diasEntre(p.data, h);
+      if (dias >= PEDIR_NOTA_DE && dias <= PEDIR_NOTA_ATE && pesquisaNota(c.id).pode)
+        its.push(item("n-" + c.id, nomeCliente(c), "Pedido atendido há " + dias + " dias (" + ddmm(p.data) + ")", "se_der_tempo", 3, { tipo: "pedir_nota", contato_id: c.id }));
+    });
+    bloco("b-nota", "pedir_nota", "Pedir a nota", minutos("16:00"), its);
     var parados = [];
     contatos.forEach(function (c) {
       if (usados[c.id] || (c.proximo_data && c.proximo_data >= h)) return;
@@ -918,6 +928,7 @@
     return { ok: true, desfazer: true, mensagem: "Nota " + n + " registrada" + (baixa ? ": ligar até " + ddmm(prazo) + " às " + prazo.slice(11, 16) : nc && n <= 6 ? ". Pediu para não ser chamado: fica só no histórico" : "") };
   }
   /* tarefa 11, etapas 3 e 4: pedido da nota, travado como no servidor (igual a pesquisa_nota e pesquisa_mandei) */
+  var PEDIR_NOTA_DE = 3, PEDIR_NOTA_ATE = 7; /* igual a servidor/nucleo.py */
   function pesquisaNota(cid) {
     var c = contato(cid), p = c.nome.split(/\s+/)[0], motivo = "";
     if (naoChamarDe(c)) motivo = "Pediu para não ser chamado.";
