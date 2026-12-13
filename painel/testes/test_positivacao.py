@@ -1,6 +1,6 @@
 """Tarefa 6, etapa 2 (sessão das 04h de 13/12): positivação no placar da vendedora (documento do produto, item 6 da
-proposta): dos clientes da carteira, quantos compraram no mês. Carteira: sem quem pediu para não ser chamado e sem os
-encerrados, a mesma regra do dia. Aparece junto de "Compraram no mês". Servidor e demonstração iguais."""
+proposta): dos clientes ativos, quantos compraram no mês, com a do mesmo período do mês passado. Aparece junto de
+"Compraram no mês". Servidor e demonstração iguais."""
 import json
 import os
 import shutil
@@ -17,28 +17,16 @@ def compraram(p):
 
 
 class TestPositivacao(unittest.TestCase):
-    def test_conta_a_carteira_e_quem_comprou(self):
+    def test_parte_dos_clientes_ativos_com_o_mes_passado(self):
+        """Usuária de teste (13/12): a base é a dos clientes ativos do cartão ao lado, com a do mês passado junto."""
         p = apoio.painel()   # relógio em 07/12/2026
-        reg = p.reg
-        carteira = {c["id"] for c in reg.todos("contatos") if not p.nao_chamar(c) and c["etapa"] != "Encerrado"}
-        positivos = {reg.primeiro("pedido", x["id"], "contato") for x in reg.todos("pedidos") if "2026-12-01" <= x["data"] <= "2026-12-07"}
-        positivos &= carteira
-        pct = round(100 * len(positivos) / len(carteira))  # aqui sem empate de meio
-        self.assertGreater(len(positivos), 0)
-        self.assertEqual(compraram(p)["positivacao"],
-                         "Positivação: %d%% da carteira (%d de %d clientes)." % (pct, len(positivos), len(carteira)))
-
-    def test_quem_pediu_para_nao_ser_chamado_sai_da_carteira(self):
-        p = apoio.painel()
-        antes = compraram(p)["positivacao"]
-        cid = [c["id"] for c in p.reg.todos("contatos") if not p.nao_chamar(c)][0]
-        with p.reg.grupo("teste"):
-            p.reg.atualizar("contatos", cid, {"nao_chamar": 1})
-        depois = compraram(p)["positivacao"]
-        self.assertNotEqual(antes, depois)
-        n_antes = int(antes.split(" de ")[1].split()[0])
-        n_depois = int(depois.split(" de ")[1].split()[0])
-        self.assertEqual(n_depois, n_antes - 1)
+        nums = {n["nome"]: n for n in chamar(p, "GET", "/api/numeros")[1]["numeros"]}
+        ativos, comp = nums["Clientes ativos"]["valor"], nums["Compraram no mês"]["valor"]
+        self.assertGreater(comp, 0)
+        from servidor import util as u
+        self.assertTrue(nums["Compraram no mês"]["positivacao"].startswith(
+            "Positivação: %d%% dos clientes ativos (%d de %d). 1 a 7 de novembro: " % (u.porcentagem(comp, ativos), comp, ativos)))
+        self.assertRegex(nums["Compraram no mês"]["positivacao"], r"novembro: \d+%\.$")
 
     def test_tela_mostra_junto_de_compraram(self):
         with open(os.path.join(apoio.RAIZ, "web", "js", "06-numeros-conexoes.js"), encoding="utf-8") as f:

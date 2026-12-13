@@ -61,7 +61,7 @@ def principal():
                 dica: !!d && !d.hidden, blocos: blocos, nums: nums, texto: document.querySelector('main').innerText }; }""")
             nome = str(w)
             # tarefa 6, etapa 2 (13/12): a positivação aparece no cartão Compraram no mês
-            if "Positivação: " not in x["texto"] or "% da carteira" not in x["texto"]:
+            if "Positivação: " not in x["texto"] or "% dos clientes ativos" not in x["texto"]:
                 falhas.append("%s: falta a positivação em Compraram no mês" % nome)
             if x["sw"] > x["cw"]:
                 falhas.append("%s: rola para o lado (%d/%d)" % (nome, x["sw"], x["cw"]))

@@ -1748,12 +1748,11 @@ class Painel(Reunioes):
         cont, cont_ant = contatos(mes_ini, hoje), contatos(ant_ini, ant_ate)
         # 10/12 14h (sobra da vendedora): o valor vendido em reais vem primeiro, contra o MESMO período do mês anterior
         vend, vend_ant = vendido(mes_ini, hoje), vendido(ant_ini, ant_ate)
-        # tarefa 6, etapa 2 (13/12): positivação, a parte da carteira que comprou no mês. Carteira: quem não pediu para não
-        # ser chamado e não está encerrado (a mesma regra do dia). Porcentagem arredondada para cima no meio. Igual na demonstração.
-        carteira = {c["id"] for c in self.reg.todos("contatos") if not self.nao_chamar(c) and c["etapa"] != "Encerrado"}
-        positivos = len({dono[p["id"]] for p in pedidos if dono[p["id"]] in carteira and mes_ini <= p["data"] <= hoje})
-        pct = u.porcentagem(positivos, len(carteira))
-        positivacao = "Positivação: %d%% da carteira (%d de %s)." % (pct, positivos, u.plural(len(carteira), "cliente", "clientes"))
+        # tarefa 6, etapa 2 (13/12): positivação, a parte dos clientes ativos que comprou no mês. Usuária de teste (13/12):
+        # "9 clientes ativos e uma carteira de 29? 2 de 9 faria mais sentido", e queria comparar com o mês passado.
+        # A mesma regra de cliente ativo do cartão ao lado. Porcentagem com o meio para cima. Igual na demonstração.
+        positivacao = "Positivação: %d%% dos clientes ativos (%d de %d). %s: %d%%." % (
+            u.porcentagem(comp, ativos), comp, ativos, periodo_ant, u.porcentagem(comp_ant, ativos_ant))
         numeros = [
             {"nome": "Vendido no mês", "valor": u.dinheiro(vend), "unidade": "",
              "comparacao": "%s: %s. %s" % (periodo_ant, u.dinheiro(vend_ant), diferenca_vendido(vend, vend_ant)),
@@ -1764,8 +1763,8 @@ class Painel(Reunioes):
             {"nome": "Compraram no mês", "valor": comp, "unidade": "clientes",
              # 10/12 17h (vendedora): diz também Igual, a mais ou a menos, como Clientes ativos e Contatos
              "comparacao": "%s: %s." % (periodo_ant, u.plural(comp_ant, "cliente", "clientes")) + diferenca(comp, comp_ant),
-             "definicao": "Clientes diferentes com pelo menos um pedido de 01/%s até hoje. Positivação: dos clientes da carteira "
-                          "(sem quem pediu para não ser chamado e sem os encerrados), quantos compraram no mês." % hoje[5:7],
+             "definicao": "Clientes diferentes com pelo menos um pedido de 01/%s até hoje. Positivação: dos clientes ativos, quantos "
+                          "compraram no mês; a do mês passado usa os ativos daquele dia." % hoje[5:7],
              "positivacao": positivacao},
             {"nome": "Contatos registrados", "valor": cont, "unidade": "contatos",
              "comparacao": "%s: %s." % (periodo_ant, u.plural(cont_ant, "contato", "contatos")) + diferenca(cont, cont_ant),
