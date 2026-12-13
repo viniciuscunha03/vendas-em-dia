@@ -12,6 +12,7 @@ import re
 import shutil
 from datetime import timedelta
 
+from . import espera as esp_
 from . import sensivel
 from . import transcricao as tr
 from . import util as u
@@ -298,6 +299,19 @@ class Reunioes:
             if a["resultado"] == "problema" and not a["feito"]:
                 desde = a["quando"][:10]
                 return {"id": a["id"], "texto": a["corpo"] or a["titulo"], "desde": desde, "quando_rotulo": "desde " + u.ddmm(desde)}
+        return None
+
+    def nota_baixa_aberta(self, cid):
+        """Usuária de teste (13/12, cenário do detrator): a ficha diz em "Por que falar hoje" que a nota baixa espera a
+        ligação, com o motivo e o prazo. Quem pediu para não ser chamado não tem. Igual na demonstração (notaBaixaAberta)."""
+        if self.nao_chamar(self.reg.um("contatos", cid)):
+            return None
+        for a in reversed(self.atividades_de(cid)):
+            if a["resultado"] == "detrator" and not a["feito"]:
+                prazo = esp_.prazo_expediente(a["quando"], esp_.PRAZO_PROBLEMA_H, self.jornada)
+                return {"id": a["id"], "texto": "Ligar sobre a %s que deu em %s" % (a["titulo"].lower(), u.ddmm(a["quando"][:10])),
+                        "motivo": a["corpo"], "prazo_rotulo": "até %s às %s" % (u.ddmm(prazo), prazo[11:16]),
+                        "passou": prazo <= self.agora()[:16]}
         return None
 
     def proxima_reuniao(self, cid):

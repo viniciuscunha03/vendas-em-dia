@@ -38,6 +38,14 @@ def rodar(b, largo, falhas):
     pg.fill("[data-k=nota-motivo]", "A entrega veio sem aviso.")
     pg.click("[data-k=nota-salvar]")
     pg.wait_for_timeout(600)
+    # usuária de teste (13/12, cenário do detrator): Por que falar hoje diz que a nota baixa espera a ligação, sem rolar
+    nb = pg.locator("[data-k=f-nota-baixa]")
+    if not nb.count() or "nota 4 de 10" not in nb.inner_text() or "A entrega veio sem aviso" not in nb.inner_text():
+        falhas.append("%s: Por que falar hoje não diz que a nota baixa espera a ligação" % nome)
+    else:
+        cx = nb.bounding_box()
+        if cx["y"] + cx["height"] > pg.viewport_size["height"]:
+            falhas.append("%s: a nota baixa em Por que falar hoje fica abaixo da dobra" % nome)
     pg.evaluate("location.hash='#/hoje'")
     pg.wait_for_timeout(1500)
     texto = pg.locator("main").inner_text()

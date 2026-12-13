@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-c4zBvcldafOmd8+Co7qTbGAypwIvTNaLrxAjTuvJSro='; style-src 'sha256-NTXjcNJq1VA3+0QP93UNz9iyKYCjMIWoj0SXmehbicM='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-C0LQesb9d+Mp6EBVzGtLFVjA7rLn49DM6Z9Oba1eH0Y='; style-src 'sha256-NTXjcNJq1VA3+0QP93UNz9iyKYCjMIWoj0SXmehbicM='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2046,7 +2046,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
         giro: giroPorProduto(ps.map(function (p) { return { data: p.data, itens: JSON.parse(p.itens) }; }), h),
         lista: ps.slice().reverse().map(function (p) { return { numero: p.numero, data_rotulo: ddmmaaaa(p.data), valor_rotulo: dinheiro(p.valor), situacao: p.situacao, itens: JSON.parse(p.itens) }; }) },
       linha: linha.filter(function (x) { return !(x.tipo === "tarefa" && !x.feito); }), tarefas: tarefas, combinados: combinadosDoCliente(cid), proxima_reuniao: proximaReuniao(cid),
-      ultimo_combinado: ultimoCombinado(cid), problema_aberto: problemaAberto(cid), contou: oQueContou(c, linha),
+      ultimo_combinado: ultimoCombinado(cid), problema_aberto: problemaAberto(cid), nota_baixa: notaBaixaAberta(cid), contou: oQueContou(c, linha),
       conversas: associados("contato", cid, "conversa").map(function (i) { return { id: i, assunto: um("conversas", i).assunto }; }),
       whatsapp: !!c.telefone && !l.nao_chamar, espera: esp,
       pode_ligar: !!c.telefone && !l.nao_chamar, pode_email: !!c.email && !l.nao_chamar,
@@ -2879,6 +2879,20 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     for (var i = l.length - 1; i >= 0; i--) {
       var a = l[i];
       if (a.resultado === "problema" && !a.feito) { var d = a.quando.slice(0, 10); return { id: a.id, texto: a.corpo || a.titulo, desde: d, quando_rotulo: "desde " + ddmm(d) }; }
+    }
+    return null;
+  }
+  /* igual a servidor/reunioes.py nota_baixa_aberta: a nota baixa que espera a ligação, em Por que falar hoje */
+  function notaBaixaAberta(cid) {
+    if (naoChamarDe(contato(cid))) return null;
+    var l = atividadesDe(cid);
+    for (var i = l.length - 1; i >= 0; i--) {
+      var a = l[i];
+      if (a.resultado === "detrator" && !a.feito) {
+        var prazo = ESPERA.prazoExpediente(a.quando, ESPERA.PRAZO_PROBLEMA_H, jornada());
+        return { id: a.id, texto: "Ligar sobre a " + a.titulo.toLowerCase() + " que deu em " + ddmm(a.quando.slice(0, 10)), motivo: a.corpo,
+          prazo_rotulo: "até " + ddmm(prazo) + " às " + prazo.slice(11, 16), passou: prazo <= agora().slice(0, 16) };
+      }
     }
     return null;
   }
@@ -5049,6 +5063,12 @@ function blocoPorQue(f, escreveu) {
   var pr = f.proxima_reuniao;
   return el("section", { "class": "bloco-f porque-f", "aria-label": "Por que falar hoje" }, [
     el("h2", { text: f.nao_chamar ? "Próximo passo" : f.encerrado ? "Não chamar" : "Por que falar hoje" }),
+    /* usuária de teste (13/12, cenário do detrator): a nota baixa que espera a ligação vem antes do próximo passo */
+    f.nota_baixa ? el("div", { "class": "proximo", k: "f-nota-baixa" }, [el("div", { "class": "tx" }, [
+      el("div", { text: f.nota_baixa.texto }),
+      f.nota_baixa.motivo ? el("div", { "class": "d", text: "Motivo: " + f.nota_baixa.motivo }) : null,
+      el("div", { "class": "d" + (f.nota_baixa.passou ? " atrasado" : "") }, [f.nota_baixa.passou ? icone("alerta", 14) : null,
+        (f.nota_baixa.passou ? "Passou do prazo, era " : "Ligar ") + f.nota_baixa.prazo_rotulo])])]) : null,
     el("div", { "class": "proximo" }, [el("div", { "class": "tx" }, [
       el("div", { text: f.proximo_passo || "Nenhum próximo passo combinado" }),
       f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, rotuloRetorno(f.proximo_rotulo, f.atrasado) + (f.atrasado ? combinadoPara(f.proximo_data) : "")]) : null]),

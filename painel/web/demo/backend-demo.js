@@ -851,7 +851,7 @@
         giro: giroPorProduto(ps.map(function (p) { return { data: p.data, itens: JSON.parse(p.itens) }; }), h),
         lista: ps.slice().reverse().map(function (p) { return { numero: p.numero, data_rotulo: ddmmaaaa(p.data), valor_rotulo: dinheiro(p.valor), situacao: p.situacao, itens: JSON.parse(p.itens) }; }) },
       linha: linha.filter(function (x) { return !(x.tipo === "tarefa" && !x.feito); }), tarefas: tarefas, combinados: combinadosDoCliente(cid), proxima_reuniao: proximaReuniao(cid),
-      ultimo_combinado: ultimoCombinado(cid), problema_aberto: problemaAberto(cid), contou: oQueContou(c, linha),
+      ultimo_combinado: ultimoCombinado(cid), problema_aberto: problemaAberto(cid), nota_baixa: notaBaixaAberta(cid), contou: oQueContou(c, linha),
       conversas: associados("contato", cid, "conversa").map(function (i) { return { id: i, assunto: um("conversas", i).assunto }; }),
       whatsapp: !!c.telefone && !l.nao_chamar, espera: esp,
       pode_ligar: !!c.telefone && !l.nao_chamar, pode_email: !!c.email && !l.nao_chamar,
@@ -1684,6 +1684,20 @@
     for (var i = l.length - 1; i >= 0; i--) {
       var a = l[i];
       if (a.resultado === "problema" && !a.feito) { var d = a.quando.slice(0, 10); return { id: a.id, texto: a.corpo || a.titulo, desde: d, quando_rotulo: "desde " + ddmm(d) }; }
+    }
+    return null;
+  }
+  /* igual a servidor/reunioes.py nota_baixa_aberta: a nota baixa que espera a ligação, em Por que falar hoje */
+  function notaBaixaAberta(cid) {
+    if (naoChamarDe(contato(cid))) return null;
+    var l = atividadesDe(cid);
+    for (var i = l.length - 1; i >= 0; i--) {
+      var a = l[i];
+      if (a.resultado === "detrator" && !a.feito) {
+        var prazo = ESPERA.prazoExpediente(a.quando, ESPERA.PRAZO_PROBLEMA_H, jornada());
+        return { id: a.id, texto: "Ligar sobre a " + a.titulo.toLowerCase() + " que deu em " + ddmm(a.quando.slice(0, 10)), motivo: a.corpo,
+          prazo_rotulo: "até " + ddmm(prazo) + " às " + prazo.slice(11, 16), passou: prazo <= agora().slice(0, 16) };
+      }
     }
     return null;
   }

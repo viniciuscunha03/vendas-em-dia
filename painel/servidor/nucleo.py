@@ -1090,7 +1090,7 @@ class Painel(Reunioes):
                     linha=[x for x in linha if not (x["tipo"] == "tarefa" and not x["feito"])], tarefas=tarefas, conversas=convs,
                     combinados=self.combinados_do_cliente(cid), proxima_reuniao=self.proxima_reuniao(cid),
                     ultimo_combinado=self.ultimo_combinado(cid), problema_aberto=self.problema_aberto(cid),
-                    contou=self.o_que_contou(c, linha),
+                    nota_baixa=self.nota_baixa_aberta(cid), contou=self.o_que_contou(c, linha),
                     whatsapp=bool(c["telefone"]) and not l["nao_chamar"], espera=esp,
                     # 10/12 (vendedora, 15h24): quem pediu para não ser chamado não tem Ligar nem E-mail ativos
                     pode_ligar=bool(c["telefone"]) and not l["nao_chamar"], pode_email=bool(c["email"]) and not l["nao_chamar"],

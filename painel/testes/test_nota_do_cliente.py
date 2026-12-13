@@ -120,6 +120,21 @@ class TestNotaDoCliente(unittest.TestCase):
         chamar(p, "POST", "/api/desfazer", {})
         self.assertTrue([x for x in itens(p) if x["titulo"].startswith("Ligar para Mercado Sol")])
 
+    def test_ficha_diz_em_por_que_falar_hoje(self):
+        """Usuária de teste (13/12, cenário do detrator): a ficha não falava da nota baixa em Por que falar hoje."""
+        p = apoio.painel()
+        self.assertIsNone(chamar(p, "GET", "/api/clientes/5")[1]["nota_baixa"])
+        chamar(p, "POST", "/api/clientes/5/nota", {"nota": 2, "motivo": "Atrasou."})
+        nb = chamar(p, "GET", "/api/clientes/5")[1]["nota_baixa"]
+        self.assertTrue(nb["texto"].startswith("Ligar sobre a nota 2 de 10 que deu em "))
+        self.assertEqual(nb["motivo"], "Atrasou.")
+        self.assertRegex(nb["prazo_rotulo"], r"^até \d{2}/\d{2} às \d{2}:\d{2}$")
+        self.assertFalse(nb["passou"])
+        chamar(p, "POST", "/api/clientes/5/registrar", {"tipo": "ligacao", "resultado": "respondeu"})
+        self.assertIsNone(chamar(p, "GET", "/api/clientes/5")[1]["nota_baixa"])
+        chamar(p, "POST", "/api/clientes/20/nota", {"nota": 2})  # pediu para não ser chamado
+        self.assertIsNone(chamar(p, "GET", "/api/clientes/20")[1]["nota_baixa"])
+
     def test_desfazer_tira(self):
         p = apoio.painel()
         antes = len(itens(p))
