@@ -105,7 +105,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   5. Teste de verdade da usuária com o cenário do detrator (cenarios/consumidor/2026-12-08-detrator-sem-resposta.md) (feito 13/12, nota 3; corrigidos na mesma sessão a ligação pela ficha e a nota baixa em Por que falar hoje; três pontos seguem nas sobras)
   6. Pedir a nota poucos dias depois da entrega (feito 13/12: de 3 a 7 dias depois do pedido atendido; data de entrega no Bling a confirmar)
 - Decisões de 12/12 (sessão, o Vini pode mudar): a nota registrada à mão também conta nos 90 dias; registrar a nota não conta como último contato (a ligação feita conta); a nota não se liga sozinha a uma reclamação, porque o painel não sabe qual é.
-- Sobras (13/12, usuária de teste): a reclamação não vira problema aberto pela ficha (falta um jeito de registrar); o item da nota baixa não sobe para o Agora; o prazo de 48 horas de expediente aparece como data uma semana à frente e a vendedora esperava dois dias (é o que o documento do produto diz; foi ao Vini como pergunta em 13/12, sessão das 10h); a tarefa antiga do Estoque não diz que foi substituída (Cantina, sobra da tarefa 16 que ficou aqui).
+- Sobras (13/12, usuária de teste): a reclamação não vira problema aberto pela ficha (falta um jeito de registrar); o item da nota baixa não sobe para o Agora; o prazo de 48 horas de expediente aparece como data uma semana à frente e a vendedora esperava dois dias (é o que o documento do produto diz; foi ao Vini como pergunta em 13/12, sessão das 10h). Fechada em 13/12 (sessão das 10h, esperando o Vini): a revisão da Cantina diz que a tarefa do Estoque segue aberta, com despacho em 04/12.
 
 ### 6. Placar do vendedor
 - Agente: sessao (conferido por revisor e usuario-de-teste)

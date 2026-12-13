@@ -6,8 +6,9 @@
 
 - Tarefa 16 (todas as etapas) e tarefa 11 (todas as etapas): resumos na lista.
 - De antes, ainda esperando: tarefa 10 inteira (etapas 5 a 8), tarefa 4 etapas 1 a 3.
+- Revisão da reunião da Cantina (pequeno, aprovado pelo revisor e pela usuária de teste, nota 4): diz que a tarefa do Estoque segue aberta, com despacho em 04/12.
 - Aviso de Tarefas (pequeno, aprovado pelo revisor e pela usuária de teste, nota 5): marcar um retorno avisa "Feito: cliente", não mais "Respondeu".
-- Demonstração publicada às 11h14 com os cartões novos de Números e o aviso Feito.
+- Demonstração publicada às 11h21 com tudo isso.
 
 ## Em andamento e onde parou
 
@@ -22,13 +23,13 @@
 - A reclamação não vira problema aberto pela ficha; o item da nota baixa não sobe para o Agora (11; 1).
 - Usuária de teste quer, em Números, a lista de quem ainda não comprou no mês, com toque para chamar (6; 1).
 - Com nota baixa esperando, registrar um WhatsApp custa um toque a mais (11; 1).
-- A tarefa antiga do Estoque, na Cantina, não diz que foi trocada pela de despachar (16; 1). Está no limite de duas sessões: primeira coisa da próxima.
-- Fechada nesta sessão: o aviso "Respondeu" ao marcar um retorno.
+- Revisão da reunião: o bloco "Tarefa que já estava aberta" fala de duas tarefas com título no singular; no celular fica sob o rodapé dos botões (16; 0).
+- Fechadas nesta sessão: o aviso "Respondeu" ao marcar um retorno; a tarefa do Estoque da Cantina (a revisão diz que segue aberta, despacho em 04/12; usuária de teste nota 4).
 
 ## Próximo objetivo
 
 1. Recados do Vini na Sala (devolução primeiro).
-2. Sobra da Cantina (idade 1) e o risco do Enviar seguido na Caixa.
+2. O risco do Enviar seguido na Caixa e o título do bloco de tarefas abertas.
 3. Tarefa 6, etapas 5 e 6.
 
 ## Perguntas ao Vini

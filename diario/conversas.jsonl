@@ -281,3 +281,6 @@
 {"data": "2026-12-13", "rodada": "10h", "hora": "11:09", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 6, "texto": "Aprovado b08d99a: aviso Feito ao marcar retorno. Sobra: apagar rotuloItem, que ninguém usa."}
 {"data": "2026-12-13", "rodada": "10h", "hora": "11:09", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "tarefa": 6, "texto": "Nota 5 no aviso: agora diz Feito: Ateliê Margarida. A lista vem fechada e precisei abrir."}
 {"data": "2026-12-13", "rodada": "10h", "hora": "11:14", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 6, "texto": "Aprovado 7a8182a: tira a função de rótulo sem uso."}
+{"data": "2026-12-13", "rodada": "10h", "hora": "11:16", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 11, "texto": "Revise 7f8d338: a revisão da Cantina diz que a tarefa do Estoque segue aberta."}
+{"data": "2026-12-13", "rodada": "10h", "hora": "11:21", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 11, "texto": "Aprovado 7f8d338: bate com a transcrição, nada inventado, nada de saúde."}
+{"data": "2026-12-13", "rodada": "10h", "hora": "11:21", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "tarefa": 11, "texto": "Nota 4: bate com o gabarito; o título fala de uma tarefa e o bloco de duas."}
