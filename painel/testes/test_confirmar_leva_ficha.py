@@ -98,6 +98,12 @@ class TestConfirmarTudoLevaFicha(unittest.TestCase):
                    pedido_confirmar_tudo(self.pos, {"etapa": False, "dados": [], "pessoal": [], "lembretes": []}))[1]
         self.assertNotIn("ficha", r["gravados"])
         self.assertNotIn("Levado para a ficha", r["mensagem"])
+        depois = chamar(self.p, "GET", "/api/pos/%d" % self.eid)[1]  # revisor (13/12): o bloco segue para levar depois
+        self.assertTrue(depois["evento"]["registrado"])
+        self.assertTrue(depois["ficha"]["etapa"])
+        st, r2 = chamar(self.p, "POST", "/api/pos/%d/ficha" % self.eid, {"etapa": True})
+        self.assertEqual(st, 200)
+        self.assertEqual(self.ficha()["etapa"], "Em retomada")
 
     def test_um_campo_so_nao_leva_a_ficha(self):
         corpo = {"campos": {"resumo": self.pos["sugestao"]["conteudo"]["resumo"]}, "quais": ["resumo"],

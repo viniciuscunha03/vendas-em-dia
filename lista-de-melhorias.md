@@ -39,7 +39,7 @@ Horário de Brasília. Fábrica nova desde 11/12 às 12h51 (decisão do Vini): u
 ### 16. Teste de reunião com gabarito
 - Origem: frente B, decisão do Vini em 10/12 às 12h47
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: esperando o Vini nas sobras de 11/12 e 12/12, tarefa segue em construção. Sobras de 11/12: aprovadas pelo revisor às 04h37 e 05h05 (resumo no diário das 04h). Etapa 6 (Revisor 12/12: APROVADOS e6ecba3, fcdb05e e 9c69dcd. Resumo para o Vini: o Pietro, levado da conversa da Cantina, aparece no alto da ficha como segundo contato, com Ligar e Copiar; o lado pessoal marcado antes de Confirmar tudo não se perde mais e chega à ficha. Como ver: demonstração, Reuniões, Registrar conversa da pasta, Cantina, marcar o lado pessoal, Confirmar tudo, Levar para a ficha. Usuária de teste: nota 3, antes da correção das marcas.) (histórico em arquivo/lista-de-melhorias-ate-2026-12-12.md)
+- Estado: esperando o Vini (todas as etapas feitas; etapa 7 aprovada pelo revisor em 13/12 às 04h38 e 04h55). Resumo para o Vini: na revisão da reunião, Confirmar tudo leva à ficha o que está marcado (o lado pessoal só se marcado) e ficou um botão só de Levar para a ficha; a busca de Clientes acha a loja pelo segundo contato (o Pietro) e diz por quê; combinar a entrega com o Pietro vale até 08/12, como na conversa. Como ver: demonstração, Reuniões, Registrar conversa da pasta, Cantina, marcar o lado pessoal, Confirmar tudo, Ver ficha; depois Clientes, buscar Pietro. Usuária de teste: nota 4 no celular, 3 no computador antes da correção da busca. Sobras de 12/12 em esperando o Vini também (histórico no diário).
 - Objetivo: testar de ponta a ponta o que acontece depois de uma reunião: transcrição, resumo, o que vai para a ficha do cliente, o lado pessoal que o cliente contou, tarefas, agenda e follow-up, comparando com um gabarito.
 - Etapas:
   1. Três transcrições novas com clientes da base em `painel/reunioes/entrada/` (uma com assunto de saúde, uma bagunçada com combinado vago) (feito)
@@ -48,7 +48,7 @@ Horário de Brasília. Fábrica nova desde 11/12 às 12h51 (decisão do Vini): u
   4. Construir o que faltou: lado pessoal a confirmar, combinado sem data vira pergunta, registrar conversa da pasta, e-mail em branco não trava (feito 11/12)
   5. Sobras: telefone e assunto a retomar na ficha; etapa sugerida para cliente sem negócio (feito 12/12)
   6. Sobras de 12/12: Pietro como segundo contato com telefone e Ligar (feito 12/12 às 10h55); prazo vencido com selo (feito); tarefa do estoque como "Nós" fica como está (decisão de 12/12: os combinados têm dois lados, Nós e Cliente, e o texto já diz "estoque")
-  7. Sobras da usuária de teste em 12/12, 11h: a busca não acha o Pietro; "Combinar a entrega com o Pietro" fica até 04/12, o gabarito diz de 04/12 a 08/12; dois botões Levar para a ficha e um Confirmar tudo confundem; teste de navegador do não chamar com segundo contato e da marca limpa ao analisar de novo (falta)
+  7. Sobras da usuária de teste em 12/12, 11h (feito 13/12, commits d893fc8 e 4a6d48a): a busca não acha o Pietro; "Combinar a entrega com o Pietro" fica até 04/12, o gabarito diz de 04/12 a 08/12; dois botões Levar para a ficha e um Confirmar tudo confundem; teste de navegador do não chamar com segundo contato e da marca limpa ao analisar de novo
 
 ### 14. Redesenho do Vendas em Dia
 - Origem: pedido do Vini em 08/12 às 18h49
