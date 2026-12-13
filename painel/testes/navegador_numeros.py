@@ -60,6 +60,9 @@ def principal():
               return { sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
                 dica: !!d && !d.hidden, blocos: blocos, nums: nums, texto: document.querySelector('main').innerText }; }""")
             nome = str(w)
+            # tarefa 6, etapa 2 (13/12): a positivação aparece no cartão Compraram no mês
+            if "Positivação: " not in x["texto"] or "% da carteira" not in x["texto"]:
+                falhas.append("%s: falta a positivação em Compraram no mês" % nome)
             if x["sw"] > x["cw"]:
                 falhas.append("%s: rola para o lado (%d/%d)" % (nome, x["sw"], x["cw"]))
             if x["dica"]:
@@ -98,7 +101,9 @@ def principal():
             if ativos and not ativos[0]["cmp"].startswith("Em 7 de novembro: "):
                 falhas.append("%s: Clientes ativos não compara com o mesmo dia do mês anterior: %r" % (nome, ativos[0]["cmp"]))
             if antes:
-                pg.evaluate("location.hash = '#/clientes'")
+                # desde o recado do Vini de 10/12 (navegador_dica_tela.py) cada dica só aparece na tela de que fala; a
+                # primeira é do Início e de Tarefas, então é no Início que ela volta (antes o teste ia para Clientes)
+                pg.evaluate("location.hash = '#/inicio'")
                 pg.wait_for_timeout(500)
                 if not pg.evaluate("() => { const d = document.getElementById('dica'); return !!d && !d.hidden; }"):
                     falhas.append("%s: a dica de uso não voltou na tela seguinte" % nome)
