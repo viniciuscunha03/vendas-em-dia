@@ -1263,20 +1263,31 @@
 
   /* ------------------------------------------------------------ Números */
   /* tarefa 6, etapa 3: [feitos até a data, que venceram] entre ini e ate (regra explicada no servidor, retornos_em_dia) */
-  function retornosEmDia(tarefas, ini, ate) {
+  function retornosEmDia(tarefas, clientes, ini, ate) {
+    var itens = tarefas.filter(function (t) { return t.resultado !== "espera" && !(t.feito && !t.feito_em); })
+      .map(function (t) { return [t.vence, t.feito ? t.feito_em.slice(0, 10) : ""]; })
+      .concat(clientes.map(function (c) { return [c[0], c[1].indexOf(c[0]) >= 0 ? c[0] : ""]; }));
     var emDia = 0, venceram = 0;
-    tarefas.forEach(function (t) {
-      if (t.resultado === "espera" || !(ini <= t.vence && t.vence <= ate)) return;
-      if (t.feito && !t.feito_em) return;
-      var feita = !!t.feito && t.feito_em.slice(0, 10) <= t.vence;
-      if (t.vence < ate || feita) { venceram++; if (feita) emDia++; }
+    itens.forEach(function (x) {
+      if (!(ini <= x[0] && x[0] <= ate)) return;
+      var feita = !!x[1] && x[1] <= x[0];
+      if (x[0] < ate || feita) { venceram++; if (feita) emDia++; }
     });
     return [emDia, venceram];
   }
-  function textoRetornos(r, curto) {
-    if (!r[1]) return curto ? "nenhum venceu." : "Em dia: nenhum retorno venceu neste mês ainda.";
-    if (curto) return porcentagem(r[0], r[1]) + "%.";
-    return "Em dia: " + porcentagem(r[0], r[1]) + "% dos que venceram (" + r[0] + " de " + r[1] + ").";
+  /* (data do retorno, datas dos contatos) de quem tem retorno em Tarefas (igual ao servidor) */
+  function retornosDeClientes() {
+    var saida = [];
+    todos("contatos").forEach(function (c) {
+      var d = proximoDoCliente(c)[1];
+      if (d && !naoChamarDe(c) && c.etapa !== "Encerrado")
+        saida.push([d, atividadesDe(c.id).filter(function (a) { return TIPOS_CONTATO[a.tipo] && a.feito && a.resultado !== "nota" && a.resultado !== "detrator"; }).map(function (a) { return a.quando.slice(0, 10); })]);
+    });
+    return saida;
+  }
+  function textoRetornos(r, ant, periodoAnt) {
+    var frase = r[1] ? "Feitos até a data: " + porcentagem(r[0], r[1]) + "% dos que venceram até hoje." : "Nenhum retorno venceu neste mês ainda.";
+    return frase + " " + periodoAnt + ": " + (ant[1] ? porcentagem(ant[0], ant[1]) + "%." : "nenhum venceu.");
   }
   function numeros() {
     var h = hoje(), mi = h.slice(0, 8) + "01", af = maisDias(mi, -1), ai = af.slice(0, 8) + "01";
@@ -1305,14 +1316,16 @@
     /* tarefa 6, etapa 2: positivação, a parte dos clientes ativos que comprou no mês (igual ao servidor) */
     var at = ativos(h), atA = ativos(aa), cp = compraram(mi, h), cpA = compraram(ai, aa);
     var positivacao = "Positivação: " + porcentagem(cp, at) + "% dos clientes ativos (" + cp + " de " + at + "). " + periodoAnt + ": " + porcentagem(cpA, atA) + "%.";
-    var tarefas = todos("atividades", function (x) { return x.tipo === "tarefa"; }), ret = retornosEmDia(tarefas, mi, h), retA = retornosEmDia(tarefas, ai, aa);
+    var tarefas = todos("atividades", function (x) { return x.tipo === "tarefa"; }), clientesR = retornosDeClientes();
+    var ret = retornosEmDia(tarefas, clientesR, mi, h), retA = retornosEmDia(tarefas, clientesR, ai, aa);
     var nums = [
       { nome: "Vendido no mês", valor: dinheiro(vend), unidade: "", comparacao: periodoAnt + ": " + dinheiro(vendAnt) + ". " + difVendido(vend, vendAnt), definicao: "Soma dos valores dos pedidos de 01/" + h.slice(5, 7) + " até hoje." },
       { nome: "Clientes ativos", valor: ativos(h), unidade: "clientes", comparacao: "Em " + (+aa.slice(8, 10)) + " de " + ma + ": " + plural(ativos(aa), "cliente", "clientes") + "." + difQtd(ativos(h), ativos(aa)), definicao: "Clientes diferentes com pelo menos um pedido nos últimos " + REGRAS.dias_parado + " dias, contados até hoje." },
       { nome: "Compraram no mês", valor: compraram(mi, h), unidade: "clientes", comparacao: periodoAnt + ": " + plural(compraram(ai, aa), "cliente", "clientes") + "." + difQtd(compraram(mi, h), compraram(ai, aa)), definicao: "Clientes diferentes com pelo menos um pedido de 01/" + h.slice(5, 7) + " até hoje. Positivação: dos clientes ativos, quantos compraram no mês; a do mês passado usa os clientes ativos em " + (+aa.slice(8, 10)) + " de " + ma + ".", positivacao: positivacao },
       { nome: "Contatos registrados", valor: contatosN(mi, h), unidade: "contatos", comparacao: periodoAnt + ": " + plural(contatosN(ai, aa), "contato", "contatos") + "." + difQtd(contatosN(mi, h), contatosN(ai, aa)), definicao: "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês." },
-      { nome: "Retornos em dia", valor: ret[0], unidade: "retornos", comparacao: periodoAnt + ": " + plural(retA[0], "retorno", "retornos") + "." + difQtd(ret[0], retA[0]), parte: textoRetornos(ret) + " " + periodoAnt + ": " + textoRetornos(retA, true),
-        definicao: "Tarefas e retornos com data de 01/" + h.slice(5, 7) + " até hoje, marcados como feitos até a data combinada. Os de hoje só contam depois de feitos. A espera de resposta marcada à mão fica de fora: ela entra no tempo de resposta." }];
+      /* usuária de teste (13/12): o número diz "a de b" (igual ao servidor) */
+      { nome: "Retornos em dia", valor: ret[1] ? ret[0] + " de " + ret[1] : "Nenhum", unidade: "", comparacao: textoRetornos(ret, retA, periodoAnt),
+        definicao: "Tarefas e retornos dos clientes com data de 01/" + h.slice(5, 7) + " até hoje. O retorno do cliente conta como feito quando você registra um contato com ele no dia combinado; a tarefa, quando é marcada feita até a data. Os de hoje só contam depois de feitos. Mensagens esperando resposta ficam de fora: vão no tempo de resposta. Os atrasados estão em Tarefas, em Retornos atrasados." }];
     return { titulo: "Números de " + mes, periodo: "De " + ddmmaaaa(mi) + " a " + ddmmaaaa(h) + ". Compara com " + periodoAnt + ".", numeros: nums, vendido_rotulo: dinheiro(vend), vendido_ant_rotulo: dinheiro(vendAnt),
       funis: Object.keys(FUNIS).map(function (nome) { var f = funil(nome); return { funil: nome, aberto_rotulo: f.aberto_rotulo, etapas: f.etapas.map(function (e) { return { nome: e.nome, valor: e.valor, valor_rotulo: e.valor_rotulo, quantidade: e.quantidade }; }) }; }) };
   }

@@ -21,48 +21,65 @@ def tarefa(vence, feito=0, feito_em="", resultado=""):
     return {"vence": vence, "feito": feito, "feito_em": feito_em, "resultado": resultado}
 
 
-# (tarefas, ini, ate, esperado): hoje = 07/12
+# (tarefas, clientes, ini, ate, esperado): hoje = 07/12. Cliente: (data do retorno, datas dos contatos)
 CASOS = [
-    ([tarefa("2026-12-04")], "2026-12-01", "2026-12-07", [0, 1]),                                  # venceu e não foi feita
-    ([tarefa("2026-12-04", 1, "2026-12-04T17:00")], "2026-12-01", "2026-12-07", [1, 1]),           # feita no dia
-    ([tarefa("2026-12-04", 1, "2026-12-06T09:00")], "2026-12-01", "2026-12-07", [0, 1]),           # feita com atraso
-    ([tarefa("2026-12-07")], "2026-12-01", "2026-12-07", [0, 0]),                                  # vence hoje: ainda no prazo
-    ([tarefa("2026-12-07", 1, "2026-12-07T10:00")], "2026-12-01", "2026-12-07", [1, 1]),           # vence hoje e já foi feita
-    ([tarefa("2026-12-09")], "2026-12-01", "2026-12-07", [0, 0]),                                  # ainda não venceu
-    ([tarefa("2026-12-04", resultado="espera")], "2026-12-01", "2026-12-07", [0, 0]),              # espera fica de fora
-    ([tarefa("2026-12-04", 1, "")], "2026-12-01", "2026-12-07", [0, 0]),                           # feita sem data: fora
-    ([tarefa("2026-11-30", 1, "2026-11-30T08:00")], "2026-12-01", "2026-12-07", [0, 0]),           # mês passado
-    ([tarefa("2026-11-03", 1, "2026-11-02T08:00"), tarefa("2026-11-05")], "2026-11-01", "2026-11-07", [1, 2]),
+    ([tarefa("2026-12-04")], [], "2026-12-01", "2026-12-07", [0, 1]),                              # venceu e não foi feita
+    ([tarefa("2026-12-04", 1, "2026-12-04T17:00")], [], "2026-12-01", "2026-12-07", [1, 1]),       # feita no dia
+    ([tarefa("2026-12-04", 1, "2026-12-06T09:00")], [], "2026-12-01", "2026-12-07", [0, 1]),       # feita com atraso
+    ([tarefa("2026-12-07")], [], "2026-12-01", "2026-12-07", [0, 0]),                              # vence hoje: ainda no prazo
+    ([tarefa("2026-12-07", 1, "2026-12-07T10:00")], [], "2026-12-01", "2026-12-07", [1, 1]),       # vence hoje e já foi feita
+    ([tarefa("2026-12-09")], [], "2026-12-01", "2026-12-07", [0, 0]),                              # ainda não venceu
+    ([tarefa("2026-12-04", resultado="espera")], [], "2026-12-01", "2026-12-07", [0, 0]),          # espera fica de fora
+    ([tarefa("2026-12-04", 1, "")], [], "2026-12-01", "2026-12-07", [0, 0]),                       # feita sem data: fora
+    ([tarefa("2026-11-30", 1, "2026-11-30T08:00")], [], "2026-12-01", "2026-12-07", [0, 0]),       # mês passado
+    ([tarefa("2026-11-03", 1, "2026-11-02T08:00"), tarefa("2026-11-05")], [], "2026-11-01", "2026-11-07", [1, 2]),
+    # retornos dos clientes (usuária de teste, 13/12): contato no dia combinado, como em Tarefas
+    ([], [("2026-12-04", ["2026-12-04"])], "2026-12-01", "2026-12-07", [1, 1]),                   # contato no dia
+    ([], [("2026-12-04", ["2026-12-03"])], "2026-12-01", "2026-12-07", [0, 1]),                   # antes: ainda pendente lá
+    ([], [("2026-12-04", ["2026-12-06"])], "2026-12-01", "2026-12-07", [0, 1]),                   # depois: atrasado
+    ([], [("2026-12-07", [])], "2026-12-01", "2026-12-07", [0, 0]),                               # hoje, ainda no prazo
+    ([], [("2026-12-07", ["2026-12-07"])], "2026-12-01", "2026-12-07", [1, 1]),                   # hoje, já feito
 ]
 
 
 class TestRegra(unittest.TestCase):
     def test_casos(self):
-        self.assertEqual([list(retornos_em_dia(t, a, b)) for t, a, b, _ in CASOS], [e for _, _, _, e in CASOS])
+        self.assertEqual([list(retornos_em_dia(t, c, a, b)) for t, c, a, b, _ in CASOS], [e for *_, e in CASOS])
 
     @unittest.skipUnless(shutil.which("node"), "Node não instalado")
     def test_igual_na_demonstracao(self):
         prog = ("global.window={DADOS_FICTICIOS:require(%r),DESCRICOES_CONEXOES:require(%r),console:console,ATRASO_ANALISE:0};"
-                "require(%r);process.stdout.write(JSON.stringify(%s.map(function(c){return window.BackendDemo.retornosEmDia(c[0],c[1],c[2]);})))"
+                "require(%r);process.stdout.write(JSON.stringify(%s.map(function(c){return window.BackendDemo.retornosEmDia(c[0],c[1],c[2],c[3]);})))"
                 % (os.path.join(apoio.RAIZ, "dados", "ficticios.json"), os.path.join(apoio.RAIZ, "conectores", "descricoes.json"),
-                   os.path.join(apoio.RAIZ, "web", "demo", "backend-demo.js"), json.dumps([[t, a, b] for t, a, b, _ in CASOS])))
+                   os.path.join(apoio.RAIZ, "web", "demo", "backend-demo.js"), json.dumps([[t, c, a, b] for t, c, a, b, _ in CASOS])))
         saida = subprocess.run(["node", "-e", prog], capture_output=True, text=True, timeout=60, check=True).stdout
-        self.assertEqual(json.loads(saida), [e for _, _, _, e in CASOS])
+        self.assertEqual(json.loads(saida), [e for *_, e in CASOS])
 
 
 class TestNoPainel(unittest.TestCase):
     def test_cartao_muda_ao_fazer_a_tarefa(self):
-        p = apoio.painel()   # relógio em 07/12/2026 10h40; tarefa 13 venceu em 04/12, tarefa 12 vence hoje
+        """Relógio em 07/12 10h40. Venceram: a tarefa 13 (04/12) e os retornos da Joana (01/12) e da Lúcia (04/12), os
+        mesmos de Retornos atrasados em Tarefas. A tarefa 12 e os retornos de hoje ainda estão no prazo."""
+        p = apoio.painel()
         c = cartao(p)
-        self.assertEqual((c["valor"], c["comparacao"], c["parte"]), (0, "1 a 7 de novembro: 0 retornos. Igual.",
-                                                                    "Em dia: 0% dos que venceram (0 de 1). 1 a 7 de novembro: nenhum venceu."))
+        self.assertEqual((c["valor"], c["unidade"], c["comparacao"]),
+                         ("0 de 3", "", "Feitos até a data: 0% dos que venceram até hoje. 1 a 7 de novembro: nenhum venceu."))
         chamar(p, "POST", "/api/tarefas/12", {})
         self.assertEqual(p.reg.um("atividades", 12)["feito_em"], "2026-12-07T10:40")
-        c = cartao(p)
-        self.assertEqual((c["valor"], c["comparacao"], c["parte"]), (1, "1 a 7 de novembro: 0 retornos. 1 a mais.",
-                                                                    "Em dia: 50% dos que venceram (1 de 2). 1 a 7 de novembro: nenhum venceu."))
+        self.assertEqual(cartao(p)["valor"], "1 de 4")
         chamar(p, "POST", "/api/tarefas/13", {})   # feita hoje, depois do dia 04: atrasada
-        self.assertEqual(cartao(p)["valor"], 1)
+        self.assertEqual(cartao(p)["valor"], "1 de 4")
+
+    def test_retorno_de_hoje_feito_em_tarefas_conta(self):
+        """Usuária de teste (13/12): marcou a Ateliê Margarida em Retornos de hoje e o cartão não mudou."""
+        p = apoio.painel()
+        chamar(p, "POST", "/api/hoje", {"estados": {"c-26": "feito"}, "rotulo": "Respondeu"})
+        self.assertEqual(cartao(p)["valor"], "1 de 4")
+
+    def test_atrasado_feito_hoje_nao_conta_em_dia(self):
+        p = apoio.painel()
+        chamar(p, "POST", "/api/hoje", {"estados": {"c-4": "feito"}, "rotulo": "Respondeu"})
+        self.assertEqual(cartao(p)["valor"], "0 de 3")
 
     def test_desmarcar_e_desfazer_apagam_a_data(self):
         p = apoio.painel()
@@ -72,7 +89,7 @@ class TestNoPainel(unittest.TestCase):
         chamar(p, "POST", "/api/tarefas/12", {})
         chamar(p, "POST", "/api/desfazer", {})
         self.assertEqual(p.reg.um("atividades", 12)["feito_em"], "")
-        self.assertEqual(cartao(p)["valor"], 0)
+        self.assertEqual(cartao(p)["valor"], "0 de 3")
 
     def test_qualquer_caminho_grava_a_data(self):
         """O registro grava a data, não cada tela: Hoje, ficha e reunião marcam feito pelo mesmo atualizar."""
@@ -84,7 +101,7 @@ class TestNoPainel(unittest.TestCase):
 
     def test_tela_mostra_o_cartao(self):
         with open(os.path.join(apoio.RAIZ, "web", "js", "06-numeros-conexoes.js"), encoding="utf-8") as f:
-            self.assertIn('k: "parte-retornos"', f.read())
+            self.assertIn("String(n.valor)", f.read())   # "1 de 4" aparece como veio
 
 
 @unittest.skipUnless(shutil.which("node"), "Node não instalado")
@@ -93,6 +110,7 @@ class TestParidadeRetornos(unittest.TestCase):
         p = apoio.painel()
         pedidos = [["GET", "/api/numeros"], ["POST", "/api/tarefas/12", {}], ["GET", "/api/numeros"],
                    ["POST", "/api/tarefas/13", {}], ["GET", "/api/numeros"], ["POST", "/api/tarefas/12", {"feito": False}],
+                   ["POST", "/api/hoje", {"estados": {"c-26": "feito"}, "rotulo": "Respondeu"}],
                    ["GET", "/api/numeros"]]
         py = [dict(zip(("status", "dados"), chamar(p, *x))) for x in pedidos]
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:

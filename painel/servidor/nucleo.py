@@ -87,29 +87,33 @@ def outros_contatos(linha, principal):
     return saida
 
 
-def retornos_em_dia(tarefas, ini, ate):
-    """Tarefa 6, etapa 3: (feitos até a data, que venceram) entre ini e ate. Vencida em ate só conta se já foi feita
-    (ainda está no prazo). A espera marcada à mão fica de fora (regra da equipe de 08/12: vai no tempo de resposta).
-    Feita sem a data de quando (registro antigo) fica de fora, porque não se sabe se foi em dia. Igual na demonstração."""
+def retornos_em_dia(tarefas, clientes, ini, ate):
+    """Tarefa 6, etapa 3: (feitos até a data, que venceram) entre ini e ate.
+    Tarefas: feita até a data em que vence (feito_em). A espera marcada à mão fica de fora (regra da equipe de 08/12: vai
+    no tempo de resposta). Feita sem a data de quando (registro antigo) fica de fora, porque não se sabe se foi em dia.
+    Clientes (usuária de teste, 13/12: os Retornos de Tarefas não contavam): (data do retorno, datas dos contatos); o
+    retorno é feito em dia com um contato no próprio dia, como em Tarefas (contato antes, com a data mantida, ainda
+    deixa o retorno pendente lá). Vencido em ate só conta se já foi feito (ainda está no prazo). Igual na demonstração."""
+    itens = [(t["vence"], t["feito_em"][:10] if t["feito"] else "") for t in tarefas
+             if t["resultado"] != "espera" and not (t["feito"] and not t["feito_em"])]
+    itens += [(vence, vence if vence in datas else "") for vence, datas in clientes]
     em_dia = venceram = 0
-    for t in tarefas:
-        if t["resultado"] == "espera" or not (ini <= t["vence"] <= ate):
+    for vence, feito in itens:
+        if not (ini <= vence <= ate):
             continue
-        if t["feito"] and not t["feito_em"]:
-            continue
-        feita = bool(t["feito"]) and t["feito_em"][:10] <= t["vence"]
-        if t["vence"] < ate or feita:
+        feita = bool(feito) and feito <= vence
+        if vence < ate or feita:
             venceram += 1
             em_dia += feita
     return em_dia, venceram
 
 
-def texto_retornos(r, curto=False):
-    if not r[1]:
-        return "nenhum venceu." if curto else "Em dia: nenhum retorno venceu neste mês ainda."
-    if curto:
-        return "%d%%." % u.porcentagem(r[0], r[1])
-    return "Em dia: %d%% dos que venceram (%d de %d)." % (u.porcentagem(r[0], r[1]), r[0], r[1])
+def texto_retornos(r, ant, periodo_ant):
+    if r[1]:
+        frase = "Feitos até a data: %d%% dos que venceram até hoje." % u.porcentagem(r[0], r[1])
+    else:
+        frase = "Nenhum retorno venceu neste mês ainda."
+    return frase + " %s: %s" % (periodo_ant, ("%d%%." % u.porcentagem(ant[0], ant[1])) if ant[1] else "nenhum venceu.")
 
 
 class Painel(Reunioes):
@@ -1004,6 +1008,16 @@ class Painel(Reunioes):
         return " (simulação)" if getattr(self.con[tipo], "estado", "") == "simulado" else ""
 
     # ================================================================ Clientes
+    def _retornos_de_clientes(self):
+        """(data do retorno, datas dos contatos) de quem tem retorno em Tarefas: os mesmos clientes e a mesma data."""
+        saida = []
+        for c in self.reg.todos("contatos", ordem="id"):
+            data = self.proximo_do_cliente(c)[1]
+            if data and not self.nao_chamar(c) and c["etapa"] != "Encerrado":
+                saida.append((data, [a["quando"][:10] for a in self.atividades_de(c["id"])
+                                     if a["tipo"] in TIPOS_CONTATO and a["feito"] and a["resultado"] not in ("nota", "detrator")]))
+        return saida
+
     def nao_chamar(self, c):
         """Pediu para não ser chamado, no registro ou na base de clientes que simula o CRM."""
         base = self.crm.get((c["email"] or "").lower())
@@ -1779,8 +1793,8 @@ class Painel(Reunioes):
         # A mesma regra de cliente ativo do cartão ao lado. Porcentagem com o meio para cima. Igual na demonstração.
         positivacao = "Positivação: %d%% dos clientes ativos (%d de %d). %s: %d%%." % (
             u.porcentagem(comp, ativos), comp, ativos, periodo_ant, u.porcentagem(comp_ant, ativos_ant))
-        ret, ret_ant = retornos_em_dia(self.reg.todos("atividades", "tipo='tarefa'"), mes_ini, hoje), \
-            retornos_em_dia(self.reg.todos("atividades", "tipo='tarefa'"), ant_ini, ant_ate)
+        tarefas, clientes = self.reg.todos("atividades", "tipo='tarefa'"), self._retornos_de_clientes()
+        ret, ret_ant = retornos_em_dia(tarefas, clientes, mes_ini, hoje), retornos_em_dia(tarefas, clientes, ant_ini, ant_ate)
         numeros = [
             {"nome": "Vendido no mês", "valor": u.dinheiro(vend), "unidade": "",
              "comparacao": "%s: %s. %s" % (periodo_ant, u.dinheiro(vend_ant), diferenca_vendido(vend, vend_ant)),
@@ -1797,12 +1811,13 @@ class Painel(Reunioes):
             {"nome": "Contatos registrados", "valor": cont, "unidade": "contatos",
              "comparacao": "%s: %s." % (periodo_ant, u.plural(cont_ant, "contato", "contatos")) + diferenca(cont, cont_ant),
              "definicao": "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês."},
-            {"nome": "Retornos em dia", "valor": ret[0], "unidade": "retornos",
-             "comparacao": "%s: %s." % (periodo_ant, u.plural(ret_ant[0], "retorno", "retornos")) + diferenca(ret[0], ret_ant[0]),
-             "parte": texto_retornos(ret) + " %s: %s" % (periodo_ant, texto_retornos(ret_ant, curto=True)),
-             "definicao": "Tarefas e retornos com data de 01/%s até hoje, marcados como feitos até a data combinada. Os de hoje "
-                          "só contam depois de feitos. A espera de resposta marcada à mão fica de fora: ela entra no tempo de "
-                          "resposta." % hoje[5:7]}]
+            # usuária de teste (13/12): "0 retornos" em letra grande parecia "não fiz nenhum"; o número diz "a de b"
+            {"nome": "Retornos em dia", "valor": ("%d de %d" % ret) if ret[1] else "Nenhum", "unidade": "",
+             "comparacao": texto_retornos(ret, ret_ant, periodo_ant),
+             "definicao": "Tarefas e retornos dos clientes com data de 01/%s até hoje. O retorno do cliente conta como feito "
+                          "quando você registra um contato com ele no dia combinado; a tarefa, quando é marcada feita até a "
+                          "data. Os de hoje só contam depois de feitos. Mensagens esperando resposta ficam de "
+                          "fora: vão no tempo de resposta. Os atrasados estão em Tarefas, em Retornos atrasados." % hoje[5:7]}]
         funis = []
         for nome in self.funis:
             f = self.funil(nome)
