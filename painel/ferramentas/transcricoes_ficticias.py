@@ -321,7 +321,7 @@ def cantina():
             "lembretes": [{"texto": "Nenhuma mensagem de rotina para a Cantina enquanto a troca não chegar", "trecho": f("f9", "f10")},
                           {"texto": "Nenhuma mensagem de venda de 26/12 a 04/01: a Cantina fecha", "trecho": f("f25", "f26")}],
             "tarefa_antiga": {"titulo": "Ligar e reconhecer a troca atrasada das 40 caixas",
-                              "nota": "Feita nesta ligação: a Bia pediu desculpas e deu o novo prazo da troca."}}}
+                              "nota": "Feita nesta ligação: a Bia pediu desculpas e deu o novo prazo da troca. A do Estoque, Separar as 40 caixas, segue aberta: as caixas já estão separadas e o despacho ficou para 04/12."}}}
 
 
 def boa_mesa():
