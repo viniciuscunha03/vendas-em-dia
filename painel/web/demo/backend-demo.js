@@ -484,8 +484,8 @@
       var p = ultimoPedido(c.id);
       if (usados[c.id] || !p || p.situacao !== "Atendido") return;
       var dias = diasEntre(p.data, h);
-      if (dias >= PEDIR_NOTA_DE && dias <= PEDIR_NOTA_ATE && pesquisaNota(c.id).pode)
-        its.push(item("n-" + c.id, nomeCliente(c), "Pedido atendido há " + dias + " dias (" + ddmm(p.data) + ")", "se_der_tempo", 3, { tipo: "pedir_nota", contato_id: c.id }));
+      if (dias >= PEDIR_NOTA_DE && dias <= PEDIR_NOTA_ATE && (pesquisaNota(c.id).pode || notaPedidaHoje(c.id, h)))  /* pedida hoje: fica como feita (igual ao servidor) */
+        its.push(item("n-" + c.id, nomeCliente(c), "Pedido atendido há " + dias + " dias", "se_der_tempo", 3, { tipo: "pedir_nota", contato_id: c.id }));
     });
     bloco("b-nota", "pedir_nota", "Pedir a nota", minutos("16:00"), its);
     var parados = [];
@@ -510,8 +510,10 @@
       estado: { ref: plano(h, "ref", null), pede: plano(h, "pede", {}), mov: plano(h, "mov", {}), fechado: plano(h, "fechado", null) },
       avisos: avisos, prioridades: pri ? { itens: pri.conteudo.itens, origem: pri.origem, hora: pri.hora } : null };
   }
+  function notaPedidaHoje(cid, h) { return atividadesDe(cid).some(function (a) { return a.resultado === "pesquisa" && String(a.quando).slice(0, 10) === h; }); }
   function estadoDerivado(it, h, ag) {
     var a = it.acao, t = a.tipo, x;
+    if (t === "pedir_nota") return notaPedidaHoje(a.contato_id, h) ? "feito" : "pendente";
     if (t === "evento") { x = um("eventos", a.evento_id); return x && x.fim <= ag ? "feito" : "pendente"; }
     if (t === "pos") {
       x = um("eventos", a.evento_id);

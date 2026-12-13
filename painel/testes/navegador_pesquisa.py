@@ -43,6 +43,20 @@ def rodar(b, largo, falhas):
             falhas.append("%s: Pedir a nota não mostra a Floricultura Jasmim" % nome)
         elif "atendido há 4 dias" not in lin.inner_text():
             falhas.append("%s: o item não diz de quando é o pedido: %r" % (nome, lin.inner_text()))
+        else:
+            # a caixa do item abre a mensagem pronta (nada conta como feito sem o Mandei)
+            pg.locator("[data-k='marca:n-17']").click()
+            pg.wait_for_timeout(300)
+            if not pg.locator("[data-k=wa-texto]").count() or "de 0 a 10" not in pg.locator("[data-k=wa-texto]").input_value():
+                falhas.append("%s: a caixa de Pedir a nota não abre a mensagem pronta" % nome)
+            if pg.locator("[data-k='marca:n-17'][aria-checked=true]").count():
+                falhas.append("%s: a caixa de Pedir a nota marcou feito sem o Mandei" % nome)
+            pg.keyboard.press("Escape")
+            pg.wait_for_timeout(200)
+            lin.click()  # o toque na linha leva à ficha
+            pg.wait_for_timeout(400)
+            if not pg.evaluate("location.hash").startswith("#/clientes/17"):
+                falhas.append("%s: o toque em Pedir a nota não leva à ficha" % nome)
     pg.goto(DEMO + "#/clientes/5")
     pg.wait_for_selector("[data-k=f-pedir-nota]")
     caixa = pg.locator("[data-k=f-pedir-nota]").bounding_box()

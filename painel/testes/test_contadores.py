@@ -46,7 +46,7 @@ class TestContadorTarefas(unittest.TestCase):
         self.assertGreater(c["se_der_tempo"], 0)
         _, ct = apoio.chamar(p, "GET", "/api/contadores")
         self.assertEqual(ct["hoje"], sum(c.values()))
-        self.assertEqual(ct["hoje"], 22)            # 4 urgentes (com o problema aberto) + 13 para hoje + 3 se der tempo + 2 pedir a nota (13/12)
+        self.assertEqual(ct["hoje"], 22)            # 4 urgentes (com o problema aberto) + 13 para hoje + 3 se der tempo + 2 pedir a nota (13/12: Floricultura Jasmim e Marcos Vieira, que sem a base não tem retorno marcado)
 
     def test_feito_tira_um_e_fechar_nao_conta(self):
         p = apoio.painel()

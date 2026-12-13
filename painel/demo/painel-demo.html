@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8eiQ3wcZHAqPpjIXUdY4+oHdYJ1Ccx5cwJN9x1yAjjk='; style-src 'sha256-NTXjcNJq1VA3+0QP93UNz9iyKYCjMIWoj0SXmehbicM='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XLBmk1xaULR4NuKTwiHU1GPOnQ3hfZmSMfHFx8d+nps='; style-src 'sha256-CDWa1eXgNc8XSrQE4/2XRvgIfUvc88sr02l4wD4Rar0='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -382,6 +382,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .proximo .tx{flex:1;min-width:0}
 .proximo .d{font-weight:var(--p-medio);font-size:var(--t-meta);color:var(--suave);display:inline-flex;align-items:center;gap:5px}
 .proximo .d.atrasado{color:var(--urgente)}
+.proximo .d.nb-linha{display:flex}
 .tempo{display:grid}
 .ev-t{display:grid;grid-template-columns:auto 1fr;gap:2px var(--e3);padding:var(--e3) 0;border-top:1px solid var(--traco)}
 .ev-t:first-child{border-top:0}
@@ -1679,8 +1680,8 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       var p = ultimoPedido(c.id);
       if (usados[c.id] || !p || p.situacao !== "Atendido") return;
       var dias = diasEntre(p.data, h);
-      if (dias >= PEDIR_NOTA_DE && dias <= PEDIR_NOTA_ATE && pesquisaNota(c.id).pode)
-        its.push(item("n-" + c.id, nomeCliente(c), "Pedido atendido há " + dias + " dias (" + ddmm(p.data) + ")", "se_der_tempo", 3, { tipo: "pedir_nota", contato_id: c.id }));
+      if (dias >= PEDIR_NOTA_DE && dias <= PEDIR_NOTA_ATE && (pesquisaNota(c.id).pode || notaPedidaHoje(c.id, h)))  /* pedida hoje: fica como feita (igual ao servidor) */
+        its.push(item("n-" + c.id, nomeCliente(c), "Pedido atendido há " + dias + " dias", "se_der_tempo", 3, { tipo: "pedir_nota", contato_id: c.id }));
     });
     bloco("b-nota", "pedir_nota", "Pedir a nota", minutos("16:00"), its);
     var parados = [];
@@ -1705,8 +1706,10 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       estado: { ref: plano(h, "ref", null), pede: plano(h, "pede", {}), mov: plano(h, "mov", {}), fechado: plano(h, "fechado", null) },
       avisos: avisos, prioridades: pri ? { itens: pri.conteudo.itens, origem: pri.origem, hora: pri.hora } : null };
   }
+  function notaPedidaHoje(cid, h) { return atividadesDe(cid).some(function (a) { return a.resultado === "pesquisa" && String(a.quando).slice(0, 10) === h; }); }
   function estadoDerivado(it, h, ag) {
     var a = it.acao, t = a.tipo, x;
+    if (t === "pedir_nota") return notaPedidaHoje(a.contato_id, h) ? "feito" : "pendente";
     if (t === "evento") { x = um("eventos", a.evento_id); return x && x.fim <= ag ? "feito" : "pendente"; }
     if (t === "pos") {
       x = um("eventos", a.evento_id);
@@ -4267,7 +4270,10 @@ function caixaMarca(it, fixo) {
   var sim = it.estado !== "pendente";
   var nome = (it.acao.tipo === "contato" ? "Respondeu: " : it.acao.tipo === "cobranca" ? "Cobrado: " : it.acao.tipo === "problema" ? "Resolvido: " : "Feito: ") + it.titulo;
   return el("button", { type: "button", "class": "marca" + (sim ? " sim" : ""), role: "checkbox", "aria-checked": sim ? "true" : "false", "aria-label": nome, k: "marca:" + it.id,
-    on: { click: function () { marcar(it.id, sim ? "pendente" : "feito", sim ? "Voltou para a lista: " + it.titulo : nome); } } }, el("i", null, icone("check", 20)));
+    on: { click: function () {
+      /* revisor e usuária de teste (13/12): pedir a nota só conta com o Mandei; a caixa abre a mensagem pronta */
+      if (it.acao.tipo === "pedir_nota") { if (!sim) folhaWhatsApp(it.acao.contato_id, true); return; }
+      marcar(it.id, sim ? "pendente" : "feito", sim ? "Voltou para a lista: " + it.titulo : nome); } } }, el("i", null, icone("check", 20)));
 }
 function linhaItem(D, it) {
   return el("li", { "class": "it " + it.prioridade + (it.estado !== "pendente" ? " pronto" : "") }, [
@@ -5079,8 +5085,8 @@ function blocoPorQue(f, escreveu) {
     /* usuária de teste (13/12, cenário do detrator): a nota baixa que espera a ligação vem antes do próximo passo */
     f.nota_baixa ? el("div", { "class": "proximo", k: "f-nota-baixa" }, [el("div", { "class": "tx" }, [
       el("div", { text: f.nota_baixa.texto }),
-      f.nota_baixa.motivo ? el("div", { "class": "d", text: "Motivo: " + f.nota_baixa.motivo }) : null,
-      el("div", { "class": "d" + (f.nota_baixa.urgente ? " atrasado" : ""), k: "f-nota-baixa-prazo" }, [f.nota_baixa.urgente ? icone("alerta", 14) : null,
+      f.nota_baixa.motivo ? el("div", { "class": "d nb-linha", text: "Motivo: " + f.nota_baixa.motivo }) : null,
+      el("div", { "class": "d nb-linha" + (f.nota_baixa.urgente ? " atrasado" : ""), k: "f-nota-baixa-prazo" }, [f.nota_baixa.urgente ? icone("alerta", 14) : null,
         (f.nota_baixa.passou ? "Passou do prazo, era até " : "Prazo: até ") + f.nota_baixa.prazo_rotulo])])]) : null,
     el("div", { "class": "proximo" }, [el("div", { "class": "tx" }, [
       el("div", { text: f.proximo_passo || "Nenhum próximo passo combinado" }),

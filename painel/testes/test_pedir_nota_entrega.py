@@ -27,7 +27,7 @@ class TestPedirNotaDepoisDaEntrega(unittest.TestCase):
         its = itens_nota(p)
         self.assertEqual([it["acao"] for it in its], [{"tipo": "pedir_nota", "contato_id": JASMIM}])
         self.assertEqual(its[0]["titulo"], "Floricultura Jasmim")
-        self.assertRegex(its[0]["motivo"], r"^Pedido atendido há 4 dias \(03/12\)$")
+        self.assertRegex(its[0]["motivo"], r"^Pedido atendido há 4 dias$")
         self.assertEqual(its[0]["prioridade"], "se_der_tempo")
 
     def test_fora_da_janela_nao_entra(self):
@@ -35,11 +35,15 @@ class TestPedirNotaDepoisDaEntrega(unittest.TestCase):
         chamar(p, "POST", "/api/relogio", {"dias": 4})  # 8 dias depois do pedido
         self.assertEqual(itens_nota(p), [])
 
-    def test_mandei_tira_do_dia_e_nao_volta_em_90_dias(self):
+    def test_mandei_fica_feito_no_dia_e_nao_volta_em_90_dias(self):
         p = apoio.painel()
         texto = chamar(p, "GET", "/api/clientes/%d/pesquisa" % JASMIM)[1]["texto"]
         st, r = chamar(p, "POST", "/api/clientes/%d/pesquisa" % JASMIM, {"texto": texto})
         self.assertEqual(st, 200, r)
+        # revisor (13/12): pedida hoje, fica no dia como feita
+        its = itens_nota(p)
+        self.assertEqual([(it["id"], it["estado"]) for it in its], [("n-%d" % JASMIM, "feito")])
+        chamar(p, "POST", "/api/relogio", {"dias": 1})  # no dia seguinte, a trava dos 90 dias tira do dia
         self.assertEqual(itens_nota(p), [])
 
     def test_problema_aberto_trava(self):
@@ -60,7 +64,9 @@ class TestPedirNotaDepoisDaEntrega(unittest.TestCase):
 class TestParidadePedirNota(unittest.TestCase):
     def test_mesmo_resultado(self):
         p = apoio.painel()
-        pedidos = [["GET", "/api/hoje"], ["POST", "/api/relogio", {"dias": 4}], ["GET", "/api/hoje"]]
+        texto = chamar(apoio.painel(), "GET", "/api/clientes/%d/pesquisa" % JASMIM)[1]["texto"]
+        pedidos = [["GET", "/api/hoje"], ["POST", "/api/clientes/%d/pesquisa" % JASMIM, {"texto": texto}], ["GET", "/api/hoje"],
+                   ["GET", "/api/contadores"], ["POST", "/api/relogio", {"dias": 4}], ["GET", "/api/hoje"]]
         py = [dict(zip(("status", "dados"), chamar(p, *x))) for x in pedidos]
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
             json.dump(pedidos, f)
@@ -74,6 +80,8 @@ class TestParidadePedirNota(unittest.TestCase):
         self.assertEqual(nota(py[0]), nota(js[0]))
         self.assertTrue(nota(js[0]))
         self.assertEqual(nota(py[2]), nota(js[2]))
+        self.assertEqual(py[3], js[3])
+        self.assertEqual(nota(py[5]), nota(js[5]))
 
 
 if __name__ == "__main__":

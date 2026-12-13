@@ -525,8 +525,10 @@ class Painel(Reunioes):
             if c["id"] in usados or not p or p["situacao"] != "Atendido":
                 continue
             dias = u.dias_entre(p["data"], hoje)
-            if PEDIR_NOTA_DE <= dias <= PEDIR_NOTA_ATE and self.pesquisa_nota(c["id"])["pode"]:
-                its.append(item("n-%d" % c["id"], self.nome_cliente(c), "Pedido atendido há %d dias (%s)" % (dias, u.ddmm(p["data"])), "se_der_tempo", 3, {"tipo": "pedir_nota", "contato_id": c["id"]}))
+            # revisor (13/12): pedida hoje, a nota fica no dia como feita (conta no Feito e no Fechar o dia)
+            if PEDIR_NOTA_DE <= dias <= PEDIR_NOTA_ATE and (self.pesquisa_nota(c["id"])["pode"] or self._nota_pedida_hoje(c["id"], hoje)):
+                its.append(item("n-%d" % c["id"], self.nome_cliente(c), "Pedido atendido há %d dias" % dias, "se_der_tempo", 3,
+                                {"tipo": "pedir_nota", "contato_id": c["id"]}))
         bloco("b-nota", "pedir_nota", "Pedir a nota", u.minutos("16:00"), its)
 
         # 7. clientes parados
@@ -586,9 +588,14 @@ class Painel(Reunioes):
     def eventos_hoje_com(self, cid, hoje):
         return [e for e in self.eventos_do_dia(hoje) if cid in self.reg.associados("evento", e["id"], "contato")]
 
+    def _nota_pedida_hoje(self, cid, hoje):
+        return any(a["resultado"] == "pesquisa" and a["quando"][:10] == hoje for a in self.atividades_de(cid))
+
     def _estado_derivado(self, it, hoje, agora):
         a = it["acao"]
         t = a["tipo"]
+        if t == "pedir_nota":
+            return "feito" if self._nota_pedida_hoje(a["contato_id"], hoje) else "pendente"
         if t == "evento":
             ev = self.reg.um("eventos", a["evento_id"])
             return "feito" if ev and ev["fim"] <= agora else "pendente"
