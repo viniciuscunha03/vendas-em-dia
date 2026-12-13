@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PMAUzfhtSELqdfUXjpt8RhB+pYE1g57cqpzksmBCdfs='; style-src 'sha256-CDWa1eXgNc8XSrQE4/2XRvgIfUvc88sr02l4wD4Rar0='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2trW6OiU8YLgj9paFIWjBnt6vjhXQcI+Hz8IL8nMUH0='; style-src 'sha256-CDWa1eXgNc8XSrQE4/2XRvgIfUvc88sr02l4wD4Rar0='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2913,7 +2913,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       var a = l[i];
       if (a.resultado === "detrator" && !a.feito) {
         var prazo = ESPERA.prazoExpediente(a.quando, ESPERA.PRAZO_PROBLEMA_H, jornada());
-        return { id: a.id, texto: "Ligar sobre a " + a.titulo.toLowerCase() + " que deu em " + ddmm(a.quando.slice(0, 10)), motivo: a.corpo,
+        return { id: a.id, nota: a.titulo.toLowerCase(), texto: "Ligar sobre a " + a.titulo.toLowerCase() + " que deu em " + ddmm(a.quando.slice(0, 10)), motivo: a.corpo,
           prazo_rotulo: (prazo.slice(0, 10) === hoje() ? "hoje" : ddmm(prazo)) + " às " + prazo.slice(11, 16), passou: prazo <= agora().slice(0, 16), urgente: prazo.slice(0, 10) <= hoje() };
       }
     }
@@ -5321,7 +5321,7 @@ function folhaRegistrar(f) {
     enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/registrar", { tipo: tp ? tp.value : "", resultado: rs ? rs.value : "", texto: texto.value, proximo_passo: passo.value, proximo_data: data.value });
   });
   abrirFolha("Registrar contato", [el("p", { "class": "nota", text: f.nome }),
-    nb ? el("p", { "class": "nota", k: "reg-nota-baixa", text: "Ligação com Respondeu tira de Tarefas o Ligar sobre a " + nb.texto.replace(/^Ligar sobre a /, "").replace(/ que deu em .*$/, "") + "." }) : null,
+    nb ? el("p", { "class": "nota", k: "reg-nota-baixa", text: "Ligação com Respondeu tira de Tarefas o Ligar sobre a " + nb.nota + "." }) : null,
     el("fieldset", { "class": "campo", style: null }, [el("legend", { "class": "rot", text: "Como foi" }), grupo]),
     el("fieldset", { "class": "campo" }, [el("legend", { "class": "rot", text: "Resultado" }), res]),
     campo("Anotação", texto), campo("Próximo passo", passo), campo("Data do próximo passo", data), erro, salvar]);

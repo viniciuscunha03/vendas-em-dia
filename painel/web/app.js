@@ -1860,7 +1860,7 @@ function folhaRegistrar(f) {
     enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/registrar", { tipo: tp ? tp.value : "", resultado: rs ? rs.value : "", texto: texto.value, proximo_passo: passo.value, proximo_data: data.value });
   });
   abrirFolha("Registrar contato", [el("p", { "class": "nota", text: f.nome }),
-    nb ? el("p", { "class": "nota", k: "reg-nota-baixa", text: "Ligação com Respondeu tira de Tarefas o Ligar sobre a " + nb.texto.replace(/^Ligar sobre a /, "").replace(/ que deu em .*$/, "") + "." }) : null,
+    nb ? el("p", { "class": "nota", k: "reg-nota-baixa", text: "Ligação com Respondeu tira de Tarefas o Ligar sobre a " + nb.nota + "." }) : null,
     el("fieldset", { "class": "campo", style: null }, [el("legend", { "class": "rot", text: "Como foi" }), grupo]),
     el("fieldset", { "class": "campo" }, [el("legend", { "class": "rot", text: "Resultado" }), res]),
     campo("Anotação", texto), campo("Próximo passo", passo), campo("Data do próximo passo", data), erro, salvar]);

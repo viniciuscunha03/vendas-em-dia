@@ -311,7 +311,7 @@ class Reunioes:
                 prazo = esp_.prazo_expediente(a["quando"], esp_.PRAZO_PROBLEMA_H, self.jornada)
                 # revisor (13/12): o mesmo jeito de Tarefas ("hoje", urgente no dia do prazo)
                 dia = "hoje" if prazo[:10] == self.hoje() else u.ddmm(prazo)
-                return {"id": a["id"], "texto": "Ligar sobre a %s que deu em %s" % (a["titulo"].lower(), u.ddmm(a["quando"][:10])),
+                return {"id": a["id"], "nota": a["titulo"].lower(), "texto": "Ligar sobre a %s que deu em %s" % (a["titulo"].lower(), u.ddmm(a["quando"][:10])),
                         "motivo": a["corpo"], "prazo_rotulo": "%s às %s" % (dia, prazo[11:16]),
                         "passou": prazo <= self.agora()[:16], "urgente": prazo[:10] <= self.hoje()}
         return None

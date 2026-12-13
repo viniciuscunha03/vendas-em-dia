@@ -128,6 +128,7 @@ class TestNotaDoCliente(unittest.TestCase):
         nb = chamar(p, "GET", "/api/clientes/5")[1]["nota_baixa"]
         self.assertTrue(nb["texto"].startswith("Ligar sobre a nota 2 de 10 que deu em "))
         self.assertEqual(nb["motivo"], "Atrasou.")
+        self.assertEqual(nb["nota"], "nota 2 de 10")
         self.assertRegex(nb["prazo_rotulo"], r"^\d{2}/\d{2} às \d{2}:\d{2}$")
         self.assertFalse(nb["passou"] or nb["urgente"])
         chamar(p, "POST", "/api/relogio", {"dias": 10})  # revisor (13/12): prazo vencido

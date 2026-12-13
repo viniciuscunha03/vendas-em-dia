@@ -1717,7 +1717,7 @@
       var a = l[i];
       if (a.resultado === "detrator" && !a.feito) {
         var prazo = ESPERA.prazoExpediente(a.quando, ESPERA.PRAZO_PROBLEMA_H, jornada());
-        return { id: a.id, texto: "Ligar sobre a " + a.titulo.toLowerCase() + " que deu em " + ddmm(a.quando.slice(0, 10)), motivo: a.corpo,
+        return { id: a.id, nota: a.titulo.toLowerCase(), texto: "Ligar sobre a " + a.titulo.toLowerCase() + " que deu em " + ddmm(a.quando.slice(0, 10)), motivo: a.corpo,
           prazo_rotulo: (prazo.slice(0, 10) === hoje() ? "hoje" : ddmm(prazo)) + " às " + prazo.slice(11, 16), passou: prazo <= agora().slice(0, 16), urgente: prazo.slice(0, 10) <= hoje() };
       }
     }

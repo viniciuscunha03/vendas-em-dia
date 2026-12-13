@@ -63,6 +63,11 @@ def rodar(b, largo, falhas):
     if "2 pendentes" not in texto.split("Problemas abertos", 2)[-1][:60]:
         falhas.append("%s: Problemas abertos devia ter 2 pendentes depois da nota 4: %s" % (nome, texto[:300]))
     # revisor (12/12, 06h35): a ficha de quem pediu para não ser chamado (Feira Fina) cabe na tela do celular
+    # revisor (13/12): depois de registrar a nota, a trava do pedido diz "Ainda não dá para pedir a nota"
+    pg.goto(DEMO + "#/clientes/5")
+    pg.wait_for_selector("[data-k=f-pedir-trava]")
+    if not pg.locator("[data-k=f-pedir-trava]").inner_text().startswith("Ainda não dá para pedir a nota: "):
+        falhas.append("%s: a trava do pedido de nota não começa por Ainda não dá para pedir a nota" % nome)
     pg.goto(DEMO + "#/clientes/20")
     pg.wait_for_selector("[data-k=f-nota]")
     pg.click("[data-k=f-nota]")
