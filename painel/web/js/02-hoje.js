@@ -285,11 +285,12 @@ function cartaoAgora(D, p) {
 
 function caixaMarca(it, fixo) {
   var sim = it.estado !== "pendente";
-  var nome = (it.acao.tipo === "contato" ? "Respondeu: " : it.acao.tipo === "cobranca" ? "Cobrado: " : it.acao.tipo === "problema" ? "Resolvido: " : "Feito: ") + it.titulo;
-  return el("button", { type: "button", "class": "marca" + (sim ? " sim" : ""), role: "checkbox", "aria-checked": sim ? "true" : "false", "aria-label": nome, k: "marca:" + it.id,
+  var nota = it.acao.tipo === "pedir_nota";
+  var nome = (nota ? (sim ? "Nota já pedida hoje: " : "Pedir a nota: ") : it.acao.tipo === "contato" ? "Respondeu: " : it.acao.tipo === "cobranca" ? "Cobrado: " : it.acao.tipo === "problema" ? "Resolvido: " : "Feito: ") + it.titulo;
+  /* revisor e usuária de teste (13/12): pedir a nota só conta com o Mandei; a caixa abre a mensagem pronta (botão, não caixa de marcar) */
+  return el("button", { type: "button", "class": "marca" + (sim ? " sim" : ""), role: nota ? null : "checkbox", "aria-checked": nota ? null : (sim ? "true" : "false"), "aria-label": nome, k: "marca:" + it.id,
     on: { click: function () {
-      /* revisor e usuária de teste (13/12): pedir a nota só conta com o Mandei; a caixa abre a mensagem pronta */
-      if (it.acao.tipo === "pedir_nota") { if (!sim) folhaWhatsApp(it.acao.contato_id, true); return; }
+      if (nota) { if (sim) avisar("Nota já pedida hoje", false); else folhaWhatsApp(it.acao.contato_id, true); return; }
       marcar(it.id, sim ? "pendente" : "feito", sim ? "Voltou para a lista: " + it.titulo : nome); } } }, el("i", null, icone("check", 20)));
 }
 function linhaItem(D, it) {

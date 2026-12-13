@@ -52,12 +52,14 @@ class TestPedirNotaDepoisDaEntrega(unittest.TestCase):
             p.nova_atividade("anotacao", "Problema aberto", "Flores chegaram murchas.", JASMIM, resultado="problema", feito=0)
         self.assertEqual(itens_nota(p), [])
 
-    def test_feito_no_dia_nao_envia_nada(self):
+    def test_servidor_recusa_feito_sem_mandei(self):
+        """Revisor (13/12): marcar feito pelo caminho genérico não vale; só o Mandei conta."""
         p = apoio.painel()
         it = itens_nota(p)[0]
-        antes = len(chamar(p, "GET", "/api/clientes/%d" % JASMIM)[1]["linha"])
-        chamar(p, "POST", "/api/hoje", {"estados": {it["id"]: "feito"}, "rotulo": "Feito"})
-        self.assertEqual(len(chamar(p, "GET", "/api/clientes/%d" % JASMIM)[1]["linha"]), antes)
+        st, r = chamar(p, "POST", "/api/hoje", {"estados": {it["id"]: "feito"}, "rotulo": "Feito"})
+        self.assertEqual(st, 400)
+        self.assertIn("Mandei", r["erro"])
+        self.assertEqual(itens_nota(p)[0]["estado"], "pendente")
 
 
 @unittest.skipUnless(shutil.which("node"), "Node não instalado")

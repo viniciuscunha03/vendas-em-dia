@@ -541,6 +541,7 @@
         Object.keys(ests).forEach(function (iid) {
           var e = ests[iid];
           if (["pendente", "feito", "sem_resposta", "amanha"].indexOf(e) < 0 || !itens[iid]) throw new Erro("Ação desconhecida.");
+          if ((e === "feito" || e === "sem_resposta") && itens[iid].acao.tipo === "pedir_nota") throw new Erro("O pedido da nota só conta quando você toca em Mandei.");  /* igual ao servidor */
           atual[iid] = e;
           var extra = efeitoDoEstado(itens[iid], e) || "";
           if (extra && avisos.indexOf(extra) < 0) { avisos.push(extra); rotulo += extra; }  /* vários problemas do mesmo cliente, um lembrete só (igual ao servidor) */

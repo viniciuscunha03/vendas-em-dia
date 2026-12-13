@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XLBmk1xaULR4NuKTwiHU1GPOnQ3hfZmSMfHFx8d+nps='; style-src 'sha256-CDWa1eXgNc8XSrQE4/2XRvgIfUvc88sr02l4wD4Rar0='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kkpwc/pQrcpYLPJpx+00hwwOTT0PSNQa9C3BZs7E5LA='; style-src 'sha256-CDWa1eXgNc8XSrQE4/2XRvgIfUvc88sr02l4wD4Rar0='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -1737,6 +1737,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
         Object.keys(ests).forEach(function (iid) {
           var e = ests[iid];
           if (["pendente", "feito", "sem_resposta", "amanha"].indexOf(e) < 0 || !itens[iid]) throw new Erro("Ação desconhecida.");
+          if ((e === "feito" || e === "sem_resposta") && itens[iid].acao.tipo === "pedir_nota") throw new Erro("O pedido da nota só conta quando você toca em Mandei.");  /* igual ao servidor */
           atual[iid] = e;
           var extra = efeitoDoEstado(itens[iid], e) || "";
           if (extra && avisos.indexOf(extra) < 0) { avisos.push(extra); rotulo += extra; }  /* vários problemas do mesmo cliente, um lembrete só (igual ao servidor) */
@@ -4268,11 +4269,12 @@ function cartaoAgora(D, p) {
 
 function caixaMarca(it, fixo) {
   var sim = it.estado !== "pendente";
-  var nome = (it.acao.tipo === "contato" ? "Respondeu: " : it.acao.tipo === "cobranca" ? "Cobrado: " : it.acao.tipo === "problema" ? "Resolvido: " : "Feito: ") + it.titulo;
-  return el("button", { type: "button", "class": "marca" + (sim ? " sim" : ""), role: "checkbox", "aria-checked": sim ? "true" : "false", "aria-label": nome, k: "marca:" + it.id,
+  var nota = it.acao.tipo === "pedir_nota";
+  var nome = (nota ? (sim ? "Nota já pedida hoje: " : "Pedir a nota: ") : it.acao.tipo === "contato" ? "Respondeu: " : it.acao.tipo === "cobranca" ? "Cobrado: " : it.acao.tipo === "problema" ? "Resolvido: " : "Feito: ") + it.titulo;
+  /* revisor e usuária de teste (13/12): pedir a nota só conta com o Mandei; a caixa abre a mensagem pronta (botão, não caixa de marcar) */
+  return el("button", { type: "button", "class": "marca" + (sim ? " sim" : ""), role: nota ? null : "checkbox", "aria-checked": nota ? null : (sim ? "true" : "false"), "aria-label": nome, k: "marca:" + it.id,
     on: { click: function () {
-      /* revisor e usuária de teste (13/12): pedir a nota só conta com o Mandei; a caixa abre a mensagem pronta */
-      if (it.acao.tipo === "pedir_nota") { if (!sim) folhaWhatsApp(it.acao.contato_id, true); return; }
+      if (nota) { if (sim) avisar("Nota já pedida hoje", false); else folhaWhatsApp(it.acao.contato_id, true); return; }
       marcar(it.id, sim ? "pendente" : "feito", sim ? "Voltou para a lista: " + it.titulo : nome); } } }, el("i", null, icone("check", 20)));
 }
 function linhaItem(D, it) {

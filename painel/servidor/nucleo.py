@@ -639,6 +639,9 @@ class Painel(Reunioes):
                 for iid, est in ests.items():
                     if est not in ("pendente", "feito", "sem_resposta", "amanha") or iid not in itens:
                         raise Erro("Ação desconhecida.")
+                    if est in ("feito", "sem_resposta") and itens[iid]["acao"]["tipo"] == "pedir_nota":
+                        # revisor (13/12): pedir a nota só conta com o Mandei, também aqui no servidor
+                        raise Erro("O pedido da nota só conta quando você toca em Mandei.")
                     atual[iid] = est
                     extra = self._efeito_do_estado(itens[iid], est) or ""
                     if extra and extra not in avisos:  # sobra da tarefa 11 (13/12): vários problemas do mesmo cliente, um lembrete só

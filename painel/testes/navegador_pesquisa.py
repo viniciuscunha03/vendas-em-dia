@@ -49,7 +49,7 @@ def rodar(b, largo, falhas):
             pg.wait_for_timeout(300)
             if not pg.locator("[data-k=wa-texto]").count() or "de 0 a 10" not in pg.locator("[data-k=wa-texto]").input_value():
                 falhas.append("%s: a caixa de Pedir a nota não abre a mensagem pronta" % nome)
-            if pg.locator("[data-k='marca:n-17'][aria-checked=true]").count():
+            if pg.locator("[data-k='marca:n-17'].sim").count():
                 falhas.append("%s: a caixa de Pedir a nota marcou feito sem o Mandei" % nome)
             pg.keyboard.press("Escape")
             pg.wait_for_timeout(200)
