@@ -1,0 +1,109 @@
+"""Tarefa 6, etapa 3 (sessão das 10h de 13/12): "Retornos em dia" no placar da vendedora. Das tarefas e retornos que
+venceram no mês, quantos foram feitos até a data. O painel grava quando a tarefa foi feita (feito_em) num lugar só,
+para todos os caminhos que marcam feito. Servidor e demonstração iguais."""
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+from testes import apoio
+from testes.apoio import chamar
+from servidor.nucleo import retornos_em_dia
+
+
+def cartao(p):
+    return [n for n in chamar(p, "GET", "/api/numeros")[1]["numeros"] if n["nome"] == "Retornos em dia"][0]
+
+
+def tarefa(vence, feito=0, feito_em="", resultado=""):
+    return {"vence": vence, "feito": feito, "feito_em": feito_em, "resultado": resultado}
+
+
+# (tarefas, ini, ate, esperado): hoje = 07/12
+CASOS = [
+    ([tarefa("2026-12-04")], "2026-12-01", "2026-12-07", [0, 1]),                                  # venceu e não foi feita
+    ([tarefa("2026-12-04", 1, "2026-12-04T17:00")], "2026-12-01", "2026-12-07", [1, 1]),           # feita no dia
+    ([tarefa("2026-12-04", 1, "2026-12-06T09:00")], "2026-12-01", "2026-12-07", [0, 1]),           # feita com atraso
+    ([tarefa("2026-12-07")], "2026-12-01", "2026-12-07", [0, 0]),                                  # vence hoje: ainda no prazo
+    ([tarefa("2026-12-07", 1, "2026-12-07T10:00")], "2026-12-01", "2026-12-07", [1, 1]),           # vence hoje e já foi feita
+    ([tarefa("2026-12-09")], "2026-12-01", "2026-12-07", [0, 0]),                                  # ainda não venceu
+    ([tarefa("2026-12-04", resultado="espera")], "2026-12-01", "2026-12-07", [0, 0]),              # espera fica de fora
+    ([tarefa("2026-12-04", 1, "")], "2026-12-01", "2026-12-07", [0, 0]),                           # feita sem data: fora
+    ([tarefa("2026-11-30", 1, "2026-11-30T08:00")], "2026-12-01", "2026-12-07", [0, 0]),           # mês passado
+    ([tarefa("2026-11-03", 1, "2026-11-02T08:00"), tarefa("2026-11-05")], "2026-11-01", "2026-11-07", [1, 2]),
+]
+
+
+class TestRegra(unittest.TestCase):
+    def test_casos(self):
+        self.assertEqual([list(retornos_em_dia(t, a, b)) for t, a, b, _ in CASOS], [e for _, _, _, e in CASOS])
+
+    @unittest.skipUnless(shutil.which("node"), "Node não instalado")
+    def test_igual_na_demonstracao(self):
+        prog = ("global.window={DADOS_FICTICIOS:require(%r),DESCRICOES_CONEXOES:require(%r),console:console,ATRASO_ANALISE:0};"
+                "require(%r);process.stdout.write(JSON.stringify(%s.map(function(c){return window.BackendDemo.retornosEmDia(c[0],c[1],c[2]);})))"
+                % (os.path.join(apoio.RAIZ, "dados", "ficticios.json"), os.path.join(apoio.RAIZ, "conectores", "descricoes.json"),
+                   os.path.join(apoio.RAIZ, "web", "demo", "backend-demo.js"), json.dumps([[t, a, b] for t, a, b, _ in CASOS])))
+        saida = subprocess.run(["node", "-e", prog], capture_output=True, text=True, timeout=60, check=True).stdout
+        self.assertEqual(json.loads(saida), [e for _, _, _, e in CASOS])
+
+
+class TestNoPainel(unittest.TestCase):
+    def test_cartao_muda_ao_fazer_a_tarefa(self):
+        p = apoio.painel()   # relógio em 07/12/2026 10h40; tarefa 13 venceu em 04/12, tarefa 12 vence hoje
+        c = cartao(p)
+        self.assertEqual((c["valor"], c["comparacao"], c["parte"]), (0, "1 a 7 de novembro: 0 retornos. Igual.",
+                                                                    "Em dia: 0% dos que venceram (0 de 1). 1 a 7 de novembro: nenhum venceu."))
+        chamar(p, "POST", "/api/tarefas/12", {})
+        self.assertEqual(p.reg.um("atividades", 12)["feito_em"], "2026-12-07T10:40")
+        c = cartao(p)
+        self.assertEqual((c["valor"], c["comparacao"], c["parte"]), (1, "1 a 7 de novembro: 0 retornos. 1 a mais.",
+                                                                    "Em dia: 50% dos que venceram (1 de 2). 1 a 7 de novembro: nenhum venceu."))
+        chamar(p, "POST", "/api/tarefas/13", {})   # feita hoje, depois do dia 04: atrasada
+        self.assertEqual(cartao(p)["valor"], 1)
+
+    def test_desmarcar_e_desfazer_apagam_a_data(self):
+        p = apoio.painel()
+        chamar(p, "POST", "/api/tarefas/12", {})
+        chamar(p, "POST", "/api/tarefas/12", {"feito": False})
+        self.assertEqual(p.reg.um("atividades", 12)["feito_em"], "")
+        chamar(p, "POST", "/api/tarefas/12", {})
+        chamar(p, "POST", "/api/desfazer", {})
+        self.assertEqual(p.reg.um("atividades", 12)["feito_em"], "")
+        self.assertEqual(cartao(p)["valor"], 0)
+
+    def test_qualquer_caminho_grava_a_data(self):
+        """O registro grava a data, não cada tela: Hoje, ficha e reunião marcam feito pelo mesmo atualizar."""
+        p = apoio.painel()
+        p.desloc_dias = 1
+        with p.reg.grupo("Teste"):
+            p.reg.atualizar("atividades", 13, {"feito": 1})
+        self.assertEqual(p.reg.um("atividades", 13)["feito_em"], "2026-12-08T10:40")
+
+    def test_tela_mostra_o_cartao(self):
+        with open(os.path.join(apoio.RAIZ, "web", "js", "06-numeros-conexoes.js"), encoding="utf-8") as f:
+            self.assertIn('k: "parte-retornos"', f.read())
+
+
+@unittest.skipUnless(shutil.which("node"), "Node não instalado")
+class TestParidadeRetornos(unittest.TestCase):
+    def test_mesmo_resultado(self):
+        p = apoio.painel()
+        pedidos = [["GET", "/api/numeros"], ["POST", "/api/tarefas/12", {}], ["GET", "/api/numeros"],
+                   ["POST", "/api/tarefas/13", {}], ["GET", "/api/numeros"], ["POST", "/api/tarefas/12", {"feito": False}],
+                   ["GET", "/api/numeros"]]
+        py = [dict(zip(("status", "dados"), chamar(p, *x))) for x in pedidos]
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump(pedidos, f)
+        try:
+            saida = subprocess.run(["node", os.path.join(apoio.RAIZ, "testes", "paridade_runner.js"), f.name],
+                                   capture_output=True, text=True, timeout=60, check=True).stdout
+        finally:
+            os.unlink(f.name)
+        self.assertEqual(py, json.loads(saida))
+
+
+if __name__ == "__main__":
+    unittest.main()

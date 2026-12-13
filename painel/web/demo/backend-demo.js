@@ -95,7 +95,7 @@
     empresas: { cidade: "", segmento: "", bling_id: "", hubspot_id: "", criado_em: "" },
     contatos: { cargo: "", email: "", telefone: "", cidade: "", roteiro: "lojistas", etapa: "", proximo_passo: "", proximo_data: "", nao_chamar: 0, bling_id: "", hubspot_id: "", criado_em: "" },
     negocios: { valor: 0, etapa_desde: "", criado_em: "", hubspot_id: "" },
-    atividades: { titulo: "", corpo: "", quando: "", vence: "", feito: 1, origem: "painel", resultado: "", hubspot_id: "", gmail_thread_id: "", google_event_id: "", whatsapp_id: "" },
+    atividades: { titulo: "", corpo: "", quando: "", vence: "", feito: 1, feito_em: "", origem: "painel", resultado: "", hubspot_id: "", gmail_thread_id: "", google_event_id: "", whatsapp_id: "" },
     associacoes: {}, pedidos: { numero: "", situacao: "", itens: "[]" },
     conversas: { gmail_thread_id: "", assunto: "", categoria: "principal", estado: "precisa", ultima_em: "", outro_nome: "", outro_email: "", rascunho: "" },
     mensagens: { externo_id: "", de: "", nome: "", quando: "", corpo: "", minha: 0 },
@@ -132,6 +132,7 @@
   }
   function inserir(t, campos) {
     var o = Object.assign({}, PADROES[t], copia(campos));
+    if (t === "atividades" && o.feito && !o.feito_em) o.feito_em = o.quando;  /* tarefa 6, etapa 3 (igual ao servidor) */
     if (o.id == null) { var m = 0; S.t[t].forEach(function (x) { if (x.id > m) m = x.id; }); o.id = m + 1; }  /* como o SQLite: maior id + 1 */
     S.t[t].push(o); anotar(t, o.id, null); return o.id;
   }
@@ -141,7 +142,10 @@
     if (!o) throw new Error("não existe " + t + " " + id);
     var mudou = false; for (var k in campos) if (o[k] !== campos[k]) mudou = true;
     if (!mudou) return;
-    anotar(t, id, copia(o)); Object.assign(o, copia(campos));
+    anotar(t, id, copia(o));
+    /* tarefa 6, etapa 3: um lugar só grava quando a tarefa foi feita, para todos os caminhos (igual ao servidor) */
+    if (t === "atividades" && "feito" in campos && o.feito !== campos.feito && !("feito_em" in campos)) o.feito_em = campos.feito ? agora() : "";
+    Object.assign(o, copia(campos));
   }
   function apagar(t, id) {
     var l = S.t[t];
@@ -1258,6 +1262,22 @@
   }
 
   /* ------------------------------------------------------------ Números */
+  /* tarefa 6, etapa 3: [feitos até a data, que venceram] entre ini e ate (regra explicada no servidor, retornos_em_dia) */
+  function retornosEmDia(tarefas, ini, ate) {
+    var emDia = 0, venceram = 0;
+    tarefas.forEach(function (t) {
+      if (t.resultado === "espera" || !(ini <= t.vence && t.vence <= ate)) return;
+      if (t.feito && !t.feito_em) return;
+      var feita = !!t.feito && t.feito_em.slice(0, 10) <= t.vence;
+      if (t.vence < ate || feita) { venceram++; if (feita) emDia++; }
+    });
+    return [emDia, venceram];
+  }
+  function textoRetornos(r, curto) {
+    if (!r[1]) return curto ? "nenhum venceu." : "Em dia: nenhum retorno venceu neste mês ainda.";
+    if (curto) return porcentagem(r[0], r[1]) + "%.";
+    return "Em dia: " + porcentagem(r[0], r[1]) + "% dos que venceram (" + r[0] + " de " + r[1] + ").";
+  }
   function numeros() {
     var h = hoje(), mi = h.slice(0, 8) + "01", af = maisDias(mi, -1), ai = af.slice(0, 8) + "01";
     var mes = MESES_L[+h.slice(5, 7) - 1], ma = MESES_L[+af.slice(5, 7) - 1];
@@ -1285,11 +1305,14 @@
     /* tarefa 6, etapa 2: positivação, a parte dos clientes ativos que comprou no mês (igual ao servidor) */
     var at = ativos(h), atA = ativos(aa), cp = compraram(mi, h), cpA = compraram(ai, aa);
     var positivacao = "Positivação: " + porcentagem(cp, at) + "% dos clientes ativos (" + cp + " de " + at + "). " + periodoAnt + ": " + porcentagem(cpA, atA) + "%.";
+    var tarefas = todos("atividades", function (x) { return x.tipo === "tarefa"; }), ret = retornosEmDia(tarefas, mi, h), retA = retornosEmDia(tarefas, ai, aa);
     var nums = [
       { nome: "Vendido no mês", valor: dinheiro(vend), unidade: "", comparacao: periodoAnt + ": " + dinheiro(vendAnt) + ". " + difVendido(vend, vendAnt), definicao: "Soma dos valores dos pedidos de 01/" + h.slice(5, 7) + " até hoje." },
       { nome: "Clientes ativos", valor: ativos(h), unidade: "clientes", comparacao: "Em " + (+aa.slice(8, 10)) + " de " + ma + ": " + plural(ativos(aa), "cliente", "clientes") + "." + difQtd(ativos(h), ativos(aa)), definicao: "Clientes diferentes com pelo menos um pedido nos últimos " + REGRAS.dias_parado + " dias, contados até hoje." },
       { nome: "Compraram no mês", valor: compraram(mi, h), unidade: "clientes", comparacao: periodoAnt + ": " + plural(compraram(ai, aa), "cliente", "clientes") + "." + difQtd(compraram(mi, h), compraram(ai, aa)), definicao: "Clientes diferentes com pelo menos um pedido de 01/" + h.slice(5, 7) + " até hoje. Positivação: dos clientes ativos, quantos compraram no mês; a do mês passado usa os clientes ativos em " + (+aa.slice(8, 10)) + " de " + ma + ".", positivacao: positivacao },
-      { nome: "Contatos registrados", valor: contatosN(mi, h), unidade: "contatos", comparacao: periodoAnt + ": " + plural(contatosN(ai, aa), "contato", "contatos") + "." + difQtd(contatosN(mi, h), contatosN(ai, aa)), definicao: "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês." }];
+      { nome: "Contatos registrados", valor: contatosN(mi, h), unidade: "contatos", comparacao: periodoAnt + ": " + plural(contatosN(ai, aa), "contato", "contatos") + "." + difQtd(contatosN(mi, h), contatosN(ai, aa)), definicao: "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês." },
+      { nome: "Retornos em dia", valor: ret[0], unidade: "retornos", comparacao: periodoAnt + ": " + plural(retA[0], "retorno", "retornos") + "." + difQtd(ret[0], retA[0]), parte: textoRetornos(ret) + " " + periodoAnt + ": " + textoRetornos(retA, true),
+        definicao: "Tarefas e retornos com data de 01/" + h.slice(5, 7) + " até hoje, marcados como feitos até a data combinada. Os de hoje só contam depois de feitos. A espera de resposta marcada à mão fica de fora: ela entra no tempo de resposta." }];
     return { titulo: "Números de " + mes, periodo: "De " + ddmmaaaa(mi) + " a " + ddmmaaaa(h) + ". Compara com " + periodoAnt + ".", numeros: nums, vendido_rotulo: dinheiro(vend), vendido_ant_rotulo: dinheiro(vendAnt),
       funis: Object.keys(FUNIS).map(function (nome) { var f = funil(nome); return { funil: nome, aberto_rotulo: f.aberto_rotulo, etapas: f.etapas.map(function (e) { return { nome: e.nome, valor: e.valor, valor_rotulo: e.valor_rotulo, quantidade: e.quantidade }; }) }; }) };
   }
@@ -2256,6 +2279,7 @@
     armazena: !!ARM,
     transcricao: TR,  /* para o teste de paridade da leitura de arquivos */
     giroPorProduto: giroPorProduto,  /* para o teste de paridade do giro (test_giro.py) */
+    retornosEmDia: retornosEmDia,  /* para o teste da regra dos retornos em dia (test_retornos_em_dia.py) */
     porcentagem: porcentagem  /* para o teste do arredondamento (test_positivacao.py) */
   };
 })();

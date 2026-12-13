@@ -197,7 +197,8 @@ def percorrer(pg, nome, largo):
         r.toque("[data-k=w-numeros]")
         pg.wait_for_selector("#titulo-tela")
     assert "Números de dezembro" in pg.locator("#titulo-tela").inner_text()
-    assert pg.locator(".num").count() == 4   # 10/12 14h: "Vendido no mês" em reais entrou primeiro
+    assert pg.locator(".num").count() == 5   # 10/12 14h: "Vendido no mês" entrou primeiro; 13/12 10h: "Retornos em dia" no fim
+    assert pg.locator(".num .nm").last.inner_text() == "Retornos em dia"
     assert pg.locator(".num .nm").first.inner_text() == "Vendido no mês"
 
     r.comeca("ver as conexões")

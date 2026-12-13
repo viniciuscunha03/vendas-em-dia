@@ -87,6 +87,31 @@ def outros_contatos(linha, principal):
     return saida
 
 
+def retornos_em_dia(tarefas, ini, ate):
+    """Tarefa 6, etapa 3: (feitos até a data, que venceram) entre ini e ate. Vencida em ate só conta se já foi feita
+    (ainda está no prazo). A espera marcada à mão fica de fora (regra da equipe de 08/12: vai no tempo de resposta).
+    Feita sem a data de quando (registro antigo) fica de fora, porque não se sabe se foi em dia. Igual na demonstração."""
+    em_dia = venceram = 0
+    for t in tarefas:
+        if t["resultado"] == "espera" or not (ini <= t["vence"] <= ate):
+            continue
+        if t["feito"] and not t["feito_em"]:
+            continue
+        feita = bool(t["feito"]) and t["feito_em"][:10] <= t["vence"]
+        if t["vence"] < ate or feita:
+            venceram += 1
+            em_dia += feita
+    return em_dia, venceram
+
+
+def texto_retornos(r, curto=False):
+    if not r[1]:
+        return "nenhum venceu." if curto else "Em dia: nenhum retorno venceu neste mês ainda."
+    if curto:
+        return "%d%%." % u.porcentagem(r[0], r[1])
+    return "Em dia: %d%% dos que venceram (%d de %d)." % (u.porcentagem(r[0], r[1]), r[0], r[1])
+
+
 class Painel(Reunioes):
     def __init__(self, registro, conectores, sugestoes, ficticios, config, relogio=None, demo=False):
         self.reg = registro
@@ -118,6 +143,7 @@ class Painel(Reunioes):
             base = u.parse_iso(config["relogio"])
             base_rel = lambda: base + timedelta(minutes=int((time.monotonic() - self._inicio) // 60))  # noqa: E731
         self.relogio = lambda: base_rel() + timedelta(days=self.desloc_dias)
+        self.reg.relogio = self.agora  # o registro grava quando cada tarefa foi feita (tarefa 6, etapa 3)
         pasta = config.get("pasta_reunioes", "reunioes")
         self.con.setdefault("reunioes", PastaReunioes(pasta if os.path.isabs(pasta) else os.path.join(RAIZ, pasta)))
         self.sincronizado_em = ""
@@ -1753,6 +1779,8 @@ class Painel(Reunioes):
         # A mesma regra de cliente ativo do cartão ao lado. Porcentagem com o meio para cima. Igual na demonstração.
         positivacao = "Positivação: %d%% dos clientes ativos (%d de %d). %s: %d%%." % (
             u.porcentagem(comp, ativos), comp, ativos, periodo_ant, u.porcentagem(comp_ant, ativos_ant))
+        ret, ret_ant = retornos_em_dia(self.reg.todos("atividades", "tipo='tarefa'"), mes_ini, hoje), \
+            retornos_em_dia(self.reg.todos("atividades", "tipo='tarefa'"), ant_ini, ant_ate)
         numeros = [
             {"nome": "Vendido no mês", "valor": u.dinheiro(vend), "unidade": "",
              "comparacao": "%s: %s. %s" % (periodo_ant, u.dinheiro(vend_ant), diferenca_vendido(vend, vend_ant)),
@@ -1768,7 +1796,13 @@ class Painel(Reunioes):
              "positivacao": positivacao},
             {"nome": "Contatos registrados", "valor": cont, "unidade": "contatos",
              "comparacao": "%s: %s." % (periodo_ant, u.plural(cont_ant, "contato", "contatos")) + diferenca(cont, cont_ant),
-             "definicao": "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês."}]
+             "definicao": "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês."},
+            {"nome": "Retornos em dia", "valor": ret[0], "unidade": "retornos",
+             "comparacao": "%s: %s." % (periodo_ant, u.plural(ret_ant[0], "retorno", "retornos")) + diferenca(ret[0], ret_ant[0]),
+             "parte": texto_retornos(ret) + " %s: %s" % (periodo_ant, texto_retornos(ret_ant, curto=True)),
+             "definicao": "Tarefas e retornos com data de 01/%s até hoje, marcados como feitos até a data combinada. Os de hoje "
+                          "só contam depois de feitos. A espera de resposta marcada à mão fica de fora: ela entra no tempo de "
+                          "resposta." % hoje[5:7]}]
         funis = []
         for nome in self.funis:
             f = self.funil(nome)

@@ -57,7 +57,9 @@ CREATE TABLE IF NOT EXISTS diario(id INTEGER PRIMARY KEY, grupo INTEGER, tabela 
 TABELAS = {"empresas", "contatos", "negocios", "atividades", "associacoes", "pedidos", "conversas", "mensagens",
            "eventos", "sugestoes", "plano", "transcricoes", "analises", "combinados"}
 # colunas acrescentadas depois da primeira versão: entram em bancos antigos na abertura
-COLUNAS_NOVAS = [("eventos", "tipo", "TEXT DEFAULT ''"), ("eventos", "convite", "TEXT DEFAULT ''")]
+# feito_em (tarefa 6, etapa 3): quando a atividade foi marcada feita, para contar os retornos em dia
+COLUNAS_NOVAS = [("eventos", "tipo", "TEXT DEFAULT ''"), ("eventos", "convite", "TEXT DEFAULT ''"),
+                 ("atividades", "feito_em", "TEXT DEFAULT ''")]
 TIPOS_ATIVIDADE = {"anotacao", "reuniao", "ligacao", "email", "whatsapp", "tarefa"}
 GRUPOS_GUARDADOS = 20
 
@@ -75,6 +77,7 @@ class Registro:
         self.db.commit()
         self.trava = threading.RLock()
         self._grupo = None
+        self.relogio = None  # o painel liga o seu relógio aqui (hora de Brasília, com o avanço da demonstração)
 
     # ------------------------------------------------------------ leitura
     def um(self, tabela, id_):
@@ -160,6 +163,8 @@ class Registro:
 
     def inserir(self, tabela, campos):
         self._tabela(tabela)
+        if tabela == "atividades" and campos.get("feito", 1) and not campos.get("feito_em"):
+            campos = dict(campos, feito_em=campos.get("quando", ""))
         ks = list(campos)
         cur = self.db.execute("INSERT INTO %s(%s) VALUES(%s)" % (tabela, ",".join(ks), ",".join("?" * len(ks))),
                               tuple(campos[k] for k in ks))
@@ -173,6 +178,9 @@ class Registro:
         mudou = {k: v for k, v in campos.items() if antes.get(k) != v}
         if not mudou:
             return
+        if tabela == "atividades" and "feito" in mudou and "feito_em" not in campos:
+            # um lugar só para todos os caminhos que marcam ou desmarcam feito (Tarefas, ficha, reunião, Hoje)
+            mudou["feito_em"] = (self.relogio() if self.relogio else "") if mudou["feito"] else ""
         self._anotar(tabela, id_, antes)
         self.db.execute("UPDATE %s SET %s WHERE id=?" % (tabela, ",".join("%s=?" % k for k in mudou)),
                         tuple(mudou.values()) + (id_,))

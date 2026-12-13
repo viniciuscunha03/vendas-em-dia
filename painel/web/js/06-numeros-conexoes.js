@@ -28,6 +28,8 @@ TELAS.numeros = function () {
           el("h2", { "class": "nm", text: n.nome }), el("p", { "class": "cmp", text: n.comparacao }),
           /* tarefa 6, etapa 2: a positivação vai junto de Compraram no mês, sem um número a mais na tela */
           n.positivacao ? el("p", { "class": "cmp", k: "positivacao", text: n.positivacao }) : null,
+          /* tarefa 6, etapa 3: a parte em dia vai junto de Retornos em dia, do mesmo jeito */
+          n.parte ? el("p", { "class": "cmp", k: "parte-retornos", text: n.parte }) : null,
           el("details", { "class": "dobra" }, [el("summary", { k: "como-" + i }, "Como se conta"), el("p", { "class": "nota", text: n.definicao })])
         ]);
       })),
