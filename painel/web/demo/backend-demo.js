@@ -93,7 +93,7 @@
   var TABELAS = ["empresas", "contatos", "negocios", "atividades", "associacoes", "pedidos", "conversas", "mensagens", "eventos", "sugestoes", "plano", "transcricoes", "analises", "combinados", "retornos"];
   var PADROES = {
     empresas: { cidade: "", segmento: "", bling_id: "", hubspot_id: "", criado_em: "" },
-    contatos: { cargo: "", email: "", telefone: "", cidade: "", roteiro: "lojistas", etapa: "", proximo_passo: "", proximo_data: "", nao_chamar: 0, bling_id: "", hubspot_id: "", criado_em: "" },
+    contatos: { cargo: "", email: "", telefone: "", cidade: "", roteiro: "lojistas", etapa: "", proximo_passo: "", proximo_data: "", proximo_desde: "", nao_chamar: 0, bling_id: "", hubspot_id: "", criado_em: "" },
     negocios: { valor: 0, etapa_desde: "", criado_em: "", hubspot_id: "" },
     atividades: { titulo: "", corpo: "", quando: "", vence: "", feito: 1, feito_em: "", origem: "painel", resultado: "", hubspot_id: "", gmail_thread_id: "", google_event_id: "", whatsapp_id: "" },
     associacoes: {}, pedidos: { numero: "", situacao: "", itens: "[]" },
@@ -1282,9 +1282,12 @@
   /* um lugar só para trocar o próximo passo: o retorno que sai da ficha fica guardado (igual ao servidor) */
   function mudarProximoDoCliente(cid, passo, data) {
     var c = um("contatos", cid), ant = proximoDoCliente(c);
-    if (ant[1] && ant[1] !== data && retornoConta(c) && !tarefaDoRetorno(cid, ant[0], ant[1]))
+    var corrigida = c.proximo_desde.slice(0, 10) === hoje();  /* marcada e trocada no mesmo dia: correção (igual ao servidor) */
+    if (ant[1] && ant[1] !== data && !corrigida && retornoConta(c) && !tarefaDoRetorno(cid, ant[0], ant[1]))
       inserir("retornos", { contato_id: cid, vence: ant[1], passo: ant[0], fechado_em: agora() });
-    atualizar("contatos", cid, { proximo_passo: passo, proximo_data: data });
+    var mudou = { proximo_passo: passo, proximo_data: data };
+    if (data !== ant[1]) mudou.proximo_desde = agora();
+    atualizar("contatos", cid, mudou);
   }
   function retornoConta(c) { return !naoChamarDe(c) && c.etapa !== "Encerrado"; }
   function tarefaDoRetorno(cid, passo, data) { return atividadesDe(cid).some(function (a) { return a.tipo === "tarefa" && a.vence === data && a.titulo === passo; }); }
@@ -1342,7 +1345,7 @@
       { nome: "Contatos registrados", valor: contatosN(mi, h), unidade: "contatos", comparacao: periodoAnt + ": " + plural(contatosN(ai, aa), "contato", "contatos") + "." + difQtd(contatosN(mi, h), contatosN(ai, aa)), definicao: "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês." },
       /* usuária de teste (13/12): o número diz "a de b" (igual ao servidor) */
       { nome: "Retornos em dia", valor: ret[1] ? ret[0] + " de " + ret[1] : "Nenhum", unidade: "", comparacao: textoRetornos(ret, retA, periodoAnt),
-        definicao: "Tarefas e retornos dos clientes com data de 01/" + h.slice(5, 7) + " até hoje. O retorno do cliente conta como feito quando você registra um contato com ele no dia combinado; a tarefa, quando é marcada feita até a data. Os de hoje só contam depois de feitos. Mensagens esperando resposta ficam de fora: vão no tempo de resposta. Feito depois da data conta como atrasado. Os atrasados estão em Tarefas, em Retornos atrasados e em Tarefas avulsas." }];
+        definicao: "Tarefas e retornos dos clientes com data de 01/" + h.slice(5, 7) + " até hoje. O retorno do cliente conta como feito quando você registra um contato com ele no dia combinado; a tarefa, quando é marcada feita até a data. Os de hoje só contam depois de feitos. Mensagens esperando resposta ficam de fora: vão no tempo de resposta. Tentar contato sem resposta também conta. Feito depois da data conta como atrasado. Os atrasados estão em Tarefas, em Retornos atrasados e em Tarefas avulsas." }];
     return { titulo: "Números de " + mes, periodo: "De " + ddmmaaaa(mi) + " a " + ddmmaaaa(h) + ". Compara com " + periodoAnt + ".", numeros: nums, vendido_rotulo: dinheiro(vend), vendido_ant_rotulo: dinheiro(vendAnt),
       funis: Object.keys(FUNIS).map(function (nome) { var f = funil(nome); return { funil: nome, aberto_rotulo: f.aberto_rotulo, etapas: f.etapas.map(function (e) { return { nome: e.nome, valor: e.valor, valor_rotulo: e.valor_rotulo, quantidade: e.quantidade }; }) }; }) };
   }

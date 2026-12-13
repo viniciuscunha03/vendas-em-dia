@@ -61,7 +61,9 @@ TABELAS = {"empresas", "contatos", "negocios", "atividades", "associacoes", "ped
 # colunas acrescentadas depois da primeira versão: entram em bancos antigos na abertura
 # feito_em (tarefa 6, etapa 3): quando a atividade foi marcada feita, para contar os retornos em dia
 COLUNAS_NOVAS = [("eventos", "tipo", "TEXT DEFAULT ''"), ("eventos", "convite", "TEXT DEFAULT ''"),
-                 ("atividades", "feito_em", "TEXT DEFAULT ''")]
+                 ("atividades", "feito_em", "TEXT DEFAULT ''"),
+                 # proximo_desde (tarefa 6, revisor 13/12): quando a data do próximo passo foi marcada; trocar no mesmo dia é correção
+                 ("contatos", "proximo_desde", "TEXT DEFAULT ''")]
 TIPOS_ATIVIDADE = {"anotacao", "reuniao", "ligacao", "email", "whatsapp", "tarefa"}
 GRUPOS_GUARDADOS = 20
 

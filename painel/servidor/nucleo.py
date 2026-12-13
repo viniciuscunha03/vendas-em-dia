@@ -1017,9 +1017,14 @@ class Painel(Reunioes):
         remarcado) fica guardado em retornos, para o placar contar o que já passou, não só a data de agora."""
         c = self.reg.um("contatos", cid)
         antigo_passo, antiga = self.proximo_do_cliente(c)
-        if antiga and antiga != data and self._retorno_conta(c) and not self._tarefa_do_retorno(cid, antigo_passo, antiga):
+        # revisor (13/12): a data marcada e trocada no mesmo dia é correção, não um retorno a mais
+        corrigida = c["proximo_desde"][:10] == self.hoje()
+        if antiga and antiga != data and not corrigida and self._retorno_conta(c) and not self._tarefa_do_retorno(cid, antigo_passo, antiga):
             self.reg.inserir("retornos", {"contato_id": cid, "vence": antiga, "passo": antigo_passo, "fechado_em": self.agora()})
-        self.reg.atualizar("contatos", cid, {"proximo_passo": passo, "proximo_data": data})
+        mudou = {"proximo_passo": passo, "proximo_data": data}
+        if data != antiga:
+            mudou["proximo_desde"] = self.agora()
+        self.reg.atualizar("contatos", cid, mudou)
 
     def _retorno_conta(self, c):
         return not self.nao_chamar(c) and c["etapa"] != "Encerrado"
@@ -1844,7 +1849,7 @@ class Painel(Reunioes):
              "definicao": "Tarefas e retornos dos clientes com data de 01/%s até hoje. O retorno do cliente conta como feito "
                           "quando você registra um contato com ele no dia combinado; a tarefa, quando é marcada feita até a "
                           "data. Os de hoje só contam depois de feitos. Mensagens esperando resposta ficam de "
-                          "fora: vão no tempo de resposta. Feito depois da data conta como atrasado. Os atrasados estão em Tarefas, em "
+                          "fora: vão no tempo de resposta. Tentar contato sem resposta também conta. Feito depois da data conta como atrasado. Os atrasados estão em Tarefas, em "
                           "Retornos atrasados e em Tarefas avulsas." % hoje[5:7]}]
         funis = []
         for nome in self.funis:

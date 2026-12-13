@@ -97,6 +97,16 @@ class TestNoPainel(unittest.TestCase):
         chamar(p, "POST", "/api/desfazer", {})
         self.assertEqual(cartao(p)["valor"], "0 de 3")
 
+    def test_corrigir_a_data_no_mesmo_dia_nao_soma_retorno(self):
+        """Revisor (13/12): contato com nova data (20/12) e correção para 21/12 no mesmo dia: um retorno só no mês."""
+        p = apoio.painel()
+        chamar(p, "POST", "/api/clientes/26/registrar", {"tipo": "ligacao", "resultado": "respondeu", "texto": "",
+                                                          "proximo_passo": "Visita", "proximo_data": "2026-12-20"})
+        chamar(p, "POST", "/api/clientes/26/proximo", {"proximo_passo": "Visita", "proximo_data": "2026-12-21"})
+        self.assertEqual([r["vence"] for r in p.reg.todos("retornos")], ["2026-12-07"])
+        self.assertEqual(p.reg.um("contatos", 26)["proximo_data"], "2026-12-21")
+        self.assertNotIn("2026-12-20", [x[0] for x in p._retornos_de_clientes()])
+
     def test_atrasado_remarcado_segue_atrasado(self):
         p = apoio.painel()
         chamar(p, "POST", "/api/clientes/4/registrar", {"tipo": "ligacao", "resultado": "respondeu", "texto": "",
@@ -151,6 +161,9 @@ class TestParidadeRetornos(unittest.TestCase):
                    ["POST", "/api/clientes/4/registrar", {"tipo": "ligacao", "resultado": "respondeu", "texto": "",
                                                           "proximo_passo": "Mandar tabela", "proximo_data": "2026-12-15"}],
                    ["POST", "/api/clientes/24/proximo", {"proximo_passo": "Visita", "proximo_data": "2026-12-20"}],
+                   ["POST", "/api/clientes/26/registrar", {"tipo": "ligacao", "resultado": "respondeu", "texto": "",
+                                                           "proximo_passo": "Visita", "proximo_data": "2026-12-20"}],
+                   ["POST", "/api/clientes/26/proximo", {"proximo_passo": "Visita", "proximo_data": "2026-12-21"}],
                    ["GET", "/api/numeros"]]
         py = [dict(zip(("status", "dados"), chamar(p, *x))) for x in pedidos]
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
