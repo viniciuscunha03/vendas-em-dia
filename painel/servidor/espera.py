@@ -159,3 +159,32 @@ def da_conversa(mensagens):
     ultima_minha = max((i for i, m in enumerate(mensagens) if m["minha"]), default=-1)
     dele = [m for m in mensagens[ultima_minha + 1:] if not m["minha"]]
     return (dele[0]["quando"] if dele else None), len(dele)
+
+
+def tempos_de_resposta(mensagens, ini, ate, jornada):
+    """Tarefa 6, etapa 4: minutos de expediente da primeira mensagem do cliente (depois da minha última) até a minha
+    resposta, para cada resposta dada entre ini e ate (datas). Recebe as mensagens de uma conversa em ordem. A espera
+    marcada à mão não é mensagem: fica de fora (regra da equipe de 08/12). Igual na demonstração (ESPERA)."""
+    saida, desde = [], None
+    for m in mensagens:
+        if not m["minha"]:
+            desde = desde or m["quando"]
+        elif desde:
+            if ini <= m["quando"][:10] <= ate:
+                saida.append(minutos_expediente(desde, m["quando"], jornada))
+            desde = None
+    return saida
+
+
+def mediana(valores):
+    """O tempo do meio: metade das respostas saiu mais rápido. Com número par, a média dos dois do meio, para baixo."""
+    v = sorted(valores)
+    if not v:
+        return None
+    meio = len(v) // 2
+    return v[meio] if len(v) % 2 else (v[meio - 1] + v[meio]) // 2
+
+
+def rotulo_tempo(minutos):
+    """"40 min", "8 h": horas de expediente com o meio para cima."""
+    return "%d min" % minutos if minutos < 60 else "%d h" % ((minutos + 30) // 60)

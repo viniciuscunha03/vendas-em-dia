@@ -112,6 +112,11 @@ def retornos_em_dia(tarefas, clientes, ini, ate):
     return em_dia, venceram
 
 
+def texto_resposta(resp, ant, periodo_ant):
+    frase = ("Em %s, só no seu horário de trabalho." % u.plural(len(resp), "resposta", "respostas")) if resp else "Nenhuma resposta neste mês ainda."
+    return frase + " %s: %s" % (periodo_ant, (esp_.rotulo_tempo(esp_.mediana(ant)) + ".") if ant else "nenhuma resposta.")
+
+
 def texto_retornos(r, ant, periodo_ant):
     if r[1]:
         frase = "Feitos até a data: %d%% dos que venceram até hoje." % u.porcentagem(r[0], r[1])
@@ -1825,6 +1830,13 @@ class Painel(Reunioes):
         # A mesma regra de cliente ativo do cartão ao lado. Porcentagem com o meio para cima. Igual na demonstração.
         positivacao = "Positivação: %d%% dos clientes ativos (%d de %d). %s: %d%%." % (
             u.porcentagem(comp, ativos), comp, ativos, periodo_ant, u.porcentagem(comp_ant, ativos_ant))
+        conversas = {}
+        for m in self.reg.todos("mensagens", ordem="quando, id"):
+            conversas.setdefault(m["conversa_id"], []).append(m)
+
+        def respostas(a, b):
+            return [x for msgs in conversas.values() for x in esp_.tempos_de_resposta(msgs, a, b, self.jornada)]
+        resp, resp_ant = respostas(mes_ini, hoje), respostas(ant_ini, ant_ate)
         tarefas, clientes = self.reg.todos("atividades", "tipo='tarefa'"), self._retornos_de_clientes()
         ret, ret_ant = retornos_em_dia(tarefas, clientes, mes_ini, hoje), retornos_em_dia(tarefas, clientes, ant_ini, ant_ate)
         numeros = [
@@ -1843,6 +1855,13 @@ class Painel(Reunioes):
             {"nome": "Contatos registrados", "valor": cont, "unidade": "contatos",
              "comparacao": "%s: %s." % (periodo_ant, u.plural(cont_ant, "contato", "contatos")) + diferenca(cont, cont_ant),
              "definicao": "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês."},
+            # tarefa 6, etapa 4: tempo de resposta em horas de expediente, o do meio
+            {"nome": "Tempo de resposta", "valor": esp_.rotulo_tempo(esp_.mediana(resp)) if resp else "Sem resposta",
+             "unidade": "", "comparacao": texto_resposta(resp, resp_ant, periodo_ant),
+             "definicao": "Da primeira mensagem do cliente até a sua resposta, contando só o seu horário de trabalho "
+                          "(Bem-estar). Vale o tempo do meio: metade das suas respostas do mês saiu mais rápido. Entram "
+                          "as respostas de 01/%s até hoje. A espera que você marca à mão fica de fora, porque não tem a "
+                          "hora exata da mensagem." % hoje[5:7]},
             # usuária de teste (13/12): "0 retornos" em letra grande parecia "não fiz nenhum"; o número diz "a de b"
             {"nome": "Retornos em dia", "valor": ("%d de %d" % ret) if ret[1] else "Nenhum", "unidade": "",
              "comparacao": texto_retornos(ret, ret_ant, periodo_ant),

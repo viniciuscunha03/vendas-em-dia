@@ -1336,6 +1336,10 @@
     /* tarefa 6, etapa 2: positivação, a parte dos clientes ativos que comprou no mês (igual ao servidor) */
     var at = ativos(h), atA = ativos(aa), cp = compraram(mi, h), cpA = compraram(ai, aa);
     var positivacao = "Positivação: " + porcentagem(cp, at) + "% dos clientes ativos (" + cp + " de " + at + "). " + periodoAnt + ": " + porcentagem(cpA, atA) + "%.";
+    var convs = {};
+    todos("mensagens", null, porChaves("quando", "id")).forEach(function (m) { (convs[m.conversa_id] = convs[m.conversa_id] || []).push(m); });
+    function respostas(a, b) { var r = []; Object.keys(convs).forEach(function (k) { r = r.concat(ESPERA.temposDeResposta(convs[k], a, b, jornada())); }); return r; }
+    var resp = respostas(mi, h), respA = respostas(ai, aa);
     var tarefas = todos("atividades", function (x) { return x.tipo === "tarefa"; }), clientesR = retornosDeClientes();
     var ret = retornosEmDia(tarefas, clientesR, mi, h), retA = retornosEmDia(tarefas, clientesR, ai, aa);
     var nums = [
@@ -1343,6 +1347,10 @@
       { nome: "Clientes ativos", valor: ativos(h), unidade: "clientes", comparacao: "Em " + (+aa.slice(8, 10)) + " de " + ma + ": " + plural(ativos(aa), "cliente", "clientes") + "." + difQtd(ativos(h), ativos(aa)), definicao: "Clientes diferentes com pelo menos um pedido nos últimos " + REGRAS.dias_parado + " dias, contados até hoje." },
       { nome: "Compraram no mês", valor: compraram(mi, h), unidade: "clientes", comparacao: periodoAnt + ": " + plural(compraram(ai, aa), "cliente", "clientes") + "." + difQtd(compraram(mi, h), compraram(ai, aa)), definicao: "Clientes diferentes com pelo menos um pedido de 01/" + h.slice(5, 7) + " até hoje. Positivação: dos clientes ativos, quantos compraram no mês; a do mês passado usa os clientes ativos em " + (+aa.slice(8, 10)) + " de " + ma + ".", positivacao: positivacao },
       { nome: "Contatos registrados", valor: contatosN(mi, h), unidade: "contatos", comparacao: periodoAnt + ": " + plural(contatosN(ai, aa), "contato", "contatos") + "." + difQtd(contatosN(mi, h), contatosN(ai, aa)), definicao: "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês." },
+      /* tarefa 6, etapa 4: tempo de resposta em horas de expediente, o do meio (igual ao servidor) */
+      { nome: "Tempo de resposta", valor: resp.length ? ESPERA.rotuloTempo(ESPERA.mediana(resp)) : "Sem resposta", unidade: "",
+        comparacao: (resp.length ? "Em " + plural(resp.length, "resposta", "respostas") + ", só no seu horário de trabalho." : "Nenhuma resposta neste mês ainda.") + " " + periodoAnt + ": " + (respA.length ? ESPERA.rotuloTempo(ESPERA.mediana(respA)) + "." : "nenhuma resposta."),
+        definicao: "Da primeira mensagem do cliente até a sua resposta, contando só o seu horário de trabalho (Bem-estar). Vale o tempo do meio: metade das suas respostas do mês saiu mais rápido. Entram as respostas de 01/" + h.slice(5, 7) + " até hoje. A espera que você marca à mão fica de fora, porque não tem a hora exata da mensagem." },
       /* usuária de teste (13/12): o número diz "a de b" (igual ao servidor) */
       { nome: "Retornos em dia", valor: ret[1] ? ret[0] + " de " + ret[1] : "Nenhum", unidade: "", comparacao: textoRetornos(ret, retA, periodoAnt),
         definicao: "Tarefas e retornos dos clientes com data de 01/" + h.slice(5, 7) + " até hoje. O retorno do cliente conta como feito quando você registra um contato com ele no dia combinado; a tarefa, quando é marcada feita até a data. Os de hoje só contam depois de feitos. Mensagens esperando resposta ficam de fora: vão no tempo de resposta. Tentar contato sem resposta também conta. Feito depois da data conta como atrasado. Os atrasados estão em Tarefas, em Retornos atrasados e em Tarefas avulsas." }];
@@ -1625,7 +1633,23 @@
     function esperaReal(desde, ag) { var m = minutosReais(desde, ag); return { minutos: m, rotulo: rotuloReal(m) }; }
     /* tarefa 10, etapa 7: espera marcada à mão não tem a hora exata da mensagem (igual a servidor/espera.py) */
     function esperaAproximada(desde, ag) { var r = esperaReal(desde, ag); return { minutos: r.minutos, rotulo: r.minutos < 60 ? "Espera há menos de 1 h" : r.rotulo.replace("Espera há ", "Espera há cerca de ") }; }
-    return { minutosExpediente: minutosExpediente, validarJornada: validarJornada, atrasada: atrasada, rotuloHorario: rotuloHorario, comHorario: comHorario, prazoExpediente: prazoExpediente, PRAZO_PROBLEMA_H: PRAZO_PROBLEMA_H, LIMITE_ATRASO_H: LIMITE_ATRASO_H, rotulo: rotulo, espera: espera, daConversa: daConversa, minutosReais: minutosReais, rotuloReal: rotuloReal, esperaReal: esperaReal, esperaAproximada: esperaAproximada };
+    /* tarefa 6, etapa 4: tempo de resposta (igual a servidor/espera.py: tempos_de_resposta, mediana, rotulo_tempo) */
+    function temposDeResposta(msgs, ini, ate, j) {
+      var saida = [], desde = null;
+      msgs.forEach(function (m) {
+        if (!m.minha) { desde = desde || m.quando; return; }
+        if (desde) { var d = m.quando.slice(0, 10); if (ini <= d && d <= ate) saida.push(minutosExpediente(desde, m.quando, j)); desde = null; }
+      });
+      return saida;
+    }
+    function mediana(v) {
+      v = v.slice().sort(function (a, b) { return a - b; });
+      if (!v.length) return null;
+      var meio = Math.floor(v.length / 2);
+      return v.length % 2 ? v[meio] : Math.floor((v[meio - 1] + v[meio]) / 2);
+    }
+    function rotuloTempo(m) { return m < 60 ? m + " min" : Math.floor((m + 30) / 60) + " h"; }
+    return { temposDeResposta: temposDeResposta, mediana: mediana, rotuloTempo: rotuloTempo, minutosExpediente: minutosExpediente, validarJornada: validarJornada, atrasada: atrasada, rotuloHorario: rotuloHorario, comHorario: comHorario, prazoExpediente: prazoExpediente, PRAZO_PROBLEMA_H: PRAZO_PROBLEMA_H, LIMITE_ATRASO_H: LIMITE_ATRASO_H, rotulo: rotulo, espera: espera, daConversa: daConversa, minutosReais: minutosReais, rotuloReal: rotuloReal, esperaReal: esperaReal, esperaAproximada: esperaAproximada };
   })();
   /* tarefa 9: promessa vaga vira combinado com prazo (igual a servidor/promessas.py) */
   var PROMESSAS = (function () {
@@ -2312,7 +2336,8 @@
     armazena: !!ARM,
     transcricao: TR,  /* para o teste de paridade da leitura de arquivos */
     giroPorProduto: giroPorProduto,  /* para o teste de paridade do giro (test_giro.py) */
-    retornosEmDia: retornosEmDia,  /* para o teste da regra dos retornos em dia (test_retornos_em_dia.py) */
+    retornosEmDia: retornosEmDia,
+    temposDeResposta: ESPERA.temposDeResposta, mediana: ESPERA.mediana, rotuloTempo: ESPERA.rotuloTempo,  /* test_tempo_de_resposta.py */  /* para o teste da regra dos retornos em dia (test_retornos_em_dia.py) */
     porcentagem: porcentagem  /* para o teste do arredondamento (test_positivacao.py) */
   };
 })();
