@@ -609,6 +609,7 @@ class Painel(Reunioes):
                 with self.reg.sem_diario():
                     self.reg.definir_plano(hoje, "ref", int(corpo.get("ref") or 0))
             return {"ok": True}
+        avisos = []
         with self.reg.grupo(rotulo):
             ests = corpo.get("estados") or {}
             if ests:
@@ -618,7 +619,8 @@ class Painel(Reunioes):
                         raise Erro("Ação desconhecida.")
                     atual[iid] = est
                     extra = self._efeito_do_estado(itens[iid], est) or ""
-                    if extra not in rotulo:  # sobra da tarefa 11 (13/12): vários problemas do mesmo cliente, um lembrete só
+                    if extra and extra not in avisos:  # sobra da tarefa 11 (13/12): vários problemas do mesmo cliente, um lembrete só
+                        avisos.append(extra)
                         rotulo += extra
                 self.reg.definir_plano(hoje, "estados", atual)
             for chave in ("pede", "mov"):
@@ -648,12 +650,24 @@ class Painel(Reunioes):
         if a["tipo"] == "problema":  # revisor (12/12, 05h59): Resolvido no dia vale como o Resolvido da ficha, com Desfazer
             self.reg.atualizar("atividades", a["atividade_id"], {"feito": 1 if est == "feito" else 0})
             at = self.reg.um("atividades", a["atividade_id"])
-            if est == "feito" and at and at["resultado"] == "detrator":
-                # sobra da tarefa 11 (13/12): a ligação para quem deu nota baixa conta no dia em que foi feita
-                self.nova_atividade("ligacao", "Ligação sobre a " + at["titulo"].lower(), "Marcado no Hoje: " + it["motivo"],
-                                    a["contato_id"], self.reg.primeiro("atividade", at["id"], "negocio"))
+            if at and at["resultado"] == "detrator":
+                self._ligacao_da_nota(at, a["contato_id"], it["motivo"], est == "feito")
             return self.ainda_aberto(a["atividade_id"]) if est == "feito" else ""  # revisor (12/12, 10h42): o mesmo lembrete da ficha
         return ""
+
+    def _ligacao_da_nota(self, at, cid, motivo, feita):
+        """Sobra da tarefa 11 (13/12): marcar no dia que ligou para quem deu nota baixa registra a ligação com a data de
+        hoje; voltar o item para a lista tira essa ligação (revisor, 13/12: não fica ligação que não aconteceu, nem duas).
+        Igual na demonstração (ligacaoDaNota)."""
+        titulo = "Ligação sobre a " + at["titulo"].lower()
+        hoje = self.hoje()
+        ja = [x for x in self.atividades_de(cid) if x["tipo"] == "ligacao" and x["titulo"] == titulo
+              and x["corpo"].startswith("Marcado no Hoje") and x["quando"][:10] == hoje]
+        if feita and not ja:
+            self.nova_atividade("ligacao", titulo, "Marcado no Hoje: " + motivo, cid, self.reg.primeiro("atividade", at["id"], "negocio"))
+        if not feita:
+            for x in ja:
+                self.reg.apagar("atividades", x["id"])
 
     # ================================================================ contadores da navegação
     def contadores(self):
@@ -1243,7 +1257,12 @@ class Painel(Reunioes):
             self.nova_atividade(tipo, NOME_TIPO[tipo], texto, cid, neg["id"] if neg else None, resultado=resultado)
             if passo or data:
                 self.reg.atualizar("contatos", cid, {"proximo_passo": passo or c["proximo_passo"], "proximo_data": data})
-        return {"ok": True, "mensagem": "Contato registrado", "desfazer": True}
+            # usuária de teste (13/12, cenário do detrator): registrar na ficha a ligação feita resolve o "Ligar" da nota baixa
+            notas = [a for a in self.atividades_de(cid) if a["resultado"] == "detrator" and not a["feito"]] \
+                if tipo == "ligacao" and resultado != "sem_resposta" else []
+            for a in notas:
+                self.reg.atualizar("atividades", a["id"], {"feito": 1})
+        return {"ok": True, "mensagem": "Contato registrado" + (". A ligação da nota baixa saiu de Tarefas" if notas else ""), "desfazer": True}
 
     def tarefa_do_cliente(self, cid, corpo):
         self.contato(cid)

@@ -521,6 +521,7 @@
     p.blocos.forEach(function (b) { b.itens.forEach(function (it) { itens[it.id] = it; }); });
     var rotulo = String(c.rotulo || "Mudança no dia").slice(0, 80);
     if (c.inicial) { if (plano(h, "ref", null) == null) semDiario(function () { definirPlano(h, "ref", parseInt(c.ref, 10) || 0); }); guardar(); return { ok: true }; }
+    var avisos = [];
     grupo(rotulo, function () {
       var ests = c.estados || {};
       if (Object.keys(ests).length) {
@@ -530,7 +531,7 @@
           if (["pendente", "feito", "sem_resposta", "amanha"].indexOf(e) < 0 || !itens[iid]) throw new Erro("Ação desconhecida.");
           atual[iid] = e;
           var extra = efeitoDoEstado(itens[iid], e) || "";
-          if (rotulo.indexOf(extra) < 0) rotulo += extra;  /* vários problemas do mesmo cliente, um lembrete só (igual ao servidor) */
+          if (extra && avisos.indexOf(extra) < 0) { avisos.push(extra); rotulo += extra; }  /* vários problemas do mesmo cliente, um lembrete só (igual ao servidor) */
         });
         definirPlano(h, "estados", atual);
       }
@@ -542,6 +543,13 @@
     });
     return { ok: true, mensagem: rotulo, desfazer: true };
   }
+  /* igual a servidor/nucleo.py _ligacao_da_nota: marcar que ligou registra a ligação de hoje; voltar à lista a tira */
+  function ligacaoDaNota(at, cid, motivo, feita) {
+    var titulo = "Ligação sobre a " + at.titulo.toLowerCase(), h = hoje();
+    var ja = atividadesDe(cid).filter(function (x) { return x.tipo === "ligacao" && x.titulo === titulo && x.corpo.indexOf("Marcado no Hoje") === 0 && String(x.quando).slice(0, 10) === h; });
+    if (feita && !ja.length) novaAtividade("ligacao", titulo, "Marcado no Hoje: " + motivo, cid, primeiro("atividade", at.id, "negocio"));
+    if (!feita) ja.forEach(function (x) { apagar("atividades", x.id); });
+  }
   function efeitoDoEstado(it, e) {
     var a = it.acao;
     if (a.tipo === "contato" && (e === "feito" || e === "sem_resposta"))
@@ -550,9 +558,7 @@
     if (a.tipo === "cobranca") atualizar("combinados", a.combinado_id, { cobrado_em: e === "feito" ? agora() : "" });
     if (a.tipo === "problema") { atualizar("atividades", a.atividade_id, { feito: e === "feito" ? 1 : 0 }); /* Resolvido no dia vale como na ficha (igual ao servidor) */
       var at = um("atividades", a.atividade_id);
-      /* a ligação para quem deu nota baixa conta no dia em que foi feita (igual ao servidor) */
-      if (e === "feito" && at && at.resultado === "detrator")
-        novaAtividade("ligacao", "Ligação sobre a " + at.titulo.toLowerCase(), "Marcado no Hoje: " + it.motivo, a.contato_id, primeiro("atividade", at.id, "negocio"));
+      if (at && at.resultado === "detrator") ligacaoDaNota(at, a.contato_id, it.motivo, e === "feito");
       return e === "feito" ? aindaAberto(a.atividade_id) : ""; }
     return "";
   }
@@ -968,13 +974,16 @@
     var c = contato(cid);
     if (["ligacao", "whatsapp", "email", "reuniao", "anotacao"].indexOf(b.tipo) < 0) throw new Erro("Escolha como foi o contato.");
     var texto = limpo(b.texto, 2000, false, "texto"), passo = limpo(b.proximo_passo, 140, false, "próximo passo"), data = dataValida(b.proximo_data);
-    var res = b.resultado === "respondeu" || b.resultado === "sem_resposta" ? b.resultado : "";
+    var res = b.resultado === "respondeu" || b.resultado === "sem_resposta" ? b.resultado : "", notas = [];
     grupo("Contato registrado", function () {
       var n = negocioAberto(cid);
       novaAtividade(b.tipo, NOME_TIPO[b.tipo], texto, cid, n ? n.id : null, { resultado: res });
       if (passo || data) atualizar("contatos", cid, { proximo_passo: passo || c.proximo_passo, proximo_data: data });
+      /* igual ao servidor: registrar a ligação feita resolve o "Ligar" da nota baixa */
+      notas = b.tipo === "ligacao" && res !== "sem_resposta" ? atividadesDe(cid).filter(function (a) { return a.resultado === "detrator" && !a.feito; }) : [];
+      notas.forEach(function (a) { atualizar("atividades", a.id, { feito: 1 }); });
     });
-    return { ok: true, mensagem: "Contato registrado", desfazer: true };
+    return { ok: true, mensagem: "Contato registrado" + (notas.length ? ". A ligação da nota baixa saiu de Tarefas" : ""), desfazer: true };
   }
   function concluirTarefa(id, b) {
     var a = um("atividades", id); if (!a || a.tipo !== "tarefa") throw new Erro("Tarefa não encontrada.", 404);
