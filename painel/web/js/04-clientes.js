@@ -322,7 +322,7 @@ function blocoNotaCliente(f) {
     el("div", { "class": "nota-cli-bts" }, [
       pede ? el("button", { type: "button", "class": "ligacao", k: "f-pedir-nota", on: { click: function () { folhaWhatsApp(f.id, true); } } }, "Pedir pelo WhatsApp") : null,
       el("button", { type: "button", "class": "ligacao", k: "f-nota", "aria-label": "Registrar a nota que o cliente deu", on: { click: function () { folhaNota(f); } } }, "Registrar a nota")]),
-    !pede && pn.motivo && !f.nao_chamar ? el("p", { "class": "nota", k: "f-pedir-trava", text: "Pedir a nota: " + pn.motivo.charAt(0).toLowerCase() + pn.motivo.slice(1) }) : null]);
+    !pede && pn.motivo && !f.nao_chamar ? el("p", { "class": "nota", k: "f-pedir-trava", text: "Ainda não dá para pedir a nota: " + pn.motivo.charAt(0).toLowerCase() + pn.motivo.slice(1) }) : null]);  /* usuária de teste (13/12): "Pedir a nota: você registrou" soava estranho */
 }
 function folhaNota(f) {
   var nota = el("select", { k: "nota-n" }, [el("option", { value: "", text: "Escolha" })].concat([10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map(function (n) { return el("option", { value: String(n), text: String(n) }); })));
@@ -338,8 +338,10 @@ function folhaNota(f) {
 }
 function folhaRegistrar(f) {
   var tipos = [["whatsapp", "WhatsApp"], ["ligacao", "Ligação"], ["email", "E-mail"], ["reuniao", "Reunião"], ["anotacao", "Anotação"]];
-  var grupo = el("div", { "class": "radios", role: "radiogroup", "aria-label": "Como foi" }, tipos.map(function (t, i) {
-    return el("label", null, [el("input", { type: "radio", name: "reg-tipo", value: t[0], checked: i === 0 ? true : null, k: "reg-" + t[0] }), t[1]]);
+  /* usuária de teste (13/12, nota baixa): com a ligação da nota esperando, a folha já vem em Ligação e diz o que acontece */
+  var nb = f.nota_baixa, padrao = nb ? "ligacao" : "whatsapp";
+  var grupo = el("div", { "class": "radios", role: "radiogroup", "aria-label": "Como foi" }, tipos.map(function (t) {
+    return el("label", null, [el("input", { type: "radio", name: "reg-tipo", value: t[0], checked: t[0] === padrao ? true : null, k: "reg-" + t[0] }), t[1]]);
   }));
   var res = el("div", { "class": "radios", role: "radiogroup", "aria-label": "Resultado" }, [["respondeu", "Respondeu"], ["sem_resposta", "Sem resposta"], ["", "Só anotar"]].map(function (t, i) {
     return el("label", null, [el("input", { type: "radio", name: "reg-res", value: t[0], checked: i === 0 ? true : null }), t[1]]);
@@ -352,7 +354,9 @@ function folhaRegistrar(f) {
     var tp = FOLHA.querySelector("input[name=reg-tipo]:checked"), rs = FOLHA.querySelector("input[name=reg-res]:checked");
     enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/registrar", { tipo: tp ? tp.value : "", resultado: rs ? rs.value : "", texto: texto.value, proximo_passo: passo.value, proximo_data: data.value });
   });
-  abrirFolha("Registrar contato", [el("p", { "class": "nota", text: f.nome }), el("fieldset", { "class": "campo", style: null }, [el("legend", { "class": "rot", text: "Como foi" }), grupo]),
+  abrirFolha("Registrar contato", [el("p", { "class": "nota", text: f.nome }),
+    nb ? el("p", { "class": "nota", k: "reg-nota-baixa", text: "Ligação com Respondeu tira de Tarefas o Ligar sobre a " + nb.texto.replace(/^Ligar sobre a /, "").replace(/ que deu em .*$/, "") + "." }) : null,
+    el("fieldset", { "class": "campo", style: null }, [el("legend", { "class": "rot", text: "Como foi" }), grupo]),
     el("fieldset", { "class": "campo" }, [el("legend", { "class": "rot", text: "Resultado" }), res]),
     campo("Anotação", texto), campo("Próximo passo", passo), campo("Data do próximo passo", data), erro, salvar]);
 }

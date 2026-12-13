@@ -48,6 +48,15 @@ def rodar(b, largo, falhas):
         cx = nb.bounding_box()
         if cx["y"] + cx["height"] > pg.viewport_size["height"]:
             falhas.append("%s: a nota baixa em Por que falar hoje fica abaixo da dobra" % nome)
+    # usuária de teste (13/12): Registrar contato já vem em Ligação e diz que tira o Ligar da nota baixa
+    pg.click("[data-k=f-registrar]")
+    pg.wait_for_selector("[data-k=reg-salvar]")
+    if not pg.locator("[data-k=reg-ligacao]").is_checked():
+        falhas.append("%s: com a nota baixa esperando, Registrar contato devia vir em Ligação" % nome)
+    if "nota 4 de 10" not in (pg.locator("[data-k=reg-nota-baixa]").inner_text() if pg.locator("[data-k=reg-nota-baixa]").count() else ""):
+        falhas.append("%s: Registrar contato não diz que a ligação tira o Ligar da nota baixa" % nome)
+    pg.keyboard.press("Escape")
+    pg.wait_for_timeout(200)
     pg.evaluate("location.hash='#/hoje'")
     pg.wait_for_timeout(1500)
     texto = pg.locator("main").inner_text()
