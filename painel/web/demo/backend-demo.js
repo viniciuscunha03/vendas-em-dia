@@ -1336,8 +1336,9 @@
     /* tarefa 6, etapa 2: positivação, a parte dos clientes ativos que comprou no mês (igual ao servidor) */
     var at = ativos(h), atA = ativos(aa), cp = compraram(mi, h), cpA = compraram(ai, aa);
     var positivacao = "Positivação: " + porcentagem(cp, at) + "% dos clientes ativos (" + cp + " de " + at + "). " + periodoAnt + ": " + porcentagem(cpA, atA) + "%.";
-    var convs = {};
-    todos("mensagens", null, porChaves("quando", "id")).forEach(function (m) { (convs[m.conversa_id] = convs[m.conversa_id] || []).push(m); });
+    var convs = {}, principais = {};  /* só conversas de cliente, como a Caixa (igual ao servidor) */
+    todos("conversas", function (cv) { return cv.categoria === "principal"; }).forEach(function (cv) { principais[cv.id] = 1; });
+    todos("mensagens", null, porChaves("quando", "id")).forEach(function (m) { if (principais[m.conversa_id]) (convs[m.conversa_id] = convs[m.conversa_id] || []).push(m); });
     function respostas(a, b) { var r = []; Object.keys(convs).forEach(function (k) { r = r.concat(ESPERA.temposDeResposta(convs[k], a, b, jornada())); }); return r; }
     var resp = respostas(mi, h), respA = respostas(ai, aa);
     var tarefas = todos("atividades", function (x) { return x.tipo === "tarefa"; }), clientesR = retornosDeClientes();
@@ -1349,8 +1350,8 @@
       { nome: "Contatos registrados", valor: contatosN(mi, h), unidade: "contatos", comparacao: periodoAnt + ": " + plural(contatosN(ai, aa), "contato", "contatos") + "." + difQtd(contatosN(mi, h), contatosN(ai, aa)), definicao: "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês." },
       /* tarefa 6, etapa 4: tempo de resposta em horas de expediente, o do meio (igual ao servidor) */
       { nome: "Tempo de resposta", valor: resp.length ? ESPERA.rotuloTempo(ESPERA.mediana(resp)) : "Sem resposta", unidade: "",
-        comparacao: (resp.length ? "Em " + plural(resp.length, "resposta", "respostas") + ", só no seu horário de trabalho." : "Nenhuma resposta neste mês ainda.") + " " + periodoAnt + ": " + (respA.length ? ESPERA.rotuloTempo(ESPERA.mediana(respA)) + "." : "nenhuma resposta."),
-        definicao: "Da primeira mensagem do cliente até a sua resposta, contando só o seu horário de trabalho (Bem-estar). Vale o tempo do meio: metade das suas respostas do mês saiu mais rápido. Entram as respostas de 01/" + h.slice(5, 7) + " até hoje. A espera que você marca à mão fica de fora, porque não tem a hora exata da mensagem." },
+        comparacao: (resp.length ? "Conta " + plural(resp.length, "resposta", "respostas") + ", só no seu horário de trabalho." : "Nenhuma resposta neste mês ainda.") + " " + periodoAnt + ": " + (respA.length ? ESPERA.rotuloTempo(ESPERA.mediana(respA)) + "." : "nenhuma resposta."),
+        definicao: "Da primeira mensagem do cliente até a sua resposta, contando só o seu horário de trabalho (Bem-estar), por isso pode ser menor que a espera da Caixa, que conta as horas corridas. Vale o tempo do meio: metade das suas respostas do mês saiu mais rápido. Entram as respostas de 01/" + h.slice(5, 7) + " até hoje, só nos e-mails de clientes da Caixa de entrada. O WhatsApp fica de fora: o painel não lê as mensagens, e a espera que você marca à mão não tem a hora exata." },
       /* usuária de teste (13/12): o número diz "a de b" (igual ao servidor) */
       { nome: "Retornos em dia", valor: ret[1] ? ret[0] + " de " + ret[1] : "Nenhum", unidade: "", comparacao: textoRetornos(ret, retA, periodoAnt),
         definicao: "Tarefas e retornos dos clientes com data de 01/" + h.slice(5, 7) + " até hoje. O retorno do cliente conta como feito quando você registra um contato com ele no dia combinado; a tarefa, quando é marcada feita até a data. Os de hoje só contam depois de feitos. Mensagens esperando resposta ficam de fora: vão no tempo de resposta. Tentar contato sem resposta também conta. Feito depois da data conta como atrasado. Os atrasados estão em Tarefas, em Retornos atrasados e em Tarefas avulsas." }];
@@ -2336,8 +2337,8 @@
     armazena: !!ARM,
     transcricao: TR,  /* para o teste de paridade da leitura de arquivos */
     giroPorProduto: giroPorProduto,  /* para o teste de paridade do giro (test_giro.py) */
-    retornosEmDia: retornosEmDia,
-    temposDeResposta: ESPERA.temposDeResposta, mediana: ESPERA.mediana, rotuloTempo: ESPERA.rotuloTempo,  /* test_tempo_de_resposta.py */  /* para o teste da regra dos retornos em dia (test_retornos_em_dia.py) */
+    retornosEmDia: retornosEmDia,  /* para o teste da regra dos retornos em dia (test_retornos_em_dia.py) */
+    temposDeResposta: ESPERA.temposDeResposta, mediana: ESPERA.mediana, rotuloTempo: ESPERA.rotuloTempo,  /* test_tempo_de_resposta.py */
     porcentagem: porcentagem  /* para o teste do arredondamento (test_positivacao.py) */
   };
 })();

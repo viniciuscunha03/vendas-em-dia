@@ -113,7 +113,7 @@ def retornos_em_dia(tarefas, clientes, ini, ate):
 
 
 def texto_resposta(resp, ant, periodo_ant):
-    frase = ("Em %s, só no seu horário de trabalho." % u.plural(len(resp), "resposta", "respostas")) if resp else "Nenhuma resposta neste mês ainda."
+    frase = ("Conta %s, só no seu horário de trabalho." % u.plural(len(resp), "resposta", "respostas")) if resp else "Nenhuma resposta neste mês ainda."
     return frase + " %s: %s" % (periodo_ant, (esp_.rotulo_tempo(esp_.mediana(ant)) + ".") if ant else "nenhuma resposta.")
 
 
@@ -1830,9 +1830,12 @@ class Painel(Reunioes):
         # A mesma regra de cliente ativo do cartão ao lado. Porcentagem com o meio para cima. Igual na demonstração.
         positivacao = "Positivação: %d%% dos clientes ativos (%d de %d). %s: %d%%." % (
             u.porcentagem(comp, ativos), comp, ativos, periodo_ant, u.porcentagem(comp_ant, ativos_ant))
+        # revisor (13/12): só conversas de cliente (categoria principal, a mesma regra da Caixa); fornecedor e promoção ficam fora
+        principais = {cv["id"] for cv in self.reg.todos("conversas", "categoria='principal'")}
         conversas = {}
         for m in self.reg.todos("mensagens", ordem="quando, id"):
-            conversas.setdefault(m["conversa_id"], []).append(m)
+            if m["conversa_id"] in principais:
+                conversas.setdefault(m["conversa_id"], []).append(m)
 
         def respostas(a, b):
             return [x for msgs in conversas.values() for x in esp_.tempos_de_resposta(msgs, a, b, self.jornada)]
@@ -1859,9 +1862,10 @@ class Painel(Reunioes):
             {"nome": "Tempo de resposta", "valor": esp_.rotulo_tempo(esp_.mediana(resp)) if resp else "Sem resposta",
              "unidade": "", "comparacao": texto_resposta(resp, resp_ant, periodo_ant),
              "definicao": "Da primeira mensagem do cliente até a sua resposta, contando só o seu horário de trabalho "
-                          "(Bem-estar). Vale o tempo do meio: metade das suas respostas do mês saiu mais rápido. Entram "
-                          "as respostas de 01/%s até hoje. A espera que você marca à mão fica de fora, porque não tem a "
-                          "hora exata da mensagem." % hoje[5:7]},
+                          "(Bem-estar), por isso pode ser menor que a espera da Caixa, que conta as horas corridas. Vale o "
+                          "tempo do meio: metade das suas respostas do mês saiu mais rápido. Entram as respostas de 01/%s "
+                          "até hoje, só nos e-mails de clientes da Caixa de entrada. O WhatsApp fica de fora: o painel não "
+                          "lê as mensagens, e a espera que você marca à mão não tem a hora exata." % hoje[5:7]},
             # usuária de teste (13/12): "0 retornos" em letra grande parecia "não fiz nenhum"; o número diz "a de b"
             {"nome": "Retornos em dia", "valor": ("%d de %d" % ret) if ret[1] else "Nenhum", "unidade": "",
              "comparacao": texto_retornos(ret, ret_ant, periodo_ant),

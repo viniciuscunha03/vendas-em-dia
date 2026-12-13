@@ -63,9 +63,16 @@ class TestNoPainel(unittest.TestCase):
         """Relógio em 07/12 10h40. Em dezembro, uma resposta: a do dia 02 às 09h20 para a mensagem do dia 01 às 10h."""
         p = apoio.painel()
         c = cartao(p)
-        self.assertEqual((c["valor"], c["unidade"], c["comparacao"]), ("8 h", "", "Em 1 resposta, só no seu horário de trabalho. 1 a 7 de novembro: nenhuma resposta."))
+        self.assertEqual((c["valor"], c["unidade"], c["comparacao"]), ("8 h", "", "Conta 1 resposta, só no seu horário de trabalho. 1 a 7 de novembro: nenhuma resposta."))
         chamar(p, "POST", "/api/caixa/2/enviar", {"corpo": "Oi, tudo certo, já vejo."})   # mensagem das 07h48: 160 min de expediente
-        self.assertEqual((cartao(p)["valor"], cartao(p)["comparacao"]), ("6 h", "Em 2 respostas, só no seu horário de trabalho. 1 a 7 de novembro: nenhuma resposta."))
+        self.assertEqual((cartao(p)["valor"], cartao(p)["comparacao"]), ("6 h", "Conta 2 respostas, só no seu horário de trabalho. 1 a 7 de novembro: nenhuma resposta."))
+
+    def test_resposta_ao_fornecedor_nao_conta(self):
+        """Revisor (13/12): o e-mail "Novos papéis kraft" é do fornecedor (promoções); responder não mexe no cartão."""
+        p = apoio.painel()
+        cv = [c for c in p.reg.todos("conversas") if c["categoria"] != "principal"][0]
+        chamar(p, "POST", "/api/caixa/%d/enviar" % cv["id"], {"corpo": "Obrigada, vou ver."})
+        self.assertEqual(cartao(p)["valor"], "8 h")
 
     def test_tela(self):
         with open(os.path.join(apoio.RAIZ, "web", "js", "06-numeros-conexoes.js"), encoding="utf-8") as f:
@@ -76,7 +83,9 @@ class TestNoPainel(unittest.TestCase):
 class TestParidadeTempo(unittest.TestCase):
     def test_mesmo_resultado(self):
         p = apoio.painel()
+        fora = [c for c in p.reg.todos("conversas") if c["categoria"] != "principal"][0]["id"]
         pedidos = [["GET", "/api/numeros"], ["POST", "/api/caixa/2/enviar", {"corpo": "Oi, tudo certo, já vejo."}],
+                   ["POST", "/api/caixa/%d/enviar" % fora, {"corpo": "Obrigada, vou ver."}],
                    ["GET", "/api/numeros"]]
         py = [dict(zip(("status", "dados"), chamar(p, *x))) for x in pedidos]
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
