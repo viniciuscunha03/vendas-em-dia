@@ -113,13 +113,13 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 - Objetivo: item 6 da proposta de 08/12. Decisão do Vini em 08/12. O placar é do vendedor, não do dono: tempo de resposta, retornos em dia e positivação (quantos clientes da carteira compraram no mês), com a evolução por quinzena e por mês. Tirar do painel qualquer texto que diga que o dono vê os números.
 - Etapas (escritas pela sessão em 13/12):
   1. Tirar do painel texto que diga que o dono vê os números (conferido 13/12: nenhum texto assim nas telas)
-  2. Positivação junto de "Compraram no mês", com a carteira na mesma regra do dia (feito 13/12, aprovado pelo revisor; falta o teste da usuária e o navegador_numeros.py, que falha desde antes, voltar a passar)
+  2. Positivação junto de "Compraram no mês": dos clientes ativos, quantos compraram no mês, com a do mesmo período do mês passado (feito 13/12; usuária de teste nota 3 com a regra anterior; revisor aprovou a regra nova; navegador_numeros.py voltou a passar)
   3. Retornos em dia: dos retornos e tarefas que venceram no mês, quantos foram feitos até a data
   4. Tempo de resposta: da mensagem do cliente até a resposta, em horas de expediente, sem a espera marcada à mão
   5. Evolução por quinzena e por mês, na tela Números
   6. Teste de verdade da usuária e revisão
 - Regras da equipe (08/12): "cliente ativo" com uma regra só no painel e no agente; espera marcada à mão fica fora da conta do tempo de resposta.
-- Decisão de 13/12 (sessão, o Vini pode mudar): a carteira, para a positivação, é a mesma do dia de trabalho: todos os clientes menos quem pediu para não ser chamado e os encerrados.
+- Decisão de 13/12 (sessão, o Vini pode mudar): a positivação usa como base os clientes ativos do cartão ao lado (documento do produto, glossário), não a carteira inteira. Motivo: a usuária de teste leu "2 de 29" ao lado de "9 clientes ativos" e se confundiu. Falta a comparação por quinzena (etapa 5).
 
 ### 12. Ficha antes de ligar
 - Agente: sessao (conferido por revisor e usuario-de-teste)

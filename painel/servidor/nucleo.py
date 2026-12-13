@@ -1764,7 +1764,7 @@ class Painel(Reunioes):
              # 10/12 17h (vendedora): diz também Igual, a mais ou a menos, como Clientes ativos e Contatos
              "comparacao": "%s: %s." % (periodo_ant, u.plural(comp_ant, "cliente", "clientes")) + diferenca(comp, comp_ant),
              "definicao": "Clientes diferentes com pelo menos um pedido de 01/%s até hoje. Positivação: dos clientes ativos, quantos "
-                          "compraram no mês; a do mês passado usa os ativos daquele dia." % hoje[5:7],
+                          "compraram no mês; a do mês passado usa os clientes ativos em %d de %s." % (hoje[5:7], int(ant_ate[8:10]), mes_ant),
              "positivacao": positivacao},
             {"nome": "Contatos registrados", "valor": cont, "unidade": "contatos",
              "comparacao": "%s: %s." % (periodo_ant, u.plural(cont_ant, "contato", "contatos")) + diferenca(cont, cont_ant),
