@@ -95,24 +95,31 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 11. Nota baixa e problema aberto viram item no Hoje
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: esperando o Vini nas etapas 1 a 4, tarefa segue em construção. Etapas 1 e 2: aprovadas pelo revisor em 12/12 de madrugada (resumo no diário das 04h: problema aberto e nota de 0 a 6 viram item em Tarefas com prazo de 48 horas de trabalho, Resolvido com Desfazer). Etapas 3 e 4 (Revisor 12/12: APROVADOS d01d415, a525a74, e62eb10 depois de uma devolução. Resumo para o Vini: na ficha, em "Nota do cliente", o link "Pedir pelo WhatsApp" prepara as duas perguntas (nota de 0 a 10 e o motivo); a Bia envia no WhatsApp e toca Mandei, e só então o pedido fica registrado. Com problema aberto, nota baixa ainda sem ligação, pedido de não ser chamado ou nota nos últimos 90 dias, o link some e a ficha diz por quê; o servidor também trava. Resolvido o problema, o aviso lembra o combinado seu que segue aberto. Como ver: demonstração, Clientes, Mercado Sol e Empório Aurora. Usuária de teste: nota 4.) Faltam as etapas 5 e 6.
+- Estado: esperando o Vini (todas as etapas feitas). Etapas 1 a 4: aprovadas pelo revisor em 12/12 (resumos no diário de 12/12). Etapas 5 e 6 e sobras (revisor 13/12, de 05h17 a 06h00, depois de duas devoluções). Resumo para o Vini: a ligação para quem deu nota baixa conta no dia em que foi feita e uma vez só; registrar na ficha a ligação com Respondeu já tira o Ligar de Tarefas; a ficha mostra no alto "Ligar sobre a nota N de 10", com o motivo e o prazo; de 3 a 7 dias depois do pedido atendido, Tarefas lembra de pedir a nota (se der tempo), só para quem pode receber, e só conta com o Mandei. Como ver: demonstração, Tarefas, grupo Pedir a nota (Floricultura Jasmim); Clientes, Mercado Sol, Registrar a nota 4. Usuária de teste: nota 3 no cenário do detrator antes das correções; depois, 4 e 4.
 - Objetivo: item 5 da proposta. Nota de 0 a 6 e problema aberto viram item no Hoje com o motivo do cliente e prazo de 48 horas de expediente. Pesquisa de nota travada no código enquanto houver problema aberto e nunca enviada sem o sim da vendedora.
 - Etapas:
   1. Problema aberto vira item em Tarefas, com prazo de 48 horas de expediente (feito 12/12)
   2. Nota de 0 a 6 registrada na ficha vira item com prazo de 48 horas de expediente (feito 12/12)
   3. Pesquisa de nota travada no código enquanto houver problema aberto (feito 12/12, test_pesquisa_nota.py)
   4. Pesquisa de nota nunca sai sem o sim da vendedora (feito 12/12: só registra no Mandei)
-  5. Teste de verdade da usuária com o cenário do detrator (cenarios/consumidor/2026-12-08-detrator-sem-resposta.md) (falta)
-  6. Pedir a nota poucos dias depois da entrega (achado 10 do documento do produto; sobra do revisor em 12/12) (falta)
+  5. Teste de verdade da usuária com o cenário do detrator (cenarios/consumidor/2026-12-08-detrator-sem-resposta.md) (feito 13/12, nota 3; o que faltou foi corrigido na mesma sessão)
+  6. Pedir a nota poucos dias depois da entrega (feito 13/12: de 3 a 7 dias depois do pedido atendido; data de entrega no Bling a confirmar)
 - Decisões de 12/12 (sessão, o Vini pode mudar): a nota registrada à mão também conta nos 90 dias; registrar a nota não conta como último contato (a ligação feita conta); a nota não se liga sozinha a uma reclamação, porque o painel não sabe qual é.
-- Sobras: a ligação feita para quem deu nota baixa conta como contato na data da nota, não na da ligação; lembrete "Ainda aberto" repetido se ela resolver vários problemas do mesmo cliente de uma vez.
+- Sobras (13/12, usuária de teste): a reclamação não vira problema aberto pela ficha (falta um jeito de registrar); o item da nota baixa não sobe para o Agora; o prazo de 48 horas de expediente aparece como data uma semana à frente e a vendedora esperava dois dias; a tarefa antiga do Estoque não diz que foi substituída (Cantina, tarefa 16).
 
 ### 6. Placar do vendedor
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: a fazer
+- Estado: em construção (começada em 13/12).
 - Objetivo: item 6 da proposta de 08/12. Decisão do Vini em 08/12. O placar é do vendedor, não do dono: tempo de resposta, retornos em dia e positivação (quantos clientes da carteira compraram no mês), com a evolução por quinzena e por mês. Tirar do painel qualquer texto que diga que o dono vê os números.
-- Etapas: (o agente escreve ao começar)
+- Etapas (escritas pela sessão em 13/12):
+  1. Tirar do painel texto que diga que o dono vê os números (conferido 13/12: nenhum texto assim nas telas)
+  2. Positivação junto de "Compraram no mês", com a carteira na mesma regra do dia (feito 13/12)
+  3. Retornos em dia: dos retornos e tarefas que venceram no mês, quantos foram feitos até a data
+  4. Tempo de resposta: da mensagem do cliente até a resposta, em horas de expediente, sem a espera marcada à mão
+  5. Evolução por quinzena e por mês, na tela Números
+  6. Teste de verdade da usuária e revisão
 - Regras da equipe (08/12): "cliente ativo" com uma regra só no painel e no agente; espera marcada à mão fica fora da conta do tempo de resposta.
+- Decisão de 13/12 (sessão, o Vini pode mudar): a carteira, para a positivação, é a mesma do dia de trabalho: todos os clientes menos quem pediu para não ser chamado e os encerrados.
 
 ### 12. Ficha antes de ligar
 - Agente: sessao (conferido por revisor e usuario-de-teste)

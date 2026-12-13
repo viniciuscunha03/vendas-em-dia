@@ -1280,10 +1280,16 @@
     /* 10/12 15h (sobra da vendedora): "Clientes ativos" no mesmo dia do mês anterior; a palavra vai junto do número */
     /* 10/12 16h (sobra da vendedora): quantidade diz "a mais" ou "a menos", igual ao servidor */
     function difQtd(a, b) { return a === b ? " Igual." : " " + Math.abs(a - b) + " a " + (a > b ? "mais" : "menos") + "."; }
+    /* tarefa 6, etapa 2: positivação, a parte da carteira que comprou no mês (igual ao servidor) */
+    var cart = {}, nCart = 0, pos = {};
+    todos("contatos").forEach(function (c) { if (!naoChamarDe(c) && c.etapa !== "Encerrado") { cart[c.id] = 1; nCart++; } });
+    peds.forEach(function (p) { if (cart[dono[p.id]] && p.data >= mi && p.data <= h) pos[dono[p.id]] = 1; });
+    var nPos = Object.keys(pos).length, pct = nCart ? Math.floor((200 * nPos + nCart) / (2 * nCart)) : 0;
+    var positivacao = "Positivação: " + pct + "% da carteira (" + nPos + " de " + plural(nCart, "cliente", "clientes") + ").";
     var nums = [
       { nome: "Vendido no mês", valor: dinheiro(vend), unidade: "", comparacao: periodoAnt + ": " + dinheiro(vendAnt) + ". " + difVendido(vend, vendAnt), definicao: "Soma dos valores dos pedidos de 01/" + h.slice(5, 7) + " até hoje." },
       { nome: "Clientes ativos", valor: ativos(h), unidade: "clientes", comparacao: "Em " + (+aa.slice(8, 10)) + " de " + ma + ": " + plural(ativos(aa), "cliente", "clientes") + "." + difQtd(ativos(h), ativos(aa)), definicao: "Clientes diferentes com pelo menos um pedido nos últimos " + REGRAS.dias_parado + " dias, contados até hoje." },
-      { nome: "Compraram no mês", valor: compraram(mi, h), unidade: "clientes", comparacao: periodoAnt + ": " + plural(compraram(ai, aa), "cliente", "clientes") + "." + difQtd(compraram(mi, h), compraram(ai, aa)), definicao: "Clientes diferentes com pelo menos um pedido de 01/" + h.slice(5, 7) + " até hoje." },
+      { nome: "Compraram no mês", valor: compraram(mi, h), unidade: "clientes", comparacao: periodoAnt + ": " + plural(compraram(ai, aa), "cliente", "clientes") + "." + difQtd(compraram(mi, h), compraram(ai, aa)), definicao: "Clientes diferentes com pelo menos um pedido de 01/" + h.slice(5, 7) + " até hoje. Positivação: dos clientes da carteira (sem quem pediu para não ser chamado e sem os encerrados), quantos compraram no mês.", positivacao: positivacao },
       { nome: "Contatos registrados", valor: contatosN(mi, h), unidade: "contatos", comparacao: periodoAnt + ": " + plural(contatosN(ai, aa), "contato", "contatos") + "." + difQtd(contatosN(mi, h), contatosN(ai, aa)), definicao: "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês." }];
     return { titulo: "Números de " + mes, periodo: "De " + ddmmaaaa(mi) + " a " + ddmmaaaa(h) + ". Compara com " + periodoAnt + ".", numeros: nums, vendido_rotulo: dinheiro(vend), vendido_ant_rotulo: dinheiro(vendAnt),
       funis: Object.keys(FUNIS).map(function (nome) { var f = funil(nome); return { funil: nome, aberto_rotulo: f.aberto_rotulo, etapas: f.etapas.map(function (e) { return { nome: e.nome, valor: e.valor, valor_rotulo: e.valor_rotulo, quantidade: e.quantidade }; }) }; }) };

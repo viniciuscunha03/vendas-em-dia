@@ -2485,6 +2485,8 @@ TELAS.numeros = function () {
         return el("li", { "class": "num" }, [
           el("div", { "class": "v" }, [String(n.valor), unidadeNum(n)]),
           el("h2", { "class": "nm", text: n.nome }), el("p", { "class": "cmp", text: n.comparacao }),
+          /* tarefa 6, etapa 2: a positivação vai junto de Compraram no mês, sem um número a mais na tela */
+          n.positivacao ? el("p", { "class": "cmp", k: "positivacao", text: n.positivacao }) : null,
           el("details", { "class": "dobra" }, [el("summary", { k: "como-" + i }, "Como se conta"), el("p", { "class": "nota", text: n.definicao })])
         ]);
       })),
