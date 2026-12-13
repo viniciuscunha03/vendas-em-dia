@@ -90,7 +90,7 @@
   function porChaves() { var ks = arguments; return function (x, y) { for (var i = 0; i < ks.length; i++) { var k = ks[i], d = k[0] === "-" ? -cmp(x[k.slice(1)], y[k.slice(1)]) : cmp(x[k], y[k]); if (d) return d; } return 0; }; }
 
   /* ------------------------------------------------------------ registro em memória, com diário do Desfazer */
-  var TABELAS = ["empresas", "contatos", "negocios", "atividades", "associacoes", "pedidos", "conversas", "mensagens", "eventos", "sugestoes", "plano", "transcricoes", "analises", "combinados"];
+  var TABELAS = ["empresas", "contatos", "negocios", "atividades", "associacoes", "pedidos", "conversas", "mensagens", "eventos", "sugestoes", "plano", "transcricoes", "analises", "combinados", "retornos"];
   var PADROES = {
     empresas: { cidade: "", segmento: "", bling_id: "", hubspot_id: "", criado_em: "" },
     contatos: { cargo: "", email: "", telefone: "", cidade: "", roteiro: "lojistas", etapa: "", proximo_passo: "", proximo_data: "", nao_chamar: 0, bling_id: "", hubspot_id: "", criado_em: "" },
@@ -103,6 +103,7 @@
     sugestoes: { estado: "nova", gravados: "[]" }, plano: {},
     transcricoes: { nome: "", formato: "", origem: "", recebida_em: "", consentimento: "", falas: "[]", palavras: 0, arquivo: "" },
     analises: { codigo: "", pedido_em: "", estado: "analisando" },
+    retornos: { vence: "", passo: "", fechado_em: "" },
     combinados: { negocio_id: null, quem: "Nós", tipo: "tarefa", texto: "", data: "", atividade_id: null, agenda_id: null, cumprido: 0, cumprido_em: "", cobrado_em: "", criado_em: "" }
   };
   var S;  // estado inteiro: {t: {tabela: [linhas]}, seq: {tabela: n}, grupos: [], prefs: {}, sim: {...}}
@@ -998,7 +999,7 @@
     grupo("Contato registrado", function () {
       var n = negocioAberto(cid);
       novaAtividade(b.tipo, NOME_TIPO[b.tipo], texto, cid, n ? n.id : null, { resultado: res });
-      if (passo || data) atualizar("contatos", cid, { proximo_passo: passo || c.proximo_passo, proximo_data: data });
+      if (passo || data) mudarProximoDoCliente(cid, passo || c.proximo_passo, data);
       /* igual ao servidor: registrar a ligação feita resolve o "Ligar" da nota baixa */
       notas = b.tipo === "ligacao" && res === "respondeu" ? atividadesDe(cid).filter(function (a) { return a.resultado === "detrator" && !a.feito; }) : [];
       notas.forEach(function (a) { atualizar("atividades", a.id, { feito: 1 }); });
@@ -1028,7 +1029,7 @@
   function mudarProximo(cid, b) {
     contato(cid);
     var passo = limpo(b.proximo_passo, 140, false, "próximo passo"), data = dataValida(b.proximo_data);
-    grupo("Próximo passo salvo", function () { atualizar("contatos", cid, { proximo_passo: passo, proximo_data: data }); });
+    grupo("Próximo passo salvo", function () { mudarProximoDoCliente(cid, passo, data); });
     return { ok: true, mensagem: "Próximo passo salvo", desfazer: true };
   }
   function whatsapp(cid) {
@@ -1145,7 +1146,7 @@
           var tt = limpo(v.titulo, 140, true, "próxima tarefa"), td = dataValida(v.data, true);
           novaAtividade("tarefa", tt, "", cid, nid, { vence: td, feito: 0, origem: origem, externos: { google_event_id: ev.google_event_id } });
           cr.tarefas++;
-          if (cid) atualizar("contatos", cid, { proximo_passo: tt, proximo_data: td });
+          if (cid) mudarProximoDoCliente(cid, tt, td);
         } else if (q === "email") {
           v = v || {};
           var as = limpo(v.assunto, 160, true, "assunto"), co = limpo(v.corpo, 5000, true, "texto do e-mail");
@@ -1205,7 +1206,7 @@
       });
       /* a ficha não manda mais fazer o que a conversa já resolveu (visita marcada): o próximo passo vira a tarefa da análise */
       var prox = proximoDaAnalise(cid, f, s, ja);
-      if (prox) { atualizar("contatos", cid, { proximo_passo: prox[0], proximo_data: prox[1] }); entrou.push("Próximo passo: " + prox[0]); extras.push("o próximo passo"); }
+      if (prox) { mudarProximoDoCliente(cid, prox[0], prox[1]); entrou.push("Próximo passo: " + prox[0]); extras.push("o próximo passo"); }
       ja.ficha = 1;
       atualizar("sugestoes", s.id, { gravados: JSON.stringify(Object.keys(ja).sort()) });
     });
@@ -1265,23 +1266,39 @@
   /* tarefa 6, etapa 3: [feitos até a data, que venceram] entre ini e ate (regra explicada no servidor, retornos_em_dia) */
   function retornosEmDia(tarefas, clientes, ini, ate) {
     var itens = tarefas.filter(function (t) { return t.resultado !== "espera" && !(t.feito && !t.feito_em); })
-      .map(function (t) { return [t.vence, t.feito ? t.feito_em.slice(0, 10) : ""]; })
-      .concat(clientes.map(function (c) { return [c[0], c[1].indexOf(c[0]) >= 0 ? c[0] : ""]; }));
+      .map(function (t) { return [t.vence, t.feito ? t.feito_em.slice(0, 10) : "", ""]; });
+    clientes.forEach(function (c) {
+      var saiu = c[2] && c[2] <= ate ? c[2] : "", dia = saiu && saiu < c[0] ? saiu : c[0];
+      itens.push([c[0], c[1].indexOf(dia) >= 0 ? dia : "", saiu]);
+    });
     var emDia = 0, venceram = 0;
     itens.forEach(function (x) {
       if (!(ini <= x[0] && x[0] <= ate)) return;
       var feita = !!x[1] && x[1] <= x[0];
-      if (x[0] < ate || feita) { venceram++; if (feita) emDia++; }
+      if (feita || (x[2] && x[2] > x[0]) || (!x[2] && x[0] < ate)) { venceram++; if (feita) emDia++; }
     });
     return [emDia, venceram];
   }
-  /* (data do retorno, datas dos contatos) de quem tem retorno em Tarefas (igual ao servidor) */
+  /* um lugar só para trocar o próximo passo: o retorno que sai da ficha fica guardado (igual ao servidor) */
+  function mudarProximoDoCliente(cid, passo, data) {
+    var c = um("contatos", cid), ant = proximoDoCliente(c);
+    if (ant[1] && ant[1] !== data && retornoConta(c) && !tarefaDoRetorno(cid, ant[0], ant[1]))
+      inserir("retornos", { contato_id: cid, vence: ant[1], passo: ant[0], fechado_em: agora() });
+    atualizar("contatos", cid, { proximo_passo: passo, proximo_data: data });
+  }
+  function retornoConta(c) { return !naoChamarDe(c) && c.etapa !== "Encerrado"; }
+  function tarefaDoRetorno(cid, passo, data) { return atividadesDe(cid).some(function (a) { return a.tipo === "tarefa" && a.vence === data && a.titulo === passo; }); }
+  /* [data do retorno, datas dos contatos, dia em que saiu da ficha ou ""] (igual ao servidor) */
   function retornosDeClientes() {
-    var saida = [];
+    var datas = {};
+    function contatosDe(cid) {
+      if (!datas[cid]) datas[cid] = atividadesDe(cid).filter(function (a) { return TIPOS_CONTATO[a.tipo] && a.feito && a.resultado !== "nota" && a.resultado !== "detrator"; }).map(function (a) { return a.quando.slice(0, 10); });
+      return datas[cid];
+    }
+    var saida = todos("retornos").map(function (r) { return [r.vence, contatosDe(r.contato_id), r.fechado_em.slice(0, 10)]; });
     todos("contatos").forEach(function (c) {
-      var d = proximoDoCliente(c)[1];
-      if (d && !naoChamarDe(c) && c.etapa !== "Encerrado")
-        saida.push([d, atividadesDe(c.id).filter(function (a) { return TIPOS_CONTATO[a.tipo] && a.feito && a.resultado !== "nota" && a.resultado !== "detrator"; }).map(function (a) { return a.quando.slice(0, 10); })]);
+      var pr = proximoDoCliente(c);
+      if (pr[1] && retornoConta(c) && !tarefaDoRetorno(c.id, pr[0], pr[1])) saida.push([pr[1], contatosDe(c.id), ""]);
     });
     return saida;
   }
@@ -1325,7 +1342,7 @@
       { nome: "Contatos registrados", valor: contatosN(mi, h), unidade: "contatos", comparacao: periodoAnt + ": " + plural(contatosN(ai, aa), "contato", "contatos") + "." + difQtd(contatosN(mi, h), contatosN(ai, aa)), definicao: "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês." },
       /* usuária de teste (13/12): o número diz "a de b" (igual ao servidor) */
       { nome: "Retornos em dia", valor: ret[1] ? ret[0] + " de " + ret[1] : "Nenhum", unidade: "", comparacao: textoRetornos(ret, retA, periodoAnt),
-        definicao: "Tarefas e retornos dos clientes com data de 01/" + h.slice(5, 7) + " até hoje. O retorno do cliente conta como feito quando você registra um contato com ele no dia combinado; a tarefa, quando é marcada feita até a data. Os de hoje só contam depois de feitos. Mensagens esperando resposta ficam de fora: vão no tempo de resposta. Os atrasados estão em Tarefas, em Retornos atrasados." }];
+        definicao: "Tarefas e retornos dos clientes com data de 01/" + h.slice(5, 7) + " até hoje. O retorno do cliente conta como feito quando você registra um contato com ele no dia combinado; a tarefa, quando é marcada feita até a data. Os de hoje só contam depois de feitos. Mensagens esperando resposta ficam de fora: vão no tempo de resposta. Feito depois da data conta como atrasado. Os atrasados estão em Tarefas, em Retornos atrasados e em Tarefas avulsas." }];
     return { titulo: "Números de " + mes, periodo: "De " + ddmmaaaa(mi) + " a " + ddmmaaaa(h) + ". Compara com " + periodoAnt + ".", numeros: nums, vendido_rotulo: dinheiro(vend), vendido_ant_rotulo: dinheiro(vendAnt),
       funis: Object.keys(FUNIS).map(function (nome) { var f = funil(nome); return { funil: nome, aberto_rotulo: f.aberto_rotulo, etapas: f.etapas.map(function (e) { return { nome: e.nome, valor: e.valor, valor_rotulo: e.valor_rotulo, quantidade: e.quantidade }; }) }; }) };
   }

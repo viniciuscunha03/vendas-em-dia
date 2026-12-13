@@ -34,11 +34,18 @@ CASOS = [
     ([tarefa("2026-11-30", 1, "2026-11-30T08:00")], [], "2026-12-01", "2026-12-07", [0, 0]),       # mês passado
     ([tarefa("2026-11-03", 1, "2026-11-02T08:00"), tarefa("2026-11-05")], [], "2026-11-01", "2026-11-07", [1, 2]),
     # retornos dos clientes (usuária de teste, 13/12): contato no dia combinado, como em Tarefas
-    ([], [("2026-12-04", ["2026-12-04"])], "2026-12-01", "2026-12-07", [1, 1]),                   # contato no dia
-    ([], [("2026-12-04", ["2026-12-03"])], "2026-12-01", "2026-12-07", [0, 1]),                   # antes: ainda pendente lá
-    ([], [("2026-12-04", ["2026-12-06"])], "2026-12-01", "2026-12-07", [0, 1]),                   # depois: atrasado
-    ([], [("2026-12-07", [])], "2026-12-01", "2026-12-07", [0, 0]),                               # hoje, ainda no prazo
-    ([], [("2026-12-07", ["2026-12-07"])], "2026-12-01", "2026-12-07", [1, 1]),                   # hoje, já feito
+    ([], [("2026-12-04", ["2026-12-04"], "")], "2026-12-01", "2026-12-07", [1, 1]),                   # contato no dia
+    ([], [("2026-12-04", ["2026-12-03"], "")], "2026-12-01", "2026-12-07", [0, 1]),                   # antes: ainda pendente lá
+    ([], [("2026-12-04", ["2026-12-06"], "")], "2026-12-01", "2026-12-07", [0, 1]),                   # depois: atrasado
+    ([], [("2026-12-07", [], "")], "2026-12-01", "2026-12-07", [0, 0]),                               # hoje, ainda no prazo
+    ([], [("2026-12-07", ["2026-12-07"], "")], "2026-12-01", "2026-12-07", [1, 1]),                   # hoje, já feito
+    # revisor (13/12): o retorno que saiu da ficha (nova data) continua na conta
+    ([], [("2026-12-04", ["2026-12-04"], "2026-12-04")], "2026-12-01", "2026-12-07", [1, 1]),       # feito e remarcado
+    ([], [("2026-12-01", ["2026-12-06"], "2026-12-06")], "2026-12-01", "2026-12-07", [0, 1]),       # atrasado, remarcado
+    ([], [("2026-12-10", [], "2026-12-03")], "2026-12-01", "2026-12-10", [0, 0]),                  # remarcado antes: não conta
+    ([], [("2026-12-10", ["2026-12-03"], "2026-12-03")], "2026-12-01", "2026-12-10", [1, 1]),       # feito adiantado
+    ([], [("2026-11-04", ["2026-11-04"], "2026-12-02")], "2026-11-01", "2026-11-07", [1, 1]),       # mês passado, no dia
+    ([], [("2026-11-04", ["2026-12-02"], "2026-12-02")], "2026-11-01", "2026-11-07", [0, 1]),       # mês passado, em 07/11 vencido
 ]
 
 
@@ -81,6 +88,36 @@ class TestNoPainel(unittest.TestCase):
         chamar(p, "POST", "/api/hoje", {"estados": {"c-4": "feito"}, "rotulo": "Respondeu"})
         self.assertEqual(cartao(p)["valor"], "0 de 3")
 
+    def test_retorno_feito_com_nova_data_conta(self):
+        """Revisor (13/12): registrar a ligação do retorno de hoje com o próximo passo para 20/12 conta em dia."""
+        p = apoio.painel()
+        chamar(p, "POST", "/api/clientes/26/registrar", {"tipo": "ligacao", "resultado": "respondeu", "texto": "",
+                                                          "proximo_passo": "Visita", "proximo_data": "2026-12-20"})
+        self.assertEqual(cartao(p)["valor"], "1 de 4")
+        chamar(p, "POST", "/api/desfazer", {})
+        self.assertEqual(cartao(p)["valor"], "0 de 3")
+
+    def test_atrasado_remarcado_segue_atrasado(self):
+        p = apoio.painel()
+        chamar(p, "POST", "/api/clientes/4/registrar", {"tipo": "ligacao", "resultado": "respondeu", "texto": "",
+                                                         "proximo_passo": "Mandar tabela", "proximo_data": "2026-12-15"})
+        self.assertEqual(cartao(p)["valor"], "0 de 3")
+
+    def test_remarcar_antes_do_dia_nao_conta(self):
+        p = apoio.painel()
+        chamar(p, "POST", "/api/clientes/26/proximo", {"proximo_passo": "Visita", "proximo_data": "2026-12-20"})
+        self.assertEqual(cartao(p)["valor"], "0 de 3")
+
+    def test_tarefa_do_pos_reuniao_conta_uma_vez(self):
+        """Revisor (13/12): a tarefa do pós-reunião também vira o próximo passo; conta uma vez, pela tarefa."""
+        p = apoio.painel()
+        antes = cartao(p)["valor"]
+        with p.reg.grupo("Teste"):
+            p.nova_atividade("tarefa", "Mandar proposta", "", 10, None, vence="2026-12-05", feito=0)
+            p.mudar_proximo_do_cliente(10, "Mandar proposta", "2026-12-05")
+        a, b = antes.split(" de ")
+        self.assertEqual(cartao(p)["valor"], "%s de %d" % (a, int(b) + 1))
+
     def test_desmarcar_e_desfazer_apagam_a_data(self):
         p = apoio.painel()
         chamar(p, "POST", "/api/tarefas/12", {})
@@ -111,6 +148,9 @@ class TestParidadeRetornos(unittest.TestCase):
         pedidos = [["GET", "/api/numeros"], ["POST", "/api/tarefas/12", {}], ["GET", "/api/numeros"],
                    ["POST", "/api/tarefas/13", {}], ["GET", "/api/numeros"], ["POST", "/api/tarefas/12", {"feito": False}],
                    ["POST", "/api/hoje", {"estados": {"c-26": "feito"}, "rotulo": "Respondeu"}],
+                   ["POST", "/api/clientes/4/registrar", {"tipo": "ligacao", "resultado": "respondeu", "texto": "",
+                                                          "proximo_passo": "Mandar tabela", "proximo_data": "2026-12-15"}],
+                   ["POST", "/api/clientes/24/proximo", {"proximo_passo": "Visita", "proximo_data": "2026-12-20"}],
                    ["GET", "/api/numeros"]]
         py = [dict(zip(("status", "dados"), chamar(p, *x))) for x in pedidos]
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:

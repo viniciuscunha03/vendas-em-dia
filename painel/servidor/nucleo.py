@@ -91,18 +91,22 @@ def retornos_em_dia(tarefas, clientes, ini, ate):
     """Tarefa 6, etapa 3: (feitos até a data, que venceram) entre ini e ate.
     Tarefas: feita até a data em que vence (feito_em). A espera marcada à mão fica de fora (regra da equipe de 08/12: vai
     no tempo de resposta). Feita sem a data de quando (registro antigo) fica de fora, porque não se sabe se foi em dia.
-    Clientes (usuária de teste, 13/12: os Retornos de Tarefas não contavam): (data do retorno, datas dos contatos); o
-    retorno é feito em dia com um contato no próprio dia, como em Tarefas (contato antes, com a data mantida, ainda
-    deixa o retorno pendente lá). Vencido em ate só conta se já foi feito (ainda está no prazo). Igual na demonstração."""
-    itens = [(t["vence"], t["feito_em"][:10] if t["feito"] else "") for t in tarefas
+    Clientes (usuária de teste e revisor, 13/12): (data do retorno, datas dos contatos, dia em que saiu da ficha ou "").
+    Em dia com um contato no dia combinado, como em Tarefas; se saiu da ficha antes do dia, com um contato no dia em que
+    saiu (feito adiantado). Saiu antes do dia sem contato: foi remarcado, não conta. Saiu depois de ate: na conta de
+    ate ainda estava na ficha. Vencido em ate só conta se já foi feito (ainda está no prazo). Igual na demonstração."""
+    itens = [(t["vence"], t["feito_em"][:10] if t["feito"] else "", "") for t in tarefas
              if t["resultado"] != "espera" and not (t["feito"] and not t["feito_em"])]
-    itens += [(vence, vence if vence in datas else "") for vence, datas in clientes]
+    for vence, datas, saiu in clientes:
+        saiu = saiu if saiu and saiu <= ate else ""
+        dia = min(vence, saiu) if saiu else vence
+        itens.append((vence, dia if dia in datas else "", saiu))
     em_dia = venceram = 0
-    for vence, feito in itens:
+    for vence, feito, saiu in itens:
         if not (ini <= vence <= ate):
             continue
         feita = bool(feito) and feito <= vence
-        if vence < ate or feita:
+        if feita or (saiu and saiu > vence) or (not saiu and vence < ate):
             venceram += 1
             em_dia += feita
     return em_dia, venceram
@@ -1008,14 +1012,37 @@ class Painel(Reunioes):
         return " (simulação)" if getattr(self.con[tipo], "estado", "") == "simulado" else ""
 
     # ================================================================ Clientes
+    def mudar_proximo_do_cliente(self, cid, passo, data):
+        """Um lugar só para trocar o próximo passo. Revisor (13/12): o retorno que sai da ficha (feito com nova data, ou
+        remarcado) fica guardado em retornos, para o placar contar o que já passou, não só a data de agora."""
+        c = self.reg.um("contatos", cid)
+        antigo_passo, antiga = self.proximo_do_cliente(c)
+        if antiga and antiga != data and self._retorno_conta(c) and not self._tarefa_do_retorno(cid, antigo_passo, antiga):
+            self.reg.inserir("retornos", {"contato_id": cid, "vence": antiga, "passo": antigo_passo, "fechado_em": self.agora()})
+        self.reg.atualizar("contatos", cid, {"proximo_passo": passo, "proximo_data": data})
+
+    def _retorno_conta(self, c):
+        return not self.nao_chamar(c) and c["etapa"] != "Encerrado"
+
+    def _tarefa_do_retorno(self, cid, passo, data):
+        """Revisor (13/12): a tarefa do pós-reunião também vira o próximo passo (mesmo título e data); conta uma vez, pela tarefa."""
+        return any(a["tipo"] == "tarefa" and a["vence"] == data and a["titulo"] == passo for a in self.atividades_de(cid))
+
     def _retornos_de_clientes(self):
-        """(data do retorno, datas dos contatos) de quem tem retorno em Tarefas: os mesmos clientes e a mesma data."""
-        saida = []
+        """(data do retorno, datas dos contatos, dia em que saiu da ficha): os que já saíram e os de agora (os mesmos
+        clientes e a mesma data de Tarefas)."""
+        datas = {}
+
+        def contatos_de(cid):
+            if cid not in datas:
+                datas[cid] = [a["quando"][:10] for a in self.atividades_de(cid)
+                              if a["tipo"] in TIPOS_CONTATO and a["feito"] and a["resultado"] not in ("nota", "detrator")]
+            return datas[cid]
+        saida = [(r["vence"], contatos_de(r["contato_id"]), r["fechado_em"][:10]) for r in self.reg.todos("retornos", ordem="id")]
         for c in self.reg.todos("contatos", ordem="id"):
-            data = self.proximo_do_cliente(c)[1]
-            if data and not self.nao_chamar(c) and c["etapa"] != "Encerrado":
-                saida.append((data, [a["quando"][:10] for a in self.atividades_de(c["id"])
-                                     if a["tipo"] in TIPOS_CONTATO and a["feito"] and a["resultado"] not in ("nota", "detrator")]))
+            passo, data = self.proximo_do_cliente(c)
+            if data and self._retorno_conta(c) and not self._tarefa_do_retorno(c["id"], passo, data):
+                saida.append((data, contatos_de(c["id"]), ""))
         return saida
 
     def nao_chamar(self, c):
@@ -1321,7 +1348,7 @@ class Painel(Reunioes):
             neg = self.negocio_aberto(cid)
             self.nova_atividade(tipo, NOME_TIPO[tipo], texto, cid, neg["id"] if neg else None, resultado=resultado)
             if passo or data:
-                self.reg.atualizar("contatos", cid, {"proximo_passo": passo or c["proximo_passo"], "proximo_data": data})
+                self.mudar_proximo_do_cliente(cid, passo or c["proximo_passo"], data)
             # usuária de teste (13/12, cenário do detrator): registrar na ficha a ligação feita resolve o "Ligar" da nota baixa
             notas = [a for a in self.atividades_de(cid) if a["resultado"] == "detrator" and not a["feito"]] \
                 if tipo == "ligacao" and resultado == "respondeu" else []  # revisor (13/12): "Só anotar" não é a ligação feita
@@ -1369,7 +1396,7 @@ class Painel(Reunioes):
         passo = u.limpo(corpo.get("proximo_passo"), 140, False, "próximo passo")
         data = u.data_valida(corpo.get("proximo_data"))
         with self.reg.grupo("Próximo passo salvo"):
-            self.reg.atualizar("contatos", cid, {"proximo_passo": passo, "proximo_data": data})
+            self.mudar_proximo_do_cliente(cid, passo, data)
         return {"ok": True, "mensagem": "Próximo passo salvo", "desfazer": True}
 
     def whatsapp(self, cid):
@@ -1583,7 +1610,7 @@ class Painel(Reunioes):
             # do cliente ainda é a tarefa antiga que a conversa resolveu, ele vira a próxima tarefa da análise.
             prox = self._proximo_da_analise(cid, f, s, ja)
             if prox:
-                self.reg.atualizar("contatos", cid, {"proximo_passo": prox[0], "proximo_data": prox[1]})
+                self.mudar_proximo_do_cliente(cid, prox[0], prox[1])
                 entrou.append("Próximo passo: " + prox[0])
                 extras.append("o próximo passo")
             ja.add("ficha")
@@ -1678,7 +1705,7 @@ class Painel(Reunioes):
                                         google_event_id=ev["google_event_id"])
                     criado["tarefas"] += 1
                     if cid:
-                        self.reg.atualizar("contatos", cid, {"proximo_passo": titulo, "proximo_data": data})
+                        self.mudar_proximo_do_cliente(cid, titulo, data)
                 elif q == "email":
                     v = v or {}
                     assunto = u.limpo(v.get("assunto"), 160, True, "assunto")
@@ -1817,7 +1844,8 @@ class Painel(Reunioes):
              "definicao": "Tarefas e retornos dos clientes com data de 01/%s até hoje. O retorno do cliente conta como feito "
                           "quando você registra um contato com ele no dia combinado; a tarefa, quando é marcada feita até a "
                           "data. Os de hoje só contam depois de feitos. Mensagens esperando resposta ficam de "
-                          "fora: vão no tempo de resposta. Os atrasados estão em Tarefas, em Retornos atrasados." % hoje[5:7]}]
+                          "fora: vão no tempo de resposta. Feito depois da data conta como atrasado. Os atrasados estão em Tarefas, em "
+                          "Retornos atrasados e em Tarefas avulsas." % hoje[5:7]}]
         funis = []
         for nome in self.funis:
             f = self.funil(nome)

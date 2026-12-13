@@ -46,6 +46,8 @@ CREATE TABLE IF NOT EXISTS analises(id INTEGER PRIMARY KEY, evento_id INTEGER, c
 CREATE TABLE IF NOT EXISTS combinados(id INTEGER PRIMARY KEY, evento_id INTEGER, contato_id INTEGER, negocio_id INTEGER,
   quem TEXT DEFAULT 'Nós', tipo TEXT DEFAULT 'tarefa', texto TEXT DEFAULT '', data TEXT DEFAULT '', atividade_id INTEGER,
   agenda_id INTEGER, cumprido INTEGER DEFAULT 0, cumprido_em TEXT DEFAULT '', cobrado_em TEXT DEFAULT '', criado_em TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS retornos(id INTEGER PRIMARY KEY, contato_id INTEGER, vence TEXT DEFAULT '', passo TEXT DEFAULT '',
+  fechado_em TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS plano(id INTEGER PRIMARY KEY, data TEXT, chave TEXT, valor TEXT, UNIQUE(data, chave));
 CREATE TABLE IF NOT EXISTS preferencias(chave TEXT PRIMARY KEY, valor TEXT);
 CREATE TABLE IF NOT EXISTS usuario(id INTEGER PRIMARY KEY CHECK(id = 1), hash TEXT, sal TEXT, iteracoes INTEGER, criado_em TEXT);
@@ -55,7 +57,7 @@ CREATE TABLE IF NOT EXISTS diario(id INTEGER PRIMARY KEY, grupo INTEGER, tabela 
 """
 
 TABELAS = {"empresas", "contatos", "negocios", "atividades", "associacoes", "pedidos", "conversas", "mensagens",
-           "eventos", "sugestoes", "plano", "transcricoes", "analises", "combinados"}
+           "eventos", "sugestoes", "plano", "transcricoes", "analises", "combinados", "retornos"}
 # colunas acrescentadas depois da primeira versão: entram em bancos antigos na abertura
 # feito_em (tarefa 6, etapa 3): quando a atividade foi marcada feita, para contar os retornos em dia
 COLUNAS_NOVAS = [("eventos", "tipo", "TEXT DEFAULT ''"), ("eventos", "convite", "TEXT DEFAULT ''"),
