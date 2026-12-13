@@ -45,6 +45,24 @@ class TestPositivacao(unittest.TestCase):
             self.assertIn('k: "positivacao"', f.read())
 
 
+class TestPorcentagem(unittest.TestCase):
+    CASOS = [(1, 8, 13), (1, 3, 33), (2, 3, 67), (1, 200, 1), (1, 201, 0), (0, 5, 0), (5, 5, 100), (3, 0, 0)]
+
+    def test_meio_para_cima(self):
+        """Revisor (13/12): 1 de 8 = 12,5% vira 13%, no servidor e na demonstração."""
+        from servidor import util as u
+        self.assertEqual([u.porcentagem(a, b) for a, b, _ in self.CASOS], [c for _, _, c in self.CASOS])
+
+    @unittest.skipUnless(shutil.which("node"), "Node não instalado")
+    def test_igual_na_demonstracao(self):
+        prog = ("global.window={DADOS_FICTICIOS:require(%r),DESCRICOES_CONEXOES:require(%r),console:console,ATRASO_ANALISE:0};"
+                "require(%r);process.stdout.write(JSON.stringify(%s.map(function(c){return window.BackendDemo.porcentagem(c[0],c[1]);})))"
+                % (os.path.join(apoio.RAIZ, "dados", "ficticios.json"), os.path.join(apoio.RAIZ, "conectores", "descricoes.json"),
+                   os.path.join(apoio.RAIZ, "web", "demo", "backend-demo.js"), json.dumps([[a, b] for a, b, _ in self.CASOS])))
+        saida = subprocess.run(["node", "-e", prog], capture_output=True, text=True, timeout=60, check=True).stdout
+        self.assertEqual(json.loads(saida), [c for _, _, c in self.CASOS])
+
+
 @unittest.skipUnless(shutil.which("node"), "Node não instalado")
 class TestParidadePositivacao(unittest.TestCase):
     def test_mesmo_resultado(self):

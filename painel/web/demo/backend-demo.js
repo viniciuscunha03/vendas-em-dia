@@ -932,6 +932,8 @@
   }
   /* tarefa 11, etapas 3 e 4: pedido da nota, travado como no servidor (igual a pesquisa_nota e pesquisa_mandei) */
   var PEDIR_NOTA_DE = 3, PEDIR_NOTA_ATE = 7; /* igual a servidor/nucleo.py */
+  /* porcentagem inteira com o meio para cima (igual a servidor/util.py, porcentagem) */
+  function porcentagem(parte, total) { return total ? Math.floor((200 * parte + total) / (2 * total)) : 0; }
   function pesquisaNota(cid) {
     var c = contato(cid), p = c.nome.split(/\s+/)[0], motivo = "";
     if (naoChamarDe(c)) motivo = "Pediu para não ser chamado.";
@@ -1284,7 +1286,7 @@
     var cart = {}, nCart = 0, pos = {};
     todos("contatos").forEach(function (c) { if (!naoChamarDe(c) && c.etapa !== "Encerrado") { cart[c.id] = 1; nCart++; } });
     peds.forEach(function (p) { if (cart[dono[p.id]] && p.data >= mi && p.data <= h) pos[dono[p.id]] = 1; });
-    var nPos = Object.keys(pos).length, pct = nCart ? Math.floor((200 * nPos + nCart) / (2 * nCart)) : 0;
+    var nPos = Object.keys(pos).length, pct = porcentagem(nPos, nCart);
     var positivacao = "Positivação: " + pct + "% da carteira (" + nPos + " de " + plural(nCart, "cliente", "clientes") + ").";
     var nums = [
       { nome: "Vendido no mês", valor: dinheiro(vend), unidade: "", comparacao: periodoAnt + ": " + dinheiro(vendAnt) + ". " + difVendido(vend, vendAnt), definicao: "Soma dos valores dos pedidos de 01/" + h.slice(5, 7) + " até hoje." },
@@ -2256,6 +2258,7 @@
     recomecar: function () { if (ARM) { try { ARM.removeItem(CHAVE); } catch (e) {} } novoEstado(); sincronizar(); INICIO = Date.now(); },
     armazena: !!ARM,
     transcricao: TR,  /* para o teste de paridade da leitura de arquivos */
-    giroPorProduto: giroPorProduto  /* para o teste de paridade do giro (test_giro.py) */
+    giroPorProduto: giroPorProduto,  /* para o teste de paridade do giro (test_giro.py) */
+    porcentagem: porcentagem  /* para o teste do arredondamento (test_positivacao.py) */
   };
 })();

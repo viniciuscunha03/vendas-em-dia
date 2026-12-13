@@ -1752,7 +1752,7 @@ class Painel(Reunioes):
         # ser chamado e não está encerrado (a mesma regra do dia). Porcentagem arredondada para cima no meio. Igual na demonstração.
         carteira = {c["id"] for c in self.reg.todos("contatos") if not self.nao_chamar(c) and c["etapa"] != "Encerrado"}
         positivos = len({dono[p["id"]] for p in pedidos if dono[p["id"]] in carteira and mes_ini <= p["data"] <= hoje})
-        pct = (200 * positivos + len(carteira)) // (2 * len(carteira)) if carteira else 0
+        pct = u.porcentagem(positivos, len(carteira))
         positivacao = "Positivação: %d%% da carteira (%d de %s)." % (pct, positivos, u.plural(len(carteira), "cliente", "clientes"))
         numeros = [
             {"nome": "Vendido no mês", "valor": u.dinheiro(vend), "unidade": "",

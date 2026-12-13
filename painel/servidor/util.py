@@ -126,6 +126,11 @@ def rotulo_ha(q, hoje):
     return "Há %d dias" % n
 
 
+def porcentagem(parte, total):
+    """Porcentagem inteira com o meio para cima (1 de 8 = 13), em conta inteira. Igual na demonstração (porcentagem)."""
+    return (200 * parte + total) // (2 * total) if total else 0
+
+
 def plural(n, um, muitos):
     return "%d %s" % (n, um if n == 1 else muitos)
 
