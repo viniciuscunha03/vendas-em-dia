@@ -304,7 +304,8 @@ def cantina():
             "combinados": [
                 {"quem": "Nós", "tipo": "tarefa", "texto": "Despachar as quarenta caixas para doces da troca, já separadas no estoque", "data": "2026-12-04", "trecho": f("f12")},
                 {"quem": "Nós", "tipo": "tarefa", "texto": "Responder à Gio sobre o desconto, depois de falar com o dono", "data": "2026-12-04", "trecho": f("f19", "f20")},
-                {"quem": "Nós", "tipo": "tarefa", "texto": "Combinar a entrega da troca com o Pietro", "data": "2026-12-04", "trecho": f("f15", "f16")},
+                # usuária de teste (12/12, 11h): o gabarito pede de 04/12 a 08/12; vence no fim da janela, sem ficar atrasada no dia 5
+                {"quem": "Nós", "tipo": "tarefa", "texto": "Combinar a entrega da troca com o Pietro (sai 04/12, chega até 08/12)", "data": "2026-12-08", "trecho": f("f15", "f16", "f27")},
                 {"quem": "Cliente", "tipo": "aguardando", "texto": "Mandar a lista do pedido de Natal", "data": "2026-12-07", "trecho": f("f23", "f24")},
                 {"quem": "Nós", "tipo": "tarefa", "texto": "Ligar para a Gio e confirmar que a troca chegou sem amassado", "data": "2026-12-08", "trecho": f("f14", "f28")}],
             "etapa": "Em retomada",

@@ -51,7 +51,7 @@ class TestFichaDaAnalise(unittest.TestCase):
     def test_tela_mostra_a_ficha_e_troca_o_aviso(self):
         with open(WEB, encoding="utf-8") as f:
             js = f.read()
-        self.assertIn("blocoFicha(r.ficha, id, r.cliente, gravados)", js)
+        self.assertIn("blocoFicha(r.ficha, id, r.cliente, gravados, false)", js)  # revisão: o bloco vai junto no Confirmar tudo
         self.assertIn("Lembrete (não é tarefa)", js)
         self.assertIn("Lado pessoal: marque o que guardar", js)  # sessão das 13h30 de 11/12: marcar e levar já confirma
         self.assertIn('origemTexto === "colado"', js)

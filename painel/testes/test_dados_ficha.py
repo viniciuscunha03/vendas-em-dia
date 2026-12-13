@@ -55,6 +55,17 @@ class TestDadosDaFicha(unittest.TestCase):
         chamar(p, "POST", "/api/desfazer", {})
         self.assertEqual(chamar(p, "GET", "/api/clientes/%d" % cid)[1]["outros_contatos"], [])
 
+    def test_busca_acha_o_pietro_depois_de_levado(self):
+        """Sobra da tarefa 16 (usuária de teste, 12/12 11h): "busquei Pietro em Clientes e não achei"."""
+        p = apoio.painel()
+        cid, eid = preparar(p, "cantina-da-nonna-2026-12-03.txt")
+        self.assertEqual(chamar(p, "GET", "/api/clientes", consulta={"q": "pietro"})[1]["total"], 0)
+        chamar(p, "POST", "/api/pos/%d/ficha" % eid, {"dados": [0], "pessoal": [], "lembretes": []})
+        r = chamar(p, "GET", "/api/clientes", consulta={"q": "Piétro"})[1]
+        self.assertEqual([x["id"] for x in r["clientes"]], [cid])
+        chamar(p, "POST", "/api/desfazer", {})
+        self.assertEqual(chamar(p, "GET", "/api/clientes", consulta={"q": "pietro"})[1]["total"], 0)
+
     def test_assunto_a_retomar_da_boa_mesa_passa_para_janeiro(self):
         p = apoio.painel()
         cid, eid = preparar(p, "boa-mesa-2026-12-03.vtt")
@@ -119,6 +130,28 @@ class TestParidadeDadosDaFicha(unittest.TestCase):
             js = json.loads(saida)
             for i, (a, b) in enumerate(zip(py, js)):
                 self.assertEqual(a, b, "%s, pedido %d: %s" % (nome, i, pedidos[i][1]))
+
+    def test_busca_do_pietro_igual_na_demonstracao(self):
+        nome = "cantina-da-nonna-2026-12-03.txt"
+        p = apoio.painel()
+        cid = p.reg.db.execute("SELECT id FROM contatos WHERE email=?", (CASOS[nome],)).fetchone()[0]
+        with open(os.path.join(ENTRADA, nome), "rb") as f:
+            conteudo = base64.b64encode(f.read()).decode()
+        pedidos = [["POST", "/api/reunioes/registrar", {"origem": "arquivo", "nome": nome, "conteudo": conteudo, "cliente_id": cid, "consentimento": True}],
+                   ["POST", "/api/reunioes/7/analisar", {}],
+                   ["POST", "/api/pos/7/ficha", {"dados": [0], "pessoal": [], "lembretes": []}]]
+        for x in pedidos:
+            chamar(p, x[0], x[1], x[2])
+        py = chamar(p, "GET", "/api/clientes", consulta={"q": "pietro"})[1]
+        self.assertEqual(py["total"], 1)
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump(pedidos + [["GET", "/api/clientes?q=pietro"]], f)
+        try:
+            saida = subprocess.run(["node", os.path.join(apoio.RAIZ, "testes", "paridade_runner.js"), f.name],
+                                   capture_output=True, text=True, timeout=60, check=True).stdout
+        finally:
+            os.unlink(f.name)
+        self.assertEqual(json.loads(saida)[-1]["dados"], py)
 
 
 if __name__ == "__main__":

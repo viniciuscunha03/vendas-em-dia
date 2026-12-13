@@ -44,8 +44,12 @@ class TestAnaliseCantina(unittest.TestCase):
 
     def test_datas_e_desconto_do_gabarito(self):
         comb = sorted((x["quem"], x["tipo"], x["data"]) for x in self.c["combinados"])
-        self.assertEqual(comb, sorted([("Nós", "tarefa", "2026-12-04"), ("Nós", "tarefa", "2026-12-04"), ("Nós", "tarefa", "2026-12-04"),
+        self.assertEqual(comb, sorted([("Nós", "tarefa", "2026-12-04"), ("Nós", "tarefa", "2026-12-04"), ("Nós", "tarefa", "2026-12-08"),
                                        ("Cliente", "aguardando", "2026-12-07"), ("Nós", "tarefa", "2026-12-08")]))
+        # gabarito: combinar a entrega com o Pietro de 04/12 a 08/12 (usuária de teste, 12/12 11h: "ficou só até 04/12")
+        pietro = [x for x in self.c["combinados"] if "Pietro" in x["texto"]]
+        self.assertEqual([x["data"] for x in pietro], ["2026-12-08"])
+        self.assertIn("sai 04/12, chega até 08/12", pietro[0]["texto"])
         desconto = [x["texto"] for x in self.c["combinados"] if "desconto" in x["texto"].lower()]
         self.assertEqual(desconto, ["Responder à Gio sobre o desconto, depois de falar com o dono"])  # responder, não dar
         self.assertIn("Não foi prometido", self.c["resumo"])

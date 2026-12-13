@@ -5387,12 +5387,13 @@
      {
       "quem": "Nós",
       "tipo": "tarefa",
-      "texto": "Combinar a entrega da troca com o Pietro",
-      "data": "2026-12-04",
+      "texto": "Combinar a entrega da troca com o Pietro (sai 04/12, chega até 08/12)",
+      "data": "2026-12-08",
       "trecho": {
        "falas": [
         "f15",
-        "f16"
+        "f16",
+        "f27"
        ]
       }
      },

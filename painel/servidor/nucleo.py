@@ -1005,11 +1005,16 @@ class Painel(Reunioes):
         linhas = []
         for c in self.reg.todos("contatos"):
             l = self._linha_cliente(c)
-            if q and q not in u.sem_acento(l["nome"] + " " + l["pessoa"] + " " + c["email"]):
+            if q and q not in u.sem_acento(" ".join([l["nome"], l["pessoa"], c["email"]] + self._nomes_outros_contatos(c))):
                 continue
             linhas.append(l)
         linhas.sort(key=lambda l: (l["encerrado"], 0 if l["atrasado"] else 1, l["proximo_data"] or "9999", u.sem_acento(l["nome"])))
         return {"clientes": linhas, "total": len(linhas)}
+
+    def _nomes_outros_contatos(self, c):
+        """Sobra da tarefa 16 (usuária de teste, 12/12 11h: "busquei Pietro e não achei"): a busca também olha o
+        segundo contato levado à ficha. Igual na demonstração."""
+        return [o["texto"] for o in outros_contatos(self.atividades_de(c["id"]), c["telefone"])]
 
     def ficha(self, cid):
         c = self.contato(cid)
@@ -1588,10 +1593,18 @@ class Painel(Reunioes):
                                                          "estado": "confirmada" if ja >= set(CAMPOS_POS) else "nova"})
             if ja >= set(CAMPOS_POS) or corpo.get("encerrar"):
                 self.reg.atualizar("eventos", eid, {"registrado": 1})
+            # usuária de teste (12/12, 11h: "dois Levar para a ficha e um Confirmar tudo, não sei qual tocar"): o Confirmar
+            # tudo leva junto o que está marcado no bloco da ficha, no mesmo passo do Desfazer. O lado pessoal só vai marcado.
+            levado = None
+            if len(quais) > 1 and isinstance(corpo.get("ficha"), dict) and dados["ficha"] and cid and s and "ficha" not in ja:
+                levado = self.pos_para_ficha(eid, corpo["ficha"])
+                ja.add("ficha")
         frase = self.frase_criado(criado)
-        msg = "Reunião registrada" if len(quais) > 1 else "Campo gravado"
-        return {"ok": True, "mensagem": msg + (": " + frase if frase else ""), "desfazer": True,
-                "gravados": sorted(ja), "criado": dict(criado, frase=frase)}
+        msg = ("Reunião registrada" if len(quais) > 1 else "Campo gravado") + (": " + frase if frase else "")
+        if levado and levado["entrou"]:
+            msg += ". " + levado["mensagem"]
+        return {"ok": True, "mensagem": msg, "desfazer": True, "gravados": sorted(ja), "criado": dict(criado, frase=frase),
+                "ficha_entrou": levado["entrou"] if levado else []}
 
     def _guardar_rascunho(self, cid, assunto, texto):
         conv = None

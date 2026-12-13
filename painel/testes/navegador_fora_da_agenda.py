@@ -113,7 +113,7 @@ def rodar(b, largo, falhas):
     if not caixa or caixa["y"] < 0 or caixa["y"] + caixa["height"] > alto:
         falhas.append("%s: Levar para a ficha não aparece sem rolar, junto do Confirmar tudo" % nome)
     pg.locator("label.ficha-marca", has_text="2021").click()
-    pg.locator("[data-k=pos-levar-ficha]").click()
+    pg.locator("[data-k=pos-levar-pe]").click()  # 13/12: o bloco da revisão não tem mais botão próprio
     pg.wait_for_selector("[data-k=f-entrou]", timeout=10000)
     te = pg.locator("[data-k=f-entrou]").inner_text()
     for esperado in ("Em conversa", "2021", "11/12", "Registro da reunião"):

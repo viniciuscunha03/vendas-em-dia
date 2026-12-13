@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Teste no Chromium (tarefa 16, sobra de 11/12), na demonstração, no celular (390 px) e no computador (1280 px).
 
-Sobra da usuária de teste na ligação da Cantina da Nonna: "a etapa sugerida não muda a etapa do cliente".
-Causa: Confirmar tudo grava a revisão e abre a tela "Reunião registrada", e o bloco "Para conferir na ficha"
-(etapa sugerida, lado pessoal, lembretes) sumia sem ter sido levado. Agora ele continua nessa tela até ela levar.
-1. Depois de Confirmar tudo, o bloco "Para conferir na ficha" aparece com a etapa sugerida.
-2. Levar para a ficha dali muda a etapa da Cantina de Parado para Em retomada.
-3. Já levado, a tela de reunião registrada não mostra o bloco de novo.
+Sobras da usuária de teste na ligação da Cantina da Nonna: "a etapa sugerida não muda a etapa do cliente" (11/12) e
+"dois Levar para a ficha e um Confirmar tudo confundem; a busca não acha o Pietro" (12/12, 11h).
+Desde 13/12, Confirmar tudo leva junto o que está marcado no bloco "Para conferir na ficha".
+1. Na revisão há um botão Levar para a ficha só, e o bloco diz que vai junto no Confirmar tudo.
+2. Depois de Confirmar tudo nada falta levar, e o aviso diz o que foi para a ficha.
+3. A ficha mostra a etapa Em retomada, o Pietro como segundo contato e o lado pessoal marcado.
+4. A busca de Clientes acha o Pietro.
+5. Com não chamar, o segundo contato fica sem Ligar e sem Copiar.
 Também roda dentro de testes/navegador.py (checar).
 
 Uso: python3 testes/navegador_confirmar_e_ficha.py
@@ -49,50 +51,42 @@ def rodar(b, largo, falhas):
     pg.wait_for_selector("[data-k=pos-conferir]", timeout=15000)
     pg.wait_for_timeout(300)
     marcar(pg, largo, "assumiu a cozinha")  # usuária de teste (12/12, 11h): a marca não pode sumir no Confirmar tudo
+
+    # 1. usuária de teste (12/12, 11h: "dois Levar para a ficha e um Confirmar tudo confundem"): na revisão há um
+    # Levar para a ficha só (no pé), e o bloco diz que vai junto no Confirmar tudo
+    n_levar = pg.locator("main button:has-text('Levar para a ficha')").count()
+    if n_levar != 1:
+        falhas.append("%s: a revisão tem %d botões Levar para a ficha, devia ter 1" % (nome, n_levar))
+    if "Vai junto no Confirmar tudo" not in pg.locator("[data-k=pos-ficha-nota]").inner_text():
+        falhas.append("%s: o bloco da ficha não diz que vai junto no Confirmar tudo" % nome)
     r.toque("[data-k=pos-tudo]")
     pg.wait_for_selector(".feito-tela", timeout=5000)
-    caixa_pessoal = pg.locator(".pos-main label.ficha-marca", has_text="assumiu a cozinha").locator("input")
-    if not caixa_pessoal.count() or not caixa_pessoal.is_checked():
-        falhas.append("%s: o lado pessoal marcado antes de Confirmar tudo voltou desmarcado" % nome)
 
-    # 1. o bloco continua depois de Confirmar tudo
-    bloco = pg.locator(".pos-main [data-k=pos-ficha-sugere]")
-    if not bloco.count():
-        falhas.append("%s: depois de Confirmar tudo, a etapa sugerida e o lado pessoal somem sem ir para a ficha" % nome)
-        c.close()
-        return
-    if "A conversa sugere Em retomada" not in bloco.inner_text():
-        falhas.append("%s: o bloco depois de Confirmar tudo não mostra a etapa sugerida" % nome)
+    # 2. Confirmar tudo já levou o marcado: nada falta levar e o aviso diz o que foi
+    if pg.locator(".pos-main [data-k=pos-ficha-sugere]").count() or pg.locator("[data-k=pos-falta-ficha]").count():
+        falhas.append("%s: depois de Confirmar tudo, a tela ainda pede para levar à ficha" % nome)
+    aviso = pg.locator("#torrada").inner_text() if pg.locator("#torrada").count() else ""
+    if "Levado para a ficha" not in aviso:
+        falhas.append("%s: o aviso do Confirmar tudo não diz o que foi para a ficha: %r" % (nome, aviso))
 
-    # 1b. usuária de teste (12/12): "achei que tinha acabado". O que falta aparece sem rolar, e o bloco com as caixas
-    # começa logo abaixo, ainda na primeira tela (revisor, 04h49: um botão só de levar, sem o bloco lá embaixo)
-    altura = pg.viewport_size["height"]
-    caixa = pg.locator("[data-k=pos-falta-ficha]").bounding_box()
-    if not caixa or caixa["y"] + caixa["height"] > altura:
-        falhas.append("%s: o que falta levar para a ficha não aparece sem rolar depois de Confirmar tudo" % nome)
-    topo = bloco.bounding_box()
-    if not topo or topo["y"] > altura:
-        falhas.append("%s: o bloco com as caixas não começa na primeira tela" % nome)
-    if "A etapa sugerida, 1 dado novo e 2 lembretes" not in pg.locator("[data-k=pos-falta-ficha]").inner_text():
-        falhas.append("%s: a tela não diz o que falta levar para a ficha" % nome)
-    if pg.locator("main button:has-text('Levar para a ficha')").count() != 1:
-        falhas.append("%s: mais de um botão Levar para a ficha na tela" % nome)
-
-    # 1c. revisor (12/12, 04h49): tarefa com prazo vencido (até 4/12, relógio em 7/12) não aparece como se estivesse em dia
+    # 2b. revisor (12/12, 04h49): prazo vencido (relógio em 7/12) não aparece como se estivesse em dia; combinar a
+    # entrega com o Pietro vai até 8/12 (gabarito: de 04/12 a 08/12)
     criados = pg.locator(".feito-criados li.rev-it")
-    vencidos = [criados.nth(i).inner_text() for i in range(criados.count()) if "Prazo já passou" in criados.nth(i).inner_text()]
-    if len(vencidos) != 3 or any("8/12" in v for v in vencidos):
-        falhas.append("%s: as 3 tarefas até 4/12 deviam dizer Prazo já passou, e a de 8/12 não: %s" % (nome, vencidos))
+    textos = [criados.nth(i).inner_text() for i in range(criados.count())]
+    vencidos = [t for t in textos if "Prazo já passou" in t]
+    if len(vencidos) != 2 or any("8/12" in v for v in vencidos):
+        falhas.append("%s: as 2 tarefas até 4/12 deviam dizer Prazo já passou, e as de 8/12 não: %s" % (nome, vencidos))
+    if not any("Pietro" in t and "8/12" in t for t in textos):
+        falhas.append("%s: combinar a entrega com o Pietro devia ir até 8/12: %s" % (nome, textos))
 
-    # 2. Levar para a ficha dali muda a etapa
-    r.toque(".pos-main [data-k=pos-levar-ficha]")
+    # 3. a ficha mostra o que entrou: etapa, Pietro como segundo contato e o lado pessoal marcado
+    r.toque("[data-k=pos-ficha]")
     pg.wait_for_selector("[data-k=f-entrou]", timeout=5000)
     ficha = pg.locator("main").inner_text()
     if "Etapa: Em retomada" not in ficha:
-        falhas.append("%s: Levar para a ficha depois de Confirmar tudo não mudou a etapa da Cantina" % nome)
+        falhas.append("%s: Confirmar tudo não mudou a etapa da Cantina" % nome)
     if "assumiu a cozinha" not in ficha:  # revisor (12/12, 11h16): o pessoal marcado chega à ficha
         falhas.append("%s: o lado pessoal marcado antes de Confirmar tudo não chegou à ficha" % nome)
-    # sessão das 10h de 12/12 (sobra da tarefa 16): o Pietro, só para entrega, vira segundo contato com Ligar
     outro = pg.locator("[data-k=f-outros]")
     if not outro.count() or "Pietro" not in outro.inner_text() or not pg.locator("[data-k='f-outro-ligar:0']").count():
         falhas.append("%s: a ficha da Cantina não mostra o Pietro como segundo contato com Ligar" % nome)
@@ -101,11 +95,25 @@ def rodar(b, largo, falhas):
     if pg.evaluate("document.documentElement.scrollWidth > innerWidth + 1"):
         falhas.append("%s: a ficha da Cantina passa da largura da tela" % nome)
 
-    # 3. já levado, a reunião registrada não mostra o bloco de novo
-    pg.evaluate("history.back()")
-    pg.wait_for_selector(".feito-tela", timeout=5000)
-    if pg.locator(".pos-main [data-k=pos-levar-ficha]").count():
-        falhas.append("%s: já levado para a ficha, a tela ainda oferece Levar para a ficha" % nome)
+    # 4. sobra da usuária de teste (12/12, 11h): a busca de Clientes acha o Pietro
+    pg.evaluate("location.hash = '#/clientes'")
+    pg.wait_for_selector("#cl-q")
+    pg.fill("#cl-q", "Pietro")
+    pg.wait_for_timeout(500)
+    achados = pg.locator("#cl-lista").inner_text()
+    if "Cantina" not in achados:
+        falhas.append("%s: a busca por Pietro não acha a Cantina da Nonna" % nome)
+
+    # 5. sobra do revisor (12/12): quem pediu para não ser chamado fica sem Ligar e sem Copiar também no segundo contato
+    pg.evaluate("""() => { var e = 'giovana@cantinadanonna.example'; window.CRM_BASE = window.CRM_BASE || {};
+        window.CRM_BASE[e] = Object.assign({}, window.CRM_BASE[e] || {}, { nao_chamar: true }); }""")
+    pg.locator("#cl-lista a", has_text="Cantina").first.click()
+    pg.wait_for_selector("[data-k=f-nao-chamar]", timeout=5000)
+    if not pg.locator("[data-k=f-outros]").count():
+        falhas.append("%s: com não chamar, o segundo contato sumiu da ficha (devia ficar, sem Ligar)" % nome)
+    if pg.locator("[data-k='f-outro-ligar:0'], [data-k='f-outro-copiar:0']").count():
+        falhas.append("%s: quem pediu para não ser chamado ainda tem Ligar ou Copiar no segundo contato" % nome)
+    pg.evaluate("() => { window.CRM_BASE['giovana@cantinadanonna.example'].nao_chamar = false; }")
 
     c.close()
     if erros:
@@ -132,7 +140,7 @@ def principal():
     if falhas:
         print("\n".join(falhas))
         sys.exit(1)
-    print("OK: depois de Confirmar tudo, a etapa sugerida e o lado pessoal continuam para levar à ficha, 390 e 1280 px.")
+    print("OK: Confirmar tudo leva à ficha o que está marcado, um Levar para a ficha só, busca acha o Pietro, 390 e 1280 px.")
 
 
 if __name__ == "__main__":

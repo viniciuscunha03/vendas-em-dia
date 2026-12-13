@@ -474,6 +474,9 @@ def principal():
         # sessão das 04h de 12/12 (sobra da tarefa 16): depois de Confirmar tudo, a etapa sugerida ainda vai para a ficha
         from testes.navegador_confirmar_e_ficha import checar as checar_confirmar_ficha
         falhas.extend(checar_confirmar_ficha(b))
+        # sessão das 04h de 13/12 (sobra do revisor, tarefa 16): analisada de novo, as marcas antigas não voltam
+        from testes.navegador_marca_limpa import checar as checar_marca_limpa
+        falhas.extend(checar_marca_limpa(b))
         # sessão das 04h de 12/12 (tarefa 10, etapa 5): horário de trabalho em Bem-estar
         from testes.navegador_horario import checar as checar_horario
         falhas.extend(checar_horario(b))

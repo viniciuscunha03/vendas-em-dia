@@ -4,7 +4,7 @@
 A vendedora (10h21): "o pé ocupa 44% da tela em 390 px; não sei se Confirmar tudo leva o pessoal junto" e
 "Confirmar tudo parece não fazer nada: o aviso Preencha o assunto fica muito abaixo, no e-mail".
 1. No celular o pé fixo da revisão ocupa no máximo 30% da tela; o lado pessoal fica numa linha que abre e fecha.
-2. A frase do pé diz que Confirmar tudo não leva o lado pessoal.
+2. A frase do pé diz se Confirmar tudo leva o lado pessoal (desde 13/12: só o marcado).
 3. Faltando o assunto do e-mail, o pé diz o que falta, visível sem rolar, antes e depois de tocar em Confirmar tudo,
    e o toque abre o campo que falta. Também no computador.
 Também roda dentro de testes/navegador.py (checar).

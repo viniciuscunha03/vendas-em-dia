@@ -785,7 +785,13 @@
   function clientes(q) {
     q = semAcento(q).trim();
     var l = [];
-    todos("contatos").forEach(function (c) { var x = linhaCliente(c); if (q && semAcento(x.nome + " " + x.pessoa + " " + c.email).indexOf(q) < 0) return; l.push(x); });
+    todos("contatos").forEach(function (c) {
+      var x = linhaCliente(c);
+      /* igual ao servidor: a busca também olha o segundo contato levado à ficha (sobra da tarefa 16, o Pietro) */
+      var outros = outrosContatos(atividadesDe(c.id), c.telefone).map(function (o) { return o.texto; });
+      if (q && semAcento([x.nome, x.pessoa, c.email].concat(outros).join(" ")).indexOf(q) < 0) return;
+      l.push(x);
+    });
     l.sort(function (a, b) { return (a.encerrado - b.encerrado) || ((a.atrasado ? 0 : 1) - (b.atrasado ? 0 : 1)) || cmp(a.proximo_data || "9999", b.proximo_data || "9999") || cmp(semAcento(a.nome), semAcento(b.nome)); });
     return { clientes: l, total: l.length };
   }
@@ -1081,7 +1087,7 @@
     var s = d.sugestao, ja = {}; (s ? s.gravados : []).forEach(function (q) { ja[q] = 1; });
     quais = quais.filter(function (q) { return !ja[q]; });
     if (!quais.length) return { ok: true, mensagem: "Já estava gravado", desfazer: false };
-    var h = hoje(), origem = s ? "ia" : "painel", nid = n ? n.id : null, cr = { tarefas: 0, eventos: 0, cobrancas: [] };
+    var h = hoje(), origem = s ? "ia" : "painel", nid = n ? n.id : null, cr = { tarefas: 0, eventos: 0, cobrancas: [] }, levado = null;
     grupo("Reunião registrada", function () {
       quais.forEach(function (q) {
         var v = campos[q];
@@ -1112,10 +1118,15 @@
       var todosG = CAMPOS_POS.every(function (q) { return ja[q]; });
       if (s) atualizar("sugestoes", s.id, { gravados: JSON.stringify(Object.keys(ja).sort()), estado: todosG ? "confirmada" : "nova" });
       if (todosG || b.encerrar) atualizar("eventos", id, { registrado: 1 });
+      /* igual ao servidor: o Confirmar tudo leva junto o que está marcado no bloco da ficha, no mesmo passo do Desfazer */
+      if (quais.length > 1 && b.ficha && typeof b.ficha === "object" && !Array.isArray(b.ficha) && d.ficha && cid && s && !ja.ficha) {
+        levado = posParaFicha(id, b.ficha); ja.ficha = 1;
+      }
     });
-    var frase = fraseCriado(cr);
-    return { ok: true, mensagem: (quais.length > 1 ? "Reunião registrada" : "Campo gravado") + (frase ? ": " + frase : ""), desfazer: true, gravados: Object.keys(ja).sort(),
-      criado: { tarefas: cr.tarefas, eventos: cr.eventos, cobrancas: cr.cobrancas, frase: frase } };
+    var frase = fraseCriado(cr), msg = (quais.length > 1 ? "Reunião registrada" : "Campo gravado") + (frase ? ": " + frase : "");
+    if (levado && levado.entrou.length) msg += ". " + levado.mensagem;
+    return { ok: true, mensagem: msg, desfazer: true, gravados: Object.keys(ja).sort(),
+      criado: { tarefas: cr.tarefas, eventos: cr.eventos, cobrancas: cr.cobrancas, frase: frase }, ficha_entrou: levado ? levado.entrou : [] };
   }
   /* tarefa 16 (rodada das 4h de 11/12): leva para a ficha o que a vendedora deixou marcado; igual a servidor/nucleo.py pos_para_ficha */
   function posParaFicha(id, b) {
