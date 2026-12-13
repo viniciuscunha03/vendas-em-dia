@@ -1005,8 +1005,12 @@ class Painel(Reunioes):
         linhas = []
         for c in self.reg.todos("contatos"):
             l = self._linha_cliente(c)
-            if q and q not in u.sem_acento(" ".join([l["nome"], l["pessoa"], c["email"]] + self._nomes_outros_contatos(c))):
-                continue
+            if q and q not in u.sem_acento(" ".join([l["nome"], l["pessoa"], c["email"]])):
+                # usuária de teste (13/12): achado pelo segundo contato, a linha diz quem é ("o resultado é o certo?")
+                outros = [t for t in self._nomes_outros_contatos(c) if q in u.sem_acento(t)]
+                if not outros:
+                    continue
+                l = dict(l, achado=outros[0])
             linhas.append(l)
         linhas.sort(key=lambda l: (l["encerrado"], 0 if l["atrasado"] else 1, l["proximo_data"] or "9999", u.sem_acento(l["nome"])))
         return {"clientes": linhas, "total": len(linhas)}
@@ -1595,9 +1599,11 @@ class Painel(Reunioes):
                 self.reg.atualizar("eventos", eid, {"registrado": 1})
             # usuária de teste (12/12, 11h: "dois Levar para a ficha e um Confirmar tudo, não sei qual tocar"): o Confirmar
             # tudo leva junto o que está marcado no bloco da ficha, no mesmo passo do Desfazer. O lado pessoal só vai marcado.
-            levado = None
-            if len(quais) > 1 and isinstance(corpo.get("ficha"), dict) and dados["ficha"] and cid and s and "ficha" not in ja:
-                levado = self.pos_para_ficha(eid, corpo["ficha"])
+            # revisor (13/12): vale também quando só um campo faltava (encerrar); nada marcado, a ficha segue para depois
+            levado, fm = None, corpo.get("ficha")
+            marcou = isinstance(fm, dict) and (fm.get("etapa") is True or any(isinstance(fm.get(x), list) and fm.get(x) for x in ("dados", "pessoal", "lembretes")))
+            if corpo.get("encerrar") is True and marcou and dados["ficha"] and cid and s and "ficha" not in ja:
+                levado = self.pos_para_ficha(eid, fm)
                 ja.add("ficha")
         frase = self.frase_criado(criado)
         msg = ("Reunião registrada" if len(quais) > 1 else "Campo gravado") + (": " + frase if frase else "")

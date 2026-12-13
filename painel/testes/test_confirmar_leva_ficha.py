@@ -84,6 +84,21 @@ class TestConfirmarTudoLevaFicha(unittest.TestCase):
         self.assertNotIn("ficha", r["gravados"])
         self.assertNotIn("Levado para a ficha", r["mensagem"])
 
+    def test_confirmar_o_resto_com_um_campo_leva_a_ficha(self):
+        """Revisor (13/12): ela confirmou campo por campo e deixou um só para o Confirmar tudo."""
+        corpo = pedido_confirmar_tudo(self.pos, {"etapa": True, "dados": [0]})
+        unico = dict(corpo, quais=["resumo"])
+        r = chamar(self.p, "POST", "/api/pos/%d/confirmar" % self.eid, unico)[1]
+        self.assertIn("ficha", r["gravados"])
+        self.assertEqual(len(self.ficha()["outros_contatos"]), 1)
+
+    def test_nada_marcado_deixa_a_ficha_para_depois(self):
+        """Revisor (13/12): desmarcou tudo e tocou Confirmar tudo; o bloco continua para levar depois."""
+        r = chamar(self.p, "POST", "/api/pos/%d/confirmar" % self.eid,
+                   pedido_confirmar_tudo(self.pos, {"etapa": False, "dados": [], "pessoal": [], "lembretes": []}))[1]
+        self.assertNotIn("ficha", r["gravados"])
+        self.assertNotIn("Levado para a ficha", r["mensagem"])
+
     def test_um_campo_so_nao_leva_a_ficha(self):
         corpo = {"campos": {"resumo": self.pos["sugestao"]["conteudo"]["resumo"]}, "quais": ["resumo"],
                  "ficha": {"etapa": True, "dados": [0]}}

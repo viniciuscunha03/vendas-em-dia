@@ -63,6 +63,8 @@ class TestDadosDaFicha(unittest.TestCase):
         chamar(p, "POST", "/api/pos/%d/ficha" % eid, {"dados": [0], "pessoal": [], "lembretes": []})
         r = chamar(p, "GET", "/api/clientes", consulta={"q": "Piétro"})[1]
         self.assertEqual([x["id"] for x in r["clientes"]], [cid])
+        self.assertIn("Pietro", r["clientes"][0]["achado"])  # usuária de teste (13/12): a linha diz por que achou
+        self.assertNotIn("achado", chamar(p, "GET", "/api/clientes", consulta={"q": "cantina"})[1]["clientes"][0])
         chamar(p, "POST", "/api/desfazer", {})
         self.assertEqual(chamar(p, "GET", "/api/clientes", consulta={"q": "pietro"})[1]["total"], 0)
 

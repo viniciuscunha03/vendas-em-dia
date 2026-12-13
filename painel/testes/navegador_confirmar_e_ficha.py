@@ -103,6 +103,17 @@ def rodar(b, largo, falhas):
     achados = pg.locator("#cl-lista").inner_text()
     if "Cantina" not in achados:
         falhas.append("%s: a busca por Pietro não acha a Cantina da Nonna" % nome)
+    else:
+        # usuária de teste (13/12): no computador o resultado ficava abaixo da dobra; e a linha não dizia o Pietro
+        lin = pg.locator("#cl-lista a", has_text="Cantina").first
+        cx = lin.bounding_box()
+        if not cx or cx["y"] + cx["height"] > pg.viewport_size["height"]:
+            falhas.append("%s: o resultado da busca por Pietro fica fora da tela" % nome)
+        if "Pietro" not in lin.inner_text():
+            falhas.append("%s: o resultado da busca não diz que achou pelo Pietro" % nome)
+        caixa_busca = pg.locator("#cl-q").bounding_box()
+        if caixa_busca and caixa_busca["y"] > 250:
+            falhas.append("%s: a caixa de busca desceu para o meio da tela (y=%d)" % (nome, caixa_busca["y"]))
 
     # 5. sobra do revisor (12/12): quem pediu para não ser chamado fica sem Ligar e sem Copiar também no segundo contato
     pg.evaluate("""() => { var e = 'giovana@cantinadanonna.example'; window.CRM_BASE = window.CRM_BASE || {};

@@ -788,8 +788,11 @@
     todos("contatos").forEach(function (c) {
       var x = linhaCliente(c);
       /* igual ao servidor: a busca também olha o segundo contato levado à ficha (sobra da tarefa 16, o Pietro) */
-      var outros = outrosContatos(atividadesDe(c.id), c.telefone).map(function (o) { return o.texto; });
-      if (q && semAcento([x.nome, x.pessoa, c.email].concat(outros).join(" ")).indexOf(q) < 0) return;
+      if (q && semAcento([x.nome, x.pessoa, c.email].join(" ")).indexOf(q) < 0) {
+        var outros = outrosContatos(atividadesDe(c.id), c.telefone).map(function (o) { return o.texto; }).filter(function (t) { return semAcento(t).indexOf(q) >= 0; });
+        if (!outros.length) return;
+        x = Object.assign({}, x, { achado: outros[0] });
+      }
       l.push(x);
     });
     l.sort(function (a, b) { return (a.encerrado - b.encerrado) || ((a.atrasado ? 0 : 1) - (b.atrasado ? 0 : 1)) || cmp(a.proximo_data || "9999", b.proximo_data || "9999") || cmp(semAcento(a.nome), semAcento(b.nome)); });
@@ -1119,8 +1122,10 @@
       if (s) atualizar("sugestoes", s.id, { gravados: JSON.stringify(Object.keys(ja).sort()), estado: todosG ? "confirmada" : "nova" });
       if (todosG || b.encerrar) atualizar("eventos", id, { registrado: 1 });
       /* igual ao servidor: o Confirmar tudo leva junto o que está marcado no bloco da ficha, no mesmo passo do Desfazer */
-      if (quais.length > 1 && b.ficha && typeof b.ficha === "object" && !Array.isArray(b.ficha) && d.ficha && cid && s && !ja.ficha) {
-        levado = posParaFicha(id, b.ficha); ja.ficha = 1;
+      var fm = b.ficha && typeof b.ficha === "object" && !Array.isArray(b.ficha) ? b.ficha : null;
+      var marcou = !!fm && (fm.etapa === true || ["dados", "pessoal", "lembretes"].some(function (x) { return Array.isArray(fm[x]) && fm[x].length; }));
+      if (b.encerrar === true && marcou && d.ficha && cid && s && !ja.ficha) {
+        levado = posParaFicha(id, fm); ja.ficha = 1;
       }
     });
     var frase = fraseCriado(cr), msg = (quais.length > 1 ? "Reunião registrada" : "Campo gravado") + (frase ? ": " + frase : "");

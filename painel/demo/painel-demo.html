@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KsFN2KUNjLkXS08uBIy38mWBJWF0ApXSwtNDNyb8Pys='; style-src 'sha256-z/cAUaw1AglegmbZAi1z3SZWAOhXpHWY8J8McA8yslE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-yFnCfXty4/FjVLrdUozrwTL+mt4nRt8Hcy5ggzj3iNY='; style-src 'sha256-NTXjcNJq1VA3+0QP93UNz9iyKYCjMIWoj0SXmehbicM='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -1051,7 +1051,7 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .cl-grupo{display:flex;align-items:center;gap:var(--e2);font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--suave);letter-spacing:var(--rotulo-caixa);text-transform:uppercase;padding:var(--e3) var(--e1) var(--e1)}
 .cl-grupo .n{font-weight:var(--p-forte);color:var(--tinta);text-transform:none}
 .cl-grupo.urgente,.cl-grupo.urgente .n{color:var(--urgente)}
-.cl-corpo{display:grid;gap:var(--e1)}
+.cl-corpo{display:grid;gap:var(--e1);align-content:start}
 .cl-corpo > .lista + .cl-grupo{margin-top:var(--e2)}
 .lin.cli.atrasado{box-shadow:inset 3px 0 0 var(--urgente)}
 .lin.cli + .lin.cli,.cl-corpo .lista li + li{border-top:1px solid var(--traco)}
@@ -1078,7 +1078,7 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .antes-ano{font-size:var(--t-corpo);border-top:1px solid var(--traco);padding-top:var(--e2)}
 @media (min-width:900px){
   .cl-ferramenta{gap:0;grid-template-columns:minmax(280px,320px) minmax(0,1fr);background:var(--papel);border:1px solid var(--cartao-borda);border-radius:var(--cartao-raio);box-shadow:var(--cartao-sombra);overflow:hidden;align-items:stretch}
-  .cl-ferramenta > .lado-lista{position:static;max-height:none;overflow:visible;border-right:1px solid var(--traco);padding:var(--e3) 0 0;gap:var(--e2)}
+  .cl-ferramenta > .lado-lista{position:static;max-height:none;overflow:visible;border-right:1px solid var(--traco);padding:var(--e3) 0 0;gap:var(--e2);align-content:start}
   .cl-ferramenta > .lado-lista .busca-caixa{margin:0 var(--e3)}
   .cl-ferramenta > .lado-lista .cl-grupo{padding-left:var(--e3);padding-right:var(--e3)}
   .cl-ferramenta > .lado-lista .lista{border-radius:0;border-top:1px solid var(--traco)}
@@ -1983,8 +1983,11 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     todos("contatos").forEach(function (c) {
       var x = linhaCliente(c);
       /* igual ao servidor: a busca também olha o segundo contato levado à ficha (sobra da tarefa 16, o Pietro) */
-      var outros = outrosContatos(atividadesDe(c.id), c.telefone).map(function (o) { return o.texto; });
-      if (q && semAcento([x.nome, x.pessoa, c.email].concat(outros).join(" ")).indexOf(q) < 0) return;
+      if (q && semAcento([x.nome, x.pessoa, c.email].join(" ")).indexOf(q) < 0) {
+        var outros = outrosContatos(atividadesDe(c.id), c.telefone).map(function (o) { return o.texto; }).filter(function (t) { return semAcento(t).indexOf(q) >= 0; });
+        if (!outros.length) return;
+        x = Object.assign({}, x, { achado: outros[0] });
+      }
       l.push(x);
     });
     l.sort(function (a, b) { return (a.encerrado - b.encerrado) || ((a.atrasado ? 0 : 1) - (b.atrasado ? 0 : 1)) || cmp(a.proximo_data || "9999", b.proximo_data || "9999") || cmp(semAcento(a.nome), semAcento(b.nome)); });
@@ -2314,8 +2317,10 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       if (s) atualizar("sugestoes", s.id, { gravados: JSON.stringify(Object.keys(ja).sort()), estado: todosG ? "confirmada" : "nova" });
       if (todosG || b.encerrar) atualizar("eventos", id, { registrado: 1 });
       /* igual ao servidor: o Confirmar tudo leva junto o que está marcado no bloco da ficha, no mesmo passo do Desfazer */
-      if (quais.length > 1 && b.ficha && typeof b.ficha === "object" && !Array.isArray(b.ficha) && d.ficha && cid && s && !ja.ficha) {
-        levado = posParaFicha(id, b.ficha); ja.ficha = 1;
+      var fm = b.ficha && typeof b.ficha === "object" && !Array.isArray(b.ficha) ? b.ficha : null;
+      var marcou = !!fm && (fm.etapa === true || ["dados", "pessoal", "lembretes"].some(function (x) { return Array.isArray(fm[x]) && fm[x].length; }));
+      if (b.encerrar === true && marcou && d.ficha && cid && s && !ja.ficha) {
+        levado = posParaFicha(id, fm); ja.ficha = 1;
       }
     });
     var frase = fraseCriado(cr), msg = (quais.length > 1 ? "Reunião registrada" : "Campo gravado") + (frase ? ": " + frase : "");
@@ -4917,6 +4922,8 @@ function linhaCliente(x, ativa) {
       el("div", { "class": "t1" }, [el("span", { "class": "nome", text: x.nome }),
         x.novo ? el("span", { "class": "selo sim", k: "cli-novo:" + x.id, text: "Novo" }) : null]),
       el("div", { "class": "b", text: (x.nome !== x.pessoa ? x.pessoa + ", " : "") + ultimoContato(x.ultimo_rotulo) }),
+      /* usuária de teste (13/12): achado pelo segundo contato, a linha diz por quê */
+      x.achado ? el("div", { "class": "b achado", k: "cli-achado:" + x.id, text: x.achado }) : null,
       el("div", { "class": "b" + (x.atrasado && !x.encerrado ? " atrasado" : "") }, x.encerrado ? "Não chamar" : x.atrasado ? [icone("alerta", 14), linhaAtraso(x)] : (x.proximo_passo || x.proximo_rotulo ? (x.proximo_rotulo ? x.proximo_rotulo + ": " : "") + (x.proximo_passo || "próximo contato") : "Sem próximo passo"))
     ]), icone("seta", 18)]));
 }
@@ -5629,7 +5636,7 @@ TELAS.pos = function (args) {
     }
     POS.salvar = function () { var v = valores(); delete v.combinados; POS.rasc = v; };
     function emailVazio(v) { return !String(v.email.assunto || "").trim() && !String(v.email.corpo || "").trim(); }
-    function confirmar(quais) {
+    function confirmar(quais, tudo) {
       erro.textContent = "";
       var v = valores();
       POS.salvar();
@@ -5640,8 +5647,8 @@ TELAS.pos = function (args) {
       if (!r.negocio) quais = quais.filter(function (q) { return q !== "etapa"; });
       var pend = quais.filter(function (q) { return gravados.indexOf(q) < 0; });
       quais.forEach(function (q) { delete POS.abertos[q]; });
-      var corpo = { campos: v, quais: pend, encerrar: quais.length > 1 };
-      if (quais.length > 1 && marcasFicha) corpo.ficha = marcasFicha();  /* Confirmar tudo leva junto o marcado no bloco da ficha */
+      var corpo = { campos: v, quais: pend, encerrar: quais.length > 1 || !!tudo };  /* revisor (13/12): Confirmar o resto com um campo só também encerra e leva a ficha */
+      if (corpo.encerrar && marcasFicha) corpo.ficha = marcasFicha();  /* Confirmar tudo leva junto o marcado no bloco da ficha */
       api("POST", "/api/pos/" + id + "/confirmar", corpo).then(function (x) {
         if (x.criado && x.criado.frase) POS.criado = x.criado.frase;
         if (x.ficha_entrou && x.ficha_entrou.length && r.cliente) FICHA_ENTROU = { cid: r.cliente.id, itens: x.ficha_entrou };  /* Ver ficha mostra o que entrou */
@@ -5807,7 +5814,7 @@ TELAS.pos = function (args) {
     function tocarTudo() {
       if (naoBate) return;
       var l = mostrarFalta();
-      if (!l.length) { confirmar(todos); return; }
+      if (!l.length) { confirmar(todos, true); return; }
       abrirCampo[l[0].k]();
       l[0].f.focus({ preventScroll: true });
       l[0].f.scrollIntoView({ block: "center" });

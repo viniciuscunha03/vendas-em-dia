@@ -321,7 +321,7 @@ TELAS.pos = function (args) {
     }
     POS.salvar = function () { var v = valores(); delete v.combinados; POS.rasc = v; };
     function emailVazio(v) { return !String(v.email.assunto || "").trim() && !String(v.email.corpo || "").trim(); }
-    function confirmar(quais) {
+    function confirmar(quais, tudo) {
       erro.textContent = "";
       var v = valores();
       POS.salvar();
@@ -332,8 +332,8 @@ TELAS.pos = function (args) {
       if (!r.negocio) quais = quais.filter(function (q) { return q !== "etapa"; });
       var pend = quais.filter(function (q) { return gravados.indexOf(q) < 0; });
       quais.forEach(function (q) { delete POS.abertos[q]; });
-      var corpo = { campos: v, quais: pend, encerrar: quais.length > 1 };
-      if (quais.length > 1 && marcasFicha) corpo.ficha = marcasFicha();  /* Confirmar tudo leva junto o marcado no bloco da ficha */
+      var corpo = { campos: v, quais: pend, encerrar: quais.length > 1 || !!tudo };  /* revisor (13/12): Confirmar o resto com um campo só também encerra e leva a ficha */
+      if (corpo.encerrar && marcasFicha) corpo.ficha = marcasFicha();  /* Confirmar tudo leva junto o marcado no bloco da ficha */
       api("POST", "/api/pos/" + id + "/confirmar", corpo).then(function (x) {
         if (x.criado && x.criado.frase) POS.criado = x.criado.frase;
         if (x.ficha_entrou && x.ficha_entrou.length && r.cliente) FICHA_ENTROU = { cid: r.cliente.id, itens: x.ficha_entrou };  /* Ver ficha mostra o que entrou */
@@ -499,7 +499,7 @@ TELAS.pos = function (args) {
     function tocarTudo() {
       if (naoBate) return;
       var l = mostrarFalta();
-      if (!l.length) { confirmar(todos); return; }
+      if (!l.length) { confirmar(todos, true); return; }
       abrirCampo[l[0].k]();
       l[0].f.focus({ preventScroll: true });
       l[0].f.scrollIntoView({ block: "center" });
