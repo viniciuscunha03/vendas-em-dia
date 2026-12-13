@@ -102,10 +102,10 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   2. Nota de 0 a 6 registrada na ficha vira item com prazo de 48 horas de expediente (feito 12/12)
   3. Pesquisa de nota travada no código enquanto houver problema aberto (feito 12/12, test_pesquisa_nota.py)
   4. Pesquisa de nota nunca sai sem o sim da vendedora (feito 12/12: só registra no Mandei)
-  5. Teste de verdade da usuária com o cenário do detrator (cenarios/consumidor/2026-12-08-detrator-sem-resposta.md) (feito 13/12, nota 3; o que faltou foi corrigido na mesma sessão)
+  5. Teste de verdade da usuária com o cenário do detrator (cenarios/consumidor/2026-12-08-detrator-sem-resposta.md) (feito 13/12, nota 3; corrigidos na mesma sessão a ligação pela ficha e a nota baixa em Por que falar hoje; três pontos seguem nas sobras)
   6. Pedir a nota poucos dias depois da entrega (feito 13/12: de 3 a 7 dias depois do pedido atendido; data de entrega no Bling a confirmar)
 - Decisões de 12/12 (sessão, o Vini pode mudar): a nota registrada à mão também conta nos 90 dias; registrar a nota não conta como último contato (a ligação feita conta); a nota não se liga sozinha a uma reclamação, porque o painel não sabe qual é.
-- Sobras (13/12, usuária de teste): a reclamação não vira problema aberto pela ficha (falta um jeito de registrar); o item da nota baixa não sobe para o Agora; o prazo de 48 horas de expediente aparece como data uma semana à frente e a vendedora esperava dois dias; a tarefa antiga do Estoque não diz que foi substituída (Cantina, tarefa 16).
+- Sobras (13/12, usuária de teste): a reclamação não vira problema aberto pela ficha (falta um jeito de registrar); o item da nota baixa não sobe para o Agora; o prazo de 48 horas de expediente aparece como data uma semana à frente e a vendedora esperava dois dias; a tarefa antiga do Estoque não diz que foi substituída (Cantina, sobra da tarefa 16 que ficou aqui).
 
 ### 6. Placar do vendedor
 - Agente: sessao (conferido por revisor e usuario-de-teste)
@@ -113,7 +113,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 - Objetivo: item 6 da proposta de 08/12. Decisão do Vini em 08/12. O placar é do vendedor, não do dono: tempo de resposta, retornos em dia e positivação (quantos clientes da carteira compraram no mês), com a evolução por quinzena e por mês. Tirar do painel qualquer texto que diga que o dono vê os números.
 - Etapas (escritas pela sessão em 13/12):
   1. Tirar do painel texto que diga que o dono vê os números (conferido 13/12: nenhum texto assim nas telas)
-  2. Positivação junto de "Compraram no mês", com a carteira na mesma regra do dia (feito 13/12)
+  2. Positivação junto de "Compraram no mês", com a carteira na mesma regra do dia (feito 13/12, aprovado pelo revisor; falta o teste da usuária e o navegador_numeros.py, que falha desde antes, voltar a passar)
   3. Retornos em dia: dos retornos e tarefas que venceram no mês, quantos foram feitos até a data
   4. Tempo de resposta: da mensagem do cliente até a resposta, em horas de expediente, sem a espera marcada à mão
   5. Evolução por quinzena e por mês, na tela Números
@@ -167,6 +167,9 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   3. Trocar "58 entregas hoje" por algo verdadeiro, que não conte trechos (feito 12/12: saiu)
   4. Uma linha do revisor no registro por revisão entregue (sugestão do revisor em 12/12, 07h05)
   5. A Sala marcar como "a conferir" uma hora do ESTADO.md que esteja no futuro (sugestão do revisor em 12/12, 07h05)
+  6. Esperando você mostrar também a etapa esperando o Vini de tarefa em construção, como a tarefa 6 etapa 2 (sugestão do revisor em 13/12, 06h40)
+  7. Gestão, Telas do produto: marcar como mudança nova a tela de tarefa esperando o Vini, pelo campo tela do registro (Tarefas, Clientes, Reuniões e Números do mês em 13/12) (sugestão do revisor em 13/12, 06h40)
+  8. Cartão do agente avisar "sem anotação desde HH:MM" quando houver commit mais novo que a última linha dele no registro (sugestão do revisor em 13/12, 06h40)
 
 ### 1. Juntar o painel ao agente de vendas com a trava do modo protegido
 - Agente: sessao (conferido por revisor e usuario-de-teste)
