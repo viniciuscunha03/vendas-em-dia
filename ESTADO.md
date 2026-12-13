@@ -1,37 +1,40 @@
 # Estado da fábrica: Vendas em Dia
 
-Última atualização: 13/12/2026, 07h04, no fechamento da sessão de construção das 04h (fecha o dia). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
+Última atualização: 13/12/2026, no fechamento da sessão de ajustes das 10h (não fecha o dia). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
 
 ## Esperando o Vini (aprovar ou devolver na Sala)
 
-- Tarefa 16 (todas as etapas): na revisão da reunião, Confirmar tudo leva à ficha o que está marcado (o lado pessoal só se marcado) e ficou um Levar para a ficha só; a busca de Clientes acha a loja pelo segundo contato (o Pietro) e diz por quê; combinar a entrega com o Pietro vale até 08/12.
-- Tarefa 11 (todas as etapas): a ligação para quem deu nota baixa conta no dia em que foi feita, uma vez só; Registrar contato com Ligação e Respondeu tira o Ligar de Tarefas; a ficha mostra no alto "Ligar sobre a nota N de 10", com motivo e prazo; de 3 a 7 dias depois do pedido atendido, Tarefas lembra de pedir a nota, e só conta com o Mandei.
+- Tarefa 16 (todas as etapas) e tarefa 11 (todas as etapas): resumos na lista.
 - De antes, ainda esperando: tarefa 10 inteira (etapas 5 a 8), tarefa 4 etapas 1 a 3.
-- Demonstração publicada às 06h36 com tudo isso.
+- Aviso de Tarefas (pequeno, aprovado pelo revisor e pela usuária de teste, nota 5): marcar um retorno avisa "Feito: cliente", não mais "Respondeu".
+- Demonstração publicada às 11h14 com os cartões novos de Números e o aviso Feito.
 
 ## Em andamento e onde parou
 
-- Tarefa 6 (placar): feitas as etapas 1 e 2 (positivação sobre os clientes ativos, com o mês passado, aprovada pelo revisor; vai ao Vini com a tarefa, depois de novo teste da usuária). Próxima: etapa 3, retornos em dia. Atenção: a tarefa não guarda a data em que foi feita (só "feito"); a etapa 3 precisa gravar essa data em todos os caminhos que marcam tarefa feita, no servidor e na demonstração.
+- Tarefa 6 (placar): etapas 1 a 4 feitas e aprovadas pelo revisor. Números do mês tem agora "Retornos em dia" (a de b, tarefas e retornos dos clientes, o retorno que sai da ficha fica guardado na tabela nova `retornos`) e "Tempo de resposta" (o tempo do meio das respostas do mês, só e-mails de clientes, só no horário de trabalho). Usuária de teste: nota 3 nos dois. Próxima: etapa 5, evolução por quinzena e por mês; depois a etapa 6 (teste da usuária e revisão da tarefa inteira) e a tarefa vai ao Vini.
 - Tarefa 12: falta só a etapa 8 (Bling real, depende da tarefa 1 e da conta de teste).
 - Tarefa 4: faltam as etapas 4 e 5.
 
 ## Sobras abertas (idade em sessões)
 
-- A reclamação não vira problema aberto pela ficha; o item da nota baixa não sobe para o Agora; prazo de 48 horas de expediente aparece uma semana à frente e a vendedora esperava dois dias (11; 0).
-- Usuária de teste quer, em Números, a lista de quem ainda não comprou no mês, com toque para chamar (6; 0).
-- Com nota baixa esperando, registrar um WhatsApp custa um toque a mais (a folha vem em Ligação) (11; 0).
-- A tarefa antiga do Estoque, na Cantina, não diz que foi trocada pela de despachar (16; 0).
-- Fechadas nesta sessão: as sobras da tarefa 16 de 12/12 e as duas da tarefa 11.
-- Regra lembrada pelo auditor (alta, 13/12): enviar ao GitHub só depois da resposta do revisor; nenhuma hora que ainda não chegou no diário, no ESTADO ou no registro.
+- Placar: tocar no cartão e ver quais retornos e respostas entraram; retorno atrasado feito não dá sinal no cartão; Números fica no menu Mais no celular; contatos da base que simula o CRM não contam (6; 0).
+- Tarefas, computador: depois de Enviar na Caixa, a próxima conversa abre com rascunho pronto e o Enviar no mesmo lugar; dois toques mandam o e-mail errado (usuária de teste, risco) (14; 0).
+- A reclamação não vira problema aberto pela ficha; o item da nota baixa não sobe para o Agora (11; 1).
+- Usuária de teste quer, em Números, a lista de quem ainda não comprou no mês, com toque para chamar (6; 1).
+- Com nota baixa esperando, registrar um WhatsApp custa um toque a mais (11; 1).
+- A tarefa antiga do Estoque, na Cantina, não diz que foi trocada pela de despachar (16; 1). Está no limite de duas sessões: primeira coisa da próxima.
+- Fechada nesta sessão: o aviso "Respondeu" ao marcar um retorno.
 
 ## Próximo objetivo
 
 1. Recados do Vini na Sala (devolução primeiro).
-2. Tarefa 6, etapas 3 a 6, na ordem da lista.
-3. Sobras acima, as de idade maior primeiro.
+2. Sobra da Cantina (idade 1) e o risco do Enviar seguido na Caixa.
+3. Tarefa 6, etapas 5 e 6.
 
 ## Perguntas ao Vini
 
-Levar ao main só a fábrica nova (.claude e CLAUDE.md), para os agentes certos rodarem? Opções: A sim ou B esperar. Recomendamos: A, porque a usuária de teste roda improvisada.
+1. Levar ao main só a fábrica nova (.claude e CLAUDE.md), para os agentes certos rodarem? Opções: A sim ou B esperar. Recomendamos: A, porque a usuária de teste roda improvisada.
+2. Tempo de resposta sem WhatsApp, só e-mail, até ler o WhatsApp? Opções: A sim ou B esperar. Recomendamos: A, porque o painel ainda não lê WhatsApp.
+3. Prazo do problema aberto: 48 horas de expediente (uma semana) ou 2 dias úteis? Opções: A 2 dias úteis ou B manter. Recomendamos: A, porque a vendedora esperava dois dias.
 
 Pendente dele, sem pressa: autorizar a conta Google de teste (`painel/docs/conectar-google-teste.md`).

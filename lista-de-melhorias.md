@@ -105,21 +105,22 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   5. Teste de verdade da usuária com o cenário do detrator (cenarios/consumidor/2026-12-08-detrator-sem-resposta.md) (feito 13/12, nota 3; corrigidos na mesma sessão a ligação pela ficha e a nota baixa em Por que falar hoje; três pontos seguem nas sobras)
   6. Pedir a nota poucos dias depois da entrega (feito 13/12: de 3 a 7 dias depois do pedido atendido; data de entrega no Bling a confirmar)
 - Decisões de 12/12 (sessão, o Vini pode mudar): a nota registrada à mão também conta nos 90 dias; registrar a nota não conta como último contato (a ligação feita conta); a nota não se liga sozinha a uma reclamação, porque o painel não sabe qual é.
-- Sobras (13/12, usuária de teste): a reclamação não vira problema aberto pela ficha (falta um jeito de registrar); o item da nota baixa não sobe para o Agora; o prazo de 48 horas de expediente aparece como data uma semana à frente e a vendedora esperava dois dias; a tarefa antiga do Estoque não diz que foi substituída (Cantina, sobra da tarefa 16 que ficou aqui).
+- Sobras (13/12, usuária de teste): a reclamação não vira problema aberto pela ficha (falta um jeito de registrar); o item da nota baixa não sobe para o Agora; o prazo de 48 horas de expediente aparece como data uma semana à frente e a vendedora esperava dois dias (é o que o documento do produto diz; foi ao Vini como pergunta em 13/12, sessão das 10h); a tarefa antiga do Estoque não diz que foi substituída (Cantina, sobra da tarefa 16 que ficou aqui).
 
 ### 6. Placar do vendedor
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: em construção (começada em 13/12).
+- Estado: em construção (etapas 1 a 4 feitas e aprovadas pelo revisor; faltam 5 e 6). Fora das etapas, esperando o Vini: marcar um retorno em Tarefas avisa "Feito: cliente", não mais "Respondeu" (revisor aprovou b08d99a; usuária de teste nota 5).
 - Objetivo: item 6 da proposta de 08/12. Decisão do Vini em 08/12. O placar é do vendedor, não do dono: tempo de resposta, retornos em dia e positivação (quantos clientes da carteira compraram no mês), com a evolução por quinzena e por mês. Tirar do painel qualquer texto que diga que o dono vê os números.
 - Etapas (escritas pela sessão em 13/12):
   1. Tirar do painel texto que diga que o dono vê os números (conferido 13/12: nenhum texto assim nas telas)
-  2. Positivação junto de "Compraram no mês": dos clientes ativos, quantos compraram no mês, com a do mesmo período do mês passado (feito 13/12; usuária de teste nota 3 com a regra anterior; revisor aprovou a regra nova; navegador_numeros.py voltou a passar)
-  3. Retornos em dia: dos retornos e tarefas que venceram no mês, quantos foram feitos até a data
-  4. Tempo de resposta: da mensagem do cliente até a resposta, em horas de expediente, sem a espera marcada à mão
+  2. Positivação junto de "Compraram no mês": dos clientes ativos, quantos compraram no mês, com a do mesmo período do mês passado (feito 13/12, aprovado pelo revisor)
+  3. Retornos em dia: cartão "a de b" com tarefas e retornos dos clientes que venceram no mês, feitos até a data; o retorno que sai da ficha fica guardado (feito 13/12, sessão das 10h; aprovado pelo revisor depois de duas devoluções; usuária de teste nota 3)
+  4. Tempo de resposta: cartão com o tempo do meio das respostas do mês, só e-mails de clientes, só no horário de trabalho (feito 13/12, sessão das 10h; aprovado pelo revisor depois de uma devolução; usuária de teste nota 3)
   5. Evolução por quinzena e por mês, na tela Números
   6. Teste de verdade da usuária e revisão
 - Regras da equipe (08/12): "cliente ativo" com uma regra só no painel e no agente; espera marcada à mão fica fora da conta do tempo de resposta.
-- Decisão de 13/12 (sessão, o Vini pode mudar): a positivação usa como base os clientes ativos do cartão ao lado (documento do produto, glossário), não a carteira inteira. Motivo: a usuária de teste leu "2 de 29" ao lado de "9 clientes ativos" e se confundiu. Falta a comparação por quinzena (etapa 5).
+- Decisões de 13/12 (sessão, o Vini pode mudar): a positivação usa como base os clientes ativos; o retorno do cliente conta em dia com contato no dia combinado, como em Tarefas; remarcar antes do dia não conta; tempo de resposta pela mediana ("o tempo do meio"), só e-mails de clientes. Divergência com o documento do produto: o WhatsApp não entra no tempo de resposta (o painel não lê as mensagens); pergunta ao Vini no ESTADO.
+- Sobras (13/12, sessão das 10h): usuária quer tocar no cartão e ver quais retornos e respostas entraram; no celular Números fica no menu Mais; marcar um retorno atrasado não dá nenhum sinal no cartão; contatos da base que simula o CRM não contam; a comparação com novembro só fica completa a partir de janeiro (retornos guardados desde hoje).
 
 ### 12. Ficha antes de ligar
 - Agente: sessao (conferido por revisor e usuario-de-teste)
