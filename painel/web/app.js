@@ -611,7 +611,6 @@ function proximaAcao(D) {
 function marcar(id, estado, rotulo) {
   return agir("POST", "/api/hoje", { estados: (function () { var o = {}; o[id] = estado; return o; })(), rotulo: rotulo });
 }
-function rotuloItem(it) { return it.acao.tipo === "contato" ? "Respondeu" : "Feito"; }
 function abrirItem(it) {
   var a = it.acao;
   if (a.tipo === "email") location.hash = "#/caixa/" + a.conversa_id;

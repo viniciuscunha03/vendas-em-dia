@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rLuNbnluo61XPSzrMaSgoTocC6fFeWMO2nBac4j+Obs='; style-src 'sha256-G6LNTedhRKT3v1M5nP//awjkwhreFvm5oFWzDb30jXk='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Zt7maPKqD+Tv3IkpWtUxyQBVzvzBYaif6NVTSbc+iHk='; style-src 'sha256-G6LNTedhRKT3v1M5nP//awjkwhreFvm5oFWzDb30jXk='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -4153,7 +4153,6 @@ function proximaAcao(D) {
 function marcar(id, estado, rotulo) {
   return agir("POST", "/api/hoje", { estados: (function () { var o = {}; o[id] = estado; return o; })(), rotulo: rotulo });
 }
-function rotuloItem(it) { return it.acao.tipo === "contato" ? "Respondeu" : "Feito"; }
 function abrirItem(it) {
   var a = it.acao;
   if (a.tipo === "email") location.hash = "#/caixa/" + a.conversa_id;
