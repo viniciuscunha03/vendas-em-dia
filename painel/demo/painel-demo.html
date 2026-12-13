@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-D4fp8io1cnuEQp5OBDTEEUuF3ZgwPvg22UiC83BS3fE='; style-src 'sha256-G6LNTedhRKT3v1M5nP//awjkwhreFvm5oFWzDb30jXk='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rLuNbnluo61XPSzrMaSgoTocC6fFeWMO2nBac4j+Obs='; style-src 'sha256-G6LNTedhRKT3v1M5nP//awjkwhreFvm5oFWzDb30jXk='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -4360,7 +4360,8 @@ function cartaoAgora(D, p) {
 function caixaMarca(it, fixo) {
   var sim = it.estado !== "pendente";
   var nota = it.acao.tipo === "pedir_nota";
-  var nome = (nota ? (sim ? "Nota já pedida hoje: " : "Pedir a nota: ") : it.acao.tipo === "contato" ? "Respondeu: " : it.acao.tipo === "cobranca" ? "Cobrado: " : it.acao.tipo === "problema" ? "Resolvido: " : "Feito: ") + it.titulo;
+  /* usuária de teste (13/12, duas vezes): marcar "Mandar a tabela" avisava "Respondeu", e ela não respondeu nada; o aviso diz Feito */
+  var nome = (nota ? (sim ? "Nota já pedida hoje: " : "Pedir a nota: ") : it.acao.tipo === "cobranca" ? "Cobrado: " : it.acao.tipo === "problema" ? "Resolvido: " : "Feito: ") + it.titulo;
   /* revisor e usuária de teste (13/12): pedir a nota só conta com o Mandei; a caixa abre a mensagem pronta (botão, não caixa de marcar) */
   return el("button", { type: "button", "class": "marca" + (sim ? " sim" : ""), role: nota ? null : "checkbox", "aria-checked": nota ? null : (sim ? "true" : "false"), "aria-label": nome, k: "marca:" + it.id,
     on: { click: function () {
