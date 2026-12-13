@@ -1259,10 +1259,11 @@ class Painel(Reunioes):
                 self.reg.atualizar("contatos", cid, {"proximo_passo": passo or c["proximo_passo"], "proximo_data": data})
             # usuária de teste (13/12, cenário do detrator): registrar na ficha a ligação feita resolve o "Ligar" da nota baixa
             notas = [a for a in self.atividades_de(cid) if a["resultado"] == "detrator" and not a["feito"]] \
-                if tipo == "ligacao" and resultado != "sem_resposta" else []
+                if tipo == "ligacao" and resultado == "respondeu" else []  # revisor (13/12): "Só anotar" não é a ligação feita
             for a in notas:
                 self.reg.atualizar("atividades", a["id"], {"feito": 1})
-        return {"ok": True, "mensagem": "Contato registrado" + (". A ligação da nota baixa saiu de Tarefas" if notas else ""), "desfazer": True}
+        fim = (". A ligação da nota baixa saiu de Tarefas" + self.ainda_aberto(notas[0]["id"])) if notas else ""
+        return {"ok": True, "mensagem": "Contato registrado" + fim, "desfazer": True}
 
     def tarefa_do_cliente(self, cid, corpo):
         self.contato(cid)

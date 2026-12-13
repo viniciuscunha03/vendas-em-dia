@@ -980,10 +980,10 @@
       novaAtividade(b.tipo, NOME_TIPO[b.tipo], texto, cid, n ? n.id : null, { resultado: res });
       if (passo || data) atualizar("contatos", cid, { proximo_passo: passo || c.proximo_passo, proximo_data: data });
       /* igual ao servidor: registrar a ligação feita resolve o "Ligar" da nota baixa */
-      notas = b.tipo === "ligacao" && res !== "sem_resposta" ? atividadesDe(cid).filter(function (a) { return a.resultado === "detrator" && !a.feito; }) : [];
+      notas = b.tipo === "ligacao" && res === "respondeu" ? atividadesDe(cid).filter(function (a) { return a.resultado === "detrator" && !a.feito; }) : [];
       notas.forEach(function (a) { atualizar("atividades", a.id, { feito: 1 }); });
     });
-    return { ok: true, mensagem: "Contato registrado" + (notas.length ? ". A ligação da nota baixa saiu de Tarefas" : ""), desfazer: true };
+    return { ok: true, mensagem: "Contato registrado" + (notas.length ? ". A ligação da nota baixa saiu de Tarefas" + aindaAberto(notas[0].id) : ""), desfazer: true };
   }
   function concluirTarefa(id, b) {
     var a = um("atividades", id); if (!a || a.tipo !== "tarefa") throw new Erro("Tarefa não encontrada.", 404);

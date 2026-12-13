@@ -112,6 +112,8 @@ class TestNotaDoCliente(unittest.TestCase):
         r = chamar(p, "POST", "/api/clientes/5/registrar", {"tipo": "ligacao", "resultado": "sem_resposta"})[1]
         self.assertTrue([x for x in itens(p) if x["titulo"].startswith("Ligar para Mercado Sol")])  # não atendeu: segue
         self.assertNotIn("nota baixa", r["mensagem"])
+        chamar(p, "POST", "/api/clientes/5/registrar", {"tipo": "ligacao", "texto": "Ligar amanhã cedo."})  # Só anotar
+        self.assertTrue([x for x in itens(p) if x["titulo"].startswith("Ligar para Mercado Sol")])
         r = chamar(p, "POST", "/api/clientes/5/registrar", {"tipo": "ligacao", "resultado": "respondeu", "texto": "Pedi desculpas."})[1]
         self.assertIn("A ligação da nota baixa saiu de Tarefas", r["mensagem"])
         self.assertFalse([x for x in itens(p) if x["titulo"].startswith("Ligar para Mercado Sol")])
@@ -138,6 +140,7 @@ class TestParidadeNota(unittest.TestCase):
         it = [x for x in itens(p) if x["titulo"].startswith("Ligar para Mercado Sol")][0]
         mais = [["POST", "/api/hoje", {"estados": {it["id"]: "feito"}, "rotulo": "Resolvido"}], ["GET", "/api/clientes/5"],
                 ["POST", "/api/hoje", {"estados": {it["id"]: "pendente"}}], ["GET", "/api/clientes/5"],
+                ["POST", "/api/clientes/5/registrar", {"tipo": "ligacao"}],
                 ["POST", "/api/clientes/5/registrar", {"tipo": "ligacao", "resultado": "respondeu"}], ["GET", "/api/hoje"]]
         py += [dict(zip(("status", "dados"), chamar(p, *x))) for x in mais]
         pedidos += mais
