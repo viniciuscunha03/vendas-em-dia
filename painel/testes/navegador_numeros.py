@@ -124,6 +124,15 @@ def principal():
             pg.wait_for_timeout(150)
             if pg.locator(".ret-l li").count() != 3 or "Atrasado" not in pg.locator(".ret-l").inner_text():
                 falhas.append("%s: Ver quais entraram devia listar os 3 retornos atrasados" % nome)
+            else:
+                # usuária de teste (14/12): o retorno abre a ficha do cliente
+                pg.locator(".ret-l .lin").first.click()
+                pg.wait_for_timeout(400)
+                if not pg.evaluate("() => location.hash").startswith("#/clientes/"):
+                    falhas.append("%s: o retorno atrasado não abre a ficha" % nome)
+                pg.go_back()
+                pg.wait_for_selector("[data-k=faltam]")
+                pg.wait_for_timeout(300)
             # sobra da usuária de teste (13/12): quem ainda não comprou no mês, a um toque da ficha
             pg.click("[data-k=faltam]")
             pg.wait_for_timeout(150)

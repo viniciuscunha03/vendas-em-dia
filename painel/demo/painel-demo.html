@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nHz1lDAVNNaTOlYrdn0tMG6sgA8lw5ZAItMDjW5IU1U='; style-src 'sha256-yMhpLcDnezkSsrZ/7U4r4pLE5uVd1Hf2XiSaJ7QXKPM='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6FBRoI+3vk/m7hZjuN2NkMgW2CUOK5WtoU2TzES6prY='; style-src 'sha256-LII0dCbKy7mBUvPCnbRBjAsnHqD1ebHwDjf7WxGBw6c='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -648,10 +648,10 @@ mark.atual{background:var(--destaque);color:var(--sobre-acao)}
 .num .cmp{font-size:var(--t-meta);color:var(--suave)}
 .num details{margin-top:var(--e1)}
 .faltam-l{margin-top:var(--e2)}
-.ret-l{display:grid;gap:var(--e2);margin-top:var(--e2)}
-.ret-l li{display:grid;gap:2px}
+.ret-l{margin-top:var(--e2)}
+.ret-l .ret-t,.ret-l .ret-d{display:block}
 .ret-t{font-size:var(--t-corpo)}
-.ret-d{font-size:var(--t-meta);color:var(--suave)}
+.ret-d{font-size:var(--t-meta);color:var(--suave);margin-top:2px}
 .ret-d .ret-atraso{color:var(--urgente)}
 .sec-t.sec-grande{font-size:var(--t-item);font-weight:var(--p-forte);color:var(--tinta)}
 .faltam-l .nome,.faltam-l .b{display:block}
@@ -2499,11 +2499,11 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
   /* tarefa 6, etapa 3: [feitos até a data, que venceram] entre ini e ate (regra explicada no servidor, retornos_em_dia) */
   function retornosEmDia(tarefas, clientes, ini, ate, detalhe) {
     var itens = tarefas.filter(function (t) { return t.resultado !== "espera" && !(t.feito && !t.feito_em); })
-      .map(function (t) { var f = t.feito ? t.feito_em.slice(0, 10) : ""; return [t.vence, f, "", t.titulo || "", f]; });
+      .map(function (t) { var f = t.feito ? t.feito_em.slice(0, 10) : ""; return [t.vence, f, "", t.rotulo || t.titulo || "", f, t.contato_id || null]; });
     clientes.forEach(function (c) {
       var saiu = c[2] && c[2] <= ate ? c[2] : "", dia = saiu && saiu < c[0] ? saiu : c[0], tem = c[1].indexOf(dia) >= 0;
       var depois = c[1].filter(function (d) { return d > dia && d <= ate; }).sort();
-      itens.push([c[0], tem ? dia : "", saiu, c[3] || "", tem ? "" : (depois[0] || "")]);
+      itens.push([c[0], tem ? dia : "", saiu, c[3] || "", tem ? "" : (depois[0] || ""), c.length > 4 ? c[4] : null]);
     });
     var emDia = 0, venceram = 0, lista = [];
     itens.forEach(function (x) {
@@ -2511,12 +2511,12 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       var feita = !!x[1] && x[1] <= x[0];
       if (feita || (x[2] && x[2] > x[0]) || (!x[2] && x[0] < ate)) {
         venceram++; if (feita) emDia++;
-        lista.push({ titulo: x[3], data: ddmm(x[0]), situacao: feita ? "Em dia" : (x[4] && x[4] <= ate ? "Feito em " + ddmm(x[4]) : "Atrasado"), em_dia: feita, v: x[0] });
+        lista.push({ titulo: x[3], data: ddmm(x[0]), situacao: feita ? "Em dia" : (x[4] && x[4] <= ate ? "Feito em " + ddmm(x[4]) + ", depois do dia: não conta como em dia" : "Atrasado"), em_dia: feita, contato_id: x[5], v: x[0] });
       }
     });
     /* com detalhe, a lista dos que contaram (igual ao servidor) */
     if (detalhe) return lista.sort(function (a, b) { return a.v < b.v ? -1 : a.v > b.v ? 1 : (a.titulo < b.titulo ? -1 : a.titulo > b.titulo ? 1 : 0); })
-      .map(function (x) { return { titulo: x.titulo, data: x.data, situacao: x.situacao, em_dia: x.em_dia }; });
+      .map(function (x) { return { titulo: x.titulo, data: x.data, situacao: x.situacao, em_dia: x.em_dia, contato_id: x.contato_id }; });
     return [emDia, venceram];
   }
   /* um lugar só para trocar o próximo passo: o retorno que sai da ficha fica guardado (igual ao servidor) */
@@ -2539,10 +2539,10 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       return datas[cid];
     }
     function rotulo(cid, passo) { var c = um("contatos", cid); return (c ? nomeCliente(c) : "Cliente") + (passo ? ": " + passo : ""); }
-    var saida = todos("retornos").map(function (r) { return [r.vence, contatosDe(r.contato_id), r.fechado_em.slice(0, 10), rotulo(r.contato_id, r.passo)]; });
+    var saida = todos("retornos").map(function (r) { return [r.vence, contatosDe(r.contato_id), r.fechado_em.slice(0, 10), rotulo(r.contato_id, r.passo), r.contato_id]; });
     todos("contatos").forEach(function (c) {
       var pr = proximoDoCliente(c);
-      if (pr[1] && retornoConta(c) && !tarefaDoRetorno(c.id, pr[0], pr[1])) saida.push([pr[1], contatosDe(c.id), "", rotulo(c.id, pr[0])]);
+      if (pr[1] && retornoConta(c) && !tarefaDoRetorno(c.id, pr[0], pr[1])) saida.push([pr[1], contatosDe(c.id), "", rotulo(c.id, pr[0]), c.id]);
     });
     return saida;
   }
@@ -2622,7 +2622,11 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     todos("mensagens", null, porChaves("quando", "id")).forEach(function (m) { if (principais[m.conversa_id]) (convs[m.conversa_id] = convs[m.conversa_id] || []).push(m); });
     function respostas(a, b) { var r = []; Object.keys(convs).forEach(function (k) { r = r.concat(ESPERA.temposDeResposta(convs[k], a, b, jornada())); }); return r; }
     var resp = respostas(mi, h), respA = respostas(ai, aa);
-    var tarefas = todos("atividades", function (x) { return x.tipo === "tarefa"; }), clientesR = retornosDeClientes();
+    /* a tarefa diz de quem é e abre a ficha (igual ao servidor) */
+    var tarefas = todos("atividades", function (x) { return x.tipo === "tarefa"; }).map(function (t) {
+      var cid = primeiro("atividade", t.id, "contato"), c = cid ? um("contatos", cid) : null;
+      return Object.assign({}, t, { rotulo: c ? nomeCliente(c) + ": " + t.titulo : t.titulo, contato_id: cid || null });
+    }), clientesR = retornosDeClientes();
     var ret = retornosEmDia(tarefas, clientesR, mi, h), retA = retornosEmDia(tarefas, clientesR, ai, aa), retLista = retornosEmDia(tarefas, clientesR, mi, h, true);
     /* tarefa 6, etapa 5: evolução dos três números do placar (igual ao servidor) */
     function linhaEvolucao(x) {
@@ -6195,9 +6199,12 @@ TELAS.numeros = function () {
           /* sobra da usuária de teste (13/12): ver quais retornos entraram na conta, e o atrasado que foi feito depois */
           n.itens && n.itens.length ? el("details", { "class": "dobra ret-quais" }, [
             el("summary", { k: "ret-quais" }, "Ver quais entraram: " + plural(n.itens.length, "retorno", "retornos")),
-            el("ul", { "class": "ret-l" }, n.itens.map(function (x) {
-              return el("li", null, [el("span", { "class": "ret-t", text: x.titulo }),
-                el("span", { "class": "ret-d" }, ["Vencia em " + x.data + ". ", x.em_dia ? el("span", { text: x.situacao }) : el("b", { "class": x.situacao === "Atrasado" ? "ret-atraso" : null, text: x.situacao })])]);
+            /* usuária de teste (14/12): cada um abre a ficha do cliente, como a lista de quem não comprou */
+            el("ul", { "class": "lista ret-l" }, n.itens.map(function (x) {
+              var corpo = [el("span", { "class": "tx" }, [el("span", { "class": "ret-t", text: x.titulo }),
+                el("span", { "class": "ret-d" }, ["Vencia em " + x.data + ". ", x.em_dia ? el("span", { text: x.situacao }) : el("b", { "class": x.situacao === "Atrasado" ? "ret-atraso" : null, text: x.situacao })])]),
+                x.contato_id ? icone("seta", 18) : null];
+              return el("li", null, x.contato_id ? link(corpo, "#/clientes/" + x.contato_id, { "class": "lin", k: "ret:" + x.data + ":" + x.contato_id }) : el("div", { "class": "lin" }, corpo));
             }))]) : null,
           el("details", { "class": "dobra" }, [el("summary", { k: "como-" + i }, "Como se conta"), el("p", { "class": "nota", text: n.definicao })])
         ]);

@@ -185,10 +185,11 @@ class TestVerQuaisEntraram(unittest.TestCase):
         self.assertEqual([(x["data"], x["situacao"]) for x in itens], [("01/12", "Atrasado"), ("04/12", "Atrasado"), ("04/12", "Atrasado")])
         self.assertEqual(len(itens), int(cartao(p)["valor"].split(" de ")[1]))
         self.assertTrue(itens[0]["titulo"].endswith(": Chamar no começo de dezembro como ela pediu"))
-        self.assertIn("Separar amostras de papel kraft", [x["titulo"] for x in itens])
+        self.assertIn("Bela Casa Presentes: Separar amostras de papel kraft", [x["titulo"] for x in itens])
+        self.assertTrue(all(x["contato_id"] for x in itens))  # usuária de teste (14/12): cada um abre a ficha
         chamar(p, "POST", "/api/tarefas/13", {})   # feita hoje, depois do dia 04
-        kraft = [x for x in cartao(p)["itens"] if x["titulo"] == "Separar amostras de papel kraft"][0]
-        self.assertEqual((kraft["situacao"], kraft["em_dia"]), ("Feito em 07/12", False))
+        kraft = [x for x in cartao(p)["itens"] if x["titulo"].endswith("Separar amostras de papel kraft")][0]
+        self.assertEqual((kraft["situacao"], kraft["em_dia"]), ("Feito em 07/12, depois do dia: não conta como em dia", False))
         chamar(p, "POST", "/api/tarefas/12", {})   # vence hoje, feita hoje: em dia
         self.assertIn(("07/12", "Em dia"), [(x["data"], x["situacao"]) for x in cartao(p)["itens"]])
 

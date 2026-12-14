@@ -1269,11 +1269,11 @@
   /* tarefa 6, etapa 3: [feitos até a data, que venceram] entre ini e ate (regra explicada no servidor, retornos_em_dia) */
   function retornosEmDia(tarefas, clientes, ini, ate, detalhe) {
     var itens = tarefas.filter(function (t) { return t.resultado !== "espera" && !(t.feito && !t.feito_em); })
-      .map(function (t) { var f = t.feito ? t.feito_em.slice(0, 10) : ""; return [t.vence, f, "", t.titulo || "", f]; });
+      .map(function (t) { var f = t.feito ? t.feito_em.slice(0, 10) : ""; return [t.vence, f, "", t.rotulo || t.titulo || "", f, t.contato_id || null]; });
     clientes.forEach(function (c) {
       var saiu = c[2] && c[2] <= ate ? c[2] : "", dia = saiu && saiu < c[0] ? saiu : c[0], tem = c[1].indexOf(dia) >= 0;
       var depois = c[1].filter(function (d) { return d > dia && d <= ate; }).sort();
-      itens.push([c[0], tem ? dia : "", saiu, c[3] || "", tem ? "" : (depois[0] || "")]);
+      itens.push([c[0], tem ? dia : "", saiu, c[3] || "", tem ? "" : (depois[0] || ""), c.length > 4 ? c[4] : null]);
     });
     var emDia = 0, venceram = 0, lista = [];
     itens.forEach(function (x) {
@@ -1281,12 +1281,12 @@
       var feita = !!x[1] && x[1] <= x[0];
       if (feita || (x[2] && x[2] > x[0]) || (!x[2] && x[0] < ate)) {
         venceram++; if (feita) emDia++;
-        lista.push({ titulo: x[3], data: ddmm(x[0]), situacao: feita ? "Em dia" : (x[4] && x[4] <= ate ? "Feito em " + ddmm(x[4]) : "Atrasado"), em_dia: feita, v: x[0] });
+        lista.push({ titulo: x[3], data: ddmm(x[0]), situacao: feita ? "Em dia" : (x[4] && x[4] <= ate ? "Feito em " + ddmm(x[4]) + ", depois do dia: não conta como em dia" : "Atrasado"), em_dia: feita, contato_id: x[5], v: x[0] });
       }
     });
     /* com detalhe, a lista dos que contaram (igual ao servidor) */
     if (detalhe) return lista.sort(function (a, b) { return a.v < b.v ? -1 : a.v > b.v ? 1 : (a.titulo < b.titulo ? -1 : a.titulo > b.titulo ? 1 : 0); })
-      .map(function (x) { return { titulo: x.titulo, data: x.data, situacao: x.situacao, em_dia: x.em_dia }; });
+      .map(function (x) { return { titulo: x.titulo, data: x.data, situacao: x.situacao, em_dia: x.em_dia, contato_id: x.contato_id }; });
     return [emDia, venceram];
   }
   /* um lugar só para trocar o próximo passo: o retorno que sai da ficha fica guardado (igual ao servidor) */
@@ -1309,10 +1309,10 @@
       return datas[cid];
     }
     function rotulo(cid, passo) { var c = um("contatos", cid); return (c ? nomeCliente(c) : "Cliente") + (passo ? ": " + passo : ""); }
-    var saida = todos("retornos").map(function (r) { return [r.vence, contatosDe(r.contato_id), r.fechado_em.slice(0, 10), rotulo(r.contato_id, r.passo)]; });
+    var saida = todos("retornos").map(function (r) { return [r.vence, contatosDe(r.contato_id), r.fechado_em.slice(0, 10), rotulo(r.contato_id, r.passo), r.contato_id]; });
     todos("contatos").forEach(function (c) {
       var pr = proximoDoCliente(c);
-      if (pr[1] && retornoConta(c) && !tarefaDoRetorno(c.id, pr[0], pr[1])) saida.push([pr[1], contatosDe(c.id), "", rotulo(c.id, pr[0])]);
+      if (pr[1] && retornoConta(c) && !tarefaDoRetorno(c.id, pr[0], pr[1])) saida.push([pr[1], contatosDe(c.id), "", rotulo(c.id, pr[0]), c.id]);
     });
     return saida;
   }
@@ -1392,7 +1392,11 @@
     todos("mensagens", null, porChaves("quando", "id")).forEach(function (m) { if (principais[m.conversa_id]) (convs[m.conversa_id] = convs[m.conversa_id] || []).push(m); });
     function respostas(a, b) { var r = []; Object.keys(convs).forEach(function (k) { r = r.concat(ESPERA.temposDeResposta(convs[k], a, b, jornada())); }); return r; }
     var resp = respostas(mi, h), respA = respostas(ai, aa);
-    var tarefas = todos("atividades", function (x) { return x.tipo === "tarefa"; }), clientesR = retornosDeClientes();
+    /* a tarefa diz de quem é e abre a ficha (igual ao servidor) */
+    var tarefas = todos("atividades", function (x) { return x.tipo === "tarefa"; }).map(function (t) {
+      var cid = primeiro("atividade", t.id, "contato"), c = cid ? um("contatos", cid) : null;
+      return Object.assign({}, t, { rotulo: c ? nomeCliente(c) + ": " + t.titulo : t.titulo, contato_id: cid || null });
+    }), clientesR = retornosDeClientes();
     var ret = retornosEmDia(tarefas, clientesR, mi, h), retA = retornosEmDia(tarefas, clientesR, ai, aa), retLista = retornosEmDia(tarefas, clientesR, mi, h, true);
     /* tarefa 6, etapa 5: evolução dos três números do placar (igual ao servidor) */
     function linhaEvolucao(x) {

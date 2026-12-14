@@ -2557,9 +2557,12 @@ TELAS.numeros = function () {
           /* sobra da usuária de teste (13/12): ver quais retornos entraram na conta, e o atrasado que foi feito depois */
           n.itens && n.itens.length ? el("details", { "class": "dobra ret-quais" }, [
             el("summary", { k: "ret-quais" }, "Ver quais entraram: " + plural(n.itens.length, "retorno", "retornos")),
-            el("ul", { "class": "ret-l" }, n.itens.map(function (x) {
-              return el("li", null, [el("span", { "class": "ret-t", text: x.titulo }),
-                el("span", { "class": "ret-d" }, ["Vencia em " + x.data + ". ", x.em_dia ? el("span", { text: x.situacao }) : el("b", { "class": x.situacao === "Atrasado" ? "ret-atraso" : null, text: x.situacao })])]);
+            /* usuária de teste (14/12): cada um abre a ficha do cliente, como a lista de quem não comprou */
+            el("ul", { "class": "lista ret-l" }, n.itens.map(function (x) {
+              var corpo = [el("span", { "class": "tx" }, [el("span", { "class": "ret-t", text: x.titulo }),
+                el("span", { "class": "ret-d" }, ["Vencia em " + x.data + ". ", x.em_dia ? el("span", { text: x.situacao }) : el("b", { "class": x.situacao === "Atrasado" ? "ret-atraso" : null, text: x.situacao })])]),
+                x.contato_id ? icone("seta", 18) : null];
+              return el("li", null, x.contato_id ? link(corpo, "#/clientes/" + x.contato_id, { "class": "lin", k: "ret:" + x.data + ":" + x.contato_id }) : el("div", { "class": "lin" }, corpo));
             }))]) : null,
           el("details", { "class": "dobra" }, [el("summary", { k: "como-" + i }, "Como se conta"), el("p", { "class": "nota", text: n.definicao })])
         ]);
