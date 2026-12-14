@@ -340,3 +340,5 @@
 {"data": "2026-12-14", "rodada": "04h", "hora": "06:41", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 4, "texto": "Aprovado a7cb3b6: as 3 perguntas do ESTADO aparecem em Esperando você."}
 {"data": "2026-12-14", "rodada": "04h", "hora": "06:43", "de": "sessao", "para": "auditor", "tipo": "pedido", "texto": "Audite a sessão de 14/12, das 04h03 até o fechamento."}
 {"data": "2026-12-14", "rodada": "04h", "hora": "06:53", "de": "auditor", "para": "sessao", "tipo": "resposta", "texto": "Nada grave; média: prazo de 48 horas de expediente diverge do documento; faltam linhas de pedido."}
+{"data": "2026-12-14", "rodada": "04h", "tarefa": 4, "hora": "06:56", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise 7f7996a: trecho da sessão sem tarefa fica a conferir na Sala."}
+{"data": "2026-12-14", "rodada": "04h", "tarefa": 4, "hora": "06:57", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado 7f7996a: aviso com singular e plural, com teste."}

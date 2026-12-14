@@ -1,11 +1,11 @@
 # Estado da fábrica: Vendas em Dia
 
-Última atualização: 14/12/2026, 06h43, no fechamento da sessão das 04h (fecha o dia). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
+Última atualização: 14/12/2026, 06h58, no fechamento da sessão das 04h (fecha o dia). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
 
 ## Esperando o Vini (aprovar ou devolver na Sala)
 
 - Tarefa 6 (placar) inteira: Números mostra positivação, retornos em dia e tempo de resposta contra o mesmo período do mês passado, com frase de melhor ou pior e tabela por quinzena e por mês; listas "Ainda não compraram no mês" e "Ver quais entraram", que abrem a ficha. Revisor aprovou a tarefa inteira; usuária de teste nota 4.
-- Tarefa 4 (Sala), etapas 1 a 10: hora do ESTADO no futuro fica "a conferir"; aviso de commit sem anotação; telas mexidas fora da lista "a conferir"; perguntas do ESTADO.md em Esperando você.
+- Tarefa 4 (Sala), etapas 1 a 12: hora do ESTADO no futuro fica "a conferir"; aviso de commit sem anotação; telas mexidas fora da lista "a conferir"; perguntas do ESTADO.md em Esperando você.
 - Tarefa 10, fora das etapas: depois do Enviar na Caixa fica a conversa enviada e "Abrir a próxima"; dois toques não mandam mais o e-mail errado (nota 4).
 - Tarefa 11, sobras: Registrar reclamação na ficha; aviso de que a ligação da nota baixa continua esperando; resolver sem contato para quem pediu; tarefas abertas da Cantina em itens separados.
 - De antes: tarefa 16 inteira, tarefa 11 inteira, tarefa 10 etapas 5 a 8.
@@ -14,7 +14,7 @@
 
 ## Em andamento e onde parou
 
-- Tarefa 4: etapas 11 e 12 a fazer (Sala marcar trecho do revisor acima de 10 minutos e linha do registro sem tarefa).
+- Tarefa 4: etapa 11 a fazer (Sala marcar trecho do revisor acima de 10 minutos).
 - Tarefa 12: falta só a etapa 8 (Bling real, depende da tarefa 1 e da conta de teste).
 
 ## Sobras abertas (idade em sessões)
@@ -29,7 +29,7 @@
 
 1. Recados do Vini na Sala (devolução primeiro).
 2. Sobras das tarefas antigas da Cantina e da nota baixa no Agora.
-3. Tarefa 4, etapas 11 e 12.
+3. Tarefa 4, etapa 11.
 
 ## Perguntas ao Vini
 
