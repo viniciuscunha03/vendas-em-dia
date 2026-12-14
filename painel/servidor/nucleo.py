@@ -1560,9 +1560,11 @@ class Painel(Reunioes):
         def tarefa_antiga(t):
             # 14/12 (usuária de teste): a conversa pode mexer em mais de uma tarefa aberta (a da Cantina e a do Estoque);
             # cada uma vem no seu item, para o título dizer "tarefas" quando são duas
-            outras = [{"titulo": str(x.get("titulo", "")), "nota": str(x.get("nota", ""))}
-                      for x in (t.get("outras") if isinstance(t.get("outras"), list) else []) if isinstance(x, dict) and str(x.get("titulo", "")).strip()]
-            return {"titulo": str(t.get("titulo", "")), "nota": str(t.get("nota", "")), "outras": outras}
+            def tx(v):
+                return "" if v is None else str(v)
+            outras = [{"titulo": tx(x.get("titulo")), "nota": tx(x.get("nota"))}
+                      for x in (t.get("outras") if isinstance(t.get("outras"), list) else []) if isinstance(x, dict) and tx(x.get("titulo")).strip()]
+            return {"titulo": tx(t.get("titulo")), "nota": tx(t.get("nota")), "outras": outras}
         # sessão das 04h de 12/12 (sobra da tarefa 16, gabaritos da Cantina e da Boa Mesa): dado de negócio novo para a ficha,
         # como o contato do Pietro só para entrega ou o assunto a retomar que mudou de mês
         f = {"etapa": etapa, "dados": textos(c.get("dados_ficha")), "pessoal": textos(c.get("pessoal_itens")), "lembretes": textos(c.get("lembretes")),

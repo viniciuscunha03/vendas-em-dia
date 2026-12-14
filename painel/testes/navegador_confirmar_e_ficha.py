@@ -50,6 +50,12 @@ def rodar(b, largo, falhas):
     r.toque("[data-k=tx-guardar-analisar]")
     pg.wait_for_selector("[data-k=pos-conferir]", timeout=15000)
     pg.wait_for_timeout(300)
+    # 0. usuária de teste (13/12, 11h21): duas tarefas abertas, cada uma no seu item, com o título no plural
+    ta = pg.locator("[data-k=ficha-tarefa-antiga]")
+    if not ta.count() or "Tarefas que já estavam abertas" not in ta.inner_text() or ta.locator("li").count() != 2:
+        falhas.append("%s: o bloco das tarefas abertas devia ter o título no plural e dois itens" % nome)
+    elif pg.evaluate("() => getComputedStyle(document.querySelector('[data-k=ficha-tarefa-antiga] ul')).listStyleType") != "disc":
+        falhas.append("%s: os itens das tarefas abertas estão sem marcador" % nome)
     marcar(pg, largo, "assumiu a cozinha")  # usuária de teste (12/12, 11h): a marca não pode sumir no Confirmar tudo
 
     # 1. usuária de teste (12/12, 11h: "dois Levar para a ficha e um Confirmar tudo confundem"): na revisão há um

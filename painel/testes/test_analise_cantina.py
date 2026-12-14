@@ -72,6 +72,13 @@ class TestAnaliseCantina(unittest.TestCase):
         self.assertIn("despacho ficou para 04/12", estoque[0]["nota"])
         f = self.pos["ficha"]["tarefa_antiga"]
         self.assertEqual([x["titulo"] for x in f["outras"]], ["Separar as 40 caixas (Estoque)"])
+        self.assertIn("despacho ficou para 04/12", f["outras"][0]["nota"])
+
+    def test_outra_tarefa_sem_titulo_ou_nota_vazia(self):
+        """Revisor (14/12): título vazio fica de fora e nota vazia não vira o texto None, como na demonstração."""
+        c = {"tarefa_antiga": {"titulo": "A", "nota": None, "outras": [{"titulo": None, "nota": "x"}, {"titulo": "B", "nota": None}, "solta"]}}
+        f = self.p.ficha_da_analise(c, None, None)["tarefa_antiga"]
+        self.assertEqual(f, {"titulo": "A", "nota": "", "outras": [{"titulo": "B", "nota": ""}]})
 
     def test_tudo_aparece_na_conversa(self):
         conf = self.pos["conferencia"]
