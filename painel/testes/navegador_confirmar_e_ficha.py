@@ -103,6 +103,9 @@ def rodar(b, largo, falhas):
     depois = pg.locator("[data-k=pos-ficha]").bounding_box()
     if not pg.locator("[data-k=pos-feito-levado]").count() or not depois or abs(depois["y"] - caixa["y"]) > 1:
         falhas.append("%s: a tela Reunião registrada pulou ou perdeu o Levado para a ficha depois de 7 s" % nome)
+    cortadas = pg.evaluate("() => Array.from(document.querySelectorAll('.feito-criados .rev-it .t')).filter(e => e.scrollHeight > e.clientHeight + 1).map(e => e.textContent)")
+    if cortadas:  # usuária de teste (14/12, 11h19): "(o..." escondia o "o Estoque faz; você confere"
+        falhas.append("%s: tarefa criada cortada na tela Reunião registrada: %s" % (nome, cortadas))
     # 3. a ficha mostra o que entrou: etapa, Pietro como segundo contato e o lado pessoal marcado
     r.toque("[data-k=pos-ficha]")
     pg.wait_for_selector("[data-k=f-entrou]", timeout=5000)

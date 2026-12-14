@@ -585,6 +585,8 @@ main.estreita{max-width:760px}
 .comb-ed .campo input[type=date]{max-width:220px}
 .combs-ed > .bt{justify-self:start}
 .criados{width:100%}
+/* usuária de teste (14/12, 11h19): na tela Reunião registrada a tarefa criada aparece inteira, sem cortar o "você confere" */
+.criados .rev-it .t{-webkit-line-clamp:unset;display:block;overflow:visible}
 .criados > li + li{border-top:1px solid var(--traco)}
 .feito-tela .fila,.feito-criados .fila{margin-top:var(--e1)}
 /* leitura da conversa */

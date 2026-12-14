@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kSS6xZ/Kx4yxMvMnDlLin57qn3JiCXnBAzVZKPzI/MM='; style-src 'sha256-LII0dCbKy7mBUvPCnbRBjAsnHqD1ebHwDjf7WxGBw6c='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kSS6xZ/Kx4yxMvMnDlLin57qn3JiCXnBAzVZKPzI/MM='; style-src 'sha256-UdtFa/b5a2HqsrI42Ho425BxyCNlTh5ziNEAwlcmO0o='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -595,6 +595,8 @@ main.estreita{max-width:760px}
 .comb-ed .campo input[type=date]{max-width:220px}
 .combs-ed > .bt{justify-self:start}
 .criados{width:100%}
+/* usuária de teste (14/12, 11h19): na tela Reunião registrada a tarefa criada aparece inteira, sem cortar o "você confere" */
+.criados .rev-it .t{-webkit-line-clamp:unset;display:block;overflow:visible}
 .criados > li + li{border-top:1px solid var(--traco)}
 .feito-tela .fila,.feito-criados .fila{margin-top:var(--e1)}
 /* leitura da conversa */
