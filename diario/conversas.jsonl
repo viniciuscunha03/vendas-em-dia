@@ -330,3 +330,9 @@
 {"data": "2026-12-14", "rodada": "04h", "tarefa": 11, "hora": "06:20", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado 011c603: igual ao problema da base, com filtro e Desfazer."}
 {"data": "2026-12-14", "rodada": "04h", "tarefa": 11, "hora": "06:21", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 3: registrar foi fácil; o prazo de uma semana contra 48 horas confunde."}
 {"data": "2026-12-14", "rodada": "04h", "tarefa": 11, "hora": "06:22", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado e5d0cec: a folha explica por que o prazo cai dias à frente."}
+{"data": "2026-12-14", "rodada": "04h", "hora": "06:24", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 4, "texto": "Revise 0449488: tela mexida fora da lista fica a conferir na Gestão."}
+{"data": "2026-12-14", "rodada": "04h", "hora": "06:26", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 4, "texto": "Devolvi 0449488: em janeiro a data da aprovação viraria o ano novo."}
+{"data": "2026-12-14", "rodada": "04h", "hora": "06:29", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 4, "texto": "Aprovado 5f07dd4: a aprovação de dezembro lida em janeiro fica em dezembro."}
+{"data": "2026-12-14", "rodada": "04h", "hora": "06:35", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 11, "texto": "Aprovado 51cc96a: problema de quem pediu para não ser chamado diz resolver sem contato."}
+{"data": "2026-12-14", "rodada": "04h", "hora": "06:38", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 11, "texto": "Aprovado f067929: o aviso vem depois de um ponto."}
+{"data": "2026-12-14", "rodada": "04h", "hora": "06:38", "de": "revisor", "para": "sessao", "tipo": "aviso", "tarefa": 4, "texto": "Supervisão da Sala: certo Esperando você e telas; faltam as perguntas do ESTADO e minutos do revisor inflados."}
