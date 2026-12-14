@@ -326,3 +326,7 @@
 {"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "06:05", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi ddfb461: a ficha não volta para Números e a lista fecha."}
 {"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "06:06", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 4: abre a ficha e diz por que o feito atrasado não conta."}
 {"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "06:08", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado b27359d: um caminho de volta só para as duas listas."}
+{"data": "2026-12-14", "rodada": "04h", "tarefa": 11, "hora": "06:18", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise 011c603: Registrar reclamação na ficha vira problema aberto."}
+{"data": "2026-12-14", "rodada": "04h", "tarefa": 11, "hora": "06:20", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado 011c603: igual ao problema da base, com filtro e Desfazer."}
+{"data": "2026-12-14", "rodada": "04h", "tarefa": 11, "hora": "06:21", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 3: registrar foi fácil; o prazo de uma semana contra 48 horas confunde."}
+{"data": "2026-12-14", "rodada": "04h", "tarefa": 11, "hora": "06:22", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado e5d0cec: a folha explica por que o prazo cai dias à frente."}
