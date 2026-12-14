@@ -131,6 +131,16 @@ class TestNotaDoCliente(unittest.TestCase):
         self.assertEqual(r["mensagem"], "Contato registrado. A ligação da nota baixa continua esperando")
         self.assertTrue([x for x in itens(p) if x["titulo"].startswith("Ligar para Mercado Sol")])
 
+    def test_quem_pediu_para_nao_ser_chamado_nao_ganha_o_aviso(self):
+        """Revisor (14/12): nota baixa e depois o pedido de não ser chamado; o Ligar some de Tarefas e o aviso também."""
+        p = apoio.painel()
+        chamar(p, "POST", "/api/clientes/5/nota", {"nota": 3, "motivo": "Atrasou."})
+        with p.reg.grupo("teste"):
+            p.reg.atualizar("contatos", 5, {"nao_chamar": 1})
+        r = chamar(p, "POST", "/api/clientes/5/registrar", {"tipo": "anotacao", "texto": "Pediu para não ligar."})[1]
+        self.assertEqual(r["mensagem"], "Contato registrado")
+        self.assertFalse([x for x in itens(p) if x["titulo"].startswith("Ligar para Mercado Sol")])
+
     @unittest.skipUnless(shutil.which("node"), "Node não instalado")
     def test_whatsapp_igual_na_demonstracao(self):
         pedidos = [["POST", "/api/clientes/5/nota", {"nota": 4, "motivo": "A caixa veio amassada."}],

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5MUqBQf3+zE4tXYnDhG+BkMUNFXz4nGcWye+R1j2Aog='; style-src 'sha256-IL4AB5ULqiNzVZRWSrKnFXftA8d+Gx9G7i3349q/ri0='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2mAfkMrK1eeIFeiwQkYQ+YUa4OLGRAV4EnuLqjyZSts='; style-src 'sha256-IL4AB5ULqiNzVZRWSrKnFXftA8d+Gx9G7i3349q/ri0='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2230,7 +2230,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       notas.forEach(function (a) { atualizar("atividades", a.id, { feito: 1 }); });
     });
     /* usuária de teste (14/12, igual ao servidor): outro contato com a nota baixa esperando diz que a ligação continua esperando */
-    var espera = !notas.length && atividadesDe(cid).some(function (a) { return a.resultado === "detrator" && !a.feito; });
+    var espera = !notas.length && !naoChamarDe(um("contatos", cid)) && atividadesDe(cid).some(function (a) { return a.resultado === "detrator" && !a.feito; });
     return { ok: true, mensagem: "Contato registrado" + (notas.length ? ". A ligação da nota baixa saiu de Tarefas" + aindaAberto(notas[0].id) : espera ? ". A ligação da nota baixa continua esperando" : ""), desfazer: true };
   }
   function concluirTarefa(id, b) {
