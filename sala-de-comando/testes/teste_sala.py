@@ -246,6 +246,8 @@ async def main():
     await rp.goto(PAGINA); await rp.wait_for_timeout(1500); await rp.evaluate("location.hash='#gestao'"); await rp.wait_for_timeout(400)
     if await rp.query_selector("#btnTelasAprov"): await rp.click("#btnTelasAprov"); await rp.wait_for_timeout(300)
     sit_real = await rp.evaluate("[...document.querySelectorAll('#vista-gestao .tela-prod')].map(li => li.textContent)"); print("telas com a lista real:", sit_real)
+    anos = await rp.evaluate("(f => [f('11/12','2027-01-05'), f('11/12','2026-12-14'), f('11/12','2026-12-11'), f('01/01','2026-12-31')])(window.SALA_TESTE.isoDeDdmm)")
+    assert anos == ["2026-12-11", "2026-12-11", "2026-12-11", "2026-01-01"], "ano da aprovação errado: %s" % anos
     await rp.close()
     # Tarefa 4, etapa 2: o plano vem do "Próximo objetivo" do ESTADO.md, com a hora em que foi escrito
     ep=await b.new_page(viewport={"width":1200,"height":900}); await ep.add_init_script(mock)

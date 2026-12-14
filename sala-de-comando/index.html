@@ -1335,6 +1335,10 @@ async function enviarConversa(){
 const TELAS = [["Início","#/inicio"],["Tarefas","#/hoje"],["Caixa de entrada","#/caixa"],["Agenda","#/agenda"],["Reuniões","#/reunioes"],["Clientes","#/clientes"],["Funil","#/funil"],["Bem-estar","#/bem-estar"],["Números do mês","#/numeros"],["Conexões","#/conexoes"]];
 function blocoTarefa(md, n){ const m = String(md || "").split(/\n(?=### )/).find(b => new RegExp("^### " + n + "\\.").test(b)); return m || ""; }
 function telaNoTexto(txt, nome){ return new RegExp("(^|[^\\wÀ-ú])" + nome.replace(/ /g, "\\s+") + "([^\\wÀ-ú]|$)", "i").test(txt || ""); }
+/* "11/12" vira data completa no ano de hoje; se cair depois de hoje, é do ano anterior (revisor, 14/12: em janeiro,
+   a aprovação de dezembro não pode virar dezembro do ano novo) */
+function isoDeDdmm(ddmm, hoje){ const a = hoje.slice(0, 4) + "-" + ddmm.slice(3, 5) + "-" + ddmm.slice(0, 2); return a > hoje ? (+hoje.slice(0, 4) - 1) + a.slice(4) : a; }
+window.SALA_TESTE = { isoDeDdmm };  /* só para o teste_sala.py conferir a virada do ano */
 function telasProduto(){
   /* Situação de cada tela em duas linhas fixas da tarefa 14 (sugestão do revisor em 11/12, 16h13):
      "- Telas aprovadas pelo Vini em DD/MM: Início, Tarefas, ..." e "- Telas com mudança nova esperando o Vini: Agenda, ...". */
@@ -1344,7 +1348,7 @@ function telasProduto(){
   const rec = DADOS.recadosTexto || "";
   /* Tarefa 4, etapa 9 (revisor, 14/12 05h17): a tela que a sessão mexeu depois da aprovação (campo tela do registro) e que
      não está na linha "mudança nova" fica "a conferir", para a Gestão não dizer aprovada uma tela que mudou. */
-  const aprovIso = dataAprov ? HOJE.slice(0, 4) + "-" + dataAprov.slice(3, 5) + "-" + dataAprov.slice(0, 2) : "";
+  const aprovIso = dataAprov ? isoDeDdmm(dataAprov, HOJE) : "";
   const mexidas = {}; (DADOS.registroBruto || []).forEach(r => { if(r.tela && r.agente === "sessao" && aprovIso && r.data > aprovIso){ const apelido = {"Caixa":"Caixa de entrada", "Números":"Números do mês"}, t = TELAS.find(x => x[0] === (apelido[r.tela] || r.tela)); if(t && (!mexidas[t[0]] || r.data > mexidas[t[0]])) mexidas[t[0]] = r.data; } });
   return TELAS.map(([nome, rota]) => {
     const minha = rec.includes("Aprovado pelo Vini: tela " + nome + " (tarefa 14)");
