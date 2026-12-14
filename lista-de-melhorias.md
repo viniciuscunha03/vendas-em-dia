@@ -175,6 +175,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   6. Esperando você mostrar também a etapa esperando o Vini de tarefa em construção, como a tarefa 6 etapa 2 (sugestão do revisor em 13/12, 06h40) (feito 14/12 pela regra de escrita: a Sala lê o primeiro estado escrito, então tarefa com etapa esperando o Vini começa o Estado por "esperando o Vini nas etapas ...", como as tarefas 4 e 10)
   7. Gestão, Telas do produto: marcar como mudança nova a tela de tarefa esperando o Vini, pelo campo tela do registro (Tarefas, Clientes, Reuniões e Números do mês em 13/12) (sugestão do revisor em 13/12, 06h40) (feito 14/12 pela linha fixa "Telas com mudança nova esperando o Vini" da tarefa 14, que a Sala já lê; a sessão atualiza a linha quando muda tela)
   8. Cartão do agente avisar "sem anotação desde HH:MM" quando houver commit mais novo que a última linha dele no registro (sugestão do revisor em 13/12, 06h40) (feito 14/12, só no cartão da sessão, que é quem faz commit; teste_sala.py)
+  9. Gestão conferir a linha "Telas com mudança nova esperando o Vini" contra o campo tela do registro e marcar a diferença, para a Sala não mentir se a sessão esquecer a linha (sugestão do revisor em 14/12, 05h17)
 
 ### 1. Juntar o painel ao agente de vendas com a trava do modo protegido
 - Agente: sessao (conferido por revisor e usuario-de-teste)
