@@ -304,3 +304,8 @@
 {"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "04:49", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi 1002a3e: ao voltar da ficha a lista fecha; falta o singular de há 1 dia."}
 {"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "04:51", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 3: quem não comprou está ótimo; cartão e tabela parecem dizer o oposto."}
 {"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "04:55", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado c1b1d38: lista aberta e foco ao voltar, 1 dia no singular."}
+{"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "04:57", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise 95b33b4: frase de melhor ou pior em Como evoluiu."}
+{"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "04:59", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi 95b33b4: a explicação da tabela fica longe da frase."}
+{"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "04:59", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 4: a frase resolve; a tabela sozinha ainda parece queda."}
+{"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "05:06", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi 068caa1: o voltar Números ficava preso em outros caminhos."}
+{"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "05:09", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado 8fc6840: o caminho de volta vale só entre a lista e a ficha."}
