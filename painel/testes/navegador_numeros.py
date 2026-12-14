@@ -24,6 +24,10 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 from testes.navegador import DEMO, vigiar  # noqa: E402
 
 
+def w_largo(pg):
+    return pg.evaluate("window.matchMedia('(min-width:900px)').matches")
+
+
 def principal():
     import gerar_demo
     gerar_demo.gerar()
@@ -72,6 +76,10 @@ def principal():
                 falhas.append("%s: o foco não ficou no botão Por mês depois do toque" % nome)
             if (n_q, n_m) != (4, 3) or "Dezembro, até dia 7" not in pg.locator("[data-k=evolucao]").inner_text():
                 falhas.append("%s: a evolução devia ter 4 quinzenas e 3 meses: %d e %d" % (nome, n_q, n_m))
+            ordem = pg.evaluate("""() => { const q = document.querySelector('[data-k=evolucao]'); const ks = [...q.querySelectorAll('[data-k=evo-resumo], [data-k=evo-nota], table')]
+              .map(e => e.dataset.k || 'tabela'); return ks.join(','); }""")
+            if ordem != "evo-resumo,evo-nota,tabela":
+                falhas.append("%s: a frase e a explicação deviam vir antes da tabela: %s" % (nome, ordem))
             pg.click("[data-k=evo-quinzenas]")
             pg.wait_for_timeout(250)
             if x["sw"] > x["cw"] or pg.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"):
@@ -135,6 +143,16 @@ def principal():
                     falhas.append("%s: ao voltar da ficha, a lista de quem não comprou fechou" % nome)
                 elif pg.evaluate("() => document.activeElement && document.activeElement.dataset.k") != k:
                     falhas.append("%s: ao voltar da ficha, o foco não voltou ao cliente aberto" % nome)
+                if not w_largo(pg):
+                    # usuária de teste (14/12): no celular, a ficha aberta por Números volta para Números pelo topo
+                    pg.locator(".faltam-l .lin").nth(5).click()
+                    pg.wait_for_timeout(400)
+                    volta = pg.locator("header a[href='#/numeros']")
+                    if not volta.count():
+                        falhas.append("%s: a ficha aberta por Números não volta para Números" % nome)
+                    else:
+                        volta.first.click()
+                        pg.wait_for_selector("[data-k=faltam]")
             if antes:
                 # desde o recado do Vini de 10/12 (navegador_dica_tela.py) cada dica só aparece na tela de que fala; a
                 # primeira é do Início e de Tarefas, então é no Início que ela volta (antes o teste ia para Clientes)

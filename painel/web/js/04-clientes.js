@@ -173,7 +173,9 @@ window.addEventListener("hashchange", function () {
 });
 function telaFicha(id, lado) {
   return api("GET", "/api/clientes/" + id).then(function (f) {
-    var cab = topo(f.nome, null, lado ? null : { href: "#/clientes", rot: "Clientes" });
+    /* usuária de teste (14/12): quem veio de Números (lista de quem não comprou) volta para Números */
+    var deNumeros = NUM.faltaFoco === f.id;
+    var cab = topo(f.nome, null, lado ? null : deNumeros ? { href: "#/numeros", rot: "Números" } : { href: "#/clientes", rot: "Clientes" });
     var tarefas = f.tarefas.length ? el("section", { "class": "bloco-f", "aria-label": "Tarefas" }, [el("h2", null, ["Tarefas", el("span", { "class": "dir", text: String(f.tarefas.length) })])].concat(f.tarefas.map(function (t) {
       return el("div", { "class": "tarefa-l" }, [el("div", { "class": "tx" }, [el("b", { text: t.titulo }), el("div", { "class": "nota", text: t.vence ? "Para " + t.vence_rotulo.toLowerCase() : "" })]),
         el("button", { type: "button", "class": "marca", role: "checkbox", "aria-checked": "false", "aria-label": "Feito: " + t.titulo, k: "tarefa:" + t.id,

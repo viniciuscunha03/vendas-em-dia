@@ -163,7 +163,7 @@ def frase_placar(pos, pos_ant, resp, resp_ant, ret, ret_ant, periodo_ant):
         partes.append("retornos em dia %s (%d%% contra %d%%)" % (veredito(a, b), a, b))
     else:
         partes.append("retornos em dia sem dado para comparar")
-    return "Contra %s: %s." % (periodo_ant, "; ".join(partes))
+    return "Comparado com %s: %s." % (periodo_ant, "; ".join(partes))
 
 
 def texto_resposta(resp, ant, periodo_ant):

@@ -1696,7 +1696,9 @@ window.addEventListener("hashchange", function () {
 });
 function telaFicha(id, lado) {
   return api("GET", "/api/clientes/" + id).then(function (f) {
-    var cab = topo(f.nome, null, lado ? null : { href: "#/clientes", rot: "Clientes" });
+    /* usuária de teste (14/12): quem veio de Números (lista de quem não comprou) volta para Números */
+    var deNumeros = NUM.faltaFoco === f.id;
+    var cab = topo(f.nome, null, lado ? null : deNumeros ? { href: "#/numeros", rot: "Números" } : { href: "#/clientes", rot: "Clientes" });
     var tarefas = f.tarefas.length ? el("section", { "class": "bloco-f", "aria-label": "Tarefas" }, [el("h2", null, ["Tarefas", el("span", { "class": "dir", text: String(f.tarefas.length) })])].concat(f.tarefas.map(function (t) {
       return el("div", { "class": "tarefa-l" }, [el("div", { "class": "tx" }, [el("b", { text: t.titulo }), el("div", { "class": "nota", text: t.vence ? "Para " + t.vence_rotulo.toLowerCase() : "" })]),
         el("button", { type: "button", "class": "marca", role: "checkbox", "aria-checked": "false", "aria-label": "Feito: " + t.titulo, k: "tarefa:" + t.id,
@@ -2511,6 +2513,8 @@ function evolucaoPlacar(e) {
     el("h2", { "class": "sec-t sec-grande", text: "Como evoluiu" }),
     /* usuária de teste (14/12): a resposta pronta de "estou melhor ou pior", no mesmo período, antes da tabela */
     e.resumo ? el("p", { "class": "evo-resumo", k: "evo-resumo", text: e.resumo }) : null,
+    /* revisor (14/12): a explicação vem junto da frase, antes da tabela, para o 40% de baixo não parecer queda */
+    el("p", { "class": "nota", k: "evo-nota", text: "A tabela mostra cada período inteiro; o primeiro vai até hoje e é mais curto. A positivação de cada período usa os clientes ativos no último dia dele." }),
     el("div", { "class": "segs", role: "group", "aria-label": "Ver por" }, [["quinzenas", "Por quinzena"], ["meses", "Por mês"]].map(function (x) {
       return el("button", { type: "button", "class": "seg", "aria-pressed": NUM.evo === x[0] ? "true" : "false", k: "evo-" + x[0],
         on: { click: function () { NUM.evo = x[0]; atualizar(); } } }, x[1]);
@@ -2522,8 +2526,7 @@ function evolucaoPlacar(e) {
           return el("td", { "data-rot": c[1] }, el("span", null, [l[c[0]], c[0] === "positivacao" && l.positivacao_de ? el("small", { text: " (" + l.positivacao_de + ")" }) : null]));
         })));
       }))
-    ])),
-    el("p", { "class": "nota", text: "A tabela mostra cada período inteiro; o primeiro vai até hoje. A positivação de cada período usa os clientes ativos no último dia dele." })
+    ]))
   ]);
 }
 TELAS.numeros = function () {

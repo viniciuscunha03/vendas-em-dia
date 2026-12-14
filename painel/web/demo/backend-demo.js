@@ -1340,7 +1340,7 @@
     else p.push("tempo de resposta sem dado para comparar");
     if (ret[1] && retA[1]) { a = porcentagem(ret[0], ret[1]); b = porcentagem(retA[0], retA[1]); p.push("retornos em dia " + veredito(a, b) + " (" + a + "% contra " + b + "%)"); }
     else p.push("retornos em dia sem dado para comparar");
-    return "Contra " + periodoAnt + ": " + p.join("; ") + ".";
+    return "Comparado com " + periodoAnt + ": " + p.join("; ") + ".";
   }
   function numeros() {
     var h = hoje(), mi = h.slice(0, 8) + "01", af = maisDias(mi, -1), ai = af.slice(0, 8) + "01";

@@ -57,11 +57,13 @@ class TestFrasePlacar(unittest.TestCase):
         [[2, 9], [1, 7], [300, 500, 700], [600, 900], [3, 4], [1, 2], "1 a 7 de novembro"],
         [[1, 4], [1, 2], [480], [470], [0, 3], [0, 0], "1 a 7 de novembro"],
         [[0, 0], [1, 2], [], [60], [1, 1], [1, 1], "1 de março"],
+        [[2, 9], [2, 9], [30], [90], [1, 2], [1, 1], "1 a 7 de novembro"],
     ]
     ESPERADO = [
-        "Contra 1 a 7 de novembro: positivação melhor (22% contra 14%); tempo de resposta melhor (8 h contra 13 h); retornos em dia melhor (75% contra 50%).",
-        "Contra 1 a 7 de novembro: positivação pior (25% contra 50%); tempo de resposta igual (8 h contra 8 h); retornos em dia sem dado para comparar.",
-        "Contra 1 de março: positivação sem dado para comparar; tempo de resposta sem dado para comparar; retornos em dia igual (100% contra 100%).",
+        "Comparado com 1 a 7 de novembro: positivação melhor (22% contra 14%); tempo de resposta melhor (8 h contra 13 h); retornos em dia melhor (75% contra 50%).",
+        "Comparado com 1 a 7 de novembro: positivação pior (25% contra 50%); tempo de resposta igual (8 h contra 8 h); retornos em dia sem dado para comparar.",
+        "Comparado com 1 de março: positivação sem dado para comparar; tempo de resposta sem dado para comparar; retornos em dia igual (100% contra 100%).",
+        "Comparado com 1 a 7 de novembro: positivação igual (22% contra 22%); tempo de resposta melhor (30 min contra 2 h); retornos em dia pior (50% contra 100%).",
     ]
 
     def test_frases(self):
@@ -79,7 +81,7 @@ class TestFrasePlacar(unittest.TestCase):
 
     def test_na_tela_da_demonstracao(self):
         r = chamar(apoio.painel(), "GET", "/api/numeros")[1]
-        self.assertEqual(r["evolucao"]["resumo"], "Contra 1 a 7 de novembro: positivação melhor (22% contra 15%); "
+        self.assertEqual(r["evolucao"]["resumo"], "Comparado com 1 a 7 de novembro: positivação melhor (22% contra 15%); "
                          "tempo de resposta sem dado para comparar; retornos em dia sem dado para comparar.")
 
 
