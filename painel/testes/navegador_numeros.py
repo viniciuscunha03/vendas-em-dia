@@ -125,14 +125,24 @@ def principal():
             if pg.locator(".ret-l li").count() != 3 or "Atrasado" not in pg.locator(".ret-l").inner_text():
                 falhas.append("%s: Ver quais entraram devia listar os 3 retornos atrasados" % nome)
             else:
-                # usuária de teste (14/12): o retorno abre a ficha do cliente
-                pg.locator(".ret-l .lin").first.click()
+                # usuária de teste (14/12): o retorno abre a ficha do cliente; revisor: como a lista de quem não comprou,
+                # a ficha volta para Números (celular) e, ao voltar, a lista segue aberta com o foco no item
+                pg.locator(".ret-l .lin").nth(1).click()
                 pg.wait_for_timeout(400)
                 if not pg.evaluate("() => location.hash").startswith("#/clientes/"):
                     falhas.append("%s: o retorno atrasado não abre a ficha" % nome)
+                elif not w_largo(pg) and not pg.locator("header a[href='#/numeros']").count():
+                    falhas.append("%s: a ficha aberta pelo retorno não volta para Números" % nome)
                 pg.go_back()
                 pg.wait_for_selector("[data-k=faltam]")
                 pg.wait_for_timeout(300)
+                if not pg.evaluate("() => document.querySelector('details.ret-quais').open"):
+                    falhas.append("%s: ao voltar da ficha, Ver quais entraram fechou" % nome)
+                elif pg.evaluate("() => document.activeElement && document.activeElement.dataset.k") != "ret:1":
+                    falhas.append("%s: ao voltar da ficha, o foco não voltou ao retorno aberto" % nome)
+                if len(set(pg.evaluate("() => [...document.querySelectorAll('[data-k]')].map(e => e.dataset.k)"))) != \
+                        len(pg.evaluate("() => [...document.querySelectorAll('[data-k]')].map(e => e.dataset.k)")):
+                    falhas.append("%s: chave data-k repetida em Números" % nome)
             # sobra da usuária de teste (13/12): quem ainda não comprou no mês, a um toque da ficha
             pg.click("[data-k=faltam]")
             pg.wait_for_timeout(150)

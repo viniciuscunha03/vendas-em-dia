@@ -448,9 +448,9 @@ var TELAS = {};
 function irPara() {
   var h = location.hash.replace(/^#\/?/, "");
   ESTADO.rota = h || "inicio";
-  /* revisor (14/12): o caminho de volta da lista de quem não comprou (voltar "Números" e o foco no cliente) vale só
+  /* revisor (14/12): o caminho de volta das listas de Números (voltar "Números" e o foco no item) vale só
      entre a ficha aberta por ela e Números; qualquer outra tela apaga */
-  if (typeof NUM !== "undefined" && NUM.faltaFoco && ESTADO.rota !== "numeros" && ESTADO.rota !== "clientes/" + NUM.faltaFoco) NUM.faltaFoco = null;
+  if (typeof NUM !== "undefined" && NUM.volta && ESTADO.rota !== "numeros" && ESTADO.rota !== "clientes/" + NUM.volta.cid) NUM.volta = null;
   var partes = ESTADO.rota.split("/");
   var tela = TELAS[partes[0]] || TELAS.inicio;
   if (ESTADO.telaNome !== partes[0]) window.scrollTo(0, 0);
@@ -1700,7 +1700,7 @@ window.addEventListener("hashchange", function () {
 function telaFicha(id, lado) {
   return api("GET", "/api/clientes/" + id).then(function (f) {
     /* usuária de teste (14/12): quem veio de Números (lista de quem não comprou) volta para Números */
-    var deNumeros = NUM.faltaFoco === f.id;
+    var deNumeros = !!NUM.volta && NUM.volta.cid === f.id;
     var cab = topo(f.nome, null, lado ? null : deNumeros ? { href: "#/numeros", rot: "Números" } : { href: "#/clientes", rot: "Clientes" });
     var tarefas = f.tarefas.length ? el("section", { "class": "bloco-f", "aria-label": "Tarefas" }, [el("h2", null, ["Tarefas", el("span", { "class": "dir", text: String(f.tarefas.length) })])].concat(f.tarefas.map(function (t) {
       return el("div", { "class": "tarefa-l" }, [el("div", { "class": "tx" }, [el("b", { text: t.titulo }), el("div", { "class": "nota", text: t.vence ? "Para " + t.vence_rotulo.toLowerCase() : "" })]),
@@ -2508,7 +2508,8 @@ function unidadeNum(n) {
 }
 /* tarefa 6, etapa 5 (14/12): como os três números do placar andaram, por quinzena ou por mês, do mais novo para o mais antigo.
    No celular, cada período vira um bloco com o nome de cada número ao lado do valor. */
-var NUM = { evo: "quinzenas", faltam: false, faltaFoco: null };
+/* volta: {cid, k} do item que ela abriu numa lista de Números, para a ficha voltar a Números e o foco voltar ao item */
+var NUM = { evo: "quinzenas", faltam: false, ret: false, volta: null };
 function evolucaoPlacar(e) {
   var cols = [["positivacao", "Positivação"], ["retornos", "Retornos em dia"], ["resposta", "Tempo de resposta"]];
   var linhas = e[NUM.evo] || [];
@@ -2535,8 +2536,8 @@ function evolucaoPlacar(e) {
 TELAS.numeros = function () {
   return api("GET", "/api/numeros").then(function (r) {
     /* depois do desenho (que põe o foco no título), o foco vai para o cliente que ela abriu antes */
-    if (NUM.faltaFoco) setTimeout(function () {
-      var a = document.querySelector("[data-k='falta:" + NUM.faltaFoco + "']"); NUM.faltaFoco = null;
+    if (NUM.volta) setTimeout(function () {
+      var a = document.querySelector("[data-k='" + NUM.volta.k + "']"); NUM.volta = null;
       if (a) { a.scrollIntoView({ block: "center" }); a.focus({ preventScroll: true }); }
     }, 0);
     return [topo(r.titulo, el("p", { "class": "sub-topo", text: r.periodo })), el("main", null, [
@@ -2552,17 +2553,17 @@ TELAS.numeros = function () {
             el("summary", { k: "faltam" }, "Ainda não compraram no mês: " + plural(n.faltam.length, "cliente", "clientes")),
             el("ul", { "class": "lista faltam-l" }, n.faltam.map(function (c) {
               return el("li", null, link([el("span", { "class": "tx" }, [el("span", { "class": "nome", text: c.nome }), el("span", { "class": "b", text: c.ultimo })]), icone("seta", 18)],
-                "#/clientes/" + c.id, { "class": "lin", k: "falta:" + c.id, on: { click: function () { NUM.faltaFoco = c.id; } } }));
+                "#/clientes/" + c.id, { "class": "lin", k: "falta:" + c.id, on: { click: function () { NUM.volta = { cid: c.id, k: "falta:" + c.id }; } } }));
             }))]) : null,
           /* sobra da usuária de teste (13/12): ver quais retornos entraram na conta, e o atrasado que foi feito depois */
-          n.itens && n.itens.length ? el("details", { "class": "dobra ret-quais" }, [
+          n.itens && n.itens.length ? el("details", { "class": "dobra ret-quais", open: NUM.ret, on: { toggle: function (ev) { NUM.ret = ev.target.open; } } }, [
             el("summary", { k: "ret-quais" }, "Ver quais entraram: " + plural(n.itens.length, "retorno", "retornos")),
             /* usuária de teste (14/12): cada um abre a ficha do cliente, como a lista de quem não comprou */
-            el("ul", { "class": "lista ret-l" }, n.itens.map(function (x) {
+            el("ul", { "class": "lista ret-l" }, n.itens.map(function (x, j) {
               var corpo = [el("span", { "class": "tx" }, [el("span", { "class": "ret-t", text: x.titulo }),
                 el("span", { "class": "ret-d" }, ["Vencia em " + x.data + ". ", x.em_dia ? el("span", { text: x.situacao }) : el("b", { "class": x.situacao === "Atrasado" ? "ret-atraso" : null, text: x.situacao })])]),
                 x.contato_id ? icone("seta", 18) : null];
-              return el("li", null, x.contato_id ? link(corpo, "#/clientes/" + x.contato_id, { "class": "lin", k: "ret:" + x.data + ":" + x.contato_id }) : el("div", { "class": "lin" }, corpo));
+              return el("li", null, x.contato_id ? link(corpo, "#/clientes/" + x.contato_id, { "class": "lin", k: "ret:" + j, on: { click: function () { NUM.volta = { cid: x.contato_id, k: "ret:" + j }; } } }) : el("div", { "class": "lin" }, corpo));
             }))]) : null,
           el("details", { "class": "dobra" }, [el("summary", { k: "como-" + i }, "Como se conta"), el("p", { "class": "nota", text: n.definicao })])
         ]);
