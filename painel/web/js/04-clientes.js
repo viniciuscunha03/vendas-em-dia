@@ -347,7 +347,7 @@ function folhaProblema(f) {
     if (!texto.value.trim()) { erro.textContent = "Escreva o que aconteceu."; return; }
     enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/problema", { texto: texto.value });
   });
-  abrirFolha("Reclamação de " + f.nome, [el("p", { "class": "nota", k: "problema-aviso", text: "Vira problema aberto em Tarefas, para resolver em até 48 horas do seu horário. Enquanto estiver aberto, a nota não pode ser pedida." }),
+  abrirFolha("Reclamação de " + f.nome, [el("p", { "class": "nota", k: "problema-aviso", text: "Vira problema aberto em Tarefas. O prazo conta 48 horas só do seu horário de trabalho, por isso cai alguns dias à frente; a data aparece ao salvar. Enquanto estiver aberto, a nota não pode ser pedida." }),
     campo("O que aconteceu", texto), erro, salvar]);
 }
 function folhaRegistrar(f) {

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bhwT+KQWIiYRglFYM9fjTDWJwNOdPfhiAxlFm/gxwzQ='; style-src 'sha256-LII0dCbKy7mBUvPCnbRBjAsnHqD1ebHwDjf7WxGBw6c='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Rog23DbvpwtcFjtkVH+bme+LYKEtLgIGRyEC684IrPE='; style-src 'sha256-LII0dCbKy7mBUvPCnbRBjAsnHqD1ebHwDjf7WxGBw6c='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -5527,7 +5527,7 @@ function folhaProblema(f) {
     if (!texto.value.trim()) { erro.textContent = "Escreva o que aconteceu."; return; }
     enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/problema", { texto: texto.value });
   });
-  abrirFolha("Reclamação de " + f.nome, [el("p", { "class": "nota", k: "problema-aviso", text: "Vira problema aberto em Tarefas, para resolver em até 48 horas do seu horário. Enquanto estiver aberto, a nota não pode ser pedida." }),
+  abrirFolha("Reclamação de " + f.nome, [el("p", { "class": "nota", k: "problema-aviso", text: "Vira problema aberto em Tarefas. O prazo conta 48 horas só do seu horário de trabalho, por isso cai alguns dias à frente; a data aparece ao salvar. Enquanto estiver aberto, a nota não pode ser pedida." }),
     campo("O que aconteceu", texto), erro, salvar]);
 }
 function folhaRegistrar(f) {
