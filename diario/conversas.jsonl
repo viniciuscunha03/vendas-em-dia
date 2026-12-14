@@ -312,3 +312,4 @@
 {"data": "2026-12-14", "rodada": "04h", "hora": "05:10", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 6, "texto": "Tarefa 6 inteira pode ir ao Vini: placar dela, três números, evolução."}
 {"data": "2026-12-14", "rodada": "04h", "hora": "05:15", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 4, "texto": "Revise be55ed7: Sala com hora a conferir, aviso de commit sem anotação e telas novas."}
 {"data": "2026-12-14", "rodada": "04h", "hora": "05:17", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 4, "texto": "Devolvi be55ed7: o estado da tarefa 4 na lista ainda dizia faltam 4 e 5."}
+{"data": "2026-12-14", "rodada": "04h", "hora": "05:22", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 4, "texto": "Aprovado 12db26a: tarefa 4 aparece em Esperando você; aviso não acende com Registro."}
