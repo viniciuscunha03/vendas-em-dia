@@ -241,6 +241,8 @@ async def main():
     lista_real=open(repo+"/lista-de-melhorias.md",encoding="utf-8").read()
     rp=await b.new_page(viewport={"width":1200,"height":900}); await rp.add_init_script(mock)
     await rp.add_init_script("window.__FS['lista-de-melhorias.md']=%s;" % json.dumps(lista_real))
+    # Tarefa 4, etapa 9 (14/12): a sessão mexeu na Agenda hoje sem pôr a tela na linha de mudança nova
+    await rp.add_init_script("window.__FS['diario/registro.jsonl']+='\\n'+JSON.stringify({data:%s,rodada:'04h',agente:'sessao',tarefa:4,hora:'04:10',agora:'Mexeu na Agenda',tela:'Agenda',inicio:'04:00',fim:'04:10',minutos:10});" % json.dumps(HOJE))
     await rp.goto(PAGINA); await rp.wait_for_timeout(1500); await rp.evaluate("location.hash='#gestao'"); await rp.wait_for_timeout(400)
     if await rp.query_selector("#btnTelasAprov"): await rp.click("#btnTelasAprov"); await rp.wait_for_timeout(300)
     sit_real = await rp.evaluate("[...document.querySelectorAll('#vista-gestao .tela-prod')].map(li => li.textContent)"); print("telas com a lista real:", sit_real)
@@ -277,6 +279,8 @@ async def main():
     assert "em 31/12 às 07h30 (hora que ainda não chegou, a conferir)" in nota_f, "hora no futuro sem aviso: %s" % nota_f
     # Tarefa 4, etapa 7 (14/12): com a lista real, as telas da linha "mudança nova" pedem o sim do Vini
     assert any("Números do mês" in x and "Mudança nova esperando você" in x for x in sit_real), "Números do mês devia esperar o Vini: %s" % sit_real
+    assert any("Agenda" in x and "fora da lista: a conferir" in x for x in sit_real), "Agenda mexida fora da lista devia ficar a conferir: %s" % sit_real
+    assert not any("Funil" in x and "a conferir" in x for x in sit_real), "Funil não mudou: %s" % sit_real
     assert "entregas" not in tres and "5 tarefas andaram" in tres.replace("\n"," "), "números do topo errados: %s" % tres
     assert len(sit_real) == 10 and not any("Sem situação escrita" in s for s in sit_real), "com a lista real, alguma tela ficou sem situação: %s" % sit_real
     # C3 (5), 11/12: lista numerada e linha sem "quem:" também são plano (antes sumiam e a tela dizia que não havia plano)

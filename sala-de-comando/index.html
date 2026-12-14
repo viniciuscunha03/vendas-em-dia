@@ -1342,6 +1342,10 @@ function telasProduto(){
   const [, dataAprov = "", listaAprov = ""] = b.match(/^- Telas aprovadas pelo Vini em (\d{2}\/\d{2}):(.*)$/m) || [];
   const novo = (b.match(/^- Telas com mudança nova esperando o Vini:(.*)$/m) || ["",""])[1];
   const rec = DADOS.recadosTexto || "";
+  /* Tarefa 4, etapa 9 (revisor, 14/12 05h17): a tela que a sessão mexeu depois da aprovação (campo tela do registro) e que
+     não está na linha "mudança nova" fica "a conferir", para a Gestão não dizer aprovada uma tela que mudou. */
+  const aprovIso = dataAprov ? HOJE.slice(0, 4) + "-" + dataAprov.slice(3, 5) + "-" + dataAprov.slice(0, 2) : "";
+  const mexidas = {}; (DADOS.registroBruto || []).forEach(r => { if(r.tela && r.agente === "sessao" && aprovIso && r.data > aprovIso){ const apelido = {"Caixa":"Caixa de entrada", "Números":"Números do mês"}, t = TELAS.find(x => x[0] === (apelido[r.tela] || r.tela)); if(t && (!mexidas[t[0]] || r.data > mexidas[t[0]])) mexidas[t[0]] = r.data; } });
   return TELAS.map(([nome, rota]) => {
     const minha = rec.includes("Aprovado pelo Vini: tela " + nome + " (tarefa 14)");
     const antiga = !!dataAprov && telaNoTexto(listaAprov, nome);
@@ -1354,7 +1358,9 @@ function telasProduto(){
     if(minha) situacao = "Aprovada por você nesta Sala";
     else if(antiga && !nova) situacao = "Aprovada por você" + quando;
     else if(nova){ situacao = "Mudança nova esperando você"; detalhe = antiga ? "A versão anterior você aprovou" + quando + "." : ""; }
-    return {nome, rota, situacao, detalhe, aprovada: minha || (antiga && !nova), nova, nota, pedeSim: nova && !minha};
+    const conferir = !minha && !nova && antiga && !!mexidas[nome];
+    if(conferir){ situacao = "Mudou em " + fmtData(mexidas[nome]) + ", fora da lista: a conferir"; detalhe = "A sessão mexeu nesta tela depois da sua aprovação" + quando + ", mas não a pôs na linha de mudança nova da tarefa 14."; }
+    return {nome, rota, situacao, detalhe, aprovada: minha || (antiga && !nova && !conferir), nova, nota, pedeSim: nova && !minha};
   }).sort((a, b) => (b.pedeSim ? 1 : 0) - (a.pedeSim ? 1 : 0));
 }
 /* C3 (2) e (4): qualidade e pendências, lidas só do repositório. Sem dado, a tela diz "Sem dado ainda". */
