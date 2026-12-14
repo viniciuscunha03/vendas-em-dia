@@ -85,6 +85,12 @@ def rodar(b, largo, falhas):
     if not any("Pietro" in t and "8/12" in t for t in textos):
         falhas.append("%s: combinar a entrega com o Pietro devia ir até 8/12: %s" % (nome, textos))
 
+    # 2c. revisor (14/12, 10h34): em 390 px o aviso flutuante cobria o Ver ficha; ele entra na tela, sem Desfazer repetido
+    if pg.locator("#torrada").is_visible():
+        falhas.append("%s: o aviso flutuante cobre a tela Reunião registrada" % nome)
+    fluxo = pg.locator("[data-k=pos-feito-aviso]")
+    if not fluxo.count() or not fluxo.inner_text().startswith("Levado para a ficha") or fluxo.locator("button").count():
+        falhas.append("%s: a tela Reunião registrada devia dizer o que foi para a ficha, sem outro Desfazer" % nome)
     # 3. a ficha mostra o que entrou: etapa, Pietro como segundo contato e o lado pessoal marcado
     r.toque("[data-k=pos-ficha]")
     pg.wait_for_selector("[data-k=f-entrou]", timeout=5000)
@@ -95,7 +101,7 @@ def rodar(b, largo, falhas):
     # o aviso do Confirmar tudo entra no quadro, como o do Levar para a ficha
     if pg.locator("#torrada").is_visible():
         falhas.append("%s: o aviso flutuante segue por cima da ficha depois de Confirmar tudo" % nome)
-    if largo and not pg.locator("[data-k=f-entrou-aviso]").count():  # no celular o aviso já não está na tela ao chegar à ficha (nem por cima, nem no quadro)
+    if not pg.locator("[data-k=f-entrou-aviso]").count():
         falhas.append("%s: o aviso do Confirmar tudo não entrou no quadro Entrou agora" % nome)
     antigas = [x for x in ficha.split("\n") if x.startswith("Tarefa de antes da conversa: ")]
     if len(antigas) != 2 or "Ligar e reconhecer" not in antigas[0]:

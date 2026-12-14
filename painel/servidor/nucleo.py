@@ -1750,7 +1750,7 @@ class Painel(Reunioes):
                 self.nova_atividade("anotacao", TITULO_TAREFA_ANTIGA, texto, cid, n["id"] if n else None, origem="ia", quando=quando)
             entrou += [TITULO_TAREFA_ANTIGA + ": " + x for x in antigas]
             if antigas:
-                extras.append("o que virou da tarefa aberta" if len(antigas) == 1 else "o que virou das %d tarefas abertas" % len(antigas))
+                extras.append("o que virou da tarefa de antes da conversa" if len(antigas) == 1 else "o que virou das %d tarefas de antes da conversa" % len(antigas))
             ja.add("ficha")
             self.reg.atualizar("sugestoes", s["id"], {"gravados": json.dumps(sorted(ja))})
         return {"ok": True, "mensagem": mensagem_levado(marcados_n, extras), "desfazer": True,

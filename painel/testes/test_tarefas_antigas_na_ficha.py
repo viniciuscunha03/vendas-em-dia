@@ -31,7 +31,7 @@ class TestTarefasAntigasNaFicha(unittest.TestCase):
         st, r = chamar(self.p, "POST", "/api/pos/%d/confirmar" % self.eid,
                        pedido_confirmar_tudo(self.pos, {"etapa": True, "dados": [0], "pessoal": [], "lembretes": [0]}))
         self.assertEqual(st, 200)
-        self.assertIn("o que virou das 2 tarefas abertas", r["mensagem"])
+        self.assertIn("o que virou das 2 tarefas de antes da conversa", r["mensagem"])
         anotadas = self.anotadas()
         self.assertEqual(len(anotadas), 2, anotadas)
         # revisor (14/12): na linha do tempo, na mesma ordem da revisão

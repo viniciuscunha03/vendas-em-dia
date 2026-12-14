@@ -55,7 +55,7 @@ class TestConfirmarTudoLevaFicha(unittest.TestCase):
                        pedido_confirmar_tudo(self.pos, {"etapa": True, "dados": [0], "pessoal": i_pietro, "lembretes": [0]}))
         self.assertEqual(st, 200)
         self.assertIn("ficha", r["gravados"])
-        self.assertIn("Levado para a ficha: a etapa, 1 dado novo, 1 do lado pessoal, 1 lembrete e o que virou das 2 tarefas abertas", r["mensagem"])  # 14/12, sessão das 10h
+        self.assertIn("Levado para a ficha: a etapa, 1 dado novo, 1 do lado pessoal, 1 lembrete e o que virou das 2 tarefas de antes da conversa", r["mensagem"])  # 14/12, sessão das 10h
         f = self.ficha()
         self.assertEqual(f["etapa"], "Em retomada")
         self.assertEqual([o["telefone"] for o in f["outros_contatos"]], ["(00) 90000-0313"])

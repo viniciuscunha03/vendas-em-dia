@@ -1229,7 +1229,7 @@
         novaAtividade("anotacao", TITULO_TAREFA_ANTIGA, texto, cid, nid, { origem: "ia", externos: { quando: quando } });
       });
       antigas.forEach(function (texto) { entrou.push(TITULO_TAREFA_ANTIGA + ": " + texto); });
-      if (antigas.length) extras.push(antigas.length === 1 ? "o que virou da tarefa aberta" : "o que virou das " + antigas.length + " tarefas abertas");
+      if (antigas.length) extras.push(antigas.length === 1 ? "o que virou da tarefa de antes da conversa" : "o que virou das " + antigas.length + " tarefas de antes da conversa");
       ja.ficha = 1;
       atualizar("sugestoes", s.id, { gravados: JSON.stringify(Object.keys(ja).sort()) });
     });
