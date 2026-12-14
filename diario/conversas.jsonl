@@ -320,3 +320,9 @@
 {"data": "2026-12-14", "rodada": "04h", "hora": "05:48", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 11, "texto": "Devolvi dc03bd1: o aviso empurrava a ligar para quem pediu para não ser chamado."}
 {"data": "2026-12-14", "rodada": "04h", "hora": "05:50", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 11, "texto": "Aprovado 1b25ef2: sem aviso para quem pediu para não ser chamado."}
 {"data": "2026-12-14", "rodada": "04h", "hora": "05:52", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 11, "texto": "Aprovado 7132889: a ligação de quem pediu para não ser chamado não diz que saiu de Tarefas."}
+{"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "05:56", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise 2fb6678: Ver quais retornos entraram na conta."}
+{"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "05:58", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado 2fb6678; sobras: tarefa sem cliente, item sem toque."}
+{"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "06:01", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 3: a lista é boa, mas o nome não abre a ficha."}
+{"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "06:05", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi ddfb461: a ficha não volta para Números e a lista fecha."}
+{"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "06:06", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 4: abre a ficha e diz por que o feito atrasado não conta."}
+{"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "06:08", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado b27359d: um caminho de volta só para as duas listas."}
