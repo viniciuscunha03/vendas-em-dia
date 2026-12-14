@@ -356,3 +356,7 @@
 {"data": "2026-12-14", "rodada": "10h", "tarefa": 11, "hora": "11:05", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi aea02b3: no celular o Ver ficha fica atrás da barra de abas; o teste não descontava a barra."}
 {"data": "2026-12-14", "rodada": "10h", "tarefa": 11, "hora": "11:12", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise 931a564: atalhos antes da lista, acima da barra de abas; aviso velho não volta."}
 {"data": "2026-12-14", "rodada": "10h", "tarefa": 11, "hora": "11:18", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado 931a564: Ver ficha inteiro acima da barra no celular, texto fixo, teste falha sem a mudança."}
+{"data": "2026-12-14", "rodada": "10h", "tarefa": 11, "hora": "11:18", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "texto": "Teste rápido da tela Reunião registrada com os botões em cima."}
+{"data": "2026-12-14", "rodada": "10h", "tarefa": 11, "hora": "11:19", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 5: Ver ficha à vista no celular; a primeira tarefa cortava o você confere."}
+{"data": "2026-12-14", "rodada": "10h", "tarefa": 11, "hora": "11:25", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise 69b498c: tarefa criada inteira no celular."}
+{"data": "2026-12-14", "rodada": "10h", "tarefa": 11, "hora": "11:27", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado 69b498c: só a lista de tarefas criadas muda; nada desce."}
