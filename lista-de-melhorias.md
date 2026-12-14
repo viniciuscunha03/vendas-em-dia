@@ -56,6 +56,7 @@ Horário de Brasília. Fábrica nova desde 11/12 às 12h51 (decisão do Vini): u
 - Estado: entregue (aprovada pelo Vini em 11/12 às 16h28, recado na Sala) (histórico em arquivo/lista-de-melhorias-ate-2026-12-12.md)
 - Objetivo: o painel inteiro com o design system novo (bloco DESIGN SYSTEM de `painel/web/estilo.css`, explicado em `painel/web/css/LEIA-ME-design.md`), tema claro e escuro, celular primeiro.
 - Telas aprovadas pelo Vini em 11/12: Início, Tarefas, Caixa de entrada, Agenda, Reuniões, Clientes, Funil, Bem-estar, Números do mês, Conexões.
+- Telas com mudança nova esperando o Vini: Tarefas, Caixa de entrada, Reuniões, Clientes, Bem-estar, Números do mês (tarefas 6, 10, 11 e 16, de 12/12 a 14/12).
 
 ### 0. Descoberta de 08/12: o que construir no painel
 - Agente: sessao (conferido por revisor e usuario-de-teste)
@@ -169,11 +170,11 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   1. Gestão, Telas do produto: ler a situação das telas de uma linha fixa na tarefa 14 e testar com a lista real (feito 12/12)
   2. Plano de rodada anterior diz de quando é, ou some (feito 12/12: vem do Próximo objetivo do ESTADO.md, com a hora)
   3. Trocar "58 entregas hoje" por algo verdadeiro, que não conte trechos (feito 12/12: saiu)
-  4. Uma linha do revisor no registro por revisão entregue (sugestão do revisor em 12/12, 07h05)
-  5. A Sala marcar como "a conferir" uma hora do ESTADO.md que esteja no futuro (sugestão do revisor em 12/12, 07h05)
-  6. Esperando você mostrar também a etapa esperando o Vini de tarefa em construção, como a tarefa 6 etapa 2 (sugestão do revisor em 13/12, 06h40)
-  7. Gestão, Telas do produto: marcar como mudança nova a tela de tarefa esperando o Vini, pelo campo tela do registro (Tarefas, Clientes, Reuniões e Números do mês em 13/12) (sugestão do revisor em 13/12, 06h40)
-  8. Cartão do agente avisar "sem anotação desde HH:MM" quando houver commit mais novo que a última linha dele no registro (sugestão do revisor em 13/12, 06h40)
+  4. Uma linha do revisor no registro por revisão entregue (sugestão do revisor em 12/12, 07h05) (feito: regra da skill sessao-de-construcao desde 13/12; conferido no registro de 14/12)
+  5. A Sala marcar como "a conferir" uma hora do ESTADO.md que esteja no futuro (sugestão do revisor em 12/12, 07h05) (feito 14/12, teste_sala.py)
+  6. Esperando você mostrar também a etapa esperando o Vini de tarefa em construção, como a tarefa 6 etapa 2 (sugestão do revisor em 13/12, 06h40) (feito 14/12 pela regra de escrita: a Sala lê o primeiro estado escrito, então tarefa com etapa esperando o Vini começa o Estado por "esperando o Vini nas etapas ...", como as tarefas 4 e 10)
+  7. Gestão, Telas do produto: marcar como mudança nova a tela de tarefa esperando o Vini, pelo campo tela do registro (Tarefas, Clientes, Reuniões e Números do mês em 13/12) (sugestão do revisor em 13/12, 06h40) (feito 14/12 pela linha fixa "Telas com mudança nova esperando o Vini" da tarefa 14, que a Sala já lê; a sessão atualiza a linha quando muda tela)
+  8. Cartão do agente avisar "sem anotação desde HH:MM" quando houver commit mais novo que a última linha dele no registro (sugestão do revisor em 13/12, 06h40) (feito 14/12, só no cartão da sessão, que é quem faz commit; teste_sala.py)
 
 ### 1. Juntar o painel ao agente de vendas com a trava do modo protegido
 - Agente: sessao (conferido por revisor e usuario-de-teste)

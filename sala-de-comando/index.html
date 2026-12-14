@@ -860,6 +860,18 @@ function acoesHoje(id){ return (DADOS.registroBruto || []).filter(r => r.data ==
 function agoraAgente(a){ const atual = vivaAgora() && a.estado === "trabalhando" && a.linhaAtual;
   const l = acoesHoje(a.id); const u = atual ? a.linhaAtual : l[l.length - 1]; if(!u) return null;
   return el("p", {class:"agora-txt"}, [el("b", {text: (atual ? "Agora" : "Por último") + (u.hora ? " (" + u.hora + "): " : ": ")}), u.texto]); }
+/* Tarefa 4, etapa 8 (revisor, 13/12 06h40): commit da sessão mais novo que a última anotação dela no registro, com mais de
+   15 minutos de diferença, ganha o aviso. Assim a Sala não mostra como "por último" um trabalho que já ficou para trás. */
+function semAnotacao(a){
+  if(a.id !== "sessao") return null;
+  const c = (DADOS.commits || [])[0], cm = c && c.commit || {}, q = (cm.committer && cm.committer.date) || (cm.author && cm.author.date);
+  if(!q) return null;
+  const d = new Date(q); if(isNaN(d) || iso(d) !== HOJE) return null;
+  const h = hhmm(d), l = acoesHoje("sessao"), u = l.length ? l[l.length - 1].hora : "";
+  const min = x => { const m = String(x || "").match(/^(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : null; };
+  if(u && min(h) - min(u) <= 15) return null;
+  return el("p", {class:"discreto sem-anot", text: (u ? "Sem anotação desde " + u : "Sem anotação hoje") + "; último commit às " + h + "."});
+}
 function barraAgente(a){
   if(!vivaAgora()){ const pr = proximaRodada(); return barraAndamento(0, 0, "Aguardando a próxima sessão" + (pr ? (pr.hoje ? ", hoje às " : ", " + fmtData(pr.data) + " às ") + pr.hora : "")); }
   const p = a.prog || {feitas:0, total:0};
@@ -1026,7 +1038,7 @@ function vGeral(){
     const e = estadoAgente(a), t = tarefaDados(a.tarefa), ts = tarefaEstado(a.tarefa);
     g.appendChild(el("article", {class:"agente", "aria-labelledby":"ag-" + a.id}, [
       el("div", {class:"topo"}, [el("h3", {id:"ag-" + a.id}, [el("button", {class:"abrir-ag", type:"button", "aria-haspopup":"dialog", onclick:() => abrirAgente(a.id)}, [ponto(a.id), a.nome])]), seloEstado(e)]),
-      el("div", {}, [el("p", {class:"tarefa-atual", text:t.titulo}), agoraAgente(a), barraAgente(a)]),
+      el("div", {}, [el("p", {class:"tarefa-atual", text:t.titulo}), agoraAgente(a), semAnotacao(a), barraAgente(a)]),
       el("p", {class:"ultima"}, [el("span", {text: minDia(HOJE, a.id) + " min hoje"}), icone("avancar", "p seta")])
     ]));
   });
@@ -1424,8 +1436,10 @@ function planoDoEstado(txt){
   const sec = (String(txt || "").split(/\n(?=##\s)/).find(b => /^##\s+Próximo objetivo/i.test(b)) || "");
   const itens = sec.split("\n").slice(1).map(l => l.match(/^(?:[-*]|\d{1,2}[.)])\s+(.+)/)).filter(Boolean).map(m => ({frente:"", txt:m[1].replace(/[`*]/g, "").trim()})).filter(i => i.txt);
   if(!itens.length) return null;
-  const q = String(txt).match(/Última atualização:\s*(\d{2}\/\d{2})\/\d{4},\s*(\d{1,2}h\d{2})/i);
-  return {rodada:"", itens, quando: q ? "em " + q[1] + " às " + q[2] : ""};
+  const q = String(txt).match(/Última atualização:\s*((\d{2})\/(\d{2}))\/(\d{4}),\s*((\d{1,2})h(\d{2}))/i);
+  /* Tarefa 4, etapa 5 (revisor, 12/12 07h05): hora escrita que ainda não chegou fica marcada "a conferir" */
+  const futuro = q ? new Date(q[4] + "-" + q[3] + "-" + q[2] + "T" + q[6].padStart(2, "0") + ":" + q[7] + ":00-03:00").getTime() > Date.now() + 60000 : false;
+  return {rodada:"", itens, quando: q ? "em " + q[1] + " às " + q[5] + (futuro ? " (hora que ainda não chegou, a conferir)" : "") : "", futuro};
 }
 function planoRodadas(txt){
   const secs = String(txt || "").split(/\n(?=#{2,4}\s)/).filter(b => /^#{2,4}\s+De onde a rodada/i.test(b));

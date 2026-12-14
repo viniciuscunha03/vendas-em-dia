@@ -95,6 +95,7 @@ window.claude={use:async(n)=>n==='db'?__dbm:n==='sample'?null:({callTool:async(s
    if(i.path in window.__FS) return {payload:{content:[{type:'resource',resource:{text:window.__FS[i.path]}},{type:'text',text:'successfully downloaded text file (SHA: '+'a'.repeat(40)+')'}]}};
    throw Object.assign(new Error('Not Found'),{code:'tool_error'}); }
  if(t==='list_pull_requests') return {payload:{content:[{type:'text',text:'[{"number":1,"title":"Tarefa 5: cenarios","state":"open","html_url":"https://github.com/x/y/pull/1"}]'}]}};
+ if(t==='list_commits') return {payload:{content:[{type:'text',text:JSON.stringify(window.__COMMITS||[])}]}};
  if(t==='list_triggers') return {payload:{content:[{type:'text',text:JSON.stringify(window.__TRIG)}]}};
  if(t==='create_or_update_file'){ window.__ESCRITO.push(i); return {payload:{}}; }
 }})};""" % (json.dumps(fs),json.dumps(dirs),json.dumps(trig))
@@ -254,6 +255,23 @@ async def main():
     tres = await ep.inner_text("#vista-geral .tres"); print("três números:", tres.replace("\n"," "))
     await ep.close()
     assert pe["tit"] == "Próximo objetivo" and pe["itens"] == ["Recados do Vini.","Sobras acima."] and "em 11/12 às 16h16" in pe["nota"], "plano devia vir do ESTADO.md com a hora: %s" % pe
+    assert "a conferir" not in pe["nota"], "hora que já passou marcada a conferir: %s" % pe
+    # Tarefa 4, etapa 8 (14/12): commit da sessão mais novo que a última anotação dela ganha o aviso
+    cm=await b.new_page(viewport={"width":1200,"height":900}); await cm.add_init_script(mock)
+    await cm.add_init_script("window.__COMMITS=[{sha:'b'.repeat(40),html_url:'x',commit:{message:'m',committer:{date:'%sT23:50:00-03:00'}}}];" % HOJE)
+    await cm.goto(PAGINA); await cm.wait_for_timeout(1500)
+    av = await cm.evaluate("() => { const e = document.querySelector('article.agente[aria-labelledby=ag-sessao] .sem-anot'); return e ? e.textContent : ''; }")
+    outro = await cm.evaluate("() => document.querySelectorAll('article.agente:not([aria-labelledby=ag-sessao]) .sem-anot').length")
+    await cm.close()
+    assert av.startswith("Sem anotação desde ") and "último commit às" in av and not outro, "faltou o aviso de commit sem anotação: %r %r" % (av, outro)
+    # Tarefa 4, etapa 5 (14/12): hora do ESTADO.md que ainda não chegou fica marcada "a conferir"
+    fp=await b.new_page(viewport={"width":1200,"height":900}); await fp.add_init_script(mock)
+    await fp.add_init_script("window.__FS['ESTADO.md']=%s;" % json.dumps("# Estado\n\nÚltima atualização: 31/12/2099, 07h30, no fechamento.\n\n## Próximo objetivo\n\n1. Recados do Vini.\n"))
+    await fp.goto(PAGINA); await fp.wait_for_timeout(1500); await fp.evaluate("location.hash='#gestao'"); await fp.wait_for_timeout(400)
+    nota_f = await fp.evaluate("() => document.querySelector('#g-plano ~ ul + p').textContent"); await fp.close()
+    assert "em 31/12 às 07h30 (hora que ainda não chegou, a conferir)" in nota_f, "hora no futuro sem aviso: %s" % nota_f
+    # Tarefa 4, etapa 7 (14/12): com a lista real, as telas da linha "mudança nova" pedem o sim do Vini
+    assert any("Números do mês" in x and "Mudança nova esperando você" in x for x in sit_real), "Números do mês devia esperar o Vini: %s" % sit_real
     assert "entregas" not in tres and "5 tarefas andaram" in tres.replace("\n"," "), "números do topo errados: %s" % tres
     assert len(sit_real) == 10 and not any("Sem situação escrita" in s for s in sit_real), "com a lista real, alguma tela ficou sem situação: %s" % sit_real
     # C3 (5), 11/12: lista numerada e linha sem "quem:" também são plano (antes sumiam e a tela dizia que não havia plano)
