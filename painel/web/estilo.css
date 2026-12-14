@@ -323,6 +323,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .origem b{color:var(--tinta);font-weight:var(--p-medio)}
 .compor{display:grid;gap:var(--e3);padding:var(--e4);background:var(--papel);border-radius:var(--raio)}
 .compor h2{font-size:var(--t-corpo)}
+.enviada-tx{display:flex;gap:var(--e2);align-items:center;font-weight:var(--p-medio)}
+.enviada-tx svg{flex:none;color:var(--destaque)}
+.enviada .bt{justify-self:start}
+.compor-preso.enviada .bt{justify-self:stretch}
 .compor-acoes{display:flex;gap:var(--e2);align-items:center;flex-wrap:wrap}
 .compor-acoes .cheio{min-width:160px}
 .compor-acoes .quietos{display:flex;gap:var(--e1);margin-left:auto;flex-wrap:wrap}

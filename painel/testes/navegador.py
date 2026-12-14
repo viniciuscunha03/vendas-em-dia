@@ -103,8 +103,13 @@ def percorrer(pg, nome, largo):
     r.toque("[data-k=enviar]")
     pg.wait_for_timeout(250)
     assert r.api("/api/caixa/%d" % prox)["estado"] == "aguardando"
-    if largo:  # e segue para a próxima que precisa de resposta
-        pg.wait_for_selector(".lin.ativa[data-k='conv:%d']" % fila[1]["id"])
+    # 14/12: depois do Enviar fica a conversa enviada, sem Enviar, com o botão que só abre a próxima (dois toques
+    # seguidos no Enviar não mandam mais o e-mail errado)
+    assert pg.locator("[data-k=conv-enviada]").is_visible() and not pg.locator("[data-k=enviar]").count()
+    r.toque("[data-k=conv-proxima]")
+    pg.wait_for_selector(".lin.ativa[data-k='conv:%d'], [data-k=resposta]" % fila[1]["id"])
+    assert pg.evaluate("() => location.hash") == "#/caixa/%d" % fila[1]["id"]
+    assert r.api("/api/caixa/%d" % fila[1]["id"])["estado"] == "precisa"
 
     r.comeca("abrir a ficha de um cliente")
     r.nav("clientes")

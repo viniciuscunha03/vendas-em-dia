@@ -38,7 +38,16 @@ function listaCaixa(r, ativa) {
         g.chave === "precisa" ? "As conversas respondidas estão em Aguardando cliente." : ""])
   ]);
 }
-function telaConversa(c) {
+/* depois do Enviar: no lugar da resposta, o que saiu e o caminho para a próxima (abrir não envia nada) */
+function conversaEnviada(c, proxima, celular) {
+  var nomeProx = proxima ? ((proxima.cliente && proxima.cliente.pessoa) || proxima.de) : null;
+  return el("div", { "class": "compor enviada" + (celular ? " compor-preso" : ""), role: "status", k: "conv-enviada" }, [
+    el("p", { "class": "enviada-tx" }, [icone("check", 18), el("span", { text: "Resposta enviada para " + CX.enviada.nome + "." })]),
+    proxima ? link(["Abrir a próxima: " + nomeProx, icone("seta", 18)], "#/caixa/" + proxima.id, { "class": "bt quieto", k: "conv-proxima" })
+      : el("p", { "class": "nota", text: "Nada mais esperando resposta." })
+  ]);
+}
+function telaConversa(c, proxima) {
   /* tarefa 14: no celular, a resposta (sugestão e Enviar) aparece sem rolar: só a última mensagem aberta
      (as anteriores num toque) e a caixa de texto um pouco menor */
   var celular = !window.matchMedia("(min-width:900px)").matches;
@@ -61,8 +70,10 @@ function telaConversa(c) {
     enviar.disabled = true; erro.textContent = "";
     api("POST", "/api/caixa/" + c.id + "/enviar", { corpo: texto.value }).then(function (r) {
       avisar(r.mensagem, true); CX.grupo = "precisa";
-      /* no computador, segue para a próxima conversa que precisa de resposta */
-      if (window.matchMedia("(min-width:900px)").matches && ESTADO.rota !== "caixa") return api("GET", "/api/contadores").then(function (n) { ESTADO.contadores = n; location.hash = "#/caixa"; });
+      /* 14/12 (usuária de teste, risco): a próxima conversa abria com a resposta pronta e o Enviar no mesmo lugar, e dois
+         toques mandavam o e-mail errado. Agora fica a conversa enviada, com o aviso e o botão da próxima, que só abre. */
+      CX.enviada = { id: c.id, nome: (c.cliente && c.cliente.pessoa) || c.de };
+      if (ESTADO.rota !== "caixa/" + c.id) { location.hash = "#/caixa/" + c.id; return; }
       return atualizar();
     }, function (e) { enviar.disabled = false; erro.textContent = e.message; });
   });
@@ -70,6 +81,7 @@ function telaConversa(c) {
     ? link([icone("clientes", 18), c.cliente.nome], "#/clientes/" + c.cliente.id, { "class": "bt quieto pequeno", k: "conv-ficha" })
     : botao("Ligar ao cliente", { "class": "bt quieto pequeno", k: "ligar-cliente" }, function () { folhaLigarCliente(c); });
   var simul = DEMO || (ESTADO.inicio && ESTADO.inicio.simulado);
+  var enviada = CX.enviada && CX.enviada.id === c.id && c.estado !== "precisa";
   var quietos = el("div", { "class": "quietos" }, [
     botao("Criar tarefa", { "class": "bt quieto pequeno", k: "conv-tarefa" }, function () { folhaTarefa("/api/caixa/" + c.id + "/tarefa", c.assunto); }), cliente]);
   var nota = el("p", { "class": "nota sim", text: simul ? "Simulação: o e-mail não sai do computador. Fica gravado na conversa e na ficha." : "Só envia quando você toca em Enviar." });
@@ -80,7 +92,7 @@ function telaConversa(c) {
     el("div", { "class": "msgs" }, c.mensagens.slice(ocultas).map(function (m) {
       return el("article", { "class": "msg" + (m.minha ? " minha" : "") }, [el("div", { "class": "quem" }, [el("span", { "class": "av", "aria-hidden": "true", text: iniciaisConv(m.nome) }), el("b", { text: m.nome }), el("span", { text: m.quando_rotulo })]), el("div", { "class": "corpo", text: m.corpo })]);
     })),
-    el("div", { "class": "compor" + (celular ? " compor-preso" : "") }, [
+    enviada ? conversaEnviada(c, proxima, celular) : el("div", { "class": "compor" + (celular ? " compor-preso" : "") }, [
       el("h2", { "class": celular ? "so-leitor" : null }, el("label", { "for": "resposta", text: "Resposta" })),
       /* a origem da sugestão sem cortar: no computador, com a base em seguida (quebra a linha se precisar);
          no celular, só a origem e a hora, e a base vai para baixo, junto do aviso, para a resposta e o Enviar seguirem à vista */
@@ -92,7 +104,8 @@ function telaConversa(c) {
     ]),
     /* no celular, a resposta fica presa acima da barra de abas (sempre à vista, em qualquer altura de tela);
        Criar tarefa, a ficha e o aviso de simulação vêm logo abaixo, no fim da conversa */
-    celular ? el("div", { "class": "compor-depois" }, [quietos, c.sugestao ? fontesSugestao(c) : null, nota]) : null
+    enviada ? (celular ? el("div", { "class": "compor-depois" }, [quietos]) : el("div", { "class": "compor-acoes" }, [quietos]))
+      : celular ? el("div", { "class": "compor-depois" }, [quietos, c.sugestao ? fontesSugestao(c) : null, nota]) : null
   ]);
 }
 function fontesSugestao(c) {
@@ -131,6 +144,7 @@ function folhaTarefa(caminho, sugestao) {
 TELAS.caixa = function (args) {
   var id = args[0] ? parseInt(args[0], 10) : null;
   var largo = window.matchMedia("(min-width:900px)").matches;
+  if (CX.enviada && CX.enviada.id !== id) CX.enviada = null;
   return api("GET", "/api/caixa").then(function (lista) {
     /* no computador, sem conversa escolhida, a primeira do grupo já vem aberta com a resposta pronta */
     if (!id && largo) {
@@ -140,10 +154,12 @@ TELAS.caixa = function (args) {
     return Promise.all([lista, id ? api("GET", "/api/caixa/" + id) : null]);
   }).then(function (r) {
     var lista = r[0], conv = r[1];
-    if (conv && largo) CX.grupo = conv.estado || CX.grupo;
+    var enviada = conv && CX.enviada && CX.enviada.id === conv.id;
+    if (conv && largo && !enviada) CX.grupo = conv.estado || CX.grupo;
     var n = lista.grupos[0].conversas.length;
+    var proxima = conv ? lista.grupos[0].conversas.filter(function (x) { return x.id !== conv.id; })[0] || null : null;
     if (conv && !largo) {
-      return [topo(conv.de, null, { href: "#/caixa", rot: "Caixa" }), el("main", null, telaConversa(conv))];
+      return [topo(conv.de, null, { href: "#/caixa", rot: "Caixa" }), el("main", null, telaConversa(conv, proxima))];
     }
     /* o número já está na aba Responder e no menu: o topo diz o que a aba não diz, há quanto tempo espera a mais antiga */
     var antiga = lista.grupos[0].conversas.reduce(function (m, x) { return x.espera_real && (!m || x.espera_real.minutos > m.minutos) ? x.espera_real : m; }, null);
@@ -151,7 +167,7 @@ TELAS.caixa = function (args) {
     if (!largo) return [cab, el("main", null, listaCaixa(lista, null))];
     return [cab, el("main", null, el("div", { "class": "dois-paineis caixa-email" }, [
       el("div", { "class": "lado-lista" }, listaCaixa(lista, conv ? conv.id : null)),
-      conv ? telaConversa(conv) : el("div", { "class": "papel vazio", role: "status" }, [el("b", { text: "Nenhuma conversa aqui" }), "Escolha outro grupo à esquerda."])
+      conv ? telaConversa(conv, proxima) : el("div", { "class": "papel vazio", role: "status" }, [el("b", { text: "Nenhuma conversa aqui" }), "Escolha outro grupo à esquerda."])
     ]))];
   });
 };
