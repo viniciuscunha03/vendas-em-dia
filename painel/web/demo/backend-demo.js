@@ -1309,6 +1309,26 @@
     var frase = r[1] ? "Feitos até a data: " + porcentagem(r[0], r[1]) + "% dos que venceram até hoje." : "Nenhum retorno venceu neste mês ainda.";
     return frase + " " + periodoAnt + ": " + (ant[1] ? porcentagem(ant[0], ant[1]) + "%." : "nenhum venceu.");
   }
+  /* tarefa 6, etapa 5: os períodos da evolução, do mais novo para o mais antigo (igual ao servidor, periodos_evolucao) */
+  function periodosEvolucao(h) {
+    function fimDoMes(d) { return maisDias(maisDias(d.slice(0, 8) + "28", 4).slice(0, 8) + "01", -1); }
+    function nomeMes(d) { return MESES_L[+d.slice(5, 7) - 1]; }
+    var quinzenas = [], meses = [], d = h, i, ini, fim;
+    for (i = 0; i < 4; i++) {
+      ini = d.slice(0, 8) + (d.slice(8, 10) <= "15" ? "01" : "16");
+      fim = ini.slice(8, 10) === "01" ? d.slice(0, 8) + "15" : fimDoMes(d); if (fim > h) fim = h;
+      quinzenas.push([(ini === fim ? String(+ini.slice(8, 10)) : (+ini.slice(8, 10)) + " a " + (+fim.slice(8, 10))) + " de " + nomeMes(ini), ini, fim]);
+      d = maisDias(ini, -1);
+    }
+    d = h;
+    for (i = 0; i < 3; i++) {
+      ini = d.slice(0, 8) + "01"; fim = fimDoMes(d); var fimMes = fim; if (fim > h) fim = h;
+      var nm = nomeMes(ini);
+      meses.push([nm.charAt(0).toUpperCase() + nm.slice(1) + (fim === h && fim !== fimMes ? ", até dia " + (+fim.slice(8, 10)) : ""), ini, fim]);
+      d = maisDias(ini, -1);
+    }
+    return { quinzenas: quinzenas, meses: meses };
+  }
   function numeros() {
     var h = hoje(), mi = h.slice(0, 8) + "01", af = maisDias(mi, -1), ai = af.slice(0, 8) + "01";
     var mes = MESES_L[+h.slice(5, 7) - 1], ma = MESES_L[+af.slice(5, 7) - 1];
@@ -1343,6 +1363,13 @@
     var resp = respostas(mi, h), respA = respostas(ai, aa);
     var tarefas = todos("atividades", function (x) { return x.tipo === "tarefa"; }), clientesR = retornosDeClientes();
     var ret = retornosEmDia(tarefas, clientesR, mi, h), retA = retornosEmDia(tarefas, clientesR, ai, aa);
+    /* tarefa 6, etapa 5: evolução dos três números do placar (igual ao servidor) */
+    function linhaEvolucao(x) {
+      var at = ativos(x[2]), cp = compraram(x[1], x[2]), rt = retornosEmDia(tarefas, clientesR, x[1], x[2]), rs = respostas(x[1], x[2]);
+      return { periodo: x[0], positivacao: at ? porcentagem(cp, at) + "%" : "Sem dado", positivacao_de: at ? cp + " de " + at : "",
+        retornos: rt[1] ? rt[0] + " de " + rt[1] : "Nenhum venceu", resposta: rs.length ? ESPERA.rotuloTempo(ESPERA.mediana(rs)) : "Sem resposta" };
+    }
+    var pe = periodosEvolucao(h), evolucao = { quinzenas: pe.quinzenas.map(linhaEvolucao), meses: pe.meses.map(linhaEvolucao) };
     var nums = [
       { nome: "Vendido no mês", valor: dinheiro(vend), unidade: "", comparacao: periodoAnt + ": " + dinheiro(vendAnt) + ". " + difVendido(vend, vendAnt), definicao: "Soma dos valores dos pedidos de 01/" + h.slice(5, 7) + " até hoje." },
       { nome: "Clientes ativos", valor: ativos(h), unidade: "clientes", comparacao: "Em " + (+aa.slice(8, 10)) + " de " + ma + ": " + plural(ativos(aa), "cliente", "clientes") + "." + difQtd(ativos(h), ativos(aa)), definicao: "Clientes diferentes com pelo menos um pedido nos últimos " + REGRAS.dias_parado + " dias, contados até hoje." },
@@ -1355,7 +1382,7 @@
       /* usuária de teste (13/12): o número diz "a de b" (igual ao servidor) */
       { nome: "Retornos em dia", valor: ret[1] ? ret[0] + " de " + ret[1] : "Nenhum", unidade: "", comparacao: textoRetornos(ret, retA, periodoAnt),
         definicao: "Tarefas e retornos dos clientes com data de 01/" + h.slice(5, 7) + " até hoje. O retorno do cliente conta como feito quando você registra um contato com ele no dia combinado; a tarefa, quando é marcada feita até a data. Os de hoje só contam depois de feitos. Mensagens esperando resposta ficam de fora: vão no tempo de resposta. Tentar contato sem resposta também conta. Feito depois da data conta como atrasado. Os atrasados estão em Tarefas, em Retornos atrasados e em Tarefas avulsas." }];
-    return { titulo: "Números de " + mes, periodo: "De " + ddmmaaaa(mi) + " a " + ddmmaaaa(h) + ". Compara com " + periodoAnt + ".", numeros: nums, vendido_rotulo: dinheiro(vend), vendido_ant_rotulo: dinheiro(vendAnt),
+    return { titulo: "Números de " + mes, periodo: "De " + ddmmaaaa(mi) + " a " + ddmmaaaa(h) + ". Compara com " + periodoAnt + ".", numeros: nums, evolucao: evolucao, vendido_rotulo: dinheiro(vend), vendido_ant_rotulo: dinheiro(vendAnt),
       funis: Object.keys(FUNIS).map(function (nome) { var f = funil(nome); return { funil: nome, aberto_rotulo: f.aberto_rotulo, etapas: f.etapas.map(function (e) { return { nome: e.nome, valor: e.valor, valor_rotulo: e.valor_rotulo, quantidade: e.quantidade }; }) }; }) };
   }
   function conexoes() {
@@ -2341,6 +2368,7 @@
     giroPorProduto: giroPorProduto,  /* para o teste de paridade do giro (test_giro.py) */
     retornosEmDia: retornosEmDia,  /* para o teste da regra dos retornos em dia (test_retornos_em_dia.py) */
     temposDeResposta: ESPERA.temposDeResposta, mediana: ESPERA.mediana, rotuloTempo: ESPERA.rotuloTempo,  /* test_tempo_de_resposta.py */
-    porcentagem: porcentagem  /* para o teste do arredondamento (test_positivacao.py) */
+    porcentagem: porcentagem,  /* para o teste do arredondamento (test_positivacao.py) */
+    periodosEvolucao: periodosEvolucao  /* para o teste dos períodos (test_evolucao.py) */
   };
 })();

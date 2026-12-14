@@ -112,6 +112,30 @@ def retornos_em_dia(tarefas, clientes, ini, ate):
     return em_dia, venceram
 
 
+def periodos_evolucao(hoje):
+    """Tarefa 6, etapa 5: os períodos da evolução, do mais novo para o mais antigo. Quinzenas: a atual (até hoje) e as
+    3 anteriores; meses: o atual (até hoje) e os 2 anteriores. Cada um é (rótulo, início, fim). Igual na demonstração."""
+    def fim_do_mes(d):
+        return u.mais_dias(u.mais_dias(d[:8] + "28", 4)[:8] + "01", -1)
+
+    def nome_mes(d):
+        return u.MESES_LONGOS[int(d[5:7]) - 1]
+    quinzenas, d = [], hoje
+    for _ in range(4):
+        ini = d[:8] + ("01" if d[8:10] <= "15" else "16")
+        fim = min(d[:8] + "15" if ini[8:10] == "01" else fim_do_mes(d), hoje)
+        dias = "%d" % int(ini[8:10]) if ini == fim else "%d a %d" % (int(ini[8:10]), int(fim[8:10]))
+        quinzenas.append(("%s de %s" % (dias, nome_mes(ini)), ini, fim))
+        d = u.mais_dias(ini, -1)
+    meses, d = [], hoje
+    for _ in range(3):
+        ini, fim = d[:8] + "01", min(fim_do_mes(d), hoje)
+        rot = nome_mes(ini).capitalize() + (", até dia %d" % int(fim[8:10]) if fim == hoje and fim != fim_do_mes(d) else "")
+        meses.append((rot, ini, fim))
+        d = u.mais_dias(ini, -1)
+    return {"quinzenas": quinzenas, "meses": meses}
+
+
 def texto_resposta(resp, ant, periodo_ant):
     frase = ("Conta %s, só no seu horário de trabalho." % u.plural(len(resp), "resposta", "respostas")) if resp else "Nenhuma resposta neste mês ainda."
     return frase + " %s: %s" % (periodo_ant, (esp_.rotulo_tempo(esp_.mediana(ant)) + ".") if ant else "nenhuma resposta.")
@@ -1883,6 +1907,14 @@ class Painel(Reunioes):
                           "data. Os de hoje só contam depois de feitos. Mensagens esperando resposta ficam de "
                           "fora: vão no tempo de resposta. Tentar contato sem resposta também conta. Feito depois da data conta como atrasado. Os atrasados estão em Tarefas, em "
                           "Retornos atrasados e em Tarefas avulsas." % hoje[5:7]}]
+        # tarefa 6, etapa 5: evolução dos três números do placar, por quinzena e por mês, do mais novo para o mais antigo
+        def linha_evolucao(rot, a, b):
+            at, cp, rt, rs = ativos_em(b), compraram(a, b), retornos_em_dia(tarefas, clientes, a, b), respostas(a, b)
+            return {"periodo": rot, "positivacao": ("%d%%" % u.porcentagem(cp, at)) if at else "Sem dado",
+                    "positivacao_de": "%d de %d" % (cp, at) if at else "",
+                    "retornos": ("%d de %d" % rt) if rt[1] else "Nenhum venceu",
+                    "resposta": esp_.rotulo_tempo(esp_.mediana(rs)) if rs else "Sem resposta"}
+        evolucao = {k: [linha_evolucao(*x) for x in v] for k, v in periodos_evolucao(hoje).items()}
         funis = []
         for nome in self.funis:
             f = self.funil(nome)
@@ -1890,7 +1922,7 @@ class Painel(Reunioes):
                           "etapas": [{"nome": e["nome"], "valor": e["valor"], "valor_rotulo": e["valor_rotulo"], "quantidade": e["quantidade"]}
                                      for e in f["etapas"]]})
         return {"titulo": "Números de " + mes, "periodo": "De %s a %s. Compara com %s." % (u.ddmmaaaa(mes_ini), u.ddmmaaaa(hoje), periodo_ant),
-                "numeros": numeros, "vendido_rotulo": u.dinheiro(vend),
+                "numeros": numeros, "evolucao": evolucao, "vendido_rotulo": u.dinheiro(vend),
                 "vendido_ant_rotulo": u.dinheiro(vend_ant), "funis": funis}
 
     # ================================================================ Conexões

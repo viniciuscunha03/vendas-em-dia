@@ -19,6 +19,29 @@ function unidadeNum(n) {
   if (!n.unidade) return null;
   return el("small", { text: n.valor === 1 ? n.unidade.replace(/s$/, "") : n.unidade });
 }
+/* tarefa 6, etapa 5 (14/12): como os três números do placar andaram, por quinzena ou por mês, do mais novo para o mais antigo.
+   No celular, cada período vira um bloco com o nome de cada número ao lado do valor. */
+var NUM = { evo: "quinzenas" };
+function evolucaoPlacar(e) {
+  var cols = [["positivacao", "Positivação"], ["retornos", "Retornos em dia"], ["resposta", "Tempo de resposta"]];
+  var linhas = e[NUM.evo] || [];
+  return el("section", { "class": "evo", "aria-label": "Como evoluiu", k: "evolucao" }, [
+    el("h2", { "class": "sec-t", text: "Como evoluiu" }),
+    el("div", { "class": "segs", role: "group", "aria-label": "Ver por" }, [["quinzenas", "Por quinzena"], ["meses", "Por mês"]].map(function (x) {
+      return el("button", { type: "button", "class": "seg", "aria-pressed": NUM.evo === x[0] ? "true" : "false", k: "evo-" + x[0],
+        on: { click: function () { NUM.evo = x[0]; pintar(); } } }, x[1]);
+    })),
+    el("div", { "class": "papel evo-quadro" }, el("table", { "class": "evo-t" }, [
+      el("thead", null, el("tr", null, [el("th", { scope: "col", text: "Período" })].concat(cols.map(function (c) { return el("th", { scope: "col", text: c[1] }); })))),
+      el("tbody", null, linhas.map(function (l) {
+        return el("tr", null, [el("th", { scope: "row", text: l.periodo })].concat(cols.map(function (c) {
+          return el("td", { "data-rot": c[1] }, el("span", null, [l[c[0]], c[0] === "positivacao" && l.positivacao_de ? el("small", { text: " (" + l.positivacao_de + ")" }) : null]));
+        })));
+      }))
+    ])),
+    el("p", { "class": "nota", text: "O primeiro período vai até hoje. Os retornos combinados na ficha passaram a ser guardados em 13/12/2026: antes disso, entram só as tarefas." })
+  ]);
+}
 TELAS.numeros = function () {
   return api("GET", "/api/numeros").then(function (r) {
     return [topo(r.titulo, el("p", { "class": "sub-topo", text: r.periodo })), el("main", null, [
@@ -31,6 +54,7 @@ TELAS.numeros = function () {
           el("details", { "class": "dobra" }, [el("summary", { k: "como-" + i }, "Como se conta"), el("p", { "class": "nota", text: n.definicao })])
         ]);
       })),
+      r.evolucao ? evolucaoPlacar(r.evolucao) : null,
       el("p", { "class": "nota", text: "Os números mostram o que foi medido. Não provam que a rotina causou a mudança." }),
       el("h2", { "class": "sec-t", text: "Funil em valores" }),
       el("div", { "class": "funis-v" }, r.funis.map(function (f) {

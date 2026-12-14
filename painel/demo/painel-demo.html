@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6ZXkBXtHib2n5jFVEYfu6lkz273KeicRQmgHXQjsMk0='; style-src 'sha256-9SjgH9q/UrfJuWRWIo3FuP98/cMFYtI3o2+hU+A+yjY='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DlYjoj3eiDNysFMO14wx94yD6XV3us30g5uQP+PLVwA='; style-src 'sha256-f5kSGR7QHi/n/uNRJRp7024ZITv+eGIu0Z9/RC6jYT0='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -647,6 +647,24 @@ mark.atual{background:var(--destaque);color:var(--sobre-acao)}
 .num .nm{font-weight:var(--p-medio);font-size:var(--t-corpo);margin-top:var(--e2)}
 .num .cmp{font-size:var(--t-meta);color:var(--suave)}
 .num details{margin-top:var(--e1)}
+.evo{display:grid;gap:var(--e3);margin-top:var(--e5)}
+.evo-quadro{padding:var(--e2) var(--e4);overflow-x:auto}
+.evo-t{width:100%;border-collapse:collapse;font-size:var(--t-corpo)}
+.evo-t th,.evo-t td{text-align:left;padding:var(--e3) var(--e2);border-bottom:1px solid var(--traco);vertical-align:top}
+.evo-t thead th{font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--suave)}
+.evo-t tbody th{font-weight:var(--p-medio)}
+.evo-t tbody tr:last-child th,.evo-t tbody tr:last-child td{border-bottom:0}
+.evo-t td small{font-size:var(--t-meta);color:var(--suave)}
+@media (max-width:599px){
+  .evo-t thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .evo-t,.evo-t tbody,.evo-t tr,.evo-t th,.evo-t td{display:block}
+  .evo-t tr{padding:var(--e3) 0;border-bottom:1px solid var(--traco)}
+  .evo-t tbody tr:last-child{border-bottom:0}
+  .evo-t th,.evo-t td{border:0;padding:2px 0}
+  .evo-t tbody th{margin-bottom:var(--e1)}
+  .evo-t td{display:flex;justify-content:space-between;gap:var(--e3)}
+  .evo-t td::before{content:attr(data-rot);color:var(--suave)}
+}
 .barras{display:grid;gap:var(--e3)}
 .barras li{display:grid;grid-template-columns:minmax(110px,150px) 1fr;gap:var(--e1) var(--e3);align-items:center;font-size:var(--t-meta)}
 .barras .bn{font-weight:var(--p-medio)}
@@ -2512,6 +2530,26 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var frase = r[1] ? "Feitos até a data: " + porcentagem(r[0], r[1]) + "% dos que venceram até hoje." : "Nenhum retorno venceu neste mês ainda.";
     return frase + " " + periodoAnt + ": " + (ant[1] ? porcentagem(ant[0], ant[1]) + "%." : "nenhum venceu.");
   }
+  /* tarefa 6, etapa 5: os períodos da evolução, do mais novo para o mais antigo (igual ao servidor, periodos_evolucao) */
+  function periodosEvolucao(h) {
+    function fimDoMes(d) { return maisDias(maisDias(d.slice(0, 8) + "28", 4).slice(0, 8) + "01", -1); }
+    function nomeMes(d) { return MESES_L[+d.slice(5, 7) - 1]; }
+    var quinzenas = [], meses = [], d = h, i, ini, fim;
+    for (i = 0; i < 4; i++) {
+      ini = d.slice(0, 8) + (d.slice(8, 10) <= "15" ? "01" : "16");
+      fim = ini.slice(8, 10) === "01" ? d.slice(0, 8) + "15" : fimDoMes(d); if (fim > h) fim = h;
+      quinzenas.push([(ini === fim ? String(+ini.slice(8, 10)) : (+ini.slice(8, 10)) + " a " + (+fim.slice(8, 10))) + " de " + nomeMes(ini), ini, fim]);
+      d = maisDias(ini, -1);
+    }
+    d = h;
+    for (i = 0; i < 3; i++) {
+      ini = d.slice(0, 8) + "01"; fim = fimDoMes(d); var fimMes = fim; if (fim > h) fim = h;
+      var nm = nomeMes(ini);
+      meses.push([nm.charAt(0).toUpperCase() + nm.slice(1) + (fim === h && fim !== fimMes ? ", até dia " + (+fim.slice(8, 10)) : ""), ini, fim]);
+      d = maisDias(ini, -1);
+    }
+    return { quinzenas: quinzenas, meses: meses };
+  }
   function numeros() {
     var h = hoje(), mi = h.slice(0, 8) + "01", af = maisDias(mi, -1), ai = af.slice(0, 8) + "01";
     var mes = MESES_L[+h.slice(5, 7) - 1], ma = MESES_L[+af.slice(5, 7) - 1];
@@ -2546,6 +2584,13 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var resp = respostas(mi, h), respA = respostas(ai, aa);
     var tarefas = todos("atividades", function (x) { return x.tipo === "tarefa"; }), clientesR = retornosDeClientes();
     var ret = retornosEmDia(tarefas, clientesR, mi, h), retA = retornosEmDia(tarefas, clientesR, ai, aa);
+    /* tarefa 6, etapa 5: evolução dos três números do placar (igual ao servidor) */
+    function linhaEvolucao(x) {
+      var at = ativos(x[2]), cp = compraram(x[1], x[2]), rt = retornosEmDia(tarefas, clientesR, x[1], x[2]), rs = respostas(x[1], x[2]);
+      return { periodo: x[0], positivacao: at ? porcentagem(cp, at) + "%" : "Sem dado", positivacao_de: at ? cp + " de " + at : "",
+        retornos: rt[1] ? rt[0] + " de " + rt[1] : "Nenhum venceu", resposta: rs.length ? ESPERA.rotuloTempo(ESPERA.mediana(rs)) : "Sem resposta" };
+    }
+    var pe = periodosEvolucao(h), evolucao = { quinzenas: pe.quinzenas.map(linhaEvolucao), meses: pe.meses.map(linhaEvolucao) };
     var nums = [
       { nome: "Vendido no mês", valor: dinheiro(vend), unidade: "", comparacao: periodoAnt + ": " + dinheiro(vendAnt) + ". " + difVendido(vend, vendAnt), definicao: "Soma dos valores dos pedidos de 01/" + h.slice(5, 7) + " até hoje." },
       { nome: "Clientes ativos", valor: ativos(h), unidade: "clientes", comparacao: "Em " + (+aa.slice(8, 10)) + " de " + ma + ": " + plural(ativos(aa), "cliente", "clientes") + "." + difQtd(ativos(h), ativos(aa)), definicao: "Clientes diferentes com pelo menos um pedido nos últimos " + REGRAS.dias_parado + " dias, contados até hoje." },
@@ -2558,7 +2603,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       /* usuária de teste (13/12): o número diz "a de b" (igual ao servidor) */
       { nome: "Retornos em dia", valor: ret[1] ? ret[0] + " de " + ret[1] : "Nenhum", unidade: "", comparacao: textoRetornos(ret, retA, periodoAnt),
         definicao: "Tarefas e retornos dos clientes com data de 01/" + h.slice(5, 7) + " até hoje. O retorno do cliente conta como feito quando você registra um contato com ele no dia combinado; a tarefa, quando é marcada feita até a data. Os de hoje só contam depois de feitos. Mensagens esperando resposta ficam de fora: vão no tempo de resposta. Tentar contato sem resposta também conta. Feito depois da data conta como atrasado. Os atrasados estão em Tarefas, em Retornos atrasados e em Tarefas avulsas." }];
-    return { titulo: "Números de " + mes, periodo: "De " + ddmmaaaa(mi) + " a " + ddmmaaaa(h) + ". Compara com " + periodoAnt + ".", numeros: nums, vendido_rotulo: dinheiro(vend), vendido_ant_rotulo: dinheiro(vendAnt),
+    return { titulo: "Números de " + mes, periodo: "De " + ddmmaaaa(mi) + " a " + ddmmaaaa(h) + ". Compara com " + periodoAnt + ".", numeros: nums, evolucao: evolucao, vendido_rotulo: dinheiro(vend), vendido_ant_rotulo: dinheiro(vendAnt),
       funis: Object.keys(FUNIS).map(function (nome) { var f = funil(nome); return { funil: nome, aberto_rotulo: f.aberto_rotulo, etapas: f.etapas.map(function (e) { return { nome: e.nome, valor: e.valor, valor_rotulo: e.valor_rotulo, quantidade: e.quantidade }; }) }; }) };
   }
   function conexoes() {
@@ -3544,7 +3589,8 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     giroPorProduto: giroPorProduto,  /* para o teste de paridade do giro (test_giro.py) */
     retornosEmDia: retornosEmDia,  /* para o teste da regra dos retornos em dia (test_retornos_em_dia.py) */
     temposDeResposta: ESPERA.temposDeResposta, mediana: ESPERA.mediana, rotuloTempo: ESPERA.rotuloTempo,  /* test_tempo_de_resposta.py */
-    porcentagem: porcentagem  /* para o teste do arredondamento (test_positivacao.py) */
+    porcentagem: porcentagem,  /* para o teste do arredondamento (test_positivacao.py) */
+    periodosEvolucao: periodosEvolucao  /* para o teste dos períodos (test_evolucao.py) */
   };
 })();
 
@@ -6051,6 +6097,29 @@ function unidadeNum(n) {
   if (!n.unidade) return null;
   return el("small", { text: n.valor === 1 ? n.unidade.replace(/s$/, "") : n.unidade });
 }
+/* tarefa 6, etapa 5 (14/12): como os três números do placar andaram, por quinzena ou por mês, do mais novo para o mais antigo.
+   No celular, cada período vira um bloco com o nome de cada número ao lado do valor. */
+var NUM = { evo: "quinzenas" };
+function evolucaoPlacar(e) {
+  var cols = [["positivacao", "Positivação"], ["retornos", "Retornos em dia"], ["resposta", "Tempo de resposta"]];
+  var linhas = e[NUM.evo] || [];
+  return el("section", { "class": "evo", "aria-label": "Como evoluiu", k: "evolucao" }, [
+    el("h2", { "class": "sec-t", text: "Como evoluiu" }),
+    el("div", { "class": "segs", role: "group", "aria-label": "Ver por" }, [["quinzenas", "Por quinzena"], ["meses", "Por mês"]].map(function (x) {
+      return el("button", { type: "button", "class": "seg", "aria-pressed": NUM.evo === x[0] ? "true" : "false", k: "evo-" + x[0],
+        on: { click: function () { NUM.evo = x[0]; pintar(); } } }, x[1]);
+    })),
+    el("div", { "class": "papel evo-quadro" }, el("table", { "class": "evo-t" }, [
+      el("thead", null, el("tr", null, [el("th", { scope: "col", text: "Período" })].concat(cols.map(function (c) { return el("th", { scope: "col", text: c[1] }); })))),
+      el("tbody", null, linhas.map(function (l) {
+        return el("tr", null, [el("th", { scope: "row", text: l.periodo })].concat(cols.map(function (c) {
+          return el("td", { "data-rot": c[1] }, el("span", null, [l[c[0]], c[0] === "positivacao" && l.positivacao_de ? el("small", { text: " (" + l.positivacao_de + ")" }) : null]));
+        })));
+      }))
+    ])),
+    el("p", { "class": "nota", text: "O primeiro período vai até hoje. Os retornos combinados na ficha passaram a ser guardados em 13/12/2026: antes disso, entram só as tarefas." })
+  ]);
+}
 TELAS.numeros = function () {
   return api("GET", "/api/numeros").then(function (r) {
     return [topo(r.titulo, el("p", { "class": "sub-topo", text: r.periodo })), el("main", null, [
@@ -6063,6 +6132,7 @@ TELAS.numeros = function () {
           el("details", { "class": "dobra" }, [el("summary", { k: "como-" + i }, "Como se conta"), el("p", { "class": "nota", text: n.definicao })])
         ]);
       })),
+      r.evolucao ? evolucaoPlacar(r.evolucao) : null,
       el("p", { "class": "nota", text: "Os números mostram o que foi medido. Não provam que a rotina causou a mudança." }),
       el("h2", { "class": "sec-t", text: "Funil em valores" }),
       el("div", { "class": "funis-v" }, r.funis.map(function (f) {

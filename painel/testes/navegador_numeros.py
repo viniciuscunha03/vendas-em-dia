@@ -63,7 +63,16 @@ def principal():
             # tarefa 6, etapa 2 (13/12): a positivação aparece no cartão Compraram no mês
             if "Positivação: " not in x["texto"] or "% dos clientes ativos" not in x["texto"]:
                 falhas.append("%s: falta a positivação em Compraram no mês" % nome)
-            if x["sw"] > x["cw"]:
+            # tarefa 6, etapa 5 (14/12): evolução por quinzena (4 períodos) e, num toque, por mês (3)
+            n_q = pg.locator("[data-k=evolucao] tbody tr").count()
+            pg.click("[data-k=evo-meses]")
+            pg.wait_for_timeout(250)
+            n_m = pg.locator("[data-k=evolucao] tbody tr").count()
+            if (n_q, n_m) != (4, 3) or "Dezembro, até dia 7" not in pg.locator("[data-k=evolucao]").inner_text():
+                falhas.append("%s: a evolução devia ter 4 quinzenas e 3 meses: %d e %d" % (nome, n_q, n_m))
+            pg.click("[data-k=evo-quinzenas]")
+            pg.wait_for_timeout(250)
+            if x["sw"] > x["cw"] or pg.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"):
                 falhas.append("%s: rola para o lado (%d/%d)" % (nome, x["sw"], x["cw"]))
             if x["dica"]:
                 falhas.append("%s: dica de uso aberta em Números do mês" % nome)
