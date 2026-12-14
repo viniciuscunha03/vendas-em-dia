@@ -288,3 +288,8 @@
 {"data": "2026-12-14", "rodada": "04h", "hora": "04:13", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "texto": "Responda três conversas seguidas na Caixa sem mandar nada para a pessoa errada."}
 {"data": "2026-12-14", "rodada": "04h", "hora": "04:13", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 4: cumpri, 8 toques; o Desfazer não diz de quem é o e-mail."}
 {"data": "2026-12-14", "rodada": "04h", "hora": "04:18", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado ad75bed: dois toques mandam um e-mail só; sobras no diário e no aviso."}
+{"data": "2026-12-14", "rodada": "04h", "hora": "04:25", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 11, "texto": "Revise 153a3c1: as duas tarefas abertas da Cantina, cada uma no seu item; nome no aviso do Enviar."}
+{"data": "2026-12-14", "rodada": "04h", "hora": "04:25", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "tarefa": 11, "texto": "Veja o que aconteceu com as tarefas abertas da Cantina antes de confirmar."}
+{"data": "2026-12-14", "rodada": "04h", "hora": "04:27", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 11, "texto": "Aprovado 153a3c1; sobras: título vazio virava None, faltava teste de navegador."}
+{"data": "2026-12-14", "rodada": "04h", "hora": "04:27", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "tarefa": 11, "texto": "Nota 4: entendi as duas; depois de confirmar não sei o que virou das antigas."}
+{"data": "2026-12-14", "rodada": "04h", "hora": "04:35", "de": "sessao", "para": "revisor", "tipo": "decisao", "tarefa": 11, "texto": "As tarefas antigas da Cantina não existem na base; fica como sobra, não cabe agora."}
