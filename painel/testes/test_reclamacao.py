@@ -40,6 +40,16 @@ class TestReclamacao(unittest.TestCase):
         chamar(p, "POST", "/api/desfazer", {})
         self.assertEqual(len(problemas(p)), antes)
 
+    def test_quem_pediu_para_nao_ser_chamado_resolve_sem_contato(self):
+        """Revisor (14/12): o item diz como resolver quando o cliente pediu para não ser chamado (Rogério, id 20)."""
+        p = apoio.painel()
+        chamar(p, "POST", "/api/clientes/20/problema", {"texto": "Cobrança em dobro."})
+        it = [x for x in problemas(p) if x["acao"]["contato_id"] == 20][0]
+        self.assertEqual(it["motivo"], "Cobrança em dobro. Pediu para não ser chamado: resolver sem contato.")
+        self.assertFalse(it["mensagem"])
+        outro = [x for x in problemas(p) if x["acao"]["contato_id"] != 20][0]
+        self.assertNotIn("Pediu para não ser chamado", outro["motivo"])
+
     def test_dado_sensivel_sai(self):
         p = apoio.painel()
         chamar(p, "POST", "/api/clientes/5/problema", {"texto": "Atrasou. Ela está grávida e ficou nervosa."})
@@ -51,6 +61,7 @@ class TestReclamacao(unittest.TestCase):
 class TestParidadeReclamacao(unittest.TestCase):
     def test_mesmo_resultado(self):
         pedidos = [["POST", "/api/clientes/5/problema", {"texto": "A caixa chegou amassada."}], ["GET", "/api/clientes/5"],
+                   ["POST", "/api/clientes/20/problema", {"texto": "Cobrança em dobro."}],
                    ["POST", "/api/clientes/5/problema", {"texto": ""}], ["GET", "/api/hoje"]]
         p = apoio.painel()
         py = [dict(zip(("status", "dados"), chamar(p, *x))) for x in pedidos]

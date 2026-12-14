@@ -392,7 +392,7 @@
       var cli = resumoCliente(cid);
       var prazo = ESPERA.prazoExpediente(a.quando, ESPERA.PRAZO_PROBLEMA_H, jornada()), passou = prazo <= agora().slice(0, 16);
       var nomeCli = cli ? cli.nome : "cliente"; /* etapa 2: nota de 0 a 6 é ligar para o cliente (igual ao servidor) */
-      its.push(item("p-" + a.id, a.resultado === "detrator" ? "Ligar para " + nomeCli + ": " + a.titulo.toLowerCase() : "Resolver o problema de " + nomeCli, a.corpo || a.titulo, prazo.slice(0, 10) <= h ? "urgente" : "hoje", 15,
+      its.push(item("p-" + a.id, a.resultado === "detrator" ? "Ligar para " + nomeCli + ": " + a.titulo.toLowerCase() : "Resolver o problema de " + nomeCli, (a.corpo || a.titulo) + (cid && naoChamarDe(um("contatos", cid)) ? " Pediu para não ser chamado: resolver sem contato." : ""), prazo.slice(0, 10) <= h ? "urgente" : "hoje", 15,
         { tipo: "problema", atividade_id: a.id, contato_id: cid },
         (passou ? "Passou do prazo de " + ESPERA.PRAZO_PROBLEMA_H + " h, era até " : "Resolver até ") + (prazo.slice(0, 10) === h ? "hoje" : ddmm(prazo)) + " às " + prazo.slice(11, 16)));
     });

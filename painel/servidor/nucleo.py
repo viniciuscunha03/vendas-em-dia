@@ -489,7 +489,9 @@ class Painel(Reunioes):
             # etapa 2: nota de 0 a 6 é ligar para o cliente, com o motivo dele (o título da atividade diz a nota)
             its.append(item("p-%d" % a["id"], ("Ligar para %s: %s" % (nome_cli, a["titulo"].lower())) if a["resultado"] == "detrator"
                             else "Resolver o problema de " + nome_cli,
-                            a["corpo"] or a["titulo"], "urgente" if prazo[:10] <= hoje else "hoje", 15,
+                            # revisor (14/12): quem pediu para não ser chamado tem o problema resolvido sem contato, e o item diz isso
+                            (a["corpo"] or a["titulo"]) + (" Pediu para não ser chamado: resolver sem contato." if cid and self.nao_chamar(self.reg.um("contatos", cid)) else ""),
+                            "urgente" if prazo[:10] <= hoje else "hoje", 15,
                             {"tipo": "problema", "atividade_id": a["id"], "contato_id": cid},
                             ("Passou do prazo de %d h, era até " % esp_.PRAZO_PROBLEMA_H if passou else "Resolver até ")
                             + ("hoje" if prazo[:10] == hoje else u.ddmm(prazo)) + " às " + prazo[11:16]))
