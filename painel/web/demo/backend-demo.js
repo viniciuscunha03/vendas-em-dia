@@ -1224,20 +1224,19 @@
       var prox = proximoDaAnalise(cid, f, s, ja);
       if (prox) { mudarProximoDoCliente(cid, prox[0], prox[1]); entrou.push("Próximo passo: " + prox[0]); extras.push("o próximo passo"); }
       /* sessão das 10h de 14/12: o que virou de cada tarefa que já estava aberta fica na linha do tempo (igual ao servidor) */
-      var abertas = 0;
-      textosTarefasAntigas(f.tarefa_antiga).forEach(function (texto) {
-        if (SENSIVEL.tem(texto)) return;
+      var antigas = textosTarefasAntigas(f.tarefa_antiga).filter(function (x) { return !SENSIVEL.tem(x); });
+      antigas.slice().reverse().forEach(function (texto) {  /* de trás para a frente: a linha do tempo fica na ordem da revisão */
         novaAtividade("anotacao", TITULO_TAREFA_ANTIGA, texto, cid, nid, { origem: "ia", externos: { quando: quando } });
-        entrou.push(TITULO_TAREFA_ANTIGA + ": " + texto); abertas++;
       });
-      if (abertas) extras.push(abertas === 1 ? "o que virou da tarefa aberta" : "o que virou das " + abertas + " tarefas abertas");
+      antigas.forEach(function (texto) { entrou.push(TITULO_TAREFA_ANTIGA + ": " + texto); });
+      if (antigas.length) extras.push(antigas.length === 1 ? "o que virou da tarefa aberta" : "o que virou das " + antigas.length + " tarefas abertas");
       ja.ficha = 1;
       atualizar("sugestoes", s.id, { gravados: JSON.stringify(Object.keys(ja).sort()) });
     });
     return { ok: true, mensagem: mensagemLevado(marcadosN, extras), desfazer: true, cliente_id: cid, entrou: entrou };
   }
   /* igual a servidor/nucleo.py textos_tarefas_antigas: "Título. O que virou dela", uma por tarefa que já estava aberta */
-  var TITULO_TAREFA_ANTIGA = "Tarefa que já estava aberta";
+  var TITULO_TAREFA_ANTIGA = "Tarefa de antes da conversa";
   function textosTarefasAntigas(ta) {
     if (!ta) return [];
     return [ta].concat(ta.outras || []).filter(function (t) { return t.titulo.trim(); })

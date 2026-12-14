@@ -91,6 +91,15 @@ def rodar(b, largo, falhas):
     ficha = pg.locator("main").inner_text()
     if "Etapa: Em retomada" not in ficha:
         falhas.append("%s: Confirmar tudo não mudou a etapa da Cantina" % nome)
+    # 3a. usuária de teste (14/12, 10h15): no computador o aviso flutuante tapava as tarefas antigas do Entrou agora;
+    # o aviso do Confirmar tudo entra no quadro, como o do Levar para a ficha
+    if pg.locator("#torrada").is_visible():
+        falhas.append("%s: o aviso flutuante segue por cima da ficha depois de Confirmar tudo" % nome)
+    if largo and not pg.locator("[data-k=f-entrou-aviso]").count():  # no celular o aviso já não está na tela ao chegar à ficha (nem por cima, nem no quadro)
+        falhas.append("%s: o aviso do Confirmar tudo não entrou no quadro Entrou agora" % nome)
+    antigas = [x for x in ficha.split("\n") if x.startswith("Tarefa de antes da conversa: ")]
+    if len(antigas) != 2 or "Ligar e reconhecer" not in antigas[0]:
+        falhas.append("%s: as tarefas de antes da conversa deviam vir as 2, na ordem da revisão: %s" % (nome, antigas))
     if "assumiu a cozinha" not in ficha:  # revisor (12/12, 11h16): o pessoal marcado chega à ficha
         falhas.append("%s: o lado pessoal marcado antes de Confirmar tudo não chegou à ficha" % nome)
     outro = pg.locator("[data-k=f-outros]")

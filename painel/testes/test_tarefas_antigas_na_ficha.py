@@ -1,6 +1,6 @@
 """Sobra da usuária de teste (13/12 e 14/12), sessão das 10h de 14/12: depois de Confirmar tudo, nada dizia o que virou
 das tarefas que já estavam abertas antes da conversa da Cantina da Nonna. Agora cada uma fica anotada na linha do tempo
-da ficha ("Tarefa que já estava aberta"), com o que virou dela, e o aviso diz isso. A do Estoque diz que é do Estoque.
+da ficha ("Tarefa de antes da conversa"), com o que virou dela, e o aviso diz isso. A do Estoque diz que é do Estoque.
 Bate com cenarios/gabaritos/2026-12-03-cantina-da-nonna.md: a ligação foi feita; "Separar as 40 caixas" segue aberta.
 Servidor e demonstração iguais (a paridade da Cantina está em test_confirmar_leva_ficha.py). Só dados fictícios."""
 import os
@@ -25,7 +25,7 @@ class TestTarefasAntigasNaFicha(unittest.TestCase):
 
     def anotadas(self):
         linha = chamar(self.p, "GET", "/api/clientes/%d" % self.cid)[1]["linha"]
-        return [a["corpo"] for a in linha if a["titulo"] == "Tarefa que já estava aberta"]
+        return [a["corpo"] for a in linha if a["titulo"] == "Tarefa de antes da conversa"]
 
     def test_confirmar_tudo_diz_o_que_virou_das_tarefas_abertas(self):
         st, r = chamar(self.p, "POST", "/api/pos/%d/confirmar" % self.eid,
@@ -34,8 +34,10 @@ class TestTarefasAntigasNaFicha(unittest.TestCase):
         self.assertIn("o que virou das 2 tarefas abertas", r["mensagem"])
         anotadas = self.anotadas()
         self.assertEqual(len(anotadas), 2, anotadas)
-        self.assertTrue(any(x.startswith("Ligar e reconhecer a troca atrasada das 40 caixas. Feita nesta ligação") for x in anotadas), anotadas)
-        self.assertTrue(any(x.startswith("Separar as 40 caixas (Estoque). Segue aberta") for x in anotadas), anotadas)
+        # revisor (14/12): na linha do tempo, na mesma ordem da revisão
+        self.assertTrue(anotadas[0].startswith("Ligar e reconhecer a troca atrasada das 40 caixas. Feita nesta ligação"), anotadas)
+        self.assertTrue(anotadas[1].startswith("Separar as 40 caixas (Estoque). Segue aberta"), anotadas)
+        self.assertIn("Combinados", anotadas[1])
 
     def test_desfazer_tira_as_anotacoes(self):
         chamar(self.p, "POST", "/api/pos/%d/ficha" % self.eid, {"etapa": True})

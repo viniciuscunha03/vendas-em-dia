@@ -147,7 +147,9 @@ var TORRADA_T = null;
 var TORRADA_FLUXO = null;
 function avisoNoFluxo(prefixo, k) {
   var t = document.getElementById("torrada");
-  if (t && !t.hidden && t.textContent.indexOf(prefixo) === 0) {
+  /* usuária de teste (14/12, 10h15): o aviso do Confirmar tudo começa por "Reunião registrada" e traz o Levado para a
+     ficha no meio; ficava flutuando sobre o quadro no computador */
+  if (t && !t.hidden && t.textContent.indexOf(prefixo) !== -1) {
     var sp = t.querySelector("span");
     TORRADA_FLUXO = { texto: sp ? sp.textContent : t.textContent, desfazer: !!t.querySelector("[data-k=desfazer]"), ate: Date.now() + 7000 };
     t.hidden = true; clearTimeout(TORRADA_T);

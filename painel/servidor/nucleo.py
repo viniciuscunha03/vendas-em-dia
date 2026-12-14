@@ -70,7 +70,7 @@ def mensagem_levado(marcados, extras):
     return "Levado para a ficha: " + (partes[0] if len(partes) == 1 else ", ".join(partes[:-1]) + " e " + partes[-1])
 
 
-TITULO_TAREFA_ANTIGA = "Tarefa que já estava aberta"
+TITULO_TAREFA_ANTIGA = "Tarefa de antes da conversa"
 
 
 def textos_tarefas_antigas(ta):
@@ -1744,15 +1744,13 @@ class Painel(Reunioes):
                 extras.append("o próximo passo")
             # sessão das 10h de 14/12 (sobra da usuária de teste): o que virou de cada tarefa que já estava aberta fica
             # anotado na linha do tempo, para a ficha dizer o que foi feito e o que segue aberto
-            abertas = 0
-            for texto in textos_tarefas_antigas(f["tarefa_antiga"]):
-                if sensivel.tem_sensivel(texto):
-                    continue
+            antigas = [x for x in textos_tarefas_antigas(f["tarefa_antiga"]) if not sensivel.tem_sensivel(x)]
+            # gravadas de trás para a frente: a linha do tempo mostra a mais nova em cima, na ordem da revisão (revisor, 14/12)
+            for texto in reversed(antigas):
                 self.nova_atividade("anotacao", TITULO_TAREFA_ANTIGA, texto, cid, n["id"] if n else None, origem="ia", quando=quando)
-                entrou.append(TITULO_TAREFA_ANTIGA + ": " + texto)
-                abertas += 1
-            if abertas:
-                extras.append("o que virou da tarefa aberta" if abertas == 1 else "o que virou das %d tarefas abertas" % abertas)
+            entrou += [TITULO_TAREFA_ANTIGA + ": " + x for x in antigas]
+            if antigas:
+                extras.append("o que virou da tarefa aberta" if len(antigas) == 1 else "o que virou das %d tarefas abertas" % len(antigas))
             ja.add("ficha")
             self.reg.atualizar("sugestoes", s["id"], {"gravados": json.dumps(sorted(ja))})
         return {"ok": True, "mensagem": mensagem_levado(marcados_n, extras), "desfazer": True,

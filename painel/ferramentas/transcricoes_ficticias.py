@@ -323,7 +323,7 @@ def cantina():
             "tarefa_antiga": {"titulo": "Ligar e reconhecer a troca atrasada das 40 caixas",
                               "nota": "Feita nesta ligação: a Bia pediu desculpas e deu o novo prazo da troca.",
                               "outras": [{"titulo": "Separar as 40 caixas (Estoque)",
-                                          "nota": "Segue aberta: as caixas já estão separadas e o despacho ficou para 04/12."}]}}}
+                                          "nota": "Segue aberta: as caixas já estão separadas e o despacho ficou para 04/12 (acompanhe em Combinados)."}]}}}
 
 
 def boa_mesa():
