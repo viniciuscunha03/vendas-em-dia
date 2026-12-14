@@ -132,6 +132,7 @@ function desfazer() {
   return api("POST", "/api/desfazer", {}).then(function (r) {
     /* usuária de teste (11/12, 15h36): depois do Desfazer, o quadro "Entrou agora" não pode seguir listando o que saiu */
     if (typeof FICHA_ENTROU !== "undefined") FICHA_ENTROU = null;
+    FEITO_LEVADO = null;
     avisar(r.mensagem, false);
     return atualizar();
   }, function (e) { avisar(e.message, false); });
@@ -144,10 +145,7 @@ var TORRADA_T = null;
    Rodada das 10h de 11/12 (vendedora, 10h08): no computador (1280 px) ele cobria o topo de "Por que falar hoje";
    agora fica no quadro também no computador. */
 var TORRADA_FLUXO = null;
-/* sessão das 10h de 14/12 (revisor): em 390 px o aviso flutuante do Confirmar tudo cobria o Ver ficha e o Desfazer da tela
-   "Reunião registrada". Lá ele entra no fluxo também, só a parte que começa no prefixo e sem Desfazer (a tela já tem um);
-   o aviso inteiro, com Desfazer, segue para o quadro Entrou agora da ficha. */
-function avisoNoFluxo(prefixo, k, soTrecho) {
+function avisoNoFluxo(prefixo, k) {
   var t = document.getElementById("torrada");
   /* usuária de teste (14/12, 10h15): o aviso do Confirmar tudo começa por "Reunião registrada" e traz o Levado para a
      ficha no meio; ficava flutuando sobre o quadro no computador */
@@ -157,12 +155,27 @@ function avisoNoFluxo(prefixo, k, soTrecho) {
     t.hidden = true; clearTimeout(TORRADA_T);
   }
   var a = TORRADA_FLUXO;
+  if (a && a.ate === null) a.ate = Date.now() + 7000;
   if (!a || Date.now() >= a.ate) { TORRADA_FLUXO = null; return null; }
-  var texto = soTrecho && a.texto.indexOf(prefixo) !== -1 ? a.texto.slice(a.texto.indexOf(prefixo)) : a.texto;
-  var caixa = el("div", { "class": "aviso-fluxo", role: "status", k: k }, [el("span", { text: texto }),
-    a.desfazer && !soTrecho ? el("button", { type: "button", k: k + "-desfazer", on: { click: function () { TORRADA_FLUXO = null; desfazer(); } } }, "Desfazer") : null]);
+  var caixa = el("div", { "class": "aviso-fluxo", role: "status", k: k }, [el("span", { text: a.texto }),
+    a.desfazer ? el("button", { type: "button", k: k + "-desfazer", on: { click: function () { TORRADA_FLUXO = null; desfazer(); } } }, "Desfazer") : null]);
   setTimeout(function () { if (TORRADA_FLUXO === a) TORRADA_FLUXO = null; if (caixa.parentNode) { caixa.parentNode.removeChild(caixa); proximaDica(); } }, a.ate - Date.now());
   return caixa;
+}
+/* sessão das 10h de 14/12 (revisor): em 390 px o aviso flutuante do Confirmar tudo cobria o Ver ficha e o Desfazer da tela
+   "Reunião registrada". Lá o flutuante sai e o trecho a partir do prefixo vira texto fixo da tela (não some nem faz a
+   tela pular); o aviso inteiro, com Desfazer, segue para o quadro Entrou agora da ficha (avisoNoFluxo). */
+var FEITO_LEVADO = null;
+function trechoFixoDoAviso(prefixo, id) {
+  var t = document.getElementById("torrada");
+  if (t && !t.hidden && t.textContent.indexOf(prefixo) !== -1) {
+    var sp = t.querySelector("span"), texto = sp ? sp.textContent : t.textContent;
+    /* ate nulo: os 7 s do quadro da ficha só começam quando ela abre a ficha */
+    TORRADA_FLUXO = { texto: texto, desfazer: !!t.querySelector("[data-k=desfazer]"), ate: null };
+    t.hidden = true; clearTimeout(TORRADA_T);
+    FEITO_LEVADO = { id: id, texto: texto.slice(texto.indexOf(prefixo)) };
+  }
+  return FEITO_LEVADO && FEITO_LEVADO.id === id ? FEITO_LEVADO.texto : "";
 }
 function avisar(texto, comDesfazer) {
   var t = document.getElementById("torrada");

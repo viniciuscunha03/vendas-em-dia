@@ -442,8 +442,7 @@ TELAS.pos = function (args) {
         el("b", { text: "Reunião registrada" }), el("span", { "class": "nota", text: frase ? "Criado: " + frase + "." : "Ficou tudo na ficha do cliente." }),
         fichaFalta ? el("p", { "class": "falta-ficha", k: "pos-falta-ficha" }, [el("b", { text: "Falta levar para a ficha" }),
           el("span", { text: (falta.length ? (falta.length > 1 ? falta.slice(0, -1).join(", ") + " e " + falta[falta.length - 1] : falta[0]).replace(/^./, function (c) { return c.toUpperCase(); }) + ". " : "")
-            + "Confira logo abaixo o que vai." })]) : null,
-        avisoNoFluxo("Levado para a ficha", "pos-feito-aviso", true)]),
+            + "Confira logo abaixo o que vai." })]) : null]),
         fichaFalta,
         el("div", { "class": "feito-criados" }, [
         r.criados.length ? el("ul", { "class": "combs criados" }, r.criados.map(function (k) {
@@ -458,7 +457,9 @@ TELAS.pos = function (args) {
           gravados.indexOf("email") >= 0 && r.cliente ? link("Abrir rascunho do e-mail", "#/caixa", { "class": convite || fichaFalta ? "bt quieto" : "bt cheio", k: "pos-rascunho", on: { click: function () { CX.grupo = "precisa"; } } }) : null,
           link("Ver no Hoje", "#/hoje", { "class": "bt quieto", k: "pos-hoje" }),
           r.cliente ? link("Ver ficha", "#/clientes/" + r.cliente.id, { "class": "bt quieto", k: "pos-ficha" }) : null,
-          recem ? botao("Desfazer", { "class": "bt quieto", k: "pos-desfazer" }, function () { desfazer(); }) : null])])])];
+          recem ? botao("Desfazer", { "class": "bt quieto", k: "pos-desfazer" }, function () { desfazer(); }) : null]),
+        /* revisor (14/12, 10h49): depois dos botões, para o Ver ficha seguir à vista no celular */
+        (function (lev) { return lev ? el("p", { "class": "nota", k: "pos-feito-levado", text: lev + "." }) : null; })(trechoFixoDoAviso("Levado para a ficha", id))])])];
     }
     var origem;
     if (s) {

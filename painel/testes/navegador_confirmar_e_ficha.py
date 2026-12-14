@@ -88,9 +88,17 @@ def rodar(b, largo, falhas):
     # 2c. revisor (14/12, 10h34): em 390 px o aviso flutuante cobria o Ver ficha; ele entra na tela, sem Desfazer repetido
     if pg.locator("#torrada").is_visible():
         falhas.append("%s: o aviso flutuante cobre a tela Reunião registrada" % nome)
-    fluxo = pg.locator("[data-k=pos-feito-aviso]")
+    fluxo = pg.locator("[data-k=pos-feito-levado]")
     if not fluxo.count() or not fluxo.inner_text().startswith("Levado para a ficha") or fluxo.locator("button").count():
         falhas.append("%s: a tela Reunião registrada devia dizer o que foi para a ficha, sem outro Desfazer" % nome)
+    # revisor (14/12, 10h49): o texto é fixo (não some aos 7 s, a tela não pula) e o Ver ficha fica à vista sem rolar
+    caixa = pg.locator("[data-k=pos-ficha]").bounding_box()
+    if not caixa or caixa["y"] + caixa["height"] > pg.viewport_size["height"]:
+        falhas.append("%s: o Ver ficha não está à vista sem rolar: %s" % (nome, caixa))
+    pg.wait_for_timeout(7500)
+    depois = pg.locator("[data-k=pos-ficha]").bounding_box()
+    if not pg.locator("[data-k=pos-feito-levado]").count() or not depois or abs(depois["y"] - caixa["y"]) > 1:
+        falhas.append("%s: a tela Reunião registrada pulou ou perdeu o Levado para a ficha depois de 7 s" % nome)
     # 3. a ficha mostra o que entrou: etapa, Pietro como segundo contato e o lado pessoal marcado
     r.toque("[data-k=pos-ficha]")
     pg.wait_for_selector("[data-k=f-entrou]", timeout=5000)

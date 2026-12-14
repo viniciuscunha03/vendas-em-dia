@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lB6lXBup+BvnXD1VeTTsawjDfoso2Gd/jri1qbgF5m8='; style-src 'sha256-LII0dCbKy7mBUvPCnbRBjAsnHqD1ebHwDjf7WxGBw6c='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/SK8Ie3l0m3Z/PYZG3arCifxFkS6fZwXZ0KTaJw2j04='; style-src 'sha256-LII0dCbKy7mBUvPCnbRBjAsnHqD1ebHwDjf7WxGBw6c='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -3803,6 +3803,7 @@ function desfazer() {
   return api("POST", "/api/desfazer", {}).then(function (r) {
     /* usuária de teste (11/12, 15h36): depois do Desfazer, o quadro "Entrou agora" não pode seguir listando o que saiu */
     if (typeof FICHA_ENTROU !== "undefined") FICHA_ENTROU = null;
+    FEITO_LEVADO = null;
     avisar(r.mensagem, false);
     return atualizar();
   }, function (e) { avisar(e.message, false); });
@@ -3815,10 +3816,7 @@ var TORRADA_T = null;
    Rodada das 10h de 11/12 (vendedora, 10h08): no computador (1280 px) ele cobria o topo de "Por que falar hoje";
    agora fica no quadro também no computador. */
 var TORRADA_FLUXO = null;
-/* sessão das 10h de 14/12 (revisor): em 390 px o aviso flutuante do Confirmar tudo cobria o Ver ficha e o Desfazer da tela
-   "Reunião registrada". Lá ele entra no fluxo também, só a parte que começa no prefixo e sem Desfazer (a tela já tem um);
-   o aviso inteiro, com Desfazer, segue para o quadro Entrou agora da ficha. */
-function avisoNoFluxo(prefixo, k, soTrecho) {
+function avisoNoFluxo(prefixo, k) {
   var t = document.getElementById("torrada");
   /* usuária de teste (14/12, 10h15): o aviso do Confirmar tudo começa por "Reunião registrada" e traz o Levado para a
      ficha no meio; ficava flutuando sobre o quadro no computador */
@@ -3828,12 +3826,27 @@ function avisoNoFluxo(prefixo, k, soTrecho) {
     t.hidden = true; clearTimeout(TORRADA_T);
   }
   var a = TORRADA_FLUXO;
+  if (a && a.ate === null) a.ate = Date.now() + 7000;
   if (!a || Date.now() >= a.ate) { TORRADA_FLUXO = null; return null; }
-  var texto = soTrecho && a.texto.indexOf(prefixo) !== -1 ? a.texto.slice(a.texto.indexOf(prefixo)) : a.texto;
-  var caixa = el("div", { "class": "aviso-fluxo", role: "status", k: k }, [el("span", { text: texto }),
-    a.desfazer && !soTrecho ? el("button", { type: "button", k: k + "-desfazer", on: { click: function () { TORRADA_FLUXO = null; desfazer(); } } }, "Desfazer") : null]);
+  var caixa = el("div", { "class": "aviso-fluxo", role: "status", k: k }, [el("span", { text: a.texto }),
+    a.desfazer ? el("button", { type: "button", k: k + "-desfazer", on: { click: function () { TORRADA_FLUXO = null; desfazer(); } } }, "Desfazer") : null]);
   setTimeout(function () { if (TORRADA_FLUXO === a) TORRADA_FLUXO = null; if (caixa.parentNode) { caixa.parentNode.removeChild(caixa); proximaDica(); } }, a.ate - Date.now());
   return caixa;
+}
+/* sessão das 10h de 14/12 (revisor): em 390 px o aviso flutuante do Confirmar tudo cobria o Ver ficha e o Desfazer da tela
+   "Reunião registrada". Lá o flutuante sai e o trecho a partir do prefixo vira texto fixo da tela (não some nem faz a
+   tela pular); o aviso inteiro, com Desfazer, segue para o quadro Entrou agora da ficha (avisoNoFluxo). */
+var FEITO_LEVADO = null;
+function trechoFixoDoAviso(prefixo, id) {
+  var t = document.getElementById("torrada");
+  if (t && !t.hidden && t.textContent.indexOf(prefixo) !== -1) {
+    var sp = t.querySelector("span"), texto = sp ? sp.textContent : t.textContent;
+    /* ate nulo: os 7 s do quadro da ficha só começam quando ela abre a ficha */
+    TORRADA_FLUXO = { texto: texto, desfazer: !!t.querySelector("[data-k=desfazer]"), ate: null };
+    t.hidden = true; clearTimeout(TORRADA_T);
+    FEITO_LEVADO = { id: id, texto: texto.slice(texto.indexOf(prefixo)) };
+  }
+  return FEITO_LEVADO && FEITO_LEVADO.id === id ? FEITO_LEVADO.texto : "";
 }
 function avisar(texto, comDesfazer) {
   var t = document.getElementById("torrada");
@@ -6076,8 +6089,7 @@ TELAS.pos = function (args) {
         el("b", { text: "Reunião registrada" }), el("span", { "class": "nota", text: frase ? "Criado: " + frase + "." : "Ficou tudo na ficha do cliente." }),
         fichaFalta ? el("p", { "class": "falta-ficha", k: "pos-falta-ficha" }, [el("b", { text: "Falta levar para a ficha" }),
           el("span", { text: (falta.length ? (falta.length > 1 ? falta.slice(0, -1).join(", ") + " e " + falta[falta.length - 1] : falta[0]).replace(/^./, function (c) { return c.toUpperCase(); }) + ". " : "")
-            + "Confira logo abaixo o que vai." })]) : null,
-        avisoNoFluxo("Levado para a ficha", "pos-feito-aviso", true)]),
+            + "Confira logo abaixo o que vai." })]) : null]),
         fichaFalta,
         el("div", { "class": "feito-criados" }, [
         r.criados.length ? el("ul", { "class": "combs criados" }, r.criados.map(function (k) {
@@ -6092,7 +6104,9 @@ TELAS.pos = function (args) {
           gravados.indexOf("email") >= 0 && r.cliente ? link("Abrir rascunho do e-mail", "#/caixa", { "class": convite || fichaFalta ? "bt quieto" : "bt cheio", k: "pos-rascunho", on: { click: function () { CX.grupo = "precisa"; } } }) : null,
           link("Ver no Hoje", "#/hoje", { "class": "bt quieto", k: "pos-hoje" }),
           r.cliente ? link("Ver ficha", "#/clientes/" + r.cliente.id, { "class": "bt quieto", k: "pos-ficha" }) : null,
-          recem ? botao("Desfazer", { "class": "bt quieto", k: "pos-desfazer" }, function () { desfazer(); }) : null])])])];
+          recem ? botao("Desfazer", { "class": "bt quieto", k: "pos-desfazer" }, function () { desfazer(); }) : null]),
+        /* revisor (14/12, 10h49): depois dos botões, para o Ver ficha seguir à vista no celular */
+        (function (lev) { return lev ? el("p", { "class": "nota", k: "pos-feito-levado", text: lev + "." }) : null; })(trechoFixoDoAviso("Levado para a ficha", id))])])];
     }
     var origem;
     if (s) {
