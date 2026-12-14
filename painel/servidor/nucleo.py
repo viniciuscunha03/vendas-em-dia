@@ -1419,6 +1419,9 @@ class Painel(Reunioes):
             for a in notas:
                 self.reg.atualizar("atividades", a["id"], {"feito": 1})
         fim = (". A ligação da nota baixa saiu de Tarefas" + self.ainda_aberto(notas[0]["id"])) if notas else ""
+        # usuária de teste (14/12): outro contato com a nota baixa esperando diz que a ligação continua esperando
+        if not notas and any(a["resultado"] == "detrator" and not a["feito"] for a in self.atividades_de(cid)):
+            fim = ". A ligação da nota baixa continua esperando"
         return {"ok": True, "mensagem": "Contato registrado" + fim, "desfazer": True}
 
     def tarefa_do_cliente(self, cid, corpo):

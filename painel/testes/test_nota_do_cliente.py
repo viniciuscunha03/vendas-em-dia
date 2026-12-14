@@ -111,7 +111,8 @@ class TestNotaDoCliente(unittest.TestCase):
         chamar(p, "POST", "/api/clientes/5/nota", {"nota": 3, "motivo": "Atrasou."})
         r = chamar(p, "POST", "/api/clientes/5/registrar", {"tipo": "ligacao", "resultado": "sem_resposta"})[1]
         self.assertTrue([x for x in itens(p) if x["titulo"].startswith("Ligar para Mercado Sol")])  # não atendeu: segue
-        self.assertNotIn("nota baixa", r["mensagem"])
+        self.assertNotIn("saiu de Tarefas", r["mensagem"])
+        self.assertEqual(r["mensagem"], "Contato registrado. A ligação da nota baixa continua esperando")  # usuária de teste, 14/12
         chamar(p, "POST", "/api/clientes/5/registrar", {"tipo": "ligacao", "texto": "Ligar amanhã cedo."})  # Só anotar
         self.assertTrue([x for x in itens(p) if x["titulo"].startswith("Ligar para Mercado Sol")])
         r = chamar(p, "POST", "/api/clientes/5/registrar", {"tipo": "ligacao", "resultado": "respondeu", "texto": "Pedi desculpas."})[1]
@@ -119,6 +120,31 @@ class TestNotaDoCliente(unittest.TestCase):
         self.assertFalse([x for x in itens(p) if x["titulo"].startswith("Ligar para Mercado Sol")])
         chamar(p, "POST", "/api/desfazer", {})
         self.assertTrue([x for x in itens(p) if x["titulo"].startswith("Ligar para Mercado Sol")])
+
+    def test_whatsapp_diz_que_a_ligacao_continua_esperando(self):
+        """Usuária de teste (14/12): registrei um WhatsApp com a nota baixa esperando e o Ligar continuou sem aviso."""
+        p = apoio.painel()
+        r = chamar(p, "POST", "/api/clientes/5/registrar", {"tipo": "whatsapp", "resultado": "respondeu"})[1]
+        self.assertEqual(r["mensagem"], "Contato registrado")  # sem nota baixa, nada a dizer
+        chamar(p, "POST", "/api/clientes/5/nota", {"nota": 4, "motivo": "A caixa veio amassada."})
+        r = chamar(p, "POST", "/api/clientes/5/registrar", {"tipo": "whatsapp", "resultado": "respondeu"})[1]
+        self.assertEqual(r["mensagem"], "Contato registrado. A ligação da nota baixa continua esperando")
+        self.assertTrue([x for x in itens(p) if x["titulo"].startswith("Ligar para Mercado Sol")])
+
+    @unittest.skipUnless(shutil.which("node"), "Node não instalado")
+    def test_whatsapp_igual_na_demonstracao(self):
+        pedidos = [["POST", "/api/clientes/5/nota", {"nota": 4, "motivo": "A caixa veio amassada."}],
+                   ["POST", "/api/clientes/5/registrar", {"tipo": "whatsapp", "resultado": "respondeu"}]]
+        p = apoio.painel()
+        py = [dict(zip(("status", "dados"), chamar(p, *x))) for x in pedidos]
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump(pedidos, f)
+        try:
+            saida = subprocess.run(["node", os.path.join(apoio.RAIZ, "testes", "paridade_runner.js"), f.name],
+                                   capture_output=True, text=True, timeout=60, check=True).stdout
+        finally:
+            os.unlink(f.name)
+        self.assertEqual(py, json.loads(saida))
 
     def test_ficha_diz_em_por_que_falar_hoje(self):
         """Usuária de teste (13/12, cenário do detrator): a ficha não falava da nota baixa em Por que falar hoje."""

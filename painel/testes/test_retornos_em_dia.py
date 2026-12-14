@@ -176,5 +176,15 @@ class TestParidadeRetornos(unittest.TestCase):
         self.assertEqual(py, json.loads(saida))
 
 
+
+class TestFraseSemHistorico(unittest.TestCase):
+    def test_mes_passado_sem_retorno_vencido(self):
+        """Revisor (14/12): com a base fictícia nova, o painel não mostra mais esse caso; a frase segue conferida aqui."""
+        from servidor.nucleo import texto_retornos
+        self.assertEqual(texto_retornos((0, 3), (0, 0), "1 a 7 de novembro"),
+                         "Feitos até a data: 0% dos que venceram até hoje. 1 a 7 de novembro: nenhum venceu.")
+        self.assertEqual(texto_retornos((0, 0), (1, 2), "1 de março"), "Nenhum retorno venceu neste mês ainda. 1 de março: 50%.")
+
+
 if __name__ == "__main__":
     unittest.main()

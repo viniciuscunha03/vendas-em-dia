@@ -1004,7 +1004,9 @@
       notas = b.tipo === "ligacao" && res === "respondeu" ? atividadesDe(cid).filter(function (a) { return a.resultado === "detrator" && !a.feito; }) : [];
       notas.forEach(function (a) { atualizar("atividades", a.id, { feito: 1 }); });
     });
-    return { ok: true, mensagem: "Contato registrado" + (notas.length ? ". A ligação da nota baixa saiu de Tarefas" + aindaAberto(notas[0].id) : ""), desfazer: true };
+    /* usuária de teste (14/12, igual ao servidor): outro contato com a nota baixa esperando diz que a ligação continua esperando */
+    var espera = !notas.length && atividadesDe(cid).some(function (a) { return a.resultado === "detrator" && !a.feito; });
+    return { ok: true, mensagem: "Contato registrado" + (notas.length ? ". A ligação da nota baixa saiu de Tarefas" + aindaAberto(notas[0].id) : espera ? ". A ligação da nota baixa continua esperando" : ""), desfazer: true };
   }
   function concluirTarefa(id, b) {
     var a = um("atividades", id); if (!a || a.tipo !== "tarefa") throw new Erro("Tarefa não encontrada.", 404);
