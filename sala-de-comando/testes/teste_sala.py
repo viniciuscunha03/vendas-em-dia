@@ -273,6 +273,12 @@ async def main():
     await rg.goto(PAGINA); await rg.wait_for_timeout(1500)
     so_reg = await rg.evaluate("() => document.querySelectorAll('.sem-anot').length"); await rg.close()
     assert so_reg == 0, "commit só de registro acendeu o aviso"
+    # Tarefa 4, etapa 10 (14/12): pergunta que está só no ESTADO.md também aparece em Esperando você
+    qp=await b.new_page(viewport={"width":1200,"height":900}); await qp.add_init_script(mock)
+    await qp.add_init_script("window.__FS['diario/'+%s+'.md']='# Diário\\n';window.__FS['ESTADO.md']=%s;" % (json.dumps(HOJE), json.dumps("# Estado\n\n## Perguntas ao Vini\n\n1. Levar a fábrica nova ao main? Opções: A sim ou B esperar. Recomendamos: A, porque a usuária roda improvisada.\n")))
+    await qp.goto(PAGINA); await qp.wait_for_timeout(1500)
+    esp_estado = await qp.inner_text("#vista-geral"); await qp.close()
+    assert "Levar a fábrica nova ao main?" in esp_estado, "a pergunta do ESTADO.md não apareceu em Esperando você"
     # Tarefa 4, etapa 5 (14/12): hora do ESTADO.md que ainda não chegou fica marcada "a conferir"
     fp=await b.new_page(viewport={"width":1200,"height":900}); await fp.add_init_script(mock)
     await fp.add_init_script("window.__FS['ESTADO.md']=%s;" % json.dumps("# Estado\n\nÚltima atualização: 31/12/2099, 07h30, no fechamento.\n\n## Próximo objetivo\n\n1. Recados do Vini.\n"))

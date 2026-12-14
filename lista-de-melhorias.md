@@ -163,7 +163,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 4. Sala de comando: melhoria contínua
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: esperando o Vini nas etapas 1 a 9 (etapas 1 a 3 aprovadas pelo revisor em 12/12; 4 a 9 em 14/12). Resumo para o Vini: na Sala, a Gestão mostra as 10 telas aprovadas por você em 11/12 e, à parte, as que mudaram depois e esperam o seu sim; o Próximo objetivo diz quando foi escrito e avisa "a conferir" se a hora ainda não chegou; o cartão da sessão avisa quando ela fez commit sem anotar no registro. Como ver: abrir a Sala, Gestão (Telas do produto e Próximo objetivo) e Visão geral (cartão da sessão). Tela Tarefas refeita e Sala rápida aprovadas pelo Vini em 11/12 às 16h28. (histórico em arquivo/lista-de-melhorias-ate-2026-12-12.md)
+- Estado: esperando o Vini nas etapas 1 a 10 (etapas 1 a 3 aprovadas pelo revisor em 12/12; 4 a 10 em 14/12); etapas 11 e 12 a fazer. Resumo para o Vini: na Sala, a Gestão mostra as 10 telas aprovadas por você em 11/12 e, à parte, as que mudaram depois e esperam o seu sim; o Próximo objetivo diz quando foi escrito e avisa "a conferir" se a hora ainda não chegou; o cartão da sessão avisa quando ela fez commit sem anotar no registro. Como ver: abrir a Sala, Gestão (Telas do produto e Próximo objetivo) e Visão geral (cartão da sessão). Tela Tarefas refeita e Sala rápida aprovadas pelo Vini em 11/12 às 16h28. (histórico em arquivo/lista-de-melhorias-ate-2026-12-12.md)
 - Objetivo: a Sala de comando (`sala-de-comando/`, ver o LEIA-ME de lá) é o painel do Vini: o que espera por ele, o que cada um está fazendo, quanto falta, com pouco texto e sempre verdade. O revisor acrescenta aqui as etapas que sugerir.
 - Decisões que valem: visual com carinhas dos agentes só com pedido do Vini (maquete com 2 estilos); registro não é dividido por dia (as tarefas agendadas gravam em `diario/registro.jsonl`).
 - Etapas:
@@ -176,6 +176,9 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   7. Gestão, Telas do produto: marcar como mudança nova a tela de tarefa esperando o Vini, pelo campo tela do registro (Tarefas, Clientes, Reuniões e Números do mês em 13/12) (sugestão do revisor em 13/12, 06h40) (feito 14/12 pela linha fixa "Telas com mudança nova esperando o Vini" da tarefa 14, que a Sala já lê; a sessão atualiza a linha quando muda tela)
   8. Cartão do agente avisar "sem anotação desde HH:MM" quando houver commit mais novo que a última linha dele no registro (sugestão do revisor em 13/12, 06h40) (feito 14/12, só no cartão da sessão, que é quem faz commit; teste_sala.py)
   9. Gestão conferir a linha "Telas com mudança nova esperando o Vini" contra o campo tela do registro e marcar a diferença, para a Sala não mentir se a sessão esquecer a linha (sugestão do revisor em 14/12, 05h17) (feito 14/12: tela mexida pela sessão depois da aprovação e fora da linha fica "fora da lista: a conferir"; teste_sala.py)
+  10. Esperando você ler também as "Perguntas ao Vini" do ESTADO.md (sugestão do revisor em 14/12, 06h38) (feito 14/12, teste_sala.py)
+  11. Minutos do registro contarem só o trabalho do agente em cada chamada, não a espera pela correção; a Sala marcar "a conferir" trecho do revisor acima de 10 minutos (sugestão do revisor em 14/12, 06h38) (a fazer; a regra de escrita já está no diario/LEIA-ME.md desde 14/12)
+  12. A Sala marcar "a conferir" quando o registro de hoje tiver linha sem número de tarefa (sugestão do revisor em 14/12, 06h38) (a fazer)
 
 ### 1. Juntar o painel ao agente de vendas com a trava do modo protegido
 - Agente: sessao (conferido por revisor e usuario-de-teste)

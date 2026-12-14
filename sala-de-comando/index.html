@@ -825,7 +825,7 @@ function lerDecisoes(textos, recados, prsAbertos){
     const linhas = (txt || "").split("\n"), doDiario = /^diário/.test(origem);
     let naSecao = !doDiario;
     linhas.forEach((l, i) => { pos++; const aqui = pos;
-      if(doDiario && /^#{1,6}\s/.test(l)){ naSecao = /^#{1,6}\s*Para o Vini/i.test(l); return; }
+      if(doDiario && /^#{1,6}\s/.test(l)){ naSecao = /^#{1,6}\s*(Para o Vini|Perguntas ao Vini)/i.test(l); return; }
       if(!naSecao) return;
       const m = l.match(/^\s*(?:\d+[.)]|[-*])\s+(.+?\?)\s*Op[çc][õo]es:\s*(.+?)\.\s*Recomendamos:\s*(.+?)\s*$/i); if(!m) return;
       if(FECHOU.test(l)) return;
@@ -1751,7 +1751,8 @@ function aplicar(tx, rodadas, recadosSala, commits){
   DADOS.recadosTexto = recadosTodos.map(r => r[1] || "").join("\n");
   /* Só recados que a sessão ainda não leu contam como "você já aprovou": depois de lida, a tarefa muda de estado; se voltar a esperar, é mudança nova (erro achado pelo Vini em 11/12). */
   DADOS.recadosPendentesTexto = recadosTodos.map(r => r[1] || "").join("\n").split(/\n(?=## )/).filter(b => /Estado: a ler/.test(b)).join("\n");
-  DADOS.decisoes = lerDecisoes((ant.propostas || []).concat(Object.entries(diarios).map(([d, x]) => ["diário " + d, x])), recadosTodos, tx.prs || []);
+  /* tarefa 4, etapa 10 (revisor, 14/12 06h38): as "Perguntas ao Vini" do ESTADO.md também entram (por último, como as mais novas) */
+  DADOS.decisoes = lerDecisoes((ant.propostas || []).concat(Object.entries(diarios).map(([d, x]) => ["diário " + d, x]), [["diário ESTADO", tx.estadoMd || ""]]), recadosTodos, tx.prs || []);
   const ui = estado.ui; estado = estadoInicial(); estado.ui = ui;
   renderizar(estado.ui.vista); montarNav();
 }
