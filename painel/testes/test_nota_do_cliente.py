@@ -140,6 +140,8 @@ class TestNotaDoCliente(unittest.TestCase):
         r = chamar(p, "POST", "/api/clientes/5/registrar", {"tipo": "anotacao", "texto": "Pediu para não ligar."})[1]
         self.assertEqual(r["mensagem"], "Contato registrado")
         self.assertFalse([x for x in itens(p) if x["titulo"].startswith("Ligar para Mercado Sol")])
+        r = chamar(p, "POST", "/api/clientes/5/registrar", {"tipo": "ligacao", "resultado": "respondeu"})[1]
+        self.assertEqual(r["mensagem"], "Contato registrado")  # o Ligar nunca esteve em Tarefas: não "saiu de Tarefas"
 
     @unittest.skipUnless(shutil.which("node"), "Node não instalado")
     def test_whatsapp_igual_na_demonstracao(self):

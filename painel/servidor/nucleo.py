@@ -1418,10 +1418,11 @@ class Painel(Reunioes):
                 if tipo == "ligacao" and resultado == "respondeu" else []  # revisor (13/12): "Só anotar" não é a ligação feita
             for a in notas:
                 self.reg.atualizar("atividades", a["id"], {"feito": 1})
-        fim = (". A ligação da nota baixa saiu de Tarefas" + self.ainda_aberto(notas[0]["id"])) if notas else ""
+        # revisor (14/12): quem pediu para não ser chamado não tem o Ligar em Tarefas: nenhum aviso sobre ele
+        livre = not self.nao_chamar(self.reg.um("contatos", cid))
+        fim = (". A ligação da nota baixa saiu de Tarefas" + self.ainda_aberto(notas[0]["id"])) if notas and livre else ""
         # usuária de teste (14/12): outro contato com a nota baixa esperando diz que a ligação continua esperando
-        # revisor (14/12): quem pediu para não ser chamado não tem o Ligar em Tarefas, e o aviso não empurra para ligar
-        if not notas and not self.nao_chamar(self.reg.um("contatos", cid)) \
+        if not notas and livre \
                 and any(a["resultado"] == "detrator" and not a["feito"] for a in self.atividades_de(cid)):
             fim = ". A ligação da nota baixa continua esperando"
         return {"ok": True, "mensagem": "Contato registrado" + fim, "desfazer": True}
