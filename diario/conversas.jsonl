@@ -284,3 +284,7 @@
 {"data": "2026-12-13", "rodada": "10h", "hora": "11:16", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 11, "texto": "Revise 7f8d338: a revisão da Cantina diz que a tarefa do Estoque segue aberta."}
 {"data": "2026-12-13", "rodada": "10h", "hora": "11:21", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 11, "texto": "Aprovado 7f8d338: bate com a transcrição, nada inventado, nada de saúde."}
 {"data": "2026-12-13", "rodada": "10h", "hora": "11:21", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "tarefa": 11, "texto": "Nota 4: bate com o gabarito; o título fala de uma tarefa e o bloco de duas."}
+{"data": "2026-12-14", "rodada": "04h", "hora": "04:13", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise ad75bed: depois do Enviar fica a conversa enviada e o botão que só abre a próxima."}
+{"data": "2026-12-14", "rodada": "04h", "hora": "04:13", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "texto": "Responda três conversas seguidas na Caixa sem mandar nada para a pessoa errada."}
+{"data": "2026-12-14", "rodada": "04h", "hora": "04:13", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 4: cumpri, 8 toques; o Desfazer não diz de quem é o e-mail."}
+{"data": "2026-12-14", "rodada": "04h", "hora": "04:18", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado ad75bed: dois toques mandam um e-mail só; sobras no diário e no aviso."}
