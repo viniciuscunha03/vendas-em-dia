@@ -1357,6 +1357,13 @@
     /* tarefa 6, etapa 2: positivação, a parte dos clientes ativos que comprou no mês (igual ao servidor) */
     var at = ativos(h), atA = ativos(aa), cp = compraram(mi, h), cpA = compraram(ai, aa);
     var positivacao = "Positivação: " + porcentagem(cp, at) + "% dos clientes ativos (" + cp + " de " + at + "). " + periodoAnt + ": " + porcentagem(cpA, atA) + "%.";
+    /* quem está ativo e ainda não comprou no mês, para chamar pela ficha (igual ao servidor) */
+    var ultimo = {};
+    peds.forEach(function (p) { var d = dono[p.id]; if (d && p.data <= h && p.data > (ultimo[d] || "")) ultimo[d] = p.data; });
+    var faltam = Object.keys(ultimo).map(Number).sort(function (a, b) { return ultimo[a] < ultimo[b] ? -1 : ultimo[a] > ultimo[b] ? 1 : a - b; })
+      .map(function (cid) { var c = um("contatos", cid), d = ultimo[cid];
+        return d < mi && diasEntre(d, h) <= REGRAS.dias_parado && c && !naoChamarDe(c) && c.etapa !== "Encerrado" ? { id: cid, nome: nomeCliente(c), ultimo: "Último pedido há " + diasEntre(d, h) + " dias" } : null; })
+      .filter(Boolean);
     var convs = {}, principais = {};  /* só conversas de cliente, como a Caixa (igual ao servidor) */
     todos("conversas", function (cv) { return cv.categoria === "principal"; }).forEach(function (cv) { principais[cv.id] = 1; });
     todos("mensagens", null, porChaves("quando", "id")).forEach(function (m) { if (principais[m.conversa_id]) (convs[m.conversa_id] = convs[m.conversa_id] || []).push(m); });
@@ -1374,7 +1381,7 @@
     var nums = [
       { nome: "Vendido no mês", valor: dinheiro(vend), unidade: "", comparacao: periodoAnt + ": " + dinheiro(vendAnt) + ". " + difVendido(vend, vendAnt), definicao: "Soma dos valores dos pedidos de 01/" + h.slice(5, 7) + " até hoje." },
       { nome: "Clientes ativos", valor: ativos(h), unidade: "clientes", comparacao: "Em " + (+aa.slice(8, 10)) + " de " + ma + ": " + plural(ativos(aa), "cliente", "clientes") + "." + difQtd(ativos(h), ativos(aa)), definicao: "Clientes diferentes com pelo menos um pedido nos últimos " + REGRAS.dias_parado + " dias, contados até hoje." },
-      { nome: "Compraram no mês", valor: compraram(mi, h), unidade: "clientes", comparacao: periodoAnt + ": " + plural(compraram(ai, aa), "cliente", "clientes") + "." + difQtd(compraram(mi, h), compraram(ai, aa)), definicao: "Clientes diferentes com pelo menos um pedido de 01/" + h.slice(5, 7) + " até hoje. Positivação: dos clientes ativos, quantos compraram no mês; a do mês passado usa os clientes ativos em " + (+aa.slice(8, 10)) + " de " + ma + ".", positivacao: positivacao },
+      { nome: "Compraram no mês", valor: compraram(mi, h), unidade: "clientes", comparacao: periodoAnt + ": " + plural(compraram(ai, aa), "cliente", "clientes") + "." + difQtd(compraram(mi, h), compraram(ai, aa)), definicao: "Clientes diferentes com pelo menos um pedido de 01/" + h.slice(5, 7) + " até hoje. Positivação: dos clientes ativos, quantos compraram no mês; a do mês passado usa os clientes ativos em " + (+aa.slice(8, 10)) + " de " + ma + ".", positivacao: positivacao, faltam: faltam },
       { nome: "Contatos registrados", valor: contatosN(mi, h), unidade: "contatos", comparacao: periodoAnt + ": " + plural(contatosN(ai, aa), "contato", "contatos") + "." + difQtd(contatosN(mi, h), contatosN(ai, aa)), definicao: "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês." },
       /* tarefa 6, etapa 4: tempo de resposta em horas de expediente, o do meio (igual ao servidor) */
       { nome: "Tempo de resposta", valor: resp.length ? ESPERA.rotuloTempo(ESPERA.mediana(resp)) : "Nenhuma mensagem", unidade: "",

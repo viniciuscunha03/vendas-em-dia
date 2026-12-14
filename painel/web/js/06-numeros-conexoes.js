@@ -51,6 +51,13 @@ TELAS.numeros = function () {
           el("h2", { "class": "nm", text: n.nome }), el("p", { "class": "cmp", text: n.comparacao }),
           /* tarefa 6, etapa 2: a positivação vai junto de Compraram no mês, sem um número a mais na tela */
           n.positivacao ? el("p", { "class": "cmp", k: "positivacao", text: n.positivacao }) : null,
+          /* sobra da usuária de teste (13/12): quem está ativo e ainda não comprou no mês, com a ficha a um toque para chamar */
+          n.faltam && n.faltam.length ? el("details", { "class": "dobra faltam" }, [
+            el("summary", { k: "faltam" }, "Ainda não compraram no mês: " + plural(n.faltam.length, "cliente", "clientes")),
+            el("ul", { "class": "lista faltam-l" }, n.faltam.map(function (c) {
+              return el("li", null, link([el("span", { "class": "tx" }, [el("span", { "class": "nome", text: c.nome }), el("span", { "class": "b", text: c.ultimo })]), icone("seta", 18)],
+                "#/clientes/" + c.id, { "class": "lin", k: "falta:" + c.id }));
+            }))]) : null,
           el("details", { "class": "dobra" }, [el("summary", { k: "como-" + i }, "Como se conta"), el("p", { "class": "nota", text: n.definicao })])
         ]);
       })),

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-yEGX7CSgr7OIW9nnbDi5M5DoI/PWGAk51RIGwqF80l4='; style-src 'sha256-f5kSGR7QHi/n/uNRJRp7024ZITv+eGIu0Z9/RC6jYT0='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eoVMer986eMDeylL5/lrCDzQ6+9fKUsXXUTqYIzQp/g='; style-src 'sha256-O3shSaphfqe3glxPwVUdv4z44nXYeXQxXrpULKDl16g='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -647,6 +647,8 @@ mark.atual{background:var(--destaque);color:var(--sobre-acao)}
 .num .nm{font-weight:var(--p-medio);font-size:var(--t-corpo);margin-top:var(--e2)}
 .num .cmp{font-size:var(--t-meta);color:var(--suave)}
 .num details{margin-top:var(--e1)}
+.faltam-l{margin-top:var(--e2)}
+.faltam-l .nome,.faltam-l .b{display:block}
 .evo{display:grid;gap:var(--e3);margin-top:var(--e5)}
 .evo-quadro{padding:var(--e2) var(--e4);overflow-x:auto}
 .evo-t{width:100%;border-collapse:collapse;font-size:var(--t-corpo)}
@@ -2578,6 +2580,13 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     /* tarefa 6, etapa 2: positivação, a parte dos clientes ativos que comprou no mês (igual ao servidor) */
     var at = ativos(h), atA = ativos(aa), cp = compraram(mi, h), cpA = compraram(ai, aa);
     var positivacao = "Positivação: " + porcentagem(cp, at) + "% dos clientes ativos (" + cp + " de " + at + "). " + periodoAnt + ": " + porcentagem(cpA, atA) + "%.";
+    /* quem está ativo e ainda não comprou no mês, para chamar pela ficha (igual ao servidor) */
+    var ultimo = {};
+    peds.forEach(function (p) { var d = dono[p.id]; if (d && p.data <= h && p.data > (ultimo[d] || "")) ultimo[d] = p.data; });
+    var faltam = Object.keys(ultimo).map(Number).sort(function (a, b) { return ultimo[a] < ultimo[b] ? -1 : ultimo[a] > ultimo[b] ? 1 : a - b; })
+      .map(function (cid) { var c = um("contatos", cid), d = ultimo[cid];
+        return d < mi && diasEntre(d, h) <= REGRAS.dias_parado && c && !naoChamarDe(c) && c.etapa !== "Encerrado" ? { id: cid, nome: nomeCliente(c), ultimo: "Último pedido há " + diasEntre(d, h) + " dias" } : null; })
+      .filter(Boolean);
     var convs = {}, principais = {};  /* só conversas de cliente, como a Caixa (igual ao servidor) */
     todos("conversas", function (cv) { return cv.categoria === "principal"; }).forEach(function (cv) { principais[cv.id] = 1; });
     todos("mensagens", null, porChaves("quando", "id")).forEach(function (m) { if (principais[m.conversa_id]) (convs[m.conversa_id] = convs[m.conversa_id] || []).push(m); });
@@ -2595,7 +2604,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var nums = [
       { nome: "Vendido no mês", valor: dinheiro(vend), unidade: "", comparacao: periodoAnt + ": " + dinheiro(vendAnt) + ". " + difVendido(vend, vendAnt), definicao: "Soma dos valores dos pedidos de 01/" + h.slice(5, 7) + " até hoje." },
       { nome: "Clientes ativos", valor: ativos(h), unidade: "clientes", comparacao: "Em " + (+aa.slice(8, 10)) + " de " + ma + ": " + plural(ativos(aa), "cliente", "clientes") + "." + difQtd(ativos(h), ativos(aa)), definicao: "Clientes diferentes com pelo menos um pedido nos últimos " + REGRAS.dias_parado + " dias, contados até hoje." },
-      { nome: "Compraram no mês", valor: compraram(mi, h), unidade: "clientes", comparacao: periodoAnt + ": " + plural(compraram(ai, aa), "cliente", "clientes") + "." + difQtd(compraram(mi, h), compraram(ai, aa)), definicao: "Clientes diferentes com pelo menos um pedido de 01/" + h.slice(5, 7) + " até hoje. Positivação: dos clientes ativos, quantos compraram no mês; a do mês passado usa os clientes ativos em " + (+aa.slice(8, 10)) + " de " + ma + ".", positivacao: positivacao },
+      { nome: "Compraram no mês", valor: compraram(mi, h), unidade: "clientes", comparacao: periodoAnt + ": " + plural(compraram(ai, aa), "cliente", "clientes") + "." + difQtd(compraram(mi, h), compraram(ai, aa)), definicao: "Clientes diferentes com pelo menos um pedido de 01/" + h.slice(5, 7) + " até hoje. Positivação: dos clientes ativos, quantos compraram no mês; a do mês passado usa os clientes ativos em " + (+aa.slice(8, 10)) + " de " + ma + ".", positivacao: positivacao, faltam: faltam },
       { nome: "Contatos registrados", valor: contatosN(mi, h), unidade: "contatos", comparacao: periodoAnt + ": " + plural(contatosN(ai, aa), "contato", "contatos") + "." + difQtd(contatosN(mi, h), contatosN(ai, aa)), definicao: "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês." },
       /* tarefa 6, etapa 4: tempo de resposta em horas de expediente, o do meio (igual ao servidor) */
       { nome: "Tempo de resposta", valor: resp.length ? ESPERA.rotuloTempo(ESPERA.mediana(resp)) : "Nenhuma mensagem", unidade: "",
@@ -6130,6 +6139,13 @@ TELAS.numeros = function () {
           el("h2", { "class": "nm", text: n.nome }), el("p", { "class": "cmp", text: n.comparacao }),
           /* tarefa 6, etapa 2: a positivação vai junto de Compraram no mês, sem um número a mais na tela */
           n.positivacao ? el("p", { "class": "cmp", k: "positivacao", text: n.positivacao }) : null,
+          /* sobra da usuária de teste (13/12): quem está ativo e ainda não comprou no mês, com a ficha a um toque para chamar */
+          n.faltam && n.faltam.length ? el("details", { "class": "dobra faltam" }, [
+            el("summary", { k: "faltam" }, "Ainda não compraram no mês: " + plural(n.faltam.length, "cliente", "clientes")),
+            el("ul", { "class": "lista faltam-l" }, n.faltam.map(function (c) {
+              return el("li", null, link([el("span", { "class": "tx" }, [el("span", { "class": "nome", text: c.nome }), el("span", { "class": "b", text: c.ultimo })]), icone("seta", 18)],
+                "#/clientes/" + c.id, { "class": "lin", k: "falta:" + c.id }));
+            }))]) : null,
           el("details", { "class": "dobra" }, [el("summary", { k: "como-" + i }, "Como se conta"), el("p", { "class": "nota", text: n.definicao })])
         ]);
       })),

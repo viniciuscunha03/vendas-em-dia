@@ -111,6 +111,16 @@ def principal():
             ativos = [n for n in x["nums"] if n["nm"] == "Clientes ativos"]
             if ativos and not ativos[0]["cmp"].startswith("Em 7 de novembro: "):
                 falhas.append("%s: Clientes ativos não compara com o mesmo dia do mês anterior: %r" % (nome, ativos[0]["cmp"]))
+            # sobra da usuária de teste (13/12): quem ainda não comprou no mês, a um toque da ficha
+            pg.click("[data-k=faltam]")
+            pg.wait_for_timeout(150)
+            n_f = pg.locator(".faltam-l li").count()
+            if n_f != 7:
+                falhas.append("%s: Ainda não compraram devia listar 7 clientes, listou %d" % (nome, n_f))
+            elif pg.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"):
+                falhas.append("%s: a lista de quem não comprou rola para o lado" % nome)
+            elif pg.locator(".faltam-l .lin").first.bounding_box()["height"] < 44:
+                falhas.append("%s: linha de quem não comprou com menos de 44 px" % nome)
             if antes:
                 # desde o recado do Vini de 10/12 (navegador_dica_tela.py) cada dica só aparece na tela de que fala; a
                 # primeira é do Início e de Tarefas, então é no Início que ela volta (antes o teste ia para Clientes)

@@ -1864,6 +1864,17 @@ class Painel(Reunioes):
         # A mesma regra de cliente ativo do cartão ao lado. Porcentagem com o meio para cima. Igual na demonstração.
         positivacao = "Positivação: %d%% dos clientes ativos (%d de %d). %s: %d%%." % (
             u.porcentagem(comp, ativos), comp, ativos, periodo_ant, u.porcentagem(comp_ant, ativos_ant))
+        # sobra da usuária de teste (13/12): quem está ativo e ainda não comprou no mês, para chamar pela ficha. Quem pediu
+        # para não ser chamado e os encerrados ficam fora. Quem está há mais tempo sem comprar vem primeiro. Igual na demonstração.
+        ultimo = {}
+        for p in pedidos:
+            if dono[p["id"]] and p["data"] <= hoje and p["data"] > ultimo.get(dono[p["id"]], ""):
+                ultimo[dono[p["id"]]] = p["data"]
+        faltam = []
+        for cid, data in sorted(ultimo.items(), key=lambda x: (x[1], x[0])):
+            c = self.reg.um("contatos", cid)
+            if data < mes_ini and u.dias_entre(data, hoje) <= self.regras["dias_parado"] and c and not self.nao_chamar(c) and c["etapa"] != "Encerrado":
+                faltam.append({"id": cid, "nome": self.nome_cliente(c), "ultimo": "Último pedido há %d dias" % u.dias_entre(data, hoje)})
         # revisor (13/12): só conversas de cliente (categoria principal, a mesma regra da Caixa); fornecedor e promoção ficam fora
         principais = {cv["id"] for cv in self.reg.todos("conversas", "categoria='principal'")}
         conversas = {}
@@ -1888,7 +1899,7 @@ class Painel(Reunioes):
              "comparacao": "%s: %s." % (periodo_ant, u.plural(comp_ant, "cliente", "clientes")) + diferenca(comp, comp_ant),
              "definicao": "Clientes diferentes com pelo menos um pedido de 01/%s até hoje. Positivação: dos clientes ativos, quantos "
                           "compraram no mês; a do mês passado usa os clientes ativos em %d de %s." % (hoje[5:7], int(ant_ate[8:10]), mes_ant),
-             "positivacao": positivacao},
+             "positivacao": positivacao, "faltam": faltam},
             {"nome": "Contatos registrados", "valor": cont, "unidade": "contatos",
              "comparacao": "%s: %s." % (periodo_ant, u.plural(cont_ant, "contato", "contatos")) + diferenca(cont, cont_ant),
              "definicao": "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês."},

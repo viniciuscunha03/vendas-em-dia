@@ -637,6 +637,8 @@ mark.atual{background:var(--destaque);color:var(--sobre-acao)}
 .num .nm{font-weight:var(--p-medio);font-size:var(--t-corpo);margin-top:var(--e2)}
 .num .cmp{font-size:var(--t-meta);color:var(--suave)}
 .num details{margin-top:var(--e1)}
+.faltam-l{margin-top:var(--e2)}
+.faltam-l .nome,.faltam-l .b{display:block}
 .evo{display:grid;gap:var(--e3);margin-top:var(--e5)}
 .evo-quadro{padding:var(--e2) var(--e4);overflow-x:auto}
 .evo-t{width:100%;border-collapse:collapse;font-size:var(--t-corpo)}
