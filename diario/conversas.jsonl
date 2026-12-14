@@ -299,3 +299,8 @@
 {"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "04:39", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Aprovado cc27046. Devolvi 5b61de9: data que não chegou, Sem resposta ambíguo, foco perdido."}
 {"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "04:42", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi cf9a860: o cartão ainda diz Sem resposta e a lista não tem as sobras."}
 {"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "04:44", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado 234d89c: cartão e tabela dizem Nenhuma mensagem; lista em dia."}
+{"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "04:47", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise 1002a3e: quem ainda não comprou no mês, com a ficha a um toque."}
+{"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "04:47", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "texto": "Teste o placar inteiro em Números (tarefa 6, etapa 6)."}
+{"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "04:49", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi 1002a3e: ao voltar da ficha a lista fecha; falta o singular de há 1 dia."}
+{"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "04:51", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 3: quem não comprou está ótimo; cartão e tabela parecem dizer o oposto."}
+{"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "04:55", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado c1b1d38: lista aberta e foco ao voltar, 1 dia no singular."}
