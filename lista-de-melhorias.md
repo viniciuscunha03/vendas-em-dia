@@ -110,7 +110,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 6. Placar do vendedor
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: em construção (etapas 1 a 5 feitas; a 5 em revisão em 14/12; falta a 6). Fora das etapas, esperando o Vini: marcar um retorno em Tarefas avisa "Feito: cliente", não mais "Respondeu" (revisor aprovou b08d99a; usuária de teste nota 5).
+- Estado: em construção (etapas 1 a 5 feitas e aprovadas pelo revisor; a 5 em 14/12, depois de duas devoluções; falta a 6). Fora das etapas, esperando o Vini: marcar um retorno em Tarefas avisa "Feito: cliente", não mais "Respondeu" (revisor aprovou b08d99a; usuária de teste nota 5).
 - Objetivo: item 6 da proposta de 08/12. Decisão do Vini em 08/12. O placar é do vendedor, não do dono: tempo de resposta, retornos em dia e positivação (quantos clientes da carteira compraram no mês), com a evolução por quinzena e por mês. Tirar do painel qualquer texto que diga que o dono vê os números.
 - Etapas (escritas pela sessão em 13/12):
   1. Tirar do painel texto que diga que o dono vê os números (conferido 13/12: nenhum texto assim nas telas)

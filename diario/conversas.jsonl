@@ -293,3 +293,9 @@
 {"data": "2026-12-14", "rodada": "04h", "hora": "04:27", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 11, "texto": "Aprovado 153a3c1; sobras: título vazio virava None, faltava teste de navegador."}
 {"data": "2026-12-14", "rodada": "04h", "hora": "04:27", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "tarefa": 11, "texto": "Nota 4: entendi as duas; depois de confirmar não sei o que virou das antigas."}
 {"data": "2026-12-14", "rodada": "04h", "hora": "04:28", "de": "sessao", "para": "revisor", "tipo": "decisao", "tarefa": 11, "texto": "As tarefas antigas da Cantina não existem na base; fica como sobra, não cabe agora."}
+{"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "04:32", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise cc27046 (sobras da Cantina) e 5b61de9 (Como evoluiu em Números)."}
+{"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "04:32", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "texto": "Diga se você está melhorando, pela evolução em Números."}
+{"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "04:33", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 3: positivação piorou; tempo de resposta sem comparação; a data 13/12 confunde."}
+{"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "04:39", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Aprovado cc27046. Devolvi 5b61de9: data que não chegou, Sem resposta ambíguo, foco perdido."}
+{"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "04:42", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi cf9a860: o cartão ainda diz Sem resposta e a lista não tem as sobras."}
+{"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "04:44", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado 234d89c: cartão e tabela dizem Nenhuma mensagem; lista em dia."}
