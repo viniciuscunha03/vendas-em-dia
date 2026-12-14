@@ -70,7 +70,7 @@ class TestNoPainel(unittest.TestCase):
         p = apoio.painel()
         c = cartao(p)
         self.assertEqual((c["valor"], c["unidade"], c["comparacao"]),
-                         ("0 de 3", "", "Feitos até a data: 0% dos que venceram até hoje. 1 a 7 de novembro: nenhum venceu."))
+                         ("0 de 3", "", "Feitos até a data: 0% dos que venceram até hoje. 1 a 7 de novembro: 100%."))  # 14/12: tarefa de 05/11 feita no dia
         chamar(p, "POST", "/api/tarefas/12", {})
         self.assertEqual(p.reg.um("atividades", 12)["feito_em"], "2026-12-07T10:40")
         self.assertEqual(cartao(p)["valor"], "1 de 4")

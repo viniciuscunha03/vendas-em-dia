@@ -82,7 +82,7 @@ class TestFrasePlacar(unittest.TestCase):
     def test_na_tela_da_demonstracao(self):
         r = chamar(apoio.painel(), "GET", "/api/numeros")[1]
         self.assertEqual(r["evolucao"]["resumo"], "Comparado com 1 a 7 de novembro: positivação melhor (22% contra 15%); "
-                         "tempo de resposta sem dado para comparar; retornos em dia sem dado para comparar.")
+                         "tempo de resposta sem dado para comparar; retornos em dia pior (0% contra 100%).")
 
 
 class TestEvolucaoNaTela(unittest.TestCase):
@@ -118,6 +118,8 @@ class TestEvolucaoNaTela(unittest.TestCase):
         self.assertEqual((nov["positivacao"], nov["positivacao_de"]), ("%d%%" % u.porcentagem(comp, at), "%d de %d" % (comp, at)))
         rt = retornos_em_dia(reg.todos("atividades", "tipo='tarefa'"), self.p._retornos_de_clientes(), "2026-11-01", "2026-11-30")
         self.assertEqual(nov["retornos"], ("%d de %d" % rt) if rt[1] else "Nenhum venceu")
+        self.assertEqual(nov["retornos"], "4 de 5")  # 14/12: tarefas fictícias de novembro, uma feita depois do dia
+        self.assertEqual(self.r["evolucao"]["meses"][2]["retornos"], "1 de 2")  # outubro
 
     def test_tela_mostra_a_evolucao(self):
         with open(os.path.join(apoio.RAIZ, "web", "js", "06-numeros-conexoes.js"), encoding="utf-8") as f:

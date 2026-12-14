@@ -886,6 +886,111 @@
     "gmail_thread_id": "",
     "google_event_id": "",
     "whatsapp_id": ""
+   },
+   {
+    "id": 16,
+    "tipo": "tarefa",
+    "titulo": "Enviar o catálogo de Natal",
+    "corpo": "",
+    "quando": "2026-10-20T15:00",
+    "vence": "2026-10-20",
+    "feito": 1,
+    "origem": "painel",
+    "resultado": "",
+    "hubspot_id": "",
+    "gmail_thread_id": "",
+    "google_event_id": "",
+    "whatsapp_id": ""
+   },
+   {
+    "id": 17,
+    "tipo": "tarefa",
+    "titulo": "Confirmar a entrega de outubro",
+    "corpo": "",
+    "quando": "2026-10-30T10:00",
+    "vence": "2026-10-28",
+    "feito": 1,
+    "origem": "painel",
+    "resultado": "",
+    "hubspot_id": "",
+    "gmail_thread_id": "",
+    "google_event_id": "",
+    "whatsapp_id": ""
+   },
+   {
+    "id": 18,
+    "tipo": "tarefa",
+    "titulo": "Mandar a tabela de novembro",
+    "corpo": "",
+    "quando": "2026-11-05T11:00",
+    "vence": "2026-11-05",
+    "feito": 1,
+    "origem": "painel",
+    "resultado": "",
+    "hubspot_id": "",
+    "gmail_thread_id": "",
+    "google_event_id": "",
+    "whatsapp_id": ""
+   },
+   {
+    "id": 19,
+    "tipo": "tarefa",
+    "titulo": "Combinar a reposição",
+    "corpo": "",
+    "quando": "2026-11-11T16:00",
+    "vence": "2026-11-12",
+    "feito": 1,
+    "origem": "painel",
+    "resultado": "",
+    "hubspot_id": "",
+    "gmail_thread_id": "",
+    "google_event_id": "",
+    "whatsapp_id": ""
+   },
+   {
+    "id": 20,
+    "tipo": "tarefa",
+    "titulo": "Retornar sobre as amostras",
+    "corpo": "",
+    "quando": "2026-11-20T09:30",
+    "vence": "2026-11-18",
+    "feito": 1,
+    "origem": "painel",
+    "resultado": "",
+    "hubspot_id": "",
+    "gmail_thread_id": "",
+    "google_event_id": "",
+    "whatsapp_id": ""
+   },
+   {
+    "id": 21,
+    "tipo": "tarefa",
+    "titulo": "Preparar a proposta de embalagens",
+    "corpo": "",
+    "quando": "2026-11-24T12:00",
+    "vence": "2026-11-24",
+    "feito": 1,
+    "origem": "painel",
+    "resultado": "",
+    "hubspot_id": "",
+    "gmail_thread_id": "",
+    "google_event_id": "",
+    "whatsapp_id": ""
+   },
+   {
+    "id": 22,
+    "tipo": "tarefa",
+    "titulo": "Confirmar o pagamento",
+    "corpo": "",
+    "quando": "2026-11-27T14:00",
+    "vence": "2026-11-27",
+    "feito": 1,
+    "origem": "painel",
+    "resultado": "",
+    "hubspot_id": "",
+    "gmail_thread_id": "",
+    "google_event_id": "",
+    "whatsapp_id": ""
    }
   ],
   "associacoes": [
@@ -1338,6 +1443,90 @@
     15,
     "negocio",
     1
+   ],
+   [
+    "atividade",
+    16,
+    "contato",
+    5
+   ],
+   [
+    "atividade",
+    16,
+    "empresa",
+    5
+   ],
+   [
+    "atividade",
+    17,
+    "contato",
+    6
+   ],
+   [
+    "atividade",
+    17,
+    "empresa",
+    6
+   ],
+   [
+    "atividade",
+    18,
+    "contato",
+    7
+   ],
+   [
+    "atividade",
+    18,
+    "empresa",
+    7
+   ],
+   [
+    "atividade",
+    19,
+    "contato",
+    5
+   ],
+   [
+    "atividade",
+    19,
+    "empresa",
+    5
+   ],
+   [
+    "atividade",
+    20,
+    "contato",
+    2
+   ],
+   [
+    "atividade",
+    20,
+    "empresa",
+    2
+   ],
+   [
+    "atividade",
+    21,
+    "contato",
+    3
+   ],
+   [
+    "atividade",
+    21,
+    "empresa",
+    3
+   ],
+   [
+    "atividade",
+    22,
+    "contato",
+    4
+   ],
+   [
+    "atividade",
+    22,
+    "empresa",
+    4
    ]
   ],
   "combinados": [

@@ -217,6 +217,18 @@ def gerar():
     ativ("anotacao", "Problema aberto", "Entrega atrasada em 27/11 e pedido incompleto em 02/12.", "2026-11-27T18:45", "Marta Lins",
          feito=0, negocio=1, resultado="problema")
 
+    # 14/12 (tarefa 6, sobra do revisor): tarefas feitas em outubro e novembro, para a evolução do placar ter histórico
+    # de retornos em dia. "quando" é a hora em que foi marcada feita; duas foram feitas depois do dia (atrasadas).
+    for titulo, pessoa, vence, quando in [
+            ("Enviar o catálogo de Natal", "Sérgio Alves", "2026-10-20", "2026-10-20T15:00"),
+            ("Confirmar a entrega de outubro", "Lúcia Moraes", "2026-10-28", "2026-10-30T10:00"),
+            ("Mandar a tabela de novembro", "Rita Campos", "2026-11-05", "2026-11-05T11:00"),
+            ("Combinar a reposição", "Sérgio Alves", "2026-11-12", "2026-11-11T16:00"),
+            ("Retornar sobre as amostras", "Renata Prado", "2026-11-18", "2026-11-20T09:30"),
+            ("Preparar a proposta de embalagens", "Caio Rezende", "2026-11-24", "2026-11-24T12:00"),
+            ("Confirmar o pagamento", "Joana Pimentel", "2026-11-27", "2026-11-27T14:00")]:
+        ativ("tarefa", titulo, "", quando, pessoa, vence=vence, feito=1)
+
     # tarefa 12, etapa 13: combinado da Marta do cenário de 08/12 ("silêncio e reclamação"): em 27/11 a Bia disse
     # "vou verificar e te retorno", sem dia, e não cumpriu. Promessa sem data não some: entra como combinado aberto.
     combinados = [{"evento_id": None, "contato_id": ct("Marta Lins")["id"], "negocio_id": None, "quem": "Nós", "tipo": "tarefa",
