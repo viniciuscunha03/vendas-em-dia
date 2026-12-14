@@ -93,8 +93,12 @@ def rodar(b, largo, falhas):
         falhas.append("%s: a tela Reunião registrada devia dizer o que foi para a ficha, sem outro Desfazer" % nome)
     # revisor (14/12, 10h49): o texto é fixo (não some aos 7 s, a tela não pula) e o Ver ficha fica à vista sem rolar
     caixa = pg.locator("[data-k=pos-ficha]").bounding_box()
-    if not caixa or caixa["y"] + caixa["height"] > pg.viewport_size["height"]:
-        falhas.append("%s: o Ver ficha não está à vista sem rolar: %s" % (nome, caixa))
+    centro_e_ele = caixa and pg.evaluate("([x, y]) => { var e = document.elementFromPoint(x, y); return !!e && !!e.closest('[data-k=pos-ficha]'); }",
+                                         [caixa["x"] + caixa["width"] / 2, caixa["y"] + caixa["height"] / 2])
+    abas = pg.evaluate("() => { var a = document.querySelector('.abas'); if (!a) return null; var r = a.getBoundingClientRect(); return r.height && getComputedStyle(a).display !== 'none' ? r.top : null; }")
+    fim_visivel = abas if abas is not None else pg.viewport_size["height"]
+    if not caixa or caixa["y"] + caixa["height"] > fim_visivel or not centro_e_ele:
+        falhas.append("%s: o Ver ficha não está à vista sem rolar (acima da barra de abas): %s, abas em %s" % (nome, caixa, abas))
     pg.wait_for_timeout(7500)
     depois = pg.locator("[data-k=pos-ficha]").bounding_box()
     if not pg.locator("[data-k=pos-feito-levado]").count() or not depois or abs(depois["y"] - caixa["y"]) > 1:

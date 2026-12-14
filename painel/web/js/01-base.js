@@ -155,7 +155,8 @@ function avisoNoFluxo(prefixo, k) {
     t.hidden = true; clearTimeout(TORRADA_T);
   }
   var a = TORRADA_FLUXO;
-  if (a && a.ate === null) a.ate = Date.now() + 7000;
+  /* revisor (14/12): se ela só abre a ficha muito depois, o aviso velho com Desfazer não aparece mais */
+  if (a && a.ate === null) a.ate = Date.now() - a.desde > 60000 ? 0 : Date.now() + 7000;
   if (!a || Date.now() >= a.ate) { TORRADA_FLUXO = null; return null; }
   var caixa = el("div", { "class": "aviso-fluxo", role: "status", k: k }, [el("span", { text: a.texto }),
     a.desfazer ? el("button", { type: "button", k: k + "-desfazer", on: { click: function () { TORRADA_FLUXO = null; desfazer(); } } }, "Desfazer") : null]);
@@ -171,7 +172,7 @@ function trechoFixoDoAviso(prefixo, id) {
   if (t && !t.hidden && t.textContent.indexOf(prefixo) !== -1) {
     var sp = t.querySelector("span"), texto = sp ? sp.textContent : t.textContent;
     /* ate nulo: os 7 s do quadro da ficha só começam quando ela abre a ficha */
-    TORRADA_FLUXO = { texto: texto, desfazer: !!t.querySelector("[data-k=desfazer]"), ate: null };
+    TORRADA_FLUXO = { texto: texto, desfazer: !!t.querySelector("[data-k=desfazer]"), ate: null, desde: Date.now() };
     t.hidden = true; clearTimeout(TORRADA_T);
     FEITO_LEVADO = { id: id, texto: texto.slice(texto.indexOf(prefixo)) };
   }
