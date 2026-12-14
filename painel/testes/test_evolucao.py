@@ -67,8 +67,12 @@ class TestEvolucaoNaTela(unittest.TestCase):
         mes = self.r["evolucao"]["meses"][0]
         self.assertIn("%s dos clientes ativos (%s)" % (mes["positivacao"], mes["positivacao_de"]), nums["Compraram no mês"]["positivacao"])
         self.assertEqual(mes["retornos"], nums["Retornos em dia"]["valor"] if nums["Retornos em dia"]["valor"] != "Nenhum" else "Nenhum venceu")
-        self.assertEqual(mes["resposta"], nums["Tempo de resposta"]["valor"] if nums["Tempo de resposta"]["valor"] != "Sem resposta" else "Nenhuma mensagem")
+        self.assertEqual(mes["resposta"], nums["Tempo de resposta"]["valor"])
         self.assertEqual(self.r["evolucao"]["meses"][1]["resposta"], "Nenhuma mensagem")  # revisor (14/12): não "Sem resposta"
+        p = apoio.painel()
+        p.reg.db.execute("DELETE FROM mensagens")
+        nums = {n["nome"]: n for n in chamar(p, "GET", "/api/numeros")[1]["numeros"]}
+        self.assertEqual(nums["Tempo de resposta"]["valor"], "Nenhuma mensagem")  # o cartão diz o mesmo que a tabela
         self.assertEqual(self.r["evolucao"]["quinzenas"][0]["positivacao"], mes["positivacao"])  # 1 a 7 de dezembro, o mesmo período
 
     def test_novembro_com_a_conta_do_periodo(self):

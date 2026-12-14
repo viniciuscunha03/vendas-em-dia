@@ -1893,7 +1893,7 @@ class Painel(Reunioes):
              "comparacao": "%s: %s." % (periodo_ant, u.plural(cont_ant, "contato", "contatos")) + diferenca(cont, cont_ant),
              "definicao": "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês."},
             # tarefa 6, etapa 4: tempo de resposta em horas de expediente, o do meio
-            {"nome": "Tempo de resposta", "valor": esp_.rotulo_tempo(esp_.mediana(resp)) if resp else "Sem resposta",
+            {"nome": "Tempo de resposta", "valor": esp_.rotulo_tempo(esp_.mediana(resp)) if resp else "Nenhuma mensagem",
              "unidade": "", "comparacao": texto_resposta(resp, resp_ant, periodo_ant),
              "definicao": "Da primeira mensagem do cliente até a sua resposta, contando só o seu horário de trabalho "
                           "(Bem-estar), por isso pode ser menor que a espera da Caixa, que conta as horas corridas. Vale o "
