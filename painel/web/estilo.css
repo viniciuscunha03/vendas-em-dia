@@ -641,6 +641,7 @@ mark.atual{background:var(--destaque);color:var(--sobre-acao)}
 .sec-t.sec-grande{font-size:var(--t-item);font-weight:var(--p-forte);color:var(--tinta)}
 .faltam-l .nome,.faltam-l .b{display:block}
 .evo{display:grid;gap:var(--e3);margin-top:var(--e5)}
+.evo-resumo{font-size:var(--t-corpo)}
 .evo-quadro{padding:var(--e2) var(--e4);overflow-x:auto}
 .evo-t{width:100%;border-collapse:collapse;font-size:var(--t-corpo)}
 .evo-t th,.evo-t td{text-align:left;padding:var(--e3) var(--e2);border-bottom:1px solid var(--traco);vertical-align:top}

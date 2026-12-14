@@ -51,6 +51,38 @@ class TestPeriodos(unittest.TestCase):
         self.assertEqual(json.loads(saida), py)
 
 
+class TestFrasePlacar(unittest.TestCase):
+    """Usuária de teste (14/12): a resposta pronta de "estou melhor ou pior", contra o mesmo período do mês passado."""
+    CASOS = [
+        [[2, 9], [1, 7], [300, 500, 700], [600, 900], [3, 4], [1, 2], "1 a 7 de novembro"],
+        [[1, 4], [1, 2], [480], [470], [0, 3], [0, 0], "1 a 7 de novembro"],
+        [[0, 0], [1, 2], [], [60], [1, 1], [1, 1], "1 de março"],
+    ]
+    ESPERADO = [
+        "Contra 1 a 7 de novembro: positivação melhor (22% contra 14%); tempo de resposta melhor (8 h contra 13 h); retornos em dia melhor (75% contra 50%).",
+        "Contra 1 a 7 de novembro: positivação pior (25% contra 50%); tempo de resposta igual (8 h contra 8 h); retornos em dia sem dado para comparar.",
+        "Contra 1 de março: positivação sem dado para comparar; tempo de resposta sem dado para comparar; retornos em dia igual (100% contra 100%).",
+    ]
+
+    def test_frases(self):
+        from servidor.nucleo import frase_placar
+        self.assertEqual([frase_placar(*c) for c in self.CASOS], self.ESPERADO)
+
+    @unittest.skipUnless(shutil.which("node"), "Node não instalado")
+    def test_igual_na_demonstracao(self):
+        prog = ("global.window={DADOS_FICTICIOS:require(%r),DESCRICOES_CONEXOES:require(%r),console:console,ATRASO_ANALISE:0};"
+                "require(%r);process.stdout.write(JSON.stringify(%s.map(function(c){return window.BackendDemo.frasePlacar.apply(null,c);})))"
+                % (os.path.join(apoio.RAIZ, "dados", "ficticios.json"), os.path.join(apoio.RAIZ, "conectores", "descricoes.json"),
+                   os.path.join(apoio.RAIZ, "web", "demo", "backend-demo.js"), json.dumps(self.CASOS)))
+        saida = subprocess.run(["node", "-e", prog], capture_output=True, text=True, timeout=60, check=True).stdout
+        self.assertEqual(json.loads(saida), self.ESPERADO)
+
+    def test_na_tela_da_demonstracao(self):
+        r = chamar(apoio.painel(), "GET", "/api/numeros")[1]
+        self.assertEqual(r["evolucao"]["resumo"], "Contra 1 a 7 de novembro: positivação melhor (22% contra 15%); "
+                         "tempo de resposta sem dado para comparar; retornos em dia sem dado para comparar.")
+
+
 class TestEvolucaoNaTela(unittest.TestCase):
     def setUp(self):
         self.p = apoio.painel()   # relógio em 07/12/2026
@@ -90,6 +122,7 @@ class TestEvolucaoNaTela(unittest.TestCase):
             js = f.read()
         self.assertIn('k: "evolucao"', js)
         self.assertIn('"Por quinzena"', js)
+        self.assertIn('k: "evo-resumo"', js)
 
 
 if __name__ == "__main__":

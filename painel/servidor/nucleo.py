@@ -137,6 +137,35 @@ def periodos_evolucao(hoje):
     return {"quinzenas": quinzenas, "meses": meses}
 
 
+def frase_placar(pos, pos_ant, resp, resp_ant, ret, ret_ant, periodo_ant):
+    """Tarefa 6, etapa 6 (usuária de teste, 14/12: "falta a frase pronta de melhor ou pior"): o mês até hoje contra o
+    mesmo período do mês passado, nos três números do placar. pos: (compraram, ativos); resp: lista de minutos;
+    ret: (em dia, venceram). Sem dado nos dois lados, diz "sem dado para comparar". Igual na demonstração."""
+    def veredito(agora, antes, menor_melhor=False):
+        if agora == antes:
+            return "igual"
+        return "melhor" if (agora < antes) == menor_melhor else "pior"
+    partes = []
+    if pos[1] and pos_ant[1]:
+        a, b = u.porcentagem(*pos), u.porcentagem(*pos_ant)
+        partes.append("positivação %s (%d%% contra %d%%)" % (veredito(a, b), a, b))
+    else:
+        partes.append("positivação sem dado para comparar")
+    if resp and resp_ant:
+        a, b = esp_.mediana(resp), esp_.mediana(resp_ant)
+        ra, rb = esp_.rotulo_tempo(a), esp_.rotulo_tempo(b)
+        # "8 h contra 8 h" é igual para quem lê, mesmo com minutos diferentes
+        partes.append("tempo de resposta %s (%s contra %s)" % ("igual" if ra == rb else veredito(a, b, True), ra, rb))
+    else:
+        partes.append("tempo de resposta sem dado para comparar")
+    if ret[1] and ret_ant[1]:
+        a, b = u.porcentagem(*ret), u.porcentagem(*ret_ant)
+        partes.append("retornos em dia %s (%d%% contra %d%%)" % (veredito(a, b), a, b))
+    else:
+        partes.append("retornos em dia sem dado para comparar")
+    return "Contra %s: %s." % (periodo_ant, "; ".join(partes))
+
+
 def texto_resposta(resp, ant, periodo_ant):
     frase = ("Conta %s, só no seu horário de trabalho." % u.plural(len(resp), "resposta", "respostas")) if resp else "Nenhuma resposta neste mês ainda."
     return frase + " %s: %s" % (periodo_ant, (esp_.rotulo_tempo(esp_.mediana(ant)) + ".") if ant else "nenhuma resposta.")
@@ -1928,6 +1957,7 @@ class Painel(Reunioes):
                     # revisor (14/12): "Sem resposta" parecia "você não respondeu"; aqui é que não houve mensagem para medir
                     "resposta": esp_.rotulo_tempo(esp_.mediana(rs)) if rs else "Nenhuma mensagem"}
         evolucao = {k: [linha_evolucao(*x) for x in v] for k, v in periodos_evolucao(hoje).items()}
+        evolucao["resumo"] = frase_placar((comp, ativos), (comp_ant, ativos_ant), resp, resp_ant, ret, ret_ant, periodo_ant)
         funis = []
         for nome in self.funis:
             f = self.funil(nome)

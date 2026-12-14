@@ -2509,6 +2509,8 @@ function evolucaoPlacar(e) {
   var linhas = e[NUM.evo] || [];
   return el("section", { "class": "evo", "aria-label": "Como evoluiu", k: "evolucao" }, [
     el("h2", { "class": "sec-t sec-grande", text: "Como evoluiu" }),
+    /* usuária de teste (14/12): a resposta pronta de "estou melhor ou pior", no mesmo período, antes da tabela */
+    e.resumo ? el("p", { "class": "evo-resumo", k: "evo-resumo", text: e.resumo }) : null,
     el("div", { "class": "segs", role: "group", "aria-label": "Ver por" }, [["quinzenas", "Por quinzena"], ["meses", "Por mês"]].map(function (x) {
       return el("button", { type: "button", "class": "seg", "aria-pressed": NUM.evo === x[0] ? "true" : "false", k: "evo-" + x[0],
         on: { click: function () { NUM.evo = x[0]; atualizar(); } } }, x[1]);
@@ -2521,7 +2523,7 @@ function evolucaoPlacar(e) {
         })));
       }))
     ])),
-    el("p", { "class": "nota", text: "A positivação de cada período usa os clientes ativos no último dia dele." })
+    el("p", { "class": "nota", text: "A tabela mostra cada período inteiro; o primeiro vai até hoje. A positivação de cada período usa os clientes ativos no último dia dele." })
   ]);
 }
 TELAS.numeros = function () {

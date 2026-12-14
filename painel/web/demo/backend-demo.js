@@ -1330,6 +1330,18 @@
     }
     return { quinzenas: quinzenas, meses: meses };
   }
+  /* tarefa 6, etapa 6: o mês até hoje contra o mesmo período do mês passado, em uma frase (igual ao servidor, frase_placar) */
+  function frasePlacar(pos, posA, resp, respA, ret, retA, periodoAnt) {
+    function veredito(a, b, menorMelhor) { return a === b ? "igual" : ((a < b) === !!menorMelhor ? "melhor" : "pior"); }
+    var p = [], a, b;
+    if (pos[1] && posA[1]) { a = porcentagem(pos[0], pos[1]); b = porcentagem(posA[0], posA[1]); p.push("positivação " + veredito(a, b) + " (" + a + "% contra " + b + "%)"); }
+    else p.push("positivação sem dado para comparar");
+    if (resp.length && respA.length) { a = ESPERA.mediana(resp); b = ESPERA.mediana(respA); var ra = ESPERA.rotuloTempo(a), rb = ESPERA.rotuloTempo(b); p.push("tempo de resposta " + (ra === rb ? "igual" : veredito(a, b, true)) + " (" + ra + " contra " + rb + ")"); }
+    else p.push("tempo de resposta sem dado para comparar");
+    if (ret[1] && retA[1]) { a = porcentagem(ret[0], ret[1]); b = porcentagem(retA[0], retA[1]); p.push("retornos em dia " + veredito(a, b) + " (" + a + "% contra " + b + "%)"); }
+    else p.push("retornos em dia sem dado para comparar");
+    return "Contra " + periodoAnt + ": " + p.join("; ") + ".";
+  }
   function numeros() {
     var h = hoje(), mi = h.slice(0, 8) + "01", af = maisDias(mi, -1), ai = af.slice(0, 8) + "01";
     var mes = MESES_L[+h.slice(5, 7) - 1], ma = MESES_L[+af.slice(5, 7) - 1];
@@ -1377,7 +1389,8 @@
       return { periodo: x[0], positivacao: at ? porcentagem(cp, at) + "%" : "Sem dado", positivacao_de: at ? cp + " de " + at : "",
         retornos: rt[1] ? rt[0] + " de " + rt[1] : "Nenhum venceu", resposta: rs.length ? ESPERA.rotuloTempo(ESPERA.mediana(rs)) : "Nenhuma mensagem" };
     }
-    var pe = periodosEvolucao(h), evolucao = { quinzenas: pe.quinzenas.map(linhaEvolucao), meses: pe.meses.map(linhaEvolucao) };
+    var pe = periodosEvolucao(h), evolucao = { quinzenas: pe.quinzenas.map(linhaEvolucao), meses: pe.meses.map(linhaEvolucao),
+      resumo: frasePlacar([cp, at], [cpA, atA], resp, respA, ret, retA, periodoAnt) };
     var nums = [
       { nome: "Vendido no mês", valor: dinheiro(vend), unidade: "", comparacao: periodoAnt + ": " + dinheiro(vendAnt) + ". " + difVendido(vend, vendAnt), definicao: "Soma dos valores dos pedidos de 01/" + h.slice(5, 7) + " até hoje." },
       { nome: "Clientes ativos", valor: ativos(h), unidade: "clientes", comparacao: "Em " + (+aa.slice(8, 10)) + " de " + ma + ": " + plural(ativos(aa), "cliente", "clientes") + "." + difQtd(ativos(h), ativos(aa)), definicao: "Clientes diferentes com pelo menos um pedido nos últimos " + REGRAS.dias_parado + " dias, contados até hoje." },
@@ -2377,6 +2390,7 @@
     retornosEmDia: retornosEmDia,  /* para o teste da regra dos retornos em dia (test_retornos_em_dia.py) */
     temposDeResposta: ESPERA.temposDeResposta, mediana: ESPERA.mediana, rotuloTempo: ESPERA.rotuloTempo,  /* test_tempo_de_resposta.py */
     porcentagem: porcentagem,  /* para o teste do arredondamento (test_positivacao.py) */
-    periodosEvolucao: periodosEvolucao  /* para o teste dos períodos (test_evolucao.py) */
+    periodosEvolucao: periodosEvolucao,  /* para o teste dos períodos (test_evolucao.py) */
+    frasePlacar: frasePlacar  /* para o teste da frase (test_evolucao.py) */
   };
 })();

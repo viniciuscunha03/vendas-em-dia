@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-imjNXF5hwmmgGHUoaRf2ZPNaFBakd9Bmlq3TUedxk/s='; style-src 'sha256-GOi2QZOqCgz0jj1KQ0nzWUbcPbz8Ip+kGRptHM5ioLM='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mzj5hluIdd2O0QjPfI+M1iF6SQzmA+twOEJVxvNoZBo='; style-src 'sha256-IL4AB5ULqiNzVZRWSrKnFXftA8d+Gx9G7i3349q/ri0='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -651,6 +651,7 @@ mark.atual{background:var(--destaque);color:var(--sobre-acao)}
 .sec-t.sec-grande{font-size:var(--t-item);font-weight:var(--p-forte);color:var(--tinta)}
 .faltam-l .nome,.faltam-l .b{display:block}
 .evo{display:grid;gap:var(--e3);margin-top:var(--e5)}
+.evo-resumo{font-size:var(--t-corpo)}
 .evo-quadro{padding:var(--e2) var(--e4);overflow-x:auto}
 .evo-t{width:100%;border-collapse:collapse;font-size:var(--t-corpo)}
 .evo-t th,.evo-t td{text-align:left;padding:var(--e3) var(--e2);border-bottom:1px solid var(--traco);vertical-align:top}
@@ -2554,6 +2555,18 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     }
     return { quinzenas: quinzenas, meses: meses };
   }
+  /* tarefa 6, etapa 6: o mês até hoje contra o mesmo período do mês passado, em uma frase (igual ao servidor, frase_placar) */
+  function frasePlacar(pos, posA, resp, respA, ret, retA, periodoAnt) {
+    function veredito(a, b, menorMelhor) { return a === b ? "igual" : ((a < b) === !!menorMelhor ? "melhor" : "pior"); }
+    var p = [], a, b;
+    if (pos[1] && posA[1]) { a = porcentagem(pos[0], pos[1]); b = porcentagem(posA[0], posA[1]); p.push("positivação " + veredito(a, b) + " (" + a + "% contra " + b + "%)"); }
+    else p.push("positivação sem dado para comparar");
+    if (resp.length && respA.length) { a = ESPERA.mediana(resp); b = ESPERA.mediana(respA); var ra = ESPERA.rotuloTempo(a), rb = ESPERA.rotuloTempo(b); p.push("tempo de resposta " + (ra === rb ? "igual" : veredito(a, b, true)) + " (" + ra + " contra " + rb + ")"); }
+    else p.push("tempo de resposta sem dado para comparar");
+    if (ret[1] && retA[1]) { a = porcentagem(ret[0], ret[1]); b = porcentagem(retA[0], retA[1]); p.push("retornos em dia " + veredito(a, b) + " (" + a + "% contra " + b + "%)"); }
+    else p.push("retornos em dia sem dado para comparar");
+    return "Contra " + periodoAnt + ": " + p.join("; ") + ".";
+  }
   function numeros() {
     var h = hoje(), mi = h.slice(0, 8) + "01", af = maisDias(mi, -1), ai = af.slice(0, 8) + "01";
     var mes = MESES_L[+h.slice(5, 7) - 1], ma = MESES_L[+af.slice(5, 7) - 1];
@@ -2601,7 +2614,8 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       return { periodo: x[0], positivacao: at ? porcentagem(cp, at) + "%" : "Sem dado", positivacao_de: at ? cp + " de " + at : "",
         retornos: rt[1] ? rt[0] + " de " + rt[1] : "Nenhum venceu", resposta: rs.length ? ESPERA.rotuloTempo(ESPERA.mediana(rs)) : "Nenhuma mensagem" };
     }
-    var pe = periodosEvolucao(h), evolucao = { quinzenas: pe.quinzenas.map(linhaEvolucao), meses: pe.meses.map(linhaEvolucao) };
+    var pe = periodosEvolucao(h), evolucao = { quinzenas: pe.quinzenas.map(linhaEvolucao), meses: pe.meses.map(linhaEvolucao),
+      resumo: frasePlacar([cp, at], [cpA, atA], resp, respA, ret, retA, periodoAnt) };
     var nums = [
       { nome: "Vendido no mês", valor: dinheiro(vend), unidade: "", comparacao: periodoAnt + ": " + dinheiro(vendAnt) + ". " + difVendido(vend, vendAnt), definicao: "Soma dos valores dos pedidos de 01/" + h.slice(5, 7) + " até hoje." },
       { nome: "Clientes ativos", valor: ativos(h), unidade: "clientes", comparacao: "Em " + (+aa.slice(8, 10)) + " de " + ma + ": " + plural(ativos(aa), "cliente", "clientes") + "." + difQtd(ativos(h), ativos(aa)), definicao: "Clientes diferentes com pelo menos um pedido nos últimos " + REGRAS.dias_parado + " dias, contados até hoje." },
@@ -3601,7 +3615,8 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     retornosEmDia: retornosEmDia,  /* para o teste da regra dos retornos em dia (test_retornos_em_dia.py) */
     temposDeResposta: ESPERA.temposDeResposta, mediana: ESPERA.mediana, rotuloTempo: ESPERA.rotuloTempo,  /* test_tempo_de_resposta.py */
     porcentagem: porcentagem,  /* para o teste do arredondamento (test_positivacao.py) */
-    periodosEvolucao: periodosEvolucao  /* para o teste dos períodos (test_evolucao.py) */
+    periodosEvolucao: periodosEvolucao,  /* para o teste dos períodos (test_evolucao.py) */
+    frasePlacar: frasePlacar  /* para o teste da frase (test_evolucao.py) */
   };
 })();
 
@@ -6116,6 +6131,8 @@ function evolucaoPlacar(e) {
   var linhas = e[NUM.evo] || [];
   return el("section", { "class": "evo", "aria-label": "Como evoluiu", k: "evolucao" }, [
     el("h2", { "class": "sec-t sec-grande", text: "Como evoluiu" }),
+    /* usuária de teste (14/12): a resposta pronta de "estou melhor ou pior", no mesmo período, antes da tabela */
+    e.resumo ? el("p", { "class": "evo-resumo", k: "evo-resumo", text: e.resumo }) : null,
     el("div", { "class": "segs", role: "group", "aria-label": "Ver por" }, [["quinzenas", "Por quinzena"], ["meses", "Por mês"]].map(function (x) {
       return el("button", { type: "button", "class": "seg", "aria-pressed": NUM.evo === x[0] ? "true" : "false", k: "evo-" + x[0],
         on: { click: function () { NUM.evo = x[0]; atualizar(); } } }, x[1]);
@@ -6128,7 +6145,7 @@ function evolucaoPlacar(e) {
         })));
       }))
     ])),
-    el("p", { "class": "nota", text: "A positivação de cada período usa os clientes ativos no último dia dele." })
+    el("p", { "class": "nota", text: "A tabela mostra cada período inteiro; o primeiro vai até hoje. A positivação de cada período usa os clientes ativos no último dia dele." })
   ]);
 }
 TELAS.numeros = function () {
