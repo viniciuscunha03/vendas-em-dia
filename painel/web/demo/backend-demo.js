@@ -384,6 +384,8 @@
         bloco("pos-" + ev.id, "pos_reuniao", "Registrar reunião", ini, [item("pos-" + ev.id, "Registrar reunião", cli.nome + ", " + dm(ev.inicio), "hoje", 10, { tipo: "pos", evento_id: ev.id, contato_id: cid })], null, null, true);
       }
     });
+    /* o motivo do problema de quem pediu para não ser chamado, com o ponto antes do aviso (igual ao servidor, sem_contato) */
+    function semContato(t) { t = t.replace(/\s+$/, ""); return t + (!t || /[.!?]$/.test(t) ? "" : ".") + " Pediu para não ser chamado: resolver sem contato."; }
     /* tarefa 11, etapa 1: problema aberto vira item, com prazo de 48 horas de expediente (igual ao servidor) */
     var its = [];
     todos("atividades", function (a) { return (a.resultado === "problema" || a.resultado === "detrator") && (!a.feito || marcados["p-" + a.id]); }, porChaves("quando", "id")).forEach(function (a) {
@@ -392,7 +394,7 @@
       var cli = resumoCliente(cid);
       var prazo = ESPERA.prazoExpediente(a.quando, ESPERA.PRAZO_PROBLEMA_H, jornada()), passou = prazo <= agora().slice(0, 16);
       var nomeCli = cli ? cli.nome : "cliente"; /* etapa 2: nota de 0 a 6 é ligar para o cliente (igual ao servidor) */
-      its.push(item("p-" + a.id, a.resultado === "detrator" ? "Ligar para " + nomeCli + ": " + a.titulo.toLowerCase() : "Resolver o problema de " + nomeCli, (a.corpo || a.titulo) + (cid && naoChamarDe(um("contatos", cid)) ? " Pediu para não ser chamado: resolver sem contato." : ""), prazo.slice(0, 10) <= h ? "urgente" : "hoje", 15,
+      its.push(item("p-" + a.id, a.resultado === "detrator" ? "Ligar para " + nomeCli + ": " + a.titulo.toLowerCase() : "Resolver o problema de " + nomeCli, cid && naoChamarDe(um("contatos", cid)) ? semContato(a.corpo || a.titulo) : (a.corpo || a.titulo), prazo.slice(0, 10) <= h ? "urgente" : "hoje", 15,
         { tipo: "problema", atividade_id: a.id, contato_id: cid },
         (passou ? "Passou do prazo de " + ESPERA.PRAZO_PROBLEMA_H + " h, era até " : "Resolver até ") + (prazo.slice(0, 10) === h ? "hoje" : ddmm(prazo)) + " às " + prazo.slice(11, 16)));
     });

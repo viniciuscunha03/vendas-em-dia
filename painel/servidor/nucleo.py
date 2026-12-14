@@ -178,6 +178,12 @@ def frase_placar(pos, pos_ant, resp, resp_ant, ret, ret_ant, periodo_ant):
     return "Comparado com %s: %s." % (periodo_ant, "; ".join(partes))
 
 
+def sem_contato(texto):
+    """O motivo do problema de quem pediu para não ser chamado, com o ponto antes do aviso. Igual na demonstração."""
+    t = texto.rstrip()
+    return t + ("" if not t or t[-1] in ".!?" else ".") + " Pediu para não ser chamado: resolver sem contato."
+
+
 def texto_resposta(resp, ant, periodo_ant):
     frase = ("Conta %s, só no seu horário de trabalho." % u.plural(len(resp), "resposta", "respostas")) if resp else "Nenhuma resposta neste mês ainda."
     return frase + " %s: %s" % (periodo_ant, (esp_.rotulo_tempo(esp_.mediana(ant)) + ".") if ant else "nenhuma resposta.")
@@ -490,7 +496,7 @@ class Painel(Reunioes):
             its.append(item("p-%d" % a["id"], ("Ligar para %s: %s" % (nome_cli, a["titulo"].lower())) if a["resultado"] == "detrator"
                             else "Resolver o problema de " + nome_cli,
                             # revisor (14/12): quem pediu para não ser chamado tem o problema resolvido sem contato, e o item diz isso
-                            (a["corpo"] or a["titulo"]) + (" Pediu para não ser chamado: resolver sem contato." if cid and self.nao_chamar(self.reg.um("contatos", cid)) else ""),
+                            sem_contato(a["corpo"] or a["titulo"]) if cid and self.nao_chamar(self.reg.um("contatos", cid)) else (a["corpo"] or a["titulo"]),
                             "urgente" if prazo[:10] <= hoje else "hoje", 15,
                             {"tipo": "problema", "atividade_id": a["id"], "contato_id": cid},
                             ("Passou do prazo de %d h, era até " % esp_.PRAZO_PROBLEMA_H if passou else "Resolver até ")

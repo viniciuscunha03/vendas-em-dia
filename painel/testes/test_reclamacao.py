@@ -49,6 +49,8 @@ class TestReclamacao(unittest.TestCase):
         self.assertFalse(it["mensagem"])
         outro = [x for x in problemas(p) if x["acao"]["contato_id"] != 20][0]
         self.assertNotIn("Pediu para não ser chamado", outro["motivo"])
+        chamar(p, "POST", "/api/clientes/20/problema", {"texto": "Caixa amassada"})  # sem ponto no fim
+        self.assertIn("Caixa amassada. Pediu para não ser chamado", [x["motivo"] for x in problemas(p) if x["acao"]["contato_id"] == 20][1])
 
     def test_dado_sensivel_sai(self):
         p = apoio.painel()
@@ -62,6 +64,7 @@ class TestParidadeReclamacao(unittest.TestCase):
     def test_mesmo_resultado(self):
         pedidos = [["POST", "/api/clientes/5/problema", {"texto": "A caixa chegou amassada."}], ["GET", "/api/clientes/5"],
                    ["POST", "/api/clientes/20/problema", {"texto": "Cobrança em dobro."}],
+                   ["POST", "/api/clientes/20/problema", {"texto": "Caixa amassada"}],
                    ["POST", "/api/clientes/5/problema", {"texto": ""}], ["GET", "/api/hoje"]]
         p = apoio.painel()
         py = [dict(zip(("status", "dados"), chamar(p, *x))) for x in pedidos]
