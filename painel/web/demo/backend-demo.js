@@ -1317,7 +1317,8 @@
     for (i = 0; i < 4; i++) {
       ini = d.slice(0, 8) + (d.slice(8, 10) <= "15" ? "01" : "16");
       fim = ini.slice(8, 10) === "01" ? d.slice(0, 8) + "15" : fimDoMes(d); if (fim > h) fim = h;
-      quinzenas.push([(ini === fim ? String(+ini.slice(8, 10)) : (+ini.slice(8, 10)) + " a " + (+fim.slice(8, 10))) + " de " + nomeMes(ini), ini, fim]);
+      var inteira = fim === (ini.slice(8, 10) === "01" ? ini.slice(0, 8) + "15" : fimDoMes(ini));
+      quinzenas.push([(ini === fim ? String(+ini.slice(8, 10)) : (+ini.slice(8, 10)) + " a " + (+fim.slice(8, 10))) + " de " + nomeMes(ini) + (inteira ? "" : ", até hoje"), ini, fim]);
       d = maisDias(ini, -1);
     }
     d = h;
@@ -1367,7 +1368,7 @@
     function linhaEvolucao(x) {
       var at = ativos(x[2]), cp = compraram(x[1], x[2]), rt = retornosEmDia(tarefas, clientesR, x[1], x[2]), rs = respostas(x[1], x[2]);
       return { periodo: x[0], positivacao: at ? porcentagem(cp, at) + "%" : "Sem dado", positivacao_de: at ? cp + " de " + at : "",
-        retornos: rt[1] ? rt[0] + " de " + rt[1] : "Nenhum venceu", resposta: rs.length ? ESPERA.rotuloTempo(ESPERA.mediana(rs)) : "Sem resposta" };
+        retornos: rt[1] ? rt[0] + " de " + rt[1] : "Nenhum venceu", resposta: rs.length ? ESPERA.rotuloTempo(ESPERA.mediana(rs)) : "Nenhuma mensagem" };
     }
     var pe = periodosEvolucao(h), evolucao = { quinzenas: pe.quinzenas.map(linhaEvolucao), meses: pe.meses.map(linhaEvolucao) };
     var nums = [

@@ -68,6 +68,8 @@ def principal():
             pg.click("[data-k=evo-meses]")
             pg.wait_for_timeout(250)
             n_m = pg.locator("[data-k=evolucao] tbody tr").count()
+            if pg.evaluate("() => document.activeElement && document.activeElement.dataset.k") != "evo-meses":
+                falhas.append("%s: o foco não ficou no botão Por mês depois do toque" % nome)
             if (n_q, n_m) != (4, 3) or "Dezembro, até dia 7" not in pg.locator("[data-k=evolucao]").inner_text():
                 falhas.append("%s: a evolução devia ter 4 quinzenas e 3 meses: %d e %d" % (nome, n_q, n_m))
             pg.click("[data-k=evo-quinzenas]")

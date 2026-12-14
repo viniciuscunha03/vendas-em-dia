@@ -29,7 +29,7 @@ function evolucaoPlacar(e) {
     el("h2", { "class": "sec-t", text: "Como evoluiu" }),
     el("div", { "class": "segs", role: "group", "aria-label": "Ver por" }, [["quinzenas", "Por quinzena"], ["meses", "Por mês"]].map(function (x) {
       return el("button", { type: "button", "class": "seg", "aria-pressed": NUM.evo === x[0] ? "true" : "false", k: "evo-" + x[0],
-        on: { click: function () { NUM.evo = x[0]; pintar(); } } }, x[1]);
+        on: { click: function () { NUM.evo = x[0]; atualizar(); } } }, x[1]);
     })),
     el("div", { "class": "papel evo-quadro" }, el("table", { "class": "evo-t" }, [
       el("thead", null, el("tr", null, [el("th", { scope: "col", text: "Período" })].concat(cols.map(function (c) { return el("th", { scope: "col", text: c[1] }); })))),
@@ -39,7 +39,7 @@ function evolucaoPlacar(e) {
         })));
       }))
     ])),
-    el("p", { "class": "nota", text: "O primeiro período vai até hoje. Os retornos combinados na ficha passaram a ser guardados em 13/12/2026: antes disso, entram só as tarefas." })
+    el("p", { "class": "nota", text: "A positivação de cada período usa os clientes ativos no último dia dele." })
   ]);
 }
 TELAS.numeros = function () {

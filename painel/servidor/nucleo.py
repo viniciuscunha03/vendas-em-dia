@@ -125,7 +125,8 @@ def periodos_evolucao(hoje):
         ini = d[:8] + ("01" if d[8:10] <= "15" else "16")
         fim = min(d[:8] + "15" if ini[8:10] == "01" else fim_do_mes(d), hoje)
         dias = "%d" % int(ini[8:10]) if ini == fim else "%d a %d" % (int(ini[8:10]), int(fim[8:10]))
-        quinzenas.append(("%s de %s" % (dias, nome_mes(ini)), ini, fim))
+        inteira = fim == (ini[:8] + "15" if ini[8:10] == "01" else fim_do_mes(ini))
+        quinzenas.append(("%s de %s%s" % (dias, nome_mes(ini), "" if inteira else ", até hoje"), ini, fim))
         d = u.mais_dias(ini, -1)
     meses, d = [], hoje
     for _ in range(3):
@@ -1913,7 +1914,8 @@ class Painel(Reunioes):
             return {"periodo": rot, "positivacao": ("%d%%" % u.porcentagem(cp, at)) if at else "Sem dado",
                     "positivacao_de": "%d de %d" % (cp, at) if at else "",
                     "retornos": ("%d de %d" % rt) if rt[1] else "Nenhum venceu",
-                    "resposta": esp_.rotulo_tempo(esp_.mediana(rs)) if rs else "Sem resposta"}
+                    # revisor (14/12): "Sem resposta" parecia "você não respondeu"; aqui é que não houve mensagem para medir
+                    "resposta": esp_.rotulo_tempo(esp_.mediana(rs)) if rs else "Nenhuma mensagem"}
         evolucao = {k: [linha_evolucao(*x) for x in v] for k, v in periodos_evolucao(hoje).items()}
         funis = []
         for nome in self.funis:

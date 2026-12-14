@@ -18,7 +18,7 @@ DATAS = ["2026-12-07", "2026-12-15", "2026-12-16", "2026-12-31", "2026-03-01", "
 class TestPeriodos(unittest.TestCase):
     def test_quinzenas_e_meses_de_07_12(self):
         p = periodos_evolucao("2026-12-07")
-        self.assertEqual(p["quinzenas"], [("1 a 7 de dezembro", "2026-12-01", "2026-12-07"),
+        self.assertEqual(p["quinzenas"], [("1 a 7 de dezembro, até hoje", "2026-12-01", "2026-12-07"),
                                           ("16 a 30 de novembro", "2026-11-16", "2026-11-30"),
                                           ("1 a 15 de novembro", "2026-11-01", "2026-11-15"),
                                           ("16 a 31 de outubro", "2026-10-16", "2026-10-31")])
@@ -27,7 +27,8 @@ class TestPeriodos(unittest.TestCase):
 
     def test_virada_de_mes_e_fevereiro(self):
         p = periodos_evolucao("2026-03-01")
-        self.assertEqual(p["quinzenas"][0], ("1 de março", "2026-03-01", "2026-03-01"))
+        self.assertEqual(p["quinzenas"][0], ("1 de março, até hoje", "2026-03-01", "2026-03-01"))
+        self.assertEqual(periodos_evolucao("2026-12-15")["quinzenas"][0][0], "1 a 15 de dezembro")  # inteira, sem "até hoje"
         self.assertEqual(p["quinzenas"][1], ("16 a 28 de fevereiro", "2026-02-16", "2026-02-28"))
         self.assertEqual(periodos_evolucao("2028-03-05")["quinzenas"][1][2], "2028-02-29")
         self.assertEqual(periodos_evolucao("2026-12-31")["meses"][0][0], "Dezembro")  # mês inteiro, sem "até dia"
@@ -57,7 +58,7 @@ class TestEvolucaoNaTela(unittest.TestCase):
 
     def test_tem_quinzenas_e_meses(self):
         e = self.r["evolucao"]
-        self.assertEqual([x["periodo"] for x in e["quinzenas"]], ["1 a 7 de dezembro", "16 a 30 de novembro", "1 a 15 de novembro", "16 a 31 de outubro"])
+        self.assertEqual([x["periodo"] for x in e["quinzenas"]], ["1 a 7 de dezembro, até hoje", "16 a 30 de novembro", "1 a 15 de novembro", "16 a 31 de outubro"])
         self.assertEqual([x["periodo"] for x in e["meses"]], ["Dezembro, até dia 7", "Novembro", "Outubro"])
 
     def test_periodo_atual_bate_com_os_cartoes(self):
@@ -66,7 +67,8 @@ class TestEvolucaoNaTela(unittest.TestCase):
         mes = self.r["evolucao"]["meses"][0]
         self.assertIn("%s dos clientes ativos (%s)" % (mes["positivacao"], mes["positivacao_de"]), nums["Compraram no mês"]["positivacao"])
         self.assertEqual(mes["retornos"], nums["Retornos em dia"]["valor"] if nums["Retornos em dia"]["valor"] != "Nenhum" else "Nenhum venceu")
-        self.assertEqual(mes["resposta"], nums["Tempo de resposta"]["valor"])
+        self.assertEqual(mes["resposta"], nums["Tempo de resposta"]["valor"] if nums["Tempo de resposta"]["valor"] != "Sem resposta" else "Nenhuma mensagem")
+        self.assertEqual(self.r["evolucao"]["meses"][1]["resposta"], "Nenhuma mensagem")  # revisor (14/12): não "Sem resposta"
         self.assertEqual(self.r["evolucao"]["quinzenas"][0]["positivacao"], mes["positivacao"])  # 1 a 7 de dezembro, o mesmo período
 
     def test_novembro_com_a_conta_do_periodo(self):
