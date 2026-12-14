@@ -121,6 +121,20 @@ def principal():
                 falhas.append("%s: a lista de quem não comprou rola para o lado" % nome)
             elif pg.locator(".faltam-l .lin").first.bounding_box()["height"] < 44:
                 falhas.append("%s: linha de quem não comprou com menos de 44 px" % nome)
+            else:
+                # revisor (14/12): abrir a ficha e voltar deixa a lista aberta, com o foco no cliente de onde ela saiu
+                alvo = pg.locator(".faltam-l .lin").nth(5)
+                k = alvo.get_attribute("data-k")
+                alvo.click()
+                pg.wait_for_selector("[data-k=f-entrou], .ficha, #titulo-tela")
+                pg.wait_for_timeout(300)
+                pg.go_back()
+                pg.wait_for_selector("[data-k=faltam]")
+                pg.wait_for_timeout(300)
+                if not pg.evaluate("() => document.querySelector('details.faltam').open"):
+                    falhas.append("%s: ao voltar da ficha, a lista de quem não comprou fechou" % nome)
+                elif pg.evaluate("() => document.activeElement && document.activeElement.dataset.k") != k:
+                    falhas.append("%s: ao voltar da ficha, o foco não voltou ao cliente aberto" % nome)
             if antes:
                 # desde o recado do Vini de 10/12 (navegador_dica_tela.py) cada dica só aparece na tela de que fala; a
                 # primeira é do Início e de Tarefas, então é no Início que ela volta (antes o teste ia para Clientes)

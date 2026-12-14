@@ -1,6 +1,7 @@
 """Sobra da usuária de teste (13/12), tarefa 6: em Números, no cartão Compraram no mês, a lista de quem está ativo e ainda
 não comprou no mês, com a ficha a um toque para chamar. Quem pediu para não ser chamado fica fora. Igual na demonstração."""
 import unittest
+from datetime import datetime
 
 from testes import apoio
 from testes.apoio import chamar
@@ -30,6 +31,18 @@ class TestAindaNaoCompraram(unittest.TestCase):
         n = {x["nome"]: x for x in chamar(self.p, "GET", "/api/numeros")[1]["numeros"]}
         self.assertEqual(len(f) + n["Compraram no mês"]["valor"], n["Clientes ativos"]["valor"])  # na base fictícia, ninguém ativo pediu para não ser chamado
         self.assertEqual(f[0]["ultimo"], "Último pedido há %d dias" % u.dias_entre(ultimo[f[0]["id"]], "2026-12-07"))
+
+    def test_linha_do_meio_e_um_dia_no_singular(self):
+        """Revisor (14/12): conferir uma linha do meio, e no dia 1 quem comprou no último dia do mês diz "há 1 dia"."""
+        f = cartao(self.p)["faltam"]
+        self.assertEqual(f[3]["ultimo"], "Último pedido há 20 dias")  # Mercado Sol, como na tela da demonstração
+        cid = f[0]["id"]
+        ped = max((x for x in self.p.reg.todos("pedidos") if self.p.reg.primeiro("pedido", x["id"], "contato") == cid), key=lambda x: x["data"])
+        with self.p.reg.grupo("teste"):
+            self.p.reg.atualizar("pedidos", ped["id"], {"data": "2026-11-30"})
+        self.p.relogio = lambda: datetime(2026, 12, 1, 10, 0)
+        linha = [x for x in cartao(self.p)["faltam"] if x["id"] == cid][0]
+        self.assertEqual(linha["ultimo"], "Último pedido há 1 dia")
 
     def test_quem_pediu_para_nao_ser_chamado_fica_fora(self):
         primeiro = cartao(self.p)["faltam"][0]["id"]

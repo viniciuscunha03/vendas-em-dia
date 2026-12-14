@@ -1362,7 +1362,7 @@
     peds.forEach(function (p) { var d = dono[p.id]; if (d && p.data <= h && p.data > (ultimo[d] || "")) ultimo[d] = p.data; });
     var faltam = Object.keys(ultimo).map(Number).sort(function (a, b) { return ultimo[a] < ultimo[b] ? -1 : ultimo[a] > ultimo[b] ? 1 : a - b; })
       .map(function (cid) { var c = um("contatos", cid), d = ultimo[cid];
-        return d < mi && diasEntre(d, h) <= REGRAS.dias_parado && c && !naoChamarDe(c) && c.etapa !== "Encerrado" ? { id: cid, nome: nomeCliente(c), ultimo: "Último pedido há " + diasEntre(d, h) + " dias" } : null; })
+        return d < mi && diasEntre(d, h) <= REGRAS.dias_parado && c && !naoChamarDe(c) && c.etapa !== "Encerrado" ? { id: cid, nome: nomeCliente(c), ultimo: "Último pedido há " + plural(diasEntre(d, h), "dia", "dias") } : null; })
       .filter(Boolean);
     var convs = {}, principais = {};  /* só conversas de cliente, como a Caixa (igual ao servidor) */
     todos("conversas", function (cv) { return cv.categoria === "principal"; }).forEach(function (cv) { principais[cv.id] = 1; });

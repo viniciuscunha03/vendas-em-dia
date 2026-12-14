@@ -1874,7 +1874,7 @@ class Painel(Reunioes):
         for cid, data in sorted(ultimo.items(), key=lambda x: (x[1], x[0])):
             c = self.reg.um("contatos", cid)
             if data < mes_ini and u.dias_entre(data, hoje) <= self.regras["dias_parado"] and c and not self.nao_chamar(c) and c["etapa"] != "Encerrado":
-                faltam.append({"id": cid, "nome": self.nome_cliente(c), "ultimo": "Último pedido há %d dias" % u.dias_entre(data, hoje)})
+                faltam.append({"id": cid, "nome": self.nome_cliente(c), "ultimo": "Último pedido há " + u.plural(u.dias_entre(data, hoje), "dia", "dias")})
         # revisor (13/12): só conversas de cliente (categoria principal, a mesma regra da Caixa); fornecedor e promoção ficam fora
         principais = {cv["id"] for cv in self.reg.todos("conversas", "categoria='principal'")}
         conversas = {}

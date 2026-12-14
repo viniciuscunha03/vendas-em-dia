@@ -2503,12 +2503,12 @@ function unidadeNum(n) {
 }
 /* tarefa 6, etapa 5 (14/12): como os três números do placar andaram, por quinzena ou por mês, do mais novo para o mais antigo.
    No celular, cada período vira um bloco com o nome de cada número ao lado do valor. */
-var NUM = { evo: "quinzenas" };
+var NUM = { evo: "quinzenas", faltam: false, faltaFoco: null };
 function evolucaoPlacar(e) {
   var cols = [["positivacao", "Positivação"], ["retornos", "Retornos em dia"], ["resposta", "Tempo de resposta"]];
   var linhas = e[NUM.evo] || [];
   return el("section", { "class": "evo", "aria-label": "Como evoluiu", k: "evolucao" }, [
-    el("h2", { "class": "sec-t", text: "Como evoluiu" }),
+    el("h2", { "class": "sec-t sec-grande", text: "Como evoluiu" }),
     el("div", { "class": "segs", role: "group", "aria-label": "Ver por" }, [["quinzenas", "Por quinzena"], ["meses", "Por mês"]].map(function (x) {
       return el("button", { type: "button", "class": "seg", "aria-pressed": NUM.evo === x[0] ? "true" : "false", k: "evo-" + x[0],
         on: { click: function () { NUM.evo = x[0]; atualizar(); } } }, x[1]);
@@ -2526,6 +2526,11 @@ function evolucaoPlacar(e) {
 }
 TELAS.numeros = function () {
   return api("GET", "/api/numeros").then(function (r) {
+    /* depois do desenho (que põe o foco no título), o foco vai para o cliente que ela abriu antes */
+    if (NUM.faltaFoco) setTimeout(function () {
+      var a = document.querySelector("[data-k='falta:" + NUM.faltaFoco + "']"); NUM.faltaFoco = null;
+      if (a) { a.scrollIntoView({ block: "center" }); a.focus({ preventScroll: true }); }
+    }, 0);
     return [topo(r.titulo, el("p", { "class": "sub-topo", text: r.periodo })), el("main", null, [
       el("ul", { "class": "nums" }, r.numeros.map(function (n, i) {
         return el("li", { "class": "num" }, [
@@ -2534,18 +2539,19 @@ TELAS.numeros = function () {
           /* tarefa 6, etapa 2: a positivação vai junto de Compraram no mês, sem um número a mais na tela */
           n.positivacao ? el("p", { "class": "cmp", k: "positivacao", text: n.positivacao }) : null,
           /* sobra da usuária de teste (13/12): quem está ativo e ainda não comprou no mês, com a ficha a um toque para chamar */
-          n.faltam && n.faltam.length ? el("details", { "class": "dobra faltam" }, [
+          /* revisor (14/12): ao voltar da ficha, a lista segue aberta e o foco volta à linha de onde ela saiu */
+          n.faltam && n.faltam.length ? el("details", { "class": "dobra faltam", open: NUM.faltam, on: { toggle: function (ev) { NUM.faltam = ev.target.open; } } }, [
             el("summary", { k: "faltam" }, "Ainda não compraram no mês: " + plural(n.faltam.length, "cliente", "clientes")),
             el("ul", { "class": "lista faltam-l" }, n.faltam.map(function (c) {
               return el("li", null, link([el("span", { "class": "tx" }, [el("span", { "class": "nome", text: c.nome }), el("span", { "class": "b", text: c.ultimo })]), icone("seta", 18)],
-                "#/clientes/" + c.id, { "class": "lin", k: "falta:" + c.id }));
+                "#/clientes/" + c.id, { "class": "lin", k: "falta:" + c.id, on: { click: function () { NUM.faltaFoco = c.id; } } }));
             }))]) : null,
           el("details", { "class": "dobra" }, [el("summary", { k: "como-" + i }, "Como se conta"), el("p", { "class": "nota", text: n.definicao })])
         ]);
       })),
       r.evolucao ? evolucaoPlacar(r.evolucao) : null,
       el("p", { "class": "nota", text: "Os números mostram o que foi medido. Não provam que a rotina causou a mudança." }),
-      el("h2", { "class": "sec-t", text: "Funil em valores" }),
+      el("h2", { "class": "sec-t sec-grande", text: "Funil em valores" }),
       el("div", { "class": "funis-v" }, r.funis.map(function (f) {
         return el("section", { "class": "bloco-f", "aria-label": "Funil " + (NOME_FUNIL[f.funil] || f.funil) }, [
           el("h2", null, [NOME_FUNIL[f.funil] || f.funil, el("span", { "class": "dir", text: "em aberto: " + reais(f.aberto_rotulo) })])].concat(barrasFunil(f)));
