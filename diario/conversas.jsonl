@@ -313,3 +313,10 @@
 {"data": "2026-12-14", "rodada": "04h", "hora": "05:15", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 4, "texto": "Revise be55ed7: Sala com hora a conferir, aviso de commit sem anotação e telas novas."}
 {"data": "2026-12-14", "rodada": "04h", "hora": "05:17", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 4, "texto": "Devolvi be55ed7: o estado da tarefa 4 na lista ainda dizia faltam 4 e 5."}
 {"data": "2026-12-14", "rodada": "04h", "hora": "05:22", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 4, "texto": "Aprovado 12db26a: tarefa 4 aparece em Esperando você; aviso não acende com Registro."}
+{"data": "2026-12-14", "rodada": "04h", "hora": "05:39", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 6, "texto": "Revise 489df6b: tarefas fictícias de outubro e novembro para o histórico."}
+{"data": "2026-12-14", "rodada": "04h", "hora": "05:39", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "tarefa": 11, "texto": "Retornos com histórico em Números e WhatsApp com nota baixa esperando."}
+{"data": "2026-12-14", "rodada": "04h", "hora": "05:44", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 6, "texto": "Aprovado 489df6b: só fictício, ids iguais, testes mais fortes."}
+{"data": "2026-12-14", "rodada": "04h", "hora": "05:45", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "tarefa": 11, "texto": "Nota 4: abrir em Ligação ajuda; faltou dizer que a ligação continua esperando."}
+{"data": "2026-12-14", "rodada": "04h", "hora": "05:48", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 11, "texto": "Devolvi dc03bd1: o aviso empurrava a ligar para quem pediu para não ser chamado."}
+{"data": "2026-12-14", "rodada": "04h", "hora": "05:50", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 11, "texto": "Aprovado 1b25ef2: sem aviso para quem pediu para não ser chamado."}
+{"data": "2026-12-14", "rodada": "04h", "hora": "05:52", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 11, "texto": "Aprovado 7132889: a ligação de quem pediu para não ser chamado não diz que saiu de Tarefas."}
