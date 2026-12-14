@@ -48,6 +48,8 @@ def conferir(pg, base, nome):
     if len(antes) < 2:
         return ["%s: precisa de duas conversas esperando resposta, tem %d" % (nome, len(antes))]
     primeira, segunda = antes[0], antes[1]
+    c1 = pg.evaluate("() => api('GET', '/api/caixa')")["grupos"][0]["conversas"][0]
+    nome1 = (c1.get("cliente") or {}).get("pessoa") or c1["de"]
     pg.goto(base + "#/caixa/%d" % primeira)
     pg.wait_for_selector("[data-k=enviar]")
     pg.wait_for_timeout(200)
@@ -64,6 +66,8 @@ def conferir(pg, base, nome):
         falhas.append("%s: o segundo toque enviou a conversa seguinte (%d)" % (nome, segunda))
     if len(antes) - len(depois) != 1:
         falhas.append("%s: %d conversas saíram de Responder, esperado 1" % (nome, len(antes) - len(depois)))
+    if nome1 not in pg.locator("#torrada").inner_text():
+        falhas.append("%s: o aviso com Desfazer não diz de quem é (%s)" % (nome, nome1))
     if not pg.locator("[data-k=conv-enviada]").is_visible():
         falhas.append("%s: sem o aviso de resposta enviada" % nome)
     if pg.locator("[data-k=enviar]").count():

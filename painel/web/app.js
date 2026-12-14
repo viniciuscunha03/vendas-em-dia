@@ -1199,8 +1199,8 @@ function listaCaixa(r, ativa) {
 /* depois do Enviar: no lugar da resposta, o que saiu e o caminho para a próxima (abrir não envia nada) */
 function conversaEnviada(c, proxima, celular) {
   var nomeProx = proxima ? ((proxima.cliente && proxima.cliente.pessoa) || proxima.de) : null;
-  return el("div", { "class": "compor enviada" + (celular ? " compor-preso" : ""), role: "status", k: "conv-enviada" }, [
-    el("p", { "class": "enviada-tx" }, [icone("check", 18), el("span", { text: "Resposta enviada para " + CX.enviada.nome + "." })]),
+  return el("div", { "class": "compor enviada" + (celular ? " compor-preso" : ""), k: "conv-enviada" }, [
+    el("p", { "class": "enviada-tx", role: "status" }, [icone("check", 18), el("span", { text: "Resposta enviada para " + CX.enviada.nome + "." })]),
     proxima ? link(["Abrir a próxima: " + nomeProx, icone("seta", 18)], "#/caixa/" + proxima.id, { "class": "bt quieto", k: "conv-proxima" })
       : el("p", { "class": "nota", text: "Nada mais esperando resposta." })
   ]);
@@ -1227,10 +1227,12 @@ function telaConversa(c, proxima) {
   var enviar = botao("Enviar", { "class": "bt cheio", k: "enviar" }, function () {
     enviar.disabled = true; erro.textContent = "";
     api("POST", "/api/caixa/" + c.id + "/enviar", { corpo: texto.value }).then(function (r) {
-      avisar(r.mensagem, true); CX.grupo = "precisa";
+      var nome = (c.cliente && c.cliente.pessoa) || c.de;
+      /* o aviso com Desfazer diz de quem é, porque fica na tela quando ela já abriu a próxima conversa (usuária de teste) */
+      avisar(r.mensagem + ": " + nome, true); CX.grupo = "precisa";
       /* 14/12 (usuária de teste, risco): a próxima conversa abria com a resposta pronta e o Enviar no mesmo lugar, e dois
          toques mandavam o e-mail errado. Agora fica a conversa enviada, com o aviso e o botão da próxima, que só abre. */
-      CX.enviada = { id: c.id, nome: (c.cliente && c.cliente.pessoa) || c.de };
+      CX.enviada = { id: c.id, nome: nome };
       if (ESTADO.rota !== "caixa/" + c.id) { location.hash = "#/caixa/" + c.id; return; }
       return atualizar();
     }, function (e) { enviar.disabled = false; erro.textContent = e.message; });
@@ -2142,8 +2144,9 @@ function blocoFicha(f, id, cliente, gravados, comBotao) {
     el("p", { "class": "nota", k: "pos-ficha-nota", text: levada ? "Já levado para a ficha." : comBotao ? "Marque o que vai para a ficha. O lado pessoal só entra se você marcar."
       : "Marque o que vai para a ficha. Vai junto no Confirmar tudo; o lado pessoal só entra se você marcar." }),
     f.etapa ? grupo("Etapa", "etapa", ["Está em " + f.etapa.atual + ". A conversa sugere " + f.etapa.sugerida + "."], "ficha-etapa") : null,
-    f.tarefa_antiga ? el("div", { "class": "ficha-grupo", k: "ficha-tarefa-antiga" }, [el("b", { text: "Tarefa que já estava aberta" }),
-      el("ul", null, el("li", { text: f.tarefa_antiga.titulo + ". " + f.tarefa_antiga.nota }))]) : null,
+    f.tarefa_antiga ? el("div", { "class": "ficha-grupo", k: "ficha-tarefa-antiga" }, [
+      el("b", { text: (f.tarefa_antiga.outras || []).length ? "Tarefas que já estavam abertas" : "Tarefa que já estava aberta" }),
+      el("ul", null, [f.tarefa_antiga].concat(f.tarefa_antiga.outras || []).map(function (t) { return el("li", { text: t.titulo + ". " + t.nota }); }))]) : null,
     grupo("Dado novo para a ficha", "dados", f.dados || [], "ficha-dados"),
     grupo("Lado pessoal: marque o que guardar", "pessoal", f.pessoal, "ficha-pessoal"),
     grupo("Lembrete (não é tarefa)", "lembretes", f.lembretes, "ficha-lembretes"),

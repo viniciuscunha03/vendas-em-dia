@@ -1556,10 +1556,17 @@ class Painel(Reunioes):
         if not n and co and c.get("etapa") and c.get("etapa") != co["etapa"]:
             etapa = {"atual": co["etapa"], "sugerida": str(c["etapa"])}
         ta = c.get("tarefa_antiga") if isinstance(c.get("tarefa_antiga"), dict) else None
+
+        def tarefa_antiga(t):
+            # 14/12 (usuária de teste): a conversa pode mexer em mais de uma tarefa aberta (a da Cantina e a do Estoque);
+            # cada uma vem no seu item, para o título dizer "tarefas" quando são duas
+            outras = [{"titulo": str(x.get("titulo", "")), "nota": str(x.get("nota", ""))}
+                      for x in (t.get("outras") if isinstance(t.get("outras"), list) else []) if isinstance(x, dict) and str(x.get("titulo", "")).strip()]
+            return {"titulo": str(t.get("titulo", "")), "nota": str(t.get("nota", "")), "outras": outras}
         # sessão das 04h de 12/12 (sobra da tarefa 16, gabaritos da Cantina e da Boa Mesa): dado de negócio novo para a ficha,
         # como o contato do Pietro só para entrega ou o assunto a retomar que mudou de mês
         f = {"etapa": etapa, "dados": textos(c.get("dados_ficha")), "pessoal": textos(c.get("pessoal_itens")), "lembretes": textos(c.get("lembretes")),
-             "tarefa_antiga": {"titulo": str(ta.get("titulo", "")), "nota": str(ta.get("nota", ""))} if ta else None}
+             "tarefa_antiga": tarefa_antiga(ta) if ta else None}
         return f if (f["etapa"] or f["dados"] or f["pessoal"] or f["lembretes"] or f["tarefa_antiga"]) else None
 
     def pos_para_ficha(self, eid, corpo):

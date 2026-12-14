@@ -63,9 +63,15 @@ class TestAnaliseCantina(unittest.TestCase):
     def test_tarefa_do_estoque_segue_com_despacho(self):
         """Gabarito: "Separar as 40 caixas" (Estoque) segue aberta, agora com despacho em 04/12 (usuária de teste, 13/12:
         a revisão não dizia o que acontecia com ela)."""
-        nota = json.dumps(self.pos, ensure_ascii=False)
-        self.assertIn("Separar as 40 caixas, segue aberta", nota)
-        self.assertIn("despacho ficou para 04/12", nota)
+        ta = self.c["tarefa_antiga"]
+        self.assertIn("Feita nesta ligação", ta["nota"])
+        # 14/12: a do Estoque vem no seu próprio item, para o título dizer "Tarefas que já estavam abertas"
+        estoque = [x for x in ta["outras"] if x["titulo"].startswith("Separar as 40 caixas")]
+        self.assertEqual(len(estoque), 1, ta)
+        self.assertIn("Segue aberta", estoque[0]["nota"])
+        self.assertIn("despacho ficou para 04/12", estoque[0]["nota"])
+        f = self.pos["ficha"]["tarefa_antiga"]
+        self.assertEqual([x["titulo"] for x in f["outras"]], ["Separar as 40 caixas (Estoque)"])
 
     def test_tudo_aparece_na_conversa(self):
         conf = self.pos["conferencia"]

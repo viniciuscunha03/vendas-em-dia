@@ -2031,7 +2031,9 @@
     var etapa = !n && co && c.etapa && c.etapa !== co.etapa ? { atual: co.etapa, sugerida: String(c.etapa) } : null;
     var ta = c.tarefa_antiga && typeof c.tarefa_antiga === "object" && !Array.isArray(c.tarefa_antiga) ? c.tarefa_antiga : null;
     var f = { etapa: etapa, dados: textos(c.dados_ficha), pessoal: textos(c.pessoal_itens), lembretes: textos(c.lembretes),
-      tarefa_antiga: ta ? { titulo: String(ta.titulo == null ? "" : ta.titulo), nota: String(ta.nota == null ? "" : ta.nota) } : null };
+      tarefa_antiga: ta ? { titulo: String(ta.titulo == null ? "" : ta.titulo), nota: String(ta.nota == null ? "" : ta.nota),
+        outras: (Array.isArray(ta.outras) ? ta.outras : []).filter(function (x) { return x && typeof x === "object" && String(x.titulo == null ? "" : x.titulo).trim(); })
+          .map(function (x) { return { titulo: String(x.titulo), nota: String(x.nota == null ? "" : x.nota) }; }) } : null };
     return f.etapa || f.dados.length || f.pessoal.length || f.lembretes.length || f.tarefa_antiga ? f : null;
   }
   function conferencia(ev, cid, s, falas) {

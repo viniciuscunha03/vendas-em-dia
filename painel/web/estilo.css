@@ -481,6 +481,8 @@ body.arrasto{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .falta-ficha{display:grid;gap:var(--e1);margin:0;padding:var(--e3);border-radius:var(--raio);background:var(--toque)}
 .ficha-sugere .ficha-grupo ul{margin:var(--e1) 0 0;padding-left:var(--e4)}
 .ficha-sugere .ficha-grupo b{font-weight:var(--p-forte)}
+.ficha-sugere .ficha-grupo ul{list-style:disc}
+.ficha-sugere .ficha-grupo li + li{margin-top:var(--e2)}
 .ficha-sugere .ficha-grupo ul:has(.ficha-marca){list-style:none;padding-left:0}
 .ficha-marca{display:flex;gap:var(--e2);align-items:flex-start;min-height:44px;padding:var(--e1) 0;cursor:pointer}
 .ficha-marca input{width:20px;height:20px;margin-top:2px;flex:none}
