@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wtVUsIiRT96+dqGLT42zxoXWVNY8CYgkJ+wQ5mBx6+Q='; style-src 'sha256-IL4AB5ULqiNzVZRWSrKnFXftA8d+Gx9G7i3349q/ri0='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-QDeeL1G5S9Bjei68vxM7kcWeA0DJsEAjAkWuI8YbFQ0='; style-src 'sha256-IL4AB5ULqiNzVZRWSrKnFXftA8d+Gx9G7i3349q/ri0='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -4070,6 +4070,9 @@ var TELAS = {};
 function irPara() {
   var h = location.hash.replace(/^#\/?/, "");
   ESTADO.rota = h || "inicio";
+  /* revisor (14/12): o caminho de volta da lista de quem não comprou (voltar "Números" e o foco no cliente) vale só
+     entre a ficha aberta por ela e Números; qualquer outra tela apaga */
+  if (typeof NUM !== "undefined" && NUM.faltaFoco && ESTADO.rota !== "numeros" && ESTADO.rota !== "clientes/" + NUM.faltaFoco) NUM.faltaFoco = null;
   var partes = ESTADO.rota.split("/");
   var tela = TELAS[partes[0]] || TELAS.inicio;
   if (ESTADO.telaNome !== partes[0]) window.scrollTo(0, 0);

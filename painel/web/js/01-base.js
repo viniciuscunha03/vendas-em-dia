@@ -447,6 +447,9 @@ var TELAS = {};
 function irPara() {
   var h = location.hash.replace(/^#\/?/, "");
   ESTADO.rota = h || "inicio";
+  /* revisor (14/12): o caminho de volta da lista de quem não comprou (voltar "Números" e o foco no cliente) vale só
+     entre a ficha aberta por ela e Números; qualquer outra tela apaga */
+  if (typeof NUM !== "undefined" && NUM.faltaFoco && ESTADO.rota !== "numeros" && ESTADO.rota !== "clientes/" + NUM.faltaFoco) NUM.faltaFoco = null;
   var partes = ESTADO.rota.split("/");
   var tela = TELAS[partes[0]] || TELAS.inicio;
   if (ESTADO.telaNome !== partes[0]) window.scrollTo(0, 0);

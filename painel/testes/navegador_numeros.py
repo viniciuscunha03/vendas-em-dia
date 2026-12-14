@@ -153,6 +153,22 @@ def principal():
                     else:
                         volta.first.click()
                         pg.wait_for_selector("[data-k=faltam]")
+                    # revisor (14/12): por outro caminho, o voltar e o foco da lista não valem mais
+                    pg.locator(".faltam-l .lin").nth(5).click()
+                    pg.wait_for_timeout(300)
+                    cid = k.split(":")[1]
+                    pg.evaluate("location.hash = '#/clientes'")
+                    pg.wait_for_timeout(300)
+                    pg.evaluate("location.hash = '#/clientes/%s'" % cid)
+                    pg.wait_for_timeout(400)
+                    if pg.locator("header a[href='#/numeros']").count():
+                        falhas.append("%s: a ficha aberta por Clientes diz voltar para Números" % nome)
+                    pg.evaluate("location.hash = '#/hoje'")
+                    pg.wait_for_timeout(300)
+                    pg.evaluate("location.hash = '#/numeros'")
+                    pg.wait_for_timeout(400)
+                    if pg.evaluate("() => (document.activeElement && document.activeElement.dataset.k || '').indexOf('falta:') === 0"):
+                        falhas.append("%s: Números pelo menu pulou para o cliente aberto antes" % nome)
             if antes:
                 # desde o recado do Vini de 10/12 (navegador_dica_tela.py) cada dica só aparece na tela de que fala; a
                 # primeira é do Início e de Tarefas, então é no Início que ela volta (antes o teste ia para Clientes)
