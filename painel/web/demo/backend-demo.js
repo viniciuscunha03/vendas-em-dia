@@ -935,6 +935,17 @@
     var prazo = baixa ? ESPERA.prazoExpediente(agora(), ESPERA.PRAZO_PROBLEMA_H, jornada()) : ""; /* a mensagem diz a data do prazo (igual ao servidor) */
     return { ok: true, desfazer: true, mensagem: "Nota " + n + " registrada" + (baixa ? ": ligar até " + ddmm(prazo) + " às " + prazo.slice(11, 16) : nc && n <= 6 ? ". Pediu para não ser chamado: fica só no histórico" : "") };
   }
+  /* sobra da tarefa 11: a reclamação registrada na ficha vira problema aberto (igual ao servidor, problema_do_cliente) */
+  function problemaDoCliente(cid, b) {
+    contato(cid);
+    var texto = SENSIVEL.texto(limpo(b.texto, 500, true, "texto da reclamação"))[0];
+    grupo("Problema registrado", function () {
+      var neg = negocioAberto(cid);
+      novaAtividade("anotacao", "Problema aberto", texto, cid, neg ? neg.id : null, { origem: "mao", feito: 0, resultado: "problema" });
+    });
+    var prazo = ESPERA.prazoExpediente(agora(), ESPERA.PRAZO_PROBLEMA_H, jornada());
+    return { ok: true, desfazer: true, mensagem: "Problema registrado: resolver até " + ddmm(prazo) + " às " + prazo.slice(11, 16) };
+  }
   /* tarefa 11, etapas 3 e 4: pedido da nota, travado como no servidor (igual a pesquisa_nota e pesquisa_mandei) */
   var PEDIR_NOTA_DE = 3, PEDIR_NOTA_ATE = 7; /* igual a servidor/nucleo.py */
   /* porcentagem inteira com o meio para cima (igual a servidor/util.py, porcentagem) */
@@ -2330,6 +2341,7 @@
     ["POST", /^\/api\/clientes\/(\d+)\/whatsapp$/, function (q, c, i) { return whatsappMandei(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/escreveu$/, function (q, c, i) { return clienteEscreveu(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/nota$/, function (q, c, i) { return notaDoCliente(i, c); }],
+    ["POST", /^\/api\/clientes\/(\d+)\/problema$/, function (q, c, i) { return problemaDoCliente(i, c); }],
     ["GET", /^\/api\/clientes\/(\d+)\/pesquisa$/, function (q, c, i) { return pesquisaNota(i); }],
     ["POST", /^\/api\/clientes\/(\d+)\/pesquisa$/, function (q, c, i) { return pesquisaMandei(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/respondeu$/, function (q, c, i) { return clienteRespondeu(i, c); }],

@@ -320,10 +320,12 @@ function blocoEspera(f) {
 function blocoNotaCliente(f) {
   var pn = f.pedir_nota || {}, pede = !f.nao_chamar && f.whatsapp && pn.pode;
   return el("div", { "class": "nota-cli", role: "group", "aria-labelledby": "f-nota-t" }, [
-    el("p", { "class": "r", id: "f-nota-t", text: "Nota do cliente, de 0 a 10" }),
+    el("p", { "class": "r", id: "f-nota-t", text: "Nota (de 0 a 10) e reclamação" }),
     el("div", { "class": "nota-cli-bts" }, [
       pede ? el("button", { type: "button", "class": "ligacao", k: "f-pedir-nota", on: { click: function () { folhaWhatsApp(f.id, true); } } }, "Pedir pelo WhatsApp") : null,
-      el("button", { type: "button", "class": "ligacao", k: "f-nota", "aria-label": "Registrar a nota que o cliente deu", on: { click: function () { folhaNota(f); } } }, "Registrar a nota")]),
+      el("button", { type: "button", "class": "ligacao", k: "f-nota", "aria-label": "Registrar a nota que o cliente deu", on: { click: function () { folhaNota(f); } } }, "Registrar a nota"),
+      /* sobra da tarefa 11 (usuária de teste, 13/12): a reclamação vira problema aberto pela ficha */
+      el("button", { type: "button", "class": "ligacao", k: "f-problema", "aria-label": "Registrar uma reclamação do cliente", on: { click: function () { folhaProblema(f); } } }, "Registrar reclamação")]),
     !pede && pn.motivo && !f.nao_chamar ? el("p", { "class": "nota", k: "f-pedir-trava", text: "Ainda não dá para pedir a nota: " + pn.motivo.charAt(0).toLowerCase() + pn.motivo.slice(1) }) : null]);  /* usuária de teste (13/12): "Pedir a nota: você registrou" soava estranho */
 }
 function folhaNota(f) {
@@ -337,6 +339,16 @@ function folhaNota(f) {
   /* usuária de teste (12/12, 06h48): quem pediu para não ser chamado fica sabendo antes de salvar */
   abrirFolha("Nota do cliente", [el("p", { "class": "nota", k: "nota-aviso", text: f.nome + (f.nao_chamar ? ". Pediu para não ser chamado: a nota fica só no histórico, sem ligação." : ". De 0 a 6, entra em Tarefas para você ligar.") }),
     campo("Nota, de 0 a 10", nota), campo("Motivo, nas palavras do cliente", motivo), erro, salvar]);
+}
+function folhaProblema(f) {
+  var texto = el("textarea", { rows: "3", maxlength: "500", placeholder: "O que aconteceu, nas palavras do cliente", k: "problema-texto" });
+  var erro = erroCampo();
+  var salvar = botao("Salvar", { "class": "bt cheio", k: "problema-salvar" }, function () {
+    if (!texto.value.trim()) { erro.textContent = "Escreva o que aconteceu."; return; }
+    enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/problema", { texto: texto.value });
+  });
+  abrirFolha("Reclamação de " + f.nome, [el("p", { "class": "nota", k: "problema-aviso", text: "Vira problema aberto em Tarefas, para resolver em até 48 horas do seu horário. Enquanto estiver aberto, a nota não pode ser pedida." }),
+    campo("O que aconteceu", texto), erro, salvar]);
 }
 function folhaRegistrar(f) {
   var tipos = [["whatsapp", "WhatsApp"], ["ligacao", "Ligação"], ["email", "E-mail"], ["reuniao", "Reunião"], ["anotacao", "Anotação"]];

@@ -1346,6 +1346,19 @@ class Painel(Reunioes):
         fim = (": ligar até %s às %s" % (u.ddmm(prazo), prazo[11:16])) if baixa else (". Pediu para não ser chamado: fica só no histórico" if nc and n <= 6 else "")
         return {"ok": True, "desfazer": True, "mensagem": "Nota %d registrada%s" % (n, fim)}
 
+    def problema_do_cliente(self, cid, corpo):
+        """Sobra da tarefa 11 (usuária de teste, 13/12: "a reclamação não vira problema aberto pela ficha"): a vendedora
+        registra a reclamação na ficha e ela vira problema aberto, com prazo de 48 horas de expediente em Tarefas, como o
+        problema que vem da base. O texto passa pelo filtro de dado sensível. Um passo do Desfazer. Igual na demonstração."""
+        self.contato(cid)
+        texto = sensivel.limpar_texto(u.limpo(corpo.get("texto"), 500, True, "texto da reclamação"))[0]
+        with self.reg.grupo("Problema registrado"):
+            neg = self.negocio_aberto(cid)
+            self.nova_atividade("anotacao", "Problema aberto", texto, cid, neg["id"] if neg else None, origem="mao",
+                                feito=0, resultado="problema")
+        prazo = esp_.prazo_expediente(self.agora(), esp_.PRAZO_PROBLEMA_H, self.jornada)
+        return {"ok": True, "desfazer": True, "mensagem": "Problema registrado: resolver até %s às %s" % (u.ddmm(prazo), prazo[11:16])}
+
     def pesquisa_nota(self, cid):
         """Tarefa 11, etapas 3 e 4 (sessão das 10h de 12/12): o pedido da nota em duas perguntas (método Bain, documento do
         produto, achado 10). Travado aqui, não só na tela: quem pediu para não ser chamado, sem WhatsApp, problema aberto,

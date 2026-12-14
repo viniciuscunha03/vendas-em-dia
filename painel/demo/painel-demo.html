@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AyaCRndl306OE0c2uIAcrPn4/bI9Kwx7RsTJ8C6FG8Y='; style-src 'sha256-LII0dCbKy7mBUvPCnbRBjAsnHqD1ebHwDjf7WxGBw6c='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bhwT+KQWIiYRglFYM9fjTDWJwNOdPfhiAxlFm/gxwzQ='; style-src 'sha256-LII0dCbKy7mBUvPCnbRBjAsnHqD1ebHwDjf7WxGBw6c='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2165,6 +2165,17 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var prazo = baixa ? ESPERA.prazoExpediente(agora(), ESPERA.PRAZO_PROBLEMA_H, jornada()) : ""; /* a mensagem diz a data do prazo (igual ao servidor) */
     return { ok: true, desfazer: true, mensagem: "Nota " + n + " registrada" + (baixa ? ": ligar até " + ddmm(prazo) + " às " + prazo.slice(11, 16) : nc && n <= 6 ? ". Pediu para não ser chamado: fica só no histórico" : "") };
   }
+  /* sobra da tarefa 11: a reclamação registrada na ficha vira problema aberto (igual ao servidor, problema_do_cliente) */
+  function problemaDoCliente(cid, b) {
+    contato(cid);
+    var texto = SENSIVEL.texto(limpo(b.texto, 500, true, "texto da reclamação"))[0];
+    grupo("Problema registrado", function () {
+      var neg = negocioAberto(cid);
+      novaAtividade("anotacao", "Problema aberto", texto, cid, neg ? neg.id : null, { origem: "mao", feito: 0, resultado: "problema" });
+    });
+    var prazo = ESPERA.prazoExpediente(agora(), ESPERA.PRAZO_PROBLEMA_H, jornada());
+    return { ok: true, desfazer: true, mensagem: "Problema registrado: resolver até " + ddmm(prazo) + " às " + prazo.slice(11, 16) };
+  }
   /* tarefa 11, etapas 3 e 4: pedido da nota, travado como no servidor (igual a pesquisa_nota e pesquisa_mandei) */
   var PEDIR_NOTA_DE = 3, PEDIR_NOTA_ATE = 7; /* igual a servidor/nucleo.py */
   /* porcentagem inteira com o meio para cima (igual a servidor/util.py, porcentagem) */
@@ -3560,6 +3571,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     ["POST", /^\/api\/clientes\/(\d+)\/whatsapp$/, function (q, c, i) { return whatsappMandei(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/escreveu$/, function (q, c, i) { return clienteEscreveu(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/nota$/, function (q, c, i) { return notaDoCliente(i, c); }],
+    ["POST", /^\/api\/clientes\/(\d+)\/problema$/, function (q, c, i) { return problemaDoCliente(i, c); }],
     ["GET", /^\/api\/clientes\/(\d+)\/pesquisa$/, function (q, c, i) { return pesquisaNota(i); }],
     ["POST", /^\/api\/clientes\/(\d+)\/pesquisa$/, function (q, c, i) { return pesquisaMandei(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/respondeu$/, function (q, c, i) { return clienteRespondeu(i, c); }],
@@ -5488,10 +5500,12 @@ function blocoEspera(f) {
 function blocoNotaCliente(f) {
   var pn = f.pedir_nota || {}, pede = !f.nao_chamar && f.whatsapp && pn.pode;
   return el("div", { "class": "nota-cli", role: "group", "aria-labelledby": "f-nota-t" }, [
-    el("p", { "class": "r", id: "f-nota-t", text: "Nota do cliente, de 0 a 10" }),
+    el("p", { "class": "r", id: "f-nota-t", text: "Nota (de 0 a 10) e reclamação" }),
     el("div", { "class": "nota-cli-bts" }, [
       pede ? el("button", { type: "button", "class": "ligacao", k: "f-pedir-nota", on: { click: function () { folhaWhatsApp(f.id, true); } } }, "Pedir pelo WhatsApp") : null,
-      el("button", { type: "button", "class": "ligacao", k: "f-nota", "aria-label": "Registrar a nota que o cliente deu", on: { click: function () { folhaNota(f); } } }, "Registrar a nota")]),
+      el("button", { type: "button", "class": "ligacao", k: "f-nota", "aria-label": "Registrar a nota que o cliente deu", on: { click: function () { folhaNota(f); } } }, "Registrar a nota"),
+      /* sobra da tarefa 11 (usuária de teste, 13/12): a reclamação vira problema aberto pela ficha */
+      el("button", { type: "button", "class": "ligacao", k: "f-problema", "aria-label": "Registrar uma reclamação do cliente", on: { click: function () { folhaProblema(f); } } }, "Registrar reclamação")]),
     !pede && pn.motivo && !f.nao_chamar ? el("p", { "class": "nota", k: "f-pedir-trava", text: "Ainda não dá para pedir a nota: " + pn.motivo.charAt(0).toLowerCase() + pn.motivo.slice(1) }) : null]);  /* usuária de teste (13/12): "Pedir a nota: você registrou" soava estranho */
 }
 function folhaNota(f) {
@@ -5505,6 +5519,16 @@ function folhaNota(f) {
   /* usuária de teste (12/12, 06h48): quem pediu para não ser chamado fica sabendo antes de salvar */
   abrirFolha("Nota do cliente", [el("p", { "class": "nota", k: "nota-aviso", text: f.nome + (f.nao_chamar ? ". Pediu para não ser chamado: a nota fica só no histórico, sem ligação." : ". De 0 a 6, entra em Tarefas para você ligar.") }),
     campo("Nota, de 0 a 10", nota), campo("Motivo, nas palavras do cliente", motivo), erro, salvar]);
+}
+function folhaProblema(f) {
+  var texto = el("textarea", { rows: "3", maxlength: "500", placeholder: "O que aconteceu, nas palavras do cliente", k: "problema-texto" });
+  var erro = erroCampo();
+  var salvar = botao("Salvar", { "class": "bt cheio", k: "problema-salvar" }, function () {
+    if (!texto.value.trim()) { erro.textContent = "Escreva o que aconteceu."; return; }
+    enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/problema", { texto: texto.value });
+  });
+  abrirFolha("Reclamação de " + f.nome, [el("p", { "class": "nota", k: "problema-aviso", text: "Vira problema aberto em Tarefas, para resolver em até 48 horas do seu horário. Enquanto estiver aberto, a nota não pode ser pedida." }),
+    campo("O que aconteceu", texto), erro, salvar]);
 }
 function folhaRegistrar(f) {
   var tipos = [["whatsapp", "WhatsApp"], ["ligacao", "Ligação"], ["email", "E-mail"], ["reuniao", "Reunião"], ["anotacao", "Anotação"]];
