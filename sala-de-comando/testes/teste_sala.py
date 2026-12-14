@@ -264,6 +264,11 @@ async def main():
     outro = await cm.evaluate("() => document.querySelectorAll('article.agente:not([aria-labelledby=ag-sessao]) .sem-anot').length")
     await cm.close()
     assert av.startswith("Sem anotação desde ") and "último commit às" in av and not outro, "faltou o aviso de commit sem anotação: %r %r" % (av, outro)
+    rg=await b.new_page(viewport={"width":1200,"height":900}); await rg.add_init_script(mock)
+    await rg.add_init_script("window.__COMMITS=[{sha:'c'.repeat(40),html_url:'x',commit:{message:'Registro: fechamento',committer:{date:'%sT23:50:00-03:00'}}}];" % HOJE)
+    await rg.goto(PAGINA); await rg.wait_for_timeout(1500)
+    so_reg = await rg.evaluate("() => document.querySelectorAll('.sem-anot').length"); await rg.close()
+    assert so_reg == 0, "commit só de registro acendeu o aviso"
     # Tarefa 4, etapa 5 (14/12): hora do ESTADO.md que ainda não chegou fica marcada "a conferir"
     fp=await b.new_page(viewport={"width":1200,"height":900}); await fp.add_init_script(mock)
     await fp.add_init_script("window.__FS['ESTADO.md']=%s;" % json.dumps("# Estado\n\nÚltima atualização: 31/12/2099, 07h30, no fechamento.\n\n## Próximo objetivo\n\n1. Recados do Vini.\n"))

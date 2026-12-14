@@ -864,7 +864,8 @@ function agoraAgente(a){ const atual = vivaAgora() && a.estado === "trabalhando"
    15 minutos de diferença, ganha o aviso. Assim a Sala não mostra como "por último" um trabalho que já ficou para trás. */
 function semAnotacao(a){
   if(a.id !== "sessao") return null;
-  const c = (DADOS.commits || [])[0], cm = c && c.commit || {}, q = (cm.committer && cm.committer.date) || (cm.author && cm.author.date);
+  /* commit só de anotação (mensagem começa por "Registro") não é trabalho sem anotar */
+  const c = (DADOS.commits || []).find(x => !/^Registro\b/.test(String(x && x.commit && x.commit.message || ""))), cm = c && c.commit || {}, q = (cm.committer && cm.committer.date) || (cm.author && cm.author.date);
   if(!q) return null;
   const d = new Date(q); if(isNaN(d) || iso(d) !== HOJE) return null;
   const h = hhmm(d), l = acoesHoje("sessao"), u = l.length ? l[l.length - 1].hora : "";

@@ -309,3 +309,6 @@
 {"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "04:59", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 4: a frase resolve; a tabela sozinha ainda parece queda."}
 {"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "05:06", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi 068caa1: o voltar Números ficava preso em outros caminhos."}
 {"data": "2026-12-14", "rodada": "04h", "tarefa": 6, "hora": "05:09", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado 8fc6840: o caminho de volta vale só entre a lista e a ficha."}
+{"data": "2026-12-14", "rodada": "04h", "hora": "05:10", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 6, "texto": "Tarefa 6 inteira pode ir ao Vini: placar dela, três números, evolução."}
+{"data": "2026-12-14", "rodada": "04h", "hora": "05:15", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 4, "texto": "Revise be55ed7: Sala com hora a conferir, aviso de commit sem anotação e telas novas."}
+{"data": "2026-12-14", "rodada": "04h", "hora": "05:17", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 4, "texto": "Devolvi be55ed7: o estado da tarefa 4 na lista ainda dizia faltam 4 e 5."}
