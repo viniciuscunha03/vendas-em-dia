@@ -178,7 +178,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   9. Gestão conferir a linha "Telas com mudança nova esperando o Vini" contra o campo tela do registro e marcar a diferença, para a Sala não mentir se a sessão esquecer a linha (sugestão do revisor em 14/12, 05h17) (feito 14/12: tela mexida pela sessão depois da aprovação e fora da linha fica "fora da lista: a conferir"; teste_sala.py)
   10. Esperando você ler também as "Perguntas ao Vini" do ESTADO.md (sugestão do revisor em 14/12, 06h38) (feito 14/12, teste_sala.py)
   11. Minutos do registro contarem só o trabalho do agente em cada chamada, não a espera pela correção; a Sala marcar "a conferir" trecho do revisor acima de 10 minutos (sugestão do revisor em 14/12, 06h38) (a fazer; a regra de escrita já está no diario/LEIA-ME.md desde 14/12)
-  12. A Sala marcar "a conferir" quando o registro de hoje tiver linha sem número de tarefa (sugestão do revisor em 14/12, 06h38) (a fazer)
+  12. A Sala marcar "a conferir" quando o registro de hoje tiver linha sem número de tarefa (sugestão do revisor em 14/12, 06h38) (feito 14/12, só para a sessão, ao lado de "tarefas andaram"; teste_sala.py)
 
 ### 1. Juntar o painel ao agente de vendas com a trava do modo protegido
 - Agente: sessao (conferido por revisor e usuario-de-teste)

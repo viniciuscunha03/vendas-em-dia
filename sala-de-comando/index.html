@@ -1000,7 +1000,9 @@ function vGeral(){
   const andaram = new Set(linhasDia(HOJE).map(e => e[6]).filter(id => /^t\d+$/.test(id))).size;
   hero.appendChild(el("p", {class:"tres"}, [
     el("span", {}, [el("strong", {text:String(andaram)}), andaram === 1 ? " tarefa andou" : " tarefas andaram"]),
-    el("span", {}, [el("strong", {text:minDia(HOJE) + " min"}), " de trabalho dos agentes"])
+    el("span", {}, [el("strong", {text:minDia(HOJE) + " min"}), " de trabalho dos agentes"]),
+    /* Tarefa 4, etapa 12 (revisor, 14/12 06h38): trecho da sessão sem número de tarefa não entra em "tarefas andaram"; a Sala avisa */
+    semTarefaHoje() ? el("span", {class:"sem-tarefa"}, [el("strong", {text:String(semTarefaHoje())}), semTarefaHoje() === 1 ? " trecho da sessão sem tarefa: a conferir" : " trechos da sessão sem tarefa: a conferir"]) : null
   ]));
   const p = pendencias();
   const sec = el("div", {class:"secao"}, [el("div", {class:"titulo-linha"}, [el("h2", {text:"Esperando você"}), p.length ? el("span", {class:"discreto num", text:String(p.length)}) : null])]);
@@ -1337,6 +1339,7 @@ function blocoTarefa(md, n){ const m = String(md || "").split(/\n(?=### )/).find
 function telaNoTexto(txt, nome){ return new RegExp("(^|[^\\wÀ-ú])" + nome.replace(/ /g, "\\s+") + "([^\\wÀ-ú]|$)", "i").test(txt || ""); }
 /* "11/12" vira data completa no ano de hoje; se cair depois de hoje, é do ano anterior (revisor, 14/12: em janeiro,
    a aprovação de dezembro não pode virar dezembro do ano novo) */
+function semTarefaHoje(){ return (DADOS.registroBruto || []).filter(r => r.data === HOJE && r.agente === "sessao" && !r.tarefa).length; }
 function isoDeDdmm(ddmm, hoje){ const a = hoje.slice(0, 4) + "-" + ddmm.slice(3, 5) + "-" + ddmm.slice(0, 2); return a > hoje ? (+hoje.slice(0, 4) - 1) + a.slice(4) : a; }
 window.SALA_TESTE = { isoDeDdmm };  /* só para o teste_sala.py conferir a virada do ano */
 function telasProduto(){

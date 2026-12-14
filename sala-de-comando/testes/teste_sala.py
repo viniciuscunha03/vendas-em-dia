@@ -279,6 +279,13 @@ async def main():
     await qp.goto(PAGINA); await qp.wait_for_timeout(1500)
     esp_estado = await qp.inner_text("#vista-geral"); await qp.close()
     assert "Levar a fábrica nova ao main?" in esp_estado, "a pergunta do ESTADO.md não apareceu em Esperando você"
+    # Tarefa 4, etapa 12 (14/12): trecho da sessão sem tarefa ganha o aviso "a conferir" ao lado de "tarefas andaram"
+    sp2=await b.new_page(viewport={"width":1200,"height":900}); await sp2.add_init_script(mock)
+    await sp2.add_init_script("window.__FS['diario/registro.jsonl']+='\\n'+JSON.stringify({data:%s,rodada:'04h',agente:'sessao',tarefa:null,hora:'04:12',agora:'Sem tarefa',inicio:'04:03',fim:'04:12',minutos:9});" % json.dumps(HOJE))
+    await sp2.goto(PAGINA); await sp2.wait_for_timeout(1500)
+    tres2 = await sp2.inner_text("#vista-geral .tres"); await sp2.close()
+    assert "1 trecho da sessão sem tarefa: a conferir" in tres2.replace("\n", " "), "faltou o aviso de trecho sem tarefa: %s" % tres2
+    assert "sem tarefa" not in tres.replace("\n", " "), "aviso de trecho sem tarefa sem motivo: %s" % tres
     # Tarefa 4, etapa 5 (14/12): hora do ESTADO.md que ainda não chegou fica marcada "a conferir"
     fp=await b.new_page(viewport={"width":1200,"height":900}); await fp.add_init_script(mock)
     await fp.add_init_script("window.__FS['ESTADO.md']=%s;" % json.dumps("# Estado\n\nÚltima atualização: 31/12/2099, 07h30, no fechamento.\n\n## Próximo objetivo\n\n1. Recados do Vini.\n"))
