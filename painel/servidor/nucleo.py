@@ -70,6 +70,18 @@ def mensagem_levado(marcados, extras):
     return "Levado para a ficha: " + (partes[0] if len(partes) == 1 else ", ".join(partes[:-1]) + " e " + partes[-1])
 
 
+TITULO_TAREFA_ANTIGA = "Tarefa que já estava aberta"
+
+
+def textos_tarefas_antigas(ta):
+    """Uma frase por tarefa que já estava aberta antes da conversa ("Título. O que virou dela"), na ordem da revisão.
+    Igual na demonstração (textosTarefasAntigas)."""
+    if not ta:
+        return []
+    return [(t["titulo"] + ". " + t["nota"]).strip() if t["nota"].strip() else t["titulo"].strip()
+            for t in [ta] + list(ta.get("outras") or []) if t["titulo"].strip()]
+
+
 def motivo_atraso(data, passo):
     """Motivo do retorno atrasado: a data combinada e o que foi combinado (ex.: "Chamar no começo de dezembro")."""
     return "Retorno combinado para " + u.ddmm(data) + (": " + passo if passo else "")
@@ -1730,6 +1742,17 @@ class Painel(Reunioes):
                 self.mudar_proximo_do_cliente(cid, prox[0], prox[1])
                 entrou.append("Próximo passo: " + prox[0])
                 extras.append("o próximo passo")
+            # sessão das 10h de 14/12 (sobra da usuária de teste): o que virou de cada tarefa que já estava aberta fica
+            # anotado na linha do tempo, para a ficha dizer o que foi feito e o que segue aberto
+            abertas = 0
+            for texto in textos_tarefas_antigas(f["tarefa_antiga"]):
+                if sensivel.tem_sensivel(texto):
+                    continue
+                self.nova_atividade("anotacao", TITULO_TAREFA_ANTIGA, texto, cid, n["id"] if n else None, origem="ia", quando=quando)
+                entrou.append(TITULO_TAREFA_ANTIGA + ": " + texto)
+                abertas += 1
+            if abertas:
+                extras.append("o que virou da tarefa aberta" if abertas == 1 else "o que virou das %d tarefas abertas" % abertas)
             ja.add("ficha")
             self.reg.atualizar("sugestoes", s["id"], {"gravados": json.dumps(sorted(ja))})
         return {"ok": True, "mensagem": mensagem_levado(marcados_n, extras), "desfazer": True,

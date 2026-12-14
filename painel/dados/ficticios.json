@@ -5555,7 +5555,7 @@
      {
       "quem": "Nós",
       "tipo": "tarefa",
-      "texto": "Despachar as quarenta caixas para doces da troca, já separadas no estoque",
+      "texto": "Despachar as quarenta caixas para doces da troca, já separadas (o Estoque faz; você confere)",
       "data": "2026-12-04",
       "trecho": {
        "fala": "f12"

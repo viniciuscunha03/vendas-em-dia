@@ -302,7 +302,7 @@ def cantina():
             "objecoes_itens": [{"texto": "Ficou chateada: a troca prometida não veio e ninguém deu satisfação", "trecho": f("f7")},
                                {"texto": "A mensagem de rotina, toda alegre, pareceu ignorar o problema", "trecho": f("f9")}],
             "combinados": [
-                {"quem": "Nós", "tipo": "tarefa", "texto": "Despachar as quarenta caixas para doces da troca, já separadas no estoque", "data": "2026-12-04", "trecho": f("f12")},
+                {"quem": "Nós", "tipo": "tarefa", "texto": "Despachar as quarenta caixas para doces da troca, já separadas (o Estoque faz; você confere)", "data": "2026-12-04", "trecho": f("f12")},
                 {"quem": "Nós", "tipo": "tarefa", "texto": "Responder à Gio sobre o desconto, depois de falar com o dono", "data": "2026-12-04", "trecho": f("f19", "f20")},
                 # usuária de teste (12/12, 11h): o gabarito pede de 04/12 a 08/12; vence no fim da janela, sem ficar atrasada no dia 5
                 {"quem": "Nós", "tipo": "tarefa", "texto": "Combinar a entrega da troca com o Pietro (sai 04/12, chega até 08/12)", "data": "2026-12-08", "trecho": f("f15", "f16", "f27")},
