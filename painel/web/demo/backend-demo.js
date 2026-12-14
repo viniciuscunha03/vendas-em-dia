@@ -1267,19 +1267,26 @@
 
   /* ------------------------------------------------------------ Números */
   /* tarefa 6, etapa 3: [feitos até a data, que venceram] entre ini e ate (regra explicada no servidor, retornos_em_dia) */
-  function retornosEmDia(tarefas, clientes, ini, ate) {
+  function retornosEmDia(tarefas, clientes, ini, ate, detalhe) {
     var itens = tarefas.filter(function (t) { return t.resultado !== "espera" && !(t.feito && !t.feito_em); })
-      .map(function (t) { return [t.vence, t.feito ? t.feito_em.slice(0, 10) : "", ""]; });
+      .map(function (t) { var f = t.feito ? t.feito_em.slice(0, 10) : ""; return [t.vence, f, "", t.titulo || "", f]; });
     clientes.forEach(function (c) {
-      var saiu = c[2] && c[2] <= ate ? c[2] : "", dia = saiu && saiu < c[0] ? saiu : c[0];
-      itens.push([c[0], c[1].indexOf(dia) >= 0 ? dia : "", saiu]);
+      var saiu = c[2] && c[2] <= ate ? c[2] : "", dia = saiu && saiu < c[0] ? saiu : c[0], tem = c[1].indexOf(dia) >= 0;
+      var depois = c[1].filter(function (d) { return d > dia && d <= ate; }).sort();
+      itens.push([c[0], tem ? dia : "", saiu, c[3] || "", tem ? "" : (depois[0] || "")]);
     });
-    var emDia = 0, venceram = 0;
+    var emDia = 0, venceram = 0, lista = [];
     itens.forEach(function (x) {
       if (!(ini <= x[0] && x[0] <= ate)) return;
       var feita = !!x[1] && x[1] <= x[0];
-      if (feita || (x[2] && x[2] > x[0]) || (!x[2] && x[0] < ate)) { venceram++; if (feita) emDia++; }
+      if (feita || (x[2] && x[2] > x[0]) || (!x[2] && x[0] < ate)) {
+        venceram++; if (feita) emDia++;
+        lista.push({ titulo: x[3], data: ddmm(x[0]), situacao: feita ? "Em dia" : (x[4] && x[4] <= ate ? "Feito em " + ddmm(x[4]) : "Atrasado"), em_dia: feita, v: x[0] });
+      }
     });
+    /* com detalhe, a lista dos que contaram (igual ao servidor) */
+    if (detalhe) return lista.sort(function (a, b) { return a.v < b.v ? -1 : a.v > b.v ? 1 : (a.titulo < b.titulo ? -1 : a.titulo > b.titulo ? 1 : 0); })
+      .map(function (x) { return { titulo: x.titulo, data: x.data, situacao: x.situacao, em_dia: x.em_dia }; });
     return [emDia, venceram];
   }
   /* um lugar só para trocar o próximo passo: o retorno que sai da ficha fica guardado (igual ao servidor) */
@@ -1301,10 +1308,11 @@
       if (!datas[cid]) datas[cid] = atividadesDe(cid).filter(function (a) { return TIPOS_CONTATO[a.tipo] && a.feito && a.resultado !== "nota" && a.resultado !== "detrator"; }).map(function (a) { return a.quando.slice(0, 10); });
       return datas[cid];
     }
-    var saida = todos("retornos").map(function (r) { return [r.vence, contatosDe(r.contato_id), r.fechado_em.slice(0, 10)]; });
+    function rotulo(cid, passo) { var c = um("contatos", cid); return (c ? nomeCliente(c) : "Cliente") + (passo ? ": " + passo : ""); }
+    var saida = todos("retornos").map(function (r) { return [r.vence, contatosDe(r.contato_id), r.fechado_em.slice(0, 10), rotulo(r.contato_id, r.passo)]; });
     todos("contatos").forEach(function (c) {
       var pr = proximoDoCliente(c);
-      if (pr[1] && retornoConta(c) && !tarefaDoRetorno(c.id, pr[0], pr[1])) saida.push([pr[1], contatosDe(c.id), ""]);
+      if (pr[1] && retornoConta(c) && !tarefaDoRetorno(c.id, pr[0], pr[1])) saida.push([pr[1], contatosDe(c.id), "", rotulo(c.id, pr[0])]);
     });
     return saida;
   }
@@ -1385,7 +1393,7 @@
     function respostas(a, b) { var r = []; Object.keys(convs).forEach(function (k) { r = r.concat(ESPERA.temposDeResposta(convs[k], a, b, jornada())); }); return r; }
     var resp = respostas(mi, h), respA = respostas(ai, aa);
     var tarefas = todos("atividades", function (x) { return x.tipo === "tarefa"; }), clientesR = retornosDeClientes();
-    var ret = retornosEmDia(tarefas, clientesR, mi, h), retA = retornosEmDia(tarefas, clientesR, ai, aa);
+    var ret = retornosEmDia(tarefas, clientesR, mi, h), retA = retornosEmDia(tarefas, clientesR, ai, aa), retLista = retornosEmDia(tarefas, clientesR, mi, h, true);
     /* tarefa 6, etapa 5: evolução dos três números do placar (igual ao servidor) */
     function linhaEvolucao(x) {
       var at = ativos(x[2]), cp = compraram(x[1], x[2]), rt = retornosEmDia(tarefas, clientesR, x[1], x[2]), rs = respostas(x[1], x[2]);
@@ -1404,7 +1412,7 @@
         comparacao: (resp.length ? "Conta " + plural(resp.length, "resposta", "respostas") + ", só no seu horário de trabalho." : "Nenhuma resposta neste mês ainda.") + " " + periodoAnt + ": " + (respA.length ? ESPERA.rotuloTempo(ESPERA.mediana(respA)) + "." : "nenhuma resposta."),
         definicao: "Da primeira mensagem do cliente até a sua resposta, contando só o seu horário de trabalho (Bem-estar), por isso pode ser menor que a espera da Caixa, que conta as horas corridas. Vale o tempo do meio: metade das suas respostas do mês saiu mais rápido. Entram as respostas de 01/" + h.slice(5, 7) + " até hoje, só nos e-mails de clientes da Caixa de entrada. O WhatsApp fica de fora: o painel não lê as mensagens, e a espera que você marca à mão não tem a hora exata." },
       /* usuária de teste (13/12): o número diz "a de b" (igual ao servidor) */
-      { nome: "Retornos em dia", valor: ret[1] ? ret[0] + " de " + ret[1] : "Nenhum", unidade: "", comparacao: textoRetornos(ret, retA, periodoAnt),
+      { nome: "Retornos em dia", valor: ret[1] ? ret[0] + " de " + ret[1] : "Nenhum", unidade: "", comparacao: textoRetornos(ret, retA, periodoAnt), itens: retLista,
         definicao: "Tarefas e retornos dos clientes com data de 01/" + h.slice(5, 7) + " até hoje. O retorno do cliente conta como feito quando você registra um contato com ele no dia combinado; a tarefa, quando é marcada feita até a data. Os de hoje só contam depois de feitos. Mensagens esperando resposta ficam de fora: vão no tempo de resposta. Tentar contato sem resposta também conta. Feito depois da data conta como atrasado. Os atrasados estão em Tarefas, em Retornos atrasados e em Tarefas avulsas." }];
     return { titulo: "Números de " + mes, periodo: "De " + ddmmaaaa(mi) + " a " + ddmmaaaa(h) + ". Compara com " + periodoAnt + ".", numeros: nums, evolucao: evolucao, vendido_rotulo: dinheiro(vend), vendido_ant_rotulo: dinheiro(vendAnt),
       funis: Object.keys(FUNIS).map(function (nome) { var f = funil(nome); return { funil: nome, aberto_rotulo: f.aberto_rotulo, etapas: f.etapas.map(function (e) { return { nome: e.nome, valor: e.valor, valor_rotulo: e.valor_rotulo, quantidade: e.quantidade }; }) }; }) };

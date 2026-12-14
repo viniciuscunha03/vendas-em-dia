@@ -67,6 +67,13 @@ TELAS.numeros = function () {
               return el("li", null, link([el("span", { "class": "tx" }, [el("span", { "class": "nome", text: c.nome }), el("span", { "class": "b", text: c.ultimo })]), icone("seta", 18)],
                 "#/clientes/" + c.id, { "class": "lin", k: "falta:" + c.id, on: { click: function () { NUM.faltaFoco = c.id; } } }));
             }))]) : null,
+          /* sobra da usuária de teste (13/12): ver quais retornos entraram na conta, e o atrasado que foi feito depois */
+          n.itens && n.itens.length ? el("details", { "class": "dobra ret-quais" }, [
+            el("summary", { k: "ret-quais" }, "Ver quais entraram: " + plural(n.itens.length, "retorno", "retornos")),
+            el("ul", { "class": "ret-l" }, n.itens.map(function (x) {
+              return el("li", null, [el("span", { "class": "ret-t", text: x.titulo }),
+                el("span", { "class": "ret-d" }, ["Vencia em " + x.data + ". ", x.em_dia ? el("span", { text: x.situacao }) : el("b", { "class": x.situacao === "Atrasado" ? "ret-atraso" : null, text: x.situacao })])]);
+            }))]) : null,
           el("details", { "class": "dobra" }, [el("summary", { k: "como-" + i }, "Como se conta"), el("p", { "class": "nota", text: n.definicao })])
         ]);
       })),

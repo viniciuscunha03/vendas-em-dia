@@ -177,6 +177,22 @@ class TestParidadeRetornos(unittest.TestCase):
 
 
 
+class TestVerQuaisEntraram(unittest.TestCase):
+    def test_lista_dos_que_contaram(self):
+        """Sobra da usuária de teste (13/12): tocar no cartão e ver quais retornos entraram, e o atrasado feito depois."""
+        p = apoio.painel()
+        itens = cartao(p)["itens"]
+        self.assertEqual([(x["data"], x["situacao"]) for x in itens], [("01/12", "Atrasado"), ("04/12", "Atrasado"), ("04/12", "Atrasado")])
+        self.assertEqual(len(itens), int(cartao(p)["valor"].split(" de ")[1]))
+        self.assertTrue(itens[0]["titulo"].endswith(": Chamar no começo de dezembro como ela pediu"))
+        self.assertIn("Separar amostras de papel kraft", [x["titulo"] for x in itens])
+        chamar(p, "POST", "/api/tarefas/13", {})   # feita hoje, depois do dia 04
+        kraft = [x for x in cartao(p)["itens"] if x["titulo"] == "Separar amostras de papel kraft"][0]
+        self.assertEqual((kraft["situacao"], kraft["em_dia"]), ("Feito em 07/12", False))
+        chamar(p, "POST", "/api/tarefas/12", {})   # vence hoje, feita hoje: em dia
+        self.assertIn(("07/12", "Em dia"), [(x["data"], x["situacao"]) for x in cartao(p)["itens"]])
+
+
 class TestFraseSemHistorico(unittest.TestCase):
     def test_mes_passado_sem_retorno_vencido(self):
         """Revisor (14/12): com a base fictícia nova, o painel não mostra mais esse caso; a frase segue conferida aqui."""

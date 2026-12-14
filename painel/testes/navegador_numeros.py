@@ -119,6 +119,11 @@ def principal():
             ativos = [n for n in x["nums"] if n["nm"] == "Clientes ativos"]
             if ativos and not ativos[0]["cmp"].startswith("Em 7 de novembro: "):
                 falhas.append("%s: Clientes ativos não compara com o mesmo dia do mês anterior: %r" % (nome, ativos[0]["cmp"]))
+            # sobra da usuária de teste (13/12): ver quais retornos entraram na conta
+            pg.click("[data-k=ret-quais]")
+            pg.wait_for_timeout(150)
+            if pg.locator(".ret-l li").count() != 3 or "Atrasado" not in pg.locator(".ret-l").inner_text():
+                falhas.append("%s: Ver quais entraram devia listar os 3 retornos atrasados" % nome)
             # sobra da usuária de teste (13/12): quem ainda não comprou no mês, a um toque da ficha
             pg.click("[data-k=faltam]")
             pg.wait_for_timeout(150)

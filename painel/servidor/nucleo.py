@@ -87,28 +87,37 @@ def outros_contatos(linha, principal):
     return saida
 
 
-def retornos_em_dia(tarefas, clientes, ini, ate):
+def retornos_em_dia(tarefas, clientes, ini, ate, detalhe=False):
     """Tarefa 6, etapa 3: (feitos até a data, que venceram) entre ini e ate.
     Tarefas: feita até a data em que vence (feito_em). A espera marcada à mão fica de fora (regra da equipe de 08/12: vai
     no tempo de resposta). Feita sem a data de quando (registro antigo) fica de fora, porque não se sabe se foi em dia.
     Clientes (usuária de teste e revisor, 13/12): (data do retorno, datas dos contatos, dia em que saiu da ficha ou "").
     Em dia com um contato no dia combinado, como em Tarefas; se saiu da ficha antes do dia, com um contato no dia em que
     saiu (feito adiantado). Saiu antes do dia sem contato: foi remarcado, não conta. Saiu depois de ate: na conta de
-    ate ainda estava na ficha. Vencido em ate só conta se já foi feito (ainda está no prazo). Igual na demonstração."""
-    itens = [(t["vence"], t["feito_em"][:10] if t["feito"] else "", "") for t in tarefas
-             if t["resultado"] != "espera" and not (t["feito"] and not t["feito_em"])]
-    for vence, datas, saiu in clientes:
+    ate ainda estava na ficha. Vencido em ate só conta se já foi feito (ainda está no prazo). Igual na demonstração.
+    Com detalhe, devolve a lista dos que contaram, com o rótulo e a situação (sobra da usuária de teste, 13/12: "quero
+    ver quais entraram" e "o retorno atrasado feito não dá sinal")."""
+    itens = [(t["vence"], t["feito_em"][:10] if t["feito"] else "", "", t.get("titulo", ""), t["feito_em"][:10] if t["feito"] else "")
+             for t in tarefas if t["resultado"] != "espera" and not (t["feito"] and not t["feito_em"])]
+    for c in clientes:
+        vence, datas, saiu = c[0], c[1], c[2]
         saiu = saiu if saiu and saiu <= ate else ""
         dia = min(vence, saiu) if saiu else vence
-        itens.append((vence, dia if dia in datas else "", saiu))
+        depois = [d for d in datas if d > dia and d <= ate]
+        itens.append((vence, dia if dia in datas else "", saiu, c[3] if len(c) > 3 else "", "" if dia in datas else min(depois, default="")))
     em_dia = venceram = 0
-    for vence, feito, saiu in itens:
+    lista = []
+    for vence, feito, saiu, rot, quando in itens:
         if not (ini <= vence <= ate):
             continue
         feita = bool(feito) and feito <= vence
         if feita or (saiu and saiu > vence) or (not saiu and vence < ate):
             venceram += 1
             em_dia += feita
+            situacao = "Em dia" if feita else ("Feito em " + u.ddmm(quando) if quando and quando <= ate else "Atrasado")
+            lista.append({"titulo": rot, "data": u.ddmm(vence), "situacao": situacao, "em_dia": feita, "_v": vence})
+    if detalhe:
+        return [{k: v for k, v in x.items() if k != "_v"} for x in sorted(lista, key=lambda x: (x["_v"], x["titulo"]))]
     return em_dia, venceram
 
 
@@ -1102,11 +1111,16 @@ class Painel(Reunioes):
                 datas[cid] = [a["quando"][:10] for a in self.atividades_de(cid)
                               if a["tipo"] in TIPOS_CONTATO and a["feito"] and a["resultado"] not in ("nota", "detrator")]
             return datas[cid]
-        saida = [(r["vence"], contatos_de(r["contato_id"]), r["fechado_em"][:10]) for r in self.reg.todos("retornos", ordem="id")]
+        def rotulo(cid, passo):
+            # tarefa 6 (sobra da usuária de teste): o nome do cliente e o combinado, para a lista "Ver quais entraram"
+            c = self.reg.um("contatos", cid)
+            return (self.nome_cliente(c) if c else "Cliente") + (": " + passo if passo else "")
+        saida = [(r["vence"], contatos_de(r["contato_id"]), r["fechado_em"][:10], rotulo(r["contato_id"], r["passo"]))
+                 for r in self.reg.todos("retornos", ordem="id")]
         for c in self.reg.todos("contatos", ordem="id"):
             passo, data = self.proximo_do_cliente(c)
             if data and self._retorno_conta(c) and not self._tarefa_do_retorno(c["id"], passo, data):
-                saida.append((data, contatos_de(c["id"]), ""))
+                saida.append((data, contatos_de(c["id"]), "", rotulo(c["id"], passo)))
         return saida
 
     def nao_chamar(self, c):
@@ -1922,6 +1936,7 @@ class Painel(Reunioes):
         resp, resp_ant = respostas(mes_ini, hoje), respostas(ant_ini, ant_ate)
         tarefas, clientes = self.reg.todos("atividades", "tipo='tarefa'"), self._retornos_de_clientes()
         ret, ret_ant = retornos_em_dia(tarefas, clientes, mes_ini, hoje), retornos_em_dia(tarefas, clientes, ant_ini, ant_ate)
+        ret_lista = retornos_em_dia(tarefas, clientes, mes_ini, hoje, detalhe=True)
         numeros = [
             {"nome": "Vendido no mês", "valor": u.dinheiro(vend), "unidade": "",
              "comparacao": "%s: %s. %s" % (periodo_ant, u.dinheiro(vend_ant), diferenca_vendido(vend, vend_ant)),
@@ -1948,7 +1963,7 @@ class Painel(Reunioes):
                           "lê as mensagens, e a espera que você marca à mão não tem a hora exata." % hoje[5:7]},
             # usuária de teste (13/12): "0 retornos" em letra grande parecia "não fiz nenhum"; o número diz "a de b"
             {"nome": "Retornos em dia", "valor": ("%d de %d" % ret) if ret[1] else "Nenhum", "unidade": "",
-             "comparacao": texto_retornos(ret, ret_ant, periodo_ant),
+             "comparacao": texto_retornos(ret, ret_ant, periodo_ant), "itens": ret_lista,
              "definicao": "Tarefas e retornos dos clientes com data de 01/%s até hoje. O retorno do cliente conta como feito "
                           "quando você registra um contato com ele no dia combinado; a tarefa, quando é marcada feita até a "
                           "data. Os de hoje só contam depois de feitos. Mensagens esperando resposta ficam de "

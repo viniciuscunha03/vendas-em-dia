@@ -638,6 +638,11 @@ mark.atual{background:var(--destaque);color:var(--sobre-acao)}
 .num .cmp{font-size:var(--t-meta);color:var(--suave)}
 .num details{margin-top:var(--e1)}
 .faltam-l{margin-top:var(--e2)}
+.ret-l{display:grid;gap:var(--e2);margin-top:var(--e2)}
+.ret-l li{display:grid;gap:2px}
+.ret-t{font-size:var(--t-corpo)}
+.ret-d{font-size:var(--t-meta);color:var(--suave)}
+.ret-d .ret-atraso{color:var(--urgente)}
 .sec-t.sec-grande{font-size:var(--t-item);font-weight:var(--p-forte);color:var(--tinta)}
 .faltam-l .nome,.faltam-l .b{display:block}
 .evo{display:grid;gap:var(--e3);margin-top:var(--e5)}
