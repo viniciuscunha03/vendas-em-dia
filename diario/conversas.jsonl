@@ -388,3 +388,7 @@
 {"data": "2026-12-15", "rodada": "04h", "tarefa": 11, "hora": "06:48", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi c24cdae: Fechar o dia diz retorno feito com Sem resposta; um teste falha às vezes."}
 {"data": "2026-12-15", "rodada": "04h", "tarefa": 11, "hora": "06:53", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise 5d53065: Fechar o dia, marca antiga na lista e gravação da demonstração."}
 {"data": "2026-12-15", "rodada": "04h", "tarefa": 11, "hora": "07:03", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado 5d53065, que fecha ff50238, 2fbf558, af2d114 e c24cdae."}
+{"data": "2026-12-15", "rodada": "04h", "tarefa": 11, "hora": "07:12", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise 9e70869: Tentou contato no Fechar o dia."}
+{"data": "2026-12-15", "rodada": "04h", "tarefa": 11, "hora": "07:12", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "texto": "Último teste: Clientes e Fechar o dia, celular e computador."}
+{"data": "2026-12-15", "rodada": "04h", "tarefa": 11, "hora": "07:14", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado 9e70869: Fechar o dia separa quem respondeu de quem ela só tentou contatar."}
+{"data": "2026-12-15", "rodada": "04h", "tarefa": 11, "hora": "07:14", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Clientes 5, Tarefas 4: o título diz que resolvi 2, mas um eu só tentei."}
