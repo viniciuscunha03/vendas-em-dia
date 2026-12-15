@@ -62,6 +62,15 @@ def rodar(b, largo, falhas):
     texto = pg.locator("main").inner_text()
     if "2 pendentes" not in texto.split("Problemas abertos", 2)[-1][:60]:
         falhas.append("%s: Problemas abertos devia ter 2 pendentes depois da nota 4: %s" % (nome, texto[:300]))
+    # usuária de teste (13/12, "a nota baixa não sobe para o Agora"): feito o que é urgente, ela é a próxima, antes de
+    # registrar as reuniões do mesmo horário
+    ordem = pg.evaluate("""async () => { var l = [];
+      for (var i = 0; i < 12; i++) { var D = montarDia(await api("GET", "/api/hoje")), x = proximaAcao(D); if (!x) break;
+        l.push([x.it.titulo, x.it.prioridade]); if (/nota 4/.test(x.it.titulo)) break;
+        var e = {}; e[x.it.id] = "feito"; await api("POST", "/api/hoje", { estados: e, rotulo: "teste" }); }
+      return l; }""")
+    if "nota 4" not in ordem[-1][0] or any(p != "urgente" for _, p in ordem[:-1]):
+        falhas.append("%s: no Agora, a nota baixa devia vir logo depois dos urgentes: %s" % (nome, ordem))
     # revisor (12/12, 06h35): a ficha de quem pediu para não ser chamado (Feira Fina) cabe na tela do celular
     # revisor (13/12): depois de registrar a nota, a trava do pedido diz "Ainda não dá para pedir a nota"
     pg.goto(DEMO + "#/clientes/5")

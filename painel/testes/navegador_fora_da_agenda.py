@@ -127,7 +127,7 @@ def rodar(b, largo, falhas):
         falhas.append("%s: o registro da reunião não aparece na linha do tempo" % nome)
     # 11/12 5h (vendedora): a visita de 17/12 já está marcada; a ficha não manda mais marcar
     # 15/12: olha onde a ficha manda fazer; desde 14/12 a linha do tempo cita a tarefa antiga, dizendo que a visita já foi marcada
-    mandam = pg.locator(".porque-f, [aria-label='Tarefas'].bloco-f")
+    mandam = pg.locator(".porque-f, [data-k=f-antes], .combinados, [aria-label='Tarefas'].bloco-f")
     if not mandam.count() or any("marcar uma visita" in x for x in mandam.all_inner_texts()):
         falhas.append("%s: a ficha ainda manda marcar uma visita que já está marcada" % nome)
     # sessão das 13h30 de 11/12 (usuária de teste: "confirmei duas vezes"): marcar e levar já confirma; nada a confirmar de novo

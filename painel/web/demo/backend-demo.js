@@ -1875,8 +1875,9 @@
     var h = hoje();
     return todos("combinados", function (c) { return c.contato_id === cid; }, porChaves("data", "id")).map(combT)
       .filter(function (k) { return k.atrasado || (!k.cumprido && k.data === h && k.tipo !== "reuniao"); })
+      .sort(function (a, b) { return (a.quem === "Cliente") - (b.quem === "Cliente"); })
       .map(function (k) {
-        return { id: k.id, texto: k.texto, quem: k.quem, atrasado: k.atrasado,
+        return { id: k.id, texto: k.texto, quem: k.quem, data: k.data, atrasado: k.atrasado,
           quando_rotulo: (k.quem === "Nós" ? "Você deve" : "Cliente deve") + (k.atrasado ? ", era até " + k.data_rotulo : ", até hoje") };
       });
   }

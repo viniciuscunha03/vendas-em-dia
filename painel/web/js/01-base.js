@@ -96,7 +96,17 @@ function selo(classe, texto, leitor) { return el("span", { "class": "selo " + cl
 
 /* ------------------------------------------------------------------ comunicação com o backend */
 function ErroApi(msg, status) { this.message = msg; this.status = status; }
+/* revisor (15/12): o Desfazer fora do aviso (Reunião registrada e quadro Entrou agora) só vale enquanto aquela gravação
+   for a última; depois de outra, ele desfaria a coisa errada. Guarda o caminho da última gravação que se desfaz. */
+var ULTIMA_GRAVACAO = "";
+function ultimaFoiReuniao(id) { return new RegExp("^/api/pos/" + (id || "\\d+") + "/confirmar$").test(ULTIMA_GRAVACAO); }
 function api(metodo, caminho, corpo) {
+  return pedirAoPainel(metodo, caminho, corpo).then(function (d) {
+    if (metodo !== "GET") { if (caminho === "/api/desfazer") ULTIMA_GRAVACAO = ""; else if (d && d.desfazer) ULTIMA_GRAVACAO = caminho; }
+    return d;
+  });
+}
+function pedirAoPainel(metodo, caminho, corpo) {
   if (DEMO) {
     return window.BackendDemo.tratar(metodo, caminho, corpo).then(function (r) { return trata(r.status, r.dados); });
   }
@@ -165,7 +175,7 @@ function avisoNoFluxo(prefixo, k) {
 /* sessão das 10h de 14/12 (revisor): em 390 px o aviso flutuante do Confirmar tudo cobria o Ver ficha e o Desfazer da tela
    "Reunião registrada". Lá o flutuante sai e o trecho a partir do prefixo vira texto fixo da tela (não some nem faz a
    tela pular). Usuária de teste (15/12): a ficha aberta dali não repete o aviso, que empurrava o que ela deve para fora
-   da tela; o Desfazer fica na Reunião registrada e no menu. */
+   da tela; o Desfazer fica na Reunião registrada e no quadro Entrou agora, enquanto for a última gravação. */
 var FEITO_LEVADO = null;
 function trechoFixoDoAviso(prefixo, id) {
   var t = document.getElementById("torrada");

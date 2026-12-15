@@ -116,16 +116,19 @@ function ultimoContatoFicha(f) {
   return "Último contato em " + f.ultimo_dia + ", " + f.ultimo_rotulo.charAt(0).toLowerCase() + f.ultimo_rotulo.slice(1) + ".";
 }
 /* usuária de teste (14/12 e 15/12: "o que eu devo fica longe do começo da ficha, com 20 segundos eu não acho"): os
-   combinados atrasados e os de hoje, com quem deve, abrem "Por que falar hoje". O que já é o próximo passo não repete.
-   Quem pediu para não ser chamado segue vendo os combinados só no bloco Combinados. */
-function vencendo(f) { return f.nao_chamar ? [] : (f.combinados_vencendo || []).filter(function (k) { return k.texto !== f.proximo_passo; }); }
+   combinados atrasados e os de hoje, com quem deve, abrem "Por que falar hoje". O que já é o próximo passo, com a mesma
+   data, entra na conta e não repete na lista (revisor, 15/12: com outra data repete, senão adiar o próximo passo
+   escondia o atraso). Quem pediu para não ser chamado segue vendo os combinados só no bloco Combinados. */
+function vencendo(f) { return f.nao_chamar ? [] : f.combinados_vencendo || []; }
+function ehProximoPasso(f, texto, data) { return texto === f.proximo_passo && data === f.proximo_data; }
 function listaVencendo(f) {
-  var l = vencendo(f), atr = l.filter(function (k) { return k.atrasado; }).length, hj = l.length - atr, mostra = l.length > 4 ? 3 : 4;
+  var todos = vencendo(f), atr = todos.filter(function (k) { return k.atrasado; }).length, hj = todos.length - atr;
+  var l = todos.filter(function (k) { return !ehProximoPasso(f, k.texto, k.data); }), mostra = l.length > 5 ? 4 : 5;
   if (!l.length) return null;
   return el("div", { "class": "vence-f", k: "f-vencendo" }, [
     el("p", { "class": "r" + (atr ? " atrasado" : "") }, [atr ? icone("alerta", 14) : null,
       (atr ? plural(atr, "combinado atrasado", "combinados atrasados") + (hj ? " e " + hj + " para hoje" : "") : plural(hj, "combinado para hoje", "combinados para hoje"))]),
-    el("ul", null, l.slice(0, mostra).map(function (k) { return el("li", null, [k.texto, el("span", { "class": "nota", text: k.quando_rotulo })]); })),
+    el("ul", null, l.slice(0, mostra).map(function (k) { return el("li", null, [k.texto, el("span", { "class": "nota" + (k.quem === "Cliente" ? " dele" : ""), text: k.quando_rotulo })]); })),
     l.length > mostra ? el("p", { "class": "nota", text: "e mais " + (l.length - mostra) + " em Combinados" }) : null]);
 }
 /* usuária de teste (15/12): "Por que falar hoje e embaixo Amanhã, é hoje ou amanhã?". Só diz hoje quando há motivo hoje. */
@@ -140,8 +143,9 @@ function blocoPorQue(f, escreveu) {
     botao([icone("tarefa", 20), "Tarefa"], { "class": "bt quieto", k: "f-tarefa" }, function () { folhaTarefa("/api/clientes/" + f.id + "/tarefa", ""); })
   ]);
   var pr = f.proxima_reuniao;
-  return el("section", { "class": "bloco-f porque-f", "aria-label": "Por que falar hoje" }, [
-    el("h2", { text: f.nao_chamar ? "Próximo passo" : f.encerrado ? "Não chamar" : motivoHoje(f) ? "Por que falar hoje" : "Próximo passo" }),
+  var titulo = f.nao_chamar ? "Próximo passo" : f.encerrado ? "Não chamar" : motivoHoje(f) ? "Por que falar hoje" : "Próximo passo";
+  return el("section", { "class": "bloco-f porque-f", "aria-label": titulo }, [
+    el("h2", { text: titulo }),
     listaVencendo(f),
     /* usuária de teste (13/12, cenário do detrator): a nota baixa que espera a ligação vem antes do próximo passo */
     f.nota_baixa ? el("div", { "class": "proximo", k: "f-nota-baixa" }, [el("div", { "class": "tx" }, [
@@ -216,18 +220,21 @@ function telaFicha(id, lado) {
     var abertos = f.linha.filter(aConfirmar);
     /* usuária de teste (15/12: "um textão sem respiro" antes do que importa): com mais de 4 itens, o aviso resume e a lista
        abre com um toque; nunca esconde um lado pessoal que espera o Confirmar dela */
-    var dobra = veio && veio.length > 4 && !abertos.length;
+    if (veio && FICHA_ENTROU.dobra == null) FICHA_ENTROU.dobra = veio.length > 4 && !abertos.length;  /* decidido ao abrir: não dobra na frente dela */
+    var dobra = veio && FICHA_ENTROU.dobra;
     function listaEntrou(ul) { return dobra ? el("details", { "class": "dobra" }, [el("summary", { k: "f-entrou-ver" }, "Ver os " + veio.length + " itens que entraram"), ul]) : ul; }
+    /* revisor (15/12): é na ficha que ela percebe o erro; o Desfazer do Confirmar tudo fica aqui enquanto for a última gravação */
+    var desf = veio && ultimaFoiReuniao() ? botao("Desfazer", { "class": "bt quieto pequeno", k: "f-entrou-desfazer" }, function () { desfazer(); }) : null;
     var entrou = veio && veio.length ? el("section", { "class": "bloco-f", "aria-label": "Entrou agora pela reunião", k: "f-entrou" }, [el("h2", { text: "Entrou agora pela reunião" }),
       avisoNoFluxo("Levado para a ficha", "f-entrou-aviso"),
-      listaEntrou(el("ul", null, veio.map(function (t) {
+      el("div", { "class": "entrou-l" }, [listaEntrou(el("ul", null, veio.map(function (t) {
         if (t.indexOf(PESSOAL_AC + ": ") !== 0) return el("li", { text: t });
         var corpo = t.slice(PESSOAL_AC.length + 2);
         var a = abertos.filter(function (x) { return x.corpo === corpo; })[0];
         if (a) return el("li", null, [el("span", { text: t }), botoesPessoal(a, "entrou-")]);
         var ok = f.linha.some(function (x) { return x.tipo === "anotacao" && x.titulo === "Lado pessoal" && x.corpo === corpo; });
         return el("li", { text: (ok ? "Lado pessoal, confirmado: " : "Lado pessoal, tirado da ficha: ") + corpo });
-      })))]) : null;
+      }))), desf])]) : null;
     var col = el("div", { "class": "ficha-col" }, [cabecalhoFicha(f), entrou].concat(f.espera ? [blocoPorQue(f, null), blocoEspera(f)] : [blocoPorQue(f, blocoEspera(f))]).concat([f.nao_chamar || f.pode_ligar === false ? null : pedidosAntes(f, blocoAntesDeLigar(f)), combs, tarefas, linha]));
     if (lado) return [cab, el("main", null, el("div", { "class": "dois-paineis cl-ferramenta" }, [lado, el("div", { "class": "cl-ficha", "aria-label": "Ficha de " + f.nome, role: "region" }, col)]))];
     return [cab, el("main", null, col)];
@@ -255,6 +262,11 @@ function blocoAntesDeLigar(f) {
   var pd = f.pedidos || {}, ult = pd.ultimo, giros = {};
   (pd.giro || []).forEach(function (g) { if (g && g.produto) giros[g.produto] = g; });
   var partes = [];
+  /* usuária de teste (15/12): a ficha mandava perguntar se as caixas eram "para estoque ou para uma ocasião" no pedido que
+     chegou com defeito. Reclamação depois do último pedido: pergunta primeiro se ficou resolvido. */
+  var recl = ult && (f.linha || []).filter(function (a) {
+    return a.tipo !== "pedido" && (a.quando || "").slice(0, 10) >= ult.data && /^(reclamou|reclamação|problema aberto)/i.test(a.titulo || "");
+  })[0];
   var itens = ult && Array.isArray(ult.itens) ? ult.itens.filter(function (i) { return i && i.produto && Number(i.quantidade) > 0; }) : [];
   if (itens.length) {
     var sit = pd.lista && pd.lista[0] && pd.lista[0].situacao;
@@ -289,7 +301,8 @@ function blocoAntesDeLigar(f) {
     if (itens.length > mostra.length) partes.push(el("p", { "class": "nota", text: "e mais " + plural(itens.length - mostra.length, "item", "itens") + " no pedido" }));
     var varios = mostra.length > 1;
     if (acima) partes.push(el("p", { "class": "antes-aviso" }, [icone("alerta", 18),
-      el("span", { text: "Bem acima do normal" + (varios ? " em " + acima.produto : "") + " (" + vezesBR(acima.razao) + " vezes). Vale perguntar se é para estoque ou para uma ocasião." })]));
+      el("span", { text: "Bem acima do normal" + (varios ? " em " + acima.produto : "") + " (" + vezesBR(acima.razao) + " vezes). "
+        + (recl ? "Houve reclamação em " + recl.quando_rotulo + ": antes de falar de estoque, pergunte se ficou resolvido." : "Vale perguntar se é para estoque ou para uma ocasião.") })]));
     if (volta && !aberto) {
       var quem = varios ? " (" + volta.produto + ")" : "";
       /* etapa 13: pedido bem acima do normal não vira data longe (pode ser estoque ou ocasião): lembrete de 30 dias */
@@ -303,7 +316,7 @@ function blocoAntesDeLigar(f) {
   }
   /* usuária de teste (14/12): o último combinado só aparece quando diz algo que "Por que falar hoje", logo acima, não disse */
   var uc = f.ultimo_combinado;
-  if (uc && (uc.texto === f.proximo_passo || vencendo(f).some(function (k) { return k.id === uc.id; }))) uc = null;
+  if (uc && (ehProximoPasso(f, uc.texto, uc.prazo) || vencendo(f).some(function (k) { return k.id === uc.id; }))) uc = null;
   [["Último combinado", uc], ["Problema aberto", f.problema_aberto]].forEach(function (par) {
     var x = par[1];
     if (!x || !x.texto) return;

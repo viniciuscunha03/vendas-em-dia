@@ -32,8 +32,11 @@ function montarDia(p) {
   if (J.a0 != null) ocupa.push([J.a0, J.a1]);
   B.forEach(function (b) { if (b.tipo === "fixo") ocupa.push([b.pede, b.fim]); });
   function livre(a, d) { return ocupa.every(function (o) { return a + d <= o[0] || a >= o[1]; }); }
+  /* usuária de teste (13/12, cenário do detrator: "a nota baixa não sobe para o Agora"): no mesmo horário e com a mesma
+     urgência, cliente com problema ou nota baixa vem antes do resto (ficava depois de registrar as reuniões) */
+  function problema(b) { return b.categoria === "problema" ? 1 : 0; }
   var fila = B.filter(function (b) { return b.tipo !== "fixo" && pend(b).length; });
-  fila.sort(function (x, y) { return (y.mov - x.mov) || (Math.max(x.pede, base) - Math.max(y.pede, base)) || (prio(x) - prio(y)); });
+  fila.sort(function (x, y) { return (y.mov - x.mov) || (Math.max(x.pede, base) - Math.max(y.pede, base)) || (prio(x) - prio(y)) || (problema(y) - problema(x)); });
   var naoCabe = [];
   fila.forEach(function (b) {
     var d = duracao(b), t = teto(Math.max(b.pede, base));

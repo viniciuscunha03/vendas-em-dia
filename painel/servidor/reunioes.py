@@ -295,12 +295,13 @@ class Reunioes:
 
     def combinados_vencendo(self, cid):
         """Usuária de teste (14/12 e 15/12): a ficha dizia só "último combinado até 8/12" com dois atrasados desde 4/12. Os
-        abertos que já passaram do prazo ou vencem hoje, do mais antigo para o mais novo. A reunião combinada para hoje fica
+        abertos que já passaram do prazo ou vencem hoje, os nossos antes dos do cliente, do mais antigo para o mais novo. A reunião combinada para hoje fica
         de fora: está na agenda. Igual na demonstração (combinadosVencendo)."""
         hoje = self.hoje()
         l = [x for x in (self._comb(c) for c in self.reg.todos("combinados", "contato_id=?", (cid,), "data, id"))
              if x["atrasado"] or (not x["cumprido"] and x["data"] == hoje and x["tipo"] != "reuniao")]
-        return [{"id": x["id"], "texto": x["texto"], "quem": x["quem"], "atrasado": x["atrasado"],
+        l.sort(key=lambda x: x["quem"] == "Cliente")
+        return [{"id": x["id"], "texto": x["texto"], "quem": x["quem"], "data": x["data"], "atrasado": x["atrasado"],
                  "quando_rotulo": ("Você deve" if x["quem"] == "Nós" else "Cliente deve")
                                   + (", era até " + x["data_rotulo"] if x["atrasado"] else ", até hoje")} for x in l]
 

@@ -368,6 +368,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .vence-f .r.atrasado{color:var(--urgente)}
 .vence-f ul{margin:var(--e1) 0 0;padding:0;list-style:none;display:grid;gap:var(--e2);font-size:var(--t-corpo)}
 .vence-f li .nota{display:block}
+.vence-f li .nota.dele{color:var(--tinta);font-weight:var(--p-medio)}
+.entrou-l{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--e2)}
+.entrou-l > :first-child{flex:1;min-width:0}
+.entrou-l .bt{flex:none}
 .antes-contou ul{margin:var(--e1) 0 0;padding-left:var(--e4);list-style:disc;display:grid;gap:var(--e1);font-size:var(--t-corpo)}
 .antes-prob{display:flex;align-items:center;gap:var(--e3)}
 .antes-prob .antes-l{flex:1;min-width:0}

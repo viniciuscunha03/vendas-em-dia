@@ -116,7 +116,7 @@ def rodar(b, largo, falhas):
     # 3. a ficha mostra o que entrou: etapa, Pietro como segundo contato e o lado pessoal marcado
     r.toque("[data-k=pos-ficha]")
     pg.wait_for_selector("[data-k=f-entrou]", timeout=5000)
-    # usuária de teste (15/12): o que entrou (até 7 itens) fica dobrado, para Por que falar hoje aparecer antes
+    # usuária de teste (15/12): o que entrou (7 itens, com o lado pessoal marcado) fica dobrado, para Por que falar hoje aparecer antes
     if "Ver os 7 itens que entraram" not in pg.locator("[data-k=f-entrou]").inner_text():
         falhas.append("%s: a lista do Entrou agora, com 7 itens, devia vir dobrada" % nome)
     pg.evaluate("window.scrollTo(0, 0)")
@@ -150,6 +150,9 @@ def rodar(b, largo, falhas):
     antigas = [x for x in ficha.split("\n") if x.startswith("Tarefa de antes da conversa: ")]
     if len(antigas) != 2 or "Ligar e reconhecer" not in antigas[0]:
         falhas.append("%s: as tarefas de antes da conversa deviam vir as 2, na ordem da revisão: %s" % (nome, antigas))
+    # usuária de teste (15/12): o pedido chegou com defeito; antes de falar de estoque, a reclamação
+    if "Houve reclamação em 27/10" not in ficha or "para uma ocasião" in ficha:
+        falhas.append("%s: Antes de ligar devia lembrar a reclamação do último pedido" % nome)
     if "assumiu a cozinha" not in ficha:  # revisor (12/12, 11h16): o pessoal marcado chega à ficha
         falhas.append("%s: o lado pessoal marcado antes de Confirmar tudo não chegou à ficha" % nome)
     outro = pg.locator("[data-k=f-outros]")
@@ -159,6 +162,30 @@ def rodar(b, largo, falhas):
         falhas.append("%s: o Ligar do Pietro não aponta para o telefone dele" % nome)
     if pg.evaluate("document.documentElement.scrollWidth > innerWidth + 1"):
         falhas.append("%s: a ficha da Cantina passa da largura da tela" % nome)
+
+    # 3b. revisor (15/12): o Desfazer do Confirmar tudo fica na ficha e, se ela volta, na Reunião registrada, enquanto
+    # for a última gravação
+    if not pg.locator("[data-k=f-entrou-desfazer]").is_visible():
+        falhas.append("%s: a ficha não tem o Desfazer do Confirmar tudo" % nome)
+    pg.go_back()
+    pg.wait_for_selector(".feito-tela", timeout=5000)
+    if not pg.locator("[data-k=pos-desfazer]").count():
+        falhas.append("%s: ao voltar para a Reunião registrada, o Desfazer sumiu" % nome)
+    r.toque("[data-k=pos-ficha]")
+    pg.wait_for_selector("[data-k=f-vencendo]", timeout=5000)
+    # 3c. revisor (15/12): adiar o próximo passo não esconde o combinado atrasado com o mesmo texto
+    desconto = "Responder à Gio sobre o desconto, depois de falar com o dono"
+    r.toque("[data-k=f-proximo]")
+    pg.fill("#px-passo", desconto)
+    pg.fill("#px-data", "2026-12-20")
+    r.toque("[data-k=px-salvar]")
+    pg.wait_for_function("t => document.querySelector('.porque-f .proximo').innerText.includes(t)", arg=desconto, timeout=5000)
+    if desconto not in pg.locator("[data-k=f-vencendo]").inner_text():
+        falhas.append("%s: adiar o próximo passo escondeu o combinado atrasado" % nome)
+    pg.go_back()
+    pg.wait_for_selector(".feito-tela", timeout=5000)
+    if pg.locator("[data-k=pos-desfazer]").count():
+        falhas.append("%s: depois de outra gravação, o Desfazer da Reunião registrada desfaria a coisa errada" % nome)
 
     # 4. sobra da usuária de teste (12/12, 11h): a busca de Clientes acha o Pietro
     pg.evaluate("location.hash = '#/clientes'")

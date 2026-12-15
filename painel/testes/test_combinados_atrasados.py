@@ -44,12 +44,13 @@ class TestCombinadosAtrasados(unittest.TestCase):
         chamar(self.p, "POST", "/api/combinados/%d" % l[0]["id"], {"cumprido": True})
         self.assertEqual([x["id"] for x in self.ficha()["combinados_vencendo"]], [l[1]["id"], l[2]["id"]])
 
-    def test_no_dia_seguinte_entram_o_do_cliente_e_os_de_hoje(self):
+    def test_no_dia_seguinte_os_nossos_antes_do_cliente(self):
         self.confirmar()
         self.p.desloc_dias = 1  # 8/12: a lista de Natal, do cliente, era até 7/12
         l = self.ficha()["combinados_vencendo"]
         self.assertEqual([(x["quando_rotulo"], x["atrasado"]) for x in l],
-                         [("Você deve, era até 4/12", True)] * 2 + [("Cliente deve, era até 7/12", True)] + [("Você deve, até hoje", False)] * 2)
+                         [("Você deve, era até 4/12", True)] * 2 + [("Você deve, até hoje", False)] * 2 + [("Cliente deve, era até 7/12", True)])
+        self.assertEqual([x["data"] for x in l], ["2026-12-04"] * 2 + ["2026-12-08"] * 2 + ["2026-12-07"])
 
     def test_reuniao_de_hoje_fica_na_agenda(self):
         comb = [{"quem": "Nós", "tipo": "reuniao", "texto": "Visita na Cantina", "agenda": {"data": "2026-12-08", "inicio": "15:00", "fim": "15:30"}}]
