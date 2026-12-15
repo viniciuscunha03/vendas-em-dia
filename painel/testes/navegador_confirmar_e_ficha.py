@@ -103,6 +103,9 @@ def rodar(b, largo, falhas):
     depois = pg.locator("[data-k=pos-ficha]").bounding_box()
     if not pg.locator("[data-k=pos-feito-levado]").count() or not depois or abs(depois["y"] - caixa["y"]) > 1:
         falhas.append("%s: a tela Reunião registrada pulou ou perdeu o Levado para a ficha depois de 7 s" % nome)
+    tela = pg.locator("main").inner_text()  # revisor (15/12): a aba se chama Tarefas
+    if "no Hoje" in tela or "Cobrança em Tarefas" not in tela:
+        falhas.append("%s: a tela Reunião registrada chama Tarefas de Hoje" % nome)
     cortadas = pg.evaluate("() => Array.from(document.querySelectorAll('.feito-criados .rev-it .t')).filter(e => e.scrollHeight > e.clientHeight + 1).map(e => e.textContent)")
     if cortadas:  # usuária de teste (14/12, 11h19): "(o..." escondia o "o Estoque faz; você confere"
         falhas.append("%s: tarefa criada cortada na tela Reunião registrada: %s" % (nome, cortadas))
@@ -113,6 +116,14 @@ def rodar(b, largo, falhas):
     # 3. a ficha mostra o que entrou: etapa, Pietro como segundo contato e o lado pessoal marcado
     r.toque("[data-k=pos-ficha]")
     pg.wait_for_selector("[data-k=f-entrou]", timeout=5000)
+    # usuária de teste (15/12): o que entrou (até 7 itens) fica dobrado, para Por que falar hoje aparecer antes
+    if "Ver os 7 itens que entraram" not in pg.locator("[data-k=f-entrou]").inner_text():
+        falhas.append("%s: a lista do Entrou agora, com 7 itens, devia vir dobrada" % nome)
+    pg.evaluate("window.scrollTo(0, 0)")
+    cx = pg.locator("[data-k=f-vencendo] .r").bounding_box()
+    if not cx or cx["y"] > fim_visivel:
+        falhas.append("%s: os combinados atrasados não aparecem na ficha sem rolar: %s" % (nome, cx))
+    r.toque("[data-k=f-entrou-ver]")
     ficha = pg.locator("main").inner_text()
     if "Etapa: Em retomada" not in ficha:
         falhas.append("%s: Confirmar tudo não mudou a etapa da Cantina" % nome)
@@ -120,19 +131,22 @@ def rodar(b, largo, falhas):
     # o aviso do Confirmar tudo entra no quadro, como o do Levar para a ficha
     if pg.locator("#torrada").is_visible():
         falhas.append("%s: o aviso flutuante segue por cima da ficha depois de Confirmar tudo" % nome)
-    if not pg.locator("[data-k=f-entrou-aviso]").count():
-        falhas.append("%s: o aviso do Confirmar tudo não entrou no quadro Entrou agora" % nome)
+    # usuária de teste (15/12): a Reunião registrada já disse o que foi, com Desfazer; a ficha não repete o aviso
+    if pg.locator("[data-k=f-entrou-aviso]").count():
+        falhas.append("%s: a ficha repete o aviso da Reunião registrada" % nome)
     # usuária de teste (14/12): com dois combinados atrasados, Antes de ligar dizia só "último combinado até 8/12"
-    atr = pg.locator("[data-k=f-atrasados]")
-    if not atr.count() or not atr.inner_text().startswith("2 combinados atrasados") or atr.locator("li").count() != 2:
-        falhas.append("%s: Antes de ligar devia começar pelos 2 combinados atrasados" % nome)
+    atr = pg.locator(".porque-f [data-k=f-vencendo]")
+    if not atr.count() or not atr.inner_text().startswith("2 combinados atrasados e 1 para hoje") or atr.locator("li").count() != 3:
+        falhas.append("%s: Por que falar hoje devia começar pelos 2 combinados atrasados e 1 para hoje" % nome)
+    if "Próximo passo: amanhã" not in pg.locator(".porque-f").inner_text():
+        falhas.append("%s: o próximo passo de amanhã devia dizer que é o próximo passo" % nome)
     if "Último combinado" in ficha:
         falhas.append("%s: o último combinado repete o próximo passo, escrito logo acima" % nome)
-    # revisor (14/12): aos 7 s o aviso sumia e a ficha pulava; fica o texto, sai só o Desfazer
+    # revisor (14/12): aos 7 s a ficha pulava embaixo do dedo
     y0 = pg.locator("[data-k=f-antes]").bounding_box()["y"]
     pg.wait_for_timeout(7500)
-    if abs(pg.locator("[data-k=f-antes]").bounding_box()["y"] - y0) > 1 or pg.locator("[data-k=f-entrou-aviso-desfazer]").is_visible():
-        falhas.append("%s: depois de 7 s a ficha pulou ou o Desfazer do aviso continuou" % nome)
+    if abs(pg.locator("[data-k=f-antes]").bounding_box()["y"] - y0) > 1:
+        falhas.append("%s: depois de 7 s a ficha pulou" % nome)
     antigas = [x for x in ficha.split("\n") if x.startswith("Tarefa de antes da conversa: ")]
     if len(antigas) != 2 or "Ligar e reconhecer" not in antigas[0]:
         falhas.append("%s: as tarefas de antes da conversa deviam vir as 2, na ordem da revisão: %s" % (nome, antigas))

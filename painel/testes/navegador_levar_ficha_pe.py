@@ -129,6 +129,8 @@ def rodar(b, largo, falhas, parte):
             falhas.append("%s: marcou %d caixas (1 do lado pessoal) e o aviso diz %r" % (nome, marcadas, t))
     # 2. sessão das 13h30 de 11/12 (usuária de teste: "confirmei a mesma coisa duas vezes"): o que ela marcou entra
     #    confirmado; o quadro Entrou agora diz isso e não pede um segundo Confirmar
+    if pg.locator("[data-k=f-entrou-ver]").count():
+        pg.locator("[data-k=f-entrou-ver]").click()  # 15/12: com mais de 4 itens a lista vem dobrada
     if pg.locator("[data-k=f-entrou] [data-k^='entrou-pessoal-sim:']").count():
         falhas.append("%s: o quadro Entrou agora ainda pede Confirmar no lado pessoal já marcado" % nome)
     elif "Lado pessoal: " not in pg.locator("[data-k=f-entrou]").inner_text():
@@ -136,8 +138,14 @@ def rodar(b, largo, falhas, parte):
     tl = pg.locator("[aria-label='Linha do tempo']").inner_text()
     if "2021" not in tl or "a confirmar" in tl:
         falhas.append("%s: o lado pessoal marcado não entrou confirmado na linha do tempo" % nome)
+    # revisor (14/12): aos 7 s o aviso sumia e a ficha pulava; fica o texto, sai só o Desfazer (no computador, o Desfazer é tocado antes)
+    if not largo:
+        y0 = pg.locator(".porque-f").bounding_box()["y"]
+        pg.wait_for_timeout(7500)
+        if abs(pg.locator(".porque-f").bounding_box()["y"] - y0) > 1 or pg.locator("[data-k=f-entrou-aviso-desfazer]").is_visible():
+            falhas.append("%s: depois de 7 s a ficha pulou ou o Desfazer do aviso continuou" % nome)
     # usuária de teste (11/12, 15h36): depois do Desfazer, o quadro Entrou agora não segue listando o que saiu
-    if pg.locator("[data-k=f-entrou-aviso-desfazer]").count():
+    if largo:
         pg.locator("[data-k=f-entrou-aviso-desfazer]").first.click()
         pg.wait_for_timeout(800)
         if pg.locator("[data-k=f-entrou]").count():

@@ -155,8 +155,6 @@ function avisoNoFluxo(prefixo, k) {
     t.hidden = true; clearTimeout(TORRADA_T);
   }
   var a = TORRADA_FLUXO;
-  /* revisor (14/12): se ela só abre a ficha muito depois, o aviso velho com Desfazer não aparece mais */
-  if (a && a.ate === null) a.ate = Date.now() - a.desde > 60000 ? 0 : Date.now() + 7000;
   if (!a || Date.now() >= a.ate) { TORRADA_FLUXO = null; return null; }
   var caixa = el("div", { "class": "aviso-fluxo", role: "status", k: k }, [el("span", { text: a.texto }),
     a.desfazer ? el("button", { type: "button", k: k + "-desfazer", on: { click: function () { TORRADA_FLUXO = null; desfazer(); } } }, "Desfazer") : null]);
@@ -166,14 +164,13 @@ function avisoNoFluxo(prefixo, k) {
 }
 /* sessão das 10h de 14/12 (revisor): em 390 px o aviso flutuante do Confirmar tudo cobria o Ver ficha e o Desfazer da tela
    "Reunião registrada". Lá o flutuante sai e o trecho a partir do prefixo vira texto fixo da tela (não some nem faz a
-   tela pular); o aviso inteiro, com Desfazer, segue para o quadro Entrou agora da ficha (avisoNoFluxo). */
+   tela pular). Usuária de teste (15/12): a ficha aberta dali não repete o aviso, que empurrava o que ela deve para fora
+   da tela; o Desfazer fica na Reunião registrada e no menu. */
 var FEITO_LEVADO = null;
 function trechoFixoDoAviso(prefixo, id) {
   var t = document.getElementById("torrada");
   if (t && !t.hidden && t.textContent.indexOf(prefixo) !== -1) {
     var sp = t.querySelector("span"), texto = sp ? sp.textContent : t.textContent;
-    /* ate nulo: os 7 s do quadro da ficha só começam quando ela abre a ficha */
-    TORRADA_FLUXO = { texto: texto, desfazer: !!t.querySelector("[data-k=desfazer]"), ate: null, desde: Date.now() };
     t.hidden = true; clearTimeout(TORRADA_T);
     FEITO_LEVADO = { id: id, texto: texto.slice(texto.indexOf(prefixo)) };
   }

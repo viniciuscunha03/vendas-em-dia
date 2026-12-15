@@ -293,12 +293,16 @@ class Reunioes:
         return {"id": k["id"], "texto": k["texto"], "quem": k["quem"], "prazo": k["data"], "atrasado": k["atrasado"],
                 "quando_rotulo": quem + prazo}
 
-    def combinados_atrasados(self, cid):
-        """Usuária de teste (14/12): a ficha dizia só "último combinado até 8/12" com dois atrasados desde 4/12. Os abertos que
-        já passaram do prazo, do mais antigo para o mais novo. Igual na demonstração (combinadosAtrasados)."""
-        l = [x for x in (self._comb(c) for c in self.reg.todos("combinados", "contato_id=?", (cid,), "data, id")) if x["atrasado"]]
-        return [{"id": x["id"], "texto": x["texto"], "quem": x["quem"],
-                 "quando_rotulo": ("Você deve" if x["quem"] == "Nós" else "Cliente deve") + ", era até " + x["data_rotulo"]} for x in l]
+    def combinados_vencendo(self, cid):
+        """Usuária de teste (14/12 e 15/12): a ficha dizia só "último combinado até 8/12" com dois atrasados desde 4/12. Os
+        abertos que já passaram do prazo ou vencem hoje, do mais antigo para o mais novo. A reunião combinada para hoje fica
+        de fora: está na agenda. Igual na demonstração (combinadosVencendo)."""
+        hoje = self.hoje()
+        l = [x for x in (self._comb(c) for c in self.reg.todos("combinados", "contato_id=?", (cid,), "data, id"))
+             if x["atrasado"] or (not x["cumprido"] and x["data"] == hoje and x["tipo"] != "reuniao")]
+        return [{"id": x["id"], "texto": x["texto"], "quem": x["quem"], "atrasado": x["atrasado"],
+                 "quando_rotulo": ("Você deve" if x["quem"] == "Nós" else "Cliente deve")
+                                  + (", era até " + x["data_rotulo"] if x["atrasado"] else ", até hoje")} for x in l]
 
     def problema_aberto(self, cid):
         """Tarefa 12: o problema aberto mais recente do cliente (atividade com resultado "problema" ainda não resolvida)."""

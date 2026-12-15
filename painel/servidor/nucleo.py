@@ -1282,7 +1282,7 @@ class Painel(Reunioes):
                                         "situacao": p["situacao"], "itens": json.loads(p["itens"])} for p in reversed(ps)]},
                     linha=[x for x in linha if not (x["tipo"] == "tarefa" and not x["feito"])], tarefas=tarefas, conversas=convs,
                     combinados=self.combinados_do_cliente(cid), proxima_reuniao=self.proxima_reuniao(cid),
-                    ultimo_combinado=self.ultimo_combinado(cid), combinados_atrasados=self.combinados_atrasados(cid), problema_aberto=self.problema_aberto(cid),
+                    ultimo_combinado=self.ultimo_combinado(cid), combinados_vencendo=self.combinados_vencendo(cid), problema_aberto=self.problema_aberto(cid),
                     nota_baixa=self.nota_baixa_aberta(cid), contou=self.o_que_contou(c, linha),
                     whatsapp=bool(c["telefone"]) and not l["nao_chamar"], espera=esp,
                     # 10/12 (vendedora, 15h24): quem pediu para não ser chamado não tem Ligar nem E-mail ativos

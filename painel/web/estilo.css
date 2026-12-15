@@ -364,9 +364,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .antes-aviso,.antes-volta{display:flex;align-items:flex-start;gap:var(--e2);font-size:var(--t-corpo)}
 .antes-aviso svg,.antes-volta svg{flex:none;margin-top:2px;color:var(--suave)}
 .antes-l .r{display:block;font-size:var(--t-meta);color:var(--suave)}
-.antes-atr .r{display:flex;align-items:center;gap:var(--e1);color:var(--urgente);font-weight:var(--p-medio)}
-.antes-atr ul{margin:var(--e1) 0 0;padding:0;list-style:none;display:grid;gap:var(--e2);font-size:var(--t-corpo)}
-.antes-atr li .nota{display:block}
+.vence-f .r{display:flex;align-items:center;gap:var(--e1);font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--suave)}
+.vence-f .r.atrasado{color:var(--urgente)}
+.vence-f ul{margin:var(--e1) 0 0;padding:0;list-style:none;display:grid;gap:var(--e2);font-size:var(--t-corpo)}
+.vence-f li .nota{display:block}
 .antes-contou ul{margin:var(--e1) 0 0;padding-left:var(--e4);list-style:disc;display:grid;gap:var(--e1);font-size:var(--t-corpo)}
 .antes-prob{display:flex;align-items:center;gap:var(--e3)}
 .antes-prob .antes-l{flex:1;min-width:0}
@@ -892,7 +893,6 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
   button.gerou-it:hover{background:var(--toque)}
   .rev.gravado .rev-ver:hover{background:none}
   .opcao:hover{filter:brightness(.97)}
-  .lat:hover{background:var(--toque)}
 }
 
 /* fechar o dia: o que foi resolvido (tarefa 13) */

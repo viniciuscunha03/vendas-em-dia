@@ -115,6 +115,8 @@ def rodar(b, largo, falhas):
     pg.locator("label.ficha-marca", has_text="2021").click()
     pg.locator("[data-k=pos-levar-pe]").click()  # 13/12: o bloco da revisão não tem mais botão próprio
     pg.wait_for_selector("[data-k=f-entrou]", timeout=10000)
+    if pg.locator("[data-k=f-entrou-ver]").count():
+        pg.locator("[data-k=f-entrou-ver]").click()  # 15/12: com mais de 4 itens a lista vem dobrada
     te = pg.locator("[data-k=f-entrou]").inner_text()
     for esperado in ("Em conversa", "2021", "11/12", "Registro da reunião"):
         if esperado not in te:
@@ -124,7 +126,9 @@ def rodar(b, largo, falhas):
     if "R$ 680,00" not in pg.locator("[aria-label='Linha do tempo']").inner_text():
         falhas.append("%s: o registro da reunião não aparece na linha do tempo" % nome)
     # 11/12 5h (vendedora): a visita de 17/12 já está marcada; a ficha não manda mais marcar
-    if "marcar uma visita" in pg.locator("main").inner_text():
+    # 15/12: olha onde a ficha manda fazer; desde 14/12 a linha do tempo cita a tarefa antiga, dizendo que a visita já foi marcada
+    mandam = pg.locator(".porque-f, [aria-label='Tarefas'].bloco-f")
+    if not mandam.count() or any("marcar uma visita" in x for x in mandam.all_inner_texts()):
         falhas.append("%s: a ficha ainda manda marcar uma visita que já está marcada" % nome)
     # sessão das 13h30 de 11/12 (usuária de teste: "confirmei duas vezes"): marcar e levar já confirma; nada a confirmar de novo
     if pg.locator("[data-k^='pessoal-sim:']").count():

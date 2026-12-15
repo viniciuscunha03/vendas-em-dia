@@ -871,7 +871,7 @@
         giro: giroPorProduto(ps.map(function (p) { return { data: p.data, itens: JSON.parse(p.itens) }; }), h),
         lista: ps.slice().reverse().map(function (p) { return { numero: p.numero, data_rotulo: ddmmaaaa(p.data), valor_rotulo: dinheiro(p.valor), situacao: p.situacao, itens: JSON.parse(p.itens) }; }) },
       linha: linha.filter(function (x) { return !(x.tipo === "tarefa" && !x.feito); }), tarefas: tarefas, combinados: combinadosDoCliente(cid), proxima_reuniao: proximaReuniao(cid),
-      ultimo_combinado: ultimoCombinado(cid), combinados_atrasados: combinadosAtrasados(cid), problema_aberto: problemaAberto(cid), nota_baixa: notaBaixaAberta(cid), contou: oQueContou(c, linha),
+      ultimo_combinado: ultimoCombinado(cid), combinados_vencendo: combinadosVencendo(cid), problema_aberto: problemaAberto(cid), nota_baixa: notaBaixaAberta(cid), contou: oQueContou(c, linha),
       conversas: associados("contato", cid, "conversa").map(function (i) { return { id: i, assunto: um("conversas", i).assunto }; }),
       whatsapp: !!c.telefone && !l.nao_chamar, espera: esp,
       pode_ligar: !!c.telefone && !l.nao_chamar, pode_email: !!c.email && !l.nao_chamar,
@@ -1870,11 +1870,15 @@
     var prazo = k.data ? ", até " + k.data_rotulo + (k.atrasado ? ", atrasado" : "") : ", sem prazo";
     return { id: k.id, texto: k.texto, quem: k.quem, prazo: k.data, atrasado: k.atrasado, quando_rotulo: (k.quem === "Nós" ? "Você deve" : "Cliente deve") + prazo };
   }
-  /* igual a servidor/reunioes.py combinados_atrasados */
-  function combinadosAtrasados(cid) {
-    return todos("combinados", function (c) { return c.contato_id === cid; }, porChaves("data", "id")).map(combT).filter(function (k) { return k.atrasado; }).map(function (k) {
-      return { id: k.id, texto: k.texto, quem: k.quem, quando_rotulo: (k.quem === "Nós" ? "Você deve" : "Cliente deve") + ", era até " + k.data_rotulo };
-    });
+  /* igual a servidor/reunioes.py combinados_vencendo */
+  function combinadosVencendo(cid) {
+    var h = hoje();
+    return todos("combinados", function (c) { return c.contato_id === cid; }, porChaves("data", "id")).map(combT)
+      .filter(function (k) { return k.atrasado || (!k.cumprido && k.data === h && k.tipo !== "reuniao"); })
+      .map(function (k) {
+        return { id: k.id, texto: k.texto, quem: k.quem, atrasado: k.atrasado,
+          quando_rotulo: (k.quem === "Nós" ? "Você deve" : "Cliente deve") + (k.atrasado ? ", era até " + k.data_rotulo : ", até hoje") };
+      });
   }
   function problemaAberto(cid) {
     var l = atividadesDe(cid);

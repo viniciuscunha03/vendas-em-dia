@@ -35,19 +35,28 @@ class TestCombinadosAtrasados(unittest.TestCase):
     def abertas(self):
         return [a for a in self.p.atividades_de(self.cid) if a["tipo"] == "tarefa" and not a["feito"] and a["titulo"] == LIGAR]
 
-    def test_atrasados_do_mais_antigo_com_quem_deve(self):
-        self.assertEqual(self.ficha()["combinados_atrasados"], [])
+    def test_vencendo_do_mais_antigo_com_quem_deve(self):
+        self.assertEqual(self.ficha()["combinados_vencendo"], [])
         self.confirmar()
-        l = self.ficha()["combinados_atrasados"]
-        self.assertEqual([x["quando_rotulo"] for x in l], ["Você deve, era até 4/12"] * 2)
+        l = self.ficha()["combinados_vencendo"]
+        self.assertEqual([x["quando_rotulo"] for x in l], ["Você deve, era até 4/12"] * 2 + ["Cliente deve, até hoje"])
         self.assertTrue(l[0]["texto"].startswith("Despachar as quarenta caixas"))
         chamar(self.p, "POST", "/api/combinados/%d" % l[0]["id"], {"cumprido": True})
-        self.assertEqual([x["id"] for x in self.ficha()["combinados_atrasados"]], [l[1]["id"]])
+        self.assertEqual([x["id"] for x in self.ficha()["combinados_vencendo"]], [l[1]["id"], l[2]["id"]])
 
-    def test_atrasado_do_cliente(self):
+    def test_no_dia_seguinte_entram_o_do_cliente_e_os_de_hoje(self):
         self.confirmar()
         self.p.desloc_dias = 1  # 8/12: a lista de Natal, do cliente, era até 7/12
-        self.assertIn("Cliente deve, era até 7/12", [x["quando_rotulo"] for x in self.ficha()["combinados_atrasados"]])
+        l = self.ficha()["combinados_vencendo"]
+        self.assertEqual([(x["quando_rotulo"], x["atrasado"]) for x in l],
+                         [("Você deve, era até 4/12", True)] * 2 + [("Cliente deve, era até 7/12", True)] + [("Você deve, até hoje", False)] * 2)
+
+    def test_reuniao_de_hoje_fica_na_agenda(self):
+        comb = [{"quem": "Nós", "tipo": "reuniao", "texto": "Visita na Cantina", "agenda": {"data": "2026-12-08", "inicio": "15:00", "fim": "15:30"}}]
+        self.corpo["campos"]["combinados"] = comb
+        self.confirmar(["combinados"])
+        self.p.desloc_dias = 1
+        self.assertEqual(self.ficha()["combinados_vencendo"], [])
 
     def test_proxima_tarefa_igual_a_combinado_e_um_item_so(self):
         r = self.confirmar()
@@ -91,7 +100,7 @@ class TestParidade(unittest.TestCase):
         py, js = py_passos(passos), js_passos(passos)
         self.assertEqual(py, js)
         self.assertEqual(py[2]["tarefas"], [])
-        self.assertEqual([x["quando_rotulo"] for x in py[2]["combinados_atrasados"]], ["Você deve, era até 4/12"])
+        self.assertEqual([x["quando_rotulo"] for x in py[2]["combinados_vencendo"]], ["Você deve, era até 4/12"])
 
 
 if __name__ == "__main__":
