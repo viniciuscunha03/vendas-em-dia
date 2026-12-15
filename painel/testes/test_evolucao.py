@@ -60,10 +60,10 @@ class TestFrasePlacar(unittest.TestCase):
         [[2, 9], [2, 9], [30], [90], [1, 2], [1, 1], "1 a 7 de novembro"],
     ]
     ESPERADO = [
-        "Comparado com 1 a 7 de novembro: parte dos clientes ativos que comprou melhor (2 de 9, 22%, contra 1 de 7, 14%); tempo de resposta melhor (8 h contra 13 h); retornos em dia melhor (75% contra 50%).",
-        "Comparado com 1 a 7 de novembro: parte dos clientes ativos que comprou pior (1 de 4, 25%, contra 1 de 2, 50%); tempo de resposta igual (8 h contra 8 h); retornos em dia sem dado para comparar.",
-        "Comparado com 1 de março: parte dos clientes ativos que comprou sem dado para comparar; tempo de resposta sem dado para comparar; retornos em dia igual (100% contra 100%).",
-        "Comparado com 1 a 7 de novembro: parte dos clientes ativos que comprou igual (2 de 9, 22%, contra 2 de 9, 22%); tempo de resposta melhor (30 min contra 2 h); retornos em dia pior (50% contra 100%).",
+        "Comparado com 1 a 7 de novembro: compraram 2 de 9 clientes ativos (22%), contra 1 de 7 (14%); tempo de resposta melhor (8 h contra 13 h); retornos em dia melhor (75% contra 50%).",
+        "Comparado com 1 a 7 de novembro: compraram 1 de 4 clientes ativos (25%), contra 1 de 2 (50%); tempo de resposta igual (8 h contra 8 h); retornos em dia sem dado para comparar.",
+        "Comparado com 1 de março: clientes que compraram, sem dado para comparar; tempo de resposta sem dado para comparar; retornos em dia igual (100% contra 100%).",
+        "Comparado com 1 a 7 de novembro: compraram 2 de 9 clientes ativos (22%), contra 2 de 9 (22%); tempo de resposta melhor (30 min contra 2 h); retornos em dia pior (50% contra 100%).",
     ]
 
     def test_frases(self):
@@ -81,8 +81,32 @@ class TestFrasePlacar(unittest.TestCase):
 
     def test_na_tela_da_demonstracao(self):
         r = chamar(apoio.painel(), "GET", "/api/numeros")[1]
-        self.assertEqual(r["evolucao"]["resumo"], "Comparado com 1 a 7 de novembro: parte dos clientes ativos que comprou melhor (2 de 9, 22%, contra 2 de 13, 15%); "
+        self.assertEqual(r["evolucao"]["resumo"], "Comparado com 1 a 7 de novembro: compraram 2 de 9 clientes ativos (22%), contra 2 de 13 (15%); "
                          "tempo de resposta sem dado para comparar; retornos em dia pior (0% contra 100%).")
+
+
+class TestRespostaDoMes(unittest.TestCase):
+    """Usuária de teste e revisor (15/12): a primeira linha de Números, em todos os casos, no servidor e na demonstração."""
+    CASOS = [[1010.18, 1497.17, "novembro", 7], [500.1, 400.0, "março", 1], [300.0, 300.0, "março", 0], [0.0, 0.0, "março", 2]]
+    ESPERADO = [
+        "Você vendeu R$ 486,99 a menos que nos mesmos dias de novembro. 7 clientes ativos ainda não compraram neste mês.",
+        "Você vendeu R$ 100,10 a mais que nos mesmos dias de março. 1 cliente ativo ainda não comprou neste mês.",
+        "Você vendeu o mesmo que nos mesmos dias de março.",
+        "Você vendeu o mesmo que nos mesmos dias de março. 2 clientes ativos ainda não compraram neste mês.",
+    ]
+
+    def test_frases(self):
+        from servidor.nucleo import resposta_do_mes
+        self.assertEqual([resposta_do_mes(*c) for c in self.CASOS], self.ESPERADO)
+
+    @unittest.skipUnless(shutil.which("node"), "Node não instalado")
+    def test_igual_na_demonstracao(self):
+        prog = ("global.window={DADOS_FICTICIOS:require(%r),DESCRICOES_CONEXOES:require(%r),console:console,ATRASO_ANALISE:0};"
+                "require(%r);process.stdout.write(JSON.stringify(%s.map(function(c){return window.BackendDemo.respostaDoMes.apply(null,c);})))"
+                % (os.path.join(apoio.RAIZ, "dados", "ficticios.json"), os.path.join(apoio.RAIZ, "conectores", "descricoes.json"),
+                   os.path.join(apoio.RAIZ, "web", "demo", "backend-demo.js"), json.dumps(self.CASOS)))
+        saida = subprocess.run(["node", "-e", prog], capture_output=True, text=True, timeout=60, check=True).stdout
+        self.assertEqual(json.loads(saida), self.ESPERADO)
 
 
 class TestEvolucaoNaTela(unittest.TestCase):
@@ -99,7 +123,7 @@ class TestEvolucaoNaTela(unittest.TestCase):
         """O mês até hoje na evolução é o mesmo número dos cartões de cima (uma conta só)."""
         nums = {n["nome"]: n for n in self.r["numeros"]}
         mes = self.r["evolucao"]["meses"][0]
-        self.assertIn("%s dos clientes ativos, que são %s." % (mes["positivacao"], mes["positivacao_de"].split(" de ")[1]), nums["Compraram no mês"]["positivacao"])
+        self.assertIn("%s clientes ativos (%s)." % (mes["positivacao_de"], mes["positivacao"]), nums["Compraram no mês"]["positivacao"])
         self.assertEqual(mes["retornos"], nums["Retornos em dia"]["valor"] if nums["Retornos em dia"]["valor"] != "Nenhum" else "Nenhum venceu")
         self.assertEqual(mes["resposta"], nums["Tempo de resposta"]["valor"])
         self.assertEqual(self.r["evolucao"]["meses"][1]["resposta"], "Nenhuma mensagem")  # revisor (14/12): não "Sem resposta"

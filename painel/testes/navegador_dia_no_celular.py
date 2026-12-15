@@ -56,6 +56,14 @@ def checar(b):
         f.append("depois de Ligar, Registrar contato não veio em Ligação")
     if pg.input_value("[data-k=reg-passo]") or pg.input_value("[data-k=reg-data]"):
         f.append("o próximo passo vencido veio escrito de novo")
+    # usuária de teste (15/12): salvar com pressa não pode dar baixa no retorno; ela escolhe o resultado
+    antes = pg.evaluate("async () => (await api('GET', '/api/clientes/4')).linha.length")
+    pg.click("[data-k=reg-salvar]")
+    pg.wait_for_timeout(300)
+    if pg.locator("input[name=reg-res]:checked").count() or pg.locator("dialog[open] .erro-campo", has_text="Escolha o resultado").count() != 1 \
+            or pg.evaluate("async () => (await api('GET', '/api/clientes/4')).linha.length") != antes:
+        f.append("Registrar contato com retorno vencido salva sem ela escolher o resultado")
+    pg.locator("input[name=reg-res][value=respondeu]").check()
     if "fica feito" not in pg.locator("[data-k=reg-venceu]").inner_text():
         f.append("a folha não diz o que acontece com o retorno vencido")
     pg.locator("input[name=reg-res][value=sem_resposta]").check()
@@ -126,11 +134,12 @@ def checar(b):
             pg.wait_for_timeout(100)
             if not pg.evaluate(LIVRE, "[data-k=%s]" % k):
                 f.append("%d px: o Salvar tapa o campo %s com foco" % (largura, k))
+        pg.locator("input[name=reg-res][value=respondeu]").check()
         pg.fill("[data-k=reg-data]", "2026-12-20")
         pg.evaluate("() => { document.querySelector('dialog[open]').scrollTop = 0; document.querySelector('[data-k=reg-salvar]').click(); }")
-        pg.wait_for_function("() => document.querySelector('dialog[open] .erro-campo').textContent")
+        pg.wait_for_selector("dialog[open] .erro-campo:not(:empty)", state="attached")
         pg.wait_for_timeout(100)
-        if not pg.evaluate(LIVRE, "dialog[open] .erro-campo"):
+        if not pg.evaluate(LIVRE, "dialog[open] .erro-campo:not(:empty)"):
             f.append("%d px: o erro de Registrar contato fica escondido atrás do Salvar" % largura)
         pg.click("[data-k=fechar-folha]")
     pg.set_viewport_size({"width": 360, "height": 740})

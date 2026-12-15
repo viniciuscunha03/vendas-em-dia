@@ -172,12 +172,12 @@ def frase_placar(pos, pos_ant, resp, resp_ant, ret, ret_ant, periodo_ant):
         return "melhor" if (agora < antes) == menor_melhor else "pior"
     partes = []
     if pos[1] and pos_ant[1]:
-        # usuária de teste (15/12: "a porcentagem subiu porque os ativos caíram de 13 para 9; os que compraram são 2 nos dois
-        # meses"): a frase mostra também de quantos, e não usa "positivação", que não é palavra dela
-        a, b = u.porcentagem(*pos), u.porcentagem(*pos_ant)
-        partes.append("parte dos clientes ativos que comprou %s (%d de %d, %d%%, contra %d de %d, %d%%)" % ((veredito(a, b),) + tuple(pos) + (a,) + tuple(pos_ant) + (b,)))
+        # usuária de teste e revisor (15/12: "a porcentagem subiu porque os ativos caíram de 13 para 9; os que compraram são 2
+        # nos dois meses"): aqui a frase só diz quantos de quantos, sem "melhor" nem "pior"
+        partes.append("compraram %d de %d clientes ativos (%d%%), contra %d de %d (%d%%)" % (
+            tuple(pos) + (u.porcentagem(*pos),) + tuple(pos_ant) + (u.porcentagem(*pos_ant),)))
     else:
-        partes.append("parte dos clientes ativos que comprou sem dado para comparar")
+        partes.append("clientes que compraram, sem dado para comparar")
     if resp and resp_ant:
         a, b = esp_.mediana(resp), esp_.mediana(resp_ant)
         ra, rb = esp_.rotulo_tempo(a), esp_.rotulo_tempo(b)
@@ -2144,8 +2144,8 @@ class Painel(Reunioes):
         # tarefa 6, etapa 2 (13/12): positivação, a parte dos clientes ativos que comprou no mês. Usuária de teste (13/12):
         # "9 clientes ativos e uma carteira de 29? 2 de 9 faria mais sentido", e queria comparar com o mês passado.
         # A mesma regra de cliente ativo do cartão ao lado. Porcentagem com o meio para cima. Igual na demonstração.
-        positivacao = "%d%% dos clientes ativos, que são %d. %s: %d%%, eram %d." % (
-            u.porcentagem(comp, ativos), ativos, periodo_ant, u.porcentagem(comp_ant, ativos_ant), ativos_ant)
+        positivacao = "%d de %d clientes ativos (%d%%). %s: %d de %d (%d%%)." % (
+            comp, ativos, u.porcentagem(comp, ativos), periodo_ant, comp_ant, ativos_ant, u.porcentagem(comp_ant, ativos_ant))
         # sobra da usuária de teste (13/12): quem está ativo e ainda não comprou no mês, para chamar pela ficha. Quem pediu
         # para não ser chamado e os encerrados ficam fora. Quem está há mais tempo sem comprar vem primeiro. Igual na demonstração.
         ultimo = {}

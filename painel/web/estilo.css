@@ -1241,7 +1241,7 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
 /* celular estreito (revisor, 15/12): as três ações da ficha quebram de linha em vez de sair da tela */
 @media (max-width:374px){
   /* usuária de teste (15/12): "Números de dezem..." cortava justo o mês; em celular estreito o título usa duas linhas */
-  .topo-linha h1{white-space:normal;text-overflow:clip;line-height:1.2}
+  .topo-linha h1{white-space:normal;text-overflow:clip;line-height:1.2;padding:2px 0 var(--e1)}
   .acoes-ficha{display:flex;flex-wrap:wrap;gap:var(--e1)}
   .acoes-ficha .bt{flex:1 1 auto;padding:0}
   .cl-tel{flex-wrap:wrap}

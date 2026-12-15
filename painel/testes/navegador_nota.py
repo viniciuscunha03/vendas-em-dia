@@ -53,6 +53,8 @@ def rodar(b, largo, falhas):
     pg.wait_for_selector("[data-k=reg-salvar]")
     if not pg.locator("[data-k=reg-ligacao]").is_checked():
         falhas.append("%s: com a nota baixa esperando, Registrar contato devia vir em Ligação" % nome)
+    if pg.locator("input[name=reg-res]:checked").count():
+        falhas.append("%s: com a nota baixa esperando, o Respondeu não pode vir marcado" % nome)
     if "nota 4 de 10" not in (pg.locator("[data-k=reg-nota-baixa]").inner_text() if pg.locator("[data-k=reg-nota-baixa]").count() else ""):
         falhas.append("%s: Registrar contato não diz que a ligação tira o Ligar da nota baixa" % nome)
     pg.keyboard.press("Escape")

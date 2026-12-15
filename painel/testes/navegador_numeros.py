@@ -34,7 +34,7 @@ def principal():
     falhas = []
     with sync_playwright() as pw:
         b = pw.chromium.launch()
-        for w, h in ((1280, 800), (960, 800), (390, 844), (360, 740)):
+        for w, h in ((1280, 800), (960, 800), (390, 844), (360, 740), (320, 568)):
             c = b.new_context(viewport={"width": w, "height": h}, has_touch=w < 900, is_mobile=w < 900,
                               locale="pt-BR", timezone_id="America/Sao_Paulo")
             pg = c.new_page()
@@ -48,7 +48,10 @@ def principal():
             pg.wait_for_timeout(300)
             inicio = pg.evaluate("""() => { const t = document.getElementById('titulo-tela'), f = document.querySelector('[data-k=faltam]').getBoundingClientRect(),
               n = document.querySelector('nav.abas'), pe = n && getComputedStyle(n).display !== 'none' ? n.getBoundingClientRect().top : innerHeight;
-              return { titulo: t.scrollWidth <= t.clientWidth + 1 && t.scrollHeight <= t.clientHeight + 2, faltam: f.bottom <= pe, telas: document.documentElement.scrollHeight / innerHeight }; }""")
+              return { titulo: t.scrollWidth <= t.clientWidth + 1 && t.scrollHeight <= t.clientHeight + 2, faltam: f.bottom <= pe,
+              partido: [...document.querySelectorAll('.num-resposta, .num .cmp')].filter(e => { const s = e.firstChild;
+                return [...s.textContent.matchAll(/R\\$.[\\d.]+,\\d\\d/g)].some(m => { const r = document.createRange(); r.setStart(s, m.index); r.setEnd(s, m.index + m[0].length); return r.getClientRects().length > 1; }); }).map(e => e.textContent),
+              telas: document.documentElement.scrollHeight / innerHeight }; }""")
             for k in ("num-tabela", "num-funis"):  # no celular, a um toque
                 if pg.locator("[data-k=%s]" % k).count():
                     pg.click("[data-k=%s]" % k)
@@ -72,15 +75,17 @@ def principal():
                 dica: !!d && !d.hidden, blocos: blocos, nums: nums, texto: document.querySelector('main').innerText }; }""")
             nome = str(w)
             # tarefa 6, etapa 2 (13/12): a positivação aparece no cartão Compraram no mês
-            if "22% dos clientes ativos, que são 9" not in x["texto"] or "ositivação" in x["texto"]:
+            if "2 de 9 clientes ativos (22%)" not in x["texto"] or "ositivação" in x["texto"]:
                 falhas.append("%s: falta a parte dos clientes ativos em Compraram no mês, ou voltou a palavra Positivação" % nome)
             # usuária de teste (15/12): a primeira linha responde se o mês está melhor ou pior e quantos faltam comprar; o
             # título aparece inteiro; no celular, quem falta comprar está na primeira tela e a página cabe em 3 telas
-            if not x["texto"].startswith("Você vendeu R$ ") or "7 clientes ativos ainda não compraram neste mês" not in x["texto"][:160]:
+            if not x["texto"].replace("\u00a0", " ").startswith("Você vendeu R$ ") or "7 clientes ativos ainda não compraram neste mês" not in x["texto"][:160]:
                 falhas.append("%s: Números não começa com a resposta: %r" % (nome, x["texto"][:160]))
             if not inicio["titulo"]:
                 falhas.append("%s: o título de Números está cortado" % nome)
-            if w < 900 and (not inicio["faltam"] or inicio["telas"] > 3.2):
+            if inicio["partido"]:  # revisor (15/12): em 320 px o "R$" ficava numa linha e o número na outra
+                falhas.append("%s: valor em reais partido: %s" % (nome, inicio["partido"]))
+            if 360 <= w < 900 and (not inicio["faltam"] or inicio["telas"] > 3.2):
                 falhas.append("%s: no celular, quem falta comprar fora da primeira tela ou página comprida: %s" % (nome, inicio))
             # tarefa 6, etapa 5 (14/12): evolução por quinzena (4 períodos) e, num toque, por mês (3)
             n_q = pg.locator("[data-k=evolucao] tbody tr").count()
@@ -120,7 +125,7 @@ def principal():
             # 10/12 14h: o valor vendido em reais vem primeiro, contra o mesmo período do mês anterior, sem partir
             if not x["nums"] or x["nums"][0]["nm"] != "Vendido no mês" or not x["nums"][0]["v"].startswith("R$ "):
                 falhas.append("%s: o primeiro número não é o valor vendido em reais: %r" % (nome, x["nums"][:1]))
-            elif not x["nums"][0]["cmp"].startswith("1 a ") or "R$ " not in x["nums"][0]["cmp"]:
+            elif not x["nums"][0]["cmp"].startswith("1 a ") or "R$ " not in x["nums"][0]["cmp"].replace("\u00a0", " "):
                 falhas.append("%s: valor vendido sem comparação com o mesmo período: %r" % (nome, x["nums"][0]["cmp"]))
             elif x["nums"][0]["linhas"] > 1:
                 falhas.append("%s: valor vendido parte em duas linhas" % nome)
@@ -225,7 +230,7 @@ def principal():
         print("FALHOU:\n" + "\n".join(falhas))
         sys.exit(1)
     print("OK: Números do mês sem rolar para o lado, sem dica de uso (volta na tela seguinte), sem etapa vazia"
-          " com barra, números com rótulo, barras do mesmo comprimento no computador, funis um embaixo do outro, valor em reais sem partir, vendido no mês em reais primeiro. 1280, 960, 390 e 360 px.")
+          " com barra, números com rótulo, barras do mesmo comprimento no computador, funis um embaixo do outro, valor em reais sem partir, vendido no mês em reais primeiro. 1280, 960, 390, 360 e 320 px.")
 
 
 if __name__ == "__main__":

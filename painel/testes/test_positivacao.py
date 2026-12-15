@@ -25,13 +25,13 @@ class TestPositivacao(unittest.TestCase):
         self.assertGreater(comp, 0)
         from servidor import util as u
         self.assertTrue(nums["Compraram no mês"]["positivacao"].startswith(
-            "%d%% dos clientes ativos, que são %d. 1 a 7 de novembro: " % (u.porcentagem(comp, ativos), ativos)))
+            "%d de %d clientes ativos (%d%%). 1 a 7 de novembro: " % (comp, ativos, u.porcentagem(comp, ativos))))
         # revisor (13/12): o valor do mês passado também, com os números do mesmo período (01/11 a 07/11, ativos em 07/11)
         reg = p.reg
         dono = {x["id"]: reg.primeiro("pedido", x["id"], "contato") for x in reg.todos("pedidos")}
         comp_ant = len({dono[x["id"]] for x in reg.todos("pedidos") if dono[x["id"]] and "2026-11-01" <= x["data"] <= "2026-11-07"})
         at_ant = len({dono[x["id"]] for x in reg.todos("pedidos") if dono[x["id"]] and 0 <= u.dias_entre(x["data"], "2026-11-07") <= 60})
-        self.assertTrue(nums["Compraram no mês"]["positivacao"].endswith("novembro: %d%%, eram %d." % (u.porcentagem(comp_ant, at_ant), at_ant)))
+        self.assertTrue(nums["Compraram no mês"]["positivacao"].endswith("novembro: %d de %d (%d%%)." % (comp_ant, at_ant, u.porcentagem(comp_ant, at_ant))))
         self.assertIn("clientes ativos em 7 de novembro", nums["Compraram no mês"]["definicao"])
 
     def test_tela_mostra_junto_de_compraram(self):

@@ -62,11 +62,11 @@ TELAS.numeros = function () {
       if (a) { a.scrollIntoView({ block: "center" }); a.focus({ preventScroll: true }); }
     }, 0);
     return [topo(r.titulo, el("p", { "class": "sub-topo", text: r.periodo })), el("main", null, [
-      el("p", { "class": "num-resposta", k: "num-resposta", text: r.resposta }),
+      el("p", { "class": "num-resposta", k: "num-resposta", text: reais(r.resposta) }),
       el("ul", { "class": "nums" }, r.numeros.map(function (n, i) {
         return el("li", { "class": "num" }, [
           el("div", { "class": "v" }, [String(n.valor), unidadeNum(n)]),
-          el("h2", { "class": "nm", text: n.nome }), el("p", { "class": "cmp", text: n.comparacao }),
+          el("h2", { "class": "nm", text: n.nome }), el("p", { "class": "cmp", text: reais(n.comparacao) }),
           /* tarefa 6, etapa 2: a positivação vai junto de Compraram no mês, sem um número a mais na tela */
           n.positivacao ? el("p", { "class": "cmp", k: "positivacao", text: n.positivacao }) : null,
           /* sobra da usuária de teste (13/12): quem está ativo e ainda não comprou no mês, com a ficha a um toque para chamar */
@@ -92,7 +92,7 @@ TELAS.numeros = function () {
       })),
       r.evolucao ? evolucaoPlacar(r.evolucao) : null,
       el("p", { "class": "nota", text: "Os números mostram o que foi medido. Não provam que a rotina causou a mudança." }),
-      el("h2", { "class": "sec-t sec-grande", text: "Vendas em andamento" }),
+      el("h2", { "class": "sec-t sec-grande", text: "Vendas por etapa" }),
       aUmToqueNoCelular("funis", "Ver o valor em cada etapa do funil", [
       el("div", { "class": "funis-v" }, r.funis.map(function (f) {
         return el("section", { "class": "bloco-f", "aria-label": "Funil " + (NOME_FUNIL[f.funil] || f.funil) }, [

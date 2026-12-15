@@ -1481,8 +1481,8 @@
   function frasePlacar(pos, posA, resp, respA, ret, retA, periodoAnt) {
     function veredito(a, b, menorMelhor) { return a === b ? "igual" : ((a < b) === !!menorMelhor ? "melhor" : "pior"); }
     var p = [], a, b;
-    if (pos[1] && posA[1]) { a = porcentagem(pos[0], pos[1]); b = porcentagem(posA[0], posA[1]); p.push("parte dos clientes ativos que comprou " + veredito(a, b) + " (" + pos[0] + " de " + pos[1] + ", " + a + "%, contra " + posA[0] + " de " + posA[1] + ", " + b + "%)"); }
-    else p.push("parte dos clientes ativos que comprou sem dado para comparar");
+    if (pos[1] && posA[1]) p.push("compraram " + pos[0] + " de " + pos[1] + " clientes ativos (" + porcentagem(pos[0], pos[1]) + "%), contra " + posA[0] + " de " + posA[1] + " (" + porcentagem(posA[0], posA[1]) + "%)");
+    else p.push("clientes que compraram, sem dado para comparar");
     if (resp.length && respA.length) { a = ESPERA.mediana(resp); b = ESPERA.mediana(respA); var ra = ESPERA.rotuloTempo(a), rb = ESPERA.rotuloTempo(b); p.push("tempo de resposta " + (ra === rb ? "igual" : veredito(a, b, true)) + " (" + ra + " contra " + rb + ")"); }
     else p.push("tempo de resposta sem dado para comparar");
     if (ret[1] && retA[1]) { a = porcentagem(ret[0], ret[1]); b = porcentagem(retA[0], retA[1]); p.push("retornos em dia " + veredito(a, b) + " (" + a + "% contra " + b + "%)"); }
@@ -1521,7 +1521,7 @@
     function difQtd(a, b) { return a === b ? " Igual." : " " + Math.abs(a - b) + " a " + (a > b ? "mais" : "menos") + "."; }
     /* tarefa 6, etapa 2: positivação, a parte dos clientes ativos que comprou no mês (igual ao servidor) */
     var at = ativos(h), atA = ativos(aa), cp = compraram(mi, h), cpA = compraram(ai, aa);
-    var positivacao = porcentagem(cp, at) + "% dos clientes ativos, que são " + at + ". " + periodoAnt + ": " + porcentagem(cpA, atA) + "%, eram " + atA + ".";
+    var positivacao = cp + " de " + at + " clientes ativos (" + porcentagem(cp, at) + "%). " + periodoAnt + ": " + cpA + " de " + atA + " (" + porcentagem(cpA, atA) + "%).";
     /* quem está ativo e ainda não comprou no mês, para chamar pela ficha (igual ao servidor) */
     var ultimo = {};
     peds.forEach(function (p) { var d = dono[p.id]; if (d && p.data <= h && p.data > (ultimo[d] || "")) ultimo[d] = p.data; });
@@ -2573,6 +2573,6 @@
     temposDeResposta: ESPERA.temposDeResposta, mediana: ESPERA.mediana, rotuloTempo: ESPERA.rotuloTempo,  /* test_tempo_de_resposta.py */
     porcentagem: porcentagem,  /* para o teste do arredondamento (test_positivacao.py) */
     periodosEvolucao: periodosEvolucao,  /* para o teste dos períodos (test_evolucao.py) */
-    frasePlacar: frasePlacar  /* para o teste da frase (test_evolucao.py) */
+    respostaDoMes: respostaDoMes, frasePlacar: frasePlacar  /* para o teste da frase (test_evolucao.py) */
   };
 })();

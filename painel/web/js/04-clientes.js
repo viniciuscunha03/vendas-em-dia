@@ -402,12 +402,14 @@ function folhaRegistrar(f) {
   var grupo = el("div", { "class": "radios", role: "radiogroup", "aria-label": "Como foi" }, tipos.map(function (t) {
     return el("label", null, [el("input", { type: "radio", name: "reg-tipo", value: t[0], checked: t[0] === padrao ? true : null, k: "reg-" + t[0] }), t[1]]);
   }));
+  /* usuária de teste (15/12: "abri e salvei com pressa e o retorno virou feito sem eu ter falado com ela"): quando Respondeu dá
+     baixa em algo, ela escolhe o resultado; um toque a mais, de propósito. Sem nada a dar baixa, Respondeu segue marcado */
+  var venceu = !f.nao_chamar && !!f.proximo_data && (f.atrasado || f.proximo_rotulo === "Hoje"), escolher = venceu || !!nb;
   var res = el("div", { "class": "radios", role: "radiogroup", "aria-label": "Resultado" }, [["respondeu", "Respondeu"], ["sem_resposta", "Sem resposta"], ["", "Só anotar"]].map(function (t, i) {
-    return el("label", null, [el("input", { type: "radio", name: "reg-res", value: t[0], checked: i === 0 ? true : null }), t[1]]);
+    return el("label", null, [el("input", { type: "radio", name: "reg-res", value: t[0], checked: i === 0 && !escolher ? true : null, k: "reg-res-" + (t[0] || "anotar") }), t[1]]);
   }));
   var texto = el("textarea", { id: "reg-texto", rows: "3", maxlength: "2000", placeholder: "O que conversaram", k: "reg-texto" });
   /* usuária de teste (15/12): o próximo passo vencido vinha escrito de novo e a cliente seguia atrasada depois da ligação */
-  var venceu = !f.nao_chamar && !!f.proximo_data && (f.atrasado || f.proximo_rotulo === "Hoje");
   var passo = el("input", { type: "text", id: "reg-passo", maxlength: "140", value: venceu ? "" : f.proximo_passo || "", k: "reg-passo" });
   var data = el("input", { type: "date", id: "reg-data", value: venceu ? "" : f.proximo_data || "", k: "reg-data" });
   /* a frase acompanha o Resultado (usuária de teste, 15/12: com Sem resposta marcado, a tela ainda falava do Respondeu) */
@@ -415,19 +417,21 @@ function folhaRegistrar(f) {
   function explicar() {
     if (!notaVenceu) return;
     var m = res.querySelector("input:checked"), oque = "\"" + (f.proximo_passo || "O retorno") + "\"";
-    notaVenceu.textContent = m && m.value === "respondeu" ? oque + " fica feito. Escreva só o que vem depois, se tiver." : oque + " continua esperando. Para remarcar, escolha a data nova.";
+    notaVenceu.textContent = !m ? oque + " está esperando." : m.value === "respondeu" ? oque + " fica feito. Escreva só o que vem depois, se tiver." : oque + " continua esperando. Para remarcar, escolha a data nova.";
   }
   res.addEventListener("change", explicar); explicar();
-  var erro = erroCampo();
+  var erro = erroCampo(), erroRes = erroCampo();
+  res.addEventListener("change", function () { erroRes.textContent = ""; });
   var salvar = botao("Salvar", { "class": "bt cheio", k: "reg-salvar" }, function () {
     var tp = FOLHA.querySelector("input[name=reg-tipo]:checked"), rs = FOLHA.querySelector("input[name=reg-res]:checked");
+    if (!rs) { erroRes.textContent = "Escolha o resultado."; erroRes.scrollIntoView({ block: "center" }); return; }
     LIGOU = null; /* vale para este registro só */
     enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/registrar", { tipo: tp ? tp.value : "", resultado: rs ? rs.value : "", texto: texto.value, proximo_passo: f.nao_chamar ? "" : passo.value, proximo_data: f.nao_chamar ? "" : data.value });
   });
   abrirFolha("Registrar contato", [el("p", { "class": "nota", text: f.nome }),
     nb ? el("p", { "class": "nota", k: "reg-nota-baixa", text: "Ligação com Respondeu tira de Tarefas o Ligar sobre a " + nb.nota + "." }) : null,
     el("fieldset", { "class": "campo", style: null }, [el("legend", { "class": "rot", text: "Como foi" }), grupo]),
-    el("fieldset", { "class": "campo" }, [el("legend", { "class": "rot", text: "Resultado" }), res]),
+    el("fieldset", { "class": "campo" }, [el("legend", { "class": "rot", text: "Resultado" }), res]), erroRes,
     notaVenceu, /* logo depois do Resultado, que é o que ela explica, e à vista em tela baixa (revisor, 15/12) */
     campo("Anotação", texto),
     /* quem pediu para não ser chamado: registra o contato que houve, sem marcar o próximo (o servidor também recusa) */
