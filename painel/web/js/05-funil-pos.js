@@ -378,14 +378,15 @@ TELAS.pos = function (args) {
       email: function () { return [emailA, emailC, el("p", { "class": "nota", text: "Confirmar guarda como rascunho na caixa de entrada. Só envia quando você tocar em Enviar." })]; }
     };
     var semSugestao = !s, mostrarDepois = [], abrirCampo = {};
-    var emailDesligado = !!(s && r.conferencia && !r.conferencia.bate); /* o rascunho promete prazos da análise: não sai se ela não bate */
+    /* o rascunho promete prazos da análise: não sai se ela não bate; e quem pediu para não ser chamado não recebe e-mail */
+    var emailDesligado = r.nao_chamar ? "pediu para não ser chamado." : s && r.conferencia && !r.conferencia.bate ? r.conferencia.motivos[0] : "";
     function linhaRevisao(k) {
       if (k === "etapa" && !r.negocio) return null;
       var feito = gravados.indexOf(k) >= 0;
       var aberto = !feito && (semSugestao || !!POS.abertos[k]);
       var val = el("span", { "class": "rev-val" });
       var lista = el("div", { "class": "rev-lista" });
-      var nota = k === "email" && !feito ? el("span", { "class": "nota", text: emailDesligado ? "Desligado: a análise não bate com a conversa." : "Vai como rascunho. Só envia quando você tocar em Enviar." }) : null;
+      var nota = k === "email" && !feito ? el("span", { "class": "nota", text: r.nao_chamar ? "Desligado: pediu para não ser chamado." : emailDesligado ? "Desligado: a análise não bate com a conversa." : "Vai como rascunho. Só envia quando você tocar em Enviar." }) : null;
       function mostrar() {
         var v = valores(), t = previa(k, v), tr = feito ? null : trechos(k, v);
         val.textContent = t || "Vazio. Toque para escrever.";
@@ -402,7 +403,7 @@ TELAS.pos = function (args) {
             function () { if (!(emailDesligado && k === "email")) confirmar([k]); })
         ]),
         emailDesligado && k === "email" ? el("p", { "class": "conf-desligado", id: "pos-email-motivo", k: "pos-email-motivo",
-          text: "Rascunho de e-mail desligado: " + r.conferencia.motivos[0] }) : null
+          text: "Rascunho de e-mail desligado: " + emailDesligado }) : null
       ]);
       var li;
       function alternar(abrir) {
@@ -425,7 +426,7 @@ TELAS.pos = function (args) {
       return li;
     }
     var naoBate = !!(s && r.conferencia && !r.conferencia.bate);
-    var todos = r.campos.filter(function (k) { return gravados.indexOf(k) < 0 && !(k === "etapa" && !r.negocio); });
+    var todos = r.campos.filter(function (k) { return gravados.indexOf(k) < 0 && !(k === "etapa" && !r.negocio) && !(k === "email" && r.nao_chamar); });
     var cab = topo("Registrar reunião", el("p", { "class": "sub-topo", text: r.evento.titulo + ", " + r.evento.data_rotulo + ", " + r.evento.inicio }), { href: "#/reunioes/" + id, rot: "Reunião" });
     if (r.evento.registrado) {
       var frase = POS.criado;
@@ -457,7 +458,7 @@ TELAS.pos = function (args) {
           /* 12/12 (revisor, 04h49): prazo que já passou não aparece como se estivesse em dia */
           return el("li", { "class": "rev-it" }, [el("span", { "class": "ic" }, icone(ICONE_COMB[k.tipo] || "tarefa", 18)), el("div", { "class": "tx" }, [el("span", { "class": "t", text: k.texto }),
             k.atrasado ? selo("urgente", "Prazo já passou") : null,
-            el("span", { "class": "m", text: k.quem === "Cliente" ? "Aguardando o cliente até " + k.data_rotulo + ". Cobrança em Tarefas a partir do dia seguinte." :
+            el("span", { "class": "m", text: k.quem === "Cliente" ? "Aguardando o cliente até " + k.data_rotulo + (r.nao_chamar ? ". Sem cobrança: pediu para não ser chamado." : ". Cobrança em Tarefas a partir do dia seguinte.") :
               (k.agenda ? (k.tipo === "reuniao" ? "Reunião " : "Na agenda ") + k.agenda.data_rotulo + ", " + k.agenda.inicio + (k.tipo === "reuniao" ? (k.agenda.convite === "enviado" ? ". Convite enviado" : ". Convite não enviado") : ". Tarefa até " + k.data_rotulo) : "Tarefa até " + k.data_rotulo) })])]);
         })) : null])])];
     }

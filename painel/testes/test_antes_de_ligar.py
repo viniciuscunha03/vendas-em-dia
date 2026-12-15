@@ -206,11 +206,14 @@ class TestEtapas12e13NoNavegador(unittest.TestCase):
         self.assertFalse(pg.locator("#dica").is_visible())
         prox = pg.locator("section.porque-f").bounding_box()
         self.assertIsNotNone(prox)
-        # etapa 13a: o combinado do cenário dela aparece
+        # etapa 13a: o combinado do cenário dela aparece; 15/12 (usuária de teste): uma vez só, no bloco Combinados, que tem o Cumprido
         texto = bloco.inner_text()
-        self.assertIn("Último combinado", texto)
-        self.assertIn("Verificar a entrega atrasada e dar retorno", texto)
-        self.assertIn("Último combinado: você deve, sem prazo", texto)
+        ficha = pg.locator("main").last.inner_text()
+        self.assertEqual(ficha.count("Verificar a entrega atrasada e dar retorno"), 1)
+        self.assertIn("Verificar a entrega atrasada e dar retorno", pg.locator("section[aria-label=Combinados]").inner_text())
+        # 15/12: o problema aberto está no alto da ficha e só entra na linha do tempo depois de resolvido
+        tempo = pg.locator("section[aria-label='Linha do tempo']")
+        self.assertNotIn("Problema aberto", tempo.inner_text())
         # etapa 13b: pedido muito acima do normal não mostra data longe
         self.assertNotIn("Deve precisar de novo", texto) if "Bem acima do normal" in texto else None
         # etapa 12: Resolvido com Desfazer, um toque cada
@@ -223,6 +226,7 @@ class TestEtapas12e13NoNavegador(unittest.TestCase):
         self.assertIn("Problema resolvido", pg.locator("#torrada").inner_text())
         pg.wait_for_function("!document.querySelector('[data-k=f-resolvido]')", timeout=5000)
         self.assertNotIn("Problema aberto", pg.locator(".porque-f").inner_text())
+        self.assertIn("Problema resolvido", tempo.inner_text())
         pg.locator("#torrada [data-k=desfazer]").click()
         pg.locator("[data-k=f-resolvido]").wait_for(state="visible", timeout=5000)
         self.assertIn("Problema aberto", pg.locator(".porque-f").inner_text())  # 15/12: no alto da ficha

@@ -64,16 +64,40 @@ class TestNaoChamarNoServidor(unittest.TestCase):
         self.recusa("/api/agenda/%d/convite" % prox)
         self.recusa("/api/pos/%d/confirmar" % eid, {"campos": CAMPOS, "quais": ["email"]})
 
-    def test_responder_quem_escreveu_pode_comecar_nao(self):
-        dele = self.p.reg.associados("contato", NC, "conversa")[0]
+    def conversa(self, categoria="principal", dele=True):
         with self.p.reg.sem_diario():
-            self.p.reg.inserir("mensagens", {"conversa_id": dele, "externo_id": "x1", "de": "rogerio@feirafina.example", "nome": "Rogério",
-                                             "quando": "2026-12-07T09:00", "corpo": "Pode me mandar a nota?", "minha": 0})
-            novo = self.p.reg.inserir("conversas", {"gmail_thread_id": "", "assunto": "Novidades", "categoria": "principal", "estado": "precisa",
-                                                    "ultima_em": "2026-12-07T09:00", "outro_nome": "Rogério",
-                                                    "outro_email": "Rogerio@feirafina.example", "rascunho": "Oi"})
-        self.assertEqual(apoio.chamar(self.p, "POST", "/api/caixa/%d/enviar" % dele, {"corpo": "Segue a nota."})[0], 200)
-        self.recusa("/api/caixa/%d/enviar" % novo, {"corpo": "Olha as novidades."})
+            i = self.p.reg.inserir("conversas", {"gmail_thread_id": "", "assunto": "Nota fiscal", "categoria": categoria, "estado": "precisa",
+                                                 "ultima_em": "2026-12-07T09:00", "outro_nome": "Rogério",
+                                                 "outro_email": "Rogerio@feirafina.example", "rascunho": "Oi"})
+            if dele:
+                self.p.reg.inserir("mensagens", {"conversa_id": i, "externo_id": "x1", "de": "rogerio@feirafina.example", "nome": "Rogério",
+                                                 "quando": "2026-12-07T09:00", "corpo": "Pode me mandar a nota?", "minha": 0})
+        return "/api/caixa/%d" % i
+
+    def test_responder_quem_escreveu_pode_uma_vez(self):
+        cv = self.conversa()
+        self.assertEqual(apoio.chamar(self.p, "POST", cv + "/enviar", {"corpo": "Segue a nota."})[0], 200)
+        self.recusa(cv + "/enviar", {"corpo": "E olha as novidades."})  # insistir sem ele ter respondido é começar conversa
+
+    def test_comecar_conversa_recusado_mesmo_ligada_a_outro(self):
+        cv = self.conversa(dele=False)
+        self.recusa(cv + "/enviar", {"corpo": "Olha as novidades."})
+        apoio.chamar(self.p, "POST", cv + "/ligar", {"contato_id": 1})
+        self.recusa(cv + "/enviar", {"corpo": "Olha as novidades."})
+
+    def test_propaganda_automatica_nao_e_ele_escrevendo(self):
+        self.recusa(self.conversa(categoria="promocoes") + "/enviar", {"corpo": "Oi"})
+
+    def test_rascunho_repetido_nao_escapa_e_sem_cobranca_prometida(self):
+        eid = apoio.chamar(self.p, "POST", "/api/agenda", REUNIAO)[1]["id"]
+        st, r = apoio.chamar(self.p, "POST", "/api/pos/%d/confirmar" % eid, {"campos": CAMPOS, "quais": ["combinados", "email", "email"]})
+        self.assertEqual(st, 200)
+        self.assertNotIn("cobrança", r["mensagem"])
+        self.assertFalse([c for c in self.p.reg.todos("conversas") if c["assunto"] == "Obrigada"])
+        self.recusa("/api/pos/%d/confirmar" % eid, {"campos": CAMPOS, "quais": ["email", "email"]})
+
+    def test_mensagem_pronta_recusada(self):
+        self.recusa("/api/clientes/20/whatsapp", metodo="GET")
 
     @unittest.skipUnless(shutil.which("node"), "Node não instalado")
     def test_demonstracao_igual(self):
@@ -88,6 +112,11 @@ class TestNaoChamarNoServidor(unittest.TestCase):
                    ["GET", "/api/combinados/%d/cobranca" % ks["Cliente"]["id"]],
                    ["POST", "/api/agenda/%d/convite" % ks["Nós"]["agenda_id"], {}],
                    ["POST", "/api/pos/%d/confirmar" % eid, {"campos": CAMPOS, "quais": ["email"]}],
+                   ["POST", "/api/pos/%d/confirmar" % eid, {"campos": CAMPOS, "quais": ["email", "email"]}],
+                   ["GET", "/api/pos/%d" % eid], ["GET", "/api/clientes/20/whatsapp"],
+                   ["POST", "/api/caixa/12/ligar", {"contato_id": 1}], ["POST", "/api/caixa/12/enviar", {"corpo": "Oi"}],
+                   ["POST", "/api/caixa/1/ligar", {"contato_id": 20}], ["POST", "/api/caixa/1/enviar", {"corpo": "Segue."}],
+                   ["POST", "/api/caixa/1/enviar", {"corpo": "E mais."}],
                    ["GET", "/api/hoje"], ["GET", "/api/clientes/20"]]
         comeco = [["POST", "/api/agenda", REUNIAO], ["POST", "/api/pos/%d/confirmar" % eid, {
             "campos": CAMPOS, "quais": ["resumo", "quer", "objecoes", "combinados", "tarefa", "email"], "encerrar": True}]]
@@ -99,6 +128,7 @@ class TestNaoChamarNoServidor(unittest.TestCase):
         finally:
             os.unlink(f.name)
         self.assertIn("Sem rascunho de e-mail", js[1]["dados"]["mensagem"])
+        self.assertEqual([r["status"] for r in js[-5:-2]], [200, 200, 400])
         for q, r in zip(pedidos, js[2:]):
             st, obj = apoio.chamar(self.p, *q)
             self.assertEqual(normal({"status": st, "dados": obj}), normal(r), q[1])

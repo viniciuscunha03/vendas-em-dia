@@ -1096,9 +1096,13 @@ class Painel(Reunioes):
             raise Erro("Conversa não encontrada.", 404)
         texto = u.limpo(corpo.get("corpo"), 5000, True, "texto do e-mail")
         cli = self.reg.primeiro("conversa", cv["id"], "contato")
-        c = self.reg.um("contatos", cli) if cli else self.contato_por_email(cv["outro_email"])
-        if c and not any(not m["minha"] for m in self.reg.todos("mensagens", "conversa_id=?", (cv["id"],))):
-            self.exigir_pode_chamar(c)  # responder a quem escreveu pode; começar a conversa, não
+        msgs = self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id")
+        if cv["categoria"] != "principal" or not msgs or msgs[-1]["minha"]:
+            # responder a quem escreveu pode; começar a conversa ou insistir, não. Vale para o cliente ligado e para o dono do
+            # endereço, que pode ser outro (revisor, 15/12); propaganda automática não é ele escrevendo
+            for c in (self.reg.um("contatos", cli) if cli else None, self.contato_por_email(cv["outro_email"])):
+                if c:
+                    self.exigir_pode_chamar(c)
         with self.reg.grupo("E-mail enviado"):
             env = self.con["email"].enviar(cv["gmail_thread_id"], cv["outro_email"], "Re: " + cv["assunto"], texto, self.agora())
             self.reg.compensar("email", "desfazer_envio", {"mensagem_id": env["id"]})
@@ -1315,16 +1319,21 @@ class Painel(Reunioes):
 
     def _contatos_da_base(self, c, linha):
         """11/12 (vendedora, 10h08): o contato da base de clientes que a lista usa como último contato aparece também
-        na linha do tempo da ficha. Só até hoje, sem repetir o dia que o registro já tem; encerrado e não chamar, nada."""
+        na linha do tempo da ficha. Só até hoje, sem repetir o dia que o registro já trazia; encerrado e não chamar, nada.
+        Usuária de teste (15/12: "registrei a ligação e a cotação de 1000 caixas sumiu"): o que ela grava no painel não
+        esconde o contato da base do mesmo dia; só a reunião registrada esconde a reunião. Igual na demonstração."""
         base = self.crm.get((c["email"] or "").lower())
         if not base or self.nao_chamar(c) or c["etapa"] == "Encerrado":
             return []
-        hoje, dias = self.hoje(), {x["quando"][:10] for x in linha if x["tipo"] != "pedido"}
+        hoje = self.hoje()
+        semente = {a["id"] for a in (self.f.get("registro") or {}).get("atividades", [])}
+        dias = {x["quando"][:10] for x in linha if x["id"] in semente}
+        dias_reuniao = {x["quando"][:10] for x in linha if x["tipo"] == "reuniao"}
         saida = []
         for i, r in enumerate(base.get("registros", [])):
-            if r["data"] > hoje or r["data"] in dias:
-                continue
             reuniao = r["tipo"] == "reuniao"
+            if r["data"] > hoje or r["data"] in dias or (reuniao and r["data"] in dias_reuniao):
+                continue
             saida.append({"id": "b%d-%d" % (c["id"], i), "tipo": "reuniao" if reuniao else "contato",
                           "tipo_rotulo": "Reunião" if reuniao else "Contato", "corpo": "",
                           # revisor, 11/12 às 10h: a frase da base passa pelo filtro de dado sensível (tarefa 8), igual à demonstração
@@ -1661,6 +1670,7 @@ class Painel(Reunioes):
 
     def whatsapp(self, cid):
         c = self.contato(cid)
+        self.exigir_pode_chamar(c)
         s = self.sugestao("rascunho_whatsapp", "contato", cid)
         if s:
             return {"telefone": c["telefone"], "texto": s["conteudo"]["texto"], "origem": s["origem"], "fontes": s["fontes"],
@@ -1789,7 +1799,7 @@ class Painel(Reunioes):
                 "evento": {"id": ev["id"], "titulo": ev["titulo"], "data_rotulo": u.rotulo_dia(ev["inicio"]),
                            "inicio": ev["inicio"][11:16], "fim": ev["fim"][11:16], "local": ev["local"],
                            "registrado": bool(ev["registrado"]), "passado": self.ja_aconteceu(ev)},
-                "cliente": self.resumo_cliente(cid),
+                "cliente": self.resumo_cliente(cid), "nao_chamar": bool(co and self.nao_chamar(co)),
                 "negocio": {"id": n["id"], "titulo": n["titulo"], "etapa": n["etapa"], "funil": n["funil"]} if n else None,
                 "etapas": self.funis[n["funil"]] if n else [], "campos": CAMPOS_POS, "sugestao": s,
                 "transcricao": bool(t), "proposta_livre": self.primeiro_livre(u.mais_dias(self.hoje(), 7), 45),
@@ -1953,7 +1963,7 @@ class Painel(Reunioes):
         livre = not cid or not self.nao_chamar(self.reg.um("contatos", cid))
         sem_rascunho = not livre and "email" in quais
         if sem_rascunho:
-            quais.remove("email")
+            quais = [q for q in quais if q != "email"]
             if not quais:
                 self.exigir_pode_chamar(self.reg.um("contatos", cid))
         hoje = self.hoje()

@@ -1350,12 +1350,12 @@ function folhaLigarCliente(c) {
   abrirFolha("Ligar ao cliente", [el("p", { "class": "nota", text: "De: " + (c.para || c.de) }), campo("Buscar cliente", q, "ligar-q"), res]);
   buscar();
 }
-function folhaTarefa(caminho, sugestao) {
+function folhaTarefa(caminho, sugestao, aviso) {
   var titulo = el("input", { type: "text", id: "tarefa-t", maxlength: "140", value: sugestao ? "Responder: " + sugestao : "", k: "tarefa-t" });
   var vence = el("input", { type: "date", id: "tarefa-d", value: dataMais(ESTADO.inicio.data, 1), k: "tarefa-d" });
   var erro = erroCampo();
   var salvar = botao("Salvar tarefa", { "class": "bt cheio", k: "tarefa-salvar" }, function () { enviarFolha(salvar, erro, "POST", caminho, { titulo: titulo.value, vence: vence.value }); });
-  abrirFolha("Criar tarefa", [campo("O que fazer", titulo), campo("Para quando", vence), erro, salvar]);
+  abrirFolha("Criar tarefa", [aviso ? el("p", { "class": "nota", k: "tarefa-aviso", text: aviso }) : null, campo("O que fazer", titulo), campo("Para quando", vence), erro, salvar]);
 }
 TELAS.caixa = function (args) {
   var id = args[0] ? parseInt(args[0], 10) : null;
@@ -1731,7 +1731,7 @@ function blocoPorQue(f, escreveu) {
     botao([icone("whats", 20), "WhatsApp"], { "class": "bt quieto", k: "f-whats", disabled: f.whatsapp ? null : true }, function () { folhaWhatsApp(f.id); }),
     botao([icone("email", 20), "E-mail"], { "class": "bt quieto", k: "f-email", disabled: f.email && f.pode_email !== false ? null : true,
       title: f.nao_chamar ? "Pediu para não ser chamado" : null }, function () { folhaEmail(f); }),
-    botao([icone("tarefa", 20), "Tarefa"], { "class": "bt quieto", k: "f-tarefa" }, function () { folhaTarefa("/api/clientes/" + f.id + "/tarefa", ""); })
+    botao([icone("tarefa", 20), "Tarefa"], { "class": "bt quieto", k: "f-tarefa" }, function () { folhaTarefa("/api/clientes/" + f.id + "/tarefa", "", f.nao_chamar ? "Pediu para não ser chamado: só tarefa sua, sem contato com ele." : ""); })
   ]);
   var pr = f.proxima_reuniao;
   var titulo = f.nao_chamar ? "Próximo passo" : f.encerrado ? "Não chamar" : motivoHoje(f) ? "Por que falar hoje" : "Próximo passo";
@@ -1792,7 +1792,8 @@ function telaFicha(id, lado) {
         el("button", { type: "button", "class": "marca", role: "checkbox", "aria-checked": "false", "aria-label": "Feito: " + t.titulo, k: "tarefa:" + t.id,
           on: { click: function () { agir("POST", "/api/tarefas/" + t.id, { feito: true }); } } }, el("i", null, icone("check", 20)))]);
     }))) : null;
-    var evs = f.linha.filter(function (a) { return a.tipo !== "pedido"; });
+    /* usuária de teste (15/12: "o mesmo assunto em 6 lugares"): o problema aberto já está no alto da ficha; entra na história quando resolvido */
+    var evs = f.linha.filter(function (a) { return a.tipo !== "pedido" && !(f.problema_aberto && a.id === f.problema_aberto.id); });
     var linha = el("section", { "class": "bloco-f", "aria-label": "Linha do tempo" }, [el("h2", { text: "Linha do tempo" }),
       evs.length ? el("ol", { "class": "tempo" }, evs.map(function (a) {
         return el("li", { "class": "ev-t" }, [el("span", { "class": "ic" }, icone(ICONE_TIPO[a.tipo] || "nota", 18)),
@@ -1909,7 +1910,9 @@ function blocoAntesDeLigar(f) {
   /* usuária de teste (14/12): o último combinado só aparece quando diz algo que "Por que falar hoje", logo acima, não disse */
   var uc = f.ultimo_combinado;
   if (uc && (ehProximoPasso(f, uc.texto, uc.prazo) || vencendo(f).some(function (k) { return k.id === uc.id; }))) uc = null;
-  if (uc && uc.texto) partes.push(el("p", { "class": "antes-l" }, [
+  /* usuária de teste (15/12): com um combinado aberto só, o bloco Combinados, logo abaixo, já diz ele inteiro */
+  var abertosC = f.combinados ? f.combinados.nos.abertos.length + f.combinados.cliente.abertos.length : 0;
+  if (uc && uc.texto && abertosC !== 1) partes.push(el("p", { "class": "antes-l" }, [
     el("span", { "class": "r", text: "Último combinado" + (uc.quando_rotulo ? ": " + uc.quando_rotulo.charAt(0).toLowerCase() + uc.quando_rotulo.slice(1) : "") }), uc.texto]));
   /* tarefa 12, etapa 5: o que a pessoa contou (lado pessoal confirmado pela vendedora, com Desfazer na linha do tempo), só para lembrar */
   var ct = f.contou && f.contou.itens && f.contou.itens.length ? f.contou : null;
@@ -2446,14 +2449,15 @@ TELAS.pos = function (args) {
       email: function () { return [emailA, emailC, el("p", { "class": "nota", text: "Confirmar guarda como rascunho na caixa de entrada. Só envia quando você tocar em Enviar." })]; }
     };
     var semSugestao = !s, mostrarDepois = [], abrirCampo = {};
-    var emailDesligado = !!(s && r.conferencia && !r.conferencia.bate); /* o rascunho promete prazos da análise: não sai se ela não bate */
+    /* o rascunho promete prazos da análise: não sai se ela não bate; e quem pediu para não ser chamado não recebe e-mail */
+    var emailDesligado = r.nao_chamar ? "pediu para não ser chamado." : s && r.conferencia && !r.conferencia.bate ? r.conferencia.motivos[0] : "";
     function linhaRevisao(k) {
       if (k === "etapa" && !r.negocio) return null;
       var feito = gravados.indexOf(k) >= 0;
       var aberto = !feito && (semSugestao || !!POS.abertos[k]);
       var val = el("span", { "class": "rev-val" });
       var lista = el("div", { "class": "rev-lista" });
-      var nota = k === "email" && !feito ? el("span", { "class": "nota", text: emailDesligado ? "Desligado: a análise não bate com a conversa." : "Vai como rascunho. Só envia quando você tocar em Enviar." }) : null;
+      var nota = k === "email" && !feito ? el("span", { "class": "nota", text: r.nao_chamar ? "Desligado: pediu para não ser chamado." : emailDesligado ? "Desligado: a análise não bate com a conversa." : "Vai como rascunho. Só envia quando você tocar em Enviar." }) : null;
       function mostrar() {
         var v = valores(), t = previa(k, v), tr = feito ? null : trechos(k, v);
         val.textContent = t || "Vazio. Toque para escrever.";
@@ -2470,7 +2474,7 @@ TELAS.pos = function (args) {
             function () { if (!(emailDesligado && k === "email")) confirmar([k]); })
         ]),
         emailDesligado && k === "email" ? el("p", { "class": "conf-desligado", id: "pos-email-motivo", k: "pos-email-motivo",
-          text: "Rascunho de e-mail desligado: " + r.conferencia.motivos[0] }) : null
+          text: "Rascunho de e-mail desligado: " + emailDesligado }) : null
       ]);
       var li;
       function alternar(abrir) {
@@ -2493,7 +2497,7 @@ TELAS.pos = function (args) {
       return li;
     }
     var naoBate = !!(s && r.conferencia && !r.conferencia.bate);
-    var todos = r.campos.filter(function (k) { return gravados.indexOf(k) < 0 && !(k === "etapa" && !r.negocio); });
+    var todos = r.campos.filter(function (k) { return gravados.indexOf(k) < 0 && !(k === "etapa" && !r.negocio) && !(k === "email" && r.nao_chamar); });
     var cab = topo("Registrar reunião", el("p", { "class": "sub-topo", text: r.evento.titulo + ", " + r.evento.data_rotulo + ", " + r.evento.inicio }), { href: "#/reunioes/" + id, rot: "Reunião" });
     if (r.evento.registrado) {
       var frase = POS.criado;
@@ -2525,7 +2529,7 @@ TELAS.pos = function (args) {
           /* 12/12 (revisor, 04h49): prazo que já passou não aparece como se estivesse em dia */
           return el("li", { "class": "rev-it" }, [el("span", { "class": "ic" }, icone(ICONE_COMB[k.tipo] || "tarefa", 18)), el("div", { "class": "tx" }, [el("span", { "class": "t", text: k.texto }),
             k.atrasado ? selo("urgente", "Prazo já passou") : null,
-            el("span", { "class": "m", text: k.quem === "Cliente" ? "Aguardando o cliente até " + k.data_rotulo + ". Cobrança em Tarefas a partir do dia seguinte." :
+            el("span", { "class": "m", text: k.quem === "Cliente" ? "Aguardando o cliente até " + k.data_rotulo + (r.nao_chamar ? ". Sem cobrança: pediu para não ser chamado." : ". Cobrança em Tarefas a partir do dia seguinte.") :
               (k.agenda ? (k.tipo === "reuniao" ? "Reunião " : "Na agenda ") + k.agenda.data_rotulo + ", " + k.agenda.inicio + (k.tipo === "reuniao" ? (k.agenda.convite === "enviado" ? ". Convite enviado" : ". Convite não enviado") : ". Tarefa até " + k.data_rotulo) : "Tarefa até " + k.data_rotulo) })])]);
         })) : null])])];
     }

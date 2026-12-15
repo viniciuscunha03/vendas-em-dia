@@ -777,8 +777,10 @@
   function enviarResposta(id, c) {
     var cv = um("conversas", id); if (!cv) throw new Erro("Conversa não encontrada.", 404);
     var texto = limpo(c.corpo, 5000, true, "texto do e-mail"), cli = primeiro("conversa", cv.id, "contato");
-    var ct = cli ? um("contatos", cli) : contatoPorEmail(cv.outro_email);
-    if (ct && !todos("mensagens", function (m) { return m.conversa_id === cv.id && !m.minha; }).length) exigirPodeChamar(ct);  /* responder a quem escreveu pode; começar a conversa, não */
+    var msgs = todos("mensagens", function (m) { return m.conversa_id === cv.id; }, porChaves("quando", "id"));
+    /* responder a quem escreveu pode; começar a conversa ou insistir, não: vale para o cliente ligado e para o dono do endereço (igual ao servidor) */
+    if (cv.categoria !== "principal" || !msgs.length || msgs[msgs.length - 1].minha)
+      [cli ? um("contatos", cli) : null, contatoPorEmail(cv.outro_email)].forEach(function (c) { if (c) exigirPodeChamar(c); });
     grupo("E-mail enviado", function () {
       var env = CON.email.enviar(cv.gmail_thread_id, cv.outro_email, "Re: " + cv.assunto, texto, agora());
       compensar("email", "desfazer_envio", { mensagem_id: env.id });
@@ -908,11 +910,13 @@
   function contatosDaBase(c, linha) {
     var base = (window.CRM_BASE || {})[(c.email || "").toLowerCase()];
     if (!base || naoChamarDe(c) || c.etapa === "Encerrado") return [];
-    var h = hoje(), dias = {}, saida = [];
-    linha.forEach(function (x) { if (x.tipo !== "pedido") dias[String(x.quando).slice(0, 10)] = true; });
+    /* o que ela grava no painel não esconde o contato da base do mesmo dia; só a reunião registrada esconde a reunião (igual ao servidor) */
+    var h = hoje(), dias = {}, diasReuniao = {}, saida = [], semente = {};
+    ((F.registro || {}).atividades || []).forEach(function (a) { semente[a.id] = true; });
+    linha.forEach(function (x) { var d = String(x.quando).slice(0, 10); if (semente[x.id]) dias[d] = true; if (x.tipo === "reuniao") diasReuniao[d] = true; });
     (base.registros || []).forEach(function (r, i) {
-      if (r.data > h || dias[r.data]) return;
       var reuniao = r.tipo === "reuniao";
+      if (r.data > h || dias[r.data] || (reuniao && diasReuniao[r.data])) return;
       saida.push({ id: "b" + c.id + "-" + i, tipo: reuniao ? "reuniao" : "contato", tipo_rotulo: reuniao ? "Reunião" : "Contato", corpo: "",
         titulo: SENSIVEL.texto(r.resumo)[0], /* revisor, 11/12 às 10h: a frase da base passa pelo filtro de dado sensível (tarefa 8), igual ao servidor */
         quando: r.data + "T00:00", quando_rotulo: ddmm(r.data), origem: "crm", origem_rotulo: NOME_ORIGEM.crm, feito: true, vence: "", vence_rotulo: "" });
@@ -1134,7 +1138,8 @@
     return { ok: true, mensagem: "Próximo passo salvo", desfazer: true };
   }
   function whatsapp(cid) {
-    var c = contato(cid), s = sugestao("rascunho_whatsapp", "contato", cid);
+    var c = contato(cid); exigirPodeChamar(c);
+    var s = sugestao("rascunho_whatsapp", "contato", cid);
     if (s) return { telefone: c.telefone, texto: s.conteudo.texto, origem: s.origem, fontes: s.fontes, hora: s.hora };
     var p = c.nome.split(" ")[0], e = empresaDe(cid);
     if (e) return { telefone: c.telefone, texto: "Oi, " + p + "! " + F.vendedor + ", da " + F.empresa + ". Faz um tempo que a gente não se fala e lembrei de vocês. Posso te mandar a tabela atual?", origem: "Modelo de mensagem", fontes: ["Modelo L1, variação B"], hora: "" };
@@ -1217,7 +1222,7 @@
     }
     return { ficha: fichaDaAnalise(s ? s.conteudo : null, cid ? um("contatos", cid) : null, n), transcricao_origem: t ? t.origem : "",
       evento: { id: ev.id, titulo: ev.titulo, data_rotulo: rotuloDia(ev.inicio), inicio: ev.inicio.slice(11, 16), fim: ev.fim.slice(11, 16), local: ev.local, registrado: !!ev.registrado, passado: jaAconteceu(ev) },
-      cliente: resumoCliente(cid), negocio: n ? { id: n.id, titulo: n.titulo, etapa: n.etapa, funil: n.funil } : null, etapas: n ? FUNIS[n.funil] : [], campos: CAMPOS_POS, sugestao: s,
+      cliente: resumoCliente(cid), nao_chamar: !!cid && naoChamarDe(um("contatos", cid)), negocio: n ? { id: n.id, titulo: n.titulo, etapa: n.etapa, funil: n.funil } : null, etapas: n ? FUNIS[n.funil] : [], campos: CAMPOS_POS, sugestao: s,
       transcricao: !!t, proposta_livre: primeiroLivre(maisDias(hoje(), 7), 45), criados: todos("combinados", function (k) { return k.evento_id === id; }, porChaves("id")).map(combT), conferencia: conf };
   }
   function posConfirmar(id, b) {
@@ -2381,7 +2386,7 @@
         if (tipo === "reuniao") { associar("evento", agid, "contato", cid); associar("evento", agid, "negocio", nid); }
         campos.agenda_id = agid; cr.eventos++;
       }
-      if (quem === "Cliente") cr.cobrancas.push(maisDias(data, 1));
+      if (quem === "Cliente" && !(cid && naoChamarDe(um("contatos", cid)))) cr.cobrancas.push(maisDias(data, 1));
       inserir("combinados", campos);
     });
     return cr;

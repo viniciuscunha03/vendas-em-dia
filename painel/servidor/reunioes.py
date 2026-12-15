@@ -815,7 +815,7 @@ class Reunioes:
                     self.reg.associar("evento", agid, "negocio", nid)
                 campos["agenda_id"] = agid
                 criado["eventos"] += 1
-            if quem == "Cliente":
+            if quem == "Cliente" and not (c and self.nao_chamar(c)):
                 criado["cobrancas"].append(u.mais_dias(data, 1))
             self.reg.inserir("combinados", campos)
         return criado

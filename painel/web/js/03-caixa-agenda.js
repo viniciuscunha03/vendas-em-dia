@@ -138,12 +138,12 @@ function folhaLigarCliente(c) {
   abrirFolha("Ligar ao cliente", [el("p", { "class": "nota", text: "De: " + (c.para || c.de) }), campo("Buscar cliente", q, "ligar-q"), res]);
   buscar();
 }
-function folhaTarefa(caminho, sugestao) {
+function folhaTarefa(caminho, sugestao, aviso) {
   var titulo = el("input", { type: "text", id: "tarefa-t", maxlength: "140", value: sugestao ? "Responder: " + sugestao : "", k: "tarefa-t" });
   var vence = el("input", { type: "date", id: "tarefa-d", value: dataMais(ESTADO.inicio.data, 1), k: "tarefa-d" });
   var erro = erroCampo();
   var salvar = botao("Salvar tarefa", { "class": "bt cheio", k: "tarefa-salvar" }, function () { enviarFolha(salvar, erro, "POST", caminho, { titulo: titulo.value, vence: vence.value }); });
-  abrirFolha("Criar tarefa", [campo("O que fazer", titulo), campo("Para quando", vence), erro, salvar]);
+  abrirFolha("Criar tarefa", [aviso ? el("p", { "class": "nota", k: "tarefa-aviso", text: aviso }) : null, campo("O que fazer", titulo), campo("Para quando", vence), erro, salvar]);
 }
 TELAS.caixa = function (args) {
   var id = args[0] ? parseInt(args[0], 10) : null;

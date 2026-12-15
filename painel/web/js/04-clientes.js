@@ -152,7 +152,7 @@ function blocoPorQue(f, escreveu) {
     botao([icone("whats", 20), "WhatsApp"], { "class": "bt quieto", k: "f-whats", disabled: f.whatsapp ? null : true }, function () { folhaWhatsApp(f.id); }),
     botao([icone("email", 20), "E-mail"], { "class": "bt quieto", k: "f-email", disabled: f.email && f.pode_email !== false ? null : true,
       title: f.nao_chamar ? "Pediu para não ser chamado" : null }, function () { folhaEmail(f); }),
-    botao([icone("tarefa", 20), "Tarefa"], { "class": "bt quieto", k: "f-tarefa" }, function () { folhaTarefa("/api/clientes/" + f.id + "/tarefa", ""); })
+    botao([icone("tarefa", 20), "Tarefa"], { "class": "bt quieto", k: "f-tarefa" }, function () { folhaTarefa("/api/clientes/" + f.id + "/tarefa", "", f.nao_chamar ? "Pediu para não ser chamado: só tarefa sua, sem contato com ele." : ""); })
   ]);
   var pr = f.proxima_reuniao;
   var titulo = f.nao_chamar ? "Próximo passo" : f.encerrado ? "Não chamar" : motivoHoje(f) ? "Por que falar hoje" : "Próximo passo";
@@ -213,7 +213,8 @@ function telaFicha(id, lado) {
         el("button", { type: "button", "class": "marca", role: "checkbox", "aria-checked": "false", "aria-label": "Feito: " + t.titulo, k: "tarefa:" + t.id,
           on: { click: function () { agir("POST", "/api/tarefas/" + t.id, { feito: true }); } } }, el("i", null, icone("check", 20)))]);
     }))) : null;
-    var evs = f.linha.filter(function (a) { return a.tipo !== "pedido"; });
+    /* usuária de teste (15/12: "o mesmo assunto em 6 lugares"): o problema aberto já está no alto da ficha; entra na história quando resolvido */
+    var evs = f.linha.filter(function (a) { return a.tipo !== "pedido" && !(f.problema_aberto && a.id === f.problema_aberto.id); });
     var linha = el("section", { "class": "bloco-f", "aria-label": "Linha do tempo" }, [el("h2", { text: "Linha do tempo" }),
       evs.length ? el("ol", { "class": "tempo" }, evs.map(function (a) {
         return el("li", { "class": "ev-t" }, [el("span", { "class": "ic" }, icone(ICONE_TIPO[a.tipo] || "nota", 18)),
@@ -330,7 +331,9 @@ function blocoAntesDeLigar(f) {
   /* usuária de teste (14/12): o último combinado só aparece quando diz algo que "Por que falar hoje", logo acima, não disse */
   var uc = f.ultimo_combinado;
   if (uc && (ehProximoPasso(f, uc.texto, uc.prazo) || vencendo(f).some(function (k) { return k.id === uc.id; }))) uc = null;
-  if (uc && uc.texto) partes.push(el("p", { "class": "antes-l" }, [
+  /* usuária de teste (15/12): com um combinado aberto só, o bloco Combinados, logo abaixo, já diz ele inteiro */
+  var abertosC = f.combinados ? f.combinados.nos.abertos.length + f.combinados.cliente.abertos.length : 0;
+  if (uc && uc.texto && abertosC !== 1) partes.push(el("p", { "class": "antes-l" }, [
     el("span", { "class": "r", text: "Último combinado" + (uc.quando_rotulo ? ": " + uc.quando_rotulo.charAt(0).toLowerCase() + uc.quando_rotulo.slice(1) : "") }), uc.texto]));
   /* tarefa 12, etapa 5: o que a pessoa contou (lado pessoal confirmado pela vendedora, com Desfazer na linha do tempo), só para lembrar */
   var ct = f.contou && f.contou.itens && f.contou.itens.length ? f.contou : null;
