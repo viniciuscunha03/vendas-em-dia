@@ -737,7 +737,9 @@ class Painel(Reunioes):
         data = self.proximo_do_cliente(self.reg.um("contatos", cid))[1]
         if ult and ult[-1]["resultado"] == "sem_resposta":
             return "tentou" if data and data <= hoje else "remarcou"
-        return "retorno" if bloco in ("b-atrasados", "b-retorno-hoje") and not (data and data <= hoje) else "contato"
+        if data and data <= hoje:
+            return "segue"  # revisor (15/12): falou, mas o retorno vencido continua (Só anotar, Mandei): volta amanhã
+        return "retorno" if bloco in ("b-atrasados", "b-retorno-hoje") else "contato"
 
     def _itens_do_dia(self):
         """{id: (bloco sem os itens, item)} da lista de hoje."""
@@ -1088,7 +1090,18 @@ class Painel(Reunioes):
         s = self.sugestao("resposta_email", "conversa", cv["id"])
         r["sugestao"] = s if s and s["estado"] == "nova" and cv["estado"] == "precisa" else None
         r["rascunho_texto"] = cv["rascunho"]
+        r["nao_chamar"] = bool(self._sem_resposta_possivel(cv, msgs))
         return r
+
+    def _sem_resposta_possivel(self, cv, msgs):
+        """Quem pediu para não ser chamado só recebe resposta ao que escreveu: começar a conversa ou insistir, não. Vale para o
+        cliente ligado e para o dono do endereço, que pode ser outro (revisor, 15/12); propaganda automática não é ele
+        escrevendo. Devolve o cliente que trava, ou None. Igual na demonstração (semRespostaPossivel)."""
+        if cv["categoria"] == "principal" and msgs and not msgs[-1]["minha"]:
+            return None
+        cli = self.reg.primeiro("conversa", cv["id"], "contato")
+        donos = (self.reg.um("contatos", cli) if cli else None, self.contato_por_email(cv["outro_email"]))
+        return next((c for c in donos if c and self.nao_chamar(c)), None)
 
     def enviar_resposta(self, cid_, corpo):
         cv = self.reg.um("conversas", cid_)
@@ -1096,13 +1109,9 @@ class Painel(Reunioes):
             raise Erro("Conversa não encontrada.", 404)
         texto = u.limpo(corpo.get("corpo"), 5000, True, "texto do e-mail")
         cli = self.reg.primeiro("conversa", cv["id"], "contato")
-        msgs = self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id")
-        if cv["categoria"] != "principal" or not msgs or msgs[-1]["minha"]:
-            # responder a quem escreveu pode; começar a conversa ou insistir, não. Vale para o cliente ligado e para o dono do
-            # endereço, que pode ser outro (revisor, 15/12); propaganda automática não é ele escrevendo
-            for c in (self.reg.um("contatos", cli) if cli else None, self.contato_por_email(cv["outro_email"])):
-                if c:
-                    self.exigir_pode_chamar(c)
+        trava = self._sem_resposta_possivel(cv, self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id"))
+        if trava:
+            self.exigir_pode_chamar(trava)
         with self.reg.grupo("E-mail enviado"):
             env = self.con["email"].enviar(cv["gmail_thread_id"], cv["outro_email"], "Re: " + cv["assunto"], texto, self.agora())
             self.reg.compensar("email", "desfazer_envio", {"mensagem_id": env["id"]})

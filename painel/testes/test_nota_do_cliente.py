@@ -147,9 +147,21 @@ class TestNotaDoCliente(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "Node não instalado")
     def test_whatsapp_igual_na_demonstracao(self):
         pedidos = [["POST", "/api/clientes/5/nota", {"nota": 4, "motivo": "A caixa veio amassada."}],
-                   ["POST", "/api/clientes/5/registrar", {"tipo": "whatsapp", "resultado": "respondeu"}]]
+                   ["POST", "/api/clientes/5/registrar", {"tipo": "whatsapp", "resultado": "respondeu"}],
+                   # sobra do revisor (14/12): depois do pedido de não ser chamado, nenhum aviso fala da ligação, nos dois lados
+                   ["BASE", "sergio@mercadosol.example", {"nao_chamar": True}],
+                   ["POST", "/api/clientes/5/registrar", {"tipo": "anotacao", "texto": "Pediu para não ligar."}],
+                   ["POST", "/api/clientes/5/registrar", {"tipo": "ligacao", "resultado": "respondeu"}]]
         p = apoio.painel()
-        py = [dict(zip(("status", "dados"), chamar(p, *x))) for x in pedidos]
+        py = []
+        for x in pedidos:
+            if x[0] == "BASE":
+                p.crm[x[1]].update(x[2])
+                py.append(None)
+            else:
+                py.append(dict(zip(("status", "dados"), chamar(p, *x))))
+        self.assertIn("continua esperando", py[1]["dados"]["mensagem"])
+        self.assertEqual([r["dados"]["mensagem"] for r in py[3:]], ["Contato registrado"] * 2)
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
             json.dump(pedidos, f)
         try:

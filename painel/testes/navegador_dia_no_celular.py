@@ -10,6 +10,7 @@
 Uso: python3 testes/navegador_dia_no_celular.py
 """
 import os
+import re
 import sys
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -106,6 +107,14 @@ def checar(b):
       var e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && b.contains(e); }""")
     if not livre:
         f.append("algo cobre o Abrir a próxima")
+    # 4b. usuária de teste (15/12): o Salvar aparece assim que a folha abre, sem rolar
+    ir("clientes/1", "[data-k=f-registrar]")
+    pg.click("[data-k=f-registrar]")
+    pg.wait_for_timeout(400)
+    cx = pg.locator("[data-k=reg-salvar]").bounding_box()
+    if not cx or cx["y"] + cx["height"] > pg.viewport_size["height"]:
+        f.append("Registrar contato: o Salvar abre fora da tela: %s" % cx)
+    pg.click("[data-k=fechar-folha]")
     # 5
     ligou = pg.evaluate("""async () => { var its = montarDia(await api('GET', '/api/hoje')).todos.filter(i => i.acao.tipo === 'contato' && i.estado === 'pendente');
       await api('POST', '/api/clientes/' + its[0].acao.contato_id + '/registrar', { tipo: 'ligacao', resultado: 'sem_resposta', texto: '', proximo_passo: '', proximo_data: '' }); return its[0].titulo; }""")
@@ -131,8 +140,17 @@ def checar(b):
     folha = pg.locator("dialog[open]").inner_text()
     if "e tentou contato com 1 cliente hoje" not in folha or "Tentou contato" not in folha or ligou not in folha:
         f.append("Fechar o dia conta como resolvido quem ela só tentou contatar: %s" % folha[:200])
+    # usuária de teste (15/12): a conta dos que ficam inclui quem ela só tentou contatar, e os nomes seguem depois de fechar
+    m = re.search(r"(\d+) itens passam para amanhã", folha)
+    conta = pg.evaluate("() => { var D = H.D, r = resolvidosDoDia(D); return [r.faltam.length, r.voltam.length, r.passaram.length]; }")
+    if not m or conta[1] < 1 or int(m.group(1)) != sum(conta):
+        f.append("Fechar o dia: a conta dos que passam não bate: %s, %s" % (m and m.group(0), conta))
+    urgentes = pg.locator("dialog[open] .ficam-urg").inner_text()
     pg.click("[data-k=fechar-sim]")
     pg.wait_for_timeout(600)
+    resumo = pg.locator(".agora.fechado").inner_text()
+    if not m or "%s itens ficaram para amanhã" % m.group(1) not in resumo or pg.locator(".agora.fechado .ficam-urg").inner_text() != urgentes:
+        f.append("o resumo do dia fechado não diz quem fica para amanhã: %s" % resumo)
     for tela in ("hoje", "inicio"):
         ir(tela, "#titulo-tela")
         fora = pg.evaluate(FORA)

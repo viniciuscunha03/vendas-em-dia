@@ -741,6 +741,8 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .folha-cab h2{font-size:var(--t-item);flex:1}
 .folha-corpo{padding:var(--e1) var(--e4) var(--e5);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--e3)}
 .folha-corpo p{font-size:var(--t-corpo)}
+/* usuária de teste (15/12): no celular o Salvar ficava fora da tela quando a folha abria; o botão final fica preso no pé */
+.folha-corpo > .bt.cheio:last-child{position:sticky;bottom:var(--e3);z-index:1;box-shadow:0 0 0 var(--e3) var(--elevado)}
 .opcoes{display:grid;gap:var(--e1)}
 .opcao{min-height:52px;border-radius:var(--raio);background:var(--toque);display:flex;align-items:center;gap:var(--e3);padding:0 var(--e4);font-weight:var(--p-medio);width:100%}
 .opcao .sub{margin-left:auto;font-weight:var(--p-normal);color:var(--suave);font-size:var(--t-meta)}
@@ -925,6 +927,11 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .ficam-urg li{display:grid;min-height:32px}
 .ficam-urg li b{font-weight:var(--p-forte);color:var(--tinta)}
 .ficam-urg li .m{font-size:var(--t-meta);color:var(--tinta)}
+/* com o dia fechado, os nomes ficam sem o quadro vermelho: é lembrete para amanhã, não cobrança */
+.agora.fechado .ficam-urg{background:none;padding:0;margin:var(--e3) 0}
+.agora.fechado .ficam-urg .selo.urgente{color:var(--tinta)}
+.agora.fechado .ficam-urg .selo.urgente::before{display:none}
+.agora.fechado .ficam-urg li b{font-size:var(--t-corpo)}
 
 /* =============================================================== DASHBOARD (resumo de cada área na tela inicial)
    Cartão de área: título com ícone, um número grande, uma frase que deixa decidir sem abrir. O cartão inteiro é o link. */

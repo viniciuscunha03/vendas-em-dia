@@ -533,7 +533,8 @@
     var ult = atividadesDe(cid).filter(function (a) { return TIPOS_CONTATO[a.tipo] && a.feito && String(a.quando).slice(0, 10) === h && a.resultado !== "nota" && a.resultado !== "detrator"; });
     var data = proximoDoCliente(um("contatos", cid))[1];
     if (ult.length && ult[ult.length - 1].resultado === "sem_resposta") return data && data <= h ? "tentou" : "remarcou";
-    return (bloco === "b-atrasados" || bloco === "b-retorno-hoje") && !(data && data <= h) ? "retorno" : "contato";
+    if (data && data <= h) return "segue";
+    return bloco === "b-atrasados" || bloco === "b-retorno-hoje" ? "retorno" : "contato";
   }
   function itensDoDia() {
     var o = {};
@@ -772,15 +773,21 @@
     var s = sugestao("resposta_email", "conversa", cv.id);
     r.sugestao = s && s.estado === "nova" && cv.estado === "precisa" ? s : null;
     r.rascunho_texto = cv.rascunho;
+    r.nao_chamar = !!semRespostaPossivel(cv);
     return r;
+  }
+  /* quem pediu para não ser chamado só recebe resposta ao que escreveu (igual ao servidor, _sem_resposta_possivel) */
+  function semRespostaPossivel(cv) {
+    var msgs = todos("mensagens", function (m) { return m.conversa_id === cv.id; }, porChaves("quando", "id"));
+    if (cv.categoria === "principal" && msgs.length && !msgs[msgs.length - 1].minha) return null;
+    var cli = primeiro("conversa", cv.id, "contato");
+    return [cli ? um("contatos", cli) : null, contatoPorEmail(cv.outro_email)].filter(function (c) { return c && naoChamarDe(c); })[0] || null;
   }
   function enviarResposta(id, c) {
     var cv = um("conversas", id); if (!cv) throw new Erro("Conversa não encontrada.", 404);
     var texto = limpo(c.corpo, 5000, true, "texto do e-mail"), cli = primeiro("conversa", cv.id, "contato");
-    var msgs = todos("mensagens", function (m) { return m.conversa_id === cv.id; }, porChaves("quando", "id"));
-    /* responder a quem escreveu pode; começar a conversa ou insistir, não: vale para o cliente ligado e para o dono do endereço (igual ao servidor) */
-    if (cv.categoria !== "principal" || !msgs.length || msgs[msgs.length - 1].minha)
-      [cli ? um("contatos", cli) : null, contatoPorEmail(cv.outro_email)].forEach(function (c) { if (c) exigirPodeChamar(c); });
+    var trava = semRespostaPossivel(cv);
+    if (trava) exigirPodeChamar(trava);
     grupo("E-mail enviado", function () {
       var env = CON.email.enviar(cv.gmail_thread_id, cv.outro_email, "Re: " + cv.assunto, texto, agora());
       compensar("email", "desfazer_envio", { mensagem_id: env.id });

@@ -1,5 +1,5 @@
 /* Roda uma lista de pedidos no backend da demonstração (Node, sem navegador) e imprime as respostas em JSON.
-   Uso: node testes/paridade_runner.js pedidos.json */
+   Uso: node testes/paridade_runner.js pedidos.json. Um pedido ["BASE", email, {campo: valor}] muda a base de clientes. */
 "use strict";
 var fs = require("fs"), path = require("path");
 var raiz = path.join(__dirname, "..");
@@ -24,5 +24,7 @@ if (process.argv[3]) {
 }
 require(path.join(raiz, "web", "demo", "backend-demo.js"));
 var pedidos = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
-var saida = pedidos.map(function (p) { return window.BackendDemo.tratarSincrono(p[0], p[1], p[2] || {}); });
+var saida = pedidos.map(function (p) {
+  if (p[0] === "BASE") { Object.assign(window.CRM_BASE[p[1]], p[2]); return null; }  // a base de clientes mudou no meio do dia
+  return window.BackendDemo.tratarSincrono(p[0], p[1], p[2] || {}); });
 process.stdout.write(JSON.stringify(saida));

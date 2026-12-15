@@ -191,6 +191,10 @@ def nao_chamar_e_novos(pg, base, nome, tam):
     pg.wait_for_selector("[data-k=reg-salvar]", state="hidden")
     if "Contato registrado" not in pg.locator("#torrada").inner_text():
         f.append("%s %s: não deu para registrar o contato de quem pediu para não ser chamado" % (nome, tam))
+    pg.goto(base + "#/caixa/12")  # a propaganda dele: sem campo de resposta, com o motivo
+    pg.wait_for_selector(".leitor-conv")
+    if pg.locator("[data-k=enviar]").count() or not pg.locator("[data-k=conv-sem-resposta]").count():
+        f.append("%s %s: a Caixa oferece Enviar para quem pediu para não ser chamado" % (nome, tam))
     return f
 
 

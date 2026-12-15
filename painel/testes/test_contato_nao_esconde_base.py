@@ -31,6 +31,15 @@ class TestContatoNaoEscondeABase(unittest.TestCase):
             r = [apoio.chamar(p, *q)[1] for q in self.pedidos(tipo)]
             self.conferir([r[0], r[2]], tipo)
 
+    def test_reuniao_registrada_esconde_so_a_reuniao_da_base(self):
+        p = apoio.painel()
+        base = [x for x in p.ficha(2)["linha"] if x["origem"] == "crm" and x["tipo"] == "reuniao"]
+        self.assertEqual([x["quando"][:10] for x in base], ["2026-12-05"])
+        with p.reg.grupo("teste"):
+            p.nova_atividade("reuniao", "Reunião da linha de presentes", "Quer kit.", 2, quando="2026-12-05T10:00")
+        depois = [x["origem"] for x in p.ficha(2)["linha"] if x["quando"][:10] == "2026-12-05"]
+        self.assertNotIn("crm", depois)
+
     @unittest.skipUnless(shutil.which("node"), "Node não instalado")
     def test_demonstracao(self):
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:

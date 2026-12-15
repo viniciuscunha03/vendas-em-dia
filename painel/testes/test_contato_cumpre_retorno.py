@@ -173,7 +173,7 @@ class TestContatoCumpreRetorno(unittest.TestCase):
     def test_fechar_o_dia_diz_a_verdade(self):
         """Revisor (15/12): "retorno feito" aparecia com o retorno ainda atrasado na ficha."""
         self.assertEqual(self.como(), [""])
-        for k, esperado in ((dict(resultado="sem_resposta"), "tentou"), (dict(resultado=""), "contato"), ({}, "retorno")):
+        for k, esperado in ((dict(resultado="sem_resposta"), "tentou"), (dict(resultado=""), "segue"), ({}, "retorno")):
             self.registrar(**k)
             self.assertEqual(self.como(), [esperado], k)
         chamar(self.p, "POST", "/api/desfazer", {})
@@ -183,9 +183,16 @@ class TestContatoCumpreRetorno(unittest.TestCase):
         self.marcar("sem_resposta")  # pela lista, o mesmo
         self.assertEqual(self.como(), ["tentou"])
 
+    def test_anotacao_ou_mandei_deixam_o_retorno_para_amanha(self):
+        """Sobra do revisor (15/12): com Só anotar ou Mandei, o cliente segue atrasado e o Fechar o dia precisa dizer."""
+        chamar(self.p, "POST", "/api/clientes/%d/registrar" % PIMENTA, {"tipo": "anotacao", "texto": "Ver a tabela."})
+        self.assertEqual(self.como(), ["segue"])
+        chamar(self.p, "POST", "/api/clientes/%d/registrar" % PIMENTA, {"tipo": "ligacao", "resultado": "respondeu"})
+        self.assertEqual(self.como(), ["retorno"])
+
     def test_whatsapp_sem_cumprir_o_retorno(self):
         chamar(self.p, "POST", "/api/clientes/%d/whatsapp" % PIMENTA, {"texto": "Oi"})
-        self.assertEqual((self.como(), self.ficha()["atrasado"]), (["contato"], True))
+        self.assertEqual((self.como(), self.ficha()["atrasado"]), (["segue"], True))
 
     def test_contato_depois_de_marcar_sem_resposta_ou_amanha(self):
         for marca in ("sem_resposta", "amanha"):
