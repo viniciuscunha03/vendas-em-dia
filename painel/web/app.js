@@ -132,9 +132,14 @@ function qs(o) {
   return p.length ? "?" + p.join("&") : "";
 }
 
+/* o combinado que segue aberto depois de resolver o problema ou registrar a conversa, e pode ser o mesmo assunto: a ficha
+   pergunta, e ela cumpre com um toque (usuária de teste, 15/12). Vale até a próxima ação ou troca de tela. */
+var CUMPRIR = null;
+window.addEventListener("hashchange", function () { CUMPRIR = null; });
 /* ações que mudam algo: mostram aviso com Desfazer e redesenham */
 function agir(metodo, caminho, corpo, depois) {
   return api(metodo, caminho, corpo).then(function (r) {
+    CUMPRIR = (r && r.cumprir) || null;
     if (r && r.mensagem) avisar(r.mensagem, !!r.desfazer);
     return atualizar().then(function () { if (depois) depois(r); return r; });
   }, function (e) { avisar(e.message, false); throw e; });
@@ -238,6 +243,7 @@ function enviarFolha(botaoEnviar, erro, metodo, caminho, corpo, depois) {
   botaoEnviar.disabled = true; erro.textContent = "";
   return api(metodo, caminho, corpo).then(function (r) {
     fecharFolha();
+    CUMPRIR = (r && r.cumprir) || null;
     if (r && r.mensagem) avisar(r.mensagem, !!r.desfazer);
     return atualizar().then(function () { if (depois) depois(r); });
   }, function (e) {
@@ -1710,7 +1716,8 @@ function ultimoContatoFicha(f) {
 function vencendo(f) { return f.nao_chamar ? [] : f.combinados_vencendo || []; }
 function ehProximoPasso(f, texto, data) { return texto === f.proximo_passo && data === f.proximo_data; }
 function listaVencendo(f) {
-  var todos = vencendo(f), atr = todos.filter(function (k) { return k.atrasado; }).length, hj = todos.length - atr;
+  /* o combinado da pergunta Também cumpriu?, logo acima, não repete aqui */
+  var todos = vencendo(f).filter(function (k) { return !CUMPRIR || k.id !== CUMPRIR.id; }), atr = todos.filter(function (k) { return k.atrasado; }).length, hj = todos.length - atr;
   var l = todos.filter(function (k) { return !ehProximoPasso(f, k.texto, k.data); }), mostra = l.length > 5 ? 4 : 5;
   if (!l.length) return null;
   return el("div", { "class": "vence-f", k: "f-vencendo" }, [
@@ -1731,6 +1738,12 @@ function blocoProblema(f) {
 }
 /* usuária de teste (15/12): "Por que falar hoje e embaixo Amanhã, é hoje ou amanhã?". Só diz hoje quando há motivo hoje. */
 function motivoHoje(f) { return !!(vencendo(f).length || f.nota_baixa || f.problema_aberto || f.espera || f.atrasado || f.proximo_rotulo === "Hoje"); }
+function perguntaCumprir(f) {
+  var k = CUMPRIR && f.combinados.nos.abertos.filter(function (x) { return x.id === CUMPRIR.id; })[0];
+  return k ? el("div", { "class": "cumprir-junto", k: "f-cumprir", role: "group", "aria-label": "Também cumpriu este combinado?" }, [
+    el("p", null, ["Também cumpriu o combinado? ", el("b", { text: k.texto })]),
+    botao([icone("check", 18), "Cumpri"], { "class": "bt contorno pequeno", k: "f-cumprir-sim", "aria-label": "Cumpri: " + k.texto }, function () { agir("POST", "/api/combinados/" + k.id, { cumprido: true }); })]) : null;
+}
 function blocoPorQue(f, escreveu) {
   var acoes = el("div", { "class": "acoes-ficha" }, [
     /* 10/12 18h (vendedora, 17h24): quem pediu para não ser chamado não tem ação em destaque nem "Mudar" o próximo passo */
@@ -1744,7 +1757,7 @@ function blocoPorQue(f, escreveu) {
   var titulo = f.nao_chamar ? "Próximo passo" : f.encerrado ? "Não chamar" : motivoHoje(f) ? "Por que falar hoje" : "Próximo passo";
   return el("section", { "class": "bloco-f porque-f", "aria-label": titulo }, [
     el("h2", { text: titulo }),
-    blocoProblema(f), listaVencendo(f),
+    perguntaCumprir(f), blocoProblema(f), listaVencendo(f),
     /* usuária de teste (13/12, cenário do detrator): a nota baixa que espera a ligação vem antes do próximo passo */
     f.nota_baixa ? el("div", { "class": "proximo", k: "f-nota-baixa" }, [el("div", { "class": "tx" }, [
       el("div", { text: f.nota_baixa.texto }),

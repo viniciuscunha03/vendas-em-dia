@@ -72,7 +72,7 @@ diario_hoje=("# Diário\n\n## Rodada das 7h\n\n### Para o Vini\n\n- Aprovar o pe
  "- 12:10, de orquestrador: Agendamento das 4h às 7h: as rodadas da madrugada estão pausadas por decisão sua de 09/12 às 12h26. Não é erro; não vamos perguntar de novo.\n\n"
  "### Para o Vini\n\n- Liberar o teste novo da agenda hoje? Opções: A (sim, hoje) ou B (depois). Recomendamos: A, porque sim.\n\n"
  "### Vendedora, teste de verdade\n\n- Conexões, tarefa \"está puxando?\": cumpriu, nota 5.\n- Números do mês: cumpriu em parte, nota 3 de 5.\n- **vendedora** (5 min): dois testes, nota 1 e 1.\n- Nos dois: nota 1 para o menu.\n\n"
- "### Notas da usuária de teste (para a Sala)\n\n- Início, Agenda e Números, dia inteiro: notas 4, 4 e 3\n\n"
+ "### Notas da usuária de teste (para a Sala)\n\n- Início, Agenda e Números, dia inteiro: notas 4, 4 e 3\n  - Agenda, recuada: nota 1\n\n"
  "### De onde a rodada das 11h continua\n\n- Frente A (tarefa 15): plano velho que não vale mais.\n\n"
  "### De onde a rodada das 12h continua\n\n- Frente A (tarefa 15): integracoes leva a base a Tarefas.\n- Frente C (tarefa 4): designer segue a C3.\n\n"
  "## Nota\n\nA pesquisa das 13h53 foi autorizada; a pergunta pode ser encerrada.\n")
@@ -220,7 +220,7 @@ async def main():
     nota = [v for k,v in qual.items() if "entendi sem pensar" in k]
     assert nota and "Média 4,0 de 5" in nota[0] and "3 testes" in nota[0], "nota média da vendedora errada (Conexões 5, Números 3 e Funil 4 de 4 dias atrás): %s" % nota
     # Tarefa 4, etapa 13 (revisor, 15/12): a linha de nota que a Sala não entende aparece, em vez de sumir da média
-    assert "1 linha de nota do diário não entendida, fora da média, a conferir: “Início, Agenda e Números" in nota[0], "a Sala não avisou da nota não entendida: %s" % nota
+    assert "2 linhas de nota do diário não entendidas, fora da média, a conferir: “Início, Agenda e Números" in nota[0], "a Sala não avisou da nota não entendida: %s" % nota
     th = qual.get("Testes hoje","")
     assert "2 falhando" in th and "Usuária de teste" in th and "Construtor" in th and "Revisor" not in th and "Auditor" not in th, "testes de hoje errados (só FAILED ou número antes de falha conta): %s" % qual
     assert "Nota da vendedora: 5 (teste de" in ges["Conexões"], "nota do teste de verdade no diário não aparece na tela: " + ges["Conexões"]

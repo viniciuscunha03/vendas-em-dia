@@ -41,6 +41,33 @@ def rodar(b, largo, falhas):
         falhas.append("%s: o aviso não diz o prazo: %r" % (nome, aviso))
     if "A caixa chegou amassada." not in pg.locator("main").inner_text():
         falhas.append("%s: a ficha não mostra o problema aberto" % nome)
+    # usuária de teste (15/12: "dar baixa três vezes na mesma coisa"): resolvido o problema da Aurora, a ficha pergunta pelo
+    # combinado que seguiu aberto; um toque cumpre, a pergunta some e não aparece em outro cliente
+    pg.evaluate("location.hash = '#/clientes/1'")
+    pg.wait_for_selector("[data-k=f-resolvido]")
+    if pg.locator("[data-k=f-cumprir]").count():
+        falhas.append("%s: a ficha pergunta pelo combinado antes de ela fazer algo" % nome)
+    pg.click("[data-k=f-resolvido]")
+    pg.wait_for_selector("[data-k=f-cumprir-sim]")
+    cx = pg.locator("[data-k=f-cumprir-sim]").bounding_box()
+    if cx["height"] < 44 - 0.5 or cx["y"] + cx["height"] > pg.viewport_size["height"]:
+        falhas.append("%s: o Cumpri pequeno ou fora da tela: %s" % (nome, cx))
+    pg.click("[data-k=f-cumprir-sim]")
+    pg.wait_for_selector("[data-k=f-cumprir]", state="detached")
+    if "Verificar a entrega atrasada" in pg.locator(".porque-f").inner_text() or pg.evaluate(
+            "async () => (await api('GET', '/api/clientes/1')).combinados.nos.abertos.length"):
+        falhas.append("%s: o Cumpri não cumpriu o combinado" % nome)
+    # o mesmo com um combinado atrasado, que a ficha já mostra no alto: aparece uma vez só, na pergunta
+    pg.evaluate("""async () => { await api('POST', '/api/agenda', { titulo: 'Conversa', data: '2026-12-04', inicio: '09:00', fim: '09:30', contato_id: 6 })
+      .then(e => api('POST', '/api/pos/' + e.id + '/confirmar', { campos: { combinados: [{ quem: 'Nós', tipo: 'tarefa', texto: 'Mandar foto da caixa', data: '2026-12-05' }] }, quais: ['combinados'] }));
+      location.hash = '#/clientes/6'; }""")
+    pg.wait_for_selector("[data-k=f-vencendo]")
+    pg.click("[data-k=f-registrar]")
+    pg.locator("input[name=reg-res][value=respondeu]").check()
+    pg.click("[data-k=reg-salvar]")
+    pg.wait_for_selector("[data-k=f-cumprir-sim]")
+    if pg.locator(".porque-f").inner_text().count("Mandar foto da caixa") != 1:
+        falhas.append("%s: o combinado atrasado repete no alto da ficha: %s" % (nome, pg.locator(".porque-f").inner_text()))
     if erros or fora:
         falhas.append("%s: erros %s, rede %s" % (nome, erros, fora))
     c.close()

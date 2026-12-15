@@ -131,9 +131,14 @@ function qs(o) {
   return p.length ? "?" + p.join("&") : "";
 }
 
+/* o combinado que segue aberto depois de resolver o problema ou registrar a conversa, e pode ser o mesmo assunto: a ficha
+   pergunta, e ela cumpre com um toque (usuária de teste, 15/12). Vale até a próxima ação ou troca de tela. */
+var CUMPRIR = null;
+window.addEventListener("hashchange", function () { CUMPRIR = null; });
 /* ações que mudam algo: mostram aviso com Desfazer e redesenham */
 function agir(metodo, caminho, corpo, depois) {
   return api(metodo, caminho, corpo).then(function (r) {
+    CUMPRIR = (r && r.cumprir) || null;
     if (r && r.mensagem) avisar(r.mensagem, !!r.desfazer);
     return atualizar().then(function () { if (depois) depois(r); return r; });
   }, function (e) { avisar(e.message, false); throw e; });
@@ -237,6 +242,7 @@ function enviarFolha(botaoEnviar, erro, metodo, caminho, corpo, depois) {
   botaoEnviar.disabled = true; erro.textContent = "";
   return api(metodo, caminho, corpo).then(function (r) {
     fecharFolha();
+    CUMPRIR = (r && r.cumprir) || null;
     if (r && r.mensagem) avisar(r.mensagem, !!r.desfazer);
     return atualizar().then(function () { if (depois) depois(r); });
   }, function (e) {

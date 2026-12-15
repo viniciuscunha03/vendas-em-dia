@@ -1648,7 +1648,9 @@ class Painel(Reunioes):
             fim = ". Retorno de %s feito" % u.ddmm(antiga) + ("" if novo else ", sem próximo passo marcado") + fim
         elif vencido and resultado == "sem_resposta":
             fim = ". O retorno de %s continua" % u.ddmm(antiga) + fim
-        return {"ok": True, "mensagem": "Contato registrado" + fim, "desfazer": True}
+        r = {"ok": True, "mensagem": "Contato registrado" + fim, "desfazer": True}
+        falta = self.falta_cumprir(cid) if resultado == "respondeu" and tipo != "anotacao" else None
+        return dict(r, cumprir=falta) if falta else r
 
     def tarefa_do_cliente(self, cid, corpo):
         self.contato(cid)

@@ -1115,7 +1115,10 @@
     /* usuária de teste (14/12, igual ao servidor): outro contato com a nota baixa esperando diz que a ligação continua esperando */
     var livre = !naoChamarDe(um("contatos", cid));
     var espera = !notas.length && livre && atividadesDe(cid).some(function (a) { return a.resultado === "detrator" && !a.feito; });
-    return { ok: true, mensagem: "Contato registrado" + sobreRetorno + (notas.length && livre ? ". A ligação da nota baixa saiu de Tarefas" + aindaAberto(notas[0].id) : espera ? ". A ligação da nota baixa continua esperando" : ""), desfazer: true };
+    var r = { ok: true, mensagem: "Contato registrado" + sobreRetorno + (notas.length && livre ? ". A ligação da nota baixa saiu de Tarefas" + aindaAberto(notas[0].id) : espera ? ". A ligação da nota baixa continua esperando" : ""), desfazer: true };
+    var falta = res === "respondeu" && b.tipo !== "anotacao" ? faltaCumprir(cid) : null;
+    if (falta) r.cumprir = falta;
+    return r;
   }
   function concluirTarefa(id, b) {
     var a = um("atividades", id); if (!a || a.tipo !== "tarefa") throw new Erro("Tarefa não encontrada.", 404);
@@ -2428,7 +2431,14 @@
     var a = um("atividades", aid); if (!a || a.resultado !== "problema") throw new Erro("Problema não encontrado.", 404);
     var sim = b.resolvido !== false;
     grupo(sim ? "Problema resolvido" : "Problema reaberto", function () { feitoFicaNoDia(function () { atualizar("atividades", aid, { feito: sim ? 1 : 0 }); }); });
-    return { ok: true, mensagem: sim ? "Problema resolvido" + aindaAberto(aid) : "Problema reaberto", desfazer: true };
+    var r = { ok: true, mensagem: sim ? "Problema resolvido" + aindaAberto(aid) : "Problema reaberto", desfazer: true }, cid = primeiro("atividade", aid, "contato");
+    if (sim && cid) r.cumprir = faltaCumprir(cid);
+    return r;
+  }
+  /* o único combinado nosso que segue aberto, sem data ou já no prazo: a ficha oferece cumprir junto (igual ao servidor, falta_cumprir) */
+  function faltaCumprir(cid) {
+    var nos = combinadosDoCliente(cid).nos.abertos;
+    return nos.length !== 1 || nos[0].tipo === "reuniao" || nos[0].data > hoje() ? null : { id: nos[0].id, texto: nos[0].texto };
   }
   /* igual a ainda_aberto do servidor: resolvido o problema, lembra o combinado seu que segue aberto */
   function aindaAberto(aid) {

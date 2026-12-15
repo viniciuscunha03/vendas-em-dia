@@ -853,7 +853,18 @@ class Reunioes:
         with self.reg.grupo("Problema resolvido" if sim else "Problema reaberto"), self._feito_fica_no_dia():
             self.reg.atualizar("atividades", aid, {"feito": 1 if sim else 0})
         # usuária de teste (12/12, 06h13): resolvido o problema, o que você combinou com o cliente pode seguir aberto; o aviso lembra
-        return {"ok": True, "mensagem": ("Problema resolvido" + self.ainda_aberto(aid)) if sim else "Problema reaberto", "desfazer": True}
+        r = {"ok": True, "mensagem": ("Problema resolvido" + self.ainda_aberto(aid)) if sim else "Problema reaberto", "desfazer": True}
+        cid = self.reg.primeiro("atividade", aid, "contato")
+        return dict(r, cumprir=self.falta_cumprir(cid)) if sim and cid else r
+
+    def falta_cumprir(self, cid):
+        """Usuária de teste (15/12: "tenho que dar baixa três vezes na mesma coisa"): depois de resolver o problema ou de falar
+        com o cliente, o único combinado nosso que segue aberto, sem data ou já no prazo, pode ser cumprido ali mesmo na ficha,
+        com um toque. O painel pergunta em vez de fechar sozinho: não sabe se é o mesmo assunto. Igual na demonstração."""
+        nos = self.combinados_do_cliente(cid)["nos"]["abertos"]
+        if len(nos) != 1 or nos[0]["tipo"] == "reuniao" or nos[0]["data"] > self.hoje():
+            return None
+        return {"id": nos[0]["id"], "texto": nos[0]["texto"]}
 
     def ainda_aberto(self, aid):
         """Resolvido o problema (na ficha ou no dia), o aviso lembra o que você combinou com o cliente e segue aberto."""

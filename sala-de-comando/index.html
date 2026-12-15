@@ -1394,7 +1394,7 @@ function notasNaoLidas(){
   Object.keys(DADOS.diariosMd || {}).sort().forEach(dia => { let dentro = false;
     String(DADOS.diariosMd[dia] || "").split("\n").forEach(l => {
       if(/^#/.test(l)) dentro = /^#+\s*Notas? da usu[áa]ria/i.test(l);
-      else if(dentro && /^[-*]\s/.test(l) && !re.test(l)) out.push({dia, txt:l.replace(/^[-*]\s*/, "").slice(0, 60)});
+      else if(dentro && l.trim() && !re.test(l)) out.push({dia, txt:l.trim().replace(/^([-*]|\d+[.)])\s*/, "").slice(0, 60)});
     }); });
   return out;
 }
