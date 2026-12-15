@@ -161,7 +161,8 @@ function avisoNoFluxo(prefixo, k) {
   if (!a || Date.now() >= a.ate) { TORRADA_FLUXO = null; return null; }
   var caixa = el("div", { "class": "aviso-fluxo", role: "status", k: k }, [el("span", { text: a.texto }),
     a.desfazer ? el("button", { type: "button", k: k + "-desfazer", on: { click: function () { TORRADA_FLUXO = null; desfazer(); } } }, "Desfazer") : null]);
-  setTimeout(function () { if (TORRADA_FLUXO === a) TORRADA_FLUXO = null; if (caixa.parentNode) { caixa.parentNode.removeChild(caixa); proximaDica(); } }, a.ate - Date.now());
+  /* revisor (14/12): aos 7 s o aviso sumia e a ficha pulava embaixo do dedo. O texto fica, calmo, e só o Desfazer sai */
+  setTimeout(function () { if (TORRADA_FLUXO === a) TORRADA_FLUXO = null; if (caixa.parentNode) { caixa.classList.add("passou"); proximaDica(); } }, a.ate - Date.now());
   return caixa;
 }
 /* sessão das 10h de 14/12 (revisor): em 390 px o aviso flutuante do Confirmar tudo cobria o Ver ficha e o Desfazer da tela
@@ -1827,7 +1828,15 @@ function blocoAntesDeLigar(f) {
         : "Pela média, já deve estar precisando de novo" + quem + "." })]));
     }
   }
-  [["Último combinado", f.ultimo_combinado], ["Problema aberto", f.problema_aberto]].forEach(function (par) {
+  /* usuária de teste (14/12): quem tem combinado atrasado vê isso primeiro, com quem deve. O último combinado só aparece
+     quando diz algo novo: não está entre os atrasados nem é o próximo passo, escrito logo acima. */
+  var atr = f.combinados_atrasados || [], uc = f.ultimo_combinado;
+  if (uc && (uc.atrasado || uc.texto === f.proximo_passo)) uc = null;
+  if (atr.length) partes.unshift(el("div", { "class": "antes-atr", k: "f-atrasados" }, [
+    el("p", { "class": "antes-l" }, [el("span", { "class": "r" }, [icone("alerta", 14), plural(atr.length, "combinado atrasado", "combinados atrasados")])]),
+    el("ul", null, atr.slice(0, 2).map(function (k) { return el("li", null, [k.texto, el("span", { "class": "nota", text: k.quando_rotulo })]); })),
+    atr.length > 2 ? el("p", { "class": "nota", text: "e mais " + (atr.length - 2) + " em Combinados" }) : null]));
+  [["Último combinado", uc], ["Problema aberto", f.problema_aberto]].forEach(function (par) {
     var x = par[1];
     if (!x || !x.texto) return;
     /* quando vai na linha do rótulo ("Problema aberto desde 27/11"), para o Registrar contato seguir na primeira tela em 390 px */
@@ -2427,7 +2436,7 @@ TELAS.pos = function (args) {
         el("div", { "class": "fila" }, [
           convite ? botao("Enviar convite para " + (r.cliente ? r.cliente.pessoa.split(" ")[0] : "o cliente"), { "class": fichaFalta ? "bt quieto" : "bt cheio", k: "pos-convite" }, function () { agir("POST", "/api/agenda/" + convite.agenda.id + "/convite", {}); }) : null,
           gravados.indexOf("email") >= 0 && r.cliente ? link("Abrir rascunho do e-mail", "#/caixa", { "class": convite || fichaFalta ? "bt quieto" : "bt cheio", k: "pos-rascunho", on: { click: function () { CX.grupo = "precisa"; } } }) : null,
-          link("Ver no Hoje", "#/hoje", { "class": "bt quieto", k: "pos-hoje" }),
+          link("Ver em Tarefas", "#/hoje", { "class": "bt quieto", k: "pos-hoje" }),
           r.cliente ? link("Ver ficha", "#/clientes/" + r.cliente.id, { "class": "bt quieto", k: "pos-ficha" }) : null,
           recem ? botao("Desfazer", { "class": "bt quieto", k: "pos-desfazer" }, function () { desfazer(); }) : null]),
         /* revisor (14/12, 10h49): o que foi para a ficha, fixo e logo depois dos botões, sem empurrar o Ver ficha */

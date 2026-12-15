@@ -281,7 +281,15 @@ function blocoAntesDeLigar(f) {
         : "Pela média, já deve estar precisando de novo" + quem + "." })]));
     }
   }
-  [["Último combinado", f.ultimo_combinado], ["Problema aberto", f.problema_aberto]].forEach(function (par) {
+  /* usuária de teste (14/12): quem tem combinado atrasado vê isso primeiro, com quem deve. O último combinado só aparece
+     quando diz algo novo: não está entre os atrasados nem é o próximo passo, escrito logo acima. */
+  var atr = f.combinados_atrasados || [], uc = f.ultimo_combinado;
+  if (uc && (uc.atrasado || uc.texto === f.proximo_passo)) uc = null;
+  if (atr.length) partes.unshift(el("div", { "class": "antes-atr", k: "f-atrasados" }, [
+    el("p", { "class": "antes-l" }, [el("span", { "class": "r" }, [icone("alerta", 14), plural(atr.length, "combinado atrasado", "combinados atrasados")])]),
+    el("ul", null, atr.slice(0, 2).map(function (k) { return el("li", null, [k.texto, el("span", { "class": "nota", text: k.quando_rotulo })]); })),
+    atr.length > 2 ? el("p", { "class": "nota", text: "e mais " + (atr.length - 2) + " em Combinados" }) : null]));
+  [["Último combinado", uc], ["Problema aberto", f.problema_aberto]].forEach(function (par) {
     var x = par[1];
     if (!x || !x.texto) return;
     /* quando vai na linha do rótulo ("Problema aberto desde 27/11"), para o Registrar contato seguir na primeira tela em 390 px */

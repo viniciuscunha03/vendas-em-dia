@@ -160,7 +160,8 @@ function avisoNoFluxo(prefixo, k) {
   if (!a || Date.now() >= a.ate) { TORRADA_FLUXO = null; return null; }
   var caixa = el("div", { "class": "aviso-fluxo", role: "status", k: k }, [el("span", { text: a.texto }),
     a.desfazer ? el("button", { type: "button", k: k + "-desfazer", on: { click: function () { TORRADA_FLUXO = null; desfazer(); } } }, "Desfazer") : null]);
-  setTimeout(function () { if (TORRADA_FLUXO === a) TORRADA_FLUXO = null; if (caixa.parentNode) { caixa.parentNode.removeChild(caixa); proximaDica(); } }, a.ate - Date.now());
+  /* revisor (14/12): aos 7 s o aviso sumia e a ficha pulava embaixo do dedo. O texto fica, calmo, e só o Desfazer sai */
+  setTimeout(function () { if (TORRADA_FLUXO === a) TORRADA_FLUXO = null; if (caixa.parentNode) { caixa.classList.add("passou"); proximaDica(); } }, a.ate - Date.now());
   return caixa;
 }
 /* sessão das 10h de 14/12 (revisor): em 390 px o aviso flutuante do Confirmar tudo cobria o Ver ficha e o Desfazer da tela

@@ -871,7 +871,7 @@
         giro: giroPorProduto(ps.map(function (p) { return { data: p.data, itens: JSON.parse(p.itens) }; }), h),
         lista: ps.slice().reverse().map(function (p) { return { numero: p.numero, data_rotulo: ddmmaaaa(p.data), valor_rotulo: dinheiro(p.valor), situacao: p.situacao, itens: JSON.parse(p.itens) }; }) },
       linha: linha.filter(function (x) { return !(x.tipo === "tarefa" && !x.feito); }), tarefas: tarefas, combinados: combinadosDoCliente(cid), proxima_reuniao: proximaReuniao(cid),
-      ultimo_combinado: ultimoCombinado(cid), problema_aberto: problemaAberto(cid), nota_baixa: notaBaixaAberta(cid), contou: oQueContou(c, linha),
+      ultimo_combinado: ultimoCombinado(cid), combinados_atrasados: combinadosAtrasados(cid), problema_aberto: problemaAberto(cid), nota_baixa: notaBaixaAberta(cid), contou: oQueContou(c, linha),
       conversas: associados("contato", cid, "conversa").map(function (i) { return { id: i, assunto: um("conversas", i).assunto }; }),
       whatsapp: !!c.telefone && !l.nao_chamar, espera: esp,
       pode_ligar: !!c.telefone && !l.nao_chamar, pode_email: !!c.email && !l.nao_chamar,
@@ -1160,8 +1160,9 @@
         } else if (q === "tarefa") {
           v = v || {};
           var tt = limpo(v.titulo, 140, true, "próxima tarefa"), td = dataValida(v.data, true);
-          novaAtividade("tarefa", tt, "", cid, nid, { vence: td, feito: 0, origem: origem, externos: { google_event_id: ev.google_event_id } });
-          cr.tarefas++;
+          var igual = tarefaIgual(cid, tt, td);
+          if (igual) tt = igual.titulo;
+          else { novaAtividade("tarefa", tt, "", cid, nid, { vence: td, feito: 0, origem: origem, externos: { google_event_id: ev.google_event_id } }); cr.tarefas++; }
           if (cid) mudarProximoDoCliente(cid, tt, td);
         } else if (q === "email") {
           v = v || {};
@@ -1869,6 +1870,12 @@
     var prazo = k.data ? ", até " + k.data_rotulo + (k.atrasado ? ", atrasado" : "") : ", sem prazo";
     return { id: k.id, texto: k.texto, quem: k.quem, prazo: k.data, atrasado: k.atrasado, quando_rotulo: (k.quem === "Nós" ? "Você deve" : "Cliente deve") + prazo };
   }
+  /* igual a servidor/reunioes.py combinados_atrasados */
+  function combinadosAtrasados(cid) {
+    return todos("combinados", function (c) { return c.contato_id === cid; }, porChaves("data", "id")).map(combT).filter(function (k) { return k.atrasado; }).map(function (k) {
+      return { id: k.id, texto: k.texto, quem: k.quem, quando_rotulo: (k.quem === "Nós" ? "Você deve" : "Cliente deve") + ", era até " + k.data_rotulo };
+    });
+  }
   function problemaAberto(cid) {
     var l = atividadesDe(cid);
     for (var i = l.length - 1; i >= 0; i--) {
@@ -1900,6 +1907,11 @@
     var l = todos("combinados", function (c) { return c.negocio_id === nid; }, porChaves("data", "id"));
     for (var i = 0; i < l.length; i++) { var x = combT(l[i]); if (!x.cumprido) return (x.quem === "Cliente" ? "Aguardando: " : "") + x.texto + (x.data ? ", até " + x.data_rotulo : ""); }
     return "";
+  }
+  /* igual a servidor/reunioes.py tarefa_igual: a próxima tarefa que repete um combinado não vira outra */
+  function tarefaIgual(cid, titulo, data) {
+    function limpa(t) { return semAcento(t).replace(/^[ .]+|[ .]+$/g, ""); }
+    return (cid ? atividadesDe(cid) : []).filter(function (a) { return a.tipo === "tarefa" && !a.feito && a.vence === data && limpa(a.titulo) === limpa(titulo); })[0] || null;
   }
   function tarefasDeCombinado() { var o = {}; todos("combinados", function (c) { return c.atividade_id != null; }).forEach(function (c) { o[c.atividade_id] = c; }); return o; }
   function receberAnalises() {
@@ -2252,7 +2264,11 @@
       if (!data && !(tipo === "reuniao" && k.agenda && typeof k.agenda === "object")) throw new Erro("Falta a data do combinado: " + texto + ".");
       data = data || dataValida(k.agenda.data, true);
       var campos = { evento_id: ev.id, contato_id: cid, negocio_id: nid, quem: quem, tipo: tipo, texto: texto, data: data, cumprido: 0, criado_em: agora() };
-      if (tipo === "tarefa" || tipo === "bloco") { campos.atividade_id = novaAtividade("tarefa", texto, "Combinado na " + origem, cid, nid, { vence: data, feito: 0, origem: ia ? "ia" : "painel", externos: { google_event_id: ev.google_event_id } }); cr.tarefas++; }
+      if (tipo === "tarefa" || tipo === "bloco") {
+        var igual = tarefaIgual(cid, texto, data);
+        if (igual && !tarefasDeCombinado()[igual.id]) campos.atividade_id = igual.id;
+        else { campos.atividade_id = novaAtividade("tarefa", texto, "Combinado na " + origem, cid, nid, { vence: data, feito: 0, origem: ia ? "ia" : "painel", externos: { google_event_id: ev.google_event_id } }); cr.tarefas++; }
+      }
       if (tipo === "bloco" || tipo === "reuniao") {
         var ag = k.agenda && typeof k.agenda === "object" ? k.agenda : {};
         var dia = dataValida(ag.data, true), a = horaValida(ag.inicio), b = horaValida(ag.fim);

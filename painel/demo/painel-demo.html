@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kSS6xZ/Kx4yxMvMnDlLin57qn3JiCXnBAzVZKPzI/MM='; style-src 'sha256-UdtFa/b5a2HqsrI42Ho425BxyCNlTh5ziNEAwlcmO0o='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XNP72Qgeelhd+iAZjz9eCM115CFIkK49jmYBTaZSgzM='; style-src 'sha256-HcdnOFZ5QkVKZbBUBTX6DMHylfYrv/LhqcFsmUi+D3s='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -374,6 +374,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .antes-aviso,.antes-volta{display:flex;align-items:flex-start;gap:var(--e2);font-size:var(--t-corpo)}
 .antes-aviso svg,.antes-volta svg{flex:none;margin-top:2px;color:var(--suave)}
 .antes-l .r{display:block;font-size:var(--t-meta);color:var(--suave)}
+.antes-atr .r{display:flex;align-items:center;gap:var(--e1);color:var(--urgente);font-weight:var(--p-medio)}
+.antes-atr ul{margin:var(--e1) 0 0;padding:0;list-style:none;display:grid;gap:var(--e2);font-size:var(--t-corpo)}
+.antes-atr li .nota{display:block}
 .antes-contou ul{margin:var(--e1) 0 0;padding-left:var(--e4);list-style:disc;display:grid;gap:var(--e1);font-size:var(--t-corpo)}
 .antes-prob{display:flex;align-items:center;gap:var(--e3)}
 .antes-prob .antes-l{flex:1;min-width:0}
@@ -599,6 +602,10 @@ main.estreita{max-width:760px}
 .criados .rev-it .t{-webkit-line-clamp:unset;display:block;overflow:visible}
 .criados > li + li{border-top:1px solid var(--traco)}
 .feito-tela .fila,.feito-criados .fila{margin-top:var(--e1)}
+/* usuária de teste (14/12): no celular o Desfazer ficava sozinho numa linha, com cara de botão principal */
+.feito-criados .fila{gap:0 var(--e1);margin-left:calc(-1 * var(--e2))}
+.feito-criados .fila .bt.quieto{padding:0 var(--e2)}
+.criados .selo{justify-self:start}
 /* leitura da conversa */
 .leitura{display:grid;gap:var(--e3);min-width:0}
 .barra-busca{display:flex;align-items:center;gap:var(--e1);padding:var(--e2) 0 0;flex-wrap:wrap}
@@ -755,6 +762,8 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 /* tarefa 16 (11/12 7h): no celular, o aviso "Levado para a ficha" fica dentro do quadro Entrou agora, sem cobrir o texto */
 .aviso-fluxo{background:var(--escuro);color:var(--sobre-escuro);border-radius:var(--raio);display:flex;align-items:center;gap:var(--e2);padding:var(--e1) 6px var(--e1) var(--e4);min-height:52px;font-weight:var(--p-medio);font-size:var(--t-corpo);animation:torrada var(--medio) ease-out}
 .aviso-fluxo span{flex:1}
+.aviso-fluxo.passou{background:var(--toque);color:var(--tinta);animation:none}
+.aviso-fluxo.passou button{visibility:hidden}
 .aviso-fluxo button{min-height:var(--alvo);padding:0 var(--e3);font-weight:var(--p-forte);color:inherit;border-radius:var(--raio);text-decoration:underline;text-underline-offset:3px}
 .dica{position:relative;margin:var(--e2) var(--e4) 0;z-index:5;background:var(--destaque-fundo);color:var(--tinta);border-radius:var(--raio);padding:var(--e3) var(--e1) 2px var(--e4);font-size:var(--t-corpo);box-shadow:inset 4px 0 0 var(--destaque);animation:torrada var(--medio) ease-out}
 .dica .q{font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--suave)}
@@ -2103,7 +2112,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
         giro: giroPorProduto(ps.map(function (p) { return { data: p.data, itens: JSON.parse(p.itens) }; }), h),
         lista: ps.slice().reverse().map(function (p) { return { numero: p.numero, data_rotulo: ddmmaaaa(p.data), valor_rotulo: dinheiro(p.valor), situacao: p.situacao, itens: JSON.parse(p.itens) }; }) },
       linha: linha.filter(function (x) { return !(x.tipo === "tarefa" && !x.feito); }), tarefas: tarefas, combinados: combinadosDoCliente(cid), proxima_reuniao: proximaReuniao(cid),
-      ultimo_combinado: ultimoCombinado(cid), problema_aberto: problemaAberto(cid), nota_baixa: notaBaixaAberta(cid), contou: oQueContou(c, linha),
+      ultimo_combinado: ultimoCombinado(cid), combinados_atrasados: combinadosAtrasados(cid), problema_aberto: problemaAberto(cid), nota_baixa: notaBaixaAberta(cid), contou: oQueContou(c, linha),
       conversas: associados("contato", cid, "conversa").map(function (i) { return { id: i, assunto: um("conversas", i).assunto }; }),
       whatsapp: !!c.telefone && !l.nao_chamar, espera: esp,
       pode_ligar: !!c.telefone && !l.nao_chamar, pode_email: !!c.email && !l.nao_chamar,
@@ -2392,8 +2401,9 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
         } else if (q === "tarefa") {
           v = v || {};
           var tt = limpo(v.titulo, 140, true, "próxima tarefa"), td = dataValida(v.data, true);
-          novaAtividade("tarefa", tt, "", cid, nid, { vence: td, feito: 0, origem: origem, externos: { google_event_id: ev.google_event_id } });
-          cr.tarefas++;
+          var igual = tarefaIgual(cid, tt, td);
+          if (igual) tt = igual.titulo;
+          else { novaAtividade("tarefa", tt, "", cid, nid, { vence: td, feito: 0, origem: origem, externos: { google_event_id: ev.google_event_id } }); cr.tarefas++; }
           if (cid) mudarProximoDoCliente(cid, tt, td);
         } else if (q === "email") {
           v = v || {};
@@ -3101,6 +3111,12 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var prazo = k.data ? ", até " + k.data_rotulo + (k.atrasado ? ", atrasado" : "") : ", sem prazo";
     return { id: k.id, texto: k.texto, quem: k.quem, prazo: k.data, atrasado: k.atrasado, quando_rotulo: (k.quem === "Nós" ? "Você deve" : "Cliente deve") + prazo };
   }
+  /* igual a servidor/reunioes.py combinados_atrasados */
+  function combinadosAtrasados(cid) {
+    return todos("combinados", function (c) { return c.contato_id === cid; }, porChaves("data", "id")).map(combT).filter(function (k) { return k.atrasado; }).map(function (k) {
+      return { id: k.id, texto: k.texto, quem: k.quem, quando_rotulo: (k.quem === "Nós" ? "Você deve" : "Cliente deve") + ", era até " + k.data_rotulo };
+    });
+  }
   function problemaAberto(cid) {
     var l = atividadesDe(cid);
     for (var i = l.length - 1; i >= 0; i--) {
@@ -3132,6 +3148,11 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var l = todos("combinados", function (c) { return c.negocio_id === nid; }, porChaves("data", "id"));
     for (var i = 0; i < l.length; i++) { var x = combT(l[i]); if (!x.cumprido) return (x.quem === "Cliente" ? "Aguardando: " : "") + x.texto + (x.data ? ", até " + x.data_rotulo : ""); }
     return "";
+  }
+  /* igual a servidor/reunioes.py tarefa_igual: a próxima tarefa que repete um combinado não vira outra */
+  function tarefaIgual(cid, titulo, data) {
+    function limpa(t) { return semAcento(t).replace(/^[ .]+|[ .]+$/g, ""); }
+    return (cid ? atividadesDe(cid) : []).filter(function (a) { return a.tipo === "tarefa" && !a.feito && a.vence === data && limpa(a.titulo) === limpa(titulo); })[0] || null;
   }
   function tarefasDeCombinado() { var o = {}; todos("combinados", function (c) { return c.atividade_id != null; }).forEach(function (c) { o[c.atividade_id] = c; }); return o; }
   function receberAnalises() {
@@ -3484,7 +3505,11 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       if (!data && !(tipo === "reuniao" && k.agenda && typeof k.agenda === "object")) throw new Erro("Falta a data do combinado: " + texto + ".");
       data = data || dataValida(k.agenda.data, true);
       var campos = { evento_id: ev.id, contato_id: cid, negocio_id: nid, quem: quem, tipo: tipo, texto: texto, data: data, cumprido: 0, criado_em: agora() };
-      if (tipo === "tarefa" || tipo === "bloco") { campos.atividade_id = novaAtividade("tarefa", texto, "Combinado na " + origem, cid, nid, { vence: data, feito: 0, origem: ia ? "ia" : "painel", externos: { google_event_id: ev.google_event_id } }); cr.tarefas++; }
+      if (tipo === "tarefa" || tipo === "bloco") {
+        var igual = tarefaIgual(cid, texto, data);
+        if (igual && !tarefasDeCombinado()[igual.id]) campos.atividade_id = igual.id;
+        else { campos.atividade_id = novaAtividade("tarefa", texto, "Combinado na " + origem, cid, nid, { vence: data, feito: 0, origem: ia ? "ia" : "painel", externos: { google_event_id: ev.google_event_id } }); cr.tarefas++; }
+      }
       if (tipo === "bloco" || tipo === "reuniao") {
         var ag = k.agenda && typeof k.agenda === "object" ? k.agenda : {};
         var dia = dataValida(ag.data, true), a = horaValida(ag.inicio), b = horaValida(ag.fim);
@@ -3833,7 +3858,8 @@ function avisoNoFluxo(prefixo, k) {
   if (!a || Date.now() >= a.ate) { TORRADA_FLUXO = null; return null; }
   var caixa = el("div", { "class": "aviso-fluxo", role: "status", k: k }, [el("span", { text: a.texto }),
     a.desfazer ? el("button", { type: "button", k: k + "-desfazer", on: { click: function () { TORRADA_FLUXO = null; desfazer(); } } }, "Desfazer") : null]);
-  setTimeout(function () { if (TORRADA_FLUXO === a) TORRADA_FLUXO = null; if (caixa.parentNode) { caixa.parentNode.removeChild(caixa); proximaDica(); } }, a.ate - Date.now());
+  /* revisor (14/12): aos 7 s o aviso sumia e a ficha pulava embaixo do dedo. O texto fica, calmo, e só o Desfazer sai */
+  setTimeout(function () { if (TORRADA_FLUXO === a) TORRADA_FLUXO = null; if (caixa.parentNode) { caixa.classList.add("passou"); proximaDica(); } }, a.ate - Date.now());
   return caixa;
 }
 /* sessão das 10h de 14/12 (revisor): em 390 px o aviso flutuante do Confirmar tudo cobria o Ver ficha e o Desfazer da tela
@@ -5499,7 +5525,15 @@ function blocoAntesDeLigar(f) {
         : "Pela média, já deve estar precisando de novo" + quem + "." })]));
     }
   }
-  [["Último combinado", f.ultimo_combinado], ["Problema aberto", f.problema_aberto]].forEach(function (par) {
+  /* usuária de teste (14/12): quem tem combinado atrasado vê isso primeiro, com quem deve. O último combinado só aparece
+     quando diz algo novo: não está entre os atrasados nem é o próximo passo, escrito logo acima. */
+  var atr = f.combinados_atrasados || [], uc = f.ultimo_combinado;
+  if (uc && (uc.atrasado || uc.texto === f.proximo_passo)) uc = null;
+  if (atr.length) partes.unshift(el("div", { "class": "antes-atr", k: "f-atrasados" }, [
+    el("p", { "class": "antes-l" }, [el("span", { "class": "r" }, [icone("alerta", 14), plural(atr.length, "combinado atrasado", "combinados atrasados")])]),
+    el("ul", null, atr.slice(0, 2).map(function (k) { return el("li", null, [k.texto, el("span", { "class": "nota", text: k.quando_rotulo })]); })),
+    atr.length > 2 ? el("p", { "class": "nota", text: "e mais " + (atr.length - 2) + " em Combinados" }) : null]));
+  [["Último combinado", uc], ["Problema aberto", f.problema_aberto]].forEach(function (par) {
     var x = par[1];
     if (!x || !x.texto) return;
     /* quando vai na linha do rótulo ("Problema aberto desde 27/11"), para o Registrar contato seguir na primeira tela em 390 px */
@@ -6099,7 +6133,7 @@ TELAS.pos = function (args) {
         el("div", { "class": "fila" }, [
           convite ? botao("Enviar convite para " + (r.cliente ? r.cliente.pessoa.split(" ")[0] : "o cliente"), { "class": fichaFalta ? "bt quieto" : "bt cheio", k: "pos-convite" }, function () { agir("POST", "/api/agenda/" + convite.agenda.id + "/convite", {}); }) : null,
           gravados.indexOf("email") >= 0 && r.cliente ? link("Abrir rascunho do e-mail", "#/caixa", { "class": convite || fichaFalta ? "bt quieto" : "bt cheio", k: "pos-rascunho", on: { click: function () { CX.grupo = "precisa"; } } }) : null,
-          link("Ver no Hoje", "#/hoje", { "class": "bt quieto", k: "pos-hoje" }),
+          link("Ver em Tarefas", "#/hoje", { "class": "bt quieto", k: "pos-hoje" }),
           r.cliente ? link("Ver ficha", "#/clientes/" + r.cliente.id, { "class": "bt quieto", k: "pos-ficha" }) : null,
           recem ? botao("Desfazer", { "class": "bt quieto", k: "pos-desfazer" }, function () { desfazer(); }) : null]),
         /* revisor (14/12, 10h49): o que foi para a ficha, fixo e logo depois dos botões, sem empurrar o Ver ficha */

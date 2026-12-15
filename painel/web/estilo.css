@@ -364,6 +364,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .antes-aviso,.antes-volta{display:flex;align-items:flex-start;gap:var(--e2);font-size:var(--t-corpo)}
 .antes-aviso svg,.antes-volta svg{flex:none;margin-top:2px;color:var(--suave)}
 .antes-l .r{display:block;font-size:var(--t-meta);color:var(--suave)}
+.antes-atr .r{display:flex;align-items:center;gap:var(--e1);color:var(--urgente);font-weight:var(--p-medio)}
+.antes-atr ul{margin:var(--e1) 0 0;padding:0;list-style:none;display:grid;gap:var(--e2);font-size:var(--t-corpo)}
+.antes-atr li .nota{display:block}
 .antes-contou ul{margin:var(--e1) 0 0;padding-left:var(--e4);list-style:disc;display:grid;gap:var(--e1);font-size:var(--t-corpo)}
 .antes-prob{display:flex;align-items:center;gap:var(--e3)}
 .antes-prob .antes-l{flex:1;min-width:0}
@@ -589,6 +592,10 @@ main.estreita{max-width:760px}
 .criados .rev-it .t{-webkit-line-clamp:unset;display:block;overflow:visible}
 .criados > li + li{border-top:1px solid var(--traco)}
 .feito-tela .fila,.feito-criados .fila{margin-top:var(--e1)}
+/* usuária de teste (14/12): no celular o Desfazer ficava sozinho numa linha, com cara de botão principal */
+.feito-criados .fila{gap:0 var(--e1);margin-left:calc(-1 * var(--e2))}
+.feito-criados .fila .bt.quieto{padding:0 var(--e2)}
+.criados .selo{justify-self:start}
 /* leitura da conversa */
 .leitura{display:grid;gap:var(--e3);min-width:0}
 .barra-busca{display:flex;align-items:center;gap:var(--e1);padding:var(--e2) 0 0;flex-wrap:wrap}
@@ -745,6 +752,8 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 /* tarefa 16 (11/12 7h): no celular, o aviso "Levado para a ficha" fica dentro do quadro Entrou agora, sem cobrir o texto */
 .aviso-fluxo{background:var(--escuro);color:var(--sobre-escuro);border-radius:var(--raio);display:flex;align-items:center;gap:var(--e2);padding:var(--e1) 6px var(--e1) var(--e4);min-height:52px;font-weight:var(--p-medio);font-size:var(--t-corpo);animation:torrada var(--medio) ease-out}
 .aviso-fluxo span{flex:1}
+.aviso-fluxo.passou{background:var(--toque);color:var(--tinta);animation:none}
+.aviso-fluxo.passou button{visibility:hidden}
 .aviso-fluxo button{min-height:var(--alvo);padding:0 var(--e3);font-weight:var(--p-forte);color:inherit;border-radius:var(--raio);text-decoration:underline;text-underline-offset:3px}
 .dica{position:relative;margin:var(--e2) var(--e4) 0;z-index:5;background:var(--destaque-fundo);color:var(--tinta);border-radius:var(--raio);padding:var(--e3) var(--e1) 2px var(--e4);font-size:var(--t-corpo);box-shadow:inset 4px 0 0 var(--destaque);animation:torrada var(--medio) ease-out}
 .dica .q{font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--suave)}

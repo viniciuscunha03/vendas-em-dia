@@ -293,6 +293,13 @@ class Reunioes:
         return {"id": k["id"], "texto": k["texto"], "quem": k["quem"], "prazo": k["data"], "atrasado": k["atrasado"],
                 "quando_rotulo": quem + prazo}
 
+    def combinados_atrasados(self, cid):
+        """Usuária de teste (14/12): a ficha dizia só "último combinado até 8/12" com dois atrasados desde 4/12. Os abertos que
+        já passaram do prazo, do mais antigo para o mais novo. Igual na demonstração (combinadosAtrasados)."""
+        l = [x for x in (self._comb(c) for c in self.reg.todos("combinados", "contato_id=?", (cid,), "data, id")) if x["atrasado"]]
+        return [{"id": x["id"], "texto": x["texto"], "quem": x["quem"],
+                 "quando_rotulo": ("Você deve" if x["quem"] == "Nós" else "Cliente deve") + ", era até " + x["data_rotulo"]} for x in l]
+
     def problema_aberto(self, cid):
         """Tarefa 12: o problema aberto mais recente do cliente (atividade com resultado "problema" ainda não resolvida)."""
         for a in reversed(self.atividades_de(cid)):
@@ -330,6 +337,15 @@ class Reunioes:
             if not x["cumprido"]:
                 return ("Aguardando: " if x["quem"] == "Cliente" else "") + x["texto"] + (", até " + x["data_rotulo"] if x["data"] else "")
         return ""
+
+    def tarefa_igual(self, cid, titulo, data):
+        """A tarefa aberta do cliente com o mesmo texto e a mesma data: a próxima tarefa da reunião costuma repetir um
+        combinado, e a vendedora via o mesmo item duas vezes (Cantina, 14/12). Igual na demonstração (tarefaIgual)."""
+        alvo = u.sem_acento(titulo).strip(" .")
+        for a in self.atividades_de(cid) if cid else []:
+            if a["tipo"] == "tarefa" and not a["feito"] and a["vence"] == data and u.sem_acento(a["titulo"]).strip(" .") == alvo:
+                return a
+        return None
 
     def tarefas_de_combinado(self):
         return {c["atividade_id"]: c for c in self.reg.todos("combinados", "atividade_id IS NOT NULL")}
@@ -767,9 +783,13 @@ class Reunioes:
             campos = {"evento_id": ev["id"], "contato_id": cid, "negocio_id": nid, "quem": quem, "tipo": tipo, "texto": texto,
                       "data": data, "cumprido": 0, "criado_em": self.agora()}
             if tipo in ("tarefa", "bloco"):
-                campos["atividade_id"] = self.nova_atividade("tarefa", texto, "Combinado na " + origem, cid, nid, vence=data, feito=0,
-                                                              origem="ia" if origem_ia else "painel", google_event_id=ev["google_event_id"])
-                criado["tarefas"] += 1
+                igual = self.tarefa_igual(cid, texto, data)
+                if igual and igual["id"] not in self.tarefas_de_combinado():
+                    campos["atividade_id"] = igual["id"]
+                else:
+                    campos["atividade_id"] = self.nova_atividade("tarefa", texto, "Combinado na " + origem, cid, nid, vence=data, feito=0,
+                                                                  origem="ia" if origem_ia else "painel", google_event_id=ev["google_event_id"])
+                    criado["tarefas"] += 1
             if tipo in ("bloco", "reuniao"):
                 ag = k.get("agenda") or {}
                 dia = u.data_valida(ag.get("data"), True)
