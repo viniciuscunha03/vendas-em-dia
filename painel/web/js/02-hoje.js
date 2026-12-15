@@ -156,11 +156,17 @@ function resolvidosDoDia(D) {
   r.total = r.feitos.length + r.tentou.length;
   return r;
 }
+/* usuária de teste (15/12: "no Fechar o dia aparece só o nome; queria ver o que fiz") */
+function oQueFez(it) {
+  if (it.estado !== "feito") return "";
+  if (it.acao.tipo === "email") return ": e-mail respondido";
+  return it.acao.tipo !== "contato" ? "" : /^b-(atrasados|retorno-hoje)$/.test(it.bloco) ? ": retorno feito" : ": contato feito";
+}
 function listaResolvidos(r, max) {
   var its = r.feitos.map(function (it) { return [it, "ok", "Feito"]; }).concat(r.tentou.map(function (it) { return [it, "sim", "Tentou contato"]; }));
   var mostra = max ? its.slice(0, max) : its;
   var ul = el("ul", { "class": "resolvidos", "aria-label": "Resolvidos hoje" }, mostra.map(function (x) {
-    return el("li", null, [selo(x[1], x[2]), el("span", { text: x[0].titulo })]);
+    return el("li", null, [selo(x[1], x[2]), el("span", { text: x[0].titulo + oQueFez(x[0]) })]);
   }));
   if (its.length > mostra.length) ul.appendChild(el("li", { "class": "mais", text: "e mais " + (its.length - mostra.length) }));
   return ul;

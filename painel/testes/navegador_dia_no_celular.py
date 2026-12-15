@@ -82,6 +82,9 @@ def checar(b):
     ir("clientes", "#cl-q")
     if pg.locator("#torrada").is_visible():
         f.append("o aviso preto seguiu para a tela seguinte")
+    grupos = pg.evaluate("() => Array.from(document.querySelectorAll('#cl-lista .cl-grupo')).map(e => e.firstChild.nodeType === 3 ? e.firstChild.textContent : e.childNodes[1].textContent)")
+    if grupos != ["Retorno atrasado", "Sem próximo passo", "Próximos contatos", "Não chamar"]:
+        f.append("quem está sem próximo passo devia ter grupo próprio, antes dos que têm data: %s" % grupos)
     # 4
     ir("caixa", "main a[href^='#/caixa/']")
     pg.locator("main a[href^='#/caixa/']").first.click()
@@ -117,7 +120,7 @@ def checar(b):
     nomes = pg.evaluate("() => Array.from(document.querySelectorAll('.resolvidos li > span:last-child')).filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)")
     if nomes:
         f.append("Fechar o dia corta nomes: %s" % nomes)
-    if "Casa Pimenta" not in pg.locator(".resolvidos").inner_text():
+    if "Casa Pimenta: retorno feito" not in pg.locator(".resolvidos").inner_text():
         f.append("Fechar o dia não mostra a ligação para a Casa Pimenta")
     pg.click("[data-k=fechar-sim]")
     pg.wait_for_timeout(600)

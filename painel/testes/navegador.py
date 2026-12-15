@@ -198,7 +198,7 @@ def percorrer(pg, nome, largo):
     else:
         # 10/12 15h: no celular, atalho no Início (sem abrir o menu); 2 toques no máximo, contando ir ao Início
         r.toque("[data-k=aba-inicio]")
-        assert pg.locator("[data-k=w-numeros]").is_visible(), "atalho Números do mês não aparece no Início do celular"
+        pg.wait_for_selector("[data-k=w-numeros]", timeout=5000)  # 15/12: conferia antes de o Início abrir; falhava com a máquina ocupada
         r.toque("[data-k=w-numeros]")
         pg.wait_for_selector("#titulo-tela")
     assert "Números de dezembro" in pg.locator("#titulo-tela").inner_text()

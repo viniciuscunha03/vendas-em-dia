@@ -158,6 +158,33 @@ class TestContatoCumpreRetorno(unittest.TestCase):
         self.assertEqual((f["atrasado"], f["proximo_passo"], f["proximo_data"]), (True, self.antes["proximo_passo"], self.antes["proximo_data"]))
         self.assertEqual((self.lista(), self.em_dia(), len(f["linha"])), ([("b-atrasados", "pendente")], placar, linha))
 
+    def test_feito_voltar_e_feito_de_novo(self):
+        """Revisor (15/12): depois do vai e volta, o contato de verdade conta e o placar não perde o retorno."""
+        self.marcar("feito")
+        direto = self.em_dia()
+        for ultimo in (lambda: self.marcar("feito"), self.registrar):
+            self.marcar("pendente")
+            ultimo()
+            self.assertEqual((self.lista(), self.em_dia()), ([("b-atrasados", "feito")], direto))
+
+    def test_voltar_nao_apaga_o_passo_novo(self):
+        self.marcar("feito")
+        chamar(self.p, "POST", "/api/clientes/%d/proximo" % PIMENTA, {"proximo_passo": "Mandar o preço", "proximo_data": "2026-12-10"})
+        self.marcar("pendente")
+        self.assertEqual((self.ficha()["proximo_passo"], self.ficha()["proximo_data"]), ("Mandar o preço", "2026-12-10"))
+        self.assertEqual(self.lista(), [("b-atrasados", "pendente")])
+
+    def test_respondeu_em_tarefas_cumpre_o_combinado_igual(self):
+        comb = [{"quem": "Nós", "tipo": "tarefa", "texto": "Ligar para o Sérgio", "data": "2026-12-07"}]
+        chamar(self.p, "POST", "/api/pos/6/confirmar", {"campos": {"combinados": comb, "tarefa": {"titulo": "Ligar para o Sérgio", "data": "2026-12-07"}}, "quais": ["combinados", "tarefa"]})
+
+        def feitos():
+            return len([1 for b in chamar(self.p, "GET", "/api/hoje")[1]["blocos"] if b["tipo"] != "fixo" for i in b["itens"] if i["acao"].get("contato_id") == 5 and i["estado"] == "feito"])
+        self.marcar("feito", "c-5")
+        self.assertEqual((self.ficha(5)["combinados_vencendo"], feitos()), ([], 1))
+        self.marcar("pendente", "c-5")
+        self.assertEqual((len(self.ficha(5)["combinados_vencendo"]), feitos(), self.ficha(5)["proximo_passo"]), (1, 0, "Ligar para o Sérgio"))
+
     def test_sem_resposta_em_tarefas_nao_cumpre(self):
         self.marcar("sem_resposta")
         self.assertTrue(self.ficha()["atrasado"])
@@ -184,6 +211,9 @@ class TestParidade(unittest.TestCase):
                   ["POST", "/api/clientes/%d/registrar" % PIMENTA, reg(proximo_data="2026-12-10")],
                   ["POST", "/api/hoje", {"estados": {"c-4": "feito"}, "rotulo": "Respondeu"}], ["GET", "/api/hoje"], ["GET", "/api/numeros"],
                   ["POST", "/api/hoje", {"estados": {"c-4": "pendente"}, "rotulo": "Voltou"}], ["GET", "/api/hoje"], ["GET", "/api/clientes/4"],
+                  ["POST", "/api/hoje", {"estados": {"c-4": "feito"}, "rotulo": "Respondeu"}], ["POST", "/api/clientes/4/proximo", {"proximo_passo": "Mandar o preço", "proximo_data": "2026-12-10"}],
+                  ["POST", "/api/hoje", {"estados": {"c-4": "pendente"}, "rotulo": "Voltou"}], ["GET", "/api/hoje"], ["GET", "/api/numeros"],
+                  ["POST", "/api/clientes/4/whatsapp", {"texto": "Oi"}], ["GET", "/api/hoje"],
                   ["POST", "/api/clientes/1/registrar", reg(resultado="sem_resposta", proximo_data="2026-12-10")], ["GET", "/api/clientes/1"], ["GET", "/api/numeros"]]
         py, js = py_passos(passos), js_passos(passos)
         for i, (a, b) in enumerate(zip(py, js)):

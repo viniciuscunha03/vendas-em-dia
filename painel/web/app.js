@@ -188,11 +188,11 @@ function trechoFixoDoAviso(prefixo, id) {
   return FEITO_LEVADO && FEITO_LEVADO.id === id ? FEITO_LEVADO.texto : "";
 }
 /* usuária de teste (15/12: "o aviso me segue para a tela seguinte e fica em cima do Enviar"): trocou de tela, o aviso sai.
-   Quem avisa e já troca de tela no mesmo passo (Levar para a ficha) não conta: menos de 1 segundo. */
+   Quem avisa e já troca de tela no mesmo passo (Levar para a ficha) não conta (troca na mesma hora). */
 var TORRADA_DESDE = 0;
 window.addEventListener("hashchange", function () {
   var t = document.getElementById("torrada");
-  if (t && !t.hidden && Date.now() - TORRADA_DESDE > 1000) { t.hidden = true; clearTimeout(TORRADA_T); }
+  if (t && !t.hidden && Date.now() - TORRADA_DESDE > 300) { t.hidden = true; clearTimeout(TORRADA_T); }
 });
 function avisar(texto, comDesfazer) {
   var t = document.getElementById("torrada");
@@ -727,11 +727,17 @@ function resolvidosDoDia(D) {
   r.total = r.feitos.length + r.tentou.length;
   return r;
 }
+/* usuária de teste (15/12: "no Fechar o dia aparece só o nome; queria ver o que fiz") */
+function oQueFez(it) {
+  if (it.estado !== "feito") return "";
+  if (it.acao.tipo === "email") return ": e-mail respondido";
+  return it.acao.tipo !== "contato" ? "" : /^b-(atrasados|retorno-hoje)$/.test(it.bloco) ? ": retorno feito" : ": contato feito";
+}
 function listaResolvidos(r, max) {
   var its = r.feitos.map(function (it) { return [it, "ok", "Feito"]; }).concat(r.tentou.map(function (it) { return [it, "sim", "Tentou contato"]; }));
   var mostra = max ? its.slice(0, max) : its;
   var ul = el("ul", { "class": "resolvidos", "aria-label": "Resolvidos hoje" }, mostra.map(function (x) {
-    return el("li", null, [selo(x[1], x[2]), el("span", { text: x[0].titulo })]);
+    return el("li", null, [selo(x[1], x[2]), el("span", { text: x[0].titulo + oQueFez(x[0]) })]);
   }));
   if (its.length > mostra.length) ul.appendChild(el("li", { "class": "mais", text: "e mais " + (its.length - mostra.length) }));
   return ul;
@@ -1568,7 +1574,7 @@ TELAS.agenda = function () {
 /* ---- 04-clientes.js ---- */
 /* ===================================================================== CLIENTES E FICHA
    Tarefa 14: cara de ferramenta de clientes. Computador: lista à esquerda (busca no alto, grupos
-   "Retorno atrasado", "Próximos contatos" e "Não chamar", nesta ordem) e a ficha à direita; sem cliente
+   "Retorno atrasado", "Sem próximo passo", "Próximos contatos" e "Não chamar", nesta ordem) e a ficha à direita; sem cliente
    escolhido, abre o de retorno mais atrasado. Celular: lista e ficha em tela cheia, como antes. */
 var CL = { q: "", aberto: null };
 /* 09/12 15h (Bia confundiu os números): "há 17 dias" é o último contato; "atrasado 6 dias" é o retorno combinado */
@@ -1590,8 +1596,10 @@ function linhaCliente(x, ativa) {
 }
 /* a lista em grupos, na ordem do servidor (atrasados primeiro, do mais atrasado para o menos) */
 function gruposClientes(clientes, ativa) {
-  var gs = [["atrasado", "Retorno atrasado"], ["proximos", "Próximos contatos"], ["encerrado", "Não chamar"]];
-  var de = function (x) { return x.encerrado ? "encerrado" : x.atrasado ? "atrasado" : "proximos"; };
+  /* usuária de teste (15/12: "sem próximo passo foi lá para o fim da lista, tenho medo de esquecer"): grupo próprio, antes dos
+     que já têm data */
+  var gs = [["atrasado", "Retorno atrasado"], ["sem", "Sem próximo passo"], ["proximos", "Próximos contatos"], ["encerrado", "Não chamar"]];
+  var de = function (x) { return x.encerrado ? "encerrado" : x.atrasado ? "atrasado" : x.proximo_passo || x.proximo_data ? "proximos" : "sem"; };
   var saida = [];
   gs.forEach(function (g) {
     var xs = clientes.filter(function (x) { return de(x) === g[0]; });

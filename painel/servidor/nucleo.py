@@ -750,8 +750,10 @@ class Painel(Reunioes):
                                    {"id": "c-%d" % cid, "titulo": self.nome_cliente(self.reg.um("contatos", cid)), "motivo": motivo, "prioridade": "hoje",
                                     "duracao": 5, "acao": {"tipo": "contato", "contato_id": cid}, "selo": "", "mensagem": True, "estado": "pendente"})
         marcados = self.reg.plano(hoje, "estados", {})
+        # a tarefa igual ao retorno cumprido por Respondeu já conta no cliente: um toque, um feito
+        fora = {sem} | {"t-%d" % r["tarefa"] for r in self.reg.plano(hoje, "retornos_feitos", {}).values() if r["tarefa"]}
         novos = {iid: {"bloco": b, "item": it} for iid, (b, it) in antes.items()
-                 if iid not in depois and iid != sem and "feito" in (marcados.get(iid), self._estado_derivado(it, hoje, agora))}
+                 if iid not in depois and iid not in fora and "feito" in (marcados.get(iid), self._estado_derivado(it, hoje, agora))}
         if novos:
             self.reg.definir_plano(hoje, "feitos", dict(self.reg.plano(hoje, "feitos", {}), **novos))
 
@@ -810,6 +812,8 @@ class Painel(Reunioes):
                         # revisor (13/12): pedir a nota só conta com o Mandei, também aqui no servidor
                         raise Erro("O pedido da nota só conta quando você toca em Mandei.")
                     atual[iid] = est
+                    if itens[iid]["acao"]["tipo"] == "contato" and est == "pendente" and self._voltar_contato(itens[iid]["acao"]["contato_id"]):
+                        del atual[iid]
                     extra = self._efeito_do_estado(itens[iid], est) or ""
                     if extra and extra not in avisos:  # sobra da tarefa 11 (13/12): vários problemas do mesmo cliente, um lembrete só
                         avisos.append(extra)
@@ -835,8 +839,6 @@ class Painel(Reunioes):
                                 "Marcado em Tarefas: " + it["motivo"], a["contato_id"], a.get("negocio_id"),
                                 resultado="respondeu" if est == "feito" else "sem_resposta")
             return self._cumprir_retorno(a["contato_id"]) if est == "feito" else ""
-        if a["tipo"] == "contato" and est == "pendente":
-            self._voltar_contato(a["contato_id"])
         if a["tipo"] == "tarefa":
             self.reg.atualizar("atividades", a["atividade_id"], {"feito": 1 if est == "feito" else 0})
             self.tarefa_mudou(a["atividade_id"], est == "feito")
@@ -851,30 +853,51 @@ class Painel(Reunioes):
         return ""
 
     def _cumprir_retorno(self, cid):
-        """Revisor (15/12): Respondeu marcado em Tarefas cumpre o retorno vencido, como Registrar contato na ficha; antes o
-        cliente voltava atrasado no dia seguinte. Guarda o que saiu, para voltar à lista trazer de volta."""
-        passo, data = self.proximo_do_cliente(self.reg.um("contatos", cid))
+        """Revisor (15/12): Respondeu marcado em Tarefas cumpre o retorno vencido (e a tarefa ou combinado igual), como
+        Registrar contato na ficha; antes o cliente voltava atrasado no dia seguinte. Guarda o que saiu, para voltar à lista."""
+        c = self.reg.um("contatos", cid)
+        passo, data = self.proximo_do_cliente(c)
         if not data or data > self.hoje():
             return ""
+        igual = self.tarefa_igual(cid, passo, data)
         saiu = self.reg.plano(self.hoje(), "retornos_feitos", {})
-        saiu[str(cid)] = [passo, data]
+        saiu[str(cid)] = {"vence": data, "tarefa": igual["id"] if igual else None,
+                          "era": {k: c[k] for k in ("proximo_passo", "proximo_data", "proximo_desde")}}
         self.reg.definir_plano(self.hoje(), "retornos_feitos", saiu)
         self.mudar_proximo_do_cliente(cid, "", "")
+        if igual:
+            self.reg.atualizar("atividades", igual["id"], {"feito": 1})
+            self.tarefa_mudou(igual["id"], True)
         return ". Sem próximo passo marcado"
 
     def _voltar_contato(self, cid):
-        """Voltou o cliente para a lista: sai a anotação do toque de hoje e volta o retorno, sem contar duas vezes no placar."""
+        """Voltou o cliente para a lista: sai a anotação do toque de hoje e volta o que o Respondeu tirou, inteiro (a data em
+        que foi marcado também, senão o placar perdia o retorno). Se ela já escreveu um próximo passo novo, ele fica.
+        Devolve se a lista já mostra o cliente sozinha, sem a marca de pendente."""
         hoje = self.hoje()
         for a in self.atividades_de(cid):
             if a["tipo"] == "anotacao" and a["corpo"].startswith("Marcado em Tarefas") and a["quando"][:10] == hoje:
                 self.reg.apagar("atividades", a["id"])
         saiu = self.reg.plano(hoje, "retornos_feitos", {})
         volta = saiu.pop(str(cid), None)
-        if volta:
-            self.reg.definir_plano(hoje, "retornos_feitos", saiu)
-            for r in self.reg.todos("retornos", "contato_id=? AND vence=? AND substr(fechado_em,1,10)=?", (cid, volta[1], hoje)):
-                self.reg.apagar("retornos", r["id"])
-            self.mudar_proximo_do_cliente(cid, volta[0], volta[1])
+        c = self.reg.um("contatos", cid)
+        if not volta or c["proximo_passo"] or c["proximo_data"]:
+            return False
+        self.reg.definir_plano(hoje, "retornos_feitos", saiu)
+        for r in self.reg.todos("retornos", "contato_id=? AND vence=? AND substr(fechado_em,1,10)=?", (cid, volta["vence"], hoje)):
+            self.reg.apagar("retornos", r["id"])
+        self.reg.atualizar("contatos", cid, volta["era"])
+        if volta["tarefa"]:
+            self.reg.atualizar("atividades", volta["tarefa"], {"feito": 0})
+            self.tarefa_mudou(volta["tarefa"], False)
+        return self.ultimo_contato(cid)[:10] != hoje
+
+    def _contato_novo(self, cid):
+        """Contato de verdade depois de voltar o cliente para a lista: a marca de pendente sai, senão ela vencia o contato."""
+        marcados = self.reg.plano(self.hoje(), "estados", {})
+        if marcados.get("c-%d" % cid) == "pendente":
+            del marcados["c-%d" % cid]
+            self.reg.definir_plano(self.hoje(), "estados", marcados)
 
     def _ligacao_da_nota(self, at, cid, motivo, feita):
         """Sobra da tarefa 11 (13/12): marcar no dia que ligou para quem deu nota baixa registra a ligação com a data de
@@ -1542,6 +1565,7 @@ class Painel(Reunioes):
         igual = self.tarefa_igual(cid, antigo_passo, antiga) if cumpriu else None
         with self.reg.grupo("Contato registrado"), self._feito_fica_no_dia(
                 (cid, motivo_atraso(antiga, antigo_passo), antiga) if cumpriu and not self.nao_chamar(c) else None, "c-%d" % cid if igual else ""):
+            self._contato_novo(cid)
             neg = self.negocio_aberto(cid)
             self.nova_atividade(tipo, NOME_TIPO[tipo], texto, cid, neg["id"] if neg else None, resultado=resultado)
             if cumpriu:
@@ -1592,6 +1616,7 @@ class Painel(Reunioes):
         assunto = u.limpo(corpo.get("assunto"), 160, True, "assunto")
         texto = u.limpo(corpo.get("corpo"), 5000, True, "texto do e-mail")
         with self.reg.grupo("E-mail enviado"), self._feito_fica_no_dia():
+            self._contato_novo(cid)
             env = self.con["email"].enviar("", c["email"], assunto, texto, self.agora())
             self.reg.compensar("email", "desfazer_envio", {"mensagem_id": env["id"]})
             cvid = self.reg.inserir("conversas", {"gmail_thread_id": env["thread_id"], "assunto": assunto, "categoria": "principal",
@@ -1647,6 +1672,7 @@ class Painel(Reunioes):
         c = self.contato(cid)
         texto = u.limpo(corpo.get("texto"), 1500, True, "texto da mensagem")
         with self.reg.grupo("WhatsApp registrado"), self._feito_fica_no_dia():
+            self._contato_novo(cid)
             neg = self.negocio_aberto(cid)
             self.nova_atividade("whatsapp", "Mensagem no WhatsApp", texto, cid, neg["id"] if neg else None, origem="whatsapp",
                                 resultado="enviada")
