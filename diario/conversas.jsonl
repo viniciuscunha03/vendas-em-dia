@@ -372,3 +372,7 @@
 {"data": "2026-12-15", "rodada": "04h", "tarefa": 4, "hora": "05:03", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise 68f9dee: aviso dos minutos com a espera dentro, etapa 11 da Sala."}
 {"data": "2026-12-15", "rodada": "04h", "tarefa": 11, "hora": "05:16", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado 7028c4c, que fecha 5be991a e 50d5d62. Sobra: ficha cortada em celular de 360 px."}
 {"data": "2026-12-15", "rodada": "04h", "tarefa": 4, "hora": "05:16", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado 68f9dee: a regra acha os 6 trechos inflados de ontem e nenhum de hoje."}
+{"data": "2026-12-15", "rodada": "04h", "tarefa": 11, "hora": "05:29", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise 4629924: telas em 360 e 320 px, rodador dos testes de navegador, nome Tarefas no histórico."}
+{"data": "2026-12-15", "rodada": "04h", "tarefa": 11, "hora": "05:29", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "texto": "Teste a ficha, Tarefas e Agenda num celular pequeno, de 360 px."}
+{"data": "2026-12-15", "rodada": "04h", "tarefa": 11, "hora": "05:40", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado 4629924: cabe em 360 e 320 px, 29 de 29 testes de navegador."}
+{"data": "2026-12-15", "rodada": "04h", "tarefa": 11, "hora": "05:40", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Dia inteiro feito em 30 toques. Registrei a ligação e a cliente continuou atrasada; Fechar o dia sai da tela."}
