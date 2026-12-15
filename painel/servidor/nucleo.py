@@ -1255,6 +1255,11 @@ class Painel(Reunioes):
         if data != antiga:
             mudou["proximo_desde"] = self.agora()
         self.reg.atualizar("contatos", cid, mudou)
+        if passo:
+            hoje = self.hoje()
+            marcados = self.reg.plano(hoje, "passos_marcados", {})
+            marcados[str(cid)] = marcados.get(str(cid), []) + [passo]
+            self.reg.definir_plano(hoje, "passos_marcados", marcados)
 
     def _retorno_conta(self, c):
         return not self.nao_chamar(c) and c["etapa"] != "Encerrado"
@@ -1444,15 +1449,17 @@ class Painel(Reunioes):
 
     def passo_seguinte(self, c):
         """Usuária de teste (15/12: "resolvo a reclamação e esqueço a cotação de R$ 4.800"): sem próximo passo marcado, a ficha
-        lembra o passo seguinte que já estava anotado na base de clientes. Só sugere; ela marca com um toque. O que já foi
+        lembra o passo seguinte que já estava anotado na base de clientes, se for da vendedora (o do estoque não é contato). Só sugere; ela marca com um toque. O que já foi
         próximo passo não volta. Passa pelo filtro de dado sensível. Igual na demonstração (passoSeguinte)."""
         passo, data = self.proximo_do_cliente(c)
         if passo or data or self.nao_chamar(c) or c["etapa"] == "Encerrado":
             return None
         base = self.crm.get((c["email"] or "").lower()) or {}
-        feitos = {r["passo"] for r in self.reg.todos("retornos", "contato_id=?", (c["id"],))}
+        # o marcado e feito no mesmo dia não entra em retornos (é correção, para o placar): vem do plano do dia
+        feitos = {r["passo"] for r in self.reg.todos("retornos", "contato_id=?", (c["id"],))} \
+            | set(self.reg.plano(self.hoje(), "passos_marcados", {}).get(str(c["id"]), []))
         for x in base.get("seguintes", []):
-            if x["data"] >= self.hoje() and x["passo"] not in feitos and not sensivel.tem_sensivel(x["passo"]):
+            if x["quem"] == self.vendedor and x["data"] >= self.hoje() and x["passo"] not in feitos and not sensivel.tem_sensivel(x["passo"]):
                 return {"passo": x["passo"], "data": x["data"], "data_rotulo": u.ddmm(x["data"])}
         return None
 

@@ -96,7 +96,7 @@ class Adaptador:
                                      "ultimo_contato": c["ultimo_contato"], "proximo_passo": p.get("o_que", ""),
                                      "proximo_data": p.get("quando", ""), "nao_chamar": c["nao_chamar"],
                                      # 15/12 (usuária de teste): os passos seguintes, para a ficha lembrar quando o primeiro é feito
-                                     "seguintes": [] if c["nao_chamar"] else [{"passo": x["o_que"], "data": x["quando"]} for x in c["proximos_passos"][1:]],
+                                     "seguintes": [] if c["nao_chamar"] else [{"passo": x["o_que"], "data": x["quando"], "quem": x["quem"]} for x in c["proximos_passos"][1:]],
                                      "novo": ja is not None and c["email"].lower() not in ja,
                                      # 11/12 (vendedora, 10h08): o que foi o contato, para a linha do tempo da ficha
                                      "registros": [{"data": h["data"], "tipo": h["tipo"], "resumo": h["resumo"]}

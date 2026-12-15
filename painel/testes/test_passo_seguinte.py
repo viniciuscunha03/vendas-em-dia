@@ -13,6 +13,13 @@ COTACAO = {"passo": "Responder a cotação de 1000 caixas para presente sugerind
 MARCAR = ["POST", "/api/clientes/1/proximo", {"proximo_passo": COTACAO["passo"], "proximo_data": COTACAO["data"]}]
 
 
+SERRANO, CANTINA = "/api/clientes/30", "/api/clientes/13"
+LIGAR = "Ligar para confirmar que a proposta chegou e pedir desculpa pela demora"
+# em 08/12: fala com o Luiz, marca a ligação sugerida e liga no mesmo dia; depois, a Cantina
+NO_MESMO_DIA = [["POST", SERRANO + "/registrar", FALEI[2]], ["GET", SERRANO], ["POST", SERRANO + "/proximo", {"proximo_passo": LIGAR, "proximo_data": "2026-12-08"}],
+                ["POST", SERRANO + "/registrar", FALEI[2]], ["GET", SERRANO], ["POST", CANTINA + "/registrar", FALEI[2]], ["GET", CANTINA]]
+
+
 class TestPassoSeguinte(unittest.TestCase):
     def setUp(self):
         self.p = apoio.painel()
@@ -34,6 +41,20 @@ class TestPassoSeguinte(unittest.TestCase):
         chamar(self.p, *FALEI)
         self.assertIsNone(self.seguinte())
 
+    def conferir_mesmo_dia(self, r):
+        self.assertEqual(r[1]["passo_seguinte"]["passo"], LIGAR)
+        self.assertEqual((r[4]["proximo_passo"], r[4]["passo_seguinte"]), ("", None))  # ela ligaria duas vezes para o mesmo cliente
+        self.assertEqual((r[6]["proximo_passo"], r[6]["passo_seguinte"]), ("", None))  # separar as caixas é do estoque, não é contato da Bia
+
+    def test_feito_no_mesmo_dia_nao_volta_e_passo_de_outra_pessoa_nao_entra(self):
+        """Revisor (15/12): Empório Serrano e Cantina da Nonna."""
+        self.p.desloc_dias = 1
+        self.conferir_mesmo_dia([chamar(self.p, *x)[1] for x in NO_MESMO_DIA])
+
+    @unittest.skipUnless(shutil.which("node"), "Node não instalado")
+    def test_mesmo_dia_igual_na_demonstracao(self):
+        self.conferir_mesmo_dia(js_passos([["POST", "/api/relogio", {"dias": 1}]] + NO_MESMO_DIA)[1:])
+
     def test_passado_o_dia_nao_sugere(self):
         chamar(self.p, *FALEI)
         self.p.desloc_dias = 5
@@ -50,7 +71,7 @@ class TestPassoSeguinte(unittest.TestCase):
 
     def test_dado_sensivel_nao_aparece(self):
         chamar(self.p, *FALEI)
-        self.p.crm["marta@emporioaurora.example"]["seguintes"] = [{"passo": "Perguntar do tratamento de câncer", "data": "2026-12-11"}]
+        self.p.crm["marta@emporioaurora.example"]["seguintes"] = [{"passo": "Perguntar do tratamento de câncer", "data": "2026-12-11", "quem": "Bia"}]
         self.assertIsNone(self.seguinte())
 
     @unittest.skipUnless(shutil.which("node"), "Node não instalado")

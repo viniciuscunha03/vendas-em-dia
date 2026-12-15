@@ -173,11 +173,11 @@ function blocoPorQue(f, escreveu) {
       el("div", { "class": "d nb-linha" + (f.nota_baixa.urgente ? " atrasado" : ""), k: "f-nota-baixa-prazo" }, [f.nota_baixa.urgente ? icone("alerta", 14) : null,
         (f.nota_baixa.passou ? "Passou do prazo, era até " : "Prazo: até ") + f.nota_baixa.prazo_rotulo])])]) : null,
     el("div", { "class": "proximo" }, [el("div", { "class": "tx" }, [
-      el("div", { text: f.proximo_passo || "Nenhum próximo passo combinado" }),
+      f.passo_seguinte ? null : el("div", { text: f.proximo_passo || "Nenhum próximo passo combinado" }),
       f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, (vencendo(f).length && !f.atrasado ? "Próximo passo: " + f.proximo_rotulo.charAt(0).toLowerCase() + f.proximo_rotulo.slice(1) : rotuloRetorno(f.proximo_rotulo, f.atrasado)) + (f.atrasado ? combinadoPara(f.proximo_data) : "")]) : null]),
       f.passo_seguinte ? el("div", { "class": "passo-seguinte", k: "f-seguinte" }, [
-        el("p", null, ["Já anotado para " + f.passo_seguinte.data_rotulo + ": ", el("b", { text: f.passo_seguinte.passo })]),
-        botao("Marcar", { "class": "bt contorno pequeno", k: "f-seguinte-marcar", "aria-label": "Marcar como próximo passo: " + f.passo_seguinte.passo },
+        el("p", null, ["Próximo passo sugerido, para " + f.passo_seguinte.data_rotulo + ": ", el("b", { text: f.passo_seguinte.passo })]),
+        botao("Lembrar em " + f.passo_seguinte.data_rotulo, { "class": "bt contorno pequeno", k: "f-seguinte-marcar", "aria-label": "Lembrar em " + f.passo_seguinte.data_rotulo + ": " + f.passo_seguinte.passo },
           function () { agir("POST", "/api/clientes/" + f.id + "/proximo", { proximo_passo: f.passo_seguinte.passo, proximo_data: f.passo_seguinte.data }); })]) : null,
       el("div", { "class": "proximo-bts" }, [f.nao_chamar ? null : botao("Mudar", { "class": "bt quieto pequeno", k: "f-proximo", "aria-label": "Mudar o próximo passo" }, function () { folhaProximo(f); }), escreveu])]),
     acoes,

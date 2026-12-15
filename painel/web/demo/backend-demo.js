@@ -975,8 +975,9 @@
   function passoSeguinte(c) {
     var p = proximoDoCliente(c);
     if (p[0] || p[1] || naoChamarDe(c) || c.etapa === "Encerrado") return null;
-    var base = (window.CRM_BASE || {})[(c.email || "").toLowerCase()] || {}, feitos = todos("retornos", function (r) { return r.contato_id === c.id; }).map(function (r) { return r.passo; });
-    var x = (base.seguintes || []).filter(function (s) { return s.data >= hoje() && feitos.indexOf(s.passo) < 0 && !SENSIVEL.tem(s.passo); })[0];
+    var base = (window.CRM_BASE || {})[(c.email || "").toLowerCase()] || {}, feitos = todos("retornos", function (r) { return r.contato_id === c.id; }).map(function (r) { return r.passo; })
+      .concat(plano(hoje(), "passos_marcados", {})[c.id] || []);
+    var x = (base.seguintes || []).filter(function (s) { return s.quem === F.vendedor && s.data >= hoje() && feitos.indexOf(s.passo) < 0 && !SENSIVEL.tem(s.passo); })[0];
     return x ? { passo: x.passo, data: x.data, data_rotulo: ddmm(x.data) } : null;
   }
   /* tarefa 12, etapa 5: o que a pessoa contou, para o Antes de ligar (igual a servidor/nucleo.py, o_que_contou) */
@@ -1445,6 +1446,7 @@
     var mudou = { proximo_passo: passo, proximo_data: data };
     if (data !== ant[1]) mudou.proximo_desde = agora();
     atualizar("contatos", cid, mudou);
+    if (passo) { var pm = plano(hoje(), "passos_marcados", {}); pm[cid] = (pm[cid] || []).concat([passo]); definirPlano(hoje(), "passos_marcados", pm); }
   }
   function retornoConta(c) { return !naoChamarDe(c) && c.etapa !== "Encerrado"; }
   function tarefaDoRetorno(cid, passo, data) { return atividadesDe(cid).some(function (a) { return a.tipo === "tarefa" && a.vence === data && a.titulo === passo; }); }
