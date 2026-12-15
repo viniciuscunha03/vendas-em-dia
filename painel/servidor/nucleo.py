@@ -731,13 +731,13 @@ class Painel(Reunioes):
 
     def _como_foi(self, cid, bloco, hoje):
         """Revisor (15/12): Fechar o dia dizia "retorno feito" com o retorno ainda na ficha. "retorno" só quando ele saiu;
-        "tentou" quando o último contato de hoje ficou sem resposta. Igual na demonstração (comoFoi)."""
-        data = self.proximo_do_cliente(self.reg.um("contatos", cid))[1]
-        if bloco in ("b-atrasados", "b-retorno-hoje") and not (data and data <= hoje):
-            return "retorno"
+        "tentou" quando o último contato de hoje ficou sem resposta, também com o retorno remarcado. Igual na demonstração (comoFoi)."""
         ult = [a for a in self.atividades_de(cid) if a["tipo"] in TIPOS_CONTATO and a["feito"] and a["quando"][:10] == hoje
                and a["resultado"] not in ("nota", "detrator")]
-        return "tentou" if ult and ult[-1]["resultado"] == "sem_resposta" else "contato"
+        if ult and ult[-1]["resultado"] == "sem_resposta":
+            return "tentou"
+        data = self.proximo_do_cliente(self.reg.um("contatos", cid))[1]
+        return "retorno" if bloco in ("b-atrasados", "b-retorno-hoje") and not (data and data <= hoje) else "contato"
 
     def _itens_do_dia(self):
         """{id: (bloco sem os itens, item)} da lista de hoje."""

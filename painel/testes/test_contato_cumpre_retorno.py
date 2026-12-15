@@ -176,6 +176,9 @@ class TestContatoCumpreRetorno(unittest.TestCase):
         for k, esperado in ((dict(resultado="sem_resposta"), "tentou"), (dict(resultado=""), "contato"), ({}, "retorno")):
             self.registrar(**k)
             self.assertEqual(self.como(), [esperado], k)
+        chamar(self.p, "POST", "/api/desfazer", {})
+        self.registrar(resultado="sem_resposta", proximo_data="2026-12-10")  # remarcado, não feito
+        self.assertEqual(self.como(), ["tentou"])
 
     def test_whatsapp_sem_cumprir_o_retorno(self):
         chamar(self.p, "POST", "/api/clientes/%d/whatsapp" % PIMENTA, {"texto": "Oi"})
@@ -236,6 +239,7 @@ class TestParidade(unittest.TestCase):
                   ["POST", "/api/hoje", {"estados": {"c-4": "feito"}, "rotulo": "Respondeu"}], ["POST", "/api/clientes/4/proximo", {"proximo_passo": "Mandar o preço", "proximo_data": "2026-12-10"}],
                   ["POST", "/api/hoje", {"estados": {"c-4": "pendente"}, "rotulo": "Voltou"}], ["GET", "/api/hoje"], ["GET", "/api/numeros"],
                   ["POST", "/api/clientes/4/whatsapp", {"texto": "Oi"}], ["GET", "/api/hoje"],
+                  ["POST", "/api/clientes/24/registrar", reg(resultado="sem_resposta", proximo_data="2026-12-10")],
                   ["POST", "/api/clientes/22/registrar", reg(resultado="sem_resposta")], ["GET", "/api/hoje"],
                   ["POST", "/api/hoje", {"estados": {"c-22": "amanha"}, "rotulo": "Amanhã"}], ["POST", "/api/clientes/22/registrar", reg()], ["GET", "/api/hoje"],
                   ["POST", "/api/clientes/1/registrar", reg(resultado="sem_resposta", proximo_data="2026-12-10")], ["GET", "/api/clientes/1"], ["GET", "/api/numeros"]]

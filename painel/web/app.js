@@ -719,8 +719,9 @@ function resolvidosDoDia(D) {
   D.todos.forEach(function (it) {
     var b = D.blocoDe(it);
     if (it.acao.tipo === "fechar" || !b || b.tipo === "fixo") return;
-    if (it.estado === "feito") r.feitos.push(it);
-    else if (it.estado === "sem_resposta") r.tentou.push(it);
+    /* revisor (15/12): ligação sem resposta, pela ficha ou pela lista, ganha o mesmo selo Tentou contato */
+    if (it.estado === "sem_resposta" || it.como === "tentou") r.tentou.push(it);
+    else if (it.estado === "feito") r.feitos.push(it);
     else if (it.estado === "pendente") r.faltam.push(it);
     else if (it.estado === "amanha") r.amanha++;
   });
@@ -731,7 +732,7 @@ function resolvidosDoDia(D) {
 function oQueFez(it) {
   if (it.estado !== "feito") return "";
   if (it.acao.tipo === "email") return ": e-mail respondido";
-  return { retorno: ": retorno feito", contato: ": contato feito", tentou: ": sem resposta" }[it.como] || "";
+  return { retorno: ": retorno feito", contato: ": contato feito" }[it.como] || "";
 }
 function listaResolvidos(r, max) {
   var its = r.feitos.map(function (it) { return [it, "ok", "Feito"]; }).concat(r.tentou.map(function (it) { return [it, "sim", "Tentou contato"]; }));

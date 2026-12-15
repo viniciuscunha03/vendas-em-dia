@@ -530,10 +530,10 @@
   function notaPedidaHoje(cid, h) { return atividadesDe(cid).some(function (a) { return a.resultado === "pesquisa" && String(a.quando).slice(0, 10) === h; }); }
   /* igual a servidor/nucleo.py _como_foi */
   function comoFoi(cid, bloco, h) {
-    var data = proximoDoCliente(um("contatos", cid))[1];
-    if ((bloco === "b-atrasados" || bloco === "b-retorno-hoje") && !(data && data <= h)) return "retorno";
     var ult = atividadesDe(cid).filter(function (a) { return TIPOS_CONTATO[a.tipo] && a.feito && String(a.quando).slice(0, 10) === h && a.resultado !== "nota" && a.resultado !== "detrator"; });
-    return ult.length && ult[ult.length - 1].resultado === "sem_resposta" ? "tentou" : "contato";
+    if (ult.length && ult[ult.length - 1].resultado === "sem_resposta") return "tentou";
+    var data = proximoDoCliente(um("contatos", cid))[1];
+    return (bloco === "b-atrasados" || bloco === "b-retorno-hoje") && !(data && data <= h) ? "retorno" : "contato";
   }
   function itensDoDia() {
     var o = {};
