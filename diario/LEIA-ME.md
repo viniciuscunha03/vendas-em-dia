@@ -11,7 +11,7 @@ Formato de cada linha do `registro.jsonl`:
 
 Campos obrigatórios desde 09/12 (pedido do Vini): `hora` (HH:MM em que a linha foi gravada) e `agora` (até 12 palavras, em português simples, dizendo o que o agente está fazendo ou acabou de fazer, sem jargão: "Testando a busca de clientes no celular", não "refatorando o seletor"). A Sala de comando mostra o `agora` no cartão de cada agente e a lista do dia ao abrir o agente.
 
-Minutos (regra de 14/12, sugestão do revisor): cada linha do revisor e do usuário de teste é uma chamada, de quando recebeu o pedido até a resposta dele; a espera pela correção da sessão não entra. Uma correção revisada de novo ganha outra linha.
+Minutos (regra de 14/12, sugestão do revisor): cada linha do revisor e do usuário de teste é uma chamada, de quando recebeu o pedido até a resposta dele; a espera pela correção da sessão não entra. Uma correção revisada de novo ganha outra linha. A resposta entra em `conversas.jsonl` na hora em que chega (regra de 15/12): anotada depois, a Sala confunde com espera.
 
 Campo opcional `tela` (desde 10/12): o nome da tela do painel em que o agente trabalhou no trecho, igual ao nome da tela na tarefa 14 (por exemplo `"tela": "Agenda"`). A Sala de comando soma os minutos por tela na Gestão, parte Custo em minutos. Linha sem `tela` não entra nessa soma; sem nenhuma, a Sala diz "Sem dado ainda". Não invente a tela: se o trecho não foi numa tela só, deixe o campo de fora.
 
