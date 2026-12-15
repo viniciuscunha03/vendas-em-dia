@@ -41,11 +41,13 @@ function listaCaixa(r, ativa) {
 /* depois do Enviar: no lugar da resposta, o que saiu e o caminho para a próxima (abrir não envia nada) */
 function conversaEnviada(c, proxima, celular) {
   var nomeProx = proxima ? ((proxima.cliente && proxima.cliente.pessoa) || proxima.de) : null;
-  return el("div", { "class": "compor enviada" + (celular ? " compor-preso" : ""), k: "conv-enviada" }, [
-    el("p", { "class": "enviada-tx", role: "status" }, [icone("check", 18), el("span", { text: "Resposta enviada para " + CX.enviada.nome + "." })]),
-    proxima ? link(["Abrir a próxima: " + nomeProx, icone("seta", 18)], "#/caixa/" + proxima.id, { "class": "bt quieto", k: "conv-proxima" })
-      : el("p", { "class": "nota", text: "Nada mais esperando resposta." })
-  ]);
+  var prox = proxima ? link(["Abrir a próxima: " + nomeProx, icone("seta", 18)], "#/caixa/" + proxima.id, { "class": "bt quieto", k: "conv-proxima" })
+    : el("p", { "class": "nota", text: "Nada mais esperando resposta." });
+  /* usuária de teste (15/12): no celular o aviso preto tapava o Abrir a próxima por 7 segundos; aqui ele entra na tela, por
+     último, para o texto dele ficar onde estava o Enviar (o segundo de dois toques seguidos não abre nem manda nada) */
+  var aviso = celular ? avisoNoFluxo(": " + CX.enviada.nome, "conv-aviso") : null;
+  return el("div", { "class": "compor enviada" + (celular ? " compor-preso" : ""), k: "conv-enviada" }, aviso ? [prox, aviso] : [
+    el("p", { "class": "enviada-tx", role: "status" }, [icone("check", 18), el("span", { text: "Resposta enviada para " + CX.enviada.nome + "." })]), prox]);
 }
 function telaConversa(c, proxima) {
   /* tarefa 14: no celular, a resposta (sugestão e Enviar) aparece sem rolar: só a última mensagem aberta

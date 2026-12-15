@@ -222,10 +222,10 @@ class TestEtapas12e13NoNavegador(unittest.TestCase):
         pg.locator("#torrada [data-k=desfazer]").wait_for(state="visible", timeout=5000)
         self.assertIn("Problema resolvido", pg.locator("#torrada").inner_text())
         pg.wait_for_function("!document.querySelector('[data-k=f-resolvido]')", timeout=5000)
-        self.assertNotIn("Problema aberto", bloco.inner_text())
+        self.assertNotIn("Problema aberto", pg.locator(".porque-f").inner_text())
         pg.locator("#torrada [data-k=desfazer]").click()
         pg.locator("[data-k=f-resolvido]").wait_for(state="visible", timeout=5000)
-        self.assertIn("Problema aberto", pg.locator("[data-k=f-antes]").inner_text())
+        self.assertIn("Problema aberto", pg.locator(".porque-f").inner_text())  # 15/12: no alto da ficha
         self.assertLessEqual(pg.evaluate("document.documentElement.scrollWidth"), largura)
         # volta ao Hoje: a dica guardada reaparece, sem ter sido contada como vista
         pg.evaluate("location.hash = '#/hoje'")

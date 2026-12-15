@@ -7,6 +7,7 @@ import json
 import re
 import os
 import time
+from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 
 from . import espera as esp_
@@ -698,6 +699,16 @@ class Painel(Reunioes):
             avisos.append({"titulo": "O e-mail para %s não saiu" % (c["nome"] if c else f["para"]),
                            "detalhe": "Tente de novo."})
 
+        # o que ela já resolveu hoje e sairia da lista porque o próximo passo mudou (ver _feito_fica_no_dia)
+        no_plano = {it["id"] for b in blocos for it in b["itens"]}
+        for iid, g in sorted(self.reg.plano(hoje, "feitos", {}).items()):
+            if iid not in no_plano:
+                b = next((b for b in blocos if b["id"] == g["bloco"]["id"]), None)
+                if b is None:
+                    b = dict(g["bloco"], itens=[])
+                    blocos.append(b)
+                b["itens"].append(dict(g["item"]))
+
         # estados: o que o vendedor marcou, senão o que o registro já diz
         for b in blocos:
             for it in b["itens"]:
@@ -715,6 +726,26 @@ class Painel(Reunioes):
 
     def _nota_pedida_hoje(self, cid, hoje):
         return any(a["resultado"] == "pesquisa" and a["quando"][:10] == hoje for a in self.atividades_de(cid))
+
+    def _item_do_contato(self, cid):
+        """(bloco sem os itens, item) do cliente na lista de hoje, ou None."""
+        for b in self.plano_hoje()["blocos"]:
+            for it in b["itens"]:
+                if it["id"] == "c-%d" % cid:
+                    return {k: v for k, v in b.items() if k != "itens"}, it
+        return None
+
+    @contextmanager
+    def _feito_fica_no_dia(self, cid):
+        """Usuária de teste (15/12: "registrei a ligação com o próximo passo novo e ela sumiu do meu dia"): o cliente que
+        estava na lista de hoje e teve contato hoje continua nela, como feito, mesmo quando o que muda o tira da lista.
+        Usar dentro do grupo do Desfazer. Igual na demonstração (feitoFicaNoDia)."""
+        antes = self._item_do_contato(cid)
+        yield
+        if antes and not self._item_do_contato(cid) and self.ultimo_contato(cid)[:10] == self.hoje():
+            feitos = self.reg.plano(self.hoje(), "feitos", {})
+            feitos["c-%d" % cid] = {"bloco": antes[0], "item": antes[1]}
+            self.reg.definir_plano(self.hoje(), "feitos", feitos)
 
     def _estado_derivado(self, it, hoje, agora):
         a = it["acao"]
@@ -1158,8 +1189,9 @@ class Painel(Reunioes):
         if self.nao_chamar(c) or c["etapa"] == "Encerrado":
             return passo, data
         base = self.crm.get((c["email"] or "").lower())
-        # a base vale quando o registro está vazio ou ainda igual ao de exemplo (a vendedora não mudou no painel)
-        if base and base["proximo_data"] and (not data or (passo, data) == self._semente_proximo(c)):
+        # a base vale quando o registro está vazio ou ainda igual ao de exemplo e a vendedora não mudou no painel (15/12:
+        # proximo_desde diz que mudou; sem isso, o retorno feito e tirado voltava da base)
+        if base and base["proximo_data"] and not c["proximo_desde"] and (not data or (passo, data) == self._semente_proximo(c)):
             return base["proximo_passo"], base["proximo_data"]
         return passo, data
 
@@ -1458,10 +1490,18 @@ class Painel(Reunioes):
         passo = u.limpo(corpo.get("proximo_passo"), 140, False, "próximo passo")
         data = u.data_valida(corpo.get("proximo_data"))
         resultado = corpo.get("resultado") if corpo.get("resultado") in ("respondeu", "sem_resposta") else ""
-        with self.reg.grupo("Contato registrado"):
+        antigo_passo, antiga = self.proximo_do_cliente(c)
+        vencido = bool(antiga) and antiga <= self.hoje() and (not data or (passo, data) == (antigo_passo, antiga))
+        # usuária de teste (15/12: "registrei a ligação e a cliente continuou atrasada"): quem respondeu cumpre o retorno que
+        # já tinha vencido; o que fica é só o que ela escrever de novo
+        cumpriu = vencido and resultado == "respondeu" and tipo != "anotacao"
+        with self.reg.grupo("Contato registrado"), self._feito_fica_no_dia(cid):
             neg = self.negocio_aberto(cid)
             self.nova_atividade(tipo, NOME_TIPO[tipo], texto, cid, neg["id"] if neg else None, resultado=resultado)
-            if passo or data:
+            if cumpriu:
+                novo = passo if passo != antigo_passo else ""
+                self.mudar_proximo_do_cliente(cid, novo, "")
+            elif passo or data:
                 self.mudar_proximo_do_cliente(cid, passo or c["proximo_passo"], data)
             # usuária de teste (13/12, cenário do detrator): registrar na ficha a ligação feita resolve o "Ligar" da nota baixa
             notas = [a for a in self.atividades_de(cid) if a["resultado"] == "detrator" and not a["feito"]] \
@@ -1475,6 +1515,10 @@ class Painel(Reunioes):
         if not notas and livre \
                 and any(a["resultado"] == "detrator" and not a["feito"] for a in self.atividades_de(cid)):
             fim = ". A ligação da nota baixa continua esperando"
+        if cumpriu:
+            fim = ". Retorno de %s feito" % u.ddmm(antiga) + ("" if novo else ", sem próximo passo marcado") + fim
+        elif vencido and resultado == "sem_resposta":
+            fim = ". O retorno de %s continua" % u.ddmm(antiga) + fim
         return {"ok": True, "mensagem": "Contato registrado" + fim, "desfazer": True}
 
     def tarefa_do_cliente(self, cid, corpo):
@@ -1515,7 +1559,7 @@ class Painel(Reunioes):
         self.contato(cid)
         passo = u.limpo(corpo.get("proximo_passo"), 140, False, "próximo passo")
         data = u.data_valida(corpo.get("proximo_data"))
-        with self.reg.grupo("Próximo passo salvo"):
+        with self.reg.grupo("Próximo passo salvo"), self._feito_fica_no_dia(cid):
             self.mudar_proximo_do_cliente(cid, passo, data)
         return {"ok": True, "mensagem": "Próximo passo salvo", "desfazer": True}
 
@@ -1553,7 +1597,7 @@ class Painel(Reunioes):
     def whatsapp_mandei(self, cid, corpo):
         c = self.contato(cid)
         texto = u.limpo(corpo.get("texto"), 1500, True, "texto da mensagem")
-        with self.reg.grupo("WhatsApp registrado"):
+        with self.reg.grupo("WhatsApp registrado"), self._feito_fica_no_dia(cid):
             neg = self.negocio_aberto(cid)
             self.nova_atividade("whatsapp", "Mensagem no WhatsApp", texto, cid, neg["id"] if neg else None, origem="whatsapp",
                                 resultado="enviada")

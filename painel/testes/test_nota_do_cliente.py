@@ -173,7 +173,7 @@ class TestNotaDoCliente(unittest.TestCase):
         nb = chamar(p, "GET", "/api/clientes/5")[1]["nota_baixa"]
         self.assertTrue(nb["passou"] and nb["urgente"])
         r = chamar(p, "POST", "/api/clientes/5/registrar", {"tipo": "ligacao", "resultado": "respondeu"})[1]
-        self.assertRegex(r["mensagem"], r"^Contato registrado\. A ligação da nota baixa saiu de Tarefas")
+        self.assertRegex(r["mensagem"], r"^Contato registrado\..*A ligação da nota baixa saiu de Tarefas")
         self.assertIsNone(chamar(p, "GET", "/api/clientes/5")[1]["nota_baixa"])
         chamar(p, "POST", "/api/clientes/20/nota", {"nota": 2})  # pediu para não ser chamado
         self.assertIsNone(chamar(p, "GET", "/api/clientes/20")[1]["nota_baixa"])

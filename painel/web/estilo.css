@@ -258,6 +258,9 @@ button.h{border-radius:var(--raio);width:100%;text-align:right}
 .it.urgente .t::before{content:"";display:inline-block;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:8px solid var(--urgente);margin-right:6px}
 .it.urgente .m{color:var(--urgente)}
 .it.pronto .t{text-decoration:line-through;color:var(--suave)}
+/* usuária de teste (15/12): o que já foi resolvido não segue em vermelho */
+.it.pronto .m{color:var(--suave)}
+.it.pronto .t::before{display:none !important}
 .mudar-h{min-height:var(--alvo);font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--destaque);padding:0 var(--e4);width:100%;border-top:1px solid var(--traco)}
 .l.marca-agora{margin:var(--e1) 0 var(--e2);align-items:center}
 .l.marca-agora .h{color:var(--urgente);min-height:0;font-size:var(--t-meta)}
@@ -377,9 +380,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .entrou-l:has(> details[open]){flex-wrap:wrap}
 .entrou-l:has(> details[open]) > :first-child{flex-basis:100%}
 .antes-contou ul{margin:var(--e1) 0 0;padding-left:var(--e4);list-style:disc;display:grid;gap:var(--e1);font-size:var(--t-corpo)}
-.antes-prob{display:flex;align-items:center;gap:var(--e3)}
-.antes-prob .antes-l{flex:1;min-width:0}
-.antes-prob .bt{flex:none}
+/* problema aberto no alto da ficha: o rótulo e o Resolvido na mesma linha, o texto embaixo na largura toda */
+.prob-f{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:var(--e2);font-size:var(--t-corpo)}
+.prob-f .r{display:flex;align-items:center;gap:var(--e1);font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--urgente)}
+.prob-f .tx-prob{grid-column:1 / -1}
 .dl{display:grid;grid-template-columns:auto 1fr;gap:var(--e2) var(--e4);font-size:var(--t-corpo);align-items:baseline}
 .dl dt{color:var(--suave);font-size:var(--t-meta)}
 .dl dd{min-width:0;overflow-wrap:anywhere}
@@ -735,7 +739,7 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .puxador{width:40px;height:4px;border-radius:2px;background:var(--traco);margin:var(--e2) auto 0}
 .folha-cab{display:flex;align-items:center;gap:var(--e2);padding:6px 6px 6px var(--e4);position:sticky;top:0;background:var(--elevado);z-index:1}
 .folha-cab h2{font-size:var(--t-item);flex:1}
-.folha-corpo{padding:var(--e1) var(--e4) var(--e5);display:grid;gap:var(--e3)}
+.folha-corpo{padding:var(--e1) var(--e4) var(--e5);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--e3)}
 .folha-corpo p{font-size:var(--t-corpo)}
 .opcoes{display:grid;gap:var(--e1)}
 .opcao{min-height:52px;border-radius:var(--raio);background:var(--toque);display:flex;align-items:center;gap:var(--e3);padding:0 var(--e4);font-weight:var(--p-medio);width:100%}
@@ -757,6 +761,7 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .torrada{position:fixed;left:var(--e3);right:var(--e3);bottom:calc(80px + env(safe-area-inset-bottom));z-index:70;background:var(--escuro);color:var(--sobre-escuro);border-radius:var(--raio);display:flex;align-items:center;gap:var(--e2);padding:var(--e1) 6px var(--e1) var(--e4);min-height:52px;font-weight:var(--p-medio);font-size:var(--t-corpo);box-shadow:var(--sombra);animation:torrada var(--medio) ease-out}
 @keyframes torrada{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .torrada span{flex:1}
+@media (max-width:899px){.torrada{font-size:var(--t-meta);line-height:1.35}} /* usuária de teste (15/12): chegava a cinco linhas e tapava botões */
 .torrada button{min-height:var(--alvo);padding:0 var(--e3);font-weight:var(--p-forte);color:inherit;border-radius:var(--raio);text-decoration:underline;text-underline-offset:3px}
 /* tarefa 16 (11/12 7h): no celular, o aviso "Levado para a ficha" fica dentro do quadro Entrou agora, sem cobrir o texto */
 .aviso-fluxo{background:var(--escuro);color:var(--sobre-escuro);border-radius:var(--raio);display:flex;align-items:center;gap:var(--e2);padding:var(--e1) 6px var(--e1) var(--e4);min-height:52px;font-weight:var(--p-medio);font-size:var(--t-corpo);animation:torrada var(--medio) ease-out}
@@ -905,9 +910,9 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 
 /* fechar o dia: o que foi resolvido (tarefa 13) */
 .resolveu{font-size:var(--t-item);font-weight:var(--p-forte);margin-bottom:var(--e2)}
-.resolvidos{list-style:none;display:grid;gap:var(--e1);margin:var(--e2) 0 var(--e3)}
+.resolvidos{list-style:none;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--e1);margin:var(--e2) 0 var(--e3)}
 .resolvidos li{display:flex;align-items:center;gap:var(--e2);min-height:32px;font-size:var(--t-corpo)}
-.resolvidos li > span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.resolvidos li > span:last-child{min-width:0;overflow-wrap:anywhere} /* usuária de teste (15/12): o nome quebra de linha, não sai da tela */
 .resolvidos .selo{flex:none}
 .resolvidos .mais{color:var(--suave);font-size:var(--t-meta)}
 .agora.fechado::before{background:var(--feito)}
@@ -1111,6 +1116,8 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .cl-etapa{display:flex;flex-wrap:wrap;gap:var(--e2) var(--e4);align-items:center;font-size:var(--t-corpo);border-top:1px solid var(--traco);padding-top:var(--e3)}
 .selo-etapa{background:var(--faixa);color:var(--tinta);border-radius:999px;padding:var(--e1) var(--e3);font-size:var(--t-meta);font-weight:var(--p-medio)}
 .cl-etapa .ligacao{min-height:var(--alvo);display:inline-flex;align-items:center}
+/* no celular, Ver no funil ao lado da etapa e o valor embaixo: uma linha a menos antes do que fazer */
+@media (max-width:899px){.cl-etapa .ligacao{order:1} .cl-etapa > span:not(.selo-etapa){order:2;flex-basis:100%}}
 .porque-f{gap:var(--e3)}
 .porque-f .proximo{flex-wrap:wrap;row-gap:var(--e1)}
 .porque-f .proximo .tx{flex:1 1 240px}

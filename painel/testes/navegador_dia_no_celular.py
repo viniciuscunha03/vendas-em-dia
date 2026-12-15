@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Teste no Chromium: o dia que a usuária de teste viveu em 15/12 num celular de 360 por 740, na demonstração.
+
+1. Casa Pimenta: toca em Ligar, e Registrar contato já vem em Ligação, com o próximo passo vencido fora do campo.
+2. Com Respondeu, a cliente deixa de estar atrasada e a ligação conta no dia, também com o próximo passo novo.
+3. A reclamação registrada aparece no alto da ficha, com Resolvido, sem rolar.
+4. Responder na Caixa: o aviso preto não tapa o Abrir a próxima.
+5. Fechar o dia cabe na tela, com os nomes inteiros, na folha e no resumo em Tarefas e no Início; o feito não fica em vermelho.
+
+Uso: python3 testes/navegador_dia_no_celular.py
+"""
+import os
+import sys
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, RAIZ)
+sys.path.insert(0, os.path.join(RAIZ, "ferramentas"))
+
+from playwright.sync_api import sync_playwright  # noqa: E402
+
+from testes.navegador import DEMO, vigiar  # noqa: E402
+from testes.navegador_celular_estreito import FORA  # noqa: E402
+
+FORA_FOLHA = FORA.replace('"header *, main *, nav *"', '"dialog[open] *"')
+
+
+def checar(b):
+    f = []
+    c = b.new_context(viewport={"width": 360, "height": 740}, has_touch=True, is_mobile=True)
+    pg = c.new_page()
+    erros, rede = vigiar(pg, "file://")
+    pg.goto(DEMO)
+    pg.wait_for_selector("#titulo-tela")
+    if pg.locator("[data-k=dica-pular]").count() and pg.locator("[data-k=dica-pular]").first.is_visible():
+        pg.click("[data-k=dica-pular]")
+
+    def ir(tela, espera):
+        pg.evaluate("t => { location.hash = '#/' + t; }", tela)
+        pg.wait_for_selector(espera)
+        pg.wait_for_timeout(300)
+
+    def feitos():
+        return pg.evaluate("async () => montarDia(await api('GET', '/api/hoje')).todos.filter(i => i.estado === 'feito').map(i => i.titulo)")
+
+    # 1 e 2
+    ir("clientes/4", "[data-k=f-ligar]")
+    pg.evaluate("document.querySelector('[data-k=f-ligar]').addEventListener('click', e => e.preventDefault())")
+    pg.click("[data-k=f-ligar]")
+    pg.click("[data-k=f-registrar]")
+    pg.wait_for_selector("[data-k=reg-salvar]")
+    if not pg.locator("[data-k=reg-ligacao]").is_checked():
+        f.append("depois de Ligar, Registrar contato não veio em Ligação")
+    if pg.input_value("[data-k=reg-passo]") or pg.input_value("[data-k=reg-data]"):
+        f.append("o próximo passo vencido veio escrito de novo")
+    if "fica feito" not in pg.locator("[data-k=reg-venceu]").inner_text():
+        f.append("a folha não diz o que acontece com o retorno vencido")
+    pg.fill("[data-k=reg-texto]", "Quer a tabela nova.")
+    pg.fill("[data-k=reg-passo]", "Mandar o preço")
+    pg.fill("[data-k=reg-data]", "2026-12-10")
+    pg.click("[data-k=reg-salvar]")
+    pg.wait_for_timeout(600)
+    if "atrasado" in pg.locator(".porque-f").inner_text():
+        f.append("a Casa Pimenta continua atrasada depois da ligação")
+    if "Casa Pimenta" not in feitos():
+        f.append("a ligação com passo novo sumiu do dia: %s" % feitos())
+    # 3
+    ir("clientes/6", "[data-k=f-problema]")
+    pg.click("[data-k=f-problema]")
+    pg.fill("[data-k=problema-texto]", "A caixa chegou amassada.")
+    pg.click("[data-k=problema-salvar]")
+    pg.wait_for_selector("[data-k=f-problema-aberto]")
+    pg.evaluate("window.scrollTo(0, 0)")
+    abas = pg.locator(".abas").bounding_box()["y"]
+    cx = pg.locator("[data-k=f-resolvido]").bounding_box()
+    if not cx or cx["y"] + cx["height"] > abas or cx["height"] < 43.5:
+        f.append("o problema aberto, com Resolvido, não aparece no alto da ficha: %s" % cx)
+    pg.click("[data-k=f-resolvido]")
+    pg.wait_for_function("!document.querySelector('[data-k=f-problema-aberto]')")
+    # 4
+    ir("caixa", "main a[href^='#/caixa/']")
+    pg.locator("main a[href^='#/caixa/']").first.click()
+    pg.wait_for_selector("[data-k=enviar]")
+    if not pg.input_value("[data-k=resposta]"):
+        pg.fill("[data-k=resposta]", "Oi, respondo hoje.")
+    pg.click("[data-k=enviar]")
+    pg.wait_for_selector("[data-k=conv-proxima]")
+    pg.wait_for_timeout(300)
+    if pg.locator("#torrada").is_visible():
+        f.append("o aviso preto flutua sobre a resposta enviada")
+    if not pg.locator("[data-k=conv-aviso-desfazer]").is_visible():
+        f.append("o aviso dentro da tela está sem Desfazer")
+    livre = pg.evaluate("""() => { var b = document.querySelector('[data-k=conv-proxima]'), r = b.getBoundingClientRect();
+      var e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && b.contains(e); }""")
+    if not livre:
+        f.append("algo cobre o Abrir a próxima")
+    # 5
+    ir("hoje", "[data-k=topo-fechar]")
+    pg.click("[data-k=conta-feito]")
+    pg.wait_for_timeout(300)
+    linhas = pg.evaluate("""() => Array.from(document.querySelectorAll('.filtro .it')).map(e => [e.querySelector('.m').textContent, getComputedStyle(e.querySelector('.m')).color,
+      getComputedStyle(e.querySelector('.t'), '::before').display, !!e.querySelector('.hora-it')])""")
+    vermelho = pg.evaluate("() => { var x = document.createElement('i'); x.style.color = 'var(--urgente)'; document.body.appendChild(x); var c = getComputedStyle(x).color; x.remove(); return c; }")
+    if not linhas or any(x[1] == vermelho or x[2] != "none" or x[3] or "atraso" in x[0] for x in linhas):
+        f.append("Já feitos ainda mostra urgência ou hora prevista: %s" % linhas)
+    pg.click("[data-k=conta-feito]")
+    pg.click("[data-k=topo-fechar]")
+    pg.wait_for_selector("[data-k=fechar-sim]")
+    fora = pg.evaluate(FORA_FOLHA)
+    if fora:
+        f.append("a folha Fechar o dia sai da tela: %s" % fora)
+    nomes = pg.evaluate("() => Array.from(document.querySelectorAll('.resolvidos li > span:last-child')).filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)")
+    if nomes:
+        f.append("Fechar o dia corta nomes: %s" % nomes)
+    if "Casa Pimenta" not in pg.locator(".resolvidos").inner_text():
+        f.append("Fechar o dia não mostra a ligação para a Casa Pimenta")
+    pg.click("[data-k=fechar-sim]")
+    pg.wait_for_timeout(600)
+    for tela in ("hoje", "inicio"):
+        ir(tela, "#titulo-tela")
+        fora = pg.evaluate(FORA)
+        if fora:
+            f.append("com o dia fechado, %s sai da tela: %s" % (tela, fora))
+    if erros or rede:
+        f.append("erros %s, rede %s" % (erros, rede))
+    c.close()
+    return ["360: " + x for x in f]
+
+
+def main():
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        falhas = checar(b)
+        b.close()
+    if falhas:
+        print("\n".join(falhas))
+        sys.exit(1)
+    print("OK: o dia inteiro num celular de 360 px, da ligação ao Fechar o dia, sem nada cortado nem perdido.")
+
+
+if __name__ == "__main__":
+    main()

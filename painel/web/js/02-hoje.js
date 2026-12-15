@@ -302,7 +302,7 @@ function linhaItem(D, it) {
       el("span", { "class": "txt" }, [el("span", { "class": "t", text: it.titulo }),
         /* 11/12 (vendedora, 04h18): no celular a linha do retorno atrasado quebra em 2 linhas e não corta antes da data */
         /* 12/12 (revisor, 05h36): com os dois tempos de espera, a linha também quebra em 2, sem perder o assunto */
-        el("span", { "class": "m" + (/^Retorno combinado/.test(it.motivo || "") || / do seu horário$/.test(it.selo || "") || it.acao.tipo === "problema" ? " m2" : "") }, [it.selo ? it.selo + ". " : "", it.motivo])]), icone("seta", 18)]),
+        el("span", { "class": "m" + (/^Retorno combinado/.test(it.motivo || "") || / do seu horário$/.test(it.selo || "") || it.acao.tipo === "problema" ? " m2" : "") }, [it.selo && it.estado === "pendente" ? it.selo + ". " : "", it.motivo])]), icone("seta", 18)]),
     caixaMarca(it)
   ]);
 }
@@ -361,7 +361,8 @@ function listaFiltrada(D) {
     its.length ? el("ul", { "class": "itens" }, its.map(function (it) {
       var b = D.blocoDe(it);
       var li = linhaItem(D, it);
-      li.insertBefore(el("span", { "class": "hora-it", text: b.ini != null ? hh(b.ini) : "" }), li.firstChild);
+      /* usuária de teste (15/12): em Já feitos a hora prevista parecia a hora em que ela fez */
+      if (f !== "feito") li.insertBefore(el("span", { "class": "hora-it", text: b.ini != null ? hh(b.ini) : "" }), li.firstChild);
       return li;
     })) : el("p", { "class": "vazio", text: "Nada aqui." })
   ]);
@@ -383,7 +384,7 @@ function fichaCurta(cid) {
       /* 12/12 (usuária de teste, 06h13: "procurei um Ligar em Tarefas"): Ligar junto do Copiar; quem pediu para não ser
          chamado fica sem os dois, como na ficha */
       f.telefone && !(f.nao_chamar || f.pode_ligar === false) ? el("div", { "class": "proximo" }, [el("div", { "class": "tx" }, [el("div", { "class": "nota", text: "Telefone" }), el("b", { text: f.telefone })]),
-        link("Ligar", "tel:" + f.telefone.replace(/[^\d+]/g, ""), { "class": "bt quieto pequeno", k: "ligar-tel", "aria-label": "Ligar para " + f.telefone }),
+        link("Ligar", "tel:" + f.telefone.replace(/[^\d+]/g, ""), { "class": "bt quieto pequeno", k: "ligar-tel", "aria-label": "Ligar para " + f.telefone, on: { click: function () { LIGOU = f.id; } } }),
         botao("Copiar número", { "class": "bt quieto pequeno", k: "copiar-tel" }, function () { copiar(f.telefone); })]) : null,
       el("dl", { "class": "dl" }, [
         el("dt", { text: "Próximo" }), el("dd", { text: f.proximo_passo ? f.proximo_passo + (f.proximo_rotulo ? ", " + f.proximo_rotulo.toLowerCase() : "") : "Sem próximo passo" }),
@@ -401,7 +402,7 @@ function linhaTelefone(cid) {
   api("GET", "/api/clientes/" + cid).then(function (f) {
     if (!f.telefone || f.nao_chamar || f.pode_ligar === false) return;
     junta(caixa, [el("span", null, [el("span", { "class": "nota", text: f.nome ? "Telefone de " + f.nome : "Telefone" }), el("b", { text: f.telefone })]),
-      link("Ligar", "tel:" + f.telefone.replace(/[^\d+]/g, ""), { "class": "bt quieto pequeno", k: "ligar-tel", "aria-label": "Ligar para " + f.telefone }),
+      link("Ligar", "tel:" + f.telefone.replace(/[^\d+]/g, ""), { "class": "bt quieto pequeno", k: "ligar-tel", "aria-label": "Ligar para " + f.telefone, on: { click: function () { LIGOU = f.id; } } }),
       botao("Copiar número", { "class": "bt quieto pequeno", k: "copiar-tel" }, function () { copiar(f.telefone); })]);
     caixa.hidden = false;
   }, function () {});

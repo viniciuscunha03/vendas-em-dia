@@ -94,14 +94,14 @@ function cabecalhoFicha(f) {
     el("div", { "class": "cl-contato" }, [
       el("span", { "class": "cl-tel" }, f.telefone ? [icone("tel", 18), el("b", { text: f.telefone }),
         /* 10/12 (vendedora, 15h24): quem pediu para não ser chamado fica sem Ligar (e, desde as 17h, sem Copiar) */
-        nc ? null : link("Ligar", "tel:" + f.telefone.replace(/[^\d+]/g, ""), { "class": "ligacao", k: "f-ligar", "aria-label": "Ligar para " + f.telefone }),
+        nc ? null : link("Ligar", "tel:" + f.telefone.replace(/[^\d+]/g, ""), { "class": "ligacao", k: "f-ligar", "aria-label": "Ligar para " + f.telefone, on: { click: function () { LIGOU = f.id; } } }),
         nc ? null : el("button", { type: "button", "class": "ligacao", k: "f-copiar", "aria-label": "Copiar telefone", on: { click: function () { copiar(f.telefone); } } }, "Copiar")] : [icone("tel", 18), "Sem telefone"]),
       el("span", { "class": "cl-mail" }, [icone("email", 18), el("span", { text: f.email || "Sem e-mail" })])]),
     /* sobra da tarefa 16 (usuária de teste, 12/12 04h): o Pietro, só para entrega, como segundo contato, com Ligar */
     (f.outros_contatos || []).length ? el("ul", { "class": "cl-outros", "aria-label": "Outros contatos", k: "f-outros" }, f.outros_contatos.map(function (o, i) {
       return el("li", null, [el("span", { "class": "cl-outro-tx", text: o.texto }),
         el("span", { "class": "cl-tel" }, [icone("tel", 18), el("b", { text: o.telefone }),
-          nc ? null : link("Ligar", "tel:" + o.telefone.replace(/[^\d+]/g, ""), { "class": "ligacao", k: "f-outro-ligar:" + i, "aria-label": "Ligar para " + o.telefone }),
+          nc ? null : link("Ligar", "tel:" + o.telefone.replace(/[^\d+]/g, ""), { "class": "ligacao", k: "f-outro-ligar:" + i, "aria-label": "Ligar para " + o.telefone, on: { click: function () { LIGOU = f.id; } } }),
           nc ? null : el("button", { type: "button", "class": "ligacao", k: "f-outro-copiar:" + i, "aria-label": "Copiar telefone " + o.telefone, on: { click: function () { copiar(o.telefone); } } }, "Copiar")])]);
     })) : null,
     el("div", { "class": "cl-etapa" }, [
@@ -131,8 +131,18 @@ function listaVencendo(f) {
     el("ul", null, l.slice(0, mostra).map(function (k) { return el("li", null, [k.texto, el("span", { "class": "nota" + (k.quem === "Cliente" ? " dele" : ""), text: k.quando_rotulo })]); })),
     l.length > mostra ? el("p", { "class": "nota", text: "e mais " + (l.length - mostra) + " em Combinados" }) : null]);
 }
+/* usuária de teste (15/12: "se eu ligar sem rolar, passo vergonha"): o problema aberto, com o Resolvido da etapa 12 da tarefa
+   12, sai de Antes de ligar e vem primeiro. Vale também para quem pediu para não ser chamado: resolver não é contato. */
+function blocoProblema(f) {
+  var p = f.problema_aberto;
+  return p && p.texto ? el("div", { "class": "prob-f", k: "f-problema-aberto" }, [
+    el("p", { "class": "r" }, [icone("alerta", 14), el("span", { text: "Problema aberto " + (p.quando_rotulo || "") })]),
+    botao([icone("check", 18), "Resolvido"], { "class": "bt quieto pequeno", k: "f-resolvido", "aria-label": "Resolvido: " + p.texto },
+      function () { agir("POST", "/api/problemas/" + p.id, { resolvido: true }); }),
+    el("p", { "class": "tx-prob", text: p.texto })]) : null;
+}
 /* usuária de teste (15/12): "Por que falar hoje e embaixo Amanhã, é hoje ou amanhã?". Só diz hoje quando há motivo hoje. */
-function motivoHoje(f) { return !!(vencendo(f).length || f.nota_baixa || f.espera || f.atrasado || f.proximo_rotulo === "Hoje"); }
+function motivoHoje(f) { return !!(vencendo(f).length || f.nota_baixa || f.problema_aberto || f.espera || f.atrasado || f.proximo_rotulo === "Hoje"); }
 function blocoPorQue(f, escreveu) {
   var acoes = el("div", { "class": "acoes-ficha" }, [
     /* 10/12 18h (vendedora, 17h24): quem pediu para não ser chamado não tem ação em destaque nem "Mudar" o próximo passo */
@@ -146,7 +156,7 @@ function blocoPorQue(f, escreveu) {
   var titulo = f.nao_chamar ? "Próximo passo" : f.encerrado ? "Não chamar" : motivoHoje(f) ? "Por que falar hoje" : "Próximo passo";
   return el("section", { "class": "bloco-f porque-f", "aria-label": titulo }, [
     el("h2", { text: titulo }),
-    listaVencendo(f),
+    blocoProblema(f), listaVencendo(f),
     /* usuária de teste (13/12, cenário do detrator): a nota baixa que espera a ligação vem antes do próximo passo */
     f.nota_baixa ? el("div", { "class": "proximo", k: "f-nota-baixa" }, [el("div", { "class": "tx" }, [
       el("div", { text: f.nota_baixa.texto }),
@@ -248,7 +258,7 @@ function telaFicha(id, lado) {
    deve precisar de novo (data do pedido + quantidade / média por mês, em dias). Itens nulos ou sem quantidade
    são ignorados; sem item válido, não há tabela. Sem pedido e sem nada abaixo, o bloco some.
    Lugares já previstos, que só aparecem quando a ficha trouxer o dado (etapas 4 e 5 da tarefa 12):
-   f.ultimo_combinado e f.problema_aberto ({ texto, quando_rotulo }). "O que a pessoa contou" espera a tarefa 8. */
+   f.ultimo_combinado ({ texto, quando_rotulo }). "O que a pessoa contou" espera a tarefa 8. */
 var DIAS_MES = 30.4375; /* o mesmo de servidor/giro.py */
 function numBR(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
 function vezesBR(r) { return r >= 10 ? numBR(r) : String(Math.round(r * 10) / 10).replace(".", ","); }
@@ -318,17 +328,8 @@ function blocoAntesDeLigar(f) {
   /* usuária de teste (14/12): o último combinado só aparece quando diz algo que "Por que falar hoje", logo acima, não disse */
   var uc = f.ultimo_combinado;
   if (uc && (ehProximoPasso(f, uc.texto, uc.prazo) || vencendo(f).some(function (k) { return k.id === uc.id; }))) uc = null;
-  [["Último combinado", uc], ["Problema aberto", f.problema_aberto]].forEach(function (par) {
-    var x = par[1];
-    if (!x || !x.texto) return;
-    /* quando vai na linha do rótulo ("Problema aberto desde 27/11"), para o Registrar contato seguir na primeira tela em 390 px */
-    var q = x.quando_rotulo || "", sep = /^desde /.test(q) ? " " : ": ";
-    var linha = el("p", { "class": "antes-l" }, [el("span", { "class": "r", text: par[0] + (q ? sep + q.charAt(0).toLowerCase() + q.slice(1) : "") }), x.texto]);
-    /* etapa 12: o problema sai da ficha com "Resolvido", e o aviso traz Desfazer */
-    partes.push(par[1] === f.problema_aberto && x.id ? el("div", { "class": "antes-prob" }, [linha,
-      botao([icone("check", 18), "Resolvido"], { "class": "bt quieto pequeno", k: "f-resolvido", "aria-label": "Resolvido: " + x.texto },
-        function () { agir("POST", "/api/problemas/" + x.id, { resolvido: true }); })]) : linha);
-  });
+  if (uc && uc.texto) partes.push(el("p", { "class": "antes-l" }, [
+    el("span", { "class": "r", text: "Último combinado" + (uc.quando_rotulo ? ": " + uc.quando_rotulo.charAt(0).toLowerCase() + uc.quando_rotulo.slice(1) : "") }), uc.texto]));
   /* tarefa 12, etapa 5: o que a pessoa contou (lado pessoal confirmado pela vendedora, com Desfazer na linha do tempo), só para lembrar */
   var ct = f.contou && f.contou.itens && f.contou.itens.length ? f.contou : null;
   if (ct) partes.push(el("div", { "class": "antes-contou", k: "f-contou" }, [el("p", { "class": "antes-l" }, [el("span", { "class": "r", text: "Para lembrar na conversa" })]),
@@ -387,10 +388,12 @@ function folhaProblema(f) {
   abrirFolha("Reclamação de " + f.nome, [el("p", { "class": "nota", k: "problema-aviso", text: "Vira problema aberto em Tarefas. O prazo conta 48 horas só do seu horário de trabalho, por isso cai alguns dias à frente; a data aparece ao salvar. Enquanto estiver aberto, a nota não pode ser pedida." }),
     campo("O que aconteceu", texto), erro, salvar]);
 }
+var LIGOU = null; /* o último cliente em que ela tocou em Ligar */
 function folhaRegistrar(f) {
   var tipos = [["whatsapp", "WhatsApp"], ["ligacao", "Ligação"], ["email", "E-mail"], ["reuniao", "Reunião"], ["anotacao", "Anotação"]];
   /* usuária de teste (13/12, nota baixa): com a ligação da nota esperando, a folha já vem em Ligação e diz o que acontece */
-  var nb = f.nota_baixa, padrao = nb ? "ligacao" : "whatsapp";
+  /* usuária de teste (15/12: "vem marcado WhatsApp mesmo quando liguei"): tocou em Ligar neste cliente, vem Ligação */
+  var nb = f.nota_baixa, padrao = nb || LIGOU === f.id ? "ligacao" : "whatsapp";
   var grupo = el("div", { "class": "radios", role: "radiogroup", "aria-label": "Como foi" }, tipos.map(function (t) {
     return el("label", null, [el("input", { type: "radio", name: "reg-tipo", value: t[0], checked: t[0] === padrao ? true : null, k: "reg-" + t[0] }), t[1]]);
   }));
@@ -398,8 +401,10 @@ function folhaRegistrar(f) {
     return el("label", null, [el("input", { type: "radio", name: "reg-res", value: t[0], checked: i === 0 ? true : null }), t[1]]);
   }));
   var texto = el("textarea", { id: "reg-texto", rows: "3", maxlength: "2000", placeholder: "O que conversaram", k: "reg-texto" });
-  var passo = el("input", { type: "text", id: "reg-passo", maxlength: "140", value: f.proximo_passo || "", k: "reg-passo" });
-  var data = el("input", { type: "date", id: "reg-data", value: f.proximo_data || "", k: "reg-data" });
+  /* usuária de teste (15/12): o próximo passo vencido vinha escrito de novo e a cliente seguia atrasada depois da ligação */
+  var venceu = !!f.proximo_data && (f.atrasado || f.proximo_rotulo === "Hoje");
+  var passo = el("input", { type: "text", id: "reg-passo", maxlength: "140", value: venceu ? "" : f.proximo_passo || "", k: "reg-passo" });
+  var data = el("input", { type: "date", id: "reg-data", value: venceu ? "" : f.proximo_data || "", k: "reg-data" });
   var erro = erroCampo();
   var salvar = botao("Salvar", { "class": "bt cheio", k: "reg-salvar" }, function () {
     var tp = FOLHA.querySelector("input[name=reg-tipo]:checked"), rs = FOLHA.querySelector("input[name=reg-res]:checked");
@@ -409,7 +414,9 @@ function folhaRegistrar(f) {
     nb ? el("p", { "class": "nota", k: "reg-nota-baixa", text: "Ligação com Respondeu tira de Tarefas o Ligar sobre a " + nb.nota + "." }) : null,
     el("fieldset", { "class": "campo", style: null }, [el("legend", { "class": "rot", text: "Como foi" }), grupo]),
     el("fieldset", { "class": "campo" }, [el("legend", { "class": "rot", text: "Resultado" }), res]),
-    campo("Anotação", texto), campo("Próximo passo", passo), campo("Data do próximo passo", data), erro, salvar]);
+    campo("Anotação", texto),
+    venceu ? el("p", { "class": "nota", k: "reg-venceu", text: "Com Respondeu, \"" + (f.proximo_passo || "o retorno") + "\" fica feito. Escreva só o que vem depois, se tiver." }) : null,
+    campo("Próximo passo", passo), campo("Data do próximo passo", data), erro, salvar]);
 }
 function folhaProximo(f) {
   var passo = el("input", { type: "text", id: "px-passo", maxlength: "140", value: f.proximo_passo || "", k: "px-passo" });
