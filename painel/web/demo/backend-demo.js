@@ -536,13 +536,13 @@
   function feitoFicaNoDia(fazer, retorno, sem) {
     var antes = itensDoDia();
     fazer();
-    var h = hoje(), ag = agora(), depois = itensDoDia(), novos = {};
+    var h = hoje(), ag = agora(), depois = itensDoDia(), novos = {}, marcados = plano(h, "estados", {});
     if (retorno && !antes["c-" + retorno[0]]) {
       var cid = retorno[0], bl = retorno[2] < h ? ["b-atrasados", "retorno_vencido", "Retornos atrasados"] : ["b-retorno-hoje", "retorno_hoje", "Retornos de hoje"];
       antes["c-" + cid] = { bloco: { id: bl[0], tipo: "sugestao", categoria: bl[1], titulo: bl[2], pede: minutos(jornada().inicio), fim: null, unico: false },
         item: { id: "c-" + cid, titulo: nomeCliente(um("contatos", cid)), motivo: retorno[1], prioridade: "hoje", duracao: 5, acao: { tipo: "contato", contato_id: cid }, selo: "", mensagem: true, estado: "pendente" } };
     }
-    Object.keys(antes).forEach(function (iid) { if (!depois[iid] && iid !== sem && estadoDerivado(antes[iid].item, h, ag) === "feito") novos[iid] = antes[iid]; });
+    Object.keys(antes).forEach(function (iid) { if (!depois[iid] && iid !== sem && (marcados[iid] === "feito" || estadoDerivado(antes[iid].item, h, ag) === "feito")) novos[iid] = antes[iid]; });
     if (Object.keys(novos).length) definirPlano(h, "feitos", Object.assign({}, plano(h, "feitos", {}), novos));
   }
   function estadoDerivado(it, h, ag) {
@@ -569,7 +569,7 @@
     var rotulo = String(c.rotulo || "Mudança no dia").slice(0, 80);
     if (c.inicial) { if (plano(h, "ref", null) == null) semDiario(function () { definirPlano(h, "ref", parseInt(c.ref, 10) || 0); }); guardar(); return { ok: true }; }
     var avisos = [];
-    grupo(rotulo, function () {
+    grupo(rotulo, function () { feitoFicaNoDia(function () {
       var ests = c.estados || {};
       if (Object.keys(ests).length) {
         var atual = plano(h, "estados", {});
@@ -588,7 +588,7 @@
       });
       if ("ref" in c) definirPlano(h, "ref", c.ref != null ? parseInt(c.ref, 10) : null);
       if ("fechado" in c) definirPlano(h, "fechado", c.fechado);
-    });
+    }); });
     return { ok: true, mensagem: rotulo, desfazer: true };
   }
   /* igual a servidor/nucleo.py _ligacao_da_nota: marcar que ligou registra a ligação de hoje; voltar à lista a tira */
@@ -598,10 +598,31 @@
     if (feita && !ja.length) novaAtividade("ligacao", titulo, "Marcado em Tarefas: " + motivo, cid, primeiro("atividade", at.id, "negocio"));
     if (!feita) ja.forEach(function (x) { apagar("atividades", x.id); });
   }
+  /* iguais a servidor/nucleo.py _cumprir_retorno e _voltar_contato */
+  function cumprirRetorno(cid) {
+    var h = hoje(), ant = proximoDoCliente(um("contatos", cid));
+    if (!ant[1] || ant[1] > h) return "";
+    var saiu = plano(h, "retornos_feitos", {}); saiu[String(cid)] = ant;
+    definirPlano(h, "retornos_feitos", saiu);
+    mudarProximoDoCliente(cid, "", "");
+    return ". Sem próximo passo marcado";
+  }
+  function voltarContato(cid) {
+    var h = hoje(), saiu = plano(h, "retornos_feitos", {}), volta = saiu[String(cid)];
+    atividadesDe(cid).filter(function (a) { return a.tipo === "anotacao" && a.corpo.indexOf("Marcado em Tarefas") === 0 && String(a.quando).slice(0, 10) === h; })
+      .forEach(function (a) { apagar("atividades", a.id); });
+    if (!volta) return;
+    delete saiu[String(cid)]; definirPlano(h, "retornos_feitos", saiu);
+    todos("retornos", function (r) { return r.contato_id === cid && r.vence === volta[1] && r.fechado_em.slice(0, 10) === h; }).forEach(function (r) { apagar("retornos", r.id); });
+    mudarProximoDoCliente(cid, volta[0], volta[1]);
+  }
   function efeitoDoEstado(it, e) {
     var a = it.acao;
-    if (a.tipo === "contato" && (e === "feito" || e === "sem_resposta"))
+    if (a.tipo === "contato" && (e === "feito" || e === "sem_resposta")) {
       novaAtividade("anotacao", e === "feito" ? "Respondeu" : "Sem resposta", "Marcado em Tarefas: " + it.motivo, a.contato_id, a.negocio_id, { resultado: e === "feito" ? "respondeu" : "sem_resposta" });
+      return e === "feito" ? cumprirRetorno(a.contato_id) : "";
+    }
+    if (a.tipo === "contato" && e === "pendente") voltarContato(a.contato_id);
     if (a.tipo === "tarefa") { atualizar("atividades", a.atividade_id, { feito: e === "feito" ? 1 : 0 }); tarefaMudou(a.atividade_id, e === "feito"); }
     if (a.tipo === "cobranca") atualizar("combinados", a.combinado_id, { cobrado_em: e === "feito" ? agora() : "" });
     if (a.tipo === "problema") { atualizar("atividades", a.atividade_id, { feito: e === "feito" ? 1 : 0 }); /* Resolvido no dia vale como na ficha (igual ao servidor) */
