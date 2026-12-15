@@ -790,7 +790,7 @@ class Painel(Reunioes):
         a = it["acao"]
         if a["tipo"] == "contato" and est in ("feito", "sem_resposta"):
             self.nova_atividade("anotacao", "Respondeu" if est == "feito" else "Sem resposta",
-                                "Marcado no Hoje: " + it["motivo"], a["contato_id"], a.get("negocio_id"),
+                                "Marcado em Tarefas: " + it["motivo"], a["contato_id"], a.get("negocio_id"),
                                 resultado="respondeu" if est == "feito" else "sem_resposta")
         if a["tipo"] == "tarefa":
             self.reg.atualizar("atividades", a["atividade_id"], {"feito": 1 if est == "feito" else 0})
@@ -812,9 +812,9 @@ class Painel(Reunioes):
         titulo = "Ligação sobre a " + at["titulo"].lower()
         hoje = self.hoje()
         ja = [x for x in self.atividades_de(cid) if x["tipo"] == "ligacao" and x["titulo"] == titulo
-              and x["corpo"].startswith("Marcado no Hoje") and x["quando"][:10] == hoje]
+              and x["corpo"].startswith("Marcado em Tarefas") and x["quando"][:10] == hoje]
         if feita and not ja:
-            self.nova_atividade("ligacao", titulo, "Marcado no Hoje: " + motivo, cid, self.reg.primeiro("atividade", at["id"], "negocio"))
+            self.nova_atividade("ligacao", titulo, "Marcado em Tarefas: " + motivo, cid, self.reg.primeiro("atividade", at["id"], "negocio"))
         if not feita:
             for x in ja:
                 self.reg.apagar("atividades", x["id"])

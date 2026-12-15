@@ -120,7 +120,8 @@ def principal():
             pg.keyboard.press("Escape")
             pg.wait_for_timeout(300)
             if antes:
-                pg.evaluate("location.hash = '#/clientes'")
+                # 15/12: desde 10/12 cada dica só aparece na tela de que fala (navegador_dica_tela.py); a primeira é do Início
+                pg.evaluate("location.hash = '#/inicio'")
                 pg.wait_for_timeout(500)
                 if not pg.evaluate(DICA):
                     falhas.append("%s: a dica de uso não voltou na tela seguinte" % nome)

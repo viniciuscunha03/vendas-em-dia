@@ -19,8 +19,10 @@ def montar():
             raise SystemExit("Proibido em %s: %s" % (os.path.basename(c), m.group(0)))
         partes.append("/* ---- %s ---- */\n%s" % (os.path.basename(c), texto))
     saida = "\n".join(partes)
-    with open(os.path.join(RAIZ, "web", "app.js"), "w", encoding="utf-8") as f:
+    destino = os.path.join(RAIZ, "web", "app.js")
+    with open(destino + ".novo", "w", encoding="utf-8") as f:  # troca de uma vez só, como a demonstração
         f.write(saida)
+    os.replace(destino + ".novo", destino)
     return saida
 
 

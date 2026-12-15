@@ -566,14 +566,14 @@
   /* igual a servidor/nucleo.py _ligacao_da_nota: marcar que ligou registra a ligação de hoje; voltar à lista a tira */
   function ligacaoDaNota(at, cid, motivo, feita) {
     var titulo = "Ligação sobre a " + at.titulo.toLowerCase(), h = hoje();
-    var ja = atividadesDe(cid).filter(function (x) { return x.tipo === "ligacao" && x.titulo === titulo && x.corpo.indexOf("Marcado no Hoje") === 0 && String(x.quando).slice(0, 10) === h; });
-    if (feita && !ja.length) novaAtividade("ligacao", titulo, "Marcado no Hoje: " + motivo, cid, primeiro("atividade", at.id, "negocio"));
+    var ja = atividadesDe(cid).filter(function (x) { return x.tipo === "ligacao" && x.titulo === titulo && x.corpo.indexOf("Marcado em Tarefas") === 0 && String(x.quando).slice(0, 10) === h; });
+    if (feita && !ja.length) novaAtividade("ligacao", titulo, "Marcado em Tarefas: " + motivo, cid, primeiro("atividade", at.id, "negocio"));
     if (!feita) ja.forEach(function (x) { apagar("atividades", x.id); });
   }
   function efeitoDoEstado(it, e) {
     var a = it.acao;
     if (a.tipo === "contato" && (e === "feito" || e === "sem_resposta"))
-      novaAtividade("anotacao", e === "feito" ? "Respondeu" : "Sem resposta", "Marcado no Hoje: " + it.motivo, a.contato_id, a.negocio_id, { resultado: e === "feito" ? "respondeu" : "sem_resposta" });
+      novaAtividade("anotacao", e === "feito" ? "Respondeu" : "Sem resposta", "Marcado em Tarefas: " + it.motivo, a.contato_id, a.negocio_id, { resultado: e === "feito" ? "respondeu" : "sem_resposta" });
     if (a.tipo === "tarefa") { atualizar("atividades", a.atividade_id, { feito: e === "feito" ? 1 : 0 }); tarefaMudou(a.atividade_id, e === "feito"); }
     if (a.tipo === "cobranca") atualizar("combinados", a.combinado_id, { cobrado_em: e === "feito" ? agora() : "" });
     if (a.tipo === "problema") { atualizar("atividades", a.atividade_id, { feito: e === "feito" ? 1 : 0 }); /* Resolvido no dia vale como na ficha (igual ao servidor) */

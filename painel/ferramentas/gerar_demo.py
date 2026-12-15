@@ -61,8 +61,10 @@ def gerar():
     assert "<style>" in corpo and "<script>" in corpo and "Content-Security-Policy" in corpo
     os.makedirs(os.path.join(RAIZ, "demo"), exist_ok=True)
     saida = os.path.join(RAIZ, "demo", "painel-demo.html")
-    with open(saida, "w", encoding="utf-8") as f:
+    # troca de uma vez só: quem abre a demonstração no meio da gravação (outro teste) pegava o arquivo pela metade
+    with open(saida + ".novo", "w", encoding="utf-8") as f:
         f.write(corpo)
+    os.replace(saida + ".novo", saida)
     return saida
 
 

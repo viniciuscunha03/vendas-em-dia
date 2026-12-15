@@ -165,6 +165,9 @@ def rodar(b, largo, falhas):
 
     # 3b. revisor (15/12): o Desfazer do Confirmar tudo fica na ficha e, se ela volta, na Reunião registrada, enquanto
     # for a última gravação
+    textos_l = pg.locator("[data-k=f-entrou] ul").bounding_box()["width"] / pg.locator("[data-k=f-entrou]").bounding_box()["width"]
+    if textos_l < 0.85:  # revisor (15/12): aberta, a lista não pode ficar espremida pela coluna do Desfazer
+        falhas.append("%s: a lista aberta do Entrou agora usa só %d%% da largura" % (nome, textos_l * 100))
     if not pg.locator("[data-k=f-entrou-desfazer]").is_visible():
         falhas.append("%s: a ficha não tem o Desfazer do Confirmar tudo" % nome)
     pg.go_back()

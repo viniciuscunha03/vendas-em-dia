@@ -1824,6 +1824,7 @@ function blocoAntesDeLigar(f) {
   var recl = ult && (f.linha || []).filter(function (a) {
     return a.tipo !== "pedido" && (a.quando || "").slice(0, 10) >= ult.data && /^(reclamou|reclamação|problema aberto)/i.test(a.titulo || "");
   })[0];
+  if (recl && (f.linha || []).some(function (a) { return a.titulo === "Problema resolvido" && a.quando >= recl.quando; })) recl = null;
   var itens = ult && Array.isArray(ult.itens) ? ult.itens.filter(function (i) { return i && i.produto && Number(i.quantidade) > 0; }) : [];
   if (itens.length) {
     var sit = pd.lista && pd.lista[0] && pd.lista[0].situacao;

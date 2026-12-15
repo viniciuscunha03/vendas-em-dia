@@ -339,7 +339,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .acoes-ficha{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--e2)}
 .acoes-ficha .cheio,.acoes-ficha > .bt:first-child{grid-column:1 / -1} /* 12/12: Registrar contato quieto (não chamar) também ocupa a linha toda no celular */
 .acoes-ficha .bt{padding:0 var(--e2)}
-.bloco-f{background:var(--papel);border-radius:var(--raio);padding:var(--e4);display:grid;gap:var(--e2)}
+/* revisor (15/12): sem o minmax, o conteúdo mais largo esticava o cartão para fora da tela em celular de 360 e 320 px */
+.bloco-f{background:var(--papel);border-radius:var(--raio);padding:var(--e4);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--e2)}
 .bloco-f > h2{font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--suave);display:flex;align-items:center;gap:var(--e2)}
 .bloco-f > h2 .dir{margin-left:auto;font-weight:var(--p-normal)}
 .bloco-f.proximo-f{background:transparent;padding:var(--e1) 2px}
@@ -372,6 +373,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .entrou-l{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--e2)}
 .entrou-l > :first-child{flex:1;min-width:0}
 .entrou-l .bt{flex:none}
+/* com a lista aberta, o texto usa a largura toda e o Desfazer vai para baixo dela */
+.entrou-l:has(> details[open]){flex-wrap:wrap}
+.entrou-l:has(> details[open]) > :first-child{flex-basis:100%}
 .antes-contou ul{margin:var(--e1) 0 0;padding-left:var(--e4);list-style:disc;display:grid;gap:var(--e1);font-size:var(--t-corpo)}
 .antes-prob{display:flex;align-items:center;gap:var(--e3)}
 .antes-prob .antes-l{flex:1;min-width:0}
@@ -436,13 +440,13 @@ body.arrasto{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .dia-ag{display:grid;gap:var(--e2);align-content:start}
 .dia-ag > h2{font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--suave);display:flex;gap:var(--e2);align-items:center;min-height:32px}
 .dia-ag > h2 .selo{background:var(--destaque-fundo);color:var(--destaque)}
-.ev{display:grid;grid-template-columns:56px 1fr;gap:var(--e4);align-items:start}
+.ev{display:grid;grid-template-columns:56px minmax(0,1fr);gap:var(--e4);align-items:start}
 .ev .h{font-weight:var(--p-medio);font-size:var(--t-corpo);padding-top:var(--e3);text-align:right;line-height:1.15}
 .ev .h small{display:block;font-weight:var(--p-normal);font-size:var(--t-meta);color:var(--suave)}
 .ev.cliente .t::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--destaque);margin-right:var(--e2);vertical-align:2px}
 .ev.passado .cx{background:transparent;box-shadow:inset 0 0 0 1px var(--traco)}
 .ev.passado .h,.ev.passado .t{color:var(--suave)}
-.ev .corpo-ev{display:grid;gap:var(--e2);padding:var(--e1) var(--e1) var(--e2) var(--e4)}
+.ev .corpo-ev{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--e2);padding:var(--e1) var(--e1) var(--e2) var(--e4)}
 .ev .corpo-ev:has(> .abre-ev:only-child){padding-bottom:var(--e1)}
 .ev .corpo-ev > .selo{justify-self:start}
 .ev .abre-ev .t .selo{margin-right:var(--e2);vertical-align:2px;white-space:nowrap}
@@ -780,8 +784,8 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .entrada form{display:grid;gap:var(--e3)}
 
 /* =============================================================== CELULAR: ficha e Hoje */
-.hoje-grade{display:grid;gap:var(--e2)}
-.hoje-dir{display:grid;gap:var(--e2)}
+.hoje-grade{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--e2)}
+.hoje-dir{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--e2)}
 @media (max-width:899px){
   .so-computador{display:none !important}
   .ficha-grade,.ficha-grade > .sec{display:contents}
@@ -1097,7 +1101,7 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .lin.cli + .lin.cli,.cl-corpo .lista li + li{border-top:1px solid var(--traco)}
 .cl-total{font-size:var(--t-meta);color:var(--suave);padding:0 var(--e3)}
 /* 09/12 15h: ficha numa coluna só e uma rolagem só (a da página); nada de colunas rolando por conta própria */
-.ficha-col{display:grid;gap:var(--e3);max-width:760px;min-width:0}
+.ficha-col{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--e3);max-width:760px;min-width:0}
 .cl-cab{gap:var(--e3)}
 .cl-quem{font-size:var(--t-item);font-weight:var(--p-medio)}
 .cl-contato{display:flex;flex-wrap:wrap;gap:var(--e2) var(--e5);align-items:center;font-size:var(--t-corpo)}
@@ -1217,3 +1221,16 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .cl-outro-tx{font-size:var(--t-meta);color:var(--suave)}
 .cl-outros .cl-tel{display:inline-flex;align-items:center;gap:var(--e2);flex-wrap:wrap;font-size:var(--t-corpo)}
 .cl-outros svg{flex:none;color:var(--suave)}
+/* celular estreito (revisor, 15/12): as três ações da ficha quebram de linha em vez de sair da tela */
+@media (max-width:374px){
+  .acoes-ficha{display:flex;flex-wrap:wrap;gap:var(--e1)}
+  .acoes-ficha .bt{flex:1 1 auto;padding:0}
+  .cl-tel{flex-wrap:wrap}
+  .cl-tel b{white-space:nowrap}
+  .cl-tel .ligacao{padding:0 var(--e1)}
+  .acoes-ficha > .bt:first-child{flex-basis:100%}
+}
+@media (max-width:340px){
+  .aba .rot{letter-spacing:-.05em}
+  .conta-nav{left:calc(50% + 2px);padding:0 4px}
+}
