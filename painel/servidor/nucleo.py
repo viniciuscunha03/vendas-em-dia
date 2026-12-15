@@ -1434,13 +1434,27 @@ class Painel(Reunioes):
                     linha=[x for x in linha if not (x["tipo"] == "tarefa" and not x["feito"])], tarefas=tarefas, conversas=convs,
                     combinados=self.combinados_do_cliente(cid), proxima_reuniao=self.proxima_reuniao(cid),
                     ultimo_combinado=self.ultimo_combinado(cid), combinados_vencendo=self.combinados_vencendo(cid), problema_aberto=self.problema_aberto(cid),
-                    nota_baixa=self.nota_baixa_aberta(cid), contou=self.o_que_contou(c, linha),
+                    passo_seguinte=self.passo_seguinte(c), nota_baixa=self.nota_baixa_aberta(cid), contou=self.o_que_contou(c, linha),
                     whatsapp=bool(c["telefone"]) and not l["nao_chamar"], espera=esp,
                     # 10/12 (vendedora, 15h24): quem pediu para não ser chamado não tem Ligar nem E-mail ativos
                     pode_ligar=bool(c["telefone"]) and not l["nao_chamar"], pode_email=bool(c["email"]) and not l["nao_chamar"],
                     # usuária de teste (12/12, 10h20): a trava do pedido da nota aparece na ficha, antes de tocar
                     pedir_nota={k: v for k, v in self.pesquisa_nota(cid).items() if k != "texto"},
                     outros_contatos=outros_contatos(linha, c["telefone"]))
+
+    def passo_seguinte(self, c):
+        """Usuária de teste (15/12: "resolvo a reclamação e esqueço a cotação de R$ 4.800"): sem próximo passo marcado, a ficha
+        lembra o passo seguinte que já estava anotado na base de clientes. Só sugere; ela marca com um toque. O que já foi
+        próximo passo não volta. Passa pelo filtro de dado sensível. Igual na demonstração (passoSeguinte)."""
+        passo, data = self.proximo_do_cliente(c)
+        if passo or data or self.nao_chamar(c) or c["etapa"] == "Encerrado":
+            return None
+        base = self.crm.get((c["email"] or "").lower()) or {}
+        feitos = {r["passo"] for r in self.reg.todos("retornos", "contato_id=?", (c["id"],))}
+        for x in base.get("seguintes", []):
+            if x["data"] >= self.hoje() and x["passo"] not in feitos and not sensivel.tem_sensivel(x["passo"]):
+                return {"passo": x["passo"], "data": x["data"], "data_rotulo": u.ddmm(x["data"])}
+        return None
 
     def o_que_contou(self, c, linha):
         """Tarefa 12, etapa 5: o que a pessoa contou, para o Antes de ligar. Só lembrete, nunca mensagem pronta.

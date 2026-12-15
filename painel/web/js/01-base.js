@@ -138,7 +138,7 @@ window.addEventListener("hashchange", function () { CUMPRIR = null; });
 /* com a pergunta na ficha, o aviso não repete o combinado (revisor, 15/12) */
 function avisarFeito(r) {
   CUMPRIR = (r && r.cumprir) || null;
-  if (r && r.mensagem) avisar(CUMPRIR && /^clientes\//.test(ESTADO.rota) ? r.mensagem.replace(". Ainda aberto: " + CUMPRIR.texto, "") : r.mensagem, !!r.desfazer);
+  if (r && r.mensagem) avisar(CUMPRIR && document.querySelector(".porque-f") ? r.mensagem.replace(". Ainda aberto: " + CUMPRIR.texto, "") : r.mensagem, !!r.desfazer);
 }
 /* ações que mudam algo: mostram aviso com Desfazer e redesenham */
 function agir(metodo, caminho, corpo, depois) {

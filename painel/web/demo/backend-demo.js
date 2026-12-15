@@ -955,7 +955,7 @@
         giro: giroPorProduto(ps.map(function (p) { return { data: p.data, itens: JSON.parse(p.itens) }; }), h),
         lista: ps.slice().reverse().map(function (p) { return { numero: p.numero, data_rotulo: ddmmaaaa(p.data), valor_rotulo: dinheiro(p.valor), situacao: p.situacao, itens: JSON.parse(p.itens) }; }) },
       linha: linha.filter(function (x) { return !(x.tipo === "tarefa" && !x.feito); }), tarefas: tarefas, combinados: combinadosDoCliente(cid), proxima_reuniao: proximaReuniao(cid),
-      ultimo_combinado: ultimoCombinado(cid), combinados_vencendo: combinadosVencendo(cid), problema_aberto: problemaAberto(cid), nota_baixa: notaBaixaAberta(cid), contou: oQueContou(c, linha),
+      ultimo_combinado: ultimoCombinado(cid), combinados_vencendo: combinadosVencendo(cid), problema_aberto: problemaAberto(cid), passo_seguinte: passoSeguinte(c), nota_baixa: notaBaixaAberta(cid), contou: oQueContou(c, linha),
       conversas: associados("contato", cid, "conversa").map(function (i) { return { id: i, assunto: um("conversas", i).assunto }; }),
       whatsapp: !!c.telefone && !l.nao_chamar, espera: esp,
       pode_ligar: !!c.telefone && !l.nao_chamar, pode_email: !!c.email && !l.nao_chamar,
@@ -970,6 +970,14 @@
       if (m && !vistos[m[1]]) { vistos[m[1]] = true; saida.push({ texto: (x.corpo.slice(0, m.index) + x.corpo.slice(m.index + m[0].length)).trim(), telefone: m[1] }); }
     });
     return saida;
+  }
+  /* sem próximo passo marcado, o seguinte que já estava na base de clientes (igual a servidor/nucleo.py, passo_seguinte) */
+  function passoSeguinte(c) {
+    var p = proximoDoCliente(c);
+    if (p[0] || p[1] || naoChamarDe(c) || c.etapa === "Encerrado") return null;
+    var base = (window.CRM_BASE || {})[(c.email || "").toLowerCase()] || {}, feitos = todos("retornos", function (r) { return r.contato_id === c.id; }).map(function (r) { return r.passo; });
+    var x = (base.seguintes || []).filter(function (s) { return s.data >= hoje() && feitos.indexOf(s.passo) < 0 && !SENSIVEL.tem(s.passo); })[0];
+    return x ? { passo: x.passo, data: x.data, data_rotulo: ddmm(x.data) } : null;
   }
   /* tarefa 12, etapa 5: o que a pessoa contou, para o Antes de ligar (igual a servidor/nucleo.py, o_que_contou) */
   function oQueContou(c, linha) {  /* só o lado pessoal confirmado pela vendedora (decisão de 08/12) */

@@ -66,6 +66,17 @@ def rodar(b, largo, falhas):
     if "Verificar a entrega atrasada" in pg.locator(".porque-f").inner_text() or pg.evaluate(
             "async () => (await api('GET', '/api/clientes/1')).combinados.nos.abertos.length"):
         falhas.append("%s: o Cumpri não cumpriu o combinado" % nome)
+    # usuária de teste (15/12: "esqueço a venda"): feito o próximo passo, a ficha lembra o seguinte, e um toque marca
+    pg.click("[data-k=f-registrar]")
+    pg.locator("input[name=reg-res][value=respondeu]").check()
+    pg.click("[data-k=reg-salvar]")
+    pg.wait_for_selector("[data-k=f-seguinte-marcar]")
+    if pg.evaluate("document.documentElement.scrollWidth > innerWidth") or pg.locator("[data-k=f-seguinte-marcar]").bounding_box()["height"] < 44 - 0.5:
+        falhas.append("%s: o passo seguinte sai da tela ou tem botão pequeno" % nome)
+    pg.click("[data-k=f-seguinte-marcar]")
+    pg.wait_for_selector("[data-k=f-seguinte]", state="detached")
+    if "Responder a cotação de 1000 caixas" not in pg.locator(".porque-f .proximo").last.inner_text():
+        falhas.append("%s: o Marcar não pôs a cotação como próximo passo" % nome)
     # o mesmo com um combinado atrasado, que a ficha já mostra no alto: aparece uma vez só, na pergunta
     pg.evaluate("""async () => { await api('POST', '/api/agenda', { titulo: 'Conversa', data: '2026-12-04', inicio: '09:00', fim: '09:30', contato_id: 6 })
       .then(e => api('POST', '/api/pos/' + e.id + '/confirmar', { campos: { combinados: [{ quem: 'Nós', tipo: 'tarefa', texto: 'Mandar foto da caixa', data: '2026-12-05' }] }, quais: ['combinados'] }));
