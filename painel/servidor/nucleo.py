@@ -714,7 +714,7 @@ class Painel(Reunioes):
             for it in b["itens"]:
                 it["estado"] = marcados.get(it["id"]) or self._estado_derivado(it, hoje, agora)
                 if it["acao"]["tipo"] == "contato":
-                    it["como"] = self._como_foi(it["acao"]["contato_id"], b["id"], hoje) if it["estado"] == "feito" else ""
+                    it["como"] = self._como_foi(it["acao"]["contato_id"], b["id"], hoje) if it["estado"] in ("feito", "sem_resposta") else ""
 
         pri = self.sugestao("prioridades", "dia", int(hoje.replace("-", "")))
         return {"data": hoje, "agora": agora[11:16], "dia_rotulo": u.rotulo_dia(hoje), "jornada": J, "blocos": blocos,
@@ -731,12 +731,12 @@ class Painel(Reunioes):
 
     def _como_foi(self, cid, bloco, hoje):
         """Revisor (15/12): Fechar o dia dizia "retorno feito" com o retorno ainda na ficha. "retorno" só quando ele saiu;
-        "tentou" quando o último contato de hoje ficou sem resposta, também com o retorno remarcado. Igual na demonstração (comoFoi)."""
+        quando o último contato de hoje ficou sem resposta, "tentou" (o retorno segue vencido) ou "remarcou". Igual na demonstração (comoFoi)."""
         ult = [a for a in self.atividades_de(cid) if a["tipo"] in TIPOS_CONTATO and a["feito"] and a["quando"][:10] == hoje
                and a["resultado"] not in ("nota", "detrator")]
-        if ult and ult[-1]["resultado"] == "sem_resposta":
-            return "tentou"
         data = self.proximo_do_cliente(self.reg.um("contatos", cid))[1]
+        if ult and ult[-1]["resultado"] == "sem_resposta":
+            return "tentou" if data and data <= hoje else "remarcou"
         return "retorno" if bloco in ("b-atrasados", "b-retorno-hoje") and not (data and data <= hoje) else "contato"
 
     def _itens_do_dia(self):

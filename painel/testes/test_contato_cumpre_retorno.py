@@ -178,6 +178,9 @@ class TestContatoCumpreRetorno(unittest.TestCase):
             self.assertEqual(self.como(), [esperado], k)
         chamar(self.p, "POST", "/api/desfazer", {})
         self.registrar(resultado="sem_resposta", proximo_data="2026-12-10")  # remarcado, não feito
+        self.assertEqual(self.como(), ["remarcou"])
+        chamar(self.p, "POST", "/api/desfazer", {})
+        self.marcar("sem_resposta")  # pela lista, o mesmo
         self.assertEqual(self.como(), ["tentou"])
 
     def test_whatsapp_sem_cumprir_o_retorno(self):

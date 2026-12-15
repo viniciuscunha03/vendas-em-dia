@@ -407,6 +407,14 @@ function folhaRegistrar(f) {
   var venceu = !!f.proximo_data && (f.atrasado || f.proximo_rotulo === "Hoje");
   var passo = el("input", { type: "text", id: "reg-passo", maxlength: "140", value: venceu ? "" : f.proximo_passo || "", k: "reg-passo" });
   var data = el("input", { type: "date", id: "reg-data", value: venceu ? "" : f.proximo_data || "", k: "reg-data" });
+  /* a frase acompanha o Resultado (usuária de teste, 15/12: com Sem resposta marcado, a tela ainda falava do Respondeu) */
+  var notaVenceu = venceu ? el("p", { "class": "nota", k: "reg-venceu", role: "status" }) : null;
+  function explicar() {
+    if (!notaVenceu) return;
+    var m = res.querySelector("input:checked"), oque = "\"" + (f.proximo_passo || "O retorno") + "\"";
+    notaVenceu.textContent = m && m.value === "respondeu" ? oque + " fica feito. Escreva só o que vem depois, se tiver." : oque + " continua esperando. Para remarcar, escolha a data nova.";
+  }
+  res.addEventListener("change", explicar); explicar();
   var erro = erroCampo();
   var salvar = botao("Salvar", { "class": "bt cheio", k: "reg-salvar" }, function () {
     var tp = FOLHA.querySelector("input[name=reg-tipo]:checked"), rs = FOLHA.querySelector("input[name=reg-res]:checked");
@@ -418,7 +426,7 @@ function folhaRegistrar(f) {
     el("fieldset", { "class": "campo", style: null }, [el("legend", { "class": "rot", text: "Como foi" }), grupo]),
     el("fieldset", { "class": "campo" }, [el("legend", { "class": "rot", text: "Resultado" }), res]),
     campo("Anotação", texto),
-    venceu ? el("p", { "class": "nota", k: "reg-venceu", text: "Com Respondeu, \"" + (f.proximo_passo || "o retorno") + "\" fica feito. Escreva só o que vem depois, se tiver." }) : null,
+    notaVenceu,
     campo("Próximo passo", passo), campo("Data do próximo passo", data), erro, salvar]);
 }
 function folhaProximo(f) {

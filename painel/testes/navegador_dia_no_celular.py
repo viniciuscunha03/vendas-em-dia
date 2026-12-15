@@ -54,6 +54,10 @@ def checar(b):
         f.append("o próximo passo vencido veio escrito de novo")
     if "fica feito" not in pg.locator("[data-k=reg-venceu]").inner_text():
         f.append("a folha não diz o que acontece com o retorno vencido")
+    pg.locator("input[name=reg-res][value=sem_resposta]").check()
+    if "continua esperando" not in pg.locator("[data-k=reg-venceu]").inner_text():
+        f.append("com Sem resposta, a folha ainda explica o Respondeu")
+    pg.locator("input[name=reg-res][value=respondeu]").check()
     pg.fill("[data-k=reg-texto]", "Quer a tabela nova.")
     pg.fill("[data-k=reg-passo]", "Mandar o preço")
     pg.fill("[data-k=reg-data]", "2026-12-10")
@@ -103,6 +107,8 @@ def checar(b):
     if not livre:
         f.append("algo cobre o Abrir a próxima")
     # 5
+    ligou = pg.evaluate("""async () => { var its = montarDia(await api('GET', '/api/hoje')).todos.filter(i => i.acao.tipo === 'contato' && i.estado === 'pendente');
+      await api('POST', '/api/clientes/' + its[0].acao.contato_id + '/registrar', { tipo: 'ligacao', resultado: 'sem_resposta', texto: '', proximo_passo: '', proximo_data: '' }); return its[0].titulo; }""")
     ir("hoje", "[data-k=topo-fechar]")
     pg.click("[data-k=conta-feito]")
     pg.wait_for_timeout(300)
@@ -122,6 +128,9 @@ def checar(b):
         f.append("Fechar o dia corta nomes: %s" % nomes)
     if "Casa Pimenta: retorno feito" not in pg.locator(".resolvidos").inner_text():
         f.append("Fechar o dia não mostra a ligação para a Casa Pimenta")
+    folha = pg.locator("dialog[open]").inner_text()
+    if "e tentou contato com 1 cliente hoje" not in folha or "Tentou contato" not in folha or ligou not in folha:
+        f.append("Fechar o dia conta como resolvido quem ela só tentou contatar: %s" % folha[:200])
     pg.click("[data-k=fechar-sim]")
     pg.wait_for_timeout(600)
     for tela in ("hoje", "inicio"):

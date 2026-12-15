@@ -720,7 +720,7 @@ function resolvidosDoDia(D) {
     var b = D.blocoDe(it);
     if (it.acao.tipo === "fechar" || !b || b.tipo === "fixo") return;
     /* revisor (15/12): ligação sem resposta, pela ficha ou pela lista, ganha o mesmo selo Tentou contato */
-    if (it.estado === "sem_resposta" || it.como === "tentou") r.tentou.push(it);
+    if (it.estado === "sem_resposta" || /^(tentou|remarcou)$/.test(it.como)) r.tentou.push(it);
     else if (it.estado === "feito") r.feitos.push(it);
     else if (it.estado === "pendente") r.faltam.push(it);
     else if (it.estado === "amanha") r.amanha++;
@@ -745,7 +745,10 @@ function listaResolvidos(r, max) {
 }
 function frasePronto(r) {
   if (!r.total) return "Nenhum item marcado hoje.";
-  return "Você resolveu " + plural(r.total, "item", "itens") + " hoje.";
+  /* usuária de teste (15/12): quem ela só tentou contatar não conta como resolvido */
+  var t = r.tentou.length, f = r.feitos.length, com = plural(t, "cliente", "clientes");
+  if (!f) return "Você tentou contato com " + com + " hoje.";
+  return "Você resolveu " + plural(f, "item", "itens") + (t ? " e tentou contato com " + com : "") + " hoje.";
 }
 /* o fechamento começa pelo que ela resolveu; sem nada marcado, uma frase neutra, sem cara de dia perdido.
    Mesma conta e mesma frase na aba Tarefas, no cartão Agora e na aba Bem-estar. */
@@ -768,7 +771,8 @@ function oQueEspera(it) {
 }
 /* os urgentes que vão ficar para amanhã, em destaque antes de confirmar (não bloqueia o fechamento) */
 function urgentesQueFicam(r) {
-  var urg = r.faltam.filter(function (it) { return it.prioridade === "urgente"; });
+  /* usuária de teste (15/12): cliente atrasado que não respondeu também volta amanhã, e não aparecia aqui */
+  var urg = r.faltam.concat(r.tentou.filter(function (it) { return it.como === "tentou"; })).filter(function (it) { return it.prioridade === "urgente"; });
   if (!urg.length) return null;
   return el("section", { "class": "ficam-urg", "aria-label": "Urgentes que ficam para amanhã" }, [
     el("p", { "class": "ficam-tit" }, [selo("urgente", plural(urg.length, "urgente fica", "urgentes ficam") + " para amanhã")]),
@@ -1982,6 +1986,14 @@ function folhaRegistrar(f) {
   var venceu = !!f.proximo_data && (f.atrasado || f.proximo_rotulo === "Hoje");
   var passo = el("input", { type: "text", id: "reg-passo", maxlength: "140", value: venceu ? "" : f.proximo_passo || "", k: "reg-passo" });
   var data = el("input", { type: "date", id: "reg-data", value: venceu ? "" : f.proximo_data || "", k: "reg-data" });
+  /* a frase acompanha o Resultado (usuária de teste, 15/12: com Sem resposta marcado, a tela ainda falava do Respondeu) */
+  var notaVenceu = venceu ? el("p", { "class": "nota", k: "reg-venceu", role: "status" }) : null;
+  function explicar() {
+    if (!notaVenceu) return;
+    var m = res.querySelector("input:checked"), oque = "\"" + (f.proximo_passo || "O retorno") + "\"";
+    notaVenceu.textContent = m && m.value === "respondeu" ? oque + " fica feito. Escreva só o que vem depois, se tiver." : oque + " continua esperando. Para remarcar, escolha a data nova.";
+  }
+  res.addEventListener("change", explicar); explicar();
   var erro = erroCampo();
   var salvar = botao("Salvar", { "class": "bt cheio", k: "reg-salvar" }, function () {
     var tp = FOLHA.querySelector("input[name=reg-tipo]:checked"), rs = FOLHA.querySelector("input[name=reg-res]:checked");
@@ -1993,7 +2005,7 @@ function folhaRegistrar(f) {
     el("fieldset", { "class": "campo", style: null }, [el("legend", { "class": "rot", text: "Como foi" }), grupo]),
     el("fieldset", { "class": "campo" }, [el("legend", { "class": "rot", text: "Resultado" }), res]),
     campo("Anotação", texto),
-    venceu ? el("p", { "class": "nota", k: "reg-venceu", text: "Com Respondeu, \"" + (f.proximo_passo || "o retorno") + "\" fica feito. Escreva só o que vem depois, se tiver." }) : null,
+    notaVenceu,
     campo("Próximo passo", passo), campo("Data do próximo passo", data), erro, salvar]);
 }
 function folhaProximo(f) {

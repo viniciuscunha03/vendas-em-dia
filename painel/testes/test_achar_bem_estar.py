@@ -89,7 +89,7 @@ const fs = require("fs"), vm = require("vm");
 const ctx = { TELAS: {}, setInterval: function () {}, plural: function (n, um, muitos) { return n + " " + (n === 1 ? um : muitos); } };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(process.argv[1], "utf8"), ctx);
-const vazio = { total: 0 }, dois = { total: 2 };
+const vazio = { total: 0 }, dois = { total: 2 , feitos: [1, 2], tentou: [] };
 console.log(JSON.stringify([ctx.fraseFechamento(vazio, false), ctx.fraseFechamento(vazio, true), ctx.fraseFechamento(dois, false)]));
 """
 

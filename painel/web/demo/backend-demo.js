@@ -521,7 +521,7 @@
       b.itens.push(Object.assign({}, g.item));
     });
     blocos.forEach(function (b) { b.itens.forEach(function (it) { it.estado = marcados[it.id] || estadoDerivado(it, h, ag);
-      if (it.acao.tipo === "contato") it.como = it.estado === "feito" ? comoFoi(it.acao.contato_id, b.id, h) : ""; }); });
+      if (it.acao.tipo === "contato") it.como = it.estado === "feito" || it.estado === "sem_resposta" ? comoFoi(it.acao.contato_id, b.id, h) : ""; }); });
     var pri = sugestao("prioridades", "dia", parseInt(h.replace(/-/g, ""), 10));
     return { data: h, agora: ag.slice(11, 16), dia_rotulo: rotuloDia(h), jornada: jornada(), blocos: blocos,
       estado: { ref: plano(h, "ref", null), pede: plano(h, "pede", {}), mov: plano(h, "mov", {}), fechado: plano(h, "fechado", null) },
@@ -531,8 +531,8 @@
   /* igual a servidor/nucleo.py _como_foi */
   function comoFoi(cid, bloco, h) {
     var ult = atividadesDe(cid).filter(function (a) { return TIPOS_CONTATO[a.tipo] && a.feito && String(a.quando).slice(0, 10) === h && a.resultado !== "nota" && a.resultado !== "detrator"; });
-    if (ult.length && ult[ult.length - 1].resultado === "sem_resposta") return "tentou";
     var data = proximoDoCliente(um("contatos", cid))[1];
+    if (ult.length && ult[ult.length - 1].resultado === "sem_resposta") return data && data <= h ? "tentou" : "remarcou";
     return (bloco === "b-atrasados" || bloco === "b-retorno-hoje") && !(data && data <= h) ? "retorno" : "contato";
   }
   function itensDoDia() {

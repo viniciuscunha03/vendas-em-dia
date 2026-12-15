@@ -49,7 +49,7 @@ class TestResolvidos(unittest.TestCase):
         self.assertEqual(r["faltam"], ["c"])
         self.assertEqual(r["amanha"], 1)
         self.assertEqual(r["total"], 2)
-        self.assertEqual(r["frase"], "Você resolveu 2 itens hoje.")
+        self.assertEqual(r["frase"], "Você resolveu 1 item e tentou contato com 1 cliente hoje.")  # 15/12: tentar não é resolver
         self.assertEqual(r["fraseVazia"], "Nenhum item marcado hoje.")
 
 
