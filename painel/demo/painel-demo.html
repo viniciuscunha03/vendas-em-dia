@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YPpvxDWWK6m0TpVNdre37uU/JhoU435/ZlejEA7CiJQ='; style-src 'sha256-Qh7qANafVkEHphe+o83tNDoxEIvOcDAkoRj5Mmwgpsw='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-47vZmLocSpmTkG/6k5i3QEizxkcnDFWGPWLDpJSBVrs='; style-src 'sha256-Qh7qANafVkEHphe+o83tNDoxEIvOcDAkoRj5Mmwgpsw='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -1789,13 +1789,21 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       if (!b) { b = Object.assign({}, g.bloco, { itens: [] }); blocos.push(b); }
       b.itens.push(Object.assign({}, g.item));
     });
-    blocos.forEach(function (b) { b.itens.forEach(function (it) { it.estado = marcados[it.id] || estadoDerivado(it, h, ag); }); });
+    blocos.forEach(function (b) { b.itens.forEach(function (it) { it.estado = marcados[it.id] || estadoDerivado(it, h, ag);
+      if (it.acao.tipo === "contato") it.como = it.estado === "feito" ? comoFoi(it.acao.contato_id, b.id, h) : ""; }); });
     var pri = sugestao("prioridades", "dia", parseInt(h.replace(/-/g, ""), 10));
     return { data: h, agora: ag.slice(11, 16), dia_rotulo: rotuloDia(h), jornada: jornada(), blocos: blocos,
       estado: { ref: plano(h, "ref", null), pede: plano(h, "pede", {}), mov: plano(h, "mov", {}), fechado: plano(h, "fechado", null) },
       avisos: avisos, prioridades: pri ? { itens: pri.conteudo.itens, origem: pri.origem, hora: pri.hora } : null };
   }
   function notaPedidaHoje(cid, h) { return atividadesDe(cid).some(function (a) { return a.resultado === "pesquisa" && String(a.quando).slice(0, 10) === h; }); }
+  /* igual a servidor/nucleo.py _como_foi */
+  function comoFoi(cid, bloco, h) {
+    var data = proximoDoCliente(um("contatos", cid))[1];
+    if ((bloco === "b-atrasados" || bloco === "b-retorno-hoje") && !(data && data <= h)) return "retorno";
+    var ult = atividadesDe(cid).filter(function (a) { return TIPOS_CONTATO[a.tipo] && a.feito && String(a.quando).slice(0, 10) === h && a.resultado !== "nota" && a.resultado !== "detrator"; });
+    return ult.length && ult[ult.length - 1].resultado === "sem_resposta" ? "tentou" : "contato";
+  }
   function itensDoDia() {
     var o = {};
     planoHoje().blocos.forEach(function (b) { b.itens.forEach(function (it) { var bl = Object.assign({}, b); delete bl.itens; o[it.id] = { bloco: bl, item: it }; }); });
@@ -1895,7 +1903,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
   }
   function contatoNovo(cid) {
     var m = plano(hoje(), "estados", {});
-    if (m["c-" + cid] === "pendente") { delete m["c-" + cid]; definirPlano(hoje(), "estados", m); }
+    if ((m["c-" + cid] || "feito") !== "feito") { delete m["c-" + cid]; definirPlano(hoje(), "estados", m); }
   }
   function efeitoDoEstado(it, e) {
     var a = it.acao;
@@ -4535,7 +4543,7 @@ function resolvidosDoDia(D) {
 function oQueFez(it) {
   if (it.estado !== "feito") return "";
   if (it.acao.tipo === "email") return ": e-mail respondido";
-  return it.acao.tipo !== "contato" ? "" : /^b-(atrasados|retorno-hoje)$/.test(it.bloco) ? ": retorno feito" : ": contato feito";
+  return { retorno: ": retorno feito", contato: ": contato feito", tentou: ": sem resposta" }[it.como] || "";
 }
 function listaResolvidos(r, max) {
   var its = r.feitos.map(function (it) { return [it, "ok", "Feito"]; }).concat(r.tentou.map(function (it) { return [it, "sim", "Tentou contato"]; }));

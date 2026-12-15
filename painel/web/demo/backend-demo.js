@@ -520,13 +520,21 @@
       if (!b) { b = Object.assign({}, g.bloco, { itens: [] }); blocos.push(b); }
       b.itens.push(Object.assign({}, g.item));
     });
-    blocos.forEach(function (b) { b.itens.forEach(function (it) { it.estado = marcados[it.id] || estadoDerivado(it, h, ag); }); });
+    blocos.forEach(function (b) { b.itens.forEach(function (it) { it.estado = marcados[it.id] || estadoDerivado(it, h, ag);
+      if (it.acao.tipo === "contato") it.como = it.estado === "feito" ? comoFoi(it.acao.contato_id, b.id, h) : ""; }); });
     var pri = sugestao("prioridades", "dia", parseInt(h.replace(/-/g, ""), 10));
     return { data: h, agora: ag.slice(11, 16), dia_rotulo: rotuloDia(h), jornada: jornada(), blocos: blocos,
       estado: { ref: plano(h, "ref", null), pede: plano(h, "pede", {}), mov: plano(h, "mov", {}), fechado: plano(h, "fechado", null) },
       avisos: avisos, prioridades: pri ? { itens: pri.conteudo.itens, origem: pri.origem, hora: pri.hora } : null };
   }
   function notaPedidaHoje(cid, h) { return atividadesDe(cid).some(function (a) { return a.resultado === "pesquisa" && String(a.quando).slice(0, 10) === h; }); }
+  /* igual a servidor/nucleo.py _como_foi */
+  function comoFoi(cid, bloco, h) {
+    var data = proximoDoCliente(um("contatos", cid))[1];
+    if ((bloco === "b-atrasados" || bloco === "b-retorno-hoje") && !(data && data <= h)) return "retorno";
+    var ult = atividadesDe(cid).filter(function (a) { return TIPOS_CONTATO[a.tipo] && a.feito && String(a.quando).slice(0, 10) === h && a.resultado !== "nota" && a.resultado !== "detrator"; });
+    return ult.length && ult[ult.length - 1].resultado === "sem_resposta" ? "tentou" : "contato";
+  }
   function itensDoDia() {
     var o = {};
     planoHoje().blocos.forEach(function (b) { b.itens.forEach(function (it) { var bl = Object.assign({}, b); delete bl.itens; o[it.id] = { bloco: bl, item: it }; }); });
@@ -626,7 +634,7 @@
   }
   function contatoNovo(cid) {
     var m = plano(hoje(), "estados", {});
-    if (m["c-" + cid] === "pendente") { delete m["c-" + cid]; definirPlano(hoje(), "estados", m); }
+    if ((m["c-" + cid] || "feito") !== "feito") { delete m["c-" + cid]; definirPlano(hoje(), "estados", m); }
   }
   function efeitoDoEstado(it, e) {
     var a = it.acao;

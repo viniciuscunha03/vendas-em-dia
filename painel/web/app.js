@@ -731,7 +731,7 @@ function resolvidosDoDia(D) {
 function oQueFez(it) {
   if (it.estado !== "feito") return "";
   if (it.acao.tipo === "email") return ": e-mail respondido";
-  return it.acao.tipo !== "contato" ? "" : /^b-(atrasados|retorno-hoje)$/.test(it.bloco) ? ": retorno feito" : ": contato feito";
+  return { retorno: ": retorno feito", contato: ": contato feito", tentou: ": sem resposta" }[it.como] || "";
 }
 function listaResolvidos(r, max) {
   var its = r.feitos.map(function (it) { return [it, "ok", "Feito"]; }).concat(r.tentou.map(function (it) { return [it, "sim", "Tentou contato"]; }));

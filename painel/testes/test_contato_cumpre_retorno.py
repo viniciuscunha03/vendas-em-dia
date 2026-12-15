@@ -167,6 +167,28 @@ class TestContatoCumpreRetorno(unittest.TestCase):
             ultimo()
             self.assertEqual((self.lista(), self.em_dia()), ([("b-atrasados", "feito")], direto))
 
+    def como(self):
+        return [i["como"] for b in chamar(self.p, "GET", "/api/hoje")[1]["blocos"] for i in b["itens"] if i["id"] == "c-%d" % PIMENTA]
+
+    def test_fechar_o_dia_diz_a_verdade(self):
+        """Revisor (15/12): "retorno feito" aparecia com o retorno ainda atrasado na ficha."""
+        self.assertEqual(self.como(), [""])
+        for k, esperado in ((dict(resultado="sem_resposta"), "tentou"), (dict(resultado=""), "contato"), ({}, "retorno")):
+            self.registrar(**k)
+            self.assertEqual(self.como(), [esperado], k)
+
+    def test_whatsapp_sem_cumprir_o_retorno(self):
+        chamar(self.p, "POST", "/api/clientes/%d/whatsapp" % PIMENTA, {"texto": "Oi"})
+        self.assertEqual((self.como(), self.ficha()["atrasado"]), (["contato"], True))
+
+    def test_contato_depois_de_marcar_sem_resposta_ou_amanha(self):
+        for marca in ("sem_resposta", "amanha"):
+            self.marcar(marca)
+            self.registrar()
+            self.assertEqual(self.lista(), [("b-atrasados", "feito")], marca)
+            chamar(self.p, "POST", "/api/desfazer", {})
+            chamar(self.p, "POST", "/api/desfazer", {})
+
     def test_voltar_nao_apaga_o_passo_novo(self):
         self.marcar("feito")
         chamar(self.p, "POST", "/api/clientes/%d/proximo" % PIMENTA, {"proximo_passo": "Mandar o preço", "proximo_data": "2026-12-10"})
@@ -214,6 +236,8 @@ class TestParidade(unittest.TestCase):
                   ["POST", "/api/hoje", {"estados": {"c-4": "feito"}, "rotulo": "Respondeu"}], ["POST", "/api/clientes/4/proximo", {"proximo_passo": "Mandar o preço", "proximo_data": "2026-12-10"}],
                   ["POST", "/api/hoje", {"estados": {"c-4": "pendente"}, "rotulo": "Voltou"}], ["GET", "/api/hoje"], ["GET", "/api/numeros"],
                   ["POST", "/api/clientes/4/whatsapp", {"texto": "Oi"}], ["GET", "/api/hoje"],
+                  ["POST", "/api/clientes/22/registrar", reg(resultado="sem_resposta")], ["GET", "/api/hoje"],
+                  ["POST", "/api/hoje", {"estados": {"c-22": "amanha"}, "rotulo": "Amanhã"}], ["POST", "/api/clientes/22/registrar", reg()], ["GET", "/api/hoje"],
                   ["POST", "/api/clientes/1/registrar", reg(resultado="sem_resposta", proximo_data="2026-12-10")], ["GET", "/api/clientes/1"], ["GET", "/api/numeros"]]
         py, js = py_passos(passos), js_passos(passos)
         for i, (a, b) in enumerate(zip(py, js)):

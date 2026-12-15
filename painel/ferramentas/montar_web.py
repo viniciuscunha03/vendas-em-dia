@@ -20,9 +20,10 @@ def montar():
         partes.append("/* ---- %s ---- */\n%s" % (os.path.basename(c), texto))
     saida = "\n".join(partes)
     destino = os.path.join(RAIZ, "web", "app.js")
-    with open(destino + ".novo", "w", encoding="utf-8") as f:  # troca de uma vez só, como a demonstração
+    novo = "%s.%d.novo" % (destino, os.getpid())
+    with open(novo, "w", encoding="utf-8") as f:  # troca de uma vez só, como a demonstração
         f.write(saida)
-    os.replace(destino + ".novo", destino)
+    os.replace(novo, destino)
     return saida
 
 

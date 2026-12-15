@@ -713,6 +713,8 @@ class Painel(Reunioes):
         for b in blocos:
             for it in b["itens"]:
                 it["estado"] = marcados.get(it["id"]) or self._estado_derivado(it, hoje, agora)
+                if it["acao"]["tipo"] == "contato":
+                    it["como"] = self._como_foi(it["acao"]["contato_id"], b["id"], hoje) if it["estado"] == "feito" else ""
 
         pri = self.sugestao("prioridades", "dia", int(hoje.replace("-", "")))
         return {"data": hoje, "agora": agora[11:16], "dia_rotulo": u.rotulo_dia(hoje), "jornada": J, "blocos": blocos,
@@ -726,6 +728,16 @@ class Painel(Reunioes):
 
     def _nota_pedida_hoje(self, cid, hoje):
         return any(a["resultado"] == "pesquisa" and a["quando"][:10] == hoje for a in self.atividades_de(cid))
+
+    def _como_foi(self, cid, bloco, hoje):
+        """Revisor (15/12): Fechar o dia dizia "retorno feito" com o retorno ainda na ficha. "retorno" só quando ele saiu;
+        "tentou" quando o último contato de hoje ficou sem resposta. Igual na demonstração (comoFoi)."""
+        data = self.proximo_do_cliente(self.reg.um("contatos", cid))[1]
+        if bloco in ("b-atrasados", "b-retorno-hoje") and not (data and data <= hoje):
+            return "retorno"
+        ult = [a for a in self.atividades_de(cid) if a["tipo"] in TIPOS_CONTATO and a["feito"] and a["quando"][:10] == hoje
+               and a["resultado"] not in ("nota", "detrator")]
+        return "tentou" if ult and ult[-1]["resultado"] == "sem_resposta" else "contato"
 
     def _itens_do_dia(self):
         """{id: (bloco sem os itens, item)} da lista de hoje."""
@@ -893,9 +905,9 @@ class Painel(Reunioes):
         return self.ultimo_contato(cid)[:10] != hoje
 
     def _contato_novo(self, cid):
-        """Contato de verdade depois de voltar o cliente para a lista: a marca de pendente sai, senão ela vencia o contato."""
+        """Contato de verdade depois de uma marca na lista (voltou, sem resposta, amanhã): a marca sai, senão vencia o contato."""
         marcados = self.reg.plano(self.hoje(), "estados", {})
-        if marcados.get("c-%d" % cid) == "pendente":
+        if marcados.get("c-%d" % cid, "feito") != "feito":
             del marcados["c-%d" % cid]
             self.reg.definir_plano(self.hoje(), "estados", marcados)
 
