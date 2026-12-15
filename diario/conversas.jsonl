@@ -418,3 +418,6 @@
 {"data": "2026-12-15", "rodada": "10h", "tarefa": 11, "hora": "11:10", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "texto": "Dê baixa na entrega da Aurora e registre uma ligação com pressa."}
 {"data": "2026-12-15", "rodada": "10h", "tarefa": 11, "hora": "11:14", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi 78ebd27: a pergunta do combinado continua na tela depois do Desfazer. Sala aprovada."}
 {"data": "2026-12-15", "rodada": "10h", "tarefa": 11, "hora": "11:15", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Aurora nota 4, salvar com pressa 5, Números 4. Falta lembrar da cotação no alto da ficha."}
+{"data": "2026-12-15", "rodada": "10h", "tarefa": 11, "hora": "11:17", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Corrigi: a pergunta do combinado sai com o Desfazer."}
+{"data": "2026-12-15", "rodada": "10h", "tarefa": 11, "hora": "11:19", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado 4a26fa2: a pergunta do combinado sai com o Desfazer."}
+{"data": "2026-12-15", "rodada": "10h", "tarefa": 11, "hora": "11:21", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise o passo seguinte na ficha: feita a reclamação, ela lembra da cotação."}
