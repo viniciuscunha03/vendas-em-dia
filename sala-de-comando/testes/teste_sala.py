@@ -72,6 +72,7 @@ diario_hoje=("# Diário\n\n## Rodada das 7h\n\n### Para o Vini\n\n- Aprovar o pe
  "- 12:10, de orquestrador: Agendamento das 4h às 7h: as rodadas da madrugada estão pausadas por decisão sua de 09/12 às 12h26. Não é erro; não vamos perguntar de novo.\n\n"
  "### Para o Vini\n\n- Liberar o teste novo da agenda hoje? Opções: A (sim, hoje) ou B (depois). Recomendamos: A, porque sim.\n\n"
  "### Vendedora, teste de verdade\n\n- Conexões, tarefa \"está puxando?\": cumpriu, nota 5.\n- Números do mês: cumpriu em parte, nota 3 de 5.\n- **vendedora** (5 min): dois testes, nota 1 e 1.\n- Nos dois: nota 1 para o menu.\n\n"
+ "### Notas da usuária de teste (para a Sala)\n\n- Início, Agenda e Números, dia inteiro: notas 4, 4 e 3\n\n"
  "### De onde a rodada das 11h continua\n\n- Frente A (tarefa 15): plano velho que não vale mais.\n\n"
  "### De onde a rodada das 12h continua\n\n- Frente A (tarefa 15): integracoes leva a base a Tarefas.\n- Frente C (tarefa 4): designer segue a C3.\n\n"
  "## Nota\n\nA pesquisa das 13h53 foi autorizada; a pergunta pode ser encerrada.\n")
@@ -218,6 +219,8 @@ async def main():
     assert "1 hoje, 1 nos últimos 7 dias" in qual.get("Devoluções do revisor",""), "devoluções do revisor erradas: %s" % qual
     nota = [v for k,v in qual.items() if "entendi sem pensar" in k]
     assert nota and "Média 4,0 de 5" in nota[0] and "3 testes" in nota[0], "nota média da vendedora errada (Conexões 5, Números 3 e Funil 4 de 4 dias atrás): %s" % nota
+    # Tarefa 4, etapa 13 (revisor, 15/12): a linha de nota que a Sala não entende aparece, em vez de sumir da média
+    assert "1 linha de nota do diário não entendida, fora da média, a conferir: “Início, Agenda e Números" in nota[0], "a Sala não avisou da nota não entendida: %s" % nota
     th = qual.get("Testes hoje","")
     assert "2 falhando" in th and "Usuária de teste" in th and "Construtor" in th and "Revisor" not in th and "Auditor" not in th, "testes de hoje errados (só FAILED ou número antes de falha conta): %s" % qual
     assert "Nota da vendedora: 5 (teste de" in ges["Conexões"], "nota do teste de verdade no diário não aparece na tela: " + ges["Conexões"]
@@ -338,6 +341,14 @@ async def main():
     assert "Agenda: 17 min" in ct and "Sem dado" not in ct, "custo por tela errado (10 + 7 pelos horários): " + ct
     assert "Reuniões: 12 min" in ct, "Por tela ignorou a tela escrita só na primeira linha do trecho: " + ct
     assert "Funil: 4 min" in ct and "Clientes: 5 min" in ct, "trecho com duas telas somado errado (4 e 9 - 4): " + ct
+    # sobra do revisor (13/12): nome de tela que a Sala não conhece era ignorado sem aviso; apelido antigo soma na tela certa
+    assert not await pg.locator(".telas-fora").count(), "aviso de tela desconhecida sem motivo"
+    tp = await b.new_page(); await tp.add_init_script(mock)
+    reg2 = reg.replace(json.dumps("Funil"), json.dumps("Números")).replace(json.dumps("Reuniões"), json.dumps("Reunião"))
+    await tp.add_init_script("window.__FS['diario/registro.jsonl']=%s;" % json.dumps(reg2))
+    await tp.goto(""+PAGINA+"#gestao"); await tp.wait_for_timeout(1500)
+    fora = await tp.locator(".telas-fora").all_inner_texts(); por = await tp.inner_text("#vista-gestao .custo-tela"); await tp.close()
+    assert len(fora) == 1 and "“Reunião”" in fora[0] and "Números" not in fora[0] and "Números do mês: 4 min" in por, "nome de tela desconhecido sem aviso: %s %s" % (fora, por)
     assert "40 min" in custo.get("Tarefa 98","") and "4 trechos" in custo["Tarefa 98"], "custo da tarefa 98 errado (12 + 9 + 7 pelos horários + 12): %s" % custo
     gt = await pg.inner_text("#vista-gestao"); assert "1 trecho sem minutos anotados contado pelo início e fim" in gt and "1 trecho terminado com minutos não anotados" in gt, "trecho sem minutos não foi calculado nem marcado"
     # C3 (3): regras em vigor com data (CLAUDE.md) e decisões do Vini gravadas nos recados

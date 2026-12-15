@@ -1337,6 +1337,8 @@ async function enviarConversa(){
 
 /* ===================== GESTÃO: progresso do produto tela por tela (tarefa 14 da lista) ===================== */
 const TELAS = [["Início","#/inicio"],["Tarefas","#/hoje"],["Caixa de entrada","#/caixa"],["Agenda","#/agenda"],["Reuniões","#/reunioes"],["Clientes","#/clientes"],["Funil","#/funil"],["Bem-estar","#/bem-estar"],["Números do mês","#/numeros"],["Conexões","#/conexoes"]];
+/* O nome da tela como está escrito no registro, com os apelidos antigos; "" quando não é nenhuma tela do painel (sobra do revisor, 13/12) */
+function nomeTela(t){ const n = {"Caixa":"Caixa de entrada", "Números":"Números do mês"}[t] || t; return TELAS.some(x => x[0] === n) ? n : ""; }
 function blocoTarefa(md, n){ const m = String(md || "").split(/\n(?=### )/).find(b => new RegExp("^### " + n + "\\.").test(b)); return m || ""; }
 function telaNoTexto(txt, nome){ return new RegExp("(^|[^\\wÀ-ú])" + nome.replace(/ /g, "\\s+") + "([^\\wÀ-ú]|$)", "i").test(txt || ""); }
 /* "11/12" vira data completa no ano de hoje; se cair depois de hoje, é do ano anterior (revisor, 14/12: em janeiro,
@@ -1363,7 +1365,7 @@ function telasProduto(){
   /* Tarefa 4, etapa 9 (revisor, 14/12 05h17): a tela que a sessão mexeu depois da aprovação (campo tela do registro) e que
      não está na linha "mudança nova" fica "a conferir", para a Gestão não dizer aprovada uma tela que mudou. */
   const aprovIso = dataAprov ? isoDeDdmm(dataAprov, HOJE) : "";
-  const mexidas = {}; (DADOS.registroBruto || []).forEach(r => { if(r.tela && r.agente === "sessao" && aprovIso && r.data > aprovIso){ const apelido = {"Caixa":"Caixa de entrada", "Números":"Números do mês"}, t = TELAS.find(x => x[0] === (apelido[r.tela] || r.tela)); if(t && (!mexidas[t[0]] || r.data > mexidas[t[0]])) mexidas[t[0]] = r.data; } });
+  const mexidas = {}; (DADOS.registroBruto || []).forEach(r => { if(r.tela && r.agente === "sessao" && aprovIso && r.data > aprovIso){ const t = nomeTela(r.tela); if(t && (!mexidas[t] || r.data > mexidas[t])) mexidas[t] = r.data; } });
   return TELAS.map(([nome, rota]) => {
     const minha = rec.includes("Aprovado pelo Vini: tela " + nome + " (tarefa 14)");
     const antiga = !!dataAprov && telaNoTexto(listaAprov, nome);
@@ -1383,9 +1385,21 @@ function telasProduto(){
 }
 /* C3 (2) e (4): qualidade e pendências, lidas só do repositório. Sem dado, a tela diz "Sem dado ainda". */
 const escRe = x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/* Teste de verdade da vendedora no diário: linha que começa pelo nome da tela e traz "nota N" (de 1 a 5). */
+function reNota(){ return new RegExp("^[-*]\\s*(" + TELAS.map(t => escRe(t[0]).replace(/ /g, "\\s+")).join("|") + ")\\s*[,:].*?\\bnota\\s+([1-5])\\b", "i"); }
+/* Tarefa 4, etapa 13 (revisor, 15/12 07h36): linha da seção "Notas da usuária de teste" que a Sala não soube ler; sem o
+   aviso, a nota sumia da média sem ninguém ver. */
+function notasNaoLidas(){
+  const re = reNota(), out = [];
+  Object.keys(DADOS.diariosMd || {}).sort().forEach(dia => { let dentro = false;
+    String(DADOS.diariosMd[dia] || "").split("\n").forEach(l => {
+      if(/^#/.test(l)) dentro = /^#+\s*Notas? da usu[áa]ria/i.test(l);
+      else if(dentro && /^[-*]\s/.test(l) && !re.test(l)) out.push({dia, txt:l.replace(/^[-*]\s*/, "").slice(0, 60)});
+    }); });
+  return out;
+}
 function notasVendedora(){
-  /* Teste de verdade da vendedora no diário: linha que começa pelo nome da tela e traz "nota N" (de 1 a 5). */
-  const alt = TELAS.map(t => escRe(t[0]).replace(/ /g, "\\s+")).join("|"), re = new RegExp("^[-*]\\s*(" + alt + ")\\s*[,:].*?\\bnota\\s+([1-5])\\b", "i"), out = [];
+  const re = reNota(), out = [];
   Object.keys(DADOS.diariosMd || {}).sort().forEach(dia => String(DADOS.diariosMd[dia] || "").split("\n").forEach(l => {
     const m = l.match(re); if(!m) return;
     const tela = TELAS.map(t => t[0]).find(n => nomeSemAcento(n) === nomeSemAcento(m[1].replace(/\s+/g, " ")));
@@ -1402,11 +1416,12 @@ function qualidade(){
   const dev = (DADOS.conversasEquipe || []).filter(c => c.tipo === "devolucao" && c.de === "revisor");
   const devHoje = dev.filter(c => c.data === HOJE).length;
   const notas = notasVendedora(), media = notas.length ? notas.reduce((s, x) => s + x.nota, 0) / notas.length : null;
+  const semLer = notasNaoLidas(), avisoNotas = semLer.length ? " " + semLer.length + (semLer.length > 1 ? " linhas de nota do diário não entendidas" : " linha de nota do diário não entendida") + ", fora da média, a conferir: \u201c" + semLer[0].txt + "\u201d, em " + fmtData(semLer[0].dia) + "." : "";
   const ult = {}; (DADOS.registroBruto || []).filter(r => r.data === HOJE && classeTeste(r.testes)).forEach(r => { ult[r.agente] = classeTeste(r.testes); });
   const falham = Object.keys(ult).filter(a => ult[a] === "falhando"), passam = Object.keys(ult).length - falham.length;
   return [
     ["Devoluções do revisor", dev.length ? devHoje + " hoje, " + dev.length + " nos últimos 7 dias" : "Sem dado ainda", "Lido da Equipe."],
-    ["Nota \u201centendi sem pensar\u201d", media === null ? "Sem dado ainda" : "Média " + media.toFixed(1).replace(".", ",") + " de 5", notas.length ? notas.length + (notas.length > 1 ? " testes" : " teste") + " da vendedora nos últimos 7 dias." : "Lido do diário."],
+    ["Nota \u201centendi sem pensar\u201d", media === null ? "Sem dado ainda" : "Média " + media.toFixed(1).replace(".", ",") + " de 5", notas.length ? notas.length + (notas.length > 1 ? " testes" : " teste") + " da vendedora nos últimos 7 dias." + avisoNotas : "Lido do diário." + avisoNotas],
     ["Testes hoje", Object.keys(ult).length ? passam + " passando, " + falham.length + " falhando" : "Sem dado ainda", falham.length ? "Falhando: " + falham.map(nomeDe).join(", ") + "." : "Último teste de cada agente no registro."]];
 }
 function chaveRodada(d, r){ const m = String(r || "").match(/^(\d{1,2})h(\d{2})?/); return d + "|" + (m ? String(+m[1] * 60 + (+m[2] || 0)).padStart(4, "0") : "9999" + r); }
@@ -1490,7 +1505,7 @@ function custoMinutos(){
     if(m <= 0) return;
     const k = r.tarefa === null || r.tarefa === undefined || r.tarefa === "" || +r.tarefa === 0 ? "0" : String(+r.tarefa);
     const a = porTarefa[k] = porTarefa[k] || {min:0, trechos:0, agentes:new Set()}; a.min += m; a.trechos++; a.agentes.add(r.agente);
-    const tl = linhas.map(x => x.tela ? String(x.tela) : ""); if(!tl.some(Boolean)) return;
+    const tl = linhas.map(x => x.tela ? nomeTela(String(x.tela)) || String(x.tela) : ""); if(!tl.some(Boolean)) return;
     for(let j = 1; j < tl.length; j++) if(!tl[j]) tl[j] = tl[j - 1];
     for(let j = tl.length - 2; j >= 0; j--) if(!tl[j]) tl[j] = tl[j + 1];
     let ant = 0, soma = 0;
@@ -1558,6 +1573,8 @@ function vGestao(){
   v.appendChild(el("div", {class:"tela-it custo-tela"}, [el("h3", {text:"Por tela"}), el("div", {class:"linha-t"}, cu.telas.length
     ? cu.telas.map(t => el("span", {text:t.tela + ": " + fmtMin(t.min)}))
     : [el("strong", {text:"Sem dado ainda"}), el("span", {text:"O registro não diz em que tela cada agente trabalhou."})])]));
+  const foraDaLista = cu.telas.filter(t => !nomeTela(t.tela) && !/^Sala\b/.test(t.tela)).map(t => "\u201c" + t.tela + "\u201d");
+  if(foraDaLista.length) v.appendChild(el("p", {class:"discreto telas-fora", text:"Nome de tela que a Sala não conhece no registro: " + foraDaLista.join(", ") + ". A conferir: a mudança nessa tela pode não aparecer em Telas do produto."}));
 }
 /* ===================== 4. DIÁRIO ===================== */
 /* ===================== BASTIDORES: pedidos e respostas entre os agentes (diario/conversas.jsonl) ===================== */
