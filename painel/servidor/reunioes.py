@@ -838,7 +838,7 @@ class Reunioes:
         if not k:
             raise Erro("Combinado não encontrado.", 404)
         sim = corpo.get("cumprido") is not False
-        with self.reg.grupo("Combinado cumprido" if sim else "Combinado reaberto"):
+        with self.reg.grupo("Combinado cumprido" if sim else "Combinado reaberto"), self._feito_fica_no_dia():
             self.reg.atualizar("combinados", kid, {"cumprido": 1 if sim else 0, "cumprido_em": self.agora() if sim else ""})
             if k["atividade_id"]:
                 self.reg.atualizar("atividades", k["atividade_id"], {"feito": 1 if sim else 0})
@@ -850,7 +850,7 @@ class Reunioes:
         if not a or a["resultado"] != "problema":
             raise Erro("Problema não encontrado.", 404)
         sim = corpo.get("resolvido") is not False
-        with self.reg.grupo("Problema resolvido" if sim else "Problema reaberto"):
+        with self.reg.grupo("Problema resolvido" if sim else "Problema reaberto"), self._feito_fica_no_dia():
             self.reg.atualizar("atividades", aid, {"feito": 1 if sim else 0})
         # usuária de teste (12/12, 06h13): resolvido o problema, o que você combinou com o cliente pode seguir aberto; o aviso lembra
         return {"ok": True, "mensagem": ("Problema resolvido" + self.ainda_aberto(aid)) if sim else "Problema reaberto", "desfazer": True}

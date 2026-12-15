@@ -367,6 +367,8 @@ class TestCombinados(unittest.TestCase):
         chamar(p, "POST", "/api/clientes/1/whatsapp", {"texto": msg["texto"], "combinado_id": kid})
         self.assertEqual(cobrancas()[0]["estado"], "feito")
         chamar(p, "POST", "/api/combinados/%d" % kid, {"cumprido": True})
+        self.assertEqual([i["estado"] for i in cobrancas()], ["feito"])  # 15/12: continua no dia, como feita
+        chamar(p, "POST", "/api/relogio", {"dias": 4})
         self.assertEqual(cobrancas(), [])
 
     def test_relogio_so_no_modo_demonstracao(self):

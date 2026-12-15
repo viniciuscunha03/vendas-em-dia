@@ -408,6 +408,7 @@ function folhaRegistrar(f) {
   var erro = erroCampo();
   var salvar = botao("Salvar", { "class": "bt cheio", k: "reg-salvar" }, function () {
     var tp = FOLHA.querySelector("input[name=reg-tipo]:checked"), rs = FOLHA.querySelector("input[name=reg-res]:checked");
+    LIGOU = null; /* vale para este registro só */
     enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/registrar", { tipo: tp ? tp.value : "", resultado: rs ? rs.value : "", texto: texto.value, proximo_passo: passo.value, proximo_data: data.value });
   });
   abrirFolha("Registrar contato", [el("p", { "class": "nota", text: f.nome }),

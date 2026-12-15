@@ -702,7 +702,7 @@ class Painel(Reunioes):
         # o que ela já resolveu hoje e sairia da lista porque o próximo passo mudou (ver _feito_fica_no_dia)
         no_plano = {it["id"] for b in blocos for it in b["itens"]}
         for iid, g in sorted(self.reg.plano(hoje, "feitos", {}).items()):
-            if iid not in no_plano:
+            if iid not in no_plano and (iid in marcados or self._estado_derivado(g["item"], hoje, agora) == "feito"):
                 b = next((b for b in blocos if b["id"] == g["bloco"]["id"]), None)
                 if b is None:
                     b = dict(g["bloco"], itens=[])
@@ -727,25 +727,32 @@ class Painel(Reunioes):
     def _nota_pedida_hoje(self, cid, hoje):
         return any(a["resultado"] == "pesquisa" and a["quando"][:10] == hoje for a in self.atividades_de(cid))
 
-    def _item_do_contato(self, cid):
-        """(bloco sem os itens, item) do cliente na lista de hoje, ou None."""
-        for b in self.plano_hoje()["blocos"]:
-            for it in b["itens"]:
-                if it["id"] == "c-%d" % cid:
-                    return {k: v for k, v in b.items() if k != "itens"}, it
-        return None
+    def _itens_do_dia(self):
+        """{id: (bloco sem os itens, item)} da lista de hoje."""
+        return {it["id"]: ({k: v for k, v in b.items() if k != "itens"}, it) for b in self.plano_hoje()["blocos"] for it in b["itens"]}
 
     @contextmanager
-    def _feito_fica_no_dia(self, cid):
-        """Usuária de teste (15/12: "registrei a ligação com o próximo passo novo e ela sumiu do meu dia"): o cliente que
-        estava na lista de hoje e teve contato hoje continua nela, como feito, mesmo quando o que muda o tira da lista.
-        Usar dentro do grupo do Desfazer. Igual na demonstração (feitoFicaNoDia)."""
-        antes = self._item_do_contato(cid)
+    def _feito_fica_no_dia(self, retorno=None, sem=""):
+        """Usuária de teste e revisor (15/12: "registrei a ligação e ela sumiu do meu dia"; "resolvi pela ficha e não conta"):
+        o que estava na lista de hoje e foi feito por outra tela continua nela, como feito, em vez de sumir. Usar dentro do
+        grupo do Desfazer. retorno = (cliente, motivo, data): o retorno que este contato cumpriu conta mesmo se a lista o
+        mostrava dentro do e-mail do cliente. sem = item que não entra, porque a tarefa igual já conta. Igual na demonstração
+        (feitoFicaNoDia)."""
+        antes = self._itens_do_dia()
         yield
-        if antes and not self._item_do_contato(cid) and self.ultimo_contato(cid)[:10] == self.hoje():
-            feitos = self.reg.plano(self.hoje(), "feitos", {})
-            feitos["c-%d" % cid] = {"bloco": antes[0], "item": antes[1]}
-            self.reg.definir_plano(self.hoje(), "feitos", feitos)
+        hoje, agora = self.hoje(), self.agora()
+        depois = self._itens_do_dia()
+        if retorno and "c-%d" % retorno[0] not in antes:
+            cid, motivo, data = retorno
+            bloco = ("b-atrasados", "retorno_vencido", "Retornos atrasados") if data < hoje else ("b-retorno-hoje", "retorno_hoje", "Retornos de hoje")
+            antes["c-%d" % cid] = ({"id": bloco[0], "tipo": "sugestao", "categoria": bloco[1], "titulo": bloco[2], "pede": u.minutos(self.jornada["inicio"]),
+                                    "fim": None, "unico": False},
+                                   {"id": "c-%d" % cid, "titulo": self.nome_cliente(self.reg.um("contatos", cid)), "motivo": motivo, "prioridade": "hoje",
+                                    "duracao": 5, "acao": {"tipo": "contato", "contato_id": cid}, "selo": "", "mensagem": True, "estado": "pendente"})
+        novos = {iid: {"bloco": b, "item": it} for iid, (b, it) in antes.items()
+                 if iid not in depois and iid != sem and self._estado_derivado(it, hoje, agora) == "feito"}
+        if novos:
+            self.reg.definir_plano(hoje, "feitos", dict(self.reg.plano(hoje, "feitos", {}), **novos))
 
     def _estado_derivado(self, it, hoje, agora):
         a = it["acao"]
@@ -772,6 +779,9 @@ class Painel(Reunioes):
         if t == "cobranca":
             k = self.reg.um("combinados", a["combinado_id"])
             return "feito" if k and (k["cumprido"] or k["cobrado_em"][:10] == hoje) else "pendente"
+        if t == "problema":
+            at = self.reg.um("atividades", a["atividade_id"])
+            return "feito" if at and at["feito"] else "pendente"
         if t == "contato":
             ult = self.ultimo_contato(a["contato_id"])
             return "feito" if ult and ult[:10] == hoje else "pendente"
@@ -1495,14 +1505,23 @@ class Painel(Reunioes):
         # usuária de teste (15/12: "registrei a ligação e a cliente continuou atrasada"): quem respondeu cumpre o retorno que
         # já tinha vencido; o que fica é só o que ela escrever de novo
         cumpriu = vencido and resultado == "respondeu" and tipo != "anotacao"
-        with self.reg.grupo("Contato registrado"), self._feito_fica_no_dia(cid):
+        if data and not passo and antiga and antiga <= self.hoje() and resultado == "respondeu" and tipo != "anotacao":
+            # revisor (15/12): a folha disse que o passo antigo fica feito; com data nova e sem texto, ele voltaria sem ela ver
+            raise Erro("Escreva o próximo passo dessa data.")
+        # revisor (15/12): o próximo passo também pode ser um combinado ou tarefa igual; a ligação feita cumpre os dois
+        igual = self.tarefa_igual(cid, antigo_passo, antiga) if cumpriu else None
+        with self.reg.grupo("Contato registrado"), self._feito_fica_no_dia(
+                (cid, motivo_atraso(antiga, antigo_passo), antiga) if cumpriu and not self.nao_chamar(c) else None, "c-%d" % cid if igual else ""):
             neg = self.negocio_aberto(cid)
             self.nova_atividade(tipo, NOME_TIPO[tipo], texto, cid, neg["id"] if neg else None, resultado=resultado)
             if cumpriu:
                 novo = passo if passo != antigo_passo else ""
                 self.mudar_proximo_do_cliente(cid, novo, "")
+                if igual:
+                    self.reg.atualizar("atividades", igual["id"], {"feito": 1})
+                    self.tarefa_mudou(igual["id"], True)
             elif passo or data:
-                self.mudar_proximo_do_cliente(cid, passo or c["proximo_passo"], data)
+                self.mudar_proximo_do_cliente(cid, passo or antigo_passo, data)  # o passo que a ficha mostra, também o da base
             # usuária de teste (13/12, cenário do detrator): registrar na ficha a ligação feita resolve o "Ligar" da nota baixa
             notas = [a for a in self.atividades_de(cid) if a["resultado"] == "detrator" and not a["feito"]] \
                 if tipo == "ligacao" and resultado == "respondeu" else []  # revisor (13/12): "Só anotar" não é a ligação feita
@@ -1529,7 +1548,7 @@ class Painel(Reunioes):
         a = self.reg.um("atividades", aid)
         if not a or a["tipo"] != "tarefa":
             raise Erro("Tarefa não encontrada.", 404)
-        with self.reg.grupo("Tarefa feita"):
+        with self.reg.grupo("Tarefa feita"), self._feito_fica_no_dia():
             self.reg.atualizar("atividades", aid, {"feito": 0 if corpo.get("feito") is False else 1})
             self.tarefa_mudou(aid, corpo.get("feito") is not False)
         return {"ok": True, "mensagem": "Tarefa feita", "desfazer": True}
@@ -1542,7 +1561,7 @@ class Painel(Reunioes):
             raise Erro("Este cliente pediu para não ser chamado.")
         assunto = u.limpo(corpo.get("assunto"), 160, True, "assunto")
         texto = u.limpo(corpo.get("corpo"), 5000, True, "texto do e-mail")
-        with self.reg.grupo("E-mail enviado"):
+        with self.reg.grupo("E-mail enviado"), self._feito_fica_no_dia():
             env = self.con["email"].enviar("", c["email"], assunto, texto, self.agora())
             self.reg.compensar("email", "desfazer_envio", {"mensagem_id": env["id"]})
             cvid = self.reg.inserir("conversas", {"gmail_thread_id": env["thread_id"], "assunto": assunto, "categoria": "principal",
@@ -1559,7 +1578,7 @@ class Painel(Reunioes):
         self.contato(cid)
         passo = u.limpo(corpo.get("proximo_passo"), 140, False, "próximo passo")
         data = u.data_valida(corpo.get("proximo_data"))
-        with self.reg.grupo("Próximo passo salvo"), self._feito_fica_no_dia(cid):
+        with self.reg.grupo("Próximo passo salvo"), self._feito_fica_no_dia():
             self.mudar_proximo_do_cliente(cid, passo, data)
         return {"ok": True, "mensagem": "Próximo passo salvo", "desfazer": True}
 
@@ -1597,7 +1616,7 @@ class Painel(Reunioes):
     def whatsapp_mandei(self, cid, corpo):
         c = self.contato(cid)
         texto = u.limpo(corpo.get("texto"), 1500, True, "texto da mensagem")
-        with self.reg.grupo("WhatsApp registrado"), self._feito_fica_no_dia(cid):
+        with self.reg.grupo("WhatsApp registrado"), self._feito_fica_no_dia():
             neg = self.negocio_aberto(cid)
             self.nova_atividade("whatsapp", "Mensagem no WhatsApp", texto, cid, neg["id"] if neg else None, origem="whatsapp",
                                 resultado="enviada")

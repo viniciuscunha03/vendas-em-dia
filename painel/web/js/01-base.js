@@ -186,8 +186,16 @@ function trechoFixoDoAviso(prefixo, id) {
   }
   return FEITO_LEVADO && FEITO_LEVADO.id === id ? FEITO_LEVADO.texto : "";
 }
+/* usuária de teste (15/12: "o aviso me segue para a tela seguinte e fica em cima do Enviar"): trocou de tela, o aviso sai.
+   Quem avisa e já troca de tela no mesmo passo (Levar para a ficha) não conta: menos de 1 segundo. */
+var TORRADA_DESDE = 0;
+window.addEventListener("hashchange", function () {
+  var t = document.getElementById("torrada");
+  if (t && !t.hidden && Date.now() - TORRADA_DESDE > 1000) { t.hidden = true; clearTimeout(TORRADA_T); }
+});
 function avisar(texto, comDesfazer) {
   var t = document.getElementById("torrada");
+  TORRADA_DESDE = Date.now();
   TORRADA_FLUXO = null;
   limpar(t);
   t.appendChild(el("span", { text: texto }));

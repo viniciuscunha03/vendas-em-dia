@@ -515,7 +515,7 @@
     var noPlano = {}, feitos = plano(h, "feitos", {});
     blocos.forEach(function (b) { b.itens.forEach(function (it) { noPlano[it.id] = 1; }); });
     Object.keys(feitos).sort().forEach(function (iid) {
-      if (noPlano[iid]) return;
+      if (noPlano[iid] || !(marcados[iid] || estadoDerivado(feitos[iid].item, h, ag) === "feito")) return;
       var g = feitos[iid], b = blocos.filter(function (x) { return x.id === g.bloco.id; })[0];
       if (!b) { b = Object.assign({}, g.bloco, { itens: [] }); blocos.push(b); }
       b.itens.push(Object.assign({}, g.item));
@@ -527,23 +527,23 @@
       avisos: avisos, prioridades: pri ? { itens: pri.conteudo.itens, origem: pri.origem, hora: pri.hora } : null };
   }
   function notaPedidaHoje(cid, h) { return atividadesDe(cid).some(function (a) { return a.resultado === "pesquisa" && String(a.quando).slice(0, 10) === h; }); }
-  function itemDoContato(cid) {
-    var achado = null;
-    planoHoje().blocos.forEach(function (b) { b.itens.forEach(function (it) {
-      if (it.id !== "c-" + cid || achado) return;
-      achado = { bloco: Object.assign({}, b), item: it }; delete achado.bloco.itens;
-    }); });
-    return achado;
+  function itensDoDia() {
+    var o = {};
+    planoHoje().blocos.forEach(function (b) { b.itens.forEach(function (it) { var bl = Object.assign({}, b); delete bl.itens; o[it.id] = { bloco: bl, item: it }; }); });
+    return o;
   }
-  /* igual a servidor/nucleo.py _feito_fica_no_dia: quem teve contato hoje continua na lista, como feito */
-  function feitoFicaNoDia(cid, fazer) {
-    var antes = itemDoContato(cid);
+  /* igual a servidor/nucleo.py _feito_fica_no_dia: o que estava na lista e foi feito por outra tela continua nela, como feito */
+  function feitoFicaNoDia(fazer, retorno, sem) {
+    var antes = itensDoDia();
     fazer();
-    if (antes && !itemDoContato(cid) && ultimoContato(cid).slice(0, 10) === hoje()) {
-      var feitos = plano(hoje(), "feitos", {});
-      feitos["c-" + cid] = antes;
-      definirPlano(hoje(), "feitos", feitos);
+    var h = hoje(), ag = agora(), depois = itensDoDia(), novos = {};
+    if (retorno && !antes["c-" + retorno[0]]) {
+      var cid = retorno[0], bl = retorno[2] < h ? ["b-atrasados", "retorno_vencido", "Retornos atrasados"] : ["b-retorno-hoje", "retorno_hoje", "Retornos de hoje"];
+      antes["c-" + cid] = { bloco: { id: bl[0], tipo: "sugestao", categoria: bl[1], titulo: bl[2], pede: minutos(jornada().inicio), fim: null, unico: false },
+        item: { id: "c-" + cid, titulo: nomeCliente(um("contatos", cid)), motivo: retorno[1], prioridade: "hoje", duracao: 5, acao: { tipo: "contato", contato_id: cid }, selo: "", mensagem: true, estado: "pendente" } };
     }
+    Object.keys(antes).forEach(function (iid) { if (!depois[iid] && iid !== sem && estadoDerivado(antes[iid].item, h, ag) === "feito") novos[iid] = antes[iid]; });
+    if (Object.keys(novos).length) definirPlano(h, "feitos", Object.assign({}, plano(h, "feitos", {}), novos));
   }
   function estadoDerivado(it, h, ag) {
     var a = it.acao, t = a.tipo, x;
@@ -559,6 +559,7 @@
     if (t === "email") { x = um("conversas", a.conversa_id); return x && x.estado !== "precisa" ? "feito" : "pendente"; }
     if (t === "tarefa") { x = um("atividades", a.atividade_id); return x && x.feito ? "feito" : "pendente"; }
     if (t === "cobranca") { x = um("combinados", a.combinado_id); return x && (x.cumprido || x.cobrado_em.slice(0, 10) === h) ? "feito" : "pendente"; }
+    if (t === "problema") { x = um("atividades", a.atividade_id); return x && x.feito ? "feito" : "pendente"; }
     if (t === "contato") { x = ultimoContato(a.contato_id); return x && x.slice(0, 10) === h ? "feito" : "pendente"; }
     return "pendente";
   }
@@ -1040,15 +1041,19 @@
     /* igual ao servidor: quem respondeu cumpre o retorno que já tinha vencido; fica só o que ela escrever de novo */
     var ant = proximoDoCliente(c), vencido = !!ant[1] && ant[1] <= hoje() && (!data || (passo === ant[0] && data === ant[1]));
     var cumpriu = vencido && res === "respondeu" && b.tipo !== "anotacao", novo = passo !== ant[0] ? passo : "";
-    grupo("Contato registrado", function () { feitoFicaNoDia(cid, function () {
+    if (data && !passo && ant[1] && ant[1] <= hoje() && res === "respondeu" && b.tipo !== "anotacao") throw new Erro("Escreva o próximo passo dessa data.");
+    var igual = cumpriu ? tarefaIgual(cid, ant[0], ant[1]) : null;
+    grupo("Contato registrado", function () { feitoFicaNoDia(function () {
       var n = negocioAberto(cid);
       novaAtividade(b.tipo, NOME_TIPO[b.tipo], texto, cid, n ? n.id : null, { resultado: res });
-      if (cumpriu) mudarProximoDoCliente(cid, novo, "");
-      else if (passo || data) mudarProximoDoCliente(cid, passo || c.proximo_passo, data);
+      if (cumpriu) {
+        mudarProximoDoCliente(cid, novo, "");
+        if (igual) { atualizar("atividades", igual.id, { feito: 1 }); tarefaMudou(igual.id, true); }
+      } else if (passo || data) mudarProximoDoCliente(cid, passo || ant[0], data);
       /* igual ao servidor: registrar a ligação feita resolve o "Ligar" da nota baixa */
       notas = b.tipo === "ligacao" && res === "respondeu" ? atividadesDe(cid).filter(function (a) { return a.resultado === "detrator" && !a.feito; }) : [];
       notas.forEach(function (a) { atualizar("atividades", a.id, { feito: 1 }); });
-    }); });
+    }, cumpriu && !naoChamarDe(c) ? [cid, motivoAtraso(ant[1], ant[0]), ant[1]] : null, igual ? "c-" + cid : ""); });
     var sobreRetorno = cumpriu ? ". Retorno de " + ddmm(ant[1]) + " feito" + (novo ? "" : ", sem próximo passo marcado")
       : vencido && res === "sem_resposta" ? ". O retorno de " + ddmm(ant[1]) + " continua" : "";
     /* usuária de teste (14/12, igual ao servidor): outro contato com a nota baixa esperando diz que a ligação continua esperando */
@@ -1058,14 +1063,14 @@
   }
   function concluirTarefa(id, b) {
     var a = um("atividades", id); if (!a || a.tipo !== "tarefa") throw new Erro("Tarefa não encontrada.", 404);
-    grupo("Tarefa feita", function () { atualizar("atividades", id, { feito: b.feito === false ? 0 : 1 }); tarefaMudou(id, b.feito !== false); });
+    grupo("Tarefa feita", function () { feitoFicaNoDia(function () { atualizar("atividades", id, { feito: b.feito === false ? 0 : 1 }); tarefaMudou(id, b.feito !== false); }); });
     return { ok: true, mensagem: "Tarefa feita", desfazer: true };
   }
   function emailNovo(cid, b) {
     var c = contato(cid); if (!c.email) throw new Erro("Este cliente não tem e-mail no registro.");
     if (naoChamarDe(c)) throw new Erro("Este cliente pediu para não ser chamado.");
     var assunto = limpo(b.assunto, 160, true, "assunto"), texto = limpo(b.corpo, 5000, true, "texto do e-mail");
-    grupo("E-mail enviado", function () {
+    grupo("E-mail enviado", function () { feitoFicaNoDia(function () {
       var env = CON.email.enviar("", c.email, assunto, texto, agora());
       compensar("email", "desfazer_envio", { mensagem_id: env.id });
       var cv = inserir("conversas", { gmail_thread_id: env.thread_id, assunto: assunto, categoria: "principal", estado: "aguardando", ultima_em: agora(), outro_nome: c.nome, outro_email: c.email, rascunho: "" });
@@ -1073,13 +1078,13 @@
       inserir("mensagens", { conversa_id: cv, externo_id: env.id, de: EU, nome: F.vendedor, quando: agora(), corpo: texto, minha: 1 });
       novaAtividade("email", "E-mail: " + assunto, texto, cid, null, { origem: "gmail", externos: { gmail_thread_id: env.thread_id } });
       marcarCobrado(b.combinado_id);
-    });
+    }); });
     return { ok: true, mensagem: "E-mail enviado" + sufixo("email"), desfazer: true };
   }
   function mudarProximo(cid, b) {
     contato(cid);
     var passo = limpo(b.proximo_passo, 140, false, "próximo passo"), data = dataValida(b.proximo_data);
-    grupo("Próximo passo salvo", function () { feitoFicaNoDia(cid, function () { mudarProximoDoCliente(cid, passo, data); }); });
+    grupo("Próximo passo salvo", function () { feitoFicaNoDia(function () { mudarProximoDoCliente(cid, passo, data); }); });
     return { ok: true, mensagem: "Próximo passo salvo", desfazer: true };
   }
   function whatsapp(cid) {
@@ -1098,7 +1103,7 @@
   }
   function whatsappMandei(cid, b) {
     var c = contato(cid), texto = limpo(b.texto, 1500, true, "texto da mensagem"), prom = null;
-    grupo("WhatsApp registrado", function () { feitoFicaNoDia(cid, function () {
+    grupo("WhatsApp registrado", function () { feitoFicaNoDia(function () {
       var n = negocioAberto(cid);
       novaAtividade("whatsapp", "Mensagem no WhatsApp", texto, cid, n ? n.id : null, { origem: "whatsapp", resultado: "enviada" });
       if (c.etapa === "Parado") atualizar("contatos", cid, { etapa: c.roteiro === "lojistas" ? "Em retomada" : "Em reativação" });
@@ -2335,17 +2340,17 @@
   function marcarCombinado(kid, b) {
     var k = um("combinados", kid); if (!k) throw new Erro("Combinado não encontrado.", 404);
     var sim = b.cumprido !== false;
-    grupo(sim ? "Combinado cumprido" : "Combinado reaberto", function () {
+    grupo(sim ? "Combinado cumprido" : "Combinado reaberto", function () { feitoFicaNoDia(function () {
       atualizar("combinados", kid, { cumprido: sim ? 1 : 0, cumprido_em: sim ? agora() : "" });
       if (k.atividade_id) atualizar("atividades", k.atividade_id, { feito: sim ? 1 : 0 });
-    });
+    }); });
     return { ok: true, mensagem: (sim ? "Cumprido: " : "Reaberto: ") + k.texto, desfazer: true };
   }
   // tarefa 12, etapa 12: "Resolvido" no problema aberto, com Desfazer (igual a servidor/reunioes.py)
   function resolverProblema(aid, b) {
     var a = um("atividades", aid); if (!a || a.resultado !== "problema") throw new Erro("Problema não encontrado.", 404);
     var sim = b.resolvido !== false;
-    grupo(sim ? "Problema resolvido" : "Problema reaberto", function () { atualizar("atividades", aid, { feito: sim ? 1 : 0 }); });
+    grupo(sim ? "Problema resolvido" : "Problema reaberto", function () { feitoFicaNoDia(function () { atualizar("atividades", aid, { feito: sim ? 1 : 0 }); }); });
     return { ok: true, mensagem: sim ? "Problema resolvido" + aindaAberto(aid) : "Problema reaberto", desfazer: true };
   }
   /* igual a ainda_aberto do servidor: resolvido o problema, lembra o combinado seu que segue aberto */

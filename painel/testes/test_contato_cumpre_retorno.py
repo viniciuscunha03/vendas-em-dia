@@ -95,16 +95,70 @@ class TestContatoCumpreRetorno(unittest.TestCase):
         self.assertEqual(self.ficha(futuro["id"])["proximo_data"], futuro["proximo_data"])
 
 
+    # ---- devolução do revisor e segunda passada da usuária de teste (15/12, 06h12)
+    def test_so_a_data_nova(self):
+        """O passo que fica é o que a ficha mostra (o da base), não o texto antigo do registro; com Respondeu, pede o texto."""
+        self.registrar(1, resultado="sem_resposta", proximo_data="2026-12-10")
+        self.assertIn("Dar retorno sobre a entrega", self.ficha(1)["proximo_passo"])
+        self.assertEqual(self.ficha(1)["proximo_data"], "2026-12-10")
+        st, r = chamar(self.p, "POST", "/api/clientes/%d/registrar" % PIMENTA, reg(proximo_data="2026-12-10"))
+        self.assertEqual((st, r["erro"]), (400, "Escreva o próximo passo dessa data."))
+        self.assertTrue(self.ficha()["atrasado"])  # nada gravado
+
+    def test_combinado_igual_ao_proximo_passo_fica_cumprido(self):
+        comb = [{"quem": "Nós", "tipo": "tarefa", "texto": "Ligar para o Sérgio", "data": "2026-12-07"}]
+        chamar(self.p, "POST", "/api/pos/6/confirmar", {"campos": {"combinados": comb, "tarefa": {"titulo": "Ligar para o Sérgio", "data": "2026-12-07"}}, "quais": ["combinados", "tarefa"]})
+        self.assertEqual(len(self.ficha(5)["combinados_vencendo"]), 1)
+        self.registrar(5)
+        f = self.ficha(5)
+        self.assertEqual((f["combinados_vencendo"], f["proximo_passo"]), ([], ""))
+        feitos = [i["id"] for b in chamar(self.p, "GET", "/api/hoje")[1]["blocos"] for i in b["itens"] if i["acao"].get("contato_id") == 5 and i["estado"] == "feito" and b["tipo"] != "fixo"]
+        self.assertEqual(len(feitos), 1, feitos)  # uma ligação, um feito
+        chamar(self.p, "POST", "/api/desfazer", {})
+        self.assertEqual(len(self.ficha(5)["combinados_vencendo"]), 1)
+
+    def test_retorno_dentro_do_email_tambem_conta(self):
+        """Quitanda do Ipê: o retorno atrasado aparece dentro do e-mail dela; a ligação conta, e o e-mail segue esperando."""
+        def da_quitanda():
+            return sorted((i["id"][0], i["estado"]) for b in chamar(self.p, "GET", "/api/hoje")[1]["blocos"] for i in b["itens"] if i["acao"].get("contato_id") == 6)
+        self.assertEqual(da_quitanda(), [("m", "pendente")])
+        self.registrar(6)
+        self.assertEqual(da_quitanda(), [("c", "feito"), ("m", "pendente")])
+
+    def test_tarefa_e_reabrir_pela_ficha(self):
+        t = [i for b in chamar(self.p, "GET", "/api/hoje")[1]["blocos"] if b["id"] == "b-tarefas" for i in b["itens"]][0]
+
+        def estado():
+            return [i["estado"] for b in chamar(self.p, "GET", "/api/hoje")[1]["blocos"] for i in b["itens"] if i["id"] == t["id"]]
+        rota = "/api/tarefas/%d" % t["acao"]["atividade_id"]
+        chamar(self.p, "POST", rota, {"feito": True})
+        self.assertEqual(estado(), ["feito"])
+        chamar(self.p, "POST", rota, {"feito": False})
+        self.assertEqual(estado(), ["pendente"])
+
+
 @unittest.skipUnless(shutil.which("node"), "Node não instalado")
 class TestParidade(unittest.TestCase):
     def test_mesmo_resultado(self):
-        olha = [["GET", "/api/clientes/%d" % PIMENTA], ["GET", "/api/hoje"], ["GET", "/api/clientes"]]
+        olha = [["GET", "/api/clientes/%d" % PIMENTA], ["GET", "/api/hoje"], ["GET", "/api/clientes"], ["GET", "/api/numeros"]]
         rota = "/api/clientes/%d/registrar" % PIMENTA
         for corpo in (reg(), reg(proximo_passo="Mandar o preço", proximo_data="2026-12-10"), reg(proximo_passo="Mandar o preço"), reg(resultado="sem_resposta")):
             passos = [["POST", rota, corpo]] + olha + [["POST", "/api/desfazer", {}]] + olha
             py, js = py_passos(passos), js_passos(passos)
             for i, (a, b) in enumerate(zip(py, js)):
                 self.assertEqual(a, b, "%s, pedido %d" % (corpo, i))
+
+    def test_outros_caminhos(self):
+        comb = [{"quem": "Nós", "tipo": "tarefa", "texto": "Ligar para o Sérgio", "data": "2026-12-07"}]
+        passos = [["POST", "/api/clientes/6/registrar", reg()], ["GET", "/api/hoje"],
+                  ["POST", "/api/problemas/15", {"resolvido": True}], ["GET", "/api/hoje"],
+                  ["POST", "/api/pos/6/confirmar", {"campos": {"combinados": comb, "tarefa": {"titulo": "Ligar para o Sérgio", "data": "2026-12-07"}}, "quais": ["combinados", "tarefa"]}],
+                  ["POST", "/api/clientes/5/registrar", reg()], ["GET", "/api/hoje"], ["GET", "/api/clientes/5"],
+                  ["POST", "/api/clientes/%d/registrar" % PIMENTA, reg(proximo_data="2026-12-10")],
+                  ["POST", "/api/clientes/1/registrar", reg(resultado="sem_resposta", proximo_data="2026-12-10")], ["GET", "/api/clientes/1"], ["GET", "/api/numeros"]]
+        py, js = py_passos(passos), js_passos(passos)
+        for i, (a, b) in enumerate(zip(py, js)):
+            self.assertEqual(a, b, "pedido %d: %s" % (i, passos[i][1]))
 
 
 if __name__ == "__main__":

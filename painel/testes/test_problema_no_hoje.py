@@ -92,12 +92,15 @@ class TestProblemaNoHoje(unittest.TestCase):
         self.assertIsNotNone(chamar(p, "GET", "/api/clientes/%d" % it["acao"]["contato_id"])[1]["problema_aberto"])
         self.assertEqual([x["estado"] for x in problemas(p)], ["pendente"])
 
-    def test_resolvido_some(self):
+    def test_resolvido_pela_ficha_fica_no_dia_como_feito(self):
+        """Usuária de teste (15/12): resolvida pela ficha, a reclamação sumia do dia e não contava em Fechar o dia."""
         p = apoio.painel()
         aid = problemas(p)[0]["acao"]["atividade_id"]
         s, r = chamar(p, "POST", "/api/problemas/%d" % aid, {"resolvido": True})
         self.assertEqual(s, 200, r)
-        self.assertEqual(problemas(p), [])
+        self.assertEqual([x["estado"] for x in problemas(p)], ["feito"])
+        p.desloc_dias = 1
+        self.assertEqual(problemas(p), [])  # amanhã não volta
 
 
 @unittest.skipUnless(shutil.which("node"), "Node não instalado")

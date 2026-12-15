@@ -117,9 +117,10 @@ class TestNotaDoCliente(unittest.TestCase):
         self.assertTrue([x for x in itens(p) if x["titulo"].startswith("Ligar para Mercado Sol")])
         r = chamar(p, "POST", "/api/clientes/5/registrar", {"tipo": "ligacao", "resultado": "respondeu", "texto": "Pedi desculpas."})[1]
         self.assertIn("A ligação da nota baixa saiu de Tarefas", r["mensagem"])
-        self.assertFalse([x for x in itens(p) if x["titulo"].startswith("Ligar para Mercado Sol")])
+        # revisor (15/12): feita pela ficha, a ligação fica no dia como feita, igual a marcar em Tarefas
+        self.assertEqual([x["estado"] for x in itens(p) if x["titulo"].startswith("Ligar para Mercado Sol")], ["feito"])
         chamar(p, "POST", "/api/desfazer", {})
-        self.assertTrue([x for x in itens(p) if x["titulo"].startswith("Ligar para Mercado Sol")])
+        self.assertEqual([x["estado"] for x in itens(p) if x["titulo"].startswith("Ligar para Mercado Sol")], ["pendente"])
 
     def test_whatsapp_diz_que_a_ligacao_continua_esperando(self):
         """Usuária de teste (14/12): registrei um WhatsApp com a nota baixa esperando e o Ligar continuou sem aviso."""
@@ -173,7 +174,7 @@ class TestNotaDoCliente(unittest.TestCase):
         nb = chamar(p, "GET", "/api/clientes/5")[1]["nota_baixa"]
         self.assertTrue(nb["passou"] and nb["urgente"])
         r = chamar(p, "POST", "/api/clientes/5/registrar", {"tipo": "ligacao", "resultado": "respondeu"})[1]
-        self.assertRegex(r["mensagem"], r"^Contato registrado\..*A ligação da nota baixa saiu de Tarefas")
+        self.assertRegex(r["mensagem"], r"^Contato registrado\. Retorno de 12/12 feito, sem próximo passo marcado\. A ligação da nota baixa saiu de Tarefas")
         self.assertIsNone(chamar(p, "GET", "/api/clientes/5")[1]["nota_baixa"])
         chamar(p, "POST", "/api/clientes/20/nota", {"nota": 2})  # pediu para não ser chamado
         self.assertIsNone(chamar(p, "GET", "/api/clientes/20")[1]["nota_baixa"])

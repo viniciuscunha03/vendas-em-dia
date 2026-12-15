@@ -76,6 +76,12 @@ def checar(b):
         f.append("o problema aberto, com Resolvido, não aparece no alto da ficha: %s" % cx)
     pg.click("[data-k=f-resolvido]")
     pg.wait_for_function("!document.querySelector('[data-k=f-problema-aberto]')")
+    if not any("Quitanda" in x and "problema" in x for x in feitos()):
+        f.append("a reclamação resolvida pela ficha não conta no dia: %s" % feitos())
+    pg.wait_for_timeout(1100)
+    ir("clientes", "#cl-q")
+    if pg.locator("#torrada").is_visible():
+        f.append("o aviso preto seguiu para a tela seguinte")
     # 4
     ir("caixa", "main a[href^='#/caixa/']")
     pg.locator("main a[href^='#/caixa/']").first.click()
