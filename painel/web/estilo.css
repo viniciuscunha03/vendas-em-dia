@@ -654,6 +654,8 @@ mark.atual{background:var(--destaque);color:var(--sobre-acao)}
 /* =============================================================== NÚMEROS */
 .nums{display:grid;gap:var(--e3)}
 .num{background:var(--papel);border-radius:var(--raio);padding:var(--e4)}
+.num-resposta{font-size:var(--t-item);font-weight:var(--p-medio);margin-bottom:var(--e3)}
+.mais-num-c{display:grid;gap:var(--e3);margin-top:var(--e2)}
 .num .v{font-size:var(--t-heroi);font-weight:var(--p-forte);letter-spacing:-.02em;line-height:1}
 .num .v small{font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--suave);letter-spacing:0;margin-left:6px}
 .num .nm{font-weight:var(--p-medio);font-size:var(--t-corpo);margin-top:var(--e2)}
@@ -1238,6 +1240,8 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
 .cl-outros svg{flex:none;color:var(--suave)}
 /* celular estreito (revisor, 15/12): as três ações da ficha quebram de linha em vez de sair da tela */
 @media (max-width:374px){
+  /* usuária de teste (15/12): "Números de dezem..." cortava justo o mês; em celular estreito o título usa duas linhas */
+  .topo-linha h1{white-space:normal;text-overflow:clip;line-height:1.2}
   .acoes-ficha{display:flex;flex-wrap:wrap;gap:var(--e1)}
   .acoes-ficha .bt{flex:1 1 auto;padding:0}
   .cl-tel{flex-wrap:wrap}

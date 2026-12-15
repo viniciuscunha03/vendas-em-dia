@@ -70,12 +70,12 @@ class TestDiferencaVendido(unittest.TestCase):
         antes = soma(p, "2026-11-01", "2026-11-07")
         dif = round(agora - antes, 2)
         self.assertLess(dif, 0)
-        self.assertTrue(vendido(p)["comparacao"].endswith("%s abaixo." % u.dinheiro(abs(dif))))
+        self.assertTrue(vendido(p)["comparacao"].endswith("%s a menos." % u.dinheiro(abs(dif))))
 
     def test_demo_tem_a_mesma_frase(self):
         import os
         js = open(os.path.join(os.path.dirname(__file__), "..", "web", "demo", "backend-demo.js"), encoding="utf-8").read()
-        self.assertIn('"acima" : "abaixo"', js)
+        self.assertIn('"a mais" : "a menos"', js)
         self.assertIn("difVendido(vend, vendAnt)", js)
 
 

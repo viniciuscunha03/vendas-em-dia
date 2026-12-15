@@ -46,6 +46,13 @@ def principal():
             pg.evaluate("location.hash = '#/numeros'")
             pg.wait_for_selector(".nums")
             pg.wait_for_timeout(300)
+            inicio = pg.evaluate("""() => { const t = document.getElementById('titulo-tela'), f = document.querySelector('[data-k=faltam]').getBoundingClientRect(),
+              n = document.querySelector('nav.abas'), pe = n && getComputedStyle(n).display !== 'none' ? n.getBoundingClientRect().top : innerHeight;
+              return { titulo: t.scrollWidth <= t.clientWidth + 1 && t.scrollHeight <= t.clientHeight + 2, faltam: f.bottom <= pe, telas: document.documentElement.scrollHeight / innerHeight }; }""")
+            for k in ("num-tabela", "num-funis"):  # no celular, a um toque
+                if pg.locator("[data-k=%s]" % k).count():
+                    pg.click("[data-k=%s]" % k)
+            pg.wait_for_timeout(150)
             x = pg.evaluate("""() => {
               const d = document.getElementById('dica');
               const blocos = [...document.querySelectorAll('.funis-v .bloco-f')].map(b => ({
@@ -65,8 +72,16 @@ def principal():
                 dica: !!d && !d.hidden, blocos: blocos, nums: nums, texto: document.querySelector('main').innerText }; }""")
             nome = str(w)
             # tarefa 6, etapa 2 (13/12): a positivação aparece no cartão Compraram no mês
-            if "Positivação: " not in x["texto"] or "% dos clientes ativos" not in x["texto"]:
-                falhas.append("%s: falta a positivação em Compraram no mês" % nome)
+            if "22% dos clientes ativos, que são 9" not in x["texto"] or "ositivação" in x["texto"]:
+                falhas.append("%s: falta a parte dos clientes ativos em Compraram no mês, ou voltou a palavra Positivação" % nome)
+            # usuária de teste (15/12): a primeira linha responde se o mês está melhor ou pior e quantos faltam comprar; o
+            # título aparece inteiro; no celular, quem falta comprar está na primeira tela e a página cabe em 3 telas
+            if not x["texto"].startswith("Você vendeu R$ ") or "7 clientes ativos ainda não compraram neste mês" not in x["texto"][:160]:
+                falhas.append("%s: Números não começa com a resposta: %r" % (nome, x["texto"][:160]))
+            if not inicio["titulo"]:
+                falhas.append("%s: o título de Números está cortado" % nome)
+            if w < 900 and (not inicio["faltam"] or inicio["telas"] > 3.2):
+                falhas.append("%s: no celular, quem falta comprar fora da primeira tela ou página comprida: %s" % (nome, inicio))
             # tarefa 6, etapa 5 (14/12): evolução por quinzena (4 períodos) e, num toque, por mês (3)
             n_q = pg.locator("[data-k=evolucao] tbody tr").count()
             pg.click("[data-k=evo-meses]")

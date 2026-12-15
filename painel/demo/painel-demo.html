@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rJcqWwZAg0qY6ZTJGnApgNgjDyqmh0FqyOKrUK+uVxw='; style-src 'sha256-owfkZ26JptEOaWX3eLCRGNhID/vikD5xGJJ9OKVPKlw='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/USoZELPVlh5FG4D9ey3De6rNYt5qcPgoJV7xZyEYnI='; style-src 'sha256-cH7TngBs1yVhQ/apjnMHmtKzn2uNa4ajhGK8JHjbhJM='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -664,6 +664,8 @@ mark.atual{background:var(--destaque);color:var(--sobre-acao)}
 /* =============================================================== NÚMEROS */
 .nums{display:grid;gap:var(--e3)}
 .num{background:var(--papel);border-radius:var(--raio);padding:var(--e4)}
+.num-resposta{font-size:var(--t-item);font-weight:var(--p-medio);margin-bottom:var(--e3)}
+.mais-num-c{display:grid;gap:var(--e3);margin-top:var(--e2)}
 .num .v{font-size:var(--t-heroi);font-weight:var(--p-forte);letter-spacing:-.02em;line-height:1}
 .num .v small{font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--suave);letter-spacing:0;margin-left:6px}
 .num .nm{font-weight:var(--p-medio);font-size:var(--t-corpo);margin-top:var(--e2)}
@@ -1248,6 +1250,8 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
 .cl-outros svg{flex:none;color:var(--suave)}
 /* celular estreito (revisor, 15/12): as três ações da ficha quebram de linha em vez de sair da tela */
 @media (max-width:374px){
+  /* usuária de teste (15/12): "Números de dezem..." cortava justo o mês; em celular estreito o título usa duas linhas */
+  .topo-linha h1{white-space:normal;text-overflow:clip;line-height:1.2}
   .acoes-ficha{display:flex;flex-wrap:wrap;gap:var(--e1)}
   .acoes-ficha .bt{flex:1 1 auto;padding:0}
   .cl-tel{flex-wrap:wrap}
@@ -2730,7 +2734,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     return saida;
   }
   function textoRetornos(r, ant, periodoAnt) {
-    var frase = r[1] ? "Feitos até a data: " + porcentagem(r[0], r[1]) + "% dos que venceram até hoje." : "Nenhum retorno venceu neste mês ainda.";
+    var frase = r[1] ? "Feitos no prazo: " + porcentagem(r[0], r[1]) + "% dos que venceram até hoje." : "Nenhum retorno venceu neste mês ainda.";
     return frase + " " + periodoAnt + ": " + (ant[1] ? porcentagem(ant[0], ant[1]) + "%." : "nenhum venceu.");
   }
   /* tarefa 6, etapa 5: os períodos da evolução, do mais novo para o mais antigo (igual ao servidor, periodos_evolucao) */
@@ -2758,13 +2762,19 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
   function frasePlacar(pos, posA, resp, respA, ret, retA, periodoAnt) {
     function veredito(a, b, menorMelhor) { return a === b ? "igual" : ((a < b) === !!menorMelhor ? "melhor" : "pior"); }
     var p = [], a, b;
-    if (pos[1] && posA[1]) { a = porcentagem(pos[0], pos[1]); b = porcentagem(posA[0], posA[1]); p.push("positivação " + veredito(a, b) + " (" + a + "% contra " + b + "%)"); }
-    else p.push("positivação sem dado para comparar");
+    if (pos[1] && posA[1]) { a = porcentagem(pos[0], pos[1]); b = porcentagem(posA[0], posA[1]); p.push("parte dos clientes ativos que comprou " + veredito(a, b) + " (" + pos[0] + " de " + pos[1] + ", " + a + "%, contra " + posA[0] + " de " + posA[1] + ", " + b + "%)"); }
+    else p.push("parte dos clientes ativos que comprou sem dado para comparar");
     if (resp.length && respA.length) { a = ESPERA.mediana(resp); b = ESPERA.mediana(respA); var ra = ESPERA.rotuloTempo(a), rb = ESPERA.rotuloTempo(b); p.push("tempo de resposta " + (ra === rb ? "igual" : veredito(a, b, true)) + " (" + ra + " contra " + rb + ")"); }
     else p.push("tempo de resposta sem dado para comparar");
     if (ret[1] && retA[1]) { a = porcentagem(ret[0], ret[1]); b = porcentagem(retA[0], retA[1]); p.push("retornos em dia " + veredito(a, b) + " (" + a + "% contra " + b + "%)"); }
     else p.push("retornos em dia sem dado para comparar");
     return "Comparado com " + periodoAnt + ": " + p.join("; ") + ".";
+  }
+  /* usuária de teste (15/12): a primeira linha de Números responde se o mês está melhor ou pior (igual ao servidor, resposta_do_mes) */
+  function respostaDoMes(vend, vendAnt, ma, faltam) {
+    var d = Math.round(vend * 100) - Math.round(vendAnt * 100);
+    var f = d ? "Você vendeu " + dinheiro(Math.abs(d) / 100) + " a " + (d > 0 ? "mais" : "menos") + " que nos mesmos dias de " + ma + "." : "Você vendeu o mesmo que nos mesmos dias de " + ma + ".";
+    return f + (faltam ? " " + plural(faltam, "cliente ativo", "clientes ativos") + " ainda não " + (faltam === 1 ? "comprou" : "compraram") + " neste mês." : "");
   }
   function numeros() {
     var h = hoje(), mi = h.slice(0, 8) + "01", af = maisDias(mi, -1), ai = af.slice(0, 8) + "01";
@@ -2785,14 +2795,14 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     function difVendido(agora, antes) {
       var d = (Math.round(agora * 100) - Math.round(antes * 100)) / 100;
       if (d === 0) return "Igual ao mesmo período.";
-      return dinheiro(Math.abs(d)) + " " + (d > 0 ? "acima" : "abaixo") + ".";
+      return dinheiro(Math.abs(d)) + " " + (d > 0 ? "a mais" : "a menos") + ".";
     }
     /* 10/12 15h (sobra da vendedora): "Clientes ativos" no mesmo dia do mês anterior; a palavra vai junto do número */
     /* 10/12 16h (sobra da vendedora): quantidade diz "a mais" ou "a menos", igual ao servidor */
     function difQtd(a, b) { return a === b ? " Igual." : " " + Math.abs(a - b) + " a " + (a > b ? "mais" : "menos") + "."; }
     /* tarefa 6, etapa 2: positivação, a parte dos clientes ativos que comprou no mês (igual ao servidor) */
     var at = ativos(h), atA = ativos(aa), cp = compraram(mi, h), cpA = compraram(ai, aa);
-    var positivacao = "Positivação: " + porcentagem(cp, at) + "% dos clientes ativos (" + cp + " de " + at + "). " + periodoAnt + ": " + porcentagem(cpA, atA) + "%.";
+    var positivacao = porcentagem(cp, at) + "% dos clientes ativos, que são " + at + ". " + periodoAnt + ": " + porcentagem(cpA, atA) + "%, eram " + atA + ".";
     /* quem está ativo e ainda não comprou no mês, para chamar pela ficha (igual ao servidor) */
     var ultimo = {};
     peds.forEach(function (p) { var d = dono[p.id]; if (d && p.data <= h && p.data > (ultimo[d] || "")) ultimo[d] = p.data; });
@@ -2822,7 +2832,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var nums = [
       { nome: "Vendido no mês", valor: dinheiro(vend), unidade: "", comparacao: periodoAnt + ": " + dinheiro(vendAnt) + ". " + difVendido(vend, vendAnt), definicao: "Soma dos valores dos pedidos de 01/" + h.slice(5, 7) + " até hoje." },
       { nome: "Clientes ativos", valor: ativos(h), unidade: "clientes", comparacao: "Em " + (+aa.slice(8, 10)) + " de " + ma + ": " + plural(ativos(aa), "cliente", "clientes") + "." + difQtd(ativos(h), ativos(aa)), definicao: "Clientes diferentes com pelo menos um pedido nos últimos " + REGRAS.dias_parado + " dias, contados até hoje." },
-      { nome: "Compraram no mês", valor: compraram(mi, h), unidade: "clientes", comparacao: periodoAnt + ": " + plural(compraram(ai, aa), "cliente", "clientes") + "." + difQtd(compraram(mi, h), compraram(ai, aa)), definicao: "Clientes diferentes com pelo menos um pedido de 01/" + h.slice(5, 7) + " até hoje. Positivação: dos clientes ativos, quantos compraram no mês; a do mês passado usa os clientes ativos em " + (+aa.slice(8, 10)) + " de " + ma + ".", positivacao: positivacao, faltam: faltam },
+      { nome: "Compraram no mês", valor: compraram(mi, h), unidade: "clientes", comparacao: periodoAnt + ": " + plural(compraram(ai, aa), "cliente", "clientes") + "." + difQtd(compraram(mi, h), compraram(ai, aa)), definicao: "Clientes diferentes com pelo menos um pedido de 01/" + h.slice(5, 7) + " até hoje. A porcentagem é a parte dos clientes ativos que comprou no mês; a do mês passado usa os clientes ativos em " + (+aa.slice(8, 10)) + " de " + ma + ".", positivacao: positivacao, faltam: faltam },
       { nome: "Contatos registrados", valor: contatosN(mi, h), unidade: "contatos", comparacao: periodoAnt + ": " + plural(contatosN(ai, aa), "contato", "contatos") + "." + difQtd(contatosN(mi, h), contatosN(ai, aa)), definicao: "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês." },
       /* tarefa 6, etapa 4: tempo de resposta em horas de expediente, o do meio (igual ao servidor) */
       { nome: "Tempo de resposta", valor: resp.length ? ESPERA.rotuloTempo(ESPERA.mediana(resp)) : "Nenhuma mensagem", unidade: "",
@@ -2831,7 +2841,9 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       /* usuária de teste (13/12): o número diz "a de b" (igual ao servidor) */
       { nome: "Retornos em dia", valor: ret[1] ? ret[0] + " de " + ret[1] : "Nenhum", unidade: "", comparacao: textoRetornos(ret, retA, periodoAnt), itens: retLista,
         definicao: "Tarefas e retornos dos clientes com data de 01/" + h.slice(5, 7) + " até hoje. O retorno do cliente conta como feito quando você registra um contato com ele no dia combinado; a tarefa, quando é marcada feita até a data. Os de hoje só contam depois de feitos. Mensagens esperando resposta ficam de fora: vão no tempo de resposta. Tentar contato sem resposta também conta. Feito depois da data conta como atrasado. Os atrasados estão em Tarefas, em Retornos atrasados e em Tarefas avulsas." }];
-    return { titulo: "Números de " + mes, periodo: "De " + ddmmaaaa(mi) + " a " + ddmmaaaa(h) + ". Compara com " + periodoAnt + ".", numeros: nums, evolucao: evolucao, vendido_rotulo: dinheiro(vend), vendido_ant_rotulo: dinheiro(vendAnt),
+    /* quem falta comprar vem logo depois do vendido (igual ao servidor) */
+    nums.splice(1, 0, nums.splice(nums.map(function (n) { return n.nome; }).indexOf("Compraram no mês"), 1)[0]);
+    return { resposta: respostaDoMes(vend, vendAnt, ma, faltam.length), titulo: "Números de " + mes, periodo: "De " + ddmmaaaa(mi) + " a " + ddmmaaaa(h) + ". Compara com " + periodoAnt + ".", numeros: nums, evolucao: evolucao, vendido_rotulo: dinheiro(vend), vendido_ant_rotulo: dinheiro(vendAnt),
       funis: Object.keys(FUNIS).map(function (nome) { var f = funil(nome); return { funil: nome, aberto_rotulo: f.aberto_rotulo, etapas: f.etapas.map(function (e) { return { nome: e.nome, valor: e.valor, valor_rotulo: e.valor_rotulo, quantidade: e.quantidade }; }) }; }) };
   }
   function conexoes() {
@@ -6492,16 +6504,24 @@ function unidadeNum(n) {
 /* tarefa 6, etapa 5 (14/12): como os três números do placar andaram, por quinzena ou por mês, do mais novo para o mais antigo.
    No celular, cada período vira um bloco com o nome de cada número ao lado do valor. */
 /* volta: {cid, k} do item que ela abriu numa lista de Números, para a ficha voltar a Números e o foco voltar ao item */
-var NUM = { evo: "quinzenas", faltam: false, ret: false, volta: null };
+var NUM = { evo: "quinzenas", tabela: false, funis: false, faltam: false, ret: false, volta: null };
+/* usuária de teste (15/12: "4 telas e meia; para a minha pergunta bastava a primeira"): no celular, a tabela e o funil ficam
+   a um toque; no computador, abertos como antes */
+function aUmToqueNoCelular(chave, rotulo, filhos) {
+  if (window.matchMedia("(min-width:900px)").matches) return filhos;
+  return el("details", { "class": "dobra mais-num", open: NUM[chave], on: { toggle: function (ev) { NUM[chave] = ev.target.open; } } },
+    [el("summary", { k: "num-" + chave }, rotulo), el("div", { "class": "mais-num-c" }, filhos)]);
+}
 function evolucaoPlacar(e) {
-  var cols = [["positivacao", "Positivação"], ["retornos", "Retornos em dia"], ["resposta", "Tempo de resposta"]];
+  var cols = [["positivacao", "Compraram"], ["retornos", "Retornos em dia"], ["resposta", "Tempo de resposta"]];
   var linhas = e[NUM.evo] || [];
   return el("section", { "class": "evo", "aria-label": "Como evoluiu", k: "evolucao" }, [
     el("h2", { "class": "sec-t sec-grande", text: "Como evoluiu" }),
     /* usuária de teste (14/12): a resposta pronta de "estou melhor ou pior", no mesmo período, antes da tabela */
     e.resumo ? el("p", { "class": "evo-resumo", k: "evo-resumo", text: e.resumo }) : null,
+    aUmToqueNoCelular("tabela", "Ver por quinzena e por mês", [
     /* revisor (14/12): a explicação vem junto da frase, antes da tabela, para o 40% de baixo não parecer queda */
-    el("p", { "class": "nota", k: "evo-nota", text: "A tabela mostra cada período inteiro; o primeiro vai até hoje e é mais curto. A positivação de cada período usa os clientes ativos no último dia dele." }),
+    el("p", { "class": "nota", k: "evo-nota", text: "A tabela mostra cada período inteiro; o primeiro vai até hoje e é mais curto. Compraram: a parte dos clientes ativos no último dia do período." }),
     el("div", { "class": "segs", role: "group", "aria-label": "Ver por" }, [["quinzenas", "Por quinzena"], ["meses", "Por mês"]].map(function (x) {
       return el("button", { type: "button", "class": "seg", "aria-pressed": NUM.evo === x[0] ? "true" : "false", k: "evo-" + x[0],
         on: { click: function () { NUM.evo = x[0]; atualizar(); } } }, x[1]);
@@ -6513,7 +6533,7 @@ function evolucaoPlacar(e) {
           return el("td", { "data-rot": c[1] }, el("span", null, [l[c[0]], c[0] === "positivacao" && l.positivacao_de ? el("small", { text: " (" + l.positivacao_de + ")" }) : null]));
         })));
       }))
-    ]))
+    ]))])
   ]);
 }
 TELAS.numeros = function () {
@@ -6524,6 +6544,7 @@ TELAS.numeros = function () {
       if (a) { a.scrollIntoView({ block: "center" }); a.focus({ preventScroll: true }); }
     }, 0);
     return [topo(r.titulo, el("p", { "class": "sub-topo", text: r.periodo })), el("main", null, [
+      el("p", { "class": "num-resposta", k: "num-resposta", text: r.resposta }),
       el("ul", { "class": "nums" }, r.numeros.map(function (n, i) {
         return el("li", { "class": "num" }, [
           el("div", { "class": "v" }, [String(n.valor), unidadeNum(n)]),
@@ -6553,12 +6574,13 @@ TELAS.numeros = function () {
       })),
       r.evolucao ? evolucaoPlacar(r.evolucao) : null,
       el("p", { "class": "nota", text: "Os números mostram o que foi medido. Não provam que a rotina causou a mudança." }),
-      el("h2", { "class": "sec-t sec-grande", text: "Funil em valores" }),
+      el("h2", { "class": "sec-t sec-grande", text: "Vendas em andamento" }),
+      aUmToqueNoCelular("funis", "Ver o valor em cada etapa do funil", [
       el("div", { "class": "funis-v" }, r.funis.map(function (f) {
         return el("section", { "class": "bloco-f", "aria-label": "Funil " + (NOME_FUNIL[f.funil] || f.funil) }, [
           el("h2", null, [NOME_FUNIL[f.funil] || f.funil, el("span", { "class": "dir", text: "em aberto: " + reais(f.aberto_rotulo) })])].concat(barrasFunil(f)));
       })),
-      el("p", { "class": "nota", k: "num-aberto-nota", text: "O em aberto não soma Ativo, Comprou e Encerrado: ali o negócio já terminou." })
+      el("p", { "class": "nota", k: "num-aberto-nota", text: "O em aberto não soma Ativo, Comprou e Encerrado: ali o negócio já terminou." })])
     ])];
   });
 };

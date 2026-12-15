@@ -172,10 +172,12 @@ def frase_placar(pos, pos_ant, resp, resp_ant, ret, ret_ant, periodo_ant):
         return "melhor" if (agora < antes) == menor_melhor else "pior"
     partes = []
     if pos[1] and pos_ant[1]:
+        # usuária de teste (15/12: "a porcentagem subiu porque os ativos caíram de 13 para 9; os que compraram são 2 nos dois
+        # meses"): a frase mostra também de quantos, e não usa "positivação", que não é palavra dela
         a, b = u.porcentagem(*pos), u.porcentagem(*pos_ant)
-        partes.append("positivação %s (%d%% contra %d%%)" % (veredito(a, b), a, b))
+        partes.append("parte dos clientes ativos que comprou %s (%d de %d, %d%%, contra %d de %d, %d%%)" % ((veredito(a, b),) + tuple(pos) + (a,) + tuple(pos_ant) + (b,)))
     else:
-        partes.append("positivação sem dado para comparar")
+        partes.append("parte dos clientes ativos que comprou sem dado para comparar")
     if resp and resp_ant:
         a, b = esp_.mediana(resp), esp_.mediana(resp_ant)
         ra, rb = esp_.rotulo_tempo(a), esp_.rotulo_tempo(b)
@@ -191,6 +193,19 @@ def frase_placar(pos, pos_ant, resp, resp_ant, ret, ret_ant, periodo_ant):
     return "Comparado com %s: %s." % (periodo_ant, "; ".join(partes))
 
 
+def resposta_do_mes(vend, vend_ant, mes_ant, faltam):
+    """Usuária de teste (15/12: "nenhuma frase responde se o mês está melhor ou pior"): a primeira linha de Números diz
+    quanto vendeu a mais ou a menos e quantos clientes ativos ainda não compraram. Igual na demonstração (respostaDoMes)."""
+    dif = int(round(vend * 100)) - int(round(vend_ant * 100))
+    if dif:
+        frase = "Você vendeu %s a %s que nos mesmos dias de %s." % (u.dinheiro(abs(dif) / 100.0), "mais" if dif > 0 else "menos", mes_ant)
+    else:
+        frase = "Você vendeu o mesmo que nos mesmos dias de %s." % mes_ant
+    if faltam:
+        frase += " %s ainda não %s neste mês." % (u.plural(faltam, "cliente ativo", "clientes ativos"), "comprou" if faltam == 1 else "compraram")
+    return frase
+
+
 def sem_contato(texto):
     """O motivo do problema de quem pediu para não ser chamado, com o ponto antes do aviso. Igual na demonstração."""
     t = texto.rstrip()
@@ -204,7 +219,7 @@ def texto_resposta(resp, ant, periodo_ant):
 
 def texto_retornos(r, ant, periodo_ant):
     if r[1]:
-        frase = "Feitos até a data: %d%% dos que venceram até hoje." % u.porcentagem(r[0], r[1])
+        frase = "Feitos no prazo: %d%% dos que venceram até hoje." % u.porcentagem(r[0], r[1])
     else:
         frase = "Nenhum retorno venceu neste mês ainda."
     return frase + " %s: %s" % (periodo_ant, ("%d%%." % u.porcentagem(ant[0], ant[1])) if ant[1] else "nenhum venceu.")
@@ -2108,7 +2123,7 @@ class Painel(Reunioes):
             dif = (int(round(agora * 100)) - int(round(antes * 100))) / 100.0
             if dif == 0:
                 return "Igual ao mesmo período."
-            return "%s %s." % (u.dinheiro(abs(dif)), "acima" if dif > 0 else "abaixo")
+            return "%s %s." % (u.dinheiro(abs(dif)), "a mais" if dif > 0 else "a menos")
 
         def diferenca(agora, antes):
             # 10/12 16h (sobra da vendedora): quantidade diz "a mais" ou "a menos" que o mês passado, sem conta de cabeça
@@ -2129,8 +2144,8 @@ class Painel(Reunioes):
         # tarefa 6, etapa 2 (13/12): positivação, a parte dos clientes ativos que comprou no mês. Usuária de teste (13/12):
         # "9 clientes ativos e uma carteira de 29? 2 de 9 faria mais sentido", e queria comparar com o mês passado.
         # A mesma regra de cliente ativo do cartão ao lado. Porcentagem com o meio para cima. Igual na demonstração.
-        positivacao = "Positivação: %d%% dos clientes ativos (%d de %d). %s: %d%%." % (
-            u.porcentagem(comp, ativos), comp, ativos, periodo_ant, u.porcentagem(comp_ant, ativos_ant))
+        positivacao = "%d%% dos clientes ativos, que são %d. %s: %d%%, eram %d." % (
+            u.porcentagem(comp, ativos), ativos, periodo_ant, u.porcentagem(comp_ant, ativos_ant), ativos_ant)
         # sobra da usuária de teste (13/12): quem está ativo e ainda não comprou no mês, para chamar pela ficha. Quem pediu
         # para não ser chamado e os encerrados ficam fora. Quem está há mais tempo sem comprar vem primeiro. Igual na demonstração.
         ultimo = {}
@@ -2170,8 +2185,8 @@ class Painel(Reunioes):
             {"nome": "Compraram no mês", "valor": comp, "unidade": "clientes",
              # 10/12 17h (vendedora): diz também Igual, a mais ou a menos, como Clientes ativos e Contatos
              "comparacao": "%s: %s." % (periodo_ant, u.plural(comp_ant, "cliente", "clientes")) + diferenca(comp, comp_ant),
-             "definicao": "Clientes diferentes com pelo menos um pedido de 01/%s até hoje. Positivação: dos clientes ativos, quantos "
-                          "compraram no mês; a do mês passado usa os clientes ativos em %d de %s." % (hoje[5:7], int(ant_ate[8:10]), mes_ant),
+             "definicao": "Clientes diferentes com pelo menos um pedido de 01/%s até hoje. A porcentagem é a parte dos clientes ativos "
+                          "que comprou no mês; a do mês passado usa os clientes ativos em %d de %s." % (hoje[5:7], int(ant_ate[8:10]), mes_ant),
              "positivacao": positivacao, "faltam": faltam},
             {"nome": "Contatos registrados", "valor": cont, "unidade": "contatos",
              "comparacao": "%s: %s." % (periodo_ant, u.plural(cont_ant, "contato", "contatos")) + diferenca(cont, cont_ant),
@@ -2192,6 +2207,8 @@ class Painel(Reunioes):
                           "data. Os de hoje só contam depois de feitos. Mensagens esperando resposta ficam de "
                           "fora: vão no tempo de resposta. Tentar contato sem resposta também conta. Feito depois da data conta como atrasado. Os atrasados estão em Tarefas, em "
                           "Retornos atrasados e em Tarefas avulsas." % hoje[5:7]}]
+        # usuária de teste (15/12): quem ainda falta comprar vem logo depois do vendido, na primeira tela do celular
+        numeros.insert(1, numeros.pop([n["nome"] for n in numeros].index("Compraram no mês")))
         # tarefa 6, etapa 5: evolução dos três números do placar, por quinzena e por mês, do mais novo para o mais antigo
         def linha_evolucao(rot, a, b):
             at, cp, rt, rs = ativos_em(b), compraram(a, b), retornos_em_dia(tarefas, clientes, a, b), respostas(a, b)
@@ -2209,7 +2226,7 @@ class Painel(Reunioes):
                           "etapas": [{"nome": e["nome"], "valor": e["valor"], "valor_rotulo": e["valor_rotulo"], "quantidade": e["quantidade"]}
                                      for e in f["etapas"]]})
         return {"titulo": "Números de " + mes, "periodo": "De %s a %s. Compara com %s." % (u.ddmmaaaa(mes_ini), u.ddmmaaaa(hoje), periodo_ant),
-                "numeros": numeros, "evolucao": evolucao, "vendido_rotulo": u.dinheiro(vend),
+                "resposta": resposta_do_mes(vend, vend_ant, mes_ant, len(faltam)), "numeros": numeros, "evolucao": evolucao, "vendido_rotulo": u.dinheiro(vend),
                 "vendido_ant_rotulo": u.dinheiro(vend_ant), "funis": funis}
 
     # ================================================================ Conexões

@@ -1453,7 +1453,7 @@
     return saida;
   }
   function textoRetornos(r, ant, periodoAnt) {
-    var frase = r[1] ? "Feitos até a data: " + porcentagem(r[0], r[1]) + "% dos que venceram até hoje." : "Nenhum retorno venceu neste mês ainda.";
+    var frase = r[1] ? "Feitos no prazo: " + porcentagem(r[0], r[1]) + "% dos que venceram até hoje." : "Nenhum retorno venceu neste mês ainda.";
     return frase + " " + periodoAnt + ": " + (ant[1] ? porcentagem(ant[0], ant[1]) + "%." : "nenhum venceu.");
   }
   /* tarefa 6, etapa 5: os períodos da evolução, do mais novo para o mais antigo (igual ao servidor, periodos_evolucao) */
@@ -1481,13 +1481,19 @@
   function frasePlacar(pos, posA, resp, respA, ret, retA, periodoAnt) {
     function veredito(a, b, menorMelhor) { return a === b ? "igual" : ((a < b) === !!menorMelhor ? "melhor" : "pior"); }
     var p = [], a, b;
-    if (pos[1] && posA[1]) { a = porcentagem(pos[0], pos[1]); b = porcentagem(posA[0], posA[1]); p.push("positivação " + veredito(a, b) + " (" + a + "% contra " + b + "%)"); }
-    else p.push("positivação sem dado para comparar");
+    if (pos[1] && posA[1]) { a = porcentagem(pos[0], pos[1]); b = porcentagem(posA[0], posA[1]); p.push("parte dos clientes ativos que comprou " + veredito(a, b) + " (" + pos[0] + " de " + pos[1] + ", " + a + "%, contra " + posA[0] + " de " + posA[1] + ", " + b + "%)"); }
+    else p.push("parte dos clientes ativos que comprou sem dado para comparar");
     if (resp.length && respA.length) { a = ESPERA.mediana(resp); b = ESPERA.mediana(respA); var ra = ESPERA.rotuloTempo(a), rb = ESPERA.rotuloTempo(b); p.push("tempo de resposta " + (ra === rb ? "igual" : veredito(a, b, true)) + " (" + ra + " contra " + rb + ")"); }
     else p.push("tempo de resposta sem dado para comparar");
     if (ret[1] && retA[1]) { a = porcentagem(ret[0], ret[1]); b = porcentagem(retA[0], retA[1]); p.push("retornos em dia " + veredito(a, b) + " (" + a + "% contra " + b + "%)"); }
     else p.push("retornos em dia sem dado para comparar");
     return "Comparado com " + periodoAnt + ": " + p.join("; ") + ".";
+  }
+  /* usuária de teste (15/12): a primeira linha de Números responde se o mês está melhor ou pior (igual ao servidor, resposta_do_mes) */
+  function respostaDoMes(vend, vendAnt, ma, faltam) {
+    var d = Math.round(vend * 100) - Math.round(vendAnt * 100);
+    var f = d ? "Você vendeu " + dinheiro(Math.abs(d) / 100) + " a " + (d > 0 ? "mais" : "menos") + " que nos mesmos dias de " + ma + "." : "Você vendeu o mesmo que nos mesmos dias de " + ma + ".";
+    return f + (faltam ? " " + plural(faltam, "cliente ativo", "clientes ativos") + " ainda não " + (faltam === 1 ? "comprou" : "compraram") + " neste mês." : "");
   }
   function numeros() {
     var h = hoje(), mi = h.slice(0, 8) + "01", af = maisDias(mi, -1), ai = af.slice(0, 8) + "01";
@@ -1508,14 +1514,14 @@
     function difVendido(agora, antes) {
       var d = (Math.round(agora * 100) - Math.round(antes * 100)) / 100;
       if (d === 0) return "Igual ao mesmo período.";
-      return dinheiro(Math.abs(d)) + " " + (d > 0 ? "acima" : "abaixo") + ".";
+      return dinheiro(Math.abs(d)) + " " + (d > 0 ? "a mais" : "a menos") + ".";
     }
     /* 10/12 15h (sobra da vendedora): "Clientes ativos" no mesmo dia do mês anterior; a palavra vai junto do número */
     /* 10/12 16h (sobra da vendedora): quantidade diz "a mais" ou "a menos", igual ao servidor */
     function difQtd(a, b) { return a === b ? " Igual." : " " + Math.abs(a - b) + " a " + (a > b ? "mais" : "menos") + "."; }
     /* tarefa 6, etapa 2: positivação, a parte dos clientes ativos que comprou no mês (igual ao servidor) */
     var at = ativos(h), atA = ativos(aa), cp = compraram(mi, h), cpA = compraram(ai, aa);
-    var positivacao = "Positivação: " + porcentagem(cp, at) + "% dos clientes ativos (" + cp + " de " + at + "). " + periodoAnt + ": " + porcentagem(cpA, atA) + "%.";
+    var positivacao = porcentagem(cp, at) + "% dos clientes ativos, que são " + at + ". " + periodoAnt + ": " + porcentagem(cpA, atA) + "%, eram " + atA + ".";
     /* quem está ativo e ainda não comprou no mês, para chamar pela ficha (igual ao servidor) */
     var ultimo = {};
     peds.forEach(function (p) { var d = dono[p.id]; if (d && p.data <= h && p.data > (ultimo[d] || "")) ultimo[d] = p.data; });
@@ -1545,7 +1551,7 @@
     var nums = [
       { nome: "Vendido no mês", valor: dinheiro(vend), unidade: "", comparacao: periodoAnt + ": " + dinheiro(vendAnt) + ". " + difVendido(vend, vendAnt), definicao: "Soma dos valores dos pedidos de 01/" + h.slice(5, 7) + " até hoje." },
       { nome: "Clientes ativos", valor: ativos(h), unidade: "clientes", comparacao: "Em " + (+aa.slice(8, 10)) + " de " + ma + ": " + plural(ativos(aa), "cliente", "clientes") + "." + difQtd(ativos(h), ativos(aa)), definicao: "Clientes diferentes com pelo menos um pedido nos últimos " + REGRAS.dias_parado + " dias, contados até hoje." },
-      { nome: "Compraram no mês", valor: compraram(mi, h), unidade: "clientes", comparacao: periodoAnt + ": " + plural(compraram(ai, aa), "cliente", "clientes") + "." + difQtd(compraram(mi, h), compraram(ai, aa)), definicao: "Clientes diferentes com pelo menos um pedido de 01/" + h.slice(5, 7) + " até hoje. Positivação: dos clientes ativos, quantos compraram no mês; a do mês passado usa os clientes ativos em " + (+aa.slice(8, 10)) + " de " + ma + ".", positivacao: positivacao, faltam: faltam },
+      { nome: "Compraram no mês", valor: compraram(mi, h), unidade: "clientes", comparacao: periodoAnt + ": " + plural(compraram(ai, aa), "cliente", "clientes") + "." + difQtd(compraram(mi, h), compraram(ai, aa)), definicao: "Clientes diferentes com pelo menos um pedido de 01/" + h.slice(5, 7) + " até hoje. A porcentagem é a parte dos clientes ativos que comprou no mês; a do mês passado usa os clientes ativos em " + (+aa.slice(8, 10)) + " de " + ma + ".", positivacao: positivacao, faltam: faltam },
       { nome: "Contatos registrados", valor: contatosN(mi, h), unidade: "contatos", comparacao: periodoAnt + ": " + plural(contatosN(ai, aa), "contato", "contatos") + "." + difQtd(contatosN(mi, h), contatosN(ai, aa)), definicao: "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês." },
       /* tarefa 6, etapa 4: tempo de resposta em horas de expediente, o do meio (igual ao servidor) */
       { nome: "Tempo de resposta", valor: resp.length ? ESPERA.rotuloTempo(ESPERA.mediana(resp)) : "Nenhuma mensagem", unidade: "",
@@ -1554,7 +1560,9 @@
       /* usuária de teste (13/12): o número diz "a de b" (igual ao servidor) */
       { nome: "Retornos em dia", valor: ret[1] ? ret[0] + " de " + ret[1] : "Nenhum", unidade: "", comparacao: textoRetornos(ret, retA, periodoAnt), itens: retLista,
         definicao: "Tarefas e retornos dos clientes com data de 01/" + h.slice(5, 7) + " até hoje. O retorno do cliente conta como feito quando você registra um contato com ele no dia combinado; a tarefa, quando é marcada feita até a data. Os de hoje só contam depois de feitos. Mensagens esperando resposta ficam de fora: vão no tempo de resposta. Tentar contato sem resposta também conta. Feito depois da data conta como atrasado. Os atrasados estão em Tarefas, em Retornos atrasados e em Tarefas avulsas." }];
-    return { titulo: "Números de " + mes, periodo: "De " + ddmmaaaa(mi) + " a " + ddmmaaaa(h) + ". Compara com " + periodoAnt + ".", numeros: nums, evolucao: evolucao, vendido_rotulo: dinheiro(vend), vendido_ant_rotulo: dinheiro(vendAnt),
+    /* quem falta comprar vem logo depois do vendido (igual ao servidor) */
+    nums.splice(1, 0, nums.splice(nums.map(function (n) { return n.nome; }).indexOf("Compraram no mês"), 1)[0]);
+    return { resposta: respostaDoMes(vend, vendAnt, ma, faltam.length), titulo: "Números de " + mes, periodo: "De " + ddmmaaaa(mi) + " a " + ddmmaaaa(h) + ". Compara com " + periodoAnt + ".", numeros: nums, evolucao: evolucao, vendido_rotulo: dinheiro(vend), vendido_ant_rotulo: dinheiro(vendAnt),
       funis: Object.keys(FUNIS).map(function (nome) { var f = funil(nome); return { funil: nome, aberto_rotulo: f.aberto_rotulo, etapas: f.etapas.map(function (e) { return { nome: e.nome, valor: e.valor, valor_rotulo: e.valor_rotulo, quantidade: e.quantidade }; }) }; }) };
   }
   function conexoes() {

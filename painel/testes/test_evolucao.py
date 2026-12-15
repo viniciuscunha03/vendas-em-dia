@@ -60,10 +60,10 @@ class TestFrasePlacar(unittest.TestCase):
         [[2, 9], [2, 9], [30], [90], [1, 2], [1, 1], "1 a 7 de novembro"],
     ]
     ESPERADO = [
-        "Comparado com 1 a 7 de novembro: positivação melhor (22% contra 14%); tempo de resposta melhor (8 h contra 13 h); retornos em dia melhor (75% contra 50%).",
-        "Comparado com 1 a 7 de novembro: positivação pior (25% contra 50%); tempo de resposta igual (8 h contra 8 h); retornos em dia sem dado para comparar.",
-        "Comparado com 1 de março: positivação sem dado para comparar; tempo de resposta sem dado para comparar; retornos em dia igual (100% contra 100%).",
-        "Comparado com 1 a 7 de novembro: positivação igual (22% contra 22%); tempo de resposta melhor (30 min contra 2 h); retornos em dia pior (50% contra 100%).",
+        "Comparado com 1 a 7 de novembro: parte dos clientes ativos que comprou melhor (2 de 9, 22%, contra 1 de 7, 14%); tempo de resposta melhor (8 h contra 13 h); retornos em dia melhor (75% contra 50%).",
+        "Comparado com 1 a 7 de novembro: parte dos clientes ativos que comprou pior (1 de 4, 25%, contra 1 de 2, 50%); tempo de resposta igual (8 h contra 8 h); retornos em dia sem dado para comparar.",
+        "Comparado com 1 de março: parte dos clientes ativos que comprou sem dado para comparar; tempo de resposta sem dado para comparar; retornos em dia igual (100% contra 100%).",
+        "Comparado com 1 a 7 de novembro: parte dos clientes ativos que comprou igual (2 de 9, 22%, contra 2 de 9, 22%); tempo de resposta melhor (30 min contra 2 h); retornos em dia pior (50% contra 100%).",
     ]
 
     def test_frases(self):
@@ -81,7 +81,7 @@ class TestFrasePlacar(unittest.TestCase):
 
     def test_na_tela_da_demonstracao(self):
         r = chamar(apoio.painel(), "GET", "/api/numeros")[1]
-        self.assertEqual(r["evolucao"]["resumo"], "Comparado com 1 a 7 de novembro: positivação melhor (22% contra 15%); "
+        self.assertEqual(r["evolucao"]["resumo"], "Comparado com 1 a 7 de novembro: parte dos clientes ativos que comprou melhor (2 de 9, 22%, contra 2 de 13, 15%); "
                          "tempo de resposta sem dado para comparar; retornos em dia pior (0% contra 100%).")
 
 
@@ -99,7 +99,7 @@ class TestEvolucaoNaTela(unittest.TestCase):
         """O mês até hoje na evolução é o mesmo número dos cartões de cima (uma conta só)."""
         nums = {n["nome"]: n for n in self.r["numeros"]}
         mes = self.r["evolucao"]["meses"][0]
-        self.assertIn("%s dos clientes ativos (%s)" % (mes["positivacao"], mes["positivacao_de"]), nums["Compraram no mês"]["positivacao"])
+        self.assertIn("%s dos clientes ativos, que são %s." % (mes["positivacao"], mes["positivacao_de"].split(" de ")[1]), nums["Compraram no mês"]["positivacao"])
         self.assertEqual(mes["retornos"], nums["Retornos em dia"]["valor"] if nums["Retornos em dia"]["valor"] != "Nenhum" else "Nenhum venceu")
         self.assertEqual(mes["resposta"], nums["Tempo de resposta"]["valor"])
         self.assertEqual(self.r["evolucao"]["meses"][1]["resposta"], "Nenhuma mensagem")  # revisor (14/12): não "Sem resposta"

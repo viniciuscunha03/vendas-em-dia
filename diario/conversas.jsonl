@@ -408,3 +408,5 @@
 {"data": "2026-12-15", "rodada": "10h", "tarefa": 11, "hora": "10:34", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi 1b53330: o Salvar preso no pé esconde o erro e o campo com foco em Registrar contato."}
 {"data": "2026-12-15", "rodada": "10h", "tarefa": 11, "hora": "10:38", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Corrigi o Salvar que tapava o erro; e um erro antigo quando a tela faz dois pedidos juntos."}
 {"data": "2026-12-15", "rodada": "10h", "tarefa": 11, "hora": "10:46", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado cda083f: erro e campo acima do Salvar, e a sessão não afrouxou."}
+{"data": "2026-12-15", "rodada": "10h", "tarefa": 6, "hora": "10:49", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise Números do mês: a resposta em cima, quem falta comprar na primeira tela, página mais curta no celular."}
+{"data": "2026-12-15", "rodada": "10h", "tarefa": 6, "hora": "10:49", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "texto": "Veja Números de novo no celular, a ficha da Aurora e o Fechar o dia."}
