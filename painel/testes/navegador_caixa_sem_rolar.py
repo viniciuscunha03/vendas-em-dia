@@ -64,6 +64,11 @@ def conferir(pg, base, nome, altura, pasta):
         pg.goto(base + "#/caixa")
         pg.wait_for_selector("#titulo-tela")
         pg.goto(base + "#/caixa/%d" % cid)
+        if pg.evaluate("i => api('GET', '/api/caixa/' + i)", cid)["nao_chamar"]:  # 15/12: pediu para não ser chamado
+            pg.wait_for_selector("[data-k=conv-sem-resposta]", timeout=5000)
+            if pg.locator("[data-k=enviar], [data-k=resposta]").count():
+                falhas.append("%s %s px, conversa %d: oferece resposta a quem pediu para não ser chamado" % (nome, altura, cid))
+            continue
         try:
             pg.wait_for_selector("[data-k=enviar]", state="attached", timeout=5000)
         except Exception:

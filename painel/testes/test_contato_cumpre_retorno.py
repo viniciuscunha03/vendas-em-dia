@@ -190,6 +190,18 @@ class TestContatoCumpreRetorno(unittest.TestCase):
         chamar(self.p, "POST", "/api/clientes/%d/registrar" % PIMENTA, {"tipo": "ligacao", "resultado": "respondeu"})
         self.assertEqual(self.como(), ["retorno"])
 
+    @unittest.skipUnless(shutil.which("node"), "Node não instalado")
+    def test_segue_igual_na_demonstracao(self):
+        base = "/api/clientes/%d/" % PIMENTA
+        for q in (["POST", base + "registrar", {"tipo": "anotacao", "texto": "Ver a tabela."}], ["POST", base + "whatsapp", {"texto": "Oi"}],
+                  ["POST", base + "registrar", {"tipo": "ligacao", "resultado": "respondeu"}]):
+            p = apoio.painel()
+            chamar(p, *q)
+            js = js_passos([q, ["GET", "/api/hoje"]])[1]
+            como = [[i["como"] for b in h["blocos"] for i in b["itens"] if i["id"] == "c-%d" % PIMENTA] for h in (chamar(p, "GET", "/api/hoje")[1], js)]
+            self.assertEqual(como[0], ["retorno" if q[2].get("resultado") else "segue"])
+            self.assertEqual(como[0], como[1], q)
+
     def test_whatsapp_sem_cumprir_o_retorno(self):
         chamar(self.p, "POST", "/api/clientes/%d/whatsapp" % PIMENTA, {"texto": "Oi"})
         self.assertEqual((self.como(), self.ficha()["atrasado"]), (["segue"], True))

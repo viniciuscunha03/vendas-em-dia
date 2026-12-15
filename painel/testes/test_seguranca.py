@@ -150,5 +150,16 @@ class TestServidor(unittest.TestCase):
         self.assertEqual(apoio.http(self.s, "DELETE", "/api/hoje").status, 405)
 
 
+class TestPedidosAoMesmoTempo(unittest.TestCase):
+    def test_sessao_conferida_enquanto_outro_pedido_grava(self):
+        """15/12: a tela faz dois pedidos juntos e um caía, porque a sessão era lida sem a trava do banco."""
+        from concurrent.futures import ThreadPoolExecutor
+        g = Guarda(apoio.painel().reg, iteracoes=1000)
+        token, csrf = g.abrir_sessao()
+        with ThreadPoolExecutor(12) as fila:
+            lidas = list(fila.map(lambda _: g.sessao(token), range(4000)))
+        self.assertEqual(set(lidas), {csrf})
+
+
 if __name__ == "__main__":
     unittest.main()

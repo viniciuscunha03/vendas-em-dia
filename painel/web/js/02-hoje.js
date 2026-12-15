@@ -144,7 +144,7 @@ function folhaReorganizar(D) {
 }
 /* o que a vendedora resolveu hoje: feitos e tentativas, sem o fechamento e sem compromisso fixo */
 function resolvidosDoDia(D) {
-  var r = { feitos: [], tentou: [], faltam: [], voltam: [], passaram: [], amanha: 0 };
+  var r = { feitos: [], tentou: [], faltam: [], ficam: [], amanha: 0 };
   D.todos.forEach(function (it) {
     var b = D.blocoDe(it);
     if (it.acao.tipo === "fechar" || !b || b.tipo === "fixo") return;
@@ -152,9 +152,10 @@ function resolvidosDoDia(D) {
     if (it.estado === "sem_resposta" || /^(tentou|remarcou)$/.test(it.como)) r.tentou.push(it);
     else if (it.estado === "feito") r.feitos.push(it);
     else if (it.estado === "pendente") r.faltam.push(it);
-    else if (it.estado === "amanha") { r.amanha++; r.passaram.push(it); }
-    /* usuária de teste (15/12): o retorno vencido que continua depois da tentativa ou da anotação também volta amanhã */
-    if (it.como === "tentou" || it.como === "segue") r.voltam.push(it);
+    else if (it.estado === "amanha") r.amanha++;
+    /* tudo o que o painel traz de novo amanhã, também o retorno vencido que continua depois da tentativa ou da anotação: a mesma
+       conta e a mesma ordem na folha e no resumo do dia fechado (usuária de teste, 15/12: "com a Casa Pimenta são 18, não 17") */
+    if (/^(pendente|amanha)$/.test(it.estado) || /^(tentou|segue)$/.test(it.como)) r.ficam.push(it);
   });
   r.total = r.feitos.length + r.tentou.length;
   return r;
@@ -200,12 +201,9 @@ function oQueEspera(it) {
   if (t === "tarefa") return it.motivo || "";
   return "";
 }
-/* tudo o que o painel traz de novo amanhã: a mesma conta na folha e no resumo do dia fechado (usuária de teste, 15/12: "com a
-   Casa Pimenta são 18, não 17") */
-function ficamParaAmanha(r) { return r.faltam.concat(r.voltam, r.passaram); }
 /* os urgentes que vão ficar para amanhã, em destaque antes de confirmar (não bloqueia o fechamento) */
 function urgentesQueFicam(r) {
-  var urg = ficamParaAmanha(r).filter(function (it) { return it.prioridade === "urgente"; });
+  var urg = r.ficam.filter(function (it) { return it.prioridade === "urgente"; });
   if (!urg.length) return null;
   return el("section", { "class": "ficam-urg", "aria-label": "Urgentes que ficam para amanhã" }, [
     el("p", { "class": "ficam-tit" }, [selo("urgente", plural(urg.length, "urgente fica", "urgentes ficam") + " para amanhã")]),
@@ -216,7 +214,7 @@ function urgentesQueFicam(r) {
   ]);
 }
 function folhaFecharDia() {
-  var D = H.D, r = resolvidosDoDia(D), ficam = ficamParaAmanha(r).length;
+  var D = H.D, r = resolvidosDoDia(D), ficam = r.ficam.length;
   abrirFolha("Fechar o dia", [
     el("p", { "class": "resolveu", text: fraseFechamento(r, D.agoraM >= D.J.fim) }),
     r.total ? listaResolvidos(r) : null,
@@ -243,7 +241,7 @@ function folhaAvisos(av) {
 function cartaoAgora(D, p) {
   var px = proximaAcao(D), c = D.conta;
   if (!px) {
-    var fechado = p.estado.fechado, r = resolvidosDoDia(D), ficaram = ficamParaAmanha(r).length;
+    var fechado = p.estado.fechado, r = resolvidosDoDia(D), ficaram = r.ficam.length;
     var titulo = fechado ? fraseFechamento(r, true) : (D.naoCabe.length ? "O que falta não cabe hoje" : "Tudo visto por hoje");
     return el("section", { "class": "agora vazio" + (fechado ? " fechado" : ""), "aria-label": fechado ? "Dia fechado" : "Agora" }, [
       el("div", { "class": "agora-topo" }, el("span", { "class": "rot", text: fechado ? "Resumo do dia" : "Agora" })),

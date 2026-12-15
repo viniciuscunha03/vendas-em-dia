@@ -240,7 +240,10 @@ function enviarFolha(botaoEnviar, erro, metodo, caminho, corpo, depois) {
     fecharFolha();
     if (r && r.mensagem) avisar(r.mensagem, !!r.desfazer);
     return atualizar().then(function () { if (depois) depois(r); });
-  }, function (e) { botaoEnviar.disabled = false; erro.textContent = e.message; });
+  }, function (e) {
+    botaoEnviar.disabled = false; erro.textContent = e.message;
+    erro.scrollIntoView({ block: "nearest" }); /* o botão fica preso no pé: o erro precisa aparecer acima dele */
+  });
 }
 
 /* ------------------------------------------------------------------ datas na tela */
@@ -715,7 +718,7 @@ function folhaReorganizar(D) {
 }
 /* o que a vendedora resolveu hoje: feitos e tentativas, sem o fechamento e sem compromisso fixo */
 function resolvidosDoDia(D) {
-  var r = { feitos: [], tentou: [], faltam: [], voltam: [], passaram: [], amanha: 0 };
+  var r = { feitos: [], tentou: [], faltam: [], ficam: [], amanha: 0 };
   D.todos.forEach(function (it) {
     var b = D.blocoDe(it);
     if (it.acao.tipo === "fechar" || !b || b.tipo === "fixo") return;
@@ -723,9 +726,10 @@ function resolvidosDoDia(D) {
     if (it.estado === "sem_resposta" || /^(tentou|remarcou)$/.test(it.como)) r.tentou.push(it);
     else if (it.estado === "feito") r.feitos.push(it);
     else if (it.estado === "pendente") r.faltam.push(it);
-    else if (it.estado === "amanha") { r.amanha++; r.passaram.push(it); }
-    /* usuária de teste (15/12): o retorno vencido que continua depois da tentativa ou da anotação também volta amanhã */
-    if (it.como === "tentou" || it.como === "segue") r.voltam.push(it);
+    else if (it.estado === "amanha") r.amanha++;
+    /* tudo o que o painel traz de novo amanhã, também o retorno vencido que continua depois da tentativa ou da anotação: a mesma
+       conta e a mesma ordem na folha e no resumo do dia fechado (usuária de teste, 15/12: "com a Casa Pimenta são 18, não 17") */
+    if (/^(pendente|amanha)$/.test(it.estado) || /^(tentou|segue)$/.test(it.como)) r.ficam.push(it);
   });
   r.total = r.feitos.length + r.tentou.length;
   return r;
@@ -771,12 +775,9 @@ function oQueEspera(it) {
   if (t === "tarefa") return it.motivo || "";
   return "";
 }
-/* tudo o que o painel traz de novo amanhã: a mesma conta na folha e no resumo do dia fechado (usuária de teste, 15/12: "com a
-   Casa Pimenta são 18, não 17") */
-function ficamParaAmanha(r) { return r.faltam.concat(r.voltam, r.passaram); }
 /* os urgentes que vão ficar para amanhã, em destaque antes de confirmar (não bloqueia o fechamento) */
 function urgentesQueFicam(r) {
-  var urg = ficamParaAmanha(r).filter(function (it) { return it.prioridade === "urgente"; });
+  var urg = r.ficam.filter(function (it) { return it.prioridade === "urgente"; });
   if (!urg.length) return null;
   return el("section", { "class": "ficam-urg", "aria-label": "Urgentes que ficam para amanhã" }, [
     el("p", { "class": "ficam-tit" }, [selo("urgente", plural(urg.length, "urgente fica", "urgentes ficam") + " para amanhã")]),
@@ -787,7 +788,7 @@ function urgentesQueFicam(r) {
   ]);
 }
 function folhaFecharDia() {
-  var D = H.D, r = resolvidosDoDia(D), ficam = ficamParaAmanha(r).length;
+  var D = H.D, r = resolvidosDoDia(D), ficam = r.ficam.length;
   abrirFolha("Fechar o dia", [
     el("p", { "class": "resolveu", text: fraseFechamento(r, D.agoraM >= D.J.fim) }),
     r.total ? listaResolvidos(r) : null,
@@ -814,7 +815,7 @@ function folhaAvisos(av) {
 function cartaoAgora(D, p) {
   var px = proximaAcao(D), c = D.conta;
   if (!px) {
-    var fechado = p.estado.fechado, r = resolvidosDoDia(D), ficaram = ficamParaAmanha(r).length;
+    var fechado = p.estado.fechado, r = resolvidosDoDia(D), ficaram = r.ficam.length;
     var titulo = fechado ? fraseFechamento(r, true) : (D.naoCabe.length ? "O que falta não cabe hoje" : "Tudo visto por hoje");
     return el("section", { "class": "agora vazio" + (fechado ? " fechado" : ""), "aria-label": fechado ? "Dia fechado" : "Agora" }, [
       el("div", { "class": "agora-topo" }, el("span", { "class": "rot", text: fechado ? "Resumo do dia" : "Agora" })),
@@ -2013,8 +2014,8 @@ function folhaRegistrar(f) {
     nb ? el("p", { "class": "nota", k: "reg-nota-baixa", text: "Ligação com Respondeu tira de Tarefas o Ligar sobre a " + nb.nota + "." }) : null,
     el("fieldset", { "class": "campo", style: null }, [el("legend", { "class": "rot", text: "Como foi" }), grupo]),
     el("fieldset", { "class": "campo" }, [el("legend", { "class": "rot", text: "Resultado" }), res]),
+    notaVenceu, /* logo depois do Resultado, que é o que ela explica, e à vista em tela baixa (revisor, 15/12) */
     campo("Anotação", texto),
-    notaVenceu,
     /* quem pediu para não ser chamado: registra o contato que houve, sem marcar o próximo (o servidor também recusa) */
     f.nao_chamar ? el("p", { "class": "nota", k: "reg-sem-proximo", text: "Pediu para não ser chamado: sem próximo passo." }) : campo("Próximo passo", passo),
     f.nao_chamar ? null : campo("Data do próximo passo", data), erro, salvar]);
@@ -2479,7 +2480,7 @@ TELAS.pos = function (args) {
             disabled: emailDesligado && k === "email" ? true : null, "aria-describedby": emailDesligado && k === "email" ? "pos-email-motivo" : null },
             function () { if (!(emailDesligado && k === "email")) confirmar([k]); })
         ]),
-        emailDesligado && k === "email" ? el("p", { "class": "conf-desligado", id: "pos-email-motivo", k: "pos-email-motivo",
+        emailDesligado && k === "email" && !r.nao_chamar ? el("p", { "class": "conf-desligado", id: "pos-email-motivo", k: "pos-email-motivo",
           text: "Rascunho de e-mail desligado: " + emailDesligado }) : null
       ]);
       var li;

@@ -24,6 +24,9 @@ from testes.navegador_celular_estreito import FORA  # noqa: E402
 
 FORA_FOLHA = FORA.replace('"header *, main *, nav *"', '"dialog[open] *"')
 
+LIVRE = """s => { var e = document.querySelector(s), r = e.getBoundingClientRect();
+  return [r.top + 3, r.bottom - 3].every(y => { var x = document.elementFromPoint(r.left + 12, y); return !!x && (x === e || e.contains(x)); }); }"""
+
 
 def checar(b):
     f = []
@@ -115,6 +118,22 @@ def checar(b):
     if not cx or cx["y"] + cx["height"] > pg.viewport_size["height"]:
         f.append("Registrar contato: o Salvar abre fora da tela: %s" % cx)
     pg.click("[data-k=fechar-folha]")
+    for largura, altura in ((390, 844), (320, 568)):  # revisor (15/12): o botão preso não tapa o erro nem o campo com foco
+        pg.set_viewport_size({"width": largura, "height": altura})
+        pg.click("[data-k=f-registrar]")
+        for k in ("reg-texto", "reg-passo", "reg-data"):
+            pg.focus("[data-k=%s]" % k)
+            pg.wait_for_timeout(100)
+            if not pg.evaluate(LIVRE, "[data-k=%s]" % k):
+                f.append("%d px: o Salvar tapa o campo %s com foco" % (largura, k))
+        pg.fill("[data-k=reg-data]", "2026-12-20")
+        pg.evaluate("() => { document.querySelector('dialog[open]').scrollTop = 0; document.querySelector('[data-k=reg-salvar]').click(); }")
+        pg.wait_for_function("() => document.querySelector('dialog[open] .erro-campo').textContent")
+        pg.wait_for_timeout(100)
+        if not pg.evaluate(LIVRE, "dialog[open] .erro-campo"):
+            f.append("%d px: o erro de Registrar contato fica escondido atrás do Salvar" % largura)
+        pg.click("[data-k=fechar-folha]")
+    pg.set_viewport_size({"width": 360, "height": 740})
     # 5
     ligou = pg.evaluate("""async () => { var its = montarDia(await api('GET', '/api/hoje')).todos.filter(i => i.acao.tipo === 'contato' && i.estado === 'pendente');
       await api('POST', '/api/clientes/' + its[0].acao.contato_id + '/registrar', { tipo: 'ligacao', resultado: 'sem_resposta', texto: '', proximo_passo: '', proximo_data: '' }); return its[0].titulo; }""")
@@ -142,8 +161,8 @@ def checar(b):
         f.append("Fechar o dia conta como resolvido quem ela só tentou contatar: %s" % folha[:200])
     # usuária de teste (15/12): a conta dos que ficam inclui quem ela só tentou contatar, e os nomes seguem depois de fechar
     m = re.search(r"(\d+) itens passam para amanhã", folha)
-    conta = pg.evaluate("() => { var D = H.D, r = resolvidosDoDia(D); return [r.faltam.length, r.voltam.length, r.passaram.length]; }")
-    if not m or conta[1] < 1 or int(m.group(1)) != sum(conta):
+    conta = pg.evaluate("() => { var D = H.D, r = resolvidosDoDia(D); return [r.faltam.length, r.ficam.length]; }")
+    if not m or conta[1] <= conta[0] or int(m.group(1)) != conta[1]:
         f.append("Fechar o dia: a conta dos que passam não bate: %s, %s" % (m and m.group(0), conta))
     urgentes = pg.locator("dialog[open] .ficam-urg").inner_text()
     pg.click("[data-k=fechar-sim]")

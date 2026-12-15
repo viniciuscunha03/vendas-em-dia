@@ -402,7 +402,7 @@ TELAS.pos = function (args) {
             disabled: emailDesligado && k === "email" ? true : null, "aria-describedby": emailDesligado && k === "email" ? "pos-email-motivo" : null },
             function () { if (!(emailDesligado && k === "email")) confirmar([k]); })
         ]),
-        emailDesligado && k === "email" ? el("p", { "class": "conf-desligado", id: "pos-email-motivo", k: "pos-email-motivo",
+        emailDesligado && k === "email" && !r.nao_chamar ? el("p", { "class": "conf-desligado", id: "pos-email-motivo", k: "pos-email-motivo",
           text: "Rascunho de e-mail desligado: " + emailDesligado }) : null
       ]);
       var li;

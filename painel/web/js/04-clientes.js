@@ -428,8 +428,8 @@ function folhaRegistrar(f) {
     nb ? el("p", { "class": "nota", k: "reg-nota-baixa", text: "Ligação com Respondeu tira de Tarefas o Ligar sobre a " + nb.nota + "." }) : null,
     el("fieldset", { "class": "campo", style: null }, [el("legend", { "class": "rot", text: "Como foi" }), grupo]),
     el("fieldset", { "class": "campo" }, [el("legend", { "class": "rot", text: "Resultado" }), res]),
+    notaVenceu, /* logo depois do Resultado, que é o que ela explica, e à vista em tela baixa (revisor, 15/12) */
     campo("Anotação", texto),
-    notaVenceu,
     /* quem pediu para não ser chamado: registra o contato que houve, sem marcar o próximo (o servidor também recusa) */
     f.nao_chamar ? el("p", { "class": "nota", k: "reg-sem-proximo", text: "Pediu para não ser chamado: sem próximo passo." }) : campo("Próximo passo", passo),
     f.nao_chamar ? null : campo("Data do próximo passo", data), erro, salvar]);

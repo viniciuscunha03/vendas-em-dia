@@ -28,7 +28,12 @@ class Guarda:
         self.falhas = []
 
     def senha_definida(self):
-        return self.reg.db.execute("SELECT COUNT(*) FROM usuario").fetchone()[0] > 0
+        return self._ler("SELECT COUNT(*) FROM usuario")[0] > 0
+
+    def _ler(self, sql, args=()):
+        """A conexão com o banco é uma só para todos os pedidos: ler sem a trava, com outro pedido gravando, falhava."""
+        with self.reg.trava:
+            return self.reg.db.execute(sql, args).fetchone()
 
     def definir_senha(self, senha):
         if self.senha_definida():
@@ -42,7 +47,7 @@ class Guarda:
             self.reg.db.commit()
 
     def conferir(self, senha):
-        r = self.reg.db.execute("SELECT hash, sal, iteracoes FROM usuario WHERE id=1").fetchone()
+        r = self._ler("SELECT hash, sal, iteracoes FROM usuario WHERE id=1")
         if not r or not isinstance(senha, str):
             return False
         agora = self.relogio()
@@ -69,7 +74,7 @@ class Guarda:
         if not token:
             return None
         h = hashlib.sha256(token.encode()).hexdigest()
-        r = self.reg.db.execute("SELECT * FROM sessoes WHERE token_hash=?", (h,)).fetchone()
+        r = self._ler("SELECT * FROM sessoes WHERE token_hash=?", (h,))
         if not r:
             return None
         agora = self.relogio()

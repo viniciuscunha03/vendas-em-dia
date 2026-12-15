@@ -742,6 +742,7 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 .folha-corpo{padding:var(--e1) var(--e4) var(--e5);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--e3)}
 .folha-corpo p{font-size:var(--t-corpo)}
 /* usuária de teste (15/12): no celular o Salvar ficava fora da tela quando a folha abria; o botão final fica preso no pé */
+dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(--alvo) + 2 * var(--e3) + var(--e2))} /* o campo com foco e o erro param acima do botão */
 .folha-corpo > .bt.cheio:last-child{position:sticky;bottom:var(--e3);z-index:1;box-shadow:0 0 0 var(--e3) var(--elevado)}
 .opcoes{display:grid;gap:var(--e1)}
 .opcao{min-height:52px;border-radius:var(--raio);background:var(--toque);display:flex;align-items:center;gap:var(--e3);padding:0 var(--e4);font-weight:var(--p-medio);width:100%}

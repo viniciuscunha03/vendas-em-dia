@@ -239,7 +239,10 @@ function enviarFolha(botaoEnviar, erro, metodo, caminho, corpo, depois) {
     fecharFolha();
     if (r && r.mensagem) avisar(r.mensagem, !!r.desfazer);
     return atualizar().then(function () { if (depois) depois(r); });
-  }, function (e) { botaoEnviar.disabled = false; erro.textContent = e.message; });
+  }, function (e) {
+    botaoEnviar.disabled = false; erro.textContent = e.message;
+    erro.scrollIntoView({ block: "nearest" }); /* o botão fica preso no pé: o erro precisa aparecer acima dele */
+  });
 }
 
 /* ------------------------------------------------------------------ datas na tela */

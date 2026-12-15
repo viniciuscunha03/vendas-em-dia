@@ -273,7 +273,7 @@ def reunioes(r, pg, largo):
     with pg.expect_file_chooser() as fc:
         r.toque("[data-k=tx-de-arquivo]")
     fc.value.set_files(vtt)
-    pg.wait_for_selector("[data-k=tx-ok]")
+    pg.wait_for_selector(".arq-escolhido")  # o tx-ok de colar já está na folha: esperar por ele tocava na caixa que ia sumir
     assert pg.locator("[data-k=tx-guardar]").is_disabled(), "sem consentimento, não guarda"
     r.toque("label.consente")
     r.toque("[data-k=tx-guardar]")
