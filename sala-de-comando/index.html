@@ -998,11 +998,13 @@ function vGeral(){
   hero.appendChild(regua);
   /* Tarefa 4, etapa 3 (revisor, 11/12 16h13): "entregas hoje" contava trechos do registro, não entregas; saiu. Linha sem tarefa não conta como tarefa. */
   const andaram = new Set(linhasDia(HOJE).map(e => e[6]).filter(id => /^t\d+$/.test(id))).size;
+  const comEspera = revisorComEspera(DADOS.registroBruto, DADOS.conversasEquipe).length;
   hero.appendChild(el("p", {class:"tres"}, [
     el("span", {}, [el("strong", {text:String(andaram)}), andaram === 1 ? " tarefa andou" : " tarefas andaram"]),
     el("span", {}, [el("strong", {text:minDia(HOJE) + " min"}), " de trabalho dos agentes"]),
     /* Tarefa 4, etapa 12 (revisor, 14/12 06h38): trecho da sessão sem número de tarefa não entra em "tarefas andaram"; a Sala avisa */
-    semTarefaHoje() ? el("span", {class:"sem-tarefa"}, [el("strong", {text:String(semTarefaHoje())}), semTarefaHoje() === 1 ? " trecho da sessão sem tarefa: a conferir" : " trechos da sessão sem tarefa: a conferir"]) : null
+    semTarefaHoje() ? el("span", {class:"sem-tarefa"}, [el("strong", {text:String(semTarefaHoje())}), semTarefaHoje() === 1 ? " trecho da sessão sem tarefa: a conferir" : " trechos da sessão sem tarefa: a conferir"]) : null,
+    comEspera ? el("span", {class:"sem-tarefa revisor-espera"}, [el("strong", {text:String(comEspera)}), (comEspera === 1 ? " trecho" : " trechos") + " do revisor com a espera pela correção dentro: minutos a conferir"]) : null
   ]));
   const p = pendencias();
   const sec = el("div", {class:"secao"}, [el("div", {class:"titulo-linha"}, [el("h2", {text:"Esperando você"}), p.length ? el("span", {class:"discreto num", text:String(p.length)}) : null])]);
@@ -1340,8 +1342,17 @@ function telaNoTexto(txt, nome){ return new RegExp("(^|[^\\wÀ-ú])" + nome.repl
 /* "11/12" vira data completa no ano de hoje; se cair depois de hoje, é do ano anterior (revisor, 14/12: em janeiro,
    a aprovação de dezembro não pode virar dezembro do ano novo) */
 function semTarefaHoje(){ return (DADOS.registroBruto || []).filter(r => r.data === HOJE && r.agente === "sessao" && !r.tarefa).length; }
+/* Tarefa 4, etapa 11 (revisor, 14/12 06h38): os minutos do revisor contam só cada chamada, não a espera pela correção.
+   Trecho que passa por cima de uma devolução dele (2 minutos ou mais antes do fim) tem essa espera dentro. O tamanho
+   sozinho não serve de aviso: revisão de verdade passou de 10 minutos em 15/12. */
+function revisorComEspera(registro, conversas){
+  const dev = (conversas || []).filter(c => c.data === HOJE && c.de === "revisor" && c.tipo === "devolucao" && c.hora).map(c => minutos(c.hora));
+  const vistos = {};
+  (registro || []).forEach(r => { if(r.data === HOJE && r.agente === "revisor" && r.inicio && r.fim) vistos[r.rodada + "|" + r.inicio] = r; });
+  return Object.values(vistos).filter(r => dev.some(d => d >= minutos(r.inicio) && d <= minutos(r.fim) - 2));
+}
 function isoDeDdmm(ddmm, hoje){ const a = hoje.slice(0, 4) + "-" + ddmm.slice(3, 5) + "-" + ddmm.slice(0, 2); return a > hoje ? (+hoje.slice(0, 4) - 1) + a.slice(4) : a; }
-window.SALA_TESTE = { isoDeDdmm };  /* só para o teste_sala.py conferir a virada do ano */
+window.SALA_TESTE = { isoDeDdmm, revisorComEspera };  /* só para o teste_sala.py conferir a virada do ano */
 function telasProduto(){
   /* Situação de cada tela em duas linhas fixas da tarefa 14 (sugestão do revisor em 11/12, 16h13):
      "- Telas aprovadas pelo Vini em DD/MM: Início, Tarefas, ..." e "- Telas com mudança nova esperando o Vini: Agenda, ...". */

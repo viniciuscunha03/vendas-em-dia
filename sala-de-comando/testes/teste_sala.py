@@ -286,6 +286,21 @@ async def main():
     tres2 = await sp2.inner_text("#vista-geral .tres"); await sp2.close()
     assert "1 trecho da sessão sem tarefa: a conferir" in tres2.replace("\n", " "), "faltou o aviso de trecho sem tarefa: %s" % tres2
     assert "sem tarefa" not in tres.replace("\n", " "), "aviso de trecho sem tarefa sem motivo: %s" % tres
+    # Tarefa 4, etapa 11 (15/12): trecho do revisor que passa por cima de uma devolução dele tem a espera pela correção dentro
+    com_espera = lambda reg, conv: pg.evaluate("l => window.SALA_TESTE.revisorComEspera(l[0], l[1]).length", [reg, conv])
+    rv = lambda ini, fim: {"data": HOJE, "rodada": "04h", "agente": "revisor", "tarefa": 4, "hora": fim, "inicio": ini, "fim": fim, "minutos": 12, "entregou": True}
+    dv = {"data": HOJE, "rodada": "04h", "hora": "04:28", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 4, "texto": "Devolvi."}
+    assert await com_espera([rv("04:16", "04:28"), rv("04:37", "04:49")], [dv]) == 0, "revisão longa de verdade, com a devolução no fim, não é espera"
+    assert await com_espera([rv("04:16", "04:45")], [dv]) == 1, "faltou marcar o trecho com a espera dentro"
+    assert await com_espera([rv("04:16", "04:45")], [dict(dv, de="usuario-de-teste")]) == 0, "devolução de outro agente não conta"
+    sp3=await b.new_page(viewport={"width":390,"height":844}); await sp3.add_init_script(mock)
+    await sp3.add_init_script("window.__FS['diario/registro.jsonl']+='\\n'+JSON.stringify(%s); window.__FS['diario/conversas.jsonl']+=JSON.stringify(%s)+'\\n';" % (json.dumps(rv("04:16", "04:45")), json.dumps(dv)))
+    await sp3.goto(PAGINA); await sp3.wait_for_timeout(1500); await sp3.screenshot(path="/tmp/sala-espera-390.png")
+    tres3 = (await sp3.inner_text("#vista-geral .tres")).replace("\n", " ")
+    larg3 = await sp3.evaluate("document.documentElement.scrollWidth"); await sp3.close()
+    assert "1 trecho do revisor com a espera pela correção dentro: minutos a conferir" in tres3 and larg3 <= 390, "aviso da espera do revisor: %s, largura %s" % (tres3, larg3)
+    assert "espera pela correção" not in tres.replace("\n", " "), "aviso da espera do revisor sem motivo: %s" % tres
+
     # Tarefa 4, etapa 5 (14/12): hora do ESTADO.md que ainda não chegou fica marcada "a conferir"
     fp=await b.new_page(viewport={"width":1200,"height":900}); await fp.add_init_script(mock)
     await fp.add_init_script("window.__FS['ESTADO.md']=%s;" % json.dumps("# Estado\n\nÚltima atualização: 31/12/2099, 07h30, no fechamento.\n\n## Próximo objetivo\n\n1. Recados do Vini.\n"))
