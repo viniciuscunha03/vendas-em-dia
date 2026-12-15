@@ -182,6 +182,15 @@ def nao_chamar_e_novos(pg, base, nome, tam):
         f.append("%s %s: ficha de quem pediu para não ser chamado tem Registrar contato em destaque" % (nome, tam))
     if pg.locator("[data-k=f-proximo]").count():
         f.append("%s %s: ficha de quem pediu para não ser chamado ainda tem Mudar" % (nome, tam))
+    # 15/12 (auditor): registrar o contato que houve pode; marcar o próximo, não (o servidor também recusa)
+    pg.locator("[data-k=f-registrar]").first.click()
+    pg.wait_for_selector("[data-k=reg-salvar]")
+    if pg.locator("[data-k=reg-passo], [data-k=reg-data]").count() or not pg.locator("[data-k=reg-sem-proximo]").count():
+        f.append("%s %s: Registrar contato de quem pediu para não ser chamado ainda pede próximo passo" % (nome, tam))
+    pg.locator("[data-k=reg-salvar]").click()
+    pg.wait_for_selector("[data-k=reg-salvar]", state="hidden")
+    if "Contato registrado" not in pg.locator("#torrada").inner_text():
+        f.append("%s %s: não deu para registrar o contato de quem pediu para não ser chamado" % (nome, tam))
     return f
 
 

@@ -809,7 +809,7 @@ class Reunioes:
                 gid = self.con["agenda"].criar_evento(dict(evc, participantes=[]))
                 self.reg.compensar("agenda", "apagar_evento", {"event_id": gid})
                 agid = self.reg.inserir("eventos", dict(evc, google_event_id=gid, registrado=0, tipo="bloco" if tipo == "bloco" else "",
-                                                        convite="rascunho" if tipo == "reuniao" else ""))
+                                                        convite="rascunho" if tipo == "reuniao" and not (c and self.nao_chamar(c)) else ""))
                 if tipo == "reuniao":
                     self.reg.associar("evento", agid, "contato", cid)
                     self.reg.associar("evento", agid, "negocio", nid)
@@ -879,6 +879,7 @@ class Reunioes:
         if not k or k["quem"] != "Cliente":
             raise Erro("Combinado não encontrado.", 404)
         c = self.contato(k["contato_id"])
+        self.exigir_pode_chamar(c)
         ev = self.reg.um("eventos", k["evento_id"]) if k["evento_id"] else None
         primeiro = c["nome"].split()[0]
         oque = k["texto"][:1].lower() + k["texto"][1:]
@@ -886,7 +887,7 @@ class Reunioes:
         texto = "Oi, %s, tudo bem? Aqui é a %s, da %s. %s você ficou de %s até %s. Consegue me mandar hoje?" % (
             primeiro, self.vendedor, self.empresa, quando, oque, dm(k["data"]))
         return {"combinado_id": kid, "cliente": self.resumo_cliente(c["id"]), "telefone": c["telefone"], "email": c["email"],
-                "whatsapp": bool(c["telefone"]) and not c["nao_chamar"], "texto": texto,
+                "whatsapp": bool(c["telefone"]), "texto": texto,
                 "assunto": "Sobre o combinado de " + (dm(ev["inicio"]) if ev else dm(k["data"])),
                 "corpo": "Oi, %s, tudo bem?\n\n%s você ficou de %s até %s. Consegue me mandar hoje?\n\nObrigada,\n%s, %s" % (
                     primeiro, quando, oque, dm(k["data"]), self.vendedor, self.empresa)}
@@ -901,6 +902,7 @@ class Reunioes:
             raise Erro("Este evento não tem cliente com e-mail.")
         if ev["convite"] == "enviado":
             return {"ok": True, "mensagem": "O convite já foi enviado", "desfazer": False}
+        self.exigir_pode_chamar(c)
         with self.reg.grupo("Convite enviado"):
             self.con["agenda"].mudar_evento(ev["google_event_id"], {"participantes": [c["email"]]})
             self.reg.compensar("agenda", "mudar_evento", {"event_id": ev["google_event_id"], "campos": {"participantes": []}})

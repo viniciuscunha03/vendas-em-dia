@@ -412,7 +412,7 @@
     bloco("b-tarefas", "tarefa", "Tarefas", ini, its);
     its = [];
     todos("combinados", function (k) { return k.quem === "Cliente" && !k.cumprido && k.data !== "" && k.data < h; }, porChaves("data", "id")).forEach(function (k) {
-      var c = k.contato_id ? um("contatos", k.contato_id) : null; if (!c) return;
+      var c = k.contato_id ? um("contatos", k.contato_id) : null; if (!c || naoChamarDe(c)) return;
       var evk = k.evento_id ? um("eventos", k.evento_id) : null, atraso = diasEntre(k.data, h);
       its.push(item("k-" + k.id, "Cobrar " + nomeCliente(c) + ": " + k.texto.charAt(0).toLowerCase() + k.texto.slice(1), "Era até " + dm(k.data) + ". " + (evk ? origemReuniao(evk) : ""), "hoje", 5,
         { tipo: "cobranca", combinado_id: k.id, contato_id: c.id }, plural(atraso, "dia de atraso", "dias de atraso"), true));
@@ -777,6 +777,8 @@
   function enviarResposta(id, c) {
     var cv = um("conversas", id); if (!cv) throw new Erro("Conversa não encontrada.", 404);
     var texto = limpo(c.corpo, 5000, true, "texto do e-mail"), cli = primeiro("conversa", cv.id, "contato");
+    var ct = cli ? um("contatos", cli) : contatoPorEmail(cv.outro_email);
+    if (ct && !todos("mensagens", function (m) { return m.conversa_id === cv.id && !m.minha; }).length) exigirPodeChamar(ct);  /* responder a quem escreveu pode; começar a conversa, não */
     grupo("E-mail enviado", function () {
       var env = CON.email.enviar(cv.gmail_thread_id, cv.outro_email, "Re: " + cv.assunto, texto, agora());
       compensar("email", "desfazer_envio", { mensagem_id: env.id });
@@ -827,7 +829,7 @@
     if (cid) contato(cid);
     grupo("Evento criado", function () {
       var ct = cid ? um("contatos", cid) : null;
-      var gid = CON.agenda.criar_evento(Object.assign({}, campos, { participantes: ct && ct.email ? [ct.email] : [] }));
+      var gid = CON.agenda.criar_evento(Object.assign({}, campos, { participantes: ct && ct.email && !naoChamarDe(ct) ? [ct.email] : [] }));
       compensar("agenda", "apagar_evento", { event_id: gid });
       eid = inserir("eventos", Object.assign({}, campos, { google_event_id: gid, registrado: 0, local: campos.local || "" }));
       associar("evento", eid, "contato", cid); associar("evento", eid, "negocio", nid);
@@ -851,6 +853,8 @@
   /* ------------------------------------------------------------ Clientes */
   /* pediu para não ser chamado, no registro ou na base de clientes (igual a servidor/nucleo.py, nao_chamar) */
   function naoChamarDe(c) { var b = (window.CRM_BASE || {})[(c.email || "").toLowerCase()]; return !!c.nao_chamar || !!(b && b.nao_chamar); }
+  /* a trava num lugar só: todo caminho que leva a um contato passa por aqui (igual ao servidor, exigir_pode_chamar) */
+  function exigirPodeChamar(c) { if (naoChamarDe(c)) throw new Erro("Este cliente pediu para não ser chamado."); }
   /* próximo passo do cliente: primeiro o registro; se vazio, a base de clientes. Encerrado e não chamar não ganham nada
      da base (igual a servidor/nucleo.py, proximo_do_cliente). Usado em Clientes, Tarefas e Início. */
   function proximoDoCliente(c) {
@@ -1109,7 +1113,7 @@
   }
   function emailNovo(cid, b) {
     var c = contato(cid); if (!c.email) throw new Erro("Este cliente não tem e-mail no registro.");
-    if (naoChamarDe(c)) throw new Erro("Este cliente pediu para não ser chamado.");
+    exigirPodeChamar(c);
     var assunto = limpo(b.assunto, 160, true, "assunto"), texto = limpo(b.corpo, 5000, true, "texto do e-mail");
     grupo("E-mail enviado", function () { feitoFicaNoDia(function () {
       contatoNovo(cid);
@@ -1137,14 +1141,15 @@
     return { telefone: c.telefone, texto: "Oi, " + p + "! Aqui é a " + F.vendedor + ", da " + F.empresa + ". Passando para saber se posso te ajudar com alguma coisa. Quer ver o que chegou de novo?", origem: "Modelo de mensagem", fontes: ["Modelo C4"], hora: "" };
   }
   function whatsappAbrir(cid, b) {
-    var c = contato(cid); if (naoChamarDe(c)) throw new Erro("Este cliente pediu para não ser chamado.");
+    var c = contato(cid); exigirPodeChamar(c);
     if (b.pesquisa === true) { var pq = pesquisaNota(cid); if (!pq.pode) throw new Erro(pq.motivo, 409); } /* igual ao servidor */
     var r = CON.mensageria.preparar(c.telefone, limpo(b.texto, 1500, true, "texto da mensagem"));
     lido("mensageria");   /* o WhatsApp não lê nada: guarda a última conversa aberta */
     return r;
   }
   function whatsappMandei(cid, b) {
-    var c = contato(cid), texto = limpo(b.texto, 1500, true, "texto da mensagem"), prom = null;
+    var c = contato(cid); exigirPodeChamar(c);
+    var texto = limpo(b.texto, 1500, true, "texto da mensagem"), prom = null;
     grupo("WhatsApp registrado", function () { feitoFicaNoDia(function () {
       contatoNovo(cid);
       var n = negocioAberto(cid);
@@ -1224,6 +1229,12 @@
     var s = d.sugestao, ja = {}; (s ? s.gravados : []).forEach(function (q) { ja[q] = 1; });
     quais = quais.filter(function (q) { return !ja[q]; });
     if (!quais.length) return { ok: true, mensagem: "Já estava gravado", desfazer: false };
+    /* quem pediu para não ser chamado: sem próximo passo na ficha e sem rascunho de e-mail (igual ao servidor) */
+    var livre = !cid || !naoChamarDe(um("contatos", cid)), semRascunho = !livre && quais.indexOf("email") >= 0;
+    if (semRascunho) {
+      quais = quais.filter(function (q) { return q !== "email"; });
+      if (!quais.length) exigirPodeChamar(um("contatos", cid));
+    }
     var h = hoje(), origem = s ? "ia" : "painel", nid = n ? n.id : null, cr = { tarefas: 0, eventos: 0, cobrancas: [] }, levado = null;
     grupo("Reunião registrada", function () {
       quais.forEach(function (q) {
@@ -1245,7 +1256,7 @@
           var igual = tarefaIgual(cid, tt, td);
           if (igual) tt = igual.titulo;
           else { novaAtividade("tarefa", tt, "", cid, nid, { vence: td, feito: 0, origem: origem, externos: { google_event_id: ev.google_event_id } }); cr.tarefas++; }
-          if (cid) mudarProximoDoCliente(cid, tt, td);
+          if (cid && livre) mudarProximoDoCliente(cid, tt, td);
         } else if (q === "email") {
           v = v || {};
           var as = limpo(v.assunto, 160, true, "assunto"), co = limpo(v.corpo, 5000, true, "texto do e-mail");
@@ -1265,6 +1276,7 @@
     });
     var frase = fraseCriado(cr), msg = (quais.length > 1 ? "Reunião registrada" : "Campo gravado") + (frase ? ": " + frase : "");
     if (levado && levado.entrou.length) msg += ". " + levado.mensagem;
+    if (semRascunho) msg += ". Sem rascunho de e-mail: pediu para não ser chamado";
     return { ok: true, mensagem: msg, desfazer: true, gravados: Object.keys(ja).sort(),
       criado: { tarefas: cr.tarefas, eventos: cr.eventos, cobrancas: cr.cobrancas, frase: frase }, ficha_entrou: levado ? levado.entrou : [] };
   }
@@ -1353,7 +1365,8 @@
     var titulo = String(t.titulo || "").trim().slice(0, 140), data;
     try { data = dataValida(t.data, false); } catch (e) { return null; }
     if (!titulo || !data || SENSIVEL.tem(titulo)) return null;
-    return proximoDoCliente(um("contatos", cid))[0] === ta.titulo ? [titulo, data] : null;
+    var c = um("contatos", cid);
+    return proximoDoCliente(c)[0] === ta.titulo && !naoChamarDe(c) ? [titulo, data] : null;
   }
   function guardarRascunho(cid, assunto, texto) {
     var conv = null;
@@ -1402,6 +1415,7 @@
   /* um lugar só para trocar o próximo passo: o retorno que sai da ficha fica guardado (igual ao servidor) */
   function mudarProximoDoCliente(cid, passo, data) {
     var c = um("contatos", cid), ant = proximoDoCliente(c);
+    if (passo || data) exigirPodeChamar(c);  /* tirar o próximo passo sempre pode */
     var corrigida = c.proximo_desde.slice(0, 10) === hoje();  /* marcada e trocada no mesmo dia: correção (igual ao servidor) */
     if (ant[1] && ant[1] !== data && !corrigida && retornoConta(c) && !tarefaDoRetorno(cid, ant[0], ant[1]))
       inserir("retornos", { contato_id: cid, vence: ant[1], passo: ant[0], fechado_em: agora() });
@@ -2363,7 +2377,7 @@
         var evc = { titulo: tipo === "bloco" ? ("Reservado: " + texto).slice(0, 120) : texto.slice(0, 120), inicio: dia + "T" + a, fim: dia + "T" + b, local: tipo === "reuniao" && ev.local !== "Fora da agenda" ? ev.local : "" };  /* 11/12: não herda Fora da agenda (cairia em Para registrar antes da data) */
         var gid = CON.agenda.criar_evento(Object.assign({}, evc, { participantes: [] }));
         compensar("agenda", "apagar_evento", { event_id: gid });
-        var agid = inserir("eventos", Object.assign({}, evc, { google_event_id: gid, registrado: 0, tipo: tipo === "bloco" ? "bloco" : "", convite: tipo === "reuniao" ? "rascunho" : "" }));
+        var agid = inserir("eventos", Object.assign({}, evc, { google_event_id: gid, registrado: 0, tipo: tipo === "bloco" ? "bloco" : "", convite: tipo === "reuniao" && !(cid && naoChamarDe(um("contatos", cid))) ? "rascunho" : "" }));
         if (tipo === "reuniao") { associar("evento", agid, "contato", cid); associar("evento", agid, "negocio", nid); }
         campos.agenda_id = agid; cr.eventos++;
       }
@@ -2406,9 +2420,10 @@
   function marcarCobrado(kid) { if (!kid) return; var k = um("combinados", parseInt(kid, 10)); if (k && k.quem === "Cliente") atualizar("combinados", k.id, { cobrado_em: agora() }); }
   function cobranca(kid) {
     var k = um("combinados", kid); if (!k || k.quem !== "Cliente") throw new Erro("Combinado não encontrado.", 404);
-    var c = contato(k.contato_id), ev = k.evento_id ? um("eventos", k.evento_id) : null, p = c.nome.split(" ")[0], oque = k.texto.charAt(0).toLowerCase() + k.texto.slice(1);
+    var c = contato(k.contato_id); exigirPodeChamar(c);
+    var ev = k.evento_id ? um("eventos", k.evento_id) : null, p = c.nome.split(" ")[0], oque = k.texto.charAt(0).toLowerCase() + k.texto.slice(1);
     var quando = ev ? "Na nossa reunião de " + dm(ev.inicio) : "Na nossa conversa";
-    return { combinado_id: kid, cliente: resumoCliente(c.id), telefone: c.telefone, email: c.email, whatsapp: !!c.telefone && !c.nao_chamar,
+    return { combinado_id: kid, cliente: resumoCliente(c.id), telefone: c.telefone, email: c.email, whatsapp: !!c.telefone,
       texto: "Oi, " + p + ", tudo bem? Aqui é a " + F.vendedor + ", da " + F.empresa + ". " + quando + " você ficou de " + oque + " até " + dm(k.data) + ". Consegue me mandar hoje?",
       assunto: "Sobre o combinado de " + (ev ? dm(ev.inicio) : dm(k.data)),
       corpo: "Oi, " + p + ", tudo bem?\n\n" + quando + " você ficou de " + oque + " até " + dm(k.data) + ". Consegue me mandar hoje?\n\nObrigada,\n" + F.vendedor + ", " + F.empresa };
@@ -2418,6 +2433,7 @@
     var cid = eventoCliente(ev), c = cid ? um("contatos", cid) : null;
     if (!c || !c.email) throw new Erro("Este evento não tem cliente com e-mail.");
     if (ev.convite === "enviado") return { ok: true, mensagem: "O convite já foi enviado", desfazer: false };
+    exigirPodeChamar(c);
     grupo("Convite enviado", function () {
       CON.agenda.mudar_evento(ev.google_event_id, { participantes: [c.email] });
       compensar("agenda", "mudar_evento", { event_id: ev.google_event_id, campos: { participantes: [] } });

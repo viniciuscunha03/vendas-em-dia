@@ -544,7 +544,7 @@ class Painel(Reunioes):
         its = []
         for k in self.reg.todos("combinados", "quem='Cliente' AND cumprido=0 AND data<>'' AND data<?", (hoje,), "data, id"):
             c = self.reg.um("contatos", k["contato_id"]) if k["contato_id"] else None
-            if not c:
+            if not c or self.nao_chamar(c):
                 continue
             evk = self.reg.um("eventos", k["evento_id"]) if k["evento_id"] else None
             atraso = u.dias_entre(k["data"], hoje)
@@ -1096,6 +1096,9 @@ class Painel(Reunioes):
             raise Erro("Conversa não encontrada.", 404)
         texto = u.limpo(corpo.get("corpo"), 5000, True, "texto do e-mail")
         cli = self.reg.primeiro("conversa", cv["id"], "contato")
+        c = self.reg.um("contatos", cli) if cli else self.contato_por_email(cv["outro_email"])
+        if c and not any(not m["minha"] for m in self.reg.todos("mensagens", "conversa_id=?", (cv["id"],))):
+            self.exigir_pode_chamar(c)  # responder a quem escreveu pode; começar a conversa, não
         with self.reg.grupo("E-mail enviado"):
             env = self.con["email"].enviar(cv["gmail_thread_id"], cv["outro_email"], "Re: " + cv["assunto"], texto, self.agora())
             self.reg.compensar("email", "desfazer_envio", {"mensagem_id": env["id"]})
@@ -1178,7 +1181,7 @@ class Painel(Reunioes):
             self.contato(cid)
         with self.reg.grupo("Evento criado"):
             c = self.reg.um("contatos", cid) if cid else None
-            gid = self.con["agenda"].criar_evento(dict(campos, participantes=[c["email"]] if c and c["email"] else []))
+            gid = self.con["agenda"].criar_evento(dict(campos, participantes=[c["email"]] if c and c["email"] and not self.nao_chamar(c) else []))
             self.reg.compensar("agenda", "apagar_evento", {"event_id": gid})
             eid = self.reg.inserir("eventos", dict(campos, google_event_id=gid, registrado=0, local=campos.get("local", "")))
             self.reg.associar("evento", eid, "contato", cid)
@@ -1213,6 +1216,8 @@ class Painel(Reunioes):
         """Um lugar só para trocar o próximo passo. Revisor (13/12): o retorno que sai da ficha (feito com nova data, ou
         remarcado) fica guardado em retornos, para o placar contar o que já passou, não só a data de agora."""
         c = self.reg.um("contatos", cid)
+        if passo or data:  # tirar o próximo passo sempre pode
+            self.exigir_pode_chamar(c)
         antigo_passo, antiga = self.proximo_do_cliente(c)
         # revisor (13/12): a data marcada e trocada no mesmo dia é correção, não um retorno a mais
         corrigida = c["proximo_desde"][:10] == self.hoje()
@@ -1256,6 +1261,12 @@ class Painel(Reunioes):
         """Pediu para não ser chamado, no registro ou na base de clientes que simula o CRM."""
         base = self.crm.get((c["email"] or "").lower())
         return bool(c["nao_chamar"]) or bool(base and base.get("nao_chamar"))
+
+    def exigir_pode_chamar(self, c):
+        """A trava de quem pediu para não ser chamado, num lugar só: todo caminho que leva a um contato passa por aqui, porque
+        esconder o botão na tela não basta (auditor, 15/12). Igual na demonstração (exigirPodeChamar)."""
+        if self.nao_chamar(c):
+            raise Erro("Este cliente pediu para não ser chamado.")
 
     def proximo_do_cliente(self, c):
         """Próximo passo do cliente: primeiro o registro; se vazio, a base de clientes que simula o CRM.
@@ -1623,8 +1634,7 @@ class Painel(Reunioes):
         c = self.contato(cid)
         if not c["email"]:
             raise Erro("Este cliente não tem e-mail no registro.")
-        if self.nao_chamar(c):
-            raise Erro("Este cliente pediu para não ser chamado.")
+        self.exigir_pode_chamar(c)
         assunto = u.limpo(corpo.get("assunto"), 160, True, "assunto")
         texto = u.limpo(corpo.get("corpo"), 5000, True, "texto do e-mail")
         with self.reg.grupo("E-mail enviado"), self._feito_fica_no_dia():
@@ -1669,8 +1679,7 @@ class Painel(Reunioes):
 
     def whatsapp_abrir(self, cid, corpo):
         c = self.contato(cid)
-        if self.nao_chamar(c):
-            raise Erro("Este cliente pediu para não ser chamado.")
+        self.exigir_pode_chamar(c)
         if corpo.get("pesquisa") is True:  # revisor (12/12, 10h19): o pedido da nota confere a trava também ao abrir
             p = self.pesquisa_nota(cid)
             if not p["pode"]:
@@ -1682,6 +1691,7 @@ class Painel(Reunioes):
 
     def whatsapp_mandei(self, cid, corpo):
         c = self.contato(cid)
+        self.exigir_pode_chamar(c)
         texto = u.limpo(corpo.get("texto"), 1500, True, "texto da mensagem")
         with self.reg.grupo("WhatsApp registrado"), self._feito_fica_no_dia():
             self._contato_novo(cid)
@@ -1917,8 +1927,8 @@ class Painel(Reunioes):
             return None
         if not titulo or not data or sensivel.tem_sensivel(titulo):
             return None
-        passo, _ = self.proximo_do_cliente(self.reg.um("contatos", cid))
-        return (titulo, data) if passo == ta["titulo"] else None
+        c = self.reg.um("contatos", cid)
+        return (titulo, data) if self.proximo_do_cliente(c)[0] == ta["titulo"] and not self.nao_chamar(c) else None
 
     def pos_confirmar(self, eid, corpo):
         dados = self.pos(eid)
@@ -1939,6 +1949,13 @@ class Painel(Reunioes):
         quais = [q for q in quais if q not in ja]
         if not quais:
             return {"ok": True, "mensagem": "Já estava gravado", "desfazer": False}
+        # quem pediu para não ser chamado: a reunião fica registrada, sem próximo passo na ficha e sem rascunho de e-mail
+        livre = not cid or not self.nao_chamar(self.reg.um("contatos", cid))
+        sem_rascunho = not livre and "email" in quais
+        if sem_rascunho:
+            quais.remove("email")
+            if not quais:
+                self.exigir_pode_chamar(self.reg.um("contatos", cid))
         hoje = self.hoje()
         criado = {"tarefas": 0, "eventos": 0, "cobrancas": []}
         with self.reg.grupo("Reunião registrada"):
@@ -1977,7 +1994,7 @@ class Painel(Reunioes):
                         self.nova_atividade("tarefa", titulo, "", cid, n["id"] if n else None, vence=data, feito=0, origem="ia" if s else "painel",
                                             google_event_id=ev["google_event_id"])
                         criado["tarefas"] += 1
-                    if cid:
+                    if cid and livre:
                         self.mudar_proximo_do_cliente(cid, titulo, data)
                 elif q == "email":
                     v = v or {}
@@ -2002,6 +2019,8 @@ class Painel(Reunioes):
         msg = ("Reunião registrada" if len(quais) > 1 else "Campo gravado") + (": " + frase if frase else "")
         if levado and levado["entrou"]:
             msg += ". " + levado["mensagem"]
+        if sem_rascunho:
+            msg += ". Sem rascunho de e-mail: pediu para não ser chamado"
         return {"ok": True, "mensagem": msg, "desfazer": True, "gravados": sorted(ja), "criado": dict(criado, frase=frase),
                 "ficha_entrou": levado["entrou"] if levado else []}
 

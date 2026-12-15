@@ -1,0 +1,108 @@
+"""Auditor (15/12): quem pediu para não ser chamado fica protegido no servidor em todo caminho que leva a um contato, e não
+só na tela. Registrar o que já aconteceu continua podendo. A demonstração responde igual."""
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+from testes import apoio
+from testes.test_paridade import normal
+
+NC = 20  # Rogério, da Feira Fina (CLI-020 na base)
+RECUSA = "Este cliente pediu para não ser chamado."
+REUNIAO = {"titulo": "Conversa na feira", "data": "2026-12-04", "inicio": "09:00", "fim": "09:30", "contato_id": NC}
+CAMPOS = {"resumo": "Pediu para encerrar.", "quer": "Nada por agora.", "objecoes": "Sem interesse.",
+          "combinados": [{"quem": "Cliente", "texto": "Devolver o mostruário", "data": "2026-12-04"},
+                         {"quem": "Nós", "texto": "Buscar o mostruário", "data": "2026-12-09", "tipo": "reuniao",
+                          "agenda": {"data": "2026-12-09", "inicio": "10:00", "fim": "10:30"}}],
+          "tarefa": {"titulo": "Dar baixa no mostruário", "data": "2026-12-08"},
+          "email": {"assunto": "Obrigada", "corpo": "Oi, Rogério."}}
+
+
+def preparar(p):
+    """Uma reunião já feita com ele, registrada por Confirmar tudo. Devolve (id da reunião, resposta do Confirmar)."""
+    eid = apoio.chamar(p, "POST", "/api/agenda", REUNIAO)[1]["id"]
+    return eid, apoio.chamar(p, "POST", "/api/pos/%d/confirmar" % eid, {
+        "campos": CAMPOS, "quais": ["resumo", "quer", "objecoes", "combinados", "tarefa", "email"], "encerrar": True})
+
+
+class TestNaoChamarNoServidor(unittest.TestCase):
+    def setUp(self):
+        self.p = apoio.painel()
+
+    def recusa(self, caminho, corpo=None, metodo="POST"):
+        antes = len(self.p.atividades_de(NC))
+        st, r = apoio.chamar(self.p, metodo, caminho, corpo)
+        self.assertEqual((st, r.get("erro")), (400, RECUSA), caminho)
+        self.assertEqual(len(self.p.atividades_de(NC)), antes, "gravou mesmo recusando: " + caminho)
+
+    def test_proximo_passo_recusado_e_tirar_pode(self):
+        self.recusa("/api/clientes/20/proximo", {"proximo_passo": "Ligar", "proximo_data": "2026-12-09"})
+        self.recusa("/api/clientes/20/registrar", {"tipo": "ligacao", "resultado": "respondeu", "texto": "Ele ligou.",
+                                                   "proximo_passo": "Ligar", "proximo_data": "2026-12-09"})
+        self.assertEqual(apoio.chamar(self.p, "POST", "/api/clientes/20/proximo", {"proximo_passo": "", "proximo_data": ""})[0], 200)
+
+    def test_mandei_do_whatsapp_recusado(self):
+        self.recusa("/api/clientes/20/whatsapp", {"texto": "Oi, te retorno amanhã."})
+
+    def test_registrar_o_que_ja_aconteceu_pode(self):
+        self.assertEqual(apoio.chamar(self.p, "POST", "/api/clientes/20/registrar", {"tipo": "ligacao", "resultado": "respondeu", "texto": "Ele ligou."})[0], 200)
+
+    def test_reuniao_registrada_sem_abrir_contato(self):
+        eid, (st, r) = preparar(self.p)
+        self.assertEqual(st, 200)
+        self.assertIn("Sem rascunho de e-mail: pediu para não ser chamado", r["mensagem"])
+        self.assertEqual(self.p.reg.um("contatos", NC)["proximo_passo"], "")
+        self.assertFalse([c for c in self.p.reg.todos("conversas") if c["assunto"] == "Obrigada"])
+        self.assertFalse([b for b in self.p.plano_hoje()["blocos"] if b["categoria"] == "cobranca" for i in b["itens"] if i["acao"]["contato_id"] == NC])
+        k = [c for c in self.p.reg.todos("combinados", "contato_id=?", (NC,))]
+        self.recusa("/api/combinados/%d/cobranca" % [c for c in k if c["quem"] == "Cliente"][0]["id"], metodo="GET")
+        prox = [c for c in k if c["tipo"] == "reuniao"][0]["agenda_id"]
+        self.assertEqual(self.p.reg.um("eventos", prox)["convite"], "")  # sem convite a enviar
+        self.recusa("/api/agenda/%d/convite" % prox)
+        self.recusa("/api/pos/%d/confirmar" % eid, {"campos": CAMPOS, "quais": ["email"]})
+
+    def test_responder_quem_escreveu_pode_comecar_nao(self):
+        dele = self.p.reg.associados("contato", NC, "conversa")[0]
+        with self.p.reg.sem_diario():
+            self.p.reg.inserir("mensagens", {"conversa_id": dele, "externo_id": "x1", "de": "rogerio@feirafina.example", "nome": "Rogério",
+                                             "quando": "2026-12-07T09:00", "corpo": "Pode me mandar a nota?", "minha": 0})
+            novo = self.p.reg.inserir("conversas", {"gmail_thread_id": "", "assunto": "Novidades", "categoria": "principal", "estado": "precisa",
+                                                    "ultima_em": "2026-12-07T09:00", "outro_nome": "Rogério",
+                                                    "outro_email": "Rogerio@feirafina.example", "rascunho": "Oi"})
+        self.assertEqual(apoio.chamar(self.p, "POST", "/api/caixa/%d/enviar" % dele, {"corpo": "Segue a nota."})[0], 200)
+        self.recusa("/api/caixa/%d/enviar" % novo, {"corpo": "Olha as novidades."})
+
+    @unittest.skipUnless(shutil.which("node"), "Node não instalado")
+    def test_demonstracao_igual(self):
+        eid, _ = preparar(self.p)
+        ks = {c["quem"]: c for c in self.p.reg.todos("combinados", "contato_id=?", (NC,))}
+        pedidos = [["POST", "/api/clientes/20/proximo", {"proximo_passo": "Ligar", "proximo_data": "2026-12-09"}],
+                   ["POST", "/api/clientes/20/proximo", {"proximo_passo": "", "proximo_data": ""}],
+                   ["POST", "/api/clientes/20/registrar", {"tipo": "ligacao", "resultado": "respondeu", "texto": "a", "proximo_passo": "Ligar"}],
+                   ["POST", "/api/clientes/20/registrar", {"tipo": "ligacao", "resultado": "respondeu", "texto": "a"}],
+                   ["POST", "/api/clientes/20/whatsapp", {"texto": "Oi"}], ["POST", "/api/clientes/20/whatsapp/abrir", {"texto": "Oi"}],
+                   ["POST", "/api/clientes/20/email", {"assunto": "Oi", "corpo": "Oi"}],
+                   ["GET", "/api/combinados/%d/cobranca" % ks["Cliente"]["id"]],
+                   ["POST", "/api/agenda/%d/convite" % ks["Nós"]["agenda_id"], {}],
+                   ["POST", "/api/pos/%d/confirmar" % eid, {"campos": CAMPOS, "quais": ["email"]}],
+                   ["GET", "/api/hoje"], ["GET", "/api/clientes/20"]]
+        comeco = [["POST", "/api/agenda", REUNIAO], ["POST", "/api/pos/%d/confirmar" % eid, {
+            "campos": CAMPOS, "quais": ["resumo", "quer", "objecoes", "combinados", "tarefa", "email"], "encerrar": True}]]
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump(comeco + pedidos, f)
+        try:
+            js = json.loads(subprocess.run(["node", os.path.join(apoio.RAIZ, "testes", "paridade_runner.js"), f.name],
+                                           capture_output=True, text=True, timeout=60, check=True).stdout)
+        finally:
+            os.unlink(f.name)
+        self.assertIn("Sem rascunho de e-mail", js[1]["dados"]["mensagem"])
+        for q, r in zip(pedidos, js[2:]):
+            st, obj = apoio.chamar(self.p, *q)
+            self.assertEqual(normal({"status": st, "dados": obj}), normal(r), q[1])
+
+
+if __name__ == "__main__":
+    unittest.main()

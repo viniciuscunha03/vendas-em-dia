@@ -404,7 +404,7 @@ function folhaRegistrar(f) {
   }));
   var texto = el("textarea", { id: "reg-texto", rows: "3", maxlength: "2000", placeholder: "O que conversaram", k: "reg-texto" });
   /* usuária de teste (15/12): o próximo passo vencido vinha escrito de novo e a cliente seguia atrasada depois da ligação */
-  var venceu = !!f.proximo_data && (f.atrasado || f.proximo_rotulo === "Hoje");
+  var venceu = !f.nao_chamar && !!f.proximo_data && (f.atrasado || f.proximo_rotulo === "Hoje");
   var passo = el("input", { type: "text", id: "reg-passo", maxlength: "140", value: venceu ? "" : f.proximo_passo || "", k: "reg-passo" });
   var data = el("input", { type: "date", id: "reg-data", value: venceu ? "" : f.proximo_data || "", k: "reg-data" });
   /* a frase acompanha o Resultado (usuária de teste, 15/12: com Sem resposta marcado, a tela ainda falava do Respondeu) */
@@ -419,7 +419,7 @@ function folhaRegistrar(f) {
   var salvar = botao("Salvar", { "class": "bt cheio", k: "reg-salvar" }, function () {
     var tp = FOLHA.querySelector("input[name=reg-tipo]:checked"), rs = FOLHA.querySelector("input[name=reg-res]:checked");
     LIGOU = null; /* vale para este registro só */
-    enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/registrar", { tipo: tp ? tp.value : "", resultado: rs ? rs.value : "", texto: texto.value, proximo_passo: passo.value, proximo_data: data.value });
+    enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/registrar", { tipo: tp ? tp.value : "", resultado: rs ? rs.value : "", texto: texto.value, proximo_passo: f.nao_chamar ? "" : passo.value, proximo_data: f.nao_chamar ? "" : data.value });
   });
   abrirFolha("Registrar contato", [el("p", { "class": "nota", text: f.nome }),
     nb ? el("p", { "class": "nota", k: "reg-nota-baixa", text: "Ligação com Respondeu tira de Tarefas o Ligar sobre a " + nb.nota + "." }) : null,
@@ -427,7 +427,9 @@ function folhaRegistrar(f) {
     el("fieldset", { "class": "campo" }, [el("legend", { "class": "rot", text: "Resultado" }), res]),
     campo("Anotação", texto),
     notaVenceu,
-    campo("Próximo passo", passo), campo("Data do próximo passo", data), erro, salvar]);
+    /* quem pediu para não ser chamado: registra o contato que houve, sem marcar o próximo (o servidor também recusa) */
+    f.nao_chamar ? el("p", { "class": "nota", k: "reg-sem-proximo", text: "Pediu para não ser chamado: sem próximo passo." }) : campo("Próximo passo", passo),
+    f.nao_chamar ? null : campo("Data do próximo passo", data), erro, salvar]);
 }
 function folhaProximo(f) {
   var passo = el("input", { type: "text", id: "px-passo", maxlength: "140", value: f.proximo_passo || "", k: "px-passo" });
