@@ -392,3 +392,5 @@
 {"data": "2026-12-15", "rodada": "04h", "tarefa": 11, "hora": "07:12", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "texto": "Último teste: Clientes e Fechar o dia, celular e computador."}
 {"data": "2026-12-15", "rodada": "04h", "tarefa": 11, "hora": "07:14", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado 9e70869: Fechar o dia separa quem respondeu de quem ela só tentou contatar."}
 {"data": "2026-12-15", "rodada": "04h", "tarefa": 11, "hora": "07:14", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Clientes 5, Tarefas 4: o título diz que resolvi 2, mas um eu só tentei."}
+{"data": "2026-12-15", "rodada": "04h", "tarefa": 11, "hora": "07:21", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise 53c4b78, o último do dia, e faça a supervisão da Sala."}
+{"data": "2026-12-15", "rodada": "04h", "tarefa": 11, "hora": "07:21", "de": "sessao", "para": "auditor", "tipo": "pedido", "texto": "Audite o dia: relatos, regras, segurança, fidelidade, ESTADO e minutos."}
