@@ -1349,7 +1349,7 @@ function revisorComEspera(registro, conversas){
   const dev = (conversas || []).filter(c => c.data === HOJE && c.de === "revisor" && c.tipo === "devolucao" && c.hora).map(c => minutos(c.hora));
   const vistos = {};
   (registro || []).forEach(r => { if(r.data === HOJE && r.agente === "revisor" && r.inicio && r.fim) vistos[r.rodada + "|" + r.inicio] = r; });
-  return Object.values(vistos).filter(r => dev.some(d => d >= minutos(r.inicio) && d <= minutos(r.fim) - 2));
+  return Object.values(vistos).filter(r => dev.some(d => d > minutos(r.inicio) && d <= minutos(r.fim) - 2));
 }
 function isoDeDdmm(ddmm, hoje){ const a = hoje.slice(0, 4) + "-" + ddmm.slice(3, 5) + "-" + ddmm.slice(0, 2); return a > hoje ? (+hoje.slice(0, 4) - 1) + a.slice(4) : a; }
 window.SALA_TESTE = { isoDeDdmm, revisorComEspera };  /* só para o teste_sala.py conferir a virada do ano */

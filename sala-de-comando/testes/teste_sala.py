@@ -2,7 +2,7 @@
 Uso: python3 sala-de-comando/testes/teste_sala.py  (precisa do Playwright com Chromium)
 Capturas em /tmp/sala-*.png. Falha se a página der erro de script.
 """
-import json, asyncio
+import json, asyncio, re
 from playwright.async_api import async_playwright
 import os
 repo=os.path.abspath(os.path.join(os.path.dirname(__file__),"..",".."))
@@ -238,7 +238,11 @@ async def main():
     await sp.close()
     assert sd["itens"] == 0 and sd["tit"] == "Plano das próximas rodadas" and sd["vazio"] == "Sem plano escrito ainda.", "plano sem dado devia dizer Sem plano escrito ainda: %s" % sd
     # Tarefa 4, etapa 1 (revisor, 11/12 16h13): com a lista real, nenhuma tela fica "Sem situação escrita"
+    # 15/12 (revisor e auditor): a linha das telas mexidas muda a cada sessão; aqui ela é fixa, sem a Agenda, para o teste não
+    # quebrar quando a lista muda
     lista_real=open(repo+"/lista-de-melhorias.md",encoding="utf-8").read()
+    lista_real, trocas = re.subn(r"(?m)^(- Telas com mudança nova esperando o Vini:).*$", r"\1 Tarefas, Números do mês (teste).", lista_real)
+    assert trocas == 1, "a linha fixa das telas com mudança nova sumiu da tarefa 14"
     rp=await b.new_page(viewport={"width":1200,"height":900}); await rp.add_init_script(mock)
     await rp.add_init_script("window.__FS['lista-de-melhorias.md']=%s;" % json.dumps(lista_real))
     # Tarefa 4, etapa 9 (14/12): a sessão mexeu na Agenda hoje sem pôr a tela na linha de mudança nova
@@ -292,6 +296,7 @@ async def main():
     dv = {"data": HOJE, "rodada": "04h", "hora": "04:28", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 4, "texto": "Devolvi."}
     assert await com_espera([rv("04:16", "04:28"), rv("04:37", "04:49")], [dv]) == 0, "revisão longa de verdade, com a devolução no fim, não é espera"
     assert await com_espera([rv("04:16", "04:45")], [dv]) == 1, "faltou marcar o trecho com a espera dentro"
+    assert await com_espera([rv("04:28", "04:45")], [dv]) == 0, "devolução anotada no minuto em que a revisão seguinte começa não é espera"
     assert await com_espera([rv("04:16", "04:45")], [dict(dv, de="usuario-de-teste")]) == 0, "devolução de outro agente não conta"
     sp3=await b.new_page(viewport={"width":390,"height":844}); await sp3.add_init_script(mock)
     await sp3.add_init_script("window.__FS['diario/registro.jsonl']+='\\n'+JSON.stringify(%s); window.__FS['diario/conversas.jsonl']+=JSON.stringify(%s)+'\\n';" % (json.dumps(rv("04:16", "04:45")), json.dumps(dv)))
