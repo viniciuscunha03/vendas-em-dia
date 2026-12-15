@@ -424,3 +424,4 @@
 {"data": "2026-12-15", "rodada": "10h", "tarefa": 11, "hora": "11:24", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi 240f8b7: o passo feito no mesmo dia volta, e a ficha sugere à Bia um passo do estoque."}
 {"data": "2026-12-15", "rodada": "10h", "tarefa": 11, "hora": "11:24", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "A ficha lembra da cotação, nota 4. O botão Marcar parece dar baixa: troque o nome."}
 {"data": "2026-12-15", "rodada": "10h", "tarefa": 11, "hora": "11:25", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Corrigi: o passo feito hoje não volta, e o do estoque não aparece."}
+{"data": "2026-12-15", "rodada": "10h", "tarefa": 11, "hora": "11:27", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado 5db561a: o lembrete do passo seguinte não repete e não traz tarefa do estoque."}
