@@ -49,6 +49,15 @@ def rodar(b, largo, falhas):
         falhas.append("%s: a ficha pergunta pelo combinado antes de ela fazer algo" % nome)
     pg.click("[data-k=f-resolvido]")
     pg.wait_for_selector("[data-k=f-cumprir-sim]")
+    if pg.locator("#torrada").inner_text().count("Verificar a entrega"):
+        falhas.append("%s: o aviso repete o combinado que a ficha já pergunta" % nome)
+    pg.click("#torrada [data-k=desfazer]")  # revisor: desfeito o Resolvido, a pergunta sai
+    pg.wait_for_selector("[data-k=f-resolvido]")
+    pg.wait_for_timeout(300)
+    if pg.locator("[data-k=f-cumprir]").count():
+        falhas.append("%s: a pergunta do combinado continua depois do Desfazer" % nome)
+    pg.click("[data-k=f-resolvido]")
+    pg.wait_for_selector("[data-k=f-cumprir-sim]")
     cx = pg.locator("[data-k=f-cumprir-sim]").bounding_box()
     if cx["height"] < 44 - 0.5 or cx["y"] + cx["height"] > pg.viewport_size["height"]:
         falhas.append("%s: o Cumpri pequeno ou fora da tela: %s" % (nome, cx))

@@ -136,11 +136,15 @@ function qs(o) {
    pergunta, e ela cumpre com um toque (usuária de teste, 15/12). Vale até a próxima ação ou troca de tela. */
 var CUMPRIR = null;
 window.addEventListener("hashchange", function () { CUMPRIR = null; });
+/* com a pergunta na ficha, o aviso não repete o combinado (revisor, 15/12) */
+function avisarFeito(r) {
+  CUMPRIR = (r && r.cumprir) || null;
+  if (r && r.mensagem) avisar(CUMPRIR && /^clientes\//.test(ESTADO.rota) ? r.mensagem.replace(". Ainda aberto: " + CUMPRIR.texto, "") : r.mensagem, !!r.desfazer);
+}
 /* ações que mudam algo: mostram aviso com Desfazer e redesenham */
 function agir(metodo, caminho, corpo, depois) {
   return api(metodo, caminho, corpo).then(function (r) {
-    CUMPRIR = (r && r.cumprir) || null;
-    if (r && r.mensagem) avisar(r.mensagem, !!r.desfazer);
+    avisarFeito(r);
     return atualizar().then(function () { if (depois) depois(r); return r; });
   }, function (e) { avisar(e.message, false); throw e; });
 }
@@ -149,6 +153,7 @@ function desfazer() {
     /* usuária de teste (11/12, 15h36): depois do Desfazer, o quadro "Entrou agora" não pode seguir listando o que saiu */
     if (typeof FICHA_ENTROU !== "undefined") FICHA_ENTROU = null;
     FEITO_LEVADO = null;
+    CUMPRIR = null; /* revisor (15/12): desfeito o Resolvido, a pergunta do combinado também sai */
     avisar(r.mensagem, false);
     return atualizar();
   }, function (e) { avisar(e.message, false); });
@@ -243,8 +248,7 @@ function enviarFolha(botaoEnviar, erro, metodo, caminho, corpo, depois) {
   botaoEnviar.disabled = true; erro.textContent = "";
   return api(metodo, caminho, corpo).then(function (r) {
     fecharFolha();
-    CUMPRIR = (r && r.cumprir) || null;
-    if (r && r.mensagem) avisar(r.mensagem, !!r.desfazer);
+    avisarFeito(r);
     return atualizar().then(function () { if (depois) depois(r); });
   }, function (e) {
     botaoEnviar.disabled = false; erro.textContent = e.message;

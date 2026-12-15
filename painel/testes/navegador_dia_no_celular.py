@@ -64,6 +64,8 @@ def checar(b):
             or pg.evaluate("async () => (await api('GET', '/api/clientes/4')).linha.length") != antes:
         f.append("Registrar contato com retorno vencido salva sem ela escolher o resultado")
     pg.locator("input[name=reg-res][value=respondeu]").check()
+    if pg.locator("dialog[open] .erro-campo:not(:empty)").count():
+        f.append("Escolha o resultado continua na folha depois de escolher")
     if "fica feito" not in pg.locator("[data-k=reg-venceu]").inner_text():
         f.append("a folha não diz o que acontece com o retorno vencido")
     pg.locator("input[name=reg-res][value=sem_resposta]").check()
