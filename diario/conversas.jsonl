@@ -360,3 +360,5 @@
 {"data": "2026-12-14", "rodada": "10h", "tarefa": 11, "hora": "11:19", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 5: Ver ficha à vista no celular; a primeira tarefa cortava o você confere."}
 {"data": "2026-12-14", "rodada": "10h", "tarefa": 11, "hora": "11:25", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise 69b498c: tarefa criada inteira no celular."}
 {"data": "2026-12-14", "rodada": "10h", "tarefa": 11, "hora": "11:27", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado 69b498c: só a lista de tarefas criadas muda; nada desce."}
+{"data": "2026-12-15", "rodada": "04h", "tarefa": 11, "hora": "04:16", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise 5be991a: combinados atrasados na ficha, tarefa repetida, aviso que não pula, atalhos numa linha."}
+{"data": "2026-12-15", "rodada": "04h", "tarefa": 11, "hora": "04:16", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "texto": "Teste a Cantina: Confirmar tudo, Reunião registrada e a ficha antes de ligar."}
