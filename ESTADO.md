@@ -31,6 +31,8 @@
 
 ## Próximo objetivo
 
+0. Pedido do Vini (15/12, 16h08): a sessão das 04h03 de 16/12 é de descoberta, com Envio de Proposta como tema obrigatório (recado na Sala). Aplicar antes as aprovações dos recados; não mudar código.
+
 1. Recados do Vini na Sala (devolução primeiro).
 2. Sobras com 2 sessões ou mais e o "Só anotar" no placar.
 3. Tarefa 1 (juntar o painel ao agente de vendas). Ler antes agente-de-vendas/.claude/settings.json, que não pode mudar sem o Vini.
