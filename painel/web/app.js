@@ -1735,7 +1735,8 @@ function listaVencendo(f) {
 function blocoProblema(f) {
   var p = f.problema_aberto;
   return p && p.texto ? el("div", { "class": "prob-f", k: "f-problema-aberto" }, [
-    el("p", { "class": "r" }, [icone("alerta", 14), el("span", { text: "Problema aberto " + (p.quando_rotulo || "") })]),
+    el("div", null, [el("p", { "class": "r" }, [icone("alerta", 14), el("span", { text: "Problema aberto " + (p.quando_rotulo || "") })]),
+      el("p", { "class": "nota prazo" + (p.urgente ? " atrasado" : ""), k: "f-problema-prazo", text: p.prazo_rotulo })]),
     botao([icone("check", 18), "Resolvido"], { "class": "bt quieto pequeno", k: "f-resolvido", "aria-label": "Resolvido: " + p.texto },
       function () { agir("POST", "/api/problemas/" + p.id, { resolvido: true }); }),
     el("p", { "class": "tx-prob", text: p.texto })]) : null;
@@ -1767,7 +1768,7 @@ function blocoPorQue(f, escreveu) {
       el("div", { text: f.nota_baixa.texto }),
       f.nota_baixa.motivo ? el("div", { "class": "d nb-linha", text: "Motivo: " + f.nota_baixa.motivo }) : null,
       el("div", { "class": "d nb-linha" + (f.nota_baixa.urgente ? " atrasado" : ""), k: "f-nota-baixa-prazo" }, [f.nota_baixa.urgente ? icone("alerta", 14) : null,
-        (f.nota_baixa.passou ? "Passou do prazo, era até " : "Prazo: até ") + f.nota_baixa.prazo_rotulo])])]) : null,
+        f.nota_baixa.prazo_rotulo])])]) : null,
     el("div", { "class": "proximo" }, [el("div", { "class": "tx" }, [
       f.passo_seguinte ? null : el("div", { text: f.proximo_passo || "Nenhum próximo passo combinado" }),
       f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, (vencendo(f).length && !f.atrasado ? "Próximo passo: " + f.proximo_rotulo.charAt(0).toLowerCase() + f.proximo_rotulo.slice(1) : rotuloRetorno(f.proximo_rotulo, f.atrasado)) + (f.atrasado ? combinadoPara(f.proximo_data) : "")]) : null]),
@@ -1987,7 +1988,7 @@ function folhaNota(f) {
     enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/nota", { nota: +nota.value, motivo: motivo.value });
   });
   /* usuária de teste (12/12, 06h48): quem pediu para não ser chamado fica sabendo antes de salvar */
-  abrirFolha("Nota do cliente", [el("p", { "class": "nota", k: "nota-aviso", text: f.nome + (f.nao_chamar ? ". Pediu para não ser chamado: a nota fica só no histórico, sem ligação." : ". De 0 a 6, entra em Tarefas para você ligar.") }),
+  abrirFolha("Nota do cliente", [el("p", { "class": "nota", k: "nota-aviso", text: f.nome + (f.nao_chamar ? ". Pediu para não ser chamado: a nota fica só no histórico, sem ligação." : ". De 0 a 6, entra em Tarefas para você ligar em até 2 dias úteis.") }),
     campo("Nota, de 0 a 10", nota), campo("Motivo, nas palavras do cliente", motivo), erro, salvar]);
 }
 function folhaProblema(f) {

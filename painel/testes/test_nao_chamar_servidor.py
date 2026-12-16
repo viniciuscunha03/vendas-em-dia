@@ -99,6 +99,15 @@ class TestNaoChamarNoServidor(unittest.TestCase):
     def test_mensagem_pronta_recusada(self):
         self.recusa("/api/clientes/20/whatsapp", metodo="GET")
 
+    def na_demonstracao(self, pedidos):
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump(pedidos, f)
+        try:
+            return json.loads(subprocess.run(["node", os.path.join(apoio.RAIZ, "testes", "paridade_runner.js"), f.name],
+                                             capture_output=True, text=True, timeout=60, check=True).stdout)
+        finally:
+            os.unlink(f.name)
+
     def propostas(self, hoje):
         return [i["titulo"] for b in hoje["blocos"] if b["id"] == "b-propostas" for i in b["itens"]]
 
@@ -118,17 +127,38 @@ class TestNaoChamarNoServidor(unittest.TestCase):
             with self.p.reg.sem_diario():
                 self.p.reg.atualizar("contatos", 3, {campo: antes})
 
+    def do_bistro(self, hoje):
+        """Os itens do Bistrô do Vale, que tem e-mail esperando e retorno para 09/12."""
+        return [(b["id"], i["motivo"], i["prioridade"]) for b in hoje["blocos"] for i in b["itens"] if i["acao"].get("contato_id") == 3]
+
+    SO_O_EMAIL = [("b-emails", "Dúvida sobre a proposta", "hoje")]
+
+    def test_email_de_quem_nao_pode_ser_chamado_vem_sem_o_retorno(self):
+        """Revisor (16/12): com e-mail esperando e retorno vencido, o Hoje ainda mandava cobrar a proposta."""
+        self.p.desloc_dias = 3
+        self.assertEqual([x[0] for x in self.do_bistro(self.p.plano_hoje())], ["b-atrasados"])
+        contados = self.p.contadores()["clientes"]
+        for campo, valor in (("nao_chamar", 1), ("etapa", "Encerrado")):
+            antes = self.p.reg.um("contatos", 3)[campo]
+            with self.p.reg.sem_diario():
+                self.p.reg.atualizar("contatos", 3, {campo: valor})
+            self.assertEqual(self.do_bistro(self.p.plano_hoje()), self.SO_O_EMAIL, campo)
+            self.assertEqual(self.p.contadores()["clientes"], contados - 1, campo)
+            with self.p.reg.sem_diario():
+                self.p.reg.atualizar("contatos", 3, {campo: antes})
+
     @unittest.skipUnless(shutil.which("node"), "Node não instalado")
     def test_proposta_parada_igual_na_demonstracao(self):
         pedidos = self.PROPOSTA_PARADA + [["GET", "/api/hoje"], ["BASE", "caio@bistrodovale.example", {"nao_chamar": True}], ["GET", "/api/hoje"]]
-        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
-            json.dump(pedidos, f)
-        try:
-            js = json.loads(subprocess.run(["node", os.path.join(apoio.RAIZ, "testes", "paridade_runner.js"), f.name],
-                                           capture_output=True, text=True, timeout=60, check=True).stdout)
-        finally:
-            os.unlink(f.name)
+        js = self.na_demonstracao(pedidos)
         self.assertEqual([self.propostas(js[i]["dados"]) for i in (2, 4)], [["Bistrô do Vale"], []])
+
+    @unittest.skipUnless(shutil.which("node"), "Node não instalado")
+    def test_email_sem_o_retorno_igual_na_demonstracao(self):
+        js = self.na_demonstracao([["POST", "/api/relogio", {"dias": 3}], ["GET", "/api/hoje"],
+                                   ["BASE", "caio@bistrodovale.example", {"nao_chamar": True}], ["GET", "/api/hoje"]])
+        self.assertEqual([x[0] for x in self.do_bistro(js[1]["dados"])], ["b-atrasados"])
+        self.assertEqual(self.do_bistro(js[3]["dados"]), self.SO_O_EMAIL)
 
     @unittest.skipUnless(shutil.which("node"), "Node não instalado")
     def test_demonstracao_igual(self):
@@ -151,13 +181,7 @@ class TestNaoChamarNoServidor(unittest.TestCase):
                    ["GET", "/api/hoje"], ["GET", "/api/clientes/20"]]
         comeco = [["POST", "/api/agenda", REUNIAO], ["POST", "/api/pos/%d/confirmar" % eid, {
             "campos": CAMPOS, "quais": ["resumo", "quer", "objecoes", "combinados", "tarefa", "email"], "encerrar": True}]]
-        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
-            json.dump(comeco + pedidos, f)
-        try:
-            js = json.loads(subprocess.run(["node", os.path.join(apoio.RAIZ, "testes", "paridade_runner.js"), f.name],
-                                           capture_output=True, text=True, timeout=60, check=True).stdout)
-        finally:
-            os.unlink(f.name)
+        js = self.na_demonstracao(comeco + pedidos)
         self.assertIn("Sem rascunho de e-mail", js[1]["dados"]["mensagem"])
         self.assertEqual([r["status"] for r in js[-5:-2]], [200, 200, 400])
         for q, r in zip(pedidos, js[2:]):

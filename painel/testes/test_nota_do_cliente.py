@@ -25,7 +25,7 @@ class TestNotaDoCliente(unittest.TestCase):
         it = [x for x in itens(p) if x["titulo"].startswith("Ligar para ")][0]
         self.assertEqual(it["titulo"], "Ligar para Mercado Sol: nota 4 de 10")
         self.assertEqual(it["motivo"], "A entrega veio sem aviso.")
-        self.assertTrue(it["selo"].startswith("Resolver até "))
+        self.assertTrue(it["selo"].startswith("Ligar até "))
         self.assertEqual(it["prioridade"], "hoje")
 
     def test_nota_boa_nao_vira_item(self):
@@ -180,11 +180,11 @@ class TestNotaDoCliente(unittest.TestCase):
         self.assertTrue(nb["texto"].startswith("Ligar sobre a nota 2 de 10 que deu em "))
         self.assertEqual(nb["motivo"], "Atrasou.")
         self.assertEqual(nb["nota"], "nota 2 de 10")
-        self.assertRegex(nb["prazo_rotulo"], r"^\d{2}/\d{2}$")
-        self.assertFalse(nb["passou"] or nb["urgente"])
+        self.assertRegex(nb["prazo_rotulo"], r"^Ligar até \d{2}/\d{2}$")
+        self.assertFalse(nb["urgente"])
         chamar(p, "POST", "/api/relogio", {"dias": 10})  # revisor (13/12): prazo vencido
         nb = chamar(p, "GET", "/api/clientes/5")[1]["nota_baixa"]
-        self.assertTrue(nb["passou"] and nb["urgente"])
+        self.assertTrue(nb["urgente"] and nb["prazo_rotulo"].startswith("Passou do prazo, era até "))
         r = chamar(p, "POST", "/api/clientes/5/registrar", {"tipo": "ligacao", "resultado": "respondeu"})[1]
         self.assertRegex(r["mensagem"], r"^Contato registrado\. Retorno de 12/12 feito, sem próximo passo marcado\. A ligação da nota baixa saiu de Tarefas")
         self.assertIsNone(chamar(p, "GET", "/api/clientes/5")[1]["nota_baixa"])

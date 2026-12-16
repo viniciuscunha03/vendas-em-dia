@@ -392,11 +392,11 @@
       var cid = primeiro("atividade", a.id, "contato");
       if (a.resultado === "detrator" && cid && naoChamarDe(um("contatos", cid))) return; /* nunca Ligar para quem pediu (igual ao servidor) */
       var cli = resumoCliente(cid);
-      var prazo = ESPERA.prazoProblema(a.quando);
+      var prazo = situacaoPrazo(a);
       var nomeCli = cli ? cli.nome : "cliente"; /* etapa 2: nota de 0 a 6 é ligar para o cliente (igual ao servidor) */
-      its.push(item("p-" + a.id, a.resultado === "detrator" ? "Ligar para " + nomeCli + ": " + a.titulo.toLowerCase() : "Resolver o problema de " + nomeCli, cid && naoChamarDe(um("contatos", cid)) ? semContato(a.corpo || a.titulo) : (a.corpo || a.titulo), prazo <= h ? "urgente" : "hoje", 15,
+      its.push(item("p-" + a.id, a.resultado === "detrator" ? "Ligar para " + nomeCli + ": " + a.titulo.toLowerCase() : "Resolver o problema de " + nomeCli, cid && naoChamarDe(um("contatos", cid)) ? semContato(a.corpo || a.titulo) : (a.corpo || a.titulo), prazo.urgente ? "urgente" : "hoje", 15,
         { tipo: "problema", atividade_id: a.id, contato_id: cid },
-        prazo < h ? "Passou do prazo, era até " + ddmm(prazo) : "Resolver até " + (prazo === h ? "hoje" : ddmm(prazo))));
+        prazo.prazo_rotulo));
     });
     bloco("b-problemas", "problema", "Problemas abertos", ini, its);
     its = []; var deComb = tarefasDeCombinado(), esperaMao = [];
@@ -423,10 +423,11 @@
     var contatos = todos("contatos", function (c) { return !naoChamarDe(c) && c.etapa !== "Encerrado"; }).map(function (c) {
       var x = Object.assign({}, c), pr = proximoDoCliente(c); x.proximo_passo = pr[0]; x.proximo_data = pr[1]; return x;
     }).sort(porChaves("proximo_data", "id"));
+    var livres = {}; contatos.forEach(function (c) { livres[c.id] = c; }); /* nem quem pediu para não ser chamado, nem encerrado */
     its = []; var emailAtrasado = [], desdeDe = {};
     todos("conversas", function (c) { return c.estado === "precisa" || (c.estado === "aguardando" && c.ultima_em.slice(0, 10) === h); }, porChaves("-ultima_em", "id")).forEach(function (cv) {
-      var cid = primeiro("conversa", cv.id, "contato"), cli = resumoCliente(cid), c = cid ? um("contatos", cid) : null;
-      var pr = c ? proximoDoCliente(c) : ["", ""], pdata = pr[1];
+      var cid = primeiro("conversa", cv.id, "contato"), cli = resumoCliente(cid), c = livres[cid]; /* de quem não pode ser chamado, só o e-mail, sem o retorno (igual ao servidor) */
+      var pr = c ? [c.proximo_passo, c.proximo_data] : ["", ""], pdata = pr[1];
       var atraso = pdata && pdata < h && !usados[cid] ? diasEntre(pdata, h) : 0, nome = cli ? cli.nome : (cv.outro_nome || cv.outro_email);
       /* retorno atrasado com e-mail esperando: fica em Retornos atrasados (mesma conta do Início) */
       /* a linha do retorno atrasado diz também há quanto tempo o e-mail espera, como na Caixa (igual ao servidor) */
@@ -479,7 +480,7 @@
     its = [];
     todos("negocios", function (n) { return n.etapa === "Proposta enviada" || n.etapa === "Oferta enviada"; }, porChaves("etapa_desde", "id")).forEach(function (n) {
       var dias = diasEntre(n.etapa_desde, h), cid = primeiro("negocio", n.id, "contato");
-      var c = contatos.filter(function (x) { return x.id === cid; })[0]; /* só quem pode ser chamado (igual ao servidor) */
+      var c = livres[cid]; /* só quem pode ser chamado (igual ao servidor) */
       if (dias >= REGRAS.dias_proposta_aberta && c && !usados[cid]) {
         usados[cid] = 1;
         its.push(item("c-" + cid, nomeCliente(c), "Proposta enviada há " + dias + " dias", "hoje", 10, { tipo: "contato", contato_id: cid, negocio_id: n.id }, "", true));
@@ -661,7 +662,7 @@
       caixa: todos("conversas", function (c) { return c.estado === "precisa"; }).length,
       /* 11/12: um número só para a Agenda, o mesmo da lista Para registrar de Reuniões */
       agenda: todos("eventos", function (e) { return !e.registrado; }).filter(function (e) { return eReuniao(e) && jaAconteceu(e) && diasEntre(e.inicio, h) <= 7; }).length,
-      clientes: todos("contatos", function (c) { if (naoChamarDe(c)) return false; var d = proximoDoCliente(c)[1]; return d !== "" && d < h; }).length,
+      clientes: todos("contatos", function (c) { if (naoChamarDe(c) || c.etapa === "Encerrado") return false; var d = proximoDoCliente(c)[1]; return d !== "" && d < h; }).length,
       funil: todos("negocios", function (n) { return ["Ativo", "Comprou", "Encerrado"].indexOf(n.etapa) < 0; }).filter(function (n) { return diasEntre(n.etapa_desde, h) >= REGRAS.dias_sem_movimento; }).length
     };
   }
@@ -1999,11 +2000,15 @@
           quando_rotulo: (k.quem === "Nós" ? "Você deve" : "Cliente deve") + (k.atrasado ? ", era até " + k.data_rotulo : ", até hoje") };
       });
   }
+  function situacaoPrazo(a) {  /* igual a servidor/reunioes.py situacao_prazo */
+    var prazo = ESPERA.prazoProblema(a.quando), h = hoje(), dia = prazo === h ? "hoje" : ddmm(prazo);
+    return { prazo_rotulo: prazo < h ? "Passou do prazo, era até " + dia : (a.resultado === "detrator" ? "Ligar" : "Resolver") + " até " + dia, urgente: prazo <= h };
+  }
   function problemaAberto(cid) {
     var l = atividadesDe(cid);
     for (var i = l.length - 1; i >= 0; i--) {
       var a = l[i];
-      if (a.resultado === "problema" && !a.feito) { var d = a.quando.slice(0, 10); return { id: a.id, texto: a.corpo || a.titulo, desde: d, quando_rotulo: "desde " + ddmm(d) }; }
+      if (a.resultado === "problema" && !a.feito) { var d = a.quando.slice(0, 10); return Object.assign(situacaoPrazo(a), { id: a.id, texto: a.corpo || a.titulo, desde: d, quando_rotulo: "desde " + ddmm(d) }); }
     }
     return null;
   }
@@ -2014,9 +2019,7 @@
     for (var i = l.length - 1; i >= 0; i--) {
       var a = l[i];
       if (a.resultado === "detrator" && !a.feito) {
-        var prazo = ESPERA.prazoProblema(a.quando);
-        return { id: a.id, nota: a.titulo.toLowerCase(), texto: "Ligar sobre a " + a.titulo.toLowerCase() + " que deu em " + ddmm(a.quando.slice(0, 10)), motivo: a.corpo,
-          prazo_rotulo: prazo === hoje() ? "hoje" : ddmm(prazo), passou: prazo < hoje(), urgente: prazo <= hoje() };
+        return Object.assign(situacaoPrazo(a), { id: a.id, nota: a.titulo.toLowerCase(), texto: "Ligar sobre a " + a.titulo.toLowerCase() + " que deu em " + ddmm(a.quando.slice(0, 10)), motivo: a.corpo });
       }
     }
     return null;

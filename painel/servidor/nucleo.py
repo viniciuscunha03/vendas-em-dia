@@ -516,7 +516,7 @@ class Painel(Reunioes):
             if a["resultado"] == "detrator" and cid and self.nao_chamar(self.reg.um("contatos", cid)):
                 continue  # nunca "Ligar" para quem pediu para não ser chamado (revisor, 06h35)
             cli = self.resumo_cliente(cid)
-            prazo = esp_.prazo_problema(a["quando"])
+            prazo = self.situacao_prazo(a)
             # revisor (12/12, 05h59): prazo que cai hoje já é urgente, para o dia não mandar resolver depois do prazo
             nome_cli = cli["nome"] if cli else "cliente"
             # etapa 2: nota de 0 a 6 é ligar para o cliente, com o motivo dele (o título da atividade diz a nota)
@@ -524,10 +524,9 @@ class Painel(Reunioes):
                             else "Resolver o problema de " + nome_cli,
                             # revisor (14/12): quem pediu para não ser chamado tem o problema resolvido sem contato, e o item diz isso
                             sem_contato(a["corpo"] or a["titulo"]) if cid and self.nao_chamar(self.reg.um("contatos", cid)) else (a["corpo"] or a["titulo"]),
-                            "urgente" if prazo <= hoje else "hoje", 15,
+                            "urgente" if prazo["urgente"] else "hoje", 15,
                             {"tipo": "problema", "atividade_id": a["id"], "contato_id": cid},
-                            "Passou do prazo, era até " + u.ddmm(prazo) if prazo < hoje
-                            else "Resolver até " + ("hoje" if prazo == hoje else u.ddmm(prazo))))
+                            prazo["prazo_rotulo"]))
         bloco("b-problemas", "problema", "Problemas abertos", ini, its)
 
         its, espera_mao = [], []
@@ -579,12 +578,13 @@ class Painel(Reunioes):
             c["proximo_passo"], c["proximo_data"] = self.proximo_do_cliente(c)
             contatos.append(c)
         contatos.sort(key=lambda c: (c["proximo_data"], c["id"]))
+        livres = {c["id"]: c for c in contatos}  # nem quem pediu para não ser chamado, nem encerrado
         its, email_atrasado, desde_de = [], [], {}
         for cv in self.reg.todos("conversas", "estado='precisa' OR (estado='aguardando' AND substr(ultima_em,1,10)=?)", (hoje,), "ultima_em DESC, id"):
             cid = self.reg.primeiro("conversa", cv["id"], "contato")
             cli = self.resumo_cliente(cid)
-            c = self.reg.um("contatos", cid) if cid else None
-            ppasso, pdata = self.proximo_do_cliente(c) if c else ("", "")
+            c = livres.get(cid)  # de quem não pode ser chamado, só o e-mail que ele escreveu, sem o retorno (revisor, 16/12)
+            ppasso, pdata = (c["proximo_passo"], c["proximo_data"]) if c else ("", "")
             atraso = u.dias_entre(pdata, hoje) if pdata and pdata < hoje and cid not in usados else 0
             nome = cli["nome"] if cli else (cv["outro_nome"] or cv["outro_email"])
             if atraso:  # retorno atrasado com e-mail esperando: fica em Retornos atrasados (mesma conta do Início)
@@ -645,9 +645,8 @@ class Painel(Reunioes):
         its.sort(key=lambda i: 0 if PRAZO_CURTO in i["motivo"] else 1)  # o que tem prazo de horas vem primeiro
         bloco("b-retorno-hoje", "retorno_hoje", "Retornos de hoje", ini + 60, its)
 
-        # 6. propostas paradas, só de quem pode ser chamado (nem quem pediu para não ser, nem encerrado)
+        # 6. propostas paradas, só de quem pode ser chamado
         its = []
-        livres = {c["id"]: c for c in contatos}
         for n in self.reg.todos("negocios", "etapa IN ('Proposta enviada','Oferta enviada')", (), "etapa_desde, id"):
             dias = u.dias_entre(n["etapa_desde"], hoje)
             cid = self.reg.primeiro("negocio", n["id"], "contato")
@@ -957,7 +956,7 @@ class Painel(Reunioes):
                         if self._e_reuniao(ev) and self.ja_aconteceu(ev) and u.dias_entre(ev["inicio"], hoje) <= 7)
         atrasados = 0
         for c in self.reg.todos("contatos"):
-            if self.nao_chamar(c):
+            if self.nao_chamar(c) or c["etapa"] == "Encerrado":
                 continue
             data = self.proximo_do_cliente(c)[1]
             atrasados += bool(data and data < hoje)

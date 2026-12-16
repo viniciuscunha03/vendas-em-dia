@@ -104,7 +104,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 ### 11. Nota baixa e problema aberto viram item no Hoje
 - Agente: sessao (conferido por revisor e usuario-de-teste)
 - Estado: em construção. Tudo o que foi feito até 15/12 às 11h27 foi aprovado pelo Vini em 15/12 às 16h02 (recado na Sala). Falta a etapa 7 e as sobras abertas abaixo.
-- Objetivo: item 5 da proposta. Nota de 0 a 6 e problema aberto viram item no Hoje com o motivo do cliente e prazo de 48 horas de expediente. Pesquisa de nota travada no código enquanto houver problema aberto e nunca enviada sem o sim da vendedora.
+- Objetivo: item 5 da proposta. Nota de 0 a 6 e problema aberto viram item no Hoje com o motivo do cliente e prazo de 2 dias úteis (decisão do Vini em 15/12; antes, 48 horas de expediente). Pesquisa de nota travada no código enquanto houver problema aberto e nunca enviada sem o sim da vendedora.
 - Etapas:
   1. Problema aberto vira item em Tarefas, com prazo de 48 horas de expediente (feito 12/12)
   2. Nota de 0 a 6 registrada na ficha vira item com prazo de 48 horas de expediente (feito 12/12)

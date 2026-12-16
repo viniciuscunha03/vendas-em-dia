@@ -384,6 +384,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .prob-f{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:var(--e2);font-size:var(--t-corpo)}
 .prob-f .r{display:flex;align-items:center;gap:var(--e1);font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--urgente)}
 .prob-f .tx-prob{grid-column:1 / -1}
+.prob-f .prazo.atrasado{color:var(--urgente)}
 .dl{display:grid;grid-template-columns:auto 1fr;gap:var(--e2) var(--e4);font-size:var(--t-corpo);align-items:baseline}
 .dl dt{color:var(--suave);font-size:var(--t-meta)}
 .dl dd{min-width:0;overflow-wrap:anywhere}

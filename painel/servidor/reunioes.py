@@ -305,12 +305,19 @@ class Reunioes:
                  "quando_rotulo": ("Você deve" if x["quem"] == "Nós" else "Cliente deve")
                                   + (", era até " + x["data_rotulo"] if x["atrasado"] else ", até hoje")} for x in l]
 
+    def situacao_prazo(self, a):
+        """O prazo do problema aberto ou da nota baixa, dito igual em Tarefas e na ficha (usuária de teste, 16/12: "na ficha
+        de quem reclamou o prazo some"). No dia do prazo já é urgente. Igual na demonstração (situacaoPrazo)."""
+        prazo, hoje = esp_.prazo_problema(a["quando"]), self.hoje()
+        dia, verbo = "hoje" if prazo == hoje else u.ddmm(prazo), "Ligar" if a["resultado"] == "detrator" else "Resolver"
+        return {"prazo_rotulo": "Passou do prazo, era até " + dia if prazo < hoje else verbo + " até " + dia, "urgente": prazo <= hoje}
+
     def problema_aberto(self, cid):
         """Tarefa 12: o problema aberto mais recente do cliente (atividade com resultado "problema" ainda não resolvida)."""
         for a in reversed(self.atividades_de(cid)):
             if a["resultado"] == "problema" and not a["feito"]:
                 desde = a["quando"][:10]
-                return {"id": a["id"], "texto": a["corpo"] or a["titulo"], "desde": desde, "quando_rotulo": "desde " + u.ddmm(desde)}
+                return dict(self.situacao_prazo(a), id=a["id"], texto=a["corpo"] or a["titulo"], desde=desde, quando_rotulo="desde " + u.ddmm(desde))
         return None
 
     def nota_baixa_aberta(self, cid):
@@ -320,11 +327,8 @@ class Reunioes:
             return None
         for a in reversed(self.atividades_de(cid)):
             if a["resultado"] == "detrator" and not a["feito"]:
-                prazo = esp_.prazo_problema(a["quando"])
-                # revisor (13/12): o mesmo jeito de Tarefas ("hoje", urgente no dia do prazo)
-                return {"id": a["id"], "nota": a["titulo"].lower(), "texto": "Ligar sobre a %s que deu em %s" % (a["titulo"].lower(), u.ddmm(a["quando"][:10])),
-                        "motivo": a["corpo"], "prazo_rotulo": "hoje" if prazo == self.hoje() else u.ddmm(prazo),
-                        "passou": prazo < self.hoje(), "urgente": prazo <= self.hoje()}
+                return dict(self.situacao_prazo(a), **{"id": a["id"], "nota": a["titulo"].lower(), "texto": "Ligar sobre a %s que deu em %s" % (a["titulo"].lower(), u.ddmm(a["quando"][:10])),
+                        "motivo": a["corpo"]})
         return None
 
     def proxima_reuniao(self, cid):
