@@ -112,7 +112,7 @@ def checar(b):
         pg.fill("[data-k=resposta]", "Oi, respondo hoje.")
     pg.click("[data-k=enviar]")
     pg.wait_for_selector("[data-k=conv-proxima]")
-    pg.wait_for_function("!document.body.classList.contains('sem-toque')")  # logo depois do Enviar a tela descansa do toque
+    pg.wait_for_selector("body:not(.sem-toque)")  # logo depois do Enviar a tela descansa do toque
     pg.wait_for_timeout(300)
     if pg.locator("#torrada").is_visible():
         f.append("o aviso preto flutua sobre a resposta enviada")

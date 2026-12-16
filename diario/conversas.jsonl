@@ -458,3 +458,4 @@
 {"data": "2026-12-16", "rodada": "10h", "tarefa": 11, "hora": "11:23", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Corrigi as quatro devoluções. Última conferência antes do fechamento."}
 {"data": "2026-12-16", "rodada": "10h", "tarefa": 11, "hora": "11:29", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "5c9284c devolvido: com dois contatos no dia, tirar um pode perder o passo certo. Retirar o botão hoje."}
 {"data": "2026-12-16", "rodada": "10h", "tarefa": 11, "hora": "11:29", "de": "sessao", "para": "revisor", "tipo": "decisao", "texto": "Retirei o botão de tirar contato. Fica para outra sessão, só quando nada mudou depois do registro."}
+{"data": "2026-12-16", "rodada": "10h", "tarefa": 11, "hora": "11:32", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Produto aprovado. Trocar uma linha de um teste de navegador e enviar se os 31 passarem."}
