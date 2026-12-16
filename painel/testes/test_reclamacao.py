@@ -1,5 +1,5 @@
 """Sobra da tarefa 11 (usuária de teste, 13/12): "a reclamação não vira problema aberto pela ficha". Registrar a reclamação
-na ficha cria o problema aberto, com prazo de 48 horas de expediente em Tarefas, passa pelo filtro de dado sensível,
+na ficha cria o problema aberto, com prazo de 2 dias úteis em Tarefas, passa pelo filtro de dado sensível,
 trava o pedido da nota e sai com Desfazer. Servidor e demonstração iguais."""
 import json
 import os

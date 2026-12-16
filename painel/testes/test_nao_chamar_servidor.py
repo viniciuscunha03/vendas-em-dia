@@ -99,6 +99,37 @@ class TestNaoChamarNoServidor(unittest.TestCase):
     def test_mensagem_pronta_recusada(self):
         self.recusa("/api/clientes/20/whatsapp", metodo="GET")
 
+    def propostas(self, hoje):
+        return [i["titulo"] for b in hoje["blocos"] if b["id"] == "b-propostas" for i in b["itens"]]
+
+    # o e-mail do Bistrô do Vale respondido; no dia seguinte sobra a proposta parada dele
+    PROPOSTA_PARADA = [["POST", "/api/caixa/1/enviar", {"corpo": "Segue."}], ["POST", "/api/relogio", {"dias": 1}]]
+
+    def test_proposta_parada_so_de_quem_pode_ser_chamado(self):
+        """Descoberta de 16/12, defeito 1: o Hoje mandava cobrar a proposta de quem pediu para não ser chamado."""
+        for q in self.PROPOSTA_PARADA:
+            self.assertEqual(apoio.chamar(self.p, *q)[0], 200)
+        self.assertEqual(self.propostas(self.p.plano_hoje()), ["Bistrô do Vale"])
+        for campo, valor in (("nao_chamar", 1), ("etapa", "Encerrado")):
+            antes = self.p.reg.um("contatos", 3)[campo]
+            with self.p.reg.sem_diario():
+                self.p.reg.atualizar("contatos", 3, {campo: valor})
+            self.assertEqual(self.propostas(self.p.plano_hoje()), [], campo)
+            with self.p.reg.sem_diario():
+                self.p.reg.atualizar("contatos", 3, {campo: antes})
+
+    @unittest.skipUnless(shutil.which("node"), "Node não instalado")
+    def test_proposta_parada_igual_na_demonstracao(self):
+        pedidos = self.PROPOSTA_PARADA + [["GET", "/api/hoje"], ["BASE", "caio@bistrodovale.example", {"nao_chamar": True}], ["GET", "/api/hoje"]]
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump(pedidos, f)
+        try:
+            js = json.loads(subprocess.run(["node", os.path.join(apoio.RAIZ, "testes", "paridade_runner.js"), f.name],
+                                           capture_output=True, text=True, timeout=60, check=True).stdout)
+        finally:
+            os.unlink(f.name)
+        self.assertEqual([self.propostas(js[i]["dados"]) for i in (2, 4)], [["Bistrô do Vale"], []])
+
     @unittest.skipUnless(shutil.which("node"), "Node não instalado")
     def test_demonstracao_igual(self):
         eid, _ = preparar(self.p)

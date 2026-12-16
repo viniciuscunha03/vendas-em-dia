@@ -386,17 +386,17 @@
     });
     /* o motivo do problema de quem pediu para não ser chamado, com o ponto antes do aviso (igual ao servidor, sem_contato) */
     function semContato(t) { t = t.replace(/\s+$/, ""); return t + (!t || /[.!?]$/.test(t) ? "" : ".") + " Pediu para não ser chamado: resolver sem contato."; }
-    /* tarefa 11, etapa 1: problema aberto vira item, com prazo de 48 horas de expediente (igual ao servidor) */
+    /* tarefa 11, etapa 1: problema aberto vira item, com prazo de 2 dias úteis (igual ao servidor) */
     var its = [];
     todos("atividades", function (a) { return (a.resultado === "problema" || a.resultado === "detrator") && (!a.feito || marcados["p-" + a.id]); }, porChaves("quando", "id")).forEach(function (a) {
       var cid = primeiro("atividade", a.id, "contato");
       if (a.resultado === "detrator" && cid && naoChamarDe(um("contatos", cid))) return; /* nunca Ligar para quem pediu (igual ao servidor) */
       var cli = resumoCliente(cid);
-      var prazo = ESPERA.prazoExpediente(a.quando, ESPERA.PRAZO_PROBLEMA_H, jornada()), passou = prazo <= agora().slice(0, 16);
+      var prazo = ESPERA.prazoProblema(a.quando);
       var nomeCli = cli ? cli.nome : "cliente"; /* etapa 2: nota de 0 a 6 é ligar para o cliente (igual ao servidor) */
-      its.push(item("p-" + a.id, a.resultado === "detrator" ? "Ligar para " + nomeCli + ": " + a.titulo.toLowerCase() : "Resolver o problema de " + nomeCli, cid && naoChamarDe(um("contatos", cid)) ? semContato(a.corpo || a.titulo) : (a.corpo || a.titulo), prazo.slice(0, 10) <= h ? "urgente" : "hoje", 15,
+      its.push(item("p-" + a.id, a.resultado === "detrator" ? "Ligar para " + nomeCli + ": " + a.titulo.toLowerCase() : "Resolver o problema de " + nomeCli, cid && naoChamarDe(um("contatos", cid)) ? semContato(a.corpo || a.titulo) : (a.corpo || a.titulo), prazo <= h ? "urgente" : "hoje", 15,
         { tipo: "problema", atividade_id: a.id, contato_id: cid },
-        (passou ? "Passou do prazo de " + ESPERA.PRAZO_PROBLEMA_H + " h, era até " : "Resolver até ") + (prazo.slice(0, 10) === h ? "hoje" : ddmm(prazo)) + " às " + prazo.slice(11, 16)));
+        prazo < h ? "Passou do prazo, era até " + ddmm(prazo) : "Resolver até " + (prazo === h ? "hoje" : ddmm(prazo))));
     });
     bloco("b-problemas", "problema", "Problemas abertos", ini, its);
     its = []; var deComb = tarefasDeCombinado(), esperaMao = [];
@@ -479,8 +479,9 @@
     its = [];
     todos("negocios", function (n) { return n.etapa === "Proposta enviada" || n.etapa === "Oferta enviada"; }, porChaves("etapa_desde", "id")).forEach(function (n) {
       var dias = diasEntre(n.etapa_desde, h), cid = primeiro("negocio", n.id, "contato");
-      if (dias >= REGRAS.dias_proposta_aberta && cid && !usados[cid]) {
-        usados[cid] = 1; var c = um("contatos", cid);
+      var c = contatos.filter(function (x) { return x.id === cid; })[0]; /* só quem pode ser chamado (igual ao servidor) */
+      if (dias >= REGRAS.dias_proposta_aberta && c && !usados[cid]) {
+        usados[cid] = 1;
         its.push(item("c-" + cid, nomeCliente(c), "Proposta enviada há " + dias + " dias", "hoje", 10, { tipo: "contato", contato_id: cid, negocio_id: n.id }, "", true));
       }
     });
@@ -1017,7 +1018,7 @@
     });
     return { ok: true, mensagem: "Marcado: " + p + " espera resposta", desfazer: true };
   }
-  /* tarefa 11, etapa 2: nota que o cliente deu; de 0 a 6 vira item com prazo de 48 horas (igual a nota_do_cliente) */
+  /* tarefa 11, etapa 2: nota que o cliente deu; de 0 a 6 vira item com prazo de 2 dias úteis (igual a nota_do_cliente) */
   function notaDoCliente(cid, b) {
     var c = contato(cid);
     var n = b.nota;
@@ -1027,8 +1028,7 @@
       var neg = negocioAberto(cid);
       novaAtividade("anotacao", "Nota " + n + " de 10", motivo, cid, neg ? neg.id : null, { origem: "mao", feito: baixa ? 0 : 1, resultado: baixa ? "detrator" : "nota" });
     });
-    var prazo = baixa ? ESPERA.prazoExpediente(agora(), ESPERA.PRAZO_PROBLEMA_H, jornada()) : ""; /* a mensagem diz a data do prazo (igual ao servidor) */
-    return { ok: true, desfazer: true, mensagem: "Nota " + n + " registrada" + (baixa ? ": ligar até " + ddmm(prazo) + " às " + prazo.slice(11, 16) : nc && n <= 6 ? ". Pediu para não ser chamado: fica só no histórico" : "") };
+    return { ok: true, desfazer: true, mensagem: "Nota " + n + " registrada" + (baixa ? ": ligar até " + ddmm(ESPERA.prazoProblema(agora())) : nc && n <= 6 ? ". Pediu para não ser chamado: fica só no histórico" : "") };
   }
   /* sobra da tarefa 11: a reclamação registrada na ficha vira problema aberto (igual ao servidor, problema_do_cliente) */
   function problemaDoCliente(cid, b) {
@@ -1038,8 +1038,7 @@
       var neg = negocioAberto(cid);
       novaAtividade("anotacao", "Problema aberto", texto, cid, neg ? neg.id : null, { origem: "mao", feito: 0, resultado: "problema" });
     });
-    var prazo = ESPERA.prazoExpediente(agora(), ESPERA.PRAZO_PROBLEMA_H, jornada());
-    return { ok: true, desfazer: true, mensagem: "Problema registrado: resolver até " + ddmm(prazo) + " às " + prazo.slice(11, 16) };
+    return { ok: true, desfazer: true, mensagem: "Problema registrado: resolver até " + ddmm(ESPERA.prazoProblema(agora())) };
   }
   /* tarefa 11, etapas 3 e 4: pedido da nota, travado como no servidor (igual a pesquisa_nota e pesquisa_mandei) */
   var PEDIR_NOTA_DE = 3, PEDIR_NOTA_ATE = 7; /* igual a servidor/nucleo.py */
@@ -1817,21 +1816,11 @@
       }
       return novo;
     }
-    var LIMITE_ATRASO_H = 4, PRAZO_PROBLEMA_H = 48; /* igual a servidor/espera.py */
-    function prazoExpediente(desde, horas, j) {  /* igual a prazo_expediente */
-      var a = ms(desde), DIA = 86400000, dia = Math.floor(a / DIA) * DIA, falta = horas * 60, js = janelas(j);
-      for (var n = 0; n < 400; n++, dia += DIA) {
-        var sem = new Date(dia).getUTCDay();
-        if (sem === 0 || sem === 6) continue;
-        var de = dia === Math.floor(a / DIA) * DIA ? (a - dia) / 60000 : 0;
-        for (var i = 0; i < js.length; i++) {
-          var ini = Math.max(js[i][0], de), livre = js[i][1] - ini;
-          if (livre <= 0) continue;
-          if (falta <= livre) return new Date(dia + (ini + falta) * 60000).toISOString().slice(0, 16);
-          falta -= livre;
-        }
-      }
-      throw new Erro("Jornada sem horário de trabalho.");
+    var LIMITE_ATRASO_H = 4, PRAZO_PROBLEMA_DIAS = 2; /* igual a servidor/espera.py */
+    function prazoProblema(desde) {  /* igual a prazo_problema */
+      var dia = desde.slice(0, 10);
+      for (var n = 0; n < PRAZO_PROBLEMA_DIAS; n++) dia = PROMESSAS.diaUtilSeguinte(dia);
+      return dia;
     }
     function rotuloHorario(m) { return (m < 60 ? m + " min" : Math.floor(m / 60) + " h") + " do seu horário"; }
     function comHorario(rel, m) { var h = rotuloHorario(m); return rel.replace("Espera há ", "") + " do seu horário" === h ? "" : h; } /* igual a com_horario */
@@ -1870,7 +1859,7 @@
       return v.length % 2 ? v[meio] : Math.floor((v[meio - 1] + v[meio]) / 2);
     }
     function rotuloTempo(m) { return m < 60 ? m + " min" : Math.floor((m + 30) / 60) + " h"; }
-    return { temposDeResposta: temposDeResposta, mediana: mediana, rotuloTempo: rotuloTempo, minutosExpediente: minutosExpediente, validarJornada: validarJornada, atrasada: atrasada, rotuloHorario: rotuloHorario, comHorario: comHorario, prazoExpediente: prazoExpediente, PRAZO_PROBLEMA_H: PRAZO_PROBLEMA_H, LIMITE_ATRASO_H: LIMITE_ATRASO_H, rotulo: rotulo, espera: espera, daConversa: daConversa, minutosReais: minutosReais, rotuloReal: rotuloReal, esperaReal: esperaReal, esperaAproximada: esperaAproximada };
+    return { temposDeResposta: temposDeResposta, mediana: mediana, rotuloTempo: rotuloTempo, minutosExpediente: minutosExpediente, validarJornada: validarJornada, atrasada: atrasada, rotuloHorario: rotuloHorario, comHorario: comHorario, prazoProblema: prazoProblema, LIMITE_ATRASO_H: LIMITE_ATRASO_H, rotulo: rotulo, espera: espera, daConversa: daConversa, minutosReais: minutosReais, rotuloReal: rotuloReal, esperaReal: esperaReal, esperaAproximada: esperaAproximada };
   })();
   /* tarefa 9: promessa vaga vira combinado com prazo (igual a servidor/promessas.py) */
   var PROMESSAS = (function () {
@@ -2025,9 +2014,9 @@
     for (var i = l.length - 1; i >= 0; i--) {
       var a = l[i];
       if (a.resultado === "detrator" && !a.feito) {
-        var prazo = ESPERA.prazoExpediente(a.quando, ESPERA.PRAZO_PROBLEMA_H, jornada());
+        var prazo = ESPERA.prazoProblema(a.quando);
         return { id: a.id, nota: a.titulo.toLowerCase(), texto: "Ligar sobre a " + a.titulo.toLowerCase() + " que deu em " + ddmm(a.quando.slice(0, 10)), motivo: a.corpo,
-          prazo_rotulo: (prazo.slice(0, 10) === hoje() ? "hoje" : ddmm(prazo)) + " às " + prazo.slice(11, 16), passou: prazo <= agora().slice(0, 16), urgente: prazo.slice(0, 10) <= hoje() };
+          prazo_rotulo: prazo === hoje() ? "hoje" : ddmm(prazo), passou: prazo < hoje(), urgente: prazo <= hoje() };
       }
     }
     return null;

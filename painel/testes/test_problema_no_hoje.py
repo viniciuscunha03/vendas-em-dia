@@ -1,5 +1,5 @@
 """Tarefa 11, etapa 1 (sessão das 04h de 12/12): problema aberto do cliente vira item em Tarefas, com o motivo do
-cliente e prazo de 48 horas de expediente desde que foi registrado (item 5 da proposta de 08/12). Passou do prazo, é
+cliente e prazo de 2 dias úteis desde que foi registrado (decisão do Vini em 15/12). Passou do prazo, é
 urgente. Some quando a vendedora marca Resolvido na ficha. Servidor e demonstração iguais."""
 import json
 import os
@@ -12,20 +12,18 @@ from servidor import espera
 from testes import apoio
 from testes.apoio import chamar
 
-J = {"inicio": "08:00", "fim": "18:00", "almoco": {"inicio": "12:00", "fim": "13:00"}}
-
 
 def problemas(p):
     return [it for b in chamar(p, "GET", "/api/hoje")[1]["blocos"] if b["id"] == "b-problemas" for it in b["itens"]]
 
 
 class TestPrazo(unittest.TestCase):
-    def test_48_horas_de_expediente(self):
-        # sexta 17h: 1 h na sexta, 9 h por dia útil; 48 h terminam na sexta seguinte às 10h... conta em Python
-        self.assertEqual(espera.prazo_expediente("2026-12-04T17:00", 1, J), "2026-12-04T18:00")
-        self.assertEqual(espera.prazo_expediente("2026-12-04T17:00", 2, J), "2026-12-07T09:00")
-        self.assertEqual(espera.prazo_expediente("2026-12-07T11:30", 1, J), "2026-12-07T13:30")  # pula o almoço
-        self.assertEqual(espera.prazo_expediente("2026-12-04T17:00", 48, J), "2026-12-14T10:00")
+    """Etapa 7 (decisão do Vini em 15/12): 2 dias úteis. O dia do registro não conta, nem sábado e domingo."""
+    def test_dois_dias_uteis(self):
+        for registrado, vence in (("2026-12-07T09:00", "2026-12-09"), ("2026-12-07T20:12", "2026-12-09"),  # segunda
+                                  ("2026-12-03T17:00", "2026-12-07"), ("2026-12-04T17:00", "2026-12-08"),  # quinta e sexta
+                                  ("2026-12-05T10:00", "2026-12-08"), ("2026-12-06T10:00", "2026-12-08")):  # fim de semana
+            self.assertEqual(espera.prazo_problema(registrado), vence, registrado)
 
 
 class TestProblemaNoHoje(unittest.TestCase):
@@ -36,25 +34,22 @@ class TestProblemaNoHoje(unittest.TestCase):
         it = its[0]
         self.assertEqual(it["titulo"], "Resolver o problema de Empório Aurora")
         self.assertIn("Entrega atrasada", it["motivo"])
-        self.assertEqual(it["prioridade"], "urgente")  # revisor (05h59): prazo hoje já é urgente, vem antes do prazo
-        self.assertEqual(it["selo"], "Resolver até hoje às 11:00")
-
-    def test_passou_do_prazo_vira_urgente(self):
-        p = apoio.painel()
-        chamar(p, "POST", "/api/relogio", {"dias": 1})
-        it = problemas(p)[0]
         self.assertEqual(it["prioridade"], "urgente")
-        self.assertEqual(it["selo"], "Passou do prazo de 48 h, era até 07/12 às 11:00")
+        self.assertEqual(it["selo"], "Passou do prazo, era até 01/12")  # a entrega atrasada é de 27/11
 
-    def test_prazo_noutro_dia_fica_para_hoje(self):
+    def test_prazo_no_dia_depois_e_passado(self):
         p = apoio.painel()
         aid = problemas(p)[0]["acao"]["atividade_id"]
         with p.reg.grupo("teste"):
-            p.reg.atualizar("atividades", aid, {"quando": p.agora()[:16]})  # registrado agora: prazo daqui a 48 h
-        it = problemas(p)[0]
-        self.assertEqual(it["prioridade"], "hoje")
-        self.assertTrue(it["selo"].startswith("Resolver até "), it["selo"])
-        self.assertNotIn("hoje", it["selo"])
+            p.reg.atualizar("atividades", aid, {"quando": p.agora()[:16]})  # registrado hoje, segunda 07/12: vence quarta
+        vistos = []
+        for dia in range(4):
+            p.desloc_dias = dia
+            it = problemas(p)[0]
+            vistos.append((it["prioridade"], it["selo"]))
+        # no dia do prazo já é urgente (revisor, 12/12), mas só no dia seguinte passou
+        self.assertEqual(vistos, [("hoje", "Resolver até 09/12"), ("hoje", "Resolver até 09/12"),
+                                  ("urgente", "Resolver até hoje"), ("urgente", "Passou do prazo, era até 09/12")])
 
     def test_dois_do_mesmo_cliente_um_lembrete_so(self):
         """Sobra da tarefa 11 (12/12): resolver de uma vez dois itens do mesmo cliente repetia o "Ainda aberto"."""

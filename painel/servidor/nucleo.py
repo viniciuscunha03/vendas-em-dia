@@ -506,7 +506,7 @@ class Painel(Reunioes):
 
         # 2. tarefas vencidas e de hoje (a de um combinado leva a reunião de origem em uma linha)
         # tarefa 11, etapa 1 (sessão das 04h de 12/12; antes das tarefas, para vir antes do prazo): problema aberto vira item, com o motivo do cliente e prazo de
-        # 48 horas de expediente desde que foi registrado; passou do prazo, é urgente. Some quando ela marca Resolvido na ficha.
+        # 2 dias úteis desde que foi registrado; no dia do prazo já é urgente. Some quando ela marca Resolvido na ficha.
         its = []
         for a in self.reg.todos("atividades", "resultado IN ('problema', 'detrator')", (), "quando, id"):
             # aberto, ou resolvido hoje pela caixa do dia (continua na lista como feito, como as tarefas)
@@ -516,8 +516,7 @@ class Painel(Reunioes):
             if a["resultado"] == "detrator" and cid and self.nao_chamar(self.reg.um("contatos", cid)):
                 continue  # nunca "Ligar" para quem pediu para não ser chamado (revisor, 06h35)
             cli = self.resumo_cliente(cid)
-            prazo = esp_.prazo_expediente(a["quando"], esp_.PRAZO_PROBLEMA_H, self.jornada)
-            passou = prazo <= self.agora()[:16]
+            prazo = esp_.prazo_problema(a["quando"])
             # revisor (12/12, 05h59): prazo que cai hoje já é urgente, para o dia não mandar resolver depois do prazo
             nome_cli = cli["nome"] if cli else "cliente"
             # etapa 2: nota de 0 a 6 é ligar para o cliente, com o motivo dele (o título da atividade diz a nota)
@@ -525,10 +524,10 @@ class Painel(Reunioes):
                             else "Resolver o problema de " + nome_cli,
                             # revisor (14/12): quem pediu para não ser chamado tem o problema resolvido sem contato, e o item diz isso
                             sem_contato(a["corpo"] or a["titulo"]) if cid and self.nao_chamar(self.reg.um("contatos", cid)) else (a["corpo"] or a["titulo"]),
-                            "urgente" if prazo[:10] <= hoje else "hoje", 15,
+                            "urgente" if prazo <= hoje else "hoje", 15,
                             {"tipo": "problema", "atividade_id": a["id"], "contato_id": cid},
-                            ("Passou do prazo de %d h, era até " % esp_.PRAZO_PROBLEMA_H if passou else "Resolver até ")
-                            + ("hoje" if prazo[:10] == hoje else u.ddmm(prazo)) + " às " + prazo[11:16]))
+                            "Passou do prazo, era até " + u.ddmm(prazo) if prazo < hoje
+                            else "Resolver até " + ("hoje" if prazo == hoje else u.ddmm(prazo))))
         bloco("b-problemas", "problema", "Problemas abertos", ini, its)
 
         its, espera_mao = [], []
@@ -646,14 +645,15 @@ class Painel(Reunioes):
         its.sort(key=lambda i: 0 if PRAZO_CURTO in i["motivo"] else 1)  # o que tem prazo de horas vem primeiro
         bloco("b-retorno-hoje", "retorno_hoje", "Retornos de hoje", ini + 60, its)
 
-        # 6. propostas paradas
+        # 6. propostas paradas, só de quem pode ser chamado (nem quem pediu para não ser, nem encerrado)
         its = []
+        livres = {c["id"]: c for c in contatos}
         for n in self.reg.todos("negocios", "etapa IN ('Proposta enviada','Oferta enviada')", (), "etapa_desde, id"):
             dias = u.dias_entre(n["etapa_desde"], hoje)
             cid = self.reg.primeiro("negocio", n["id"], "contato")
-            if dias >= self.regras["dias_proposta_aberta"] and cid and cid not in usados:
+            c = livres.get(cid)
+            if dias >= self.regras["dias_proposta_aberta"] and c and cid not in usados:
                 usados.add(cid)
-                c = self.reg.um("contatos", cid)
                 its.append(item("c-%d" % cid, self.nome_cliente(c), "Proposta enviada há %d dias" % dias, "hoje", 10,
                                 {"tipo": "contato", "contato_id": cid, "negocio_id": n["id"]}, "", True))
         bloco("b-propostas", "proposta_aberta", "Propostas em aberto", u.minutos("15:00"), its)
@@ -1519,7 +1519,7 @@ class Painel(Reunioes):
 
     def nota_do_cliente(self, cid, corpo):
         """Tarefa 11, etapa 2 (sessão das 04h de 12/12): a vendedora registra a nota que o cliente deu (0 a 10) e o motivo.
-        Nota de 0 a 6 vira item em Tarefas com prazo de 48 horas de expediente, como o problema aberto. O motivo passa
+        Nota de 0 a 6 vira item em Tarefas com prazo de 2 dias úteis, como o problema aberto. O motivo passa
         pelo filtro de dado sensível antes de gravar. Um passo do Desfazer. Igual na demonstração (notaDoCliente)."""
         c = self.contato(cid)
         n = corpo.get("nota")
@@ -1534,13 +1534,12 @@ class Painel(Reunioes):
             self.nova_atividade("anotacao", "Nota %d de 10" % n, motivo, cid, neg["id"] if neg else None, origem="mao",
                                 feito=0 if baixa else 1, resultado="detrator" if baixa else "nota")
         # usuária de teste (12/12, 06h48: "48 horas e depois até 14/12 me confundiu"): a mensagem diz a data do prazo
-        prazo = esp_.prazo_expediente(self.agora(), esp_.PRAZO_PROBLEMA_H, self.jornada) if baixa else ""
-        fim = (": ligar até %s às %s" % (u.ddmm(prazo), prazo[11:16])) if baixa else (". Pediu para não ser chamado: fica só no histórico" if nc and n <= 6 else "")
+        fim = ": ligar até " + u.ddmm(esp_.prazo_problema(self.agora())) if baixa else (". Pediu para não ser chamado: fica só no histórico" if nc and n <= 6 else "")
         return {"ok": True, "desfazer": True, "mensagem": "Nota %d registrada%s" % (n, fim)}
 
     def problema_do_cliente(self, cid, corpo):
         """Sobra da tarefa 11 (usuária de teste, 13/12: "a reclamação não vira problema aberto pela ficha"): a vendedora
-        registra a reclamação na ficha e ela vira problema aberto, com prazo de 48 horas de expediente em Tarefas, como o
+        registra a reclamação na ficha e ela vira problema aberto, com prazo de 2 dias úteis em Tarefas, como o
         problema que vem da base. O texto passa pelo filtro de dado sensível. Um passo do Desfazer. Igual na demonstração."""
         self.contato(cid)
         texto = sensivel.limpar_texto(u.limpo(corpo.get("texto"), 500, True, "texto da reclamação"))[0]
@@ -1548,8 +1547,7 @@ class Painel(Reunioes):
             neg = self.negocio_aberto(cid)
             self.nova_atividade("anotacao", "Problema aberto", texto, cid, neg["id"] if neg else None, origem="mao",
                                 feito=0, resultado="problema")
-        prazo = esp_.prazo_expediente(self.agora(), esp_.PRAZO_PROBLEMA_H, self.jornada)
-        return {"ok": True, "desfazer": True, "mensagem": "Problema registrado: resolver até %s às %s" % (u.ddmm(prazo), prazo[11:16])}
+        return {"ok": True, "desfazer": True, "mensagem": "Problema registrado: resolver até " + u.ddmm(esp_.prazo_problema(self.agora()))}
 
     def pesquisa_nota(self, cid):
         """Tarefa 11, etapas 3 e 4 (sessão das 10h de 12/12): o pedido da nota em duas perguntas (método Bain, documento do

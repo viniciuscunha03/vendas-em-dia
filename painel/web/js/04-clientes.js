@@ -181,7 +181,7 @@ function blocoPorQue(f, escreveu) {
           function () { agir("POST", "/api/clientes/" + f.id + "/proximo", { proximo_passo: f.passo_seguinte.passo, proximo_data: f.passo_seguinte.data }); })]) : null,
       el("div", { "class": "proximo-bts" }, [f.nao_chamar ? null : botao("Mudar", { "class": "bt quieto pequeno", k: "f-proximo", "aria-label": "Mudar o próximo passo" }, function () { folhaProximo(f); }), escreveu])]),
     acoes,
-    /* tarefa 11, etapa 2: a nota que o cliente deu (0 a 6 vira "Ligar" em Tarefas, com prazo de 48 horas de trabalho) */
+    /* tarefa 11, etapa 2: a nota que o cliente deu (0 a 6 vira "Ligar" em Tarefas, com prazo de 2 dias úteis) */
     /* etapas 3 e 4 (usuária de teste, 12/12 10h20): pedir e registrar juntos, sob "Nota do cliente"; a trava aparece antes de tocar */
     blocoNotaCliente(f),
     f.nao_chamar ? el("p", { "class": "nota", k: "f-nao-chamar-nota", text: "Ligação, WhatsApp e e-mail ficam desligados." }) : null,
@@ -401,7 +401,7 @@ function folhaProblema(f) {
     if (!texto.value.trim()) { erro.textContent = "Escreva o que aconteceu."; return; }
     enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/problema", { texto: texto.value });
   });
-  abrirFolha("Reclamação de " + f.nome, [el("p", { "class": "nota", k: "problema-aviso", text: "Vira problema aberto em Tarefas. O prazo conta 48 horas só do seu horário de trabalho, por isso cai alguns dias à frente; a data aparece ao salvar. Enquanto estiver aberto, a nota não pode ser pedida." }),
+  abrirFolha("Reclamação de " + f.nome, [el("p", { "class": "nota", k: "problema-aviso", text: "Vira problema aberto em Tarefas. O prazo é de 2 dias úteis. Enquanto estiver aberto, a nota não pode ser pedida." }),
     campo("O que aconteceu", texto), erro, salvar]);
 }
 var LIGOU = null; /* o último cliente em que ela tocou em Ligar */

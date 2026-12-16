@@ -1,6 +1,6 @@
 """Tarefa 11, etapa 2 (sessão das 04h de 12/12): a vendedora registra na ficha a nota que o cliente deu (0 a 10) e o
-motivo. Nota de 0 a 6 vira item em Tarefas ("Ligar para X: nota 4 de 10"), com o motivo e prazo de 48 horas de
-expediente; o motivo passa pelo filtro de dado sensível; Resolvido e Desfazer como no problema aberto. Demonstração igual."""
+motivo. Nota de 0 a 6 vira item em Tarefas ("Ligar para X: nota 4 de 10"), com o motivo e prazo de 2 dias
+úteis; o motivo passa pelo filtro de dado sensível; Resolvido e Desfazer como no problema aberto. Demonstração igual."""
 import json
 import os
 import shutil
@@ -21,7 +21,7 @@ class TestNotaDoCliente(unittest.TestCase):
         p = apoio.painel()
         s, r = chamar(p, "POST", "/api/clientes/5/nota", {"nota": 4, "motivo": "A entrega veio sem aviso."})
         self.assertEqual(s, 200)
-        self.assertRegex(r["mensagem"], r"^Nota 4 registrada: ligar até \d{2}/\d{2} às \d{2}:\d{2}$")  # a data, não "48 horas"
+        self.assertRegex(r["mensagem"], r"^Nota 4 registrada: ligar até \d{2}/\d{2}$")  # a data, não "2 dias úteis"
         it = [x for x in itens(p) if x["titulo"].startswith("Ligar para ")][0]
         self.assertEqual(it["titulo"], "Ligar para Mercado Sol: nota 4 de 10")
         self.assertEqual(it["motivo"], "A entrega veio sem aviso.")
@@ -180,7 +180,7 @@ class TestNotaDoCliente(unittest.TestCase):
         self.assertTrue(nb["texto"].startswith("Ligar sobre a nota 2 de 10 que deu em "))
         self.assertEqual(nb["motivo"], "Atrasou.")
         self.assertEqual(nb["nota"], "nota 2 de 10")
-        self.assertRegex(nb["prazo_rotulo"], r"^\d{2}/\d{2} às \d{2}:\d{2}$")
+        self.assertRegex(nb["prazo_rotulo"], r"^\d{2}/\d{2}$")
         self.assertFalse(nb["passou"] or nb["urgente"])
         chamar(p, "POST", "/api/relogio", {"dias": 10})  # revisor (13/12): prazo vencido
         nb = chamar(p, "GET", "/api/clientes/5")[1]["nota_baixa"]
