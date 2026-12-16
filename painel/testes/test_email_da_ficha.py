@@ -127,6 +127,50 @@ class TestEmailDaFicha(unittest.TestCase):
             chamar(self.p, "POST", "/api/desfazer", {})
             self.assertEqual(self.ficha(cid)["ultimo_contato"][:10], "2026-12-07")
 
+    def registrar(self, cid, **k):
+        chamar(self.p, "POST", "/api/clientes/%d/registrar" % cid, dict({"tipo": "ligacao", "resultado": "respondeu"}, **k))
+        return max(a["id"] for a in self.ficha(cid)["linha"] if a.get("pode_tirar"))
+
+    def tirar(self, aid):
+        return chamar(self.p, "POST", "/api/contatos/%d/tirar" % aid, {})[1]["mensagem"]
+
+    def passo(self, cid):
+        f = self.ficha(cid)
+        return f["proximo_passo"], f["proximo_data"]
+
+    def test_tirar_devolve_o_passo_antigo_mesmo_com_passo_novo(self):
+        """Revisor (16/12): registrado por engano com passo novo, o antigo se perdia."""
+        novo = {"proximo_passo": "Mandar foto", "proximo_data": "2026-12-10"}
+        for cid, k in ((4, {}), (4, {"resultado": "sem_resposta"}), (3, {})):  # vencido, sem resposta e ainda por vencer
+            self.p = apoio.painel()
+            antes = self.passo(cid)
+            aid = self.registrar(cid, **dict(novo, **k))
+            self.assertEqual(self.passo(cid), ("Mandar foto", "2026-12-10"))
+            self.assertEqual(self.tirar(aid), "Contato tirado da ficha. O próximo passo de antes voltou")
+            self.assertEqual(self.passo(cid), antes)
+            self.assertFalse(self.p.reg.todos("retornos", "contato_id=?", (cid,)))
+
+    def test_tirar_nao_mexe_no_passo_escrito_depois(self):
+        aid = self.registrar(4)
+        chamar(self.p, "POST", "/api/clientes/4/proximo", {"proximo_passo": "Mandar foto", "proximo_data": "2026-12-10"})
+        self.assertEqual(self.tirar(aid), "Contato tirado da ficha. O próximo passo que você escreveu depois continua")
+        self.assertEqual(self.passo(4), ("Mandar foto", "2026-12-10"))
+
+    def test_tirar_nao_apaga_a_tentativa_marcada_na_lista(self):
+        chamar(self.p, "POST", "/api/hoje", {"estados": {"c-4": "sem_resposta"}, "rotulo": "Sem resposta"})
+        linha = self.ficha(4)["linha"]
+        self.tirar(self.registrar(4))
+        self.assertEqual(self.ficha(4)["linha"], linha)
+
+    def test_tirar_um_de_dois_contatos_mantem_a_baixa_do_outro(self):
+        antes = self.passo(4)
+        errado, certo = self.registrar(4), self.registrar(4, tipo="whatsapp")
+        self.assertEqual(self.tirar(errado), "Contato tirado da ficha")
+        self.assertEqual(self.passo(4), ("", ""))  # o outro também teve resposta
+        self.tirar(certo)
+        self.assertEqual(self.passo(4), antes)
+        self.assertFalse(self.p.reg.todos("retornos", "contato_id=4"))
+
     def test_so_sai_o_que_foi_registrado_hoje_pela_ficha(self):
         chamar(self.p, *PROPOSTA)  # o e-mail saiu de verdade: não se tira
         self.assertFalse([a for a in self.ficha()["linha"] if a.get("pode_tirar")])
@@ -143,7 +187,9 @@ class TestEmailDaFicha(unittest.TestCase):
         aid = chamar(self.p, *registrar) and [a["id"] for a in self.ficha(4)["linha"] if a.get("pode_tirar")][0]
         self.p = apoio.painel()
         passos = [registrar, ["GET", "/api/clientes/4"], ["POST", "/api/contatos/%d/tirar" % aid, {}], ["GET", "/api/clientes/4"], ["GET", "/api/hoje"],
-                  ["POST", "/api/contatos/%d/tirar" % aid, {}], ["POST", "/api/desfazer", {}], ["GET", "/api/clientes/4"]]
+                  ["POST", "/api/contatos/%d/tirar" % aid, {}], ["POST", "/api/desfazer", {}], ["GET", "/api/clientes/4"],
+                  ["POST", "/api/clientes/4/registrar", {"tipo": "whatsapp", "resultado": "respondeu", "proximo_passo": "Mandar foto", "proximo_data": "2026-12-10"}],
+                  ["POST", "/api/contatos/%d/tirar" % aid, {}], ["GET", "/api/clientes/4"], ["GET", "/api/hoje"]]
         for q, a, b in zip(passos, [chamar(self.p, *x)[1] for x in passos], js_passos(passos)):
             self.assertEqual(a, b, q[1])
 

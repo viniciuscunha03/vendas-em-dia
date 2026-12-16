@@ -1122,14 +1122,15 @@
       contatoNovo(cid);
       var n = negocioAberto(cid);
       var aid = novaAtividade(b.tipo, NOME_TIPO[b.tipo], texto, cid, n ? n.id : null, { resultado: res });
-      var era = { proximo_passo: c.proximo_passo, proximo_data: c.proximo_data, proximo_desde: c.proximo_desde };
+      var era = passoGravado(cid), retornos = todos("retornos", function (r) { return r.contato_id === cid; }).map(function (r) { return r.id; });
       if (cumpriu) fecharPasso(cid, novo, igual);
       else if (passo || data) mudarProximoDoCliente(cid, passo || ant[0], data);
       /* igual ao servidor: registrar a ligação feita resolve o "Ligar" da nota baixa */
       notas = b.tipo === "ligacao" && res === "respondeu" ? atividadesDe(cid).filter(function (a) { return a.resultado === "detrator" && !a.feito; }) : [];
       notas.forEach(function (a) { atualizar("atividades", a.id, { feito: 1 }); });
       var registrados = plano(hoje(), "registrados", {});
-      registrados[String(aid)] = { notas: notas.map(function (a) { return a.id; }), volta: cumpriu ? { vence: ant[1], tarefa: igual ? igual.id : null, era: era } : null };
+      registrados[String(aid)] = { notas: notas.map(function (a) { return a.id; }), tarefa: igual ? igual.id : null, antes: era, depois: passoGravado(cid), respondeu: res === "respondeu",
+        retornos: todos("retornos", function (r) { return r.contato_id === cid && retornos.indexOf(r.id) < 0; }).map(function (r) { return r.id; }) };
       definirPlano(hoje(), "registrados", registrados);
     }, cumpriu && !naoChamarDe(c) ? [cid, motivoAtraso(ant[1], ant[0]), ant[1]] : null, igual ? "c-" + cid : ""); });
     var sobreRetorno = cumpriu ? ". Retorno de " + ddmm(ant[1]) + " feito" + (novo ? "" : ", sem próximo passo marcado")
@@ -1142,19 +1143,35 @@
     if (falta) r.cumprir = falta;
     return r;
   }
-  /* tira o contato registrado hoje por engano e desfaz a baixa que ele deu (igual ao servidor, tirar_contato) */
+  function passoGravado(cid) { var c = um("contatos", cid); return { proximo_passo: c.proximo_passo, proximo_data: c.proximo_data, proximo_desde: c.proximo_desde }; }
+  function mesmoPasso(a, b) { return a.proximo_passo === b.proximo_passo && a.proximo_data === b.proximo_data && a.proximo_desde === b.proximo_desde; }
+  /* tira o contato registrado hoje por engano e desfaz só o que ele mudou (igual ao servidor, tirar_contato) */
   function tirarContato(aid) {
-    var h = hoje(), registrados = plano(h, "registrados", {}), info = registrados[String(aid)], volta = null;
+    var h = hoje(), registrados = plano(h, "registrados", {}), info = registrados[String(aid)], fim = "";
     if (!info || !um("atividades", aid)) throw new Erro("Só dá para tirar um contato registrado hoje.", 404);
-    var cid = primeiro("atividade", aid, "contato"), c = um("contatos", cid);
+    var cid = primeiro("atividade", aid, "contato"); delete registrados[String(aid)];
+    var outro = atividadesDe(cid).map(function (x) { return x.id !== aid && registrados[String(x.id)]; }).filter(function (r) { return r && r.respondeu; })[0];
+    var mudou = !mesmoPasso(info.antes, info.depois);
     grupo("Contato tirado", function () {
-      delete registrados[String(aid)]; definirPlano(h, "registrados", registrados);
       apagar("atividades", aid);
-      info.notas.forEach(function (n) { atualizar("atividades", n, { feito: 0 }); });
-      volta = !c.proximo_passo && !c.proximo_data ? info.volta : null;
-      if (volta) { var saiu = plano(h, "retornos_feitos", {}); saiu[String(cid)] = volta; definirPlano(h, "retornos_feitos", saiu); voltarContato(cid); }
+      if (outro && info.respondeu) {
+        if (mudou && mesmoPasso(outro.antes, info.depois)) outro.antes = info.antes;
+        outro.notas = outro.notas.concat(info.notas); outro.retornos = outro.retornos.concat(info.retornos); outro.tarefa = outro.tarefa || info.tarefa;
+      } else {
+        info.notas.forEach(function (n) { atualizar("atividades", n, { feito: 0 }); });
+        if (mudou && mesmoPasso(passoGravado(cid), info.depois)) { devolverPasso(cid, info); fim = ". O próximo passo de antes voltou"; }
+        else if (mudou && !mesmoPasso(passoGravado(cid), info.antes)) fim = ". O próximo passo que você escreveu depois continua";
+      }
+      definirPlano(h, "registrados", registrados);
     });
-    return { ok: true, desfazer: true, mensagem: "Contato tirado da ficha" + (volta ? ". O retorno de " + ddmm(volta.vence) + " voltou" : "") };
+    return { ok: true, desfazer: true, mensagem: "Contato tirado da ficha" + fim };
+  }
+  function devolverPasso(cid, info) {
+    var h = hoje();
+    atualizar("contatos", cid, info.antes);
+    info.retornos.forEach(function (r) { apagar("retornos", r); });
+    if (info.tarefa) { atualizar("atividades", info.tarefa, { feito: 0 }); tarefaMudou(info.tarefa, false); }
+    [["feitos", "c-" + cid], ["retornos_feitos", String(cid)]].forEach(function (x) { var g = plano(h, x[0], {}); if (g[x[1]]) { delete g[x[1]]; definirPlano(h, x[0], g); } });
   }
   function concluirTarefa(id, b) {
     var a = um("atividades", id); if (!a || a.tipo !== "tarefa") throw new Erro("Tarefa não encontrada.", 404);

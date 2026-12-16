@@ -316,7 +316,7 @@ def gerar():
              {"titulo": "Responder o Bistrô do Vale", "porque": "Proposta de R$ 3.120,00 com dúvida em aberto."}]}},
         resp("g-bistro", "Oi, Caio, tudo bem?\n\nDá sim para começar com metade da quantidade no primeiro pedido. Quer que eu ajuste a proposta e te mande hoje?\n\nBia, Serra Clara",
              ["Conversa do e-mail", "Proposta de 24/11"]),
-        resp("g-rita", "Oi, Rita, bom dia!\n\nA tabela nova já está valendo. Prefere receber por aqui ou pelo WhatsApp? Quer que eu separe os itens que mais combinam com o Armazém?\n\nBia, Serra Clara",
+        resp("g-rita", "Oi, Rita, bom dia!\n\nA tabela nova já está valendo, e mando os preços por aqui ainda hoje. Quer que eu separe os itens que mais combinam com o Armazém?\n\nBia, Serra Clara",
              ["Conversa do e-mail", "Combinado de 23/11"]),
         resp("g-ipe", "Oi, Lúcia!\n\nDesculpe a demora. Confirmo a data com a expedição ainda hoje e te aviso por aqui. Pode ser?\n\nBia, Serra Clara",
              ["Conversa do e-mail", "Ligação de 27/11"]),

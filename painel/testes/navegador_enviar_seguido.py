@@ -37,6 +37,31 @@ def esperando(pg):
     return [c["id"] for c in pg.evaluate("() => api('GET', '/api/caixa')")["grupos"][0]["conversas"]]
 
 
+def dois_toques_em_todas(pg, base, nome, ids):
+    """Revisor (16/12): em parte das conversas o segundo toque abria a próxima ou a ficha. Cada envio é desfeito no fim."""
+    falhas = []
+    tamanho = pg.viewport_size
+    for altura in (tamanho["height"], 667) if tamanho["width"] < 900 else (tamanho["height"],):
+        pg.set_viewport_size({"width": tamanho["width"], "height": altura})
+        for cid in ids:
+            pg.goto(base + "#/caixa/%d" % cid)
+            pg.wait_for_selector("[data-k=enviar]")
+            pg.wait_for_timeout(250)
+            caixa = pg.locator("[data-k=enviar]").bounding_box()
+            x, y = caixa["x"] + caixa["width"] / 2, caixa["y"] + caixa["height"] / 2
+            pg.mouse.click(x, y)
+            pg.wait_for_timeout(350)
+            pg.mouse.click(x, y)
+            pg.wait_for_timeout(600)
+            if pg.evaluate("location.hash") != "#/caixa/%d" % cid or not pg.locator("[data-k=conv-enviada]").is_visible():
+                falhas.append("%s %d px: na conversa %d, o segundo toque saiu para %s" % (nome, altura, cid, pg.evaluate("location.hash")))
+            pg.evaluate("desfazer()")
+            pg.reload()  # sem o aviso do Desfazer, que ficaria por cima do Enviar seguinte
+            pg.wait_for_selector("#titulo-tela")
+    pg.set_viewport_size(tamanho)
+    return falhas
+
+
 def conferir(pg, base, nome):
     falhas = []
     pg.goto(base)
@@ -50,6 +75,10 @@ def conferir(pg, base, nome):
     primeira, segunda = antes[0], antes[1]
     c1 = pg.evaluate("() => api('GET', '/api/caixa')")["grupos"][0]["conversas"][0]
     nome1 = (c1.get("cliente") or {}).get("pessoa") or c1["de"]
+    pg.goto(base + "#/caixa/%d" % primeira)
+    pg.wait_for_selector("[data-k=enviar]")
+    pg.wait_for_timeout(200)
+    falhas += dois_toques_em_todas(pg, base, nome, antes[1:])
     pg.goto(base + "#/caixa/%d" % primeira)
     pg.wait_for_selector("[data-k=enviar]")
     pg.wait_for_timeout(200)

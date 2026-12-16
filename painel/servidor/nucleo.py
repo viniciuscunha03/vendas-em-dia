@@ -1657,7 +1657,7 @@ class Painel(Reunioes):
             self._contato_novo(cid)
             neg = self.negocio_aberto(cid)
             aid = self.nova_atividade(tipo, NOME_TIPO[tipo], texto, cid, neg["id"] if neg else None, resultado=resultado)
-            era = {k: c[k] for k in ("proximo_passo", "proximo_data", "proximo_desde")}
+            era, retornos = self._passo_gravado(cid), {r["id"] for r in self.reg.todos("retornos", "contato_id=?", (cid,))}
             if cumpriu:
                 novo = passo if passo != antigo_passo else ""
                 self._fechar_passo(cid, novo, igual)
@@ -1669,8 +1669,9 @@ class Painel(Reunioes):
             for a in notas:
                 self.reg.atualizar("atividades", a["id"], {"feito": 1})
             registrados = self.reg.plano(self.hoje(), "registrados", {})
-            registrados[str(aid)] = {"notas": [a["id"] for a in notas],
-                                     "volta": {"vence": antiga, "tarefa": igual["id"] if igual else None, "era": era} if cumpriu else None}
+            registrados[str(aid)] = {"notas": [a["id"] for a in notas], "tarefa": igual["id"] if igual else None, "antes": era,
+                                     "depois": self._passo_gravado(cid), "respondeu": resultado == "respondeu",
+                                     "retornos": [r["id"] for r in self.reg.todos("retornos", "contato_id=?", (cid,)) if r["id"] not in retornos]}
             self.reg.definir_plano(self.hoje(), "registrados", registrados)
         # revisor (14/12): quem pediu para não ser chamado não tem o Ligar em Tarefas: nenhum aviso sobre ele
         livre = not self.nao_chamar(self.reg.um("contatos", cid))
@@ -1687,25 +1688,54 @@ class Painel(Reunioes):
         falta = self.falta_cumprir(cid) if resultado == "respondeu" and tipo != "anotacao" else None
         return dict(r, cumprir=falta) if falta else r
 
+    def _passo_gravado(self, cid):
+        c = self.reg.um("contatos", cid)
+        return {k: c[k] for k in ("proximo_passo", "proximo_data", "proximo_desde")}
+
     def tirar_contato(self, aid):
-        """Usuária de teste (16/12): "registrei por engano e não achei como apagar". Tira o contato registrado hoje pela ficha
-        e desfaz a baixa que ele deu (retorno, tarefa igual e ligação da nota baixa). Igual na demonstração (tirarContato)."""
+        """Usuária de teste (16/12): "registrei por engano e não achei como apagar". Tira o contato registrado hoje pela ficha e
+        desfaz só o que ele mudou: próximo passo, retorno, tarefa igual e ligação da nota baixa. O passo que ela escreveu
+        depois fica. Se outro contato de hoje também teve resposta, a baixa continua valendo e passa para ele (revisor,
+        16/12: nada se perde). Igual na demonstração (tirarContato)."""
         registrados = self.reg.plano(self.hoje(), "registrados", {})
         info, a = registrados.pop(str(aid), None), self.reg.um("atividades", aid)
         if not info or not a:
             raise Erro("Só dá para tirar um contato registrado hoje.", 404)
         cid = self.reg.primeiro("atividade", aid, "contato")
-        c = self.reg.um("contatos", cid)
+        outro = next((registrados[str(x["id"])] for x in self.atividades_de(cid)
+                      if x["id"] != aid and registrados.get(str(x["id"]), {}).get("respondeu")), None)
+        mudou, fim = info["antes"] != info["depois"], ""
         with self.reg.grupo("Contato tirado"):
-            self.reg.definir_plano(self.hoje(), "registrados", registrados)
             self.reg.apagar("atividades", aid)
-            for n in info["notas"]:
-                self.reg.atualizar("atividades", n, {"feito": 0})
-            volta = info["volta"] if not c["proximo_passo"] and not c["proximo_data"] else None
-            if volta:
-                self.reg.definir_plano(self.hoje(), "retornos_feitos", dict(self.reg.plano(self.hoje(), "retornos_feitos", {}), **{str(cid): volta}))
-                self._voltar_contato(cid)
-        return {"ok": True, "desfazer": True, "mensagem": "Contato tirado da ficha" + (". O retorno de %s voltou" % u.ddmm(volta["vence"]) if volta else "")}
+            if outro and info["respondeu"]:
+                if mudou and outro["antes"] == info["depois"]:
+                    outro["antes"] = info["antes"]
+                outro["notas"] += info["notas"]
+                outro["retornos"] += info["retornos"]
+                outro["tarefa"] = outro["tarefa"] or info["tarefa"]
+            else:
+                for n in info["notas"]:
+                    self.reg.atualizar("atividades", n, {"feito": 0})
+                if mudou and self._passo_gravado(cid) == info["depois"]:
+                    self._devolver_passo(cid, info)
+                    fim = ". O próximo passo de antes voltou"
+                elif mudou and self._passo_gravado(cid) != info["antes"]:
+                    fim = ". O próximo passo que você escreveu depois continua"
+            self.reg.definir_plano(self.hoje(), "registrados", registrados)
+        return {"ok": True, "desfazer": True, "mensagem": "Contato tirado da ficha" + fim}
+
+    def _devolver_passo(self, cid, info):
+        hoje = self.hoje()
+        self.reg.atualizar("contatos", cid, info["antes"])
+        for r in info["retornos"]:
+            self.reg.apagar("retornos", r)
+        if info["tarefa"]:
+            self.reg.atualizar("atividades", info["tarefa"], {"feito": 0})
+            self.tarefa_mudou(info["tarefa"], False)
+        for chave, quem in (("feitos", "c-%d" % cid), ("retornos_feitos", str(cid))):
+            guardado = self.reg.plano(hoje, chave, {})
+            if guardado.pop(quem, None):
+                self.reg.definir_plano(hoje, chave, guardado)
 
     def tarefa_do_cliente(self, cid, corpo):
         self.contato(cid)

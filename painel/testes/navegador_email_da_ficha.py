@@ -79,12 +79,13 @@ def rodar(b, largo, falhas):
     tirar = pg.locator("[data-k^='f-tirar:']")
     tirar.wait_for()
     conferir(tirar.count() == 1 and tirar.bounding_box()["height"] >= 44, "Tirar, foi engano devia aparecer uma vez, com 44 px")
+    conferir(pg.evaluate("e => Math.abs(e.getBoundingClientRect().left - e.closest('.ev-t').querySelector('.l1').getBoundingClientRect().left) < 2", tirar.element_handle()), "Tirar fora da coluna do texto")
     tirar.scroll_into_view_if_needed()
     pg.screenshot(path="/tmp/tirar-%s.png" % nome)
     tirar.evaluate("e => e.click()")
     pg.wait_for_timeout(500)
     conferir(not pg.locator("[data-k^='f-tirar:']").count() and pg.inner_text("[data-k=f-ultimo]") == antes, "tirar o contato não devolveu o último contato")
-    conferir("Contato tirado da ficha. O retorno de 01/12 voltou" in pg.inner_text("body"), "o aviso não diz que o contato saiu")
+    conferir("Contato tirado da ficha. O próximo passo de antes voltou" in pg.inner_text("body"), "o aviso não diz que o contato saiu")
 
     for cid, aba in ((21, "consumidor"), (1, "lojistas")):
         pg.goto(DEMO + "#/clientes/%d" % cid)
