@@ -183,7 +183,7 @@ Resultado: os combinados não dependem da memória da Bia, e ela enxerga o que e
 |---|---|
 | Toques por tarefa | Número de cliques do aviso no painel até a tarefa concluída (responder, registrar, reativar). |
 | Tempo da rotina | Minutos por dia que o vendedor passa no painel para zerar as prioridades; meta de 30 minutos: premissa interna (blueprint v2). |
-| Tempo de resposta | Mediana, em horas de expediente, entre a mensagem do cliente (e-mail ou WhatsApp registrado) e a primeira resposta do vendedor. |
+| Tempo de resposta | Mediana, em horas de expediente, entre a mensagem do cliente (e-mail ou WhatsApp registrado) e a primeira resposta do vendedor. Até o painel ler o WhatsApp, conta só e-mail (decisão do Vini, 15/12). |
 | Retornos em dia | % dos combinados "Nós" e retornos marcados cumpridos até a data combinada; por quinzena, por mês e em 12 meses por cliente (a parte do jogo repetido que depende de nós). |
 | Reativação | % dos clientes parados (60 dias ou mais sem pedido) contatados no mês que fizeram pedido em até 30 dias. |
 | Recorrência | % dos clientes ativos da carteira que compraram no mês (positivação), mais o intervalo médio entre pedidos. |
