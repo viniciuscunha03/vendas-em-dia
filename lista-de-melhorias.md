@@ -56,7 +56,7 @@ Horário de Brasília. Fábrica nova desde 11/12 às 12h51 (decisão do Vini): u
 - Estado: entregue (aprovada pelo Vini em 11/12 às 16h28, recado na Sala) (histórico em arquivo/lista-de-melhorias-ate-2026-12-12.md)
 - Objetivo: o painel inteiro com o design system novo (bloco DESIGN SYSTEM de `painel/web/estilo.css`, explicado em `painel/web/css/LEIA-ME-design.md`), tema claro e escuro, celular primeiro.
 - Telas aprovadas pelo Vini em 15/12: Início, Tarefas, Caixa de entrada, Agenda, Reuniões, Clientes, Funil (desde 11/12), Bem-estar, Números do mês, Conexões (desde 11/12).
-- Telas com mudança nova esperando o Vini: nenhuma.
+- Telas com mudança nova esperando o Vini: Tarefas, Clientes, Caixa de entrada, Reuniões.
 
 ### 17. Descoberta de 16/12: Envio de Proposta
 - Origem: pedido do Vini em 15/12 às 16h08
@@ -103,18 +103,18 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 11. Nota baixa e problema aberto viram item no Hoje
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: em construção. Tudo o que foi feito até 15/12 às 11h27 foi aprovado pelo Vini em 15/12 às 16h02 (recado na Sala). Falta a etapa 7 e as sobras abertas abaixo.
+- Estado: esperando o Vini na etapa 7 e nos consertos de 16/12, 10h (proteção no Hoje, e-mail da ficha, Fechar o dia e Caixa no celular; aprovados pelo revisor). O que foi feito até 15/12 às 11h27 já foi aprovado em 15/12 às 16h02. Seguem em construção só as sobras abaixo.
 - Objetivo: item 5 da proposta. Nota de 0 a 6 e problema aberto viram item no Hoje com o motivo do cliente e prazo de 2 dias úteis (decisão do Vini em 15/12; antes, 48 horas de expediente). Pesquisa de nota travada no código enquanto houver problema aberto e nunca enviada sem o sim da vendedora.
 - Etapas:
-  1. Problema aberto vira item em Tarefas, com prazo de 48 horas de expediente (feito 12/12)
-  2. Nota de 0 a 6 registrada na ficha vira item com prazo de 48 horas de expediente (feito 12/12)
+  1. Problema aberto vira item em Tarefas, com prazo (feito 12/12; o prazo é o da etapa 7)
+  2. Nota de 0 a 6 registrada na ficha vira item com prazo (feito 12/12; o prazo é o da etapa 7)
   3. Pesquisa de nota travada no código enquanto houver problema aberto (feito 12/12, test_pesquisa_nota.py)
   4. Pesquisa de nota nunca sai sem o sim da vendedora (feito 12/12: só registra no Mandei)
   5. Teste de verdade da usuária com o cenário do detrator (cenarios/consumidor/2026-12-08-detrator-sem-resposta.md) (feito 13/12, nota 3; corrigidos na mesma sessão a ligação pela ficha e a nota baixa em Por que falar hoje; três pontos seguem nas sobras)
   6. Pedir a nota poucos dias depois da entrega (feito 13/12: de 3 a 7 dias depois do pedido atendido; data de entrega no Bling a confirmar)
-  7. Prazo do problema aberto e da nota baixa em 2 dias úteis, no lugar de 48 horas de expediente (decisão do Vini em 15/12 às 16h01; a fazer, primeira coisa da próxima sessão de construção)
+  7. Prazo do problema aberto e da nota baixa em 2 dias úteis, no lugar de 48 horas de expediente (decisão do Vini em 15/12 às 16h01; feito 16/12: o dia do registro não conta, vale o dia inteiro, urgente no dia do prazo; feriado não é descontado; a ficha também diz o prazo)
 - Decisões de 12/12 (sessão, o Vini pode mudar): a nota registrada à mão também conta nos 90 dias; registrar a nota não conta como último contato (a ligação feita conta); a nota não se liga sozinha a uma reclamação, porque o painel não sabe qual é.
-- Sobras abertas (15/12, 11h30): e-mail esperando de quem ela acabou de ligar (Quitanda) não é avisado no Fechar o dia; contato registrado pela ficha e devolvido à lista fica pendente citando um retorno que a ficha já não tem; Resolvido e Cumpri são dois toques para a mesma entrega; o topo de Tarefas conta a tentativa como feito; passo sugerido e tirado à mão volta no dia seguinte; o prazo de 48 horas de expediente cai uma semana à frente (decidido: etapa 7).
+- Sobras abertas (16/12, 11h35): tirar um contato registrado por engano depois que o Desfazer some (tentado em 16/12 e retirado, porque podia perder dado com dois contatos no dia; refazer permitindo só quando nada mudou depois do registro); cliente devolvido à lista depois de ela escrever um passo novo ainda cita o retorno antigo em Tarefas; Resolvido e Cumpri são dois toques para a mesma entrega; o topo de Tarefas conta a tentativa como feito e não conta quem ela contatou fora da lista; passo sugerido e tirado à mão volta no dia seguinte.
 
 ### 6. Placar do vendedor
 - Agente: sessao (conferido por revisor e usuario-de-teste)
@@ -170,7 +170,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 4. Sala de comando: melhoria contínua
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: entregue (etapas 1 a 13 aprovadas pelo Vini em 15/12 às 16h02, recado na Sala). A melhoria contínua segue com as etapas 14 e 15, a fazer.
+- Estado: esperando o Vini nas etapas 14 e 15 (feitas em 16/12, aprovadas pelo revisor). Etapas 1 a 13 aprovadas pelo Vini em 15/12 às 16h02.
 - Objetivo: a Sala de comando (`sala-de-comando/`, ver o LEIA-ME de lá) é o painel do Vini: o que espera por ele, o que cada um está fazendo, quanto falta, com pouco texto e sempre verdade. O revisor acrescenta aqui as etapas que sugerir.
 - Decisões que valem: visual com carinhas dos agentes só com pedido do Vini (maquete com 2 estilos); registro não é dividido por dia (as tarefas agendadas gravam em `diario/registro.jsonl`).
 - Etapas:
@@ -187,8 +187,8 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   11. Minutos do registro contarem só o trabalho do agente em cada chamada, não a espera pela correção; a Sala marcar "a conferir" trecho do revisor acima de 10 minutos (sugestão do revisor em 14/12, 06h38) (feito 15/12: marca o trecho que passa por cima de uma devolução, e não todo trecho acima de 10 minutos, porque revisão de verdade passou disso; teste_sala.py)
   12. A Sala marcar "a conferir" quando o registro de hoje tiver linha sem número de tarefa (sugestão do revisor em 14/12, 06h38) (feito 14/12, só para a sessão, ao lado de "tarefas andaram"; teste_sala.py)
   13. A Sala avisar quando uma linha de nota da usuária no diário não foi entendida (sugestão do revisor em 15/12, 07h36) (feito 15/12, teste_sala.py; avisa também nome de tela que não conhece)
-  14. A Sala ler a data de aprovação de cada tela, como em "Funil (desde 11/12)" (sugestão do revisor em 16/12, 04h40)
-  15. Pergunta com três opções virar três botões, e pergunta já respondida não voltar (sugestão do revisor em 16/12, 04h40)
+  14. A Sala ler a data de aprovação de cada tela, como em "Funil (desde 11/12)" (sugestão do revisor em 16/12, 04h40) (feito 16/12, teste_sala.py)
+  15. Pergunta com três opções virar três botões, e pergunta já respondida não voltar (sugestão do revisor em 16/12, 04h40) (feito 16/12, teste_sala.py: só a proposta mais nova pergunta, então pergunta antiga ainda aberta precisa estar no ESTADO.md)
 
 ### 1. Juntar o painel ao agente de vendas com a trava do modo protegido
 - Agente: sessao (conferido por revisor e usuario-de-teste)
