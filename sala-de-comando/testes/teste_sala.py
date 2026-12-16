@@ -322,7 +322,7 @@ async def main():
     # Tarefa 4, etapa 14 (16/12): cada tela com a sua data de aprovação, na frase e na conferência do registro
     # Etapa 15 (16/12): só a proposta mais nova pergunta, e três opções viram três botões
     op = lambda t: pg.evaluate("t => window.SALA_TESTE.separarOpcoes(t)", t)
-    for texto, certo in (("todos, alguns ou nenhum", ["todos", "alguns", "nenhum"]), ("sim ou não", ["sim", "não"]), ("A ou B", ["A", "B"]),
+    for texto, certo in (("todos, alguns ou nenhum", ["todos", "alguns", "nenhum"]), ("sim ou não", ["sim", "não"]), ("A ou B", ["A", "B"]), ("A Bia ou o dono", ["A Bia", "o dono"]),
                          ("A no painel, com giro ou custo, ou B no Bling", ["A no painel, com giro ou custo", "B no Bling"]),
                          ("A já, B em janeiro ou C nunca", ["A já", "B em janeiro", "C nunca"]),
                          ("A (sim, você confere) ou B (ignorar)", ["A (sim, você confere)", "B (ignorar)"]),

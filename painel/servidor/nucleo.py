@@ -886,15 +886,18 @@ class Painel(Reunioes):
         if not data or data > self.hoje():
             return ""
         igual = self.tarefa_igual(cid, passo, data)
-        saiu = self.reg.plano(self.hoje(), "retornos_feitos", {})
-        saiu[str(cid)] = {"vence": data, "tarefa": igual["id"] if igual else None,
-                          "era": {k: c[k] for k in ("proximo_passo", "proximo_data", "proximo_desde")}}
-        self.reg.definir_plano(self.hoje(), "retornos_feitos", saiu)
+        self._guardar_retorno(c, data, igual)
         self.mudar_proximo_do_cliente(cid, "", "")
         if igual:
             self.reg.atualizar("atividades", igual["id"], {"feito": 1})
             self.tarefa_mudou(igual["id"], True)
         return ". Sem próximo passo marcado"
+
+    def _guardar_retorno(self, c, data, igual):
+        saiu = self.reg.plano(self.hoje(), "retornos_feitos", {})
+        saiu[str(c["id"])] = {"vence": data, "tarefa": igual["id"] if igual else None,
+                              "era": {k: c[k] for k in ("proximo_passo", "proximo_data", "proximo_desde")}}
+        self.reg.definir_plano(self.hoje(), "retornos_feitos", saiu)
 
     def _voltar_contato(self, cid):
         """Voltou o cliente para a lista: sai a anotação do toque de hoje e volta o que o Respondeu tirou, inteiro (a data em
@@ -1743,7 +1746,13 @@ class Painel(Reunioes):
         return {"ok": True, "mensagem": "Próximo passo feito", "desfazer": True}
 
     def _fechar_passo(self, cid, novo, igual):
-        """O próximo passo foi feito: fica só o novo, se houver, e a tarefa ou o combinado igual fecha junto."""
+        """O próximo passo foi feito: fica só o novo, se houver, e a tarefa ou o combinado igual fecha junto.
+        O retorno vencido fica guardado: voltar o cliente para a lista devolve o passo (revisor, 15/12: voltava pendente
+        citando um retorno que a ficha já não tinha). Com tarefa igual, quem volta é a tarefa."""
+        c = self.reg.um("contatos", cid)
+        data = self.proximo_do_cliente(c)[1]
+        if data and data <= self.hoje() and not igual:
+            self._guardar_retorno(c, data, None)
         self.mudar_proximo_do_cliente(cid, novo, "")
         if igual:
             self.reg.atualizar("atividades", igual["id"], {"feito": 1})

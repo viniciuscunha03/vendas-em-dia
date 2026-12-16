@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-opmxB2vPx0IKeHmO9SfIjAJS/GzMRlASBTtqYfkEvl8='; style-src 'sha256-Tza5POniCbPIGX2SmZMQBrlnyt6lSCkE5B2EMTNuKaI='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Yg9eQ6OgrcBNDRgrSCYcAK2LG8V9Dh00u0VS3no6018='; style-src 'sha256-Tza5POniCbPIGX2SmZMQBrlnyt6lSCkE5B2EMTNuKaI='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -1902,12 +1902,16 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
   function cumprirRetorno(cid) {
     var h = hoje(), c = um("contatos", cid), ant = proximoDoCliente(c);
     if (!ant[1] || ant[1] > h) return "";
-    var igual = tarefaIgual(cid, ant[0], ant[1]), saiu = plano(h, "retornos_feitos", {});
-    saiu[String(cid)] = { vence: ant[1], tarefa: igual ? igual.id : null, era: { proximo_passo: c.proximo_passo, proximo_data: c.proximo_data, proximo_desde: c.proximo_desde } };
-    definirPlano(h, "retornos_feitos", saiu);
+    var igual = tarefaIgual(cid, ant[0], ant[1]);
+    guardarRetorno(c, ant[1], igual);
     mudarProximoDoCliente(cid, "", "");
     if (igual) { atualizar("atividades", igual.id, { feito: 1 }); tarefaMudou(igual.id, true); }
     return ". Sem próximo passo marcado";
+  }
+  function guardarRetorno(c, data, igual) {
+    var saiu = plano(hoje(), "retornos_feitos", {});
+    saiu[String(c.id)] = { vence: data, tarefa: igual ? igual.id : null, era: { proximo_passo: c.proximo_passo, proximo_data: c.proximo_data, proximo_desde: c.proximo_desde } };
+    definirPlano(hoje(), "retornos_feitos", saiu);
   }
   function voltarContato(cid) {
     var h = hoje(), saiu = plano(h, "retornos_feitos", {}), volta = saiu[String(cid)];
@@ -2464,6 +2468,8 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     return { ok: true, mensagem: "Próximo passo feito", desfazer: true };
   }
   function fecharPasso(cid, novo, igual) {  /* igual a _fechar_passo */
+    var c = um("contatos", cid), data = proximoDoCliente(c)[1];
+    if (data && data <= hoje() && !igual) guardarRetorno(c, data, null);
     mudarProximoDoCliente(cid, novo, "");
     if (igual) { atualizar("atividades", igual.id, { feito: 1 }); tarefaMudou(igual.id, true); }
   }

@@ -616,12 +616,16 @@
   function cumprirRetorno(cid) {
     var h = hoje(), c = um("contatos", cid), ant = proximoDoCliente(c);
     if (!ant[1] || ant[1] > h) return "";
-    var igual = tarefaIgual(cid, ant[0], ant[1]), saiu = plano(h, "retornos_feitos", {});
-    saiu[String(cid)] = { vence: ant[1], tarefa: igual ? igual.id : null, era: { proximo_passo: c.proximo_passo, proximo_data: c.proximo_data, proximo_desde: c.proximo_desde } };
-    definirPlano(h, "retornos_feitos", saiu);
+    var igual = tarefaIgual(cid, ant[0], ant[1]);
+    guardarRetorno(c, ant[1], igual);
     mudarProximoDoCliente(cid, "", "");
     if (igual) { atualizar("atividades", igual.id, { feito: 1 }); tarefaMudou(igual.id, true); }
     return ". Sem próximo passo marcado";
+  }
+  function guardarRetorno(c, data, igual) {
+    var saiu = plano(hoje(), "retornos_feitos", {});
+    saiu[String(c.id)] = { vence: data, tarefa: igual ? igual.id : null, era: { proximo_passo: c.proximo_passo, proximo_data: c.proximo_data, proximo_desde: c.proximo_desde } };
+    definirPlano(hoje(), "retornos_feitos", saiu);
   }
   function voltarContato(cid) {
     var h = hoje(), saiu = plano(h, "retornos_feitos", {}), volta = saiu[String(cid)];
@@ -1178,6 +1182,8 @@
     return { ok: true, mensagem: "Próximo passo feito", desfazer: true };
   }
   function fecharPasso(cid, novo, igual) {  /* igual a _fechar_passo */
+    var c = um("contatos", cid), data = proximoDoCliente(c)[1];
+    if (data && data <= hoje() && !igual) guardarRetorno(c, data, null);
     mudarProximoDoCliente(cid, novo, "");
     if (igual) { atualizar("atividades", igual.id, { feito: 1 }); tarefaMudou(igual.id, true); }
   }

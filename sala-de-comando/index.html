@@ -848,9 +848,10 @@ function parecida(a, b){ const x = palavrasDe(a), y = palavrasDe(b); if(!x.size 
   if([...x].join(" ") === [...y].join(" ")) return true;
   const comuns = [...x].filter(w => y.has(w)).length; return comuns >= 3 && comuns / Math.min(x.size, y.size) >= 0.6; }
 /* Tarefa 4, etapa 15 (revisor, 16/12): "todos, alguns ou nenhum" são três botões, não dois. Com letras ("A no painel, com giro
-   ou B no Bling"), só a letra separa; sem letras, vírgula e "ou", fora dos parênteses. */
+   ou B no Bling"), só a letra separa; sem letras, vírgula e "ou", fora dos parênteses. "A Bia ou o dono" não tem letras. */
 function separarOpcoes(t){
-  const partes = /^A(?=[\s(,]|$)/.test(t) ? t.split(/(?:\s*,\s*(?:ou\s+)?|\s+ou\s+)(?=[B-D](?:[\s(,]|$))/) : t.split(/(?:\s*,\s*(?:ou\s+)?|\s+ou\s+)(?![^(]*\))/i);
+  const porLetra = /^A(?=[\s(,]|$)/.test(t) ? t.split(/(?:\s*,\s*(?:ou\s+)?|\s+ou\s+)(?=[B-D](?:[\s(,]|$))/) : [];
+  const partes = porLetra.length >= 2 ? porLetra : t.split(/(?:\s*,\s*(?:ou\s+)?|\s+ou\s+)(?![^(]*\))/i);
   return partes.map(s => s.trim()).filter(Boolean).slice(0, 4);
 }
 async function decidir(d, opcao, botao){

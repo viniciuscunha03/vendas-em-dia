@@ -72,6 +72,20 @@ class TestEmailDaFicha(unittest.TestCase):
         its = [i for b in self.p.plano_hoje()["blocos"] for i in b["itens"] if i["id"] == "c-4"]
         self.assertEqual([i["estado"] for i in its], ["feito"])
 
+    def test_devolvido_a_lista_o_retorno_volta_para_a_ficha(self):
+        """Revisor (15/12): feito pela ficha e devolvido à lista, o item citava um retorno que a ficha já não tinha."""
+        antes = self.ficha(4)["proximo_passo"]
+        for pedido in (["POST", "/api/clientes/4/registrar", {"tipo": "ligacao", "resultado": "respondeu"}],
+                       ["POST", "/api/clientes/4/proximo", {"feito": True}]):
+            chamar(self.p, *pedido)
+            self.assertNotEqual(self.ficha(4)["proximo_passo"], antes)
+            chamar(self.p, "POST", "/api/hoje", {"estados": {"c-4": "pendente"}, "rotulo": "Voltou"})
+            f = self.ficha(4)
+            self.assertEqual((f["proximo_passo"], f["proximo_data"]), (antes, "2026-12-01"), pedido[1])
+            its = [i["estado"] for b in self.p.plano_hoje()["blocos"] for i in b["itens"] if i["id"] == "c-4"]
+            self.assertEqual(its, ["pendente"])
+            self.assertFalse(self.p.reg.todos("retornos", "contato_id=4"))
+
     def test_sem_passo_nao_pergunta_nem_da_baixa(self):
         self.assertNotIn("cumprir", chamar(self.p, "POST", "/api/clientes/12/email", {"assunto": "Oi", "corpo": "Tudo bem?"})[1])
         self.assertEqual(chamar(self.p, "POST", "/api/clientes/12/proximo", {"feito": True})[0], 400)
@@ -84,7 +98,8 @@ class TestEmailDaFicha(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "Node não instalado")
     def test_igual_na_demonstracao(self):
         passos = [PROPOSTA, PROPOSTA, FEITO, FEITO, RESPOSTA, RESPOSTA, ["POST", "/api/clientes/4/whatsapp", {"texto": "Oi, Joana!"}],
-                  ["POST", "/api/clientes/4/proximo", {"feito": True}], ["GET", "/api/hoje"], ["GET", "/api/clientes/30"]]
+                  ["POST", "/api/clientes/4/proximo", {"feito": True}], ["GET", "/api/hoje"], ["GET", "/api/clientes/30"],
+                  ["POST", "/api/hoje", {"estados": {"c-4": "pendente"}, "rotulo": "Voltou"}], ["GET", "/api/clientes/4"], ["GET", "/api/hoje"]]
         py = [chamar(self.p, *x)[1] for x in passos]
         js = js_passos(passos)
         for i, (a, b) in enumerate(zip(py, js)):
