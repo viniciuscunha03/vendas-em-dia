@@ -834,7 +834,7 @@ function lerDecisoes(textos, recados, prsAbertos){
       const mq = marcas(l); if(mq.length && linhas.slice(i + 1).some(o => FECHOU.test(o) && marcas(o).some(x => mq.includes(x)))) return;
       const pergunta = m[1].replace(/\*\*/g, "").trim(); if(vistas.has(pergunta)) return; vistas.add(pergunta);
       if(respondidas.includes("Decisão: " + pergunta)) return;
-      let opcoes = m[2].split(/\s+ou\s+/i).map(s => s.trim()).filter(Boolean); if(opcoes.length < 2) opcoes = m[2].split(/\s*,\s*/).map(s => s.trim()).filter(Boolean); opcoes = opcoes.slice(0, 4);
+      const opcoes = separarOpcoes(m[2]);
       if(respostasDiario.some(q => parecida(q, pergunta)) || respondidaDepois(pergunta, aqui)) return;
       if(opcoes.length >= 2) out.push({pergunta, opcoes, recomenda:m[3].trim(), origem});
     });
@@ -847,6 +847,12 @@ function palavrasDe(s){ return new Set(nomeSemAcento(String(s)).replace(/[^a-z0-
 function parecida(a, b){ const x = palavrasDe(a), y = palavrasDe(b); if(!x.size || !y.size) return false;
   if([...x].join(" ") === [...y].join(" ")) return true;
   const comuns = [...x].filter(w => y.has(w)).length; return comuns >= 3 && comuns / Math.min(x.size, y.size) >= 0.6; }
+/* Tarefa 4, etapa 15 (revisor, 16/12): "todos, alguns ou nenhum" são três botões, não dois. Com letras ("A no painel, com giro
+   ou B no Bling"), só a letra separa; sem letras, vírgula e "ou", fora dos parênteses. */
+function separarOpcoes(t){
+  const partes = /^A(?=[\s(,]|$)/.test(t) ? t.split(/(?:\s*,\s*(?:ou\s+)?|\s+ou\s+)(?=[B-D](?:[\s(,]|$))/) : t.split(/(?:\s*,\s*(?:ou\s+)?|\s+ou\s+)(?![^(]*\))/i);
+  return partes.map(s => s.trim()).filter(Boolean).slice(0, 4);
+}
 async function decidir(d, opcao, botao){
   botao.disabled = true;
   try{ await gravarRecado("sessao", "Decisão: " + d.pergunta + " Resposta: " + opcao + "."); avisar("Decisão gravada. A equipe aplica na próxima sessão."); await atualizar(); }
@@ -1354,7 +1360,7 @@ function revisorComEspera(registro, conversas){
   return Object.values(vistos).filter(r => dev.some(d => d > minutos(r.inicio) && d <= minutos(r.fim) - 2));
 }
 function isoDeDdmm(ddmm, hoje){ const a = hoje.slice(0, 4) + "-" + ddmm.slice(3, 5) + "-" + ddmm.slice(0, 2); return a > hoje ? (+hoje.slice(0, 4) - 1) + a.slice(4) : a; }
-window.SALA_TESTE = { isoDeDdmm, revisorComEspera };  /* só para o teste_sala.py conferir a virada do ano */
+window.SALA_TESTE = { isoDeDdmm, revisorComEspera, separarOpcoes };  /* só para o teste_sala.py conferir a virada do ano */
 function telasProduto(){
   /* Situação de cada tela em duas linhas fixas da tarefa 14 (sugestão do revisor em 11/12, 16h13):
      "- Telas aprovadas pelo Vini em DD/MM: Início, Tarefas, ..." e "- Telas com mudança nova esperando o Vini: Agenda, ...". */
@@ -1364,8 +1370,10 @@ function telasProduto(){
   const rec = DADOS.recadosTexto || "";
   /* Tarefa 4, etapa 9 (revisor, 14/12 05h17): a tela que a sessão mexeu depois da aprovação (campo tela do registro) e que
      não está na linha "mudança nova" fica "a conferir", para a Gestão não dizer aprovada uma tela que mudou. */
-  const aprovIso = dataAprov ? isoDeDdmm(dataAprov, HOJE) : "";
-  const mexidas = {}; (DADOS.registroBruto || []).forEach(r => { if(r.tela && r.agente === "sessao" && aprovIso && r.data > aprovIso){ const t = nomeTela(r.tela); if(t && (!mexidas[t] || r.data > mexidas[t])) mexidas[t] = r.data; } });
+  /* Etapa 14 (revisor, 16/12 04h40): a tela pode ter data própria na linha, como em "Funil (desde 11/12)". */
+  const dataDe = nome => (listaAprov.match(new RegExp(escRe(nome) + "\\s*\\(desde (\\d{2}\\/\\d{2})\\)", "i")) || [])[1] || dataAprov;
+  const mexidas = {}; (DADOS.registroBruto || []).forEach(r => { if(!r.tela || r.agente !== "sessao" || !dataAprov) return;
+    const t = nomeTela(r.tela); if(t && r.data > isoDeDdmm(dataDe(t), HOJE) && (!mexidas[t] || r.data > mexidas[t])) mexidas[t] = r.data; });
   return TELAS.map(([nome, rota]) => {
     const minha = rec.includes("Aprovado pelo Vini: tela " + nome + " (tarefa 14)");
     const antiga = !!dataAprov && telaNoTexto(listaAprov, nome);
@@ -1373,7 +1381,7 @@ function telasProduto(){
     const notaLista = (b.match(new RegExp("nota da vendedora (?:para|n[ao]s?) " + nome + ":?\\s*(\\d+(?:[,.]\\d+)?)", "i")) || [])[1] || "";
     const nd = notasVendedora().filter(x => x.tela === nome).slice(-1)[0];
     const nota = notaLista || (nd ? nd.nota + " (teste de " + fmtData(nd.dia) + ")" : "");
-    const quando = antiga ? " em " + dataAprov : "";
+    const quando = antiga ? " em " + dataDe(nome) : "";
     let situacao = "Sem situação escrita na tarefa 14", detalhe = "";
     if(minha) situacao = "Aprovada por você nesta Sala";
     else if(antiga && !nova) situacao = "Aprovada por você" + quando;
@@ -1783,7 +1791,8 @@ function aplicar(tx, rodadas, recadosSala, commits){
   /* Só recados que a sessão ainda não leu contam como "você já aprovou": depois de lida, a tarefa muda de estado; se voltar a esperar, é mudança nova (erro achado pelo Vini em 11/12). */
   DADOS.recadosPendentesTexto = recadosTodos.map(r => r[1] || "").join("\n").split(/\n(?=## )/).filter(b => /Estado: a ler/.test(b)).join("\n");
   /* tarefa 4, etapa 10 (revisor, 14/12 06h38): as "Perguntas ao Vini" do ESTADO.md também entram (por último, como as mais novas) */
-  DADOS.decisoes = lerDecisoes((ant.propostas || []).concat(Object.entries(diarios).map(([d, x]) => ["diário " + d, x]), [["diário ESTADO", tx.estadoMd || ""]]), recadosTodos, tx.prs || []);
+  /* só a proposta mais nova pergunta: as de 08/12, já respondidas, voltaram quando a resposta saiu da semana lida (etapa 15) */
+  DADOS.decisoes = lerDecisoes((ant.propostas || []).slice(0, 1).concat(Object.entries(diarios).map(([d, x]) => ["diário " + d, x]), [["diário ESTADO", tx.estadoMd || ""]]), recadosTodos, tx.prs || []);
   const ui = estado.ui; estado = estadoInicial(); estado.ui = ui;
   renderizar(estado.ui.vista); montarNav();
 }

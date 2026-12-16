@@ -319,6 +319,35 @@ async def main():
     assert any("Números do mês" in x and "Mudança nova esperando você" in x for x in sit_real), "Números do mês devia esperar o Vini: %s" % sit_real
     assert any("Agenda" in x and "fora da lista: a conferir" in x for x in sit_real), "Agenda mexida fora da lista devia ficar a conferir: %s" % sit_real
     assert not any("Funil" in x and "a conferir" in x for x in sit_real), "Funil não mudou: %s" % sit_real
+    # Tarefa 4, etapa 14 (16/12): cada tela com a sua data de aprovação, na frase e na conferência do registro
+    # Etapa 15 (16/12): só a proposta mais nova pergunta, e três opções viram três botões
+    op = lambda t: pg.evaluate("t => window.SALA_TESTE.separarOpcoes(t)", t)
+    for texto, certo in (("todos, alguns ou nenhum", ["todos", "alguns", "nenhum"]), ("sim ou não", ["sim", "não"]), ("A ou B", ["A", "B"]),
+                         ("A no painel, com giro ou custo, ou B no Bling", ["A no painel, com giro ou custo", "B no Bling"]),
+                         ("A já, B em janeiro ou C nunca", ["A já", "B em janeiro", "C nunca"]),
+                         ("A (sim, você confere) ou B (ignorar)", ["A (sim, você confere)", "B (ignorar)"]),
+                         ("sim (hoje, ou amanhã) ou não", ["sim (hoje, ou amanhã)", "não"])):
+        assert await op(texto) == certo, "opções de %r: %s" % (texto, await op(texto))
+    q14=await b.new_page(viewport={"width":390,"height":844}); await q14.add_init_script(mock)
+    nova = "# Proposta\n\n## Perguntas ao Vini\n\n1. Começar por qual pedaço? Opções: preço, prazo ou desconto. Recomendamos: preço, porque vem primeiro.\n"
+    velha = "# Proposta\n\n## Perguntas ao Vini\n\n1. Pergunta da proposta velha? Opções: sim ou não. Recomendamos: sim, porque sim.\n"
+    reg_antes = {"data": "2026-12-05", "rodada": "04h", "agente": "sessao", "tarefa": 14, "hora": "05:00", "agora": "Mexeu em Conexões", "inicio": "04:03", "fim": "05:00", "minutos": 57, "tela": "Conexões"}
+    await q14.add_init_script("""(() => { const F = window.__FS, l = 'lista-de-melhorias.md';
+      F[l] = F[l].replace(/^- Telas aprovadas pelo Vini em 10\\/12:.*$/m, '- Telas aprovadas pelo Vini em 10/12: Início, Funil (desde 02/12), Conexões (desde 02/12), Agenda.').replace(/^- Telas com mudança nova esperando o Vini: Números.*$/m, '- Telas com mudança nova esperando o Vini: nenhuma.');
+      F['diario/registro.jsonl'] += '\\n' + JSON.stringify(%s); F['diario/' + %s + '.md'] = '# Diário\\n'; F['ESTADO.md'] = '# Estado\\n';
+      F['descoberta/2026-12-08/proposta.md'] = %s; F['descoberta/2026-12-09/proposta.md'] = %s;
+      window.__DIRS.descoberta.push({name:'2026-12-09', type:'dir', path:'descoberta/2026-12-09'}); })();""" % tuple(json.dumps(x) for x in (reg_antes, HOJE, velha, nova)))
+    await q14.goto(PAGINA); await q14.wait_for_timeout(2500)
+    esp14 = await q14.inner_text("#vista-geral")
+    bts = await q14.evaluate("() => [...document.querySelectorAll('#vista-geral button')].map(x => x.textContent)")
+    await q14.evaluate("location.hash='#gestao'"); await q14.wait_for_timeout(400)
+    if await q14.evaluate("() => { const x = document.getElementById('btnTelasAprov'); return !!x && x.getAttribute('aria-expanded') === 'false'; }"): await q14.click("#btnTelasAprov")
+    sit14 = {n: s for n, s in await q14.evaluate("() => [...document.querySelectorAll('#vista-gestao .tela-it')].map(li => [li.querySelector('h3') ? li.querySelector('h3').textContent : '', li.innerText])")}
+    await q14.close()
+    assert "Começar por qual pedaço?" in esp14 and "Pergunta da proposta velha?" not in esp14, "só a proposta mais nova pergunta: %s" % esp14[:600]
+    assert all(x in bts for x in ("Preço", "Prazo", "Desconto")), "três opções deviam ser três botões: %s" % bts
+    assert "Aprovada por você em 02/12" in sit14["Funil"] and "Aprovada por você em 10/12" in sit14["Início"], "data de cada tela: %s" % sit14
+    assert "fora da lista: a conferir" in sit14["Conexões"], "mexida depois da data dela devia ficar a conferir: %s" % sit14["Conexões"]
     assert "entregas" not in tres and "5 tarefas andaram" in tres.replace("\n"," "), "números do topo errados: %s" % tres
     assert len(sit_real) == 10 and not any("Sem situação escrita" in s for s in sit_real), "com a lista real, alguma tela ficou sem situação: %s" % sit_real
     # C3 (5), 11/12: lista numerada e linha sem "quem:" também são plano (antes sumiam e a tela dizia que não havia plano)

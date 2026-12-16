@@ -441,3 +441,4 @@
 {"data": "2026-12-16", "rodada": "10h", "tarefa": 11, "hora": "10:19", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "texto": "Mandar a proposta prometida ao Empório Serrano por e-mail e dar baixa."}
 {"data": "2026-12-16", "rodada": "10h", "tarefa": 11, "hora": "10:26", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "83ec029 aprovado. a9d481a devolvido: se o e-mail não sair, o painel manda tentar de novo e depois recusa."}
 {"data": "2026-12-16", "rodada": "10h", "tarefa": 11, "hora": "10:26", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Consegui tudo. Faltou a ficha mostrar que há um e-mail começado. Notas 4, 5 e 4."}
+{"data": "2026-12-16", "rodada": "10h", "tarefa": 4, "hora": "10:30", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir a Sala (etapas 14 e 15) e o conserto do e-mail que não saiu."}
