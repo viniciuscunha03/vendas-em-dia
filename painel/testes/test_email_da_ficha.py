@@ -86,6 +86,33 @@ class TestEmailDaFicha(unittest.TestCase):
             self.assertEqual(its, ["pendente"])
             self.assertFalse(self.p.reg.todos("retornos", "contato_id=4"))
 
+    def itens_de(self, cid):
+        return [(i["id"], i["estado"]) for b in self.p.plano_hoje()["blocos"] for i in b["itens"] if i["acao"].get("contato_id") == cid]
+
+    def test_devolvido_a_lista_quem_tem_email_nao_aparece_em_dobro(self):
+        """Revisor (16/12): a Quitanda voltava pela linha do e-mail e pela do contato, com o mesmo retorno."""
+        antes = self.itens_de(6)
+        chamar(self.p, "POST", "/api/clientes/6/registrar", {"tipo": "ligacao", "resultado": "respondeu"})
+        self.assertIn(("c-6", "feito"), self.itens_de(6))
+        r = chamar(self.p, "POST", "/api/hoje", {"estados": {"c-6": "pendente"}, "rotulo": "Voltou"})[1]
+        self.assertEqual(self.itens_de(6), antes)
+        self.assertEqual(r["mensagem"], "Voltou. O contato registrado hoje continua na ficha")  # a ligação segue na linha do tempo
+        chamar(self.p, "POST", "/api/hoje", {"estados": {"m-3": "feito"}, "rotulo": "Feito"})
+        self.assertEqual([x[0] for x in self.itens_de(6)], ["m-3"])
+
+    def test_voltar_o_que_foi_marcado_na_lista_nao_fala_de_contato(self):
+        chamar(self.p, "POST", "/api/hoje", {"estados": {"c-4": "feito"}, "rotulo": "Respondeu"})
+        self.assertEqual(chamar(self.p, "POST", "/api/hoje", {"estados": {"c-4": "pendente"}, "rotulo": "Voltou"})[1]["mensagem"], "Voltou")
+
+    def test_o_email_de_quem_ela_contatou_hoje_vem_marcado(self):
+        """Revisor (16/12): o Fechar o dia só via quem tinha retorno para hoje; ligação fora disso e WhatsApp ficavam de fora."""
+        def marcados():
+            return sorted(i["id"] for b in self.p.plano_hoje()["blocos"] for i in b["itens"] if i.get("contatado_hoje"))
+        self.assertEqual(marcados(), [])
+        chamar(self.p, "POST", "/api/clientes/3/registrar", {"tipo": "ligacao", "resultado": "respondeu"})
+        chamar(self.p, "POST", "/api/clientes/7/whatsapp", {"texto": "Oi, Rita!"})
+        self.assertEqual(marcados(), ["m-1", "m-2"])
+
     def test_sem_passo_nao_pergunta_nem_da_baixa(self):
         self.assertNotIn("cumprir", chamar(self.p, "POST", "/api/clientes/12/email", {"assunto": "Oi", "corpo": "Tudo bem?"})[1])
         self.assertEqual(chamar(self.p, "POST", "/api/clientes/12/proximo", {"feito": True})[0], 400)
@@ -99,7 +126,9 @@ class TestEmailDaFicha(unittest.TestCase):
     def test_igual_na_demonstracao(self):
         passos = [PROPOSTA, PROPOSTA, FEITO, FEITO, RESPOSTA, RESPOSTA, ["POST", "/api/clientes/4/whatsapp", {"texto": "Oi, Joana!"}],
                   ["POST", "/api/clientes/4/proximo", {"feito": True}], ["GET", "/api/hoje"], ["GET", "/api/clientes/30"],
-                  ["POST", "/api/hoje", {"estados": {"c-4": "pendente"}, "rotulo": "Voltou"}], ["GET", "/api/clientes/4"], ["GET", "/api/hoje"]]
+                  ["POST", "/api/hoje", {"estados": {"c-4": "pendente"}, "rotulo": "Voltou"}], ["GET", "/api/clientes/4"], ["GET", "/api/hoje"],
+                  ["POST", "/api/clientes/6/registrar", {"tipo": "ligacao", "resultado": "respondeu"}], ["GET", "/api/hoje"],
+                  ["POST", "/api/hoje", {"estados": {"c-6": "pendente"}, "rotulo": "Voltou"}], ["GET", "/api/hoje"]]
         py = [chamar(self.p, *x)[1] for x in passos]
         js = js_passos(passos)
         for i, (a, b) in enumerate(zip(py, js)):

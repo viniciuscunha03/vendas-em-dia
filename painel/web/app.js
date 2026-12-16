@@ -799,21 +799,21 @@ function urgentesQueFicam(r) {
 }
 /* usuária de teste (15/12, Quitanda do Ipê): ligou para o cliente e o e-mail dele ficou sem resposta, sem ninguém avisar.
    O urgente já está na lista dos urgentes que ficam. */
-function emailsDeQuemFalou(r) {
-  var falou = {};
-  r.feitos.forEach(function (it) { if (it.acao.tipo === "contato") falou[it.acao.contato_id] = true; });
-  var its = r.ficam.filter(function (it) { return it.acao.tipo === "email" && it.prioridade !== "urgente" && falou[it.acao.contato_id]; });
-  return its.length ? el("ul", { "class": "falou-email", k: "fechar-emails", "aria-label": "E-mails sem resposta de quem você contatou hoje" }, its.map(function (it) {
-    return el("li", null, [el("span", null, ["Você falou com ", el("b", { text: it.titulo }), " hoje, mas o e-mail segue sem resposta."]),
-      botao("Responder", { "class": "bt quieto pequeno", k: "fechar-email:" + it.acao.conversa_id, "aria-label": "Responder o e-mail de " + it.titulo }, function () { fecharFolha(); abrirItem(it); })]);
-  })) : null;
+function emailsDeQuemContatou(r) {
+  var its = r.ficam.filter(function (it) { return it.contatado_hoje && it.prioridade !== "urgente"; });
+  return its.length ? el("section", { "class": "contatou-email", k: "fechar-emails", "aria-label": "E-mails sem resposta de quem você contatou hoje" }, [
+    el("p", { text: "Você contatou hoje, mas o e-mail segue sem resposta:" }),
+    el("ul", null, its.map(function (it) {
+      return el("li", null, [el("span", null, [el("b", { text: it.titulo }), el("span", { "class": "m", text: it.motivo })]),
+        botao("Responder", { "class": "bt quieto pequeno", k: "fechar-email:" + it.acao.conversa_id, "aria-label": "Responder o e-mail de " + it.titulo }, function () { fecharFolha(); abrirItem(it); })]);
+    }))]) : null;
 }
 function folhaFecharDia() {
   var D = H.D, r = resolvidosDoDia(D), ficam = r.ficam.length;
   abrirFolha("Fechar o dia", [
     el("p", { "class": "resolveu", text: fraseFechamento(r, D.agoraM >= D.J.fim) }),
     r.total ? listaResolvidos(r) : null,
-    urgentesQueFicam(r), emailsDeQuemFalou(r),
+    urgentesQueFicam(r), emailsDeQuemContatou(r),
     el("p", { "class": "nota", text: ficam ? plural(ficam, "item passa", "itens passam") + " para amanhã. Tudo já está gravado." : "Tudo já está gravado." }),
     botao("Fechar o dia", { "class": "bt cheio largo", k: "fechar-sim" }, function () {
       fecharFolha(); var e = {}; r.faltam.forEach(function (it) { e[it.id] = "amanha"; }); e.fechar = "feito";
@@ -2467,7 +2467,9 @@ TELAS.pos = function (args) {
       api("POST", "/api/pos/" + id + "/confirmar", corpo).then(function (x) {
         if (x.criado && x.criado.frase) POS.criado = x.criado.frase;
         if (x.ficha_entrou && x.ficha_entrou.length && r.cliente) FICHA_ENTROU = { cid: r.cliente.id, itens: x.ficha_entrou };  /* Ver ficha mostra o que entrou */
-        avisar(x.mensagem, x.desfazer); return atualizar();
+        avisar(x.mensagem, x.desfazer);
+        /* usuária de teste (16/12): o Falta levar para a ficha está no alto, e a tela ficava embaixo */
+        return atualizar().then(function () { if (document.querySelector(".feito-tela")) window.scrollTo(0, 0); });
       }, function (e) { erro.textContent = e.message; var b = document.querySelector("[data-k=pos-tudo]"); if (b) b.focus(); });
     }
     /* o texto que aparece no cartão de revisão, a partir do que está nos campos agora */

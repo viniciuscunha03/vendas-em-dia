@@ -338,7 +338,9 @@ TELAS.pos = function (args) {
       api("POST", "/api/pos/" + id + "/confirmar", corpo).then(function (x) {
         if (x.criado && x.criado.frase) POS.criado = x.criado.frase;
         if (x.ficha_entrou && x.ficha_entrou.length && r.cliente) FICHA_ENTROU = { cid: r.cliente.id, itens: x.ficha_entrou };  /* Ver ficha mostra o que entrou */
-        avisar(x.mensagem, x.desfazer); return atualizar();
+        avisar(x.mensagem, x.desfazer);
+        /* usuária de teste (16/12): o Falta levar para a ficha está no alto, e a tela ficava embaixo */
+        return atualizar().then(function () { if (document.querySelector(".feito-tela")) window.scrollTo(0, 0); });
       }, function (e) { erro.textContent = e.message; var b = document.querySelector("[data-k=pos-tudo]"); if (b) b.focus(); });
     }
     /* o texto que aparece no cartão de revisão, a partir do que está nos campos agora */

@@ -57,9 +57,9 @@ def rodar_sem_levar(b, largo, falhas):
     pg = c.new_page()
     r = abrir_revisao(pg, largo)
     pg.evaluate("() => document.querySelectorAll('label.ficha-marca input:checked').forEach(e => e.click())")
+    pg.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")  # onde ela está ao confirmar (usuária de teste, 16/12)
     r.toque("[data-k=pos-tudo]")
     pg.wait_for_selector("[data-k=pos-falta-ficha]", timeout=5000)
-    pg.evaluate("window.scrollTo(0, 0)")
     pg.wait_for_timeout(300)
     ver = pg.locator("[data-k=pos-ficha]")
     if ver.count() != 1:

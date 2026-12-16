@@ -523,6 +523,7 @@
       b.itens.push(Object.assign({}, g.item));
     });
     blocos.forEach(function (b) { b.itens.forEach(function (it) { it.estado = marcados[it.id] || estadoDerivado(it, h, ag);
+      if (it.acao.tipo === "email") it.contatado_hoje = contatadoHoje(it.acao.contato_id);
       if (it.acao.tipo === "contato") it.como = it.estado === "feito" || it.estado === "sem_resposta" ? comoFoi(it.acao.contato_id, b.id, h) : ""; }); });
     var pri = sugestao("prioridades", "dia", parseInt(h.replace(/-/g, ""), 10));
     return { data: h, agora: ag.slice(11, 16), dia_rotulo: rotuloDia(h), jornada: jornada(), blocos: blocos,
@@ -555,7 +556,7 @@
       antes["c-" + cid] = { bloco: { id: bl[0], tipo: "sugestao", categoria: bl[1], titulo: bl[2], pede: minutos(jornada().inicio), fim: null, unico: false },
         item: { id: "c-" + cid, titulo: nomeCliente(um("contatos", cid)), motivo: retorno[1], prioridade: "hoje", duracao: 5, acao: { tipo: "contato", contato_id: cid }, selo: "", mensagem: true, estado: "pendente" } };
     }
-    Object.keys(antes).forEach(function (iid) { if (!depois[iid] && !fora[iid] && (marcados[iid] === "feito" || estadoDerivado(antes[iid].item, h, ag) === "feito")) novos[iid] = antes[iid]; });
+    Object.keys(antes).forEach(function (iid) { if (!depois[iid] && !fora[iid] && !(iid.slice(0, 2) === "c-" && marcados[iid] === "pendente") && (marcados[iid] === "feito" || estadoDerivado(antes[iid].item, h, ag) === "feito")) novos[iid] = antes[iid]; });
     if (Object.keys(novos).length) definirPlano(h, "feitos", Object.assign({}, plano(h, "feitos", {}), novos));
   }
   function estadoDerivado(it, h, ag) {
@@ -636,9 +637,12 @@
     delete saiu[String(cid)]; definirPlano(h, "retornos_feitos", saiu);
     todos("retornos", function (r) { return r.contato_id === cid && r.vence === volta.vence && r.fechado_em.slice(0, 10) === h; }).forEach(function (r) { apagar("retornos", r.id); });
     atualizar("contatos", cid, volta.era);
+    /* com o retorno de volta, a lista já mostra o cliente: a cópia do feito sai (igual ao servidor) */
+    var feitos = plano(h, "feitos", {}); if (feitos["c-" + cid]) { delete feitos["c-" + cid]; definirPlano(h, "feitos", feitos); }
     if (volta.tarefa) { atualizar("atividades", volta.tarefa, { feito: 0 }); tarefaMudou(volta.tarefa, false); }
-    return ultimoContato(cid).slice(0, 10) !== h;
+    return !contatadoHoje(cid);
   }
+  function contatadoHoje(cid) { return !!cid && ultimoContato(cid).slice(0, 10) === hoje(); }
   function contatoNovo(cid) {
     var m = plano(hoje(), "estados", {});
     if ((m["c-" + cid] || "feito") !== "feito") { delete m["c-" + cid]; definirPlano(hoje(), "estados", m); }
@@ -649,6 +653,7 @@
       novaAtividade("anotacao", e === "feito" ? "Respondeu" : "Sem resposta", "Marcado em Tarefas: " + it.motivo, a.contato_id, a.negocio_id, { resultado: e === "feito" ? "respondeu" : "sem_resposta" });
       return e === "feito" ? cumprirRetorno(a.contato_id) : "";
     }
+    if (a.tipo === "contato" && e === "pendente" && contatadoHoje(a.contato_id)) return ". O contato registrado hoje continua na ficha";
     if (a.tipo === "tarefa") { atualizar("atividades", a.atividade_id, { feito: e === "feito" ? 1 : 0 }); tarefaMudou(a.atividade_id, e === "feito"); }
     if (a.tipo === "cobranca") atualizar("combinados", a.combinado_id, { cobrado_em: e === "feito" ? agora() : "" });
     if (a.tipo === "problema") { atualizar("atividades", a.atividade_id, { feito: e === "feito" ? 1 : 0 }); /* Resolvido no dia vale como na ficha (igual ao servidor) */
@@ -1177,7 +1182,7 @@
   function proximoFeito(c) {
     var pr = proximoDoCliente(c); if (!pr[0]) throw new Erro("Este cliente não tem próximo passo para marcar como feito.");
     var igual = tarefaIgual(c.id, pr[0], pr[1]), venceu = !!pr[1] && pr[1] <= hoje();
-    grupo("Próximo passo feito", function () { feitoFicaNoDia(function () { fecharPasso(c.id, "", igual); },
+    grupo("Próximo passo feito", function () { feitoFicaNoDia(function () { contatoNovo(c.id); fecharPasso(c.id, "", igual); },
       venceu && !naoChamarDe(c) ? [c.id, motivoAtraso(pr[1], pr[0]), pr[1]] : null, igual ? "c-" + c.id : ""); });
     return { ok: true, mensagem: "Próximo passo feito", desfazer: true };
   }

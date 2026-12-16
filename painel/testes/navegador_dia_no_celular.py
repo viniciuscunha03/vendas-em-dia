@@ -151,11 +151,12 @@ def checar(b):
     ir("hoje", "[data-k=topo-fechar]")
     pg.click("[data-k=topo-fechar]")
     aviso = pg.locator("[data-k=fechar-emails]")
-    if aviso.count() != 1 or "Você falou com Quitanda do Ipê hoje, mas o e-mail segue sem resposta." not in aviso.inner_text():
+    if aviso.count() != 1 or "Quitanda do Ipê" not in aviso.inner_text() or "Data da entrega" not in aviso.inner_text():
         f.append("Fechar o dia não avisa do e-mail da Quitanda: %s" % (aviso.inner_text() if aviso.count() else "sem aviso"))
     else:
         if pg.evaluate(FORA_FOLHA):
             f.append("com o aviso do e-mail, a folha sai da tela")
+        pg.wait_for_timeout(400)
         pg.screenshot(path="/tmp/fechar-email-360.png")
         pg.click("[data-k='fechar-email:3']")
         pg.wait_for_timeout(500)

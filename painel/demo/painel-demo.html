@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AfN848ph5CA4ZHkxCaHwMVko1eRbzv+YGePnESI3uo8='; style-src 'sha256-yU+ON+vrqsI/eVNP3VHHVahJjCORTljqea9NFO5G8gY='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MulqBlUpTnKHk6Jt2d/cCFPgFiS5Eig+3AbyVSku64w='; style-src 'sha256-i5S+hsM0ptT9gcfEvMUvl85Mj1wyTtjes8EEa2nLREg='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -943,8 +943,10 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
 .ficam-urg li b{font-weight:var(--p-forte);color:var(--tinta)}
 .ficam-urg li .m{font-size:var(--t-meta);color:var(--tinta)}
 /* com o dia fechado, os nomes ficam sem o quadro vermelho: é lembrete para amanhã, não cobrança */
-.falou-email{list-style:none;display:grid;gap:var(--e1);margin:0 0 var(--e3)}
-.falou-email li{display:flex;align-items:center;justify-content:space-between;gap:var(--e2)}
+.contatou-email{margin:0 0 var(--e3)}
+.contatou-email ul{list-style:none}
+.contatou-email li{display:flex;align-items:center;justify-content:space-between;gap:var(--e2)}
+.contatou-email .m{display:block;font-size:var(--t-meta);color:var(--suave)}
 .agora.fechado .ficam-urg{background:none;padding:0;margin:var(--e3) 0}
 .agora.fechado .ficam-urg .selo.urgente{color:var(--tinta)}
 .agora.fechado .ficam-urg .selo.urgente::before{display:none}
@@ -1811,6 +1813,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       b.itens.push(Object.assign({}, g.item));
     });
     blocos.forEach(function (b) { b.itens.forEach(function (it) { it.estado = marcados[it.id] || estadoDerivado(it, h, ag);
+      if (it.acao.tipo === "email") it.contatado_hoje = contatadoHoje(it.acao.contato_id);
       if (it.acao.tipo === "contato") it.como = it.estado === "feito" || it.estado === "sem_resposta" ? comoFoi(it.acao.contato_id, b.id, h) : ""; }); });
     var pri = sugestao("prioridades", "dia", parseInt(h.replace(/-/g, ""), 10));
     return { data: h, agora: ag.slice(11, 16), dia_rotulo: rotuloDia(h), jornada: jornada(), blocos: blocos,
@@ -1843,7 +1846,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       antes["c-" + cid] = { bloco: { id: bl[0], tipo: "sugestao", categoria: bl[1], titulo: bl[2], pede: minutos(jornada().inicio), fim: null, unico: false },
         item: { id: "c-" + cid, titulo: nomeCliente(um("contatos", cid)), motivo: retorno[1], prioridade: "hoje", duracao: 5, acao: { tipo: "contato", contato_id: cid }, selo: "", mensagem: true, estado: "pendente" } };
     }
-    Object.keys(antes).forEach(function (iid) { if (!depois[iid] && !fora[iid] && (marcados[iid] === "feito" || estadoDerivado(antes[iid].item, h, ag) === "feito")) novos[iid] = antes[iid]; });
+    Object.keys(antes).forEach(function (iid) { if (!depois[iid] && !fora[iid] && !(iid.slice(0, 2) === "c-" && marcados[iid] === "pendente") && (marcados[iid] === "feito" || estadoDerivado(antes[iid].item, h, ag) === "feito")) novos[iid] = antes[iid]; });
     if (Object.keys(novos).length) definirPlano(h, "feitos", Object.assign({}, plano(h, "feitos", {}), novos));
   }
   function estadoDerivado(it, h, ag) {
@@ -1924,9 +1927,12 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     delete saiu[String(cid)]; definirPlano(h, "retornos_feitos", saiu);
     todos("retornos", function (r) { return r.contato_id === cid && r.vence === volta.vence && r.fechado_em.slice(0, 10) === h; }).forEach(function (r) { apagar("retornos", r.id); });
     atualizar("contatos", cid, volta.era);
+    /* com o retorno de volta, a lista já mostra o cliente: a cópia do feito sai (igual ao servidor) */
+    var feitos = plano(h, "feitos", {}); if (feitos["c-" + cid]) { delete feitos["c-" + cid]; definirPlano(h, "feitos", feitos); }
     if (volta.tarefa) { atualizar("atividades", volta.tarefa, { feito: 0 }); tarefaMudou(volta.tarefa, false); }
-    return ultimoContato(cid).slice(0, 10) !== h;
+    return !contatadoHoje(cid);
   }
+  function contatadoHoje(cid) { return !!cid && ultimoContato(cid).slice(0, 10) === hoje(); }
   function contatoNovo(cid) {
     var m = plano(hoje(), "estados", {});
     if ((m["c-" + cid] || "feito") !== "feito") { delete m["c-" + cid]; definirPlano(hoje(), "estados", m); }
@@ -1937,6 +1943,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       novaAtividade("anotacao", e === "feito" ? "Respondeu" : "Sem resposta", "Marcado em Tarefas: " + it.motivo, a.contato_id, a.negocio_id, { resultado: e === "feito" ? "respondeu" : "sem_resposta" });
       return e === "feito" ? cumprirRetorno(a.contato_id) : "";
     }
+    if (a.tipo === "contato" && e === "pendente" && contatadoHoje(a.contato_id)) return ". O contato registrado hoje continua na ficha";
     if (a.tipo === "tarefa") { atualizar("atividades", a.atividade_id, { feito: e === "feito" ? 1 : 0 }); tarefaMudou(a.atividade_id, e === "feito"); }
     if (a.tipo === "cobranca") atualizar("combinados", a.combinado_id, { cobrado_em: e === "feito" ? agora() : "" });
     if (a.tipo === "problema") { atualizar("atividades", a.atividade_id, { feito: e === "feito" ? 1 : 0 }); /* Resolvido no dia vale como na ficha (igual ao servidor) */
@@ -2465,7 +2472,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
   function proximoFeito(c) {
     var pr = proximoDoCliente(c); if (!pr[0]) throw new Erro("Este cliente não tem próximo passo para marcar como feito.");
     var igual = tarefaIgual(c.id, pr[0], pr[1]), venceu = !!pr[1] && pr[1] <= hoje();
-    grupo("Próximo passo feito", function () { feitoFicaNoDia(function () { fecharPasso(c.id, "", igual); },
+    grupo("Próximo passo feito", function () { feitoFicaNoDia(function () { contatoNovo(c.id); fecharPasso(c.id, "", igual); },
       venceu && !naoChamarDe(c) ? [c.id, motivoAtraso(pr[1], pr[0]), pr[1]] : null, igual ? "c-" + c.id : ""); });
     return { ok: true, mensagem: "Próximo passo feito", desfazer: true };
   }
@@ -4709,21 +4716,21 @@ function urgentesQueFicam(r) {
 }
 /* usuária de teste (15/12, Quitanda do Ipê): ligou para o cliente e o e-mail dele ficou sem resposta, sem ninguém avisar.
    O urgente já está na lista dos urgentes que ficam. */
-function emailsDeQuemFalou(r) {
-  var falou = {};
-  r.feitos.forEach(function (it) { if (it.acao.tipo === "contato") falou[it.acao.contato_id] = true; });
-  var its = r.ficam.filter(function (it) { return it.acao.tipo === "email" && it.prioridade !== "urgente" && falou[it.acao.contato_id]; });
-  return its.length ? el("ul", { "class": "falou-email", k: "fechar-emails", "aria-label": "E-mails sem resposta de quem você contatou hoje" }, its.map(function (it) {
-    return el("li", null, [el("span", null, ["Você falou com ", el("b", { text: it.titulo }), " hoje, mas o e-mail segue sem resposta."]),
-      botao("Responder", { "class": "bt quieto pequeno", k: "fechar-email:" + it.acao.conversa_id, "aria-label": "Responder o e-mail de " + it.titulo }, function () { fecharFolha(); abrirItem(it); })]);
-  })) : null;
+function emailsDeQuemContatou(r) {
+  var its = r.ficam.filter(function (it) { return it.contatado_hoje && it.prioridade !== "urgente"; });
+  return its.length ? el("section", { "class": "contatou-email", k: "fechar-emails", "aria-label": "E-mails sem resposta de quem você contatou hoje" }, [
+    el("p", { text: "Você contatou hoje, mas o e-mail segue sem resposta:" }),
+    el("ul", null, its.map(function (it) {
+      return el("li", null, [el("span", null, [el("b", { text: it.titulo }), el("span", { "class": "m", text: it.motivo })]),
+        botao("Responder", { "class": "bt quieto pequeno", k: "fechar-email:" + it.acao.conversa_id, "aria-label": "Responder o e-mail de " + it.titulo }, function () { fecharFolha(); abrirItem(it); })]);
+    }))]) : null;
 }
 function folhaFecharDia() {
   var D = H.D, r = resolvidosDoDia(D), ficam = r.ficam.length;
   abrirFolha("Fechar o dia", [
     el("p", { "class": "resolveu", text: fraseFechamento(r, D.agoraM >= D.J.fim) }),
     r.total ? listaResolvidos(r) : null,
-    urgentesQueFicam(r), emailsDeQuemFalou(r),
+    urgentesQueFicam(r), emailsDeQuemContatou(r),
     el("p", { "class": "nota", text: ficam ? plural(ficam, "item passa", "itens passam") + " para amanhã. Tudo já está gravado." : "Tudo já está gravado." }),
     botao("Fechar o dia", { "class": "bt cheio largo", k: "fechar-sim" }, function () {
       fecharFolha(); var e = {}; r.faltam.forEach(function (it) { e[it.id] = "amanha"; }); e.fechar = "feito";
@@ -6377,7 +6384,9 @@ TELAS.pos = function (args) {
       api("POST", "/api/pos/" + id + "/confirmar", corpo).then(function (x) {
         if (x.criado && x.criado.frase) POS.criado = x.criado.frase;
         if (x.ficha_entrou && x.ficha_entrou.length && r.cliente) FICHA_ENTROU = { cid: r.cliente.id, itens: x.ficha_entrou };  /* Ver ficha mostra o que entrou */
-        avisar(x.mensagem, x.desfazer); return atualizar();
+        avisar(x.mensagem, x.desfazer);
+        /* usuária de teste (16/12): o Falta levar para a ficha está no alto, e a tela ficava embaixo */
+        return atualizar().then(function () { if (document.querySelector(".feito-tela")) window.scrollTo(0, 0); });
       }, function (e) { erro.textContent = e.message; var b = document.querySelector("[data-k=pos-tudo]"); if (b) b.focus(); });
     }
     /* o texto que aparece no cartão de revisão, a partir do que está nos campos agora */
