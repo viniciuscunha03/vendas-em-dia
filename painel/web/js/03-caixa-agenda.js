@@ -66,6 +66,17 @@ function telaConversa(c, proxima) {
     };
     texto.addEventListener("input", crescer);
     requestAnimationFrame(crescer);
+  } else {
+    /* usuária de teste (15/12): a última linha à vista vinha cortada. A caixa mostra o texto inteiro ou, se não couber em 30%
+       da tela, só linhas inteiras; o resto rola dentro dela */
+    var linhasInteiras = function () {
+      texto.style.height = "auto";
+      var e = getComputedStyle(texto), linha = parseFloat(e.lineHeight), borda = texto.offsetHeight - texto.clientHeight, alto = parseFloat(e.paddingTop);
+      var teto = window.innerHeight * .3, inteiro = texto.scrollHeight + borda;
+      texto.style.height = (inteiro <= teto ? inteiro : borda + alto + Math.floor((teto - borda - alto) / linha) * linha) + "px";
+    };
+    texto.addEventListener("input", linhasInteiras);
+    requestAnimationFrame(linhasInteiras);
   }
   var erro = erroCampo();
   var enviar = botao("Enviar", { "class": "bt cheio", k: "enviar" }, function () {

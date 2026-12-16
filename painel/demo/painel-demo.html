@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MulqBlUpTnKHk6Jt2d/cCFPgFiS5Eig+3AbyVSku64w='; style-src 'sha256-i5S+hsM0ptT9gcfEvMUvl85Mj1wyTtjes8EEa2nLREg='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xZ4jcAQGeo6K1RYGU13Ae0dJVMRahuF+CHW3+DRbdxw='; style-src 'sha256-1n0+fhKP2Fc9cvz13bTRqivFF8MstEaSakoZ7Ytvtkc='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -822,7 +822,7 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
   .aba{font-size:12px}
 }
 @media (max-width:359px){
-  .aba .rot{letter-spacing:-.02em}
+  .aba .rot{letter-spacing:-.035em}
   .agora-botoes .bt{font-size:var(--t-meta)}
   .contas{gap:2px}
   .contas .conta{padding-inline:var(--e2)}
@@ -1269,7 +1269,7 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
   .acoes-ficha > .bt:first-child{flex-basis:100%}
 }
 @media (max-width:340px){
-  .aba .rot{letter-spacing:-.05em}
+  .aba .rot{font-size:11px;letter-spacing:-.04em}
   .conta-nav{left:calc(50% + 2px);padding:0 4px}
 }
 </style>
@@ -5222,6 +5222,17 @@ function telaConversa(c, proxima) {
     };
     texto.addEventListener("input", crescer);
     requestAnimationFrame(crescer);
+  } else {
+    /* usuária de teste (15/12): a última linha à vista vinha cortada. A caixa mostra o texto inteiro ou, se não couber em 30%
+       da tela, só linhas inteiras; o resto rola dentro dela */
+    var linhasInteiras = function () {
+      texto.style.height = "auto";
+      var e = getComputedStyle(texto), linha = parseFloat(e.lineHeight), borda = texto.offsetHeight - texto.clientHeight, alto = parseFloat(e.paddingTop);
+      var teto = window.innerHeight * .3, inteiro = texto.scrollHeight + borda;
+      texto.style.height = (inteiro <= teto ? inteiro : borda + alto + Math.floor((teto - borda - alto) / linha) * linha) + "px";
+    };
+    texto.addEventListener("input", linhasInteiras);
+    requestAnimationFrame(linhasInteiras);
   }
   var erro = erroCampo();
   var enviar = botao("Enviar", { "class": "bt cheio", k: "enviar" }, function () {

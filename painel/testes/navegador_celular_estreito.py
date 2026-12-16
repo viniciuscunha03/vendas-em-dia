@@ -40,6 +40,10 @@ def checar(b):
             fora = pg.evaluate(FORA)
             if fora:
                 falhas.append("%d px, %s: sai da tela: %s" % (largura, tela, fora))
+        colados = pg.evaluate("""() => { var r = Array.from(document.querySelectorAll(".aba .rot")).map(e => [e.textContent, e.getBoundingClientRect()]);
+          return r.slice(1).map((x, i) => [r[i][0] + " e " + x[0], x[1].left - r[i][1].right]).filter(x => x[1] < 2); }""")
+        if colados:
+            falhas.append("%d px: nomes colados na barra de abas: %s" % (largura, colados))
         c.close()
     return falhas
 

@@ -812,7 +812,7 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
   .aba{font-size:12px}
 }
 @media (max-width:359px){
-  .aba .rot{letter-spacing:-.02em}
+  .aba .rot{letter-spacing:-.035em}
   .agora-botoes .bt{font-size:var(--t-meta)}
   .contas{gap:2px}
   .contas .conta{padding-inline:var(--e2)}
@@ -1259,6 +1259,6 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
   .acoes-ficha > .bt:first-child{flex-basis:100%}
 }
 @media (max-width:340px){
-  .aba .rot{letter-spacing:-.05em}
+  .aba .rot{font-size:11px;letter-spacing:-.04em}
   .conta-nav{left:calc(50% + 2px);padding:0 4px}
 }
