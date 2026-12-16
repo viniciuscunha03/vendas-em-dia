@@ -2,6 +2,7 @@
 o próximo passo e um toque dá baixa. Demonstração igual."""
 import shutil
 import unittest
+from unittest import mock
 
 from testes import apoio
 from testes.apoio import chamar
@@ -37,6 +38,23 @@ class TestEmailDaFicha(unittest.TestCase):
         self.assertEqual(chamar(self.p, *PROPOSTA)[0], 200)
         self.p.desloc_dias = 1
         self.assertEqual(chamar(self.p, *PROPOSTA)[0], 200)
+
+    def test_se_o_email_nao_saiu_ela_pode_tentar_de_novo(self):
+        """Revisor (16/12): o aviso dizia "não saiu, tente de novo" e a trava respondia "já foi enviado"."""
+        for pedido in (PROPOSTA, RESPOSTA):
+            chamar(self.p, *pedido)
+            ultima = self.p.reg.todos("mensagens", ordem="id")[-1]
+            mail = self.p.con["email"]
+            with mock.patch.object(mail, "estado", "real"), \
+                    mock.patch.object(mail, "falhas_de_envio", lambda: [{"id": ultima["externo_id"], "para": ultima["de"]}]):
+                self.assertEqual(chamar(self.p, *pedido)[0], 200, pedido[1])
+
+    def test_resposta_igual_pode_se_o_cliente_escreveu_no_meio(self):
+        chamar(self.p, *RESPOSTA)
+        with self.p.reg.sem_diario():
+            self.p.reg.inserir("mensagens", {"conversa_id": 1, "externo_id": "x9", "de": "caio@bistrodovale.example", "nome": "Caio",
+                                             "quando": self.p.agora(), "corpo": "Recebi, obrigado.", "minha": 0})
+        self.assertEqual(chamar(self.p, *RESPOSTA)[0], 200)
 
     def test_pergunta_pelo_passo_e_um_toque_da_baixa(self):
         r = chamar(self.p, *PROPOSTA)[1]

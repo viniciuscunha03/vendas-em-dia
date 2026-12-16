@@ -35,7 +35,8 @@ class TestFichaServidor(unittest.TestCase):
         f = py_passos([["GET", "/api/clientes/1"]])[0]
         self.assertEqual(f["problema_aberto"], {"id": 15, "texto": "Entrega atrasada em 27/11 e pedido incompleto em 02/12.",
                                                 "desde": "2026-11-27", "quando_rotulo": "desde 27/11",
-                                                "prazo_rotulo": "Passou do prazo, era até 01/12", "urgente": True})
+                                                "prazo": "01/12", "prazo_rotulo": "Passou do prazo, era até 01/12",
+                                                "passou": True, "urgente": True})
         # etapa 13: o combinado do cenário dela ("vou verificar e te retorno", 27/11, sem dia) vem dos dados fictícios
         self.assertEqual(f["ultimo_combinado"], {"id": 1, "texto": "Verificar a entrega atrasada e dar retorno", "quem": "Nós",
                                                  "prazo": "", "atrasado": False, "quando_rotulo": "Você deve, sem prazo"})

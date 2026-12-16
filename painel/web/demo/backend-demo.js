@@ -1150,11 +1150,11 @@
     }); });
     return comPasso(cid, { ok: true, mensagem: "E-mail enviado" + sufixo("email"), desfazer: true });
   }
-  /* o mesmo texto, no mesmo dia e assunto, sai uma vez só (igual ao servidor, _exigir_email_novo) */
+  /* o mesmo texto, no mesmo dia e assunto, não sai duas vezes seguidas (igual ao servidor, _exigir_email_novo; aqui o envio nunca falha) */
   function exigirEmailNovo(conversas, texto) {
     conversas.forEach(function (cv) {
-      todos("mensagens", function (m) { return m.conversa_id === cv.id && m.minha && m.corpo === texto && m.quando.slice(0, 10) === hoje(); }, porChaves("id")).forEach(function (m) {
-        throw new Erro("Este e-mail já foi enviado hoje às " + m.quando.slice(11, 16) + ". Para mandar outro, mude o texto.", 409);
+      todos("mensagens", function (m) { return m.conversa_id === cv.id; }, porChaves("quando", "id")).slice(-1).forEach(function (m) {
+        if (m.minha && m.corpo === texto && m.quando.slice(0, 10) === hoje()) throw new Erro("Este e-mail já foi enviado hoje às " + m.quando.slice(11, 16) + ". Para mandar outro, mude o texto.", 409);
       });
     });
   }
@@ -2027,7 +2027,7 @@
   }
   function situacaoPrazo(a) {  /* igual a servidor/reunioes.py situacao_prazo */
     var prazo = ESPERA.prazoProblema(a.quando), h = hoje(), dia = prazo === h ? "hoje" : ddmm(prazo);
-    return { prazo_rotulo: prazo < h ? "Passou do prazo, era até " + dia : (a.resultado === "detrator" ? "Ligar" : "Resolver") + " até " + dia, urgente: prazo <= h };
+    return { prazo: dia, passou: prazo < h, prazo_rotulo: prazo < h ? "Passou do prazo, era até " + dia : (a.resultado === "detrator" ? "Ligar" : "Resolver") + " até " + dia, urgente: prazo <= h };
   }
   function problemaAberto(cid) {
     var l = atividadesDe(cid);

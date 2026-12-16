@@ -706,9 +706,7 @@ class Painel(Reunioes):
                                "detalhe": "A conexão está desligada. Veja a tela Conexões."})
 
         # e-mail que não saiu (o Gmail real envia depois da espera do Desfazer; a falha chega aqui)
-        mail = self.con["email"]
-        falhas = mail.falhas_de_envio() if getattr(mail, "estado", "") == "real" else []
-        for f in falhas:
+        for f in self._falhas_de_envio():
             c = self.contato_por_email(f["para"])
             avisos.append({"titulo": "O e-mail para %s não saiu" % (c["nome"] if c else f["para"]),
                            "detalhe": "Tente de novo."})
@@ -1703,12 +1701,18 @@ class Painel(Reunioes):
             self.marcar_cobrado(corpo.get("combinado_id"))
         return self._com_passo(cid, {"ok": True, "mensagem": "E-mail enviado" + self._sufixo("email"), "desfazer": True})
 
+    def _falhas_de_envio(self):
+        mail = self.con["email"]
+        return mail.falhas_de_envio() if getattr(mail, "estado", "") == "real" else []
+
     def _exigir_email_novo(self, conversas, texto):
-        """Descoberta de 16/12, defeito 2: dois envios iguais seguidos saíam os dois. O mesmo texto para a mesma pessoa, no
-        mesmo dia e assunto, sai uma vez só; desfeito o envio, pode de novo. Igual na demonstração (exigirEmailNovo)."""
+        """Descoberta de 16/12, defeito 2: dois envios iguais seguidos saíam os dois. O mesmo texto, no mesmo dia e assunto,
+        não sai duas vezes seguidas. Pode se o cliente escreveu no meio, se o envio foi desfeito ou se o e-mail não saiu
+        (revisor, 16/12). Igual na demonstração (exigirEmailNovo)."""
+        falhou = {f["id"] for f in self._falhas_de_envio()}
         for cv in conversas:
-            for m in self.reg.todos("mensagens", "conversa_id=? AND minha=1 AND corpo=?", (cv["id"], texto), "id"):
-                if m["quando"][:10] == self.hoje():
+            for m in self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id")[-1:]:
+                if m["minha"] and m["corpo"] == texto and m["quando"][:10] == self.hoje() and m["externo_id"] not in falhou:
                     raise Erro("Este e-mail já foi enviado hoje às %s. Para mandar outro, mude o texto." % m["quando"][11:16], 409)
 
     def _com_passo(self, cid, r):

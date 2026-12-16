@@ -172,7 +172,7 @@ function blocoPorQue(f, escreveu) {
       el("div", { text: f.nota_baixa.texto }),
       f.nota_baixa.motivo ? el("div", { "class": "d nb-linha", text: "Motivo: " + f.nota_baixa.motivo }) : null,
       el("div", { "class": "d nb-linha" + (f.nota_baixa.urgente ? " atrasado" : ""), k: "f-nota-baixa-prazo" }, [f.nota_baixa.urgente ? icone("alerta", 14) : null,
-        f.nota_baixa.prazo_rotulo.replace(/^Ligar/, "Prazo:")])])]) : null,
+        f.nota_baixa.passou ? f.nota_baixa.prazo_rotulo : "Prazo: até " + f.nota_baixa.prazo])])]) : null,
     el("div", { "class": "proximo" }, [el("div", { "class": "tx" }, [
       f.passo_seguinte ? null : el("div", { text: f.proximo_passo || "Nenhum próximo passo combinado" }),
       f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, (vencendo(f).length && !f.atrasado ? "Próximo passo: " + f.proximo_rotulo.charAt(0).toLowerCase() + f.proximo_rotulo.slice(1) : rotuloRetorno(f.proximo_rotulo, f.atrasado)) + (f.atrasado ? combinadoPara(f.proximo_data) : "")]) : null]),
@@ -184,6 +184,8 @@ function blocoPorQue(f, escreveu) {
         el("p", { text: "A mensagem que você mandou resolve este passo?" }),
         botao([icone("check", 18), "Resolve"], { "class": "bt contorno pequeno", k: "f-passo-feito-sim", "aria-label": "Passo feito: " + f.proximo_passo }, function () { agir("POST", "/api/clientes/" + f.id + "/proximo", { feito: true }); })]) : null,
       el("div", { "class": "proximo-bts" }, [f.nao_chamar ? null : botao("Mudar", { "class": "bt quieto pequeno", k: "f-proximo", "aria-label": "Mudar o próximo passo" }, function () { folhaProximo(f); }), escreveu])]),
+    /* usuária de teste (16/12): "voltei à ficha e nada ali dizia que havia um e-mail começado" */
+    EMAIL_NO_MEIO[f.id] && !f.nao_chamar ? botao([icone("email", 18), "Continuar o e-mail que você começou"], { "class": "bt quieto pequeno", k: "f-email-meio" }, function () { folhaEmail(f); }) : null,
     acoes,
     /* tarefa 11, etapa 2: a nota que o cliente deu (0 a 6 vira "Ligar" em Tarefas, com prazo de 2 dias úteis) */
     /* etapas 3 e 4 (usuária de teste, 12/12 10h20): pedir e registrar juntos, sob "Nota do cliente"; a trava aparece antes de tocar */
@@ -470,7 +472,7 @@ function folhaEmail(f) {
   function guardar() {
     if (enviado || (!assunto.value.trim() && corpo.value === pronto)) { delete EMAIL_NO_MEIO[f.id]; return; }
     EMAIL_NO_MEIO[f.id] = { assunto: assunto.value, corpo: corpo.value };
-    if (!enviar.disabled) avisar("Texto guardado. Toque em E-mail para continuar.", false);
+    if (!enviar.disabled) atualizar().then(function () { avisar("Texto guardado. Continue quando puder.", false); });
   }
   var erro = erroCampo();
   var enviar = botao("Enviar", { "class": "bt cheio", k: "em-enviar" }, function () { enviarFolha(enviar, erro, "POST", "/api/clientes/" + f.id + "/email", { assunto: assunto.value, corpo: corpo.value }, function () { enviado = true; delete EMAIL_NO_MEIO[f.id]; }); }); /* a folha fecha antes ou depois daqui */

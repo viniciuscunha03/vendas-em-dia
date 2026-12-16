@@ -310,7 +310,9 @@ class Reunioes:
         de quem reclamou o prazo some"). No dia do prazo já é urgente. Igual na demonstração (situacaoPrazo)."""
         prazo, hoje = esp_.prazo_problema(a["quando"]), self.hoje()
         dia, verbo = "hoje" if prazo == hoje else u.ddmm(prazo), "Ligar" if a["resultado"] == "detrator" else "Resolver"
-        return {"prazo_rotulo": "Passou do prazo, era até " + dia if prazo < hoje else verbo + " até " + dia, "urgente": prazo <= hoje}
+        passou = prazo < hoje
+        return {"prazo": dia, "prazo_rotulo": "Passou do prazo, era até " + dia if passou else verbo + " até " + dia,
+                "passou": passou, "urgente": prazo <= hoje}
 
     def problema_aberto(self, cid):
         """Tarefa 12: o problema aberto mais recente do cliente (atividade com resultado "problema" ainda não resolvida)."""

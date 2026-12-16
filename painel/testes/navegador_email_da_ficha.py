@@ -49,6 +49,12 @@ def rodar(b, largo, falhas):
     pg.click("[data-k=f-email]")
     conferir(pg.input_value("[data-k=em-assunto]") == "Proposta das 200 sacolas" and pg.input_value("[data-k=em-corpo]") == "Oi, segue a proposta.",
              "o texto do e-mail se perdeu ao fechar")
+    pg.keyboard.press("Escape")
+    pg.wait_for_timeout(400)
+    conferir(pg.locator("[data-k=f-email-meio]").count() == 1, "a ficha não mostra que há e-mail começado")
+    conferir(pg.evaluate("Math.max(...[...document.querySelectorAll('.porque-f *')].map(e => e.getBoundingClientRect().right)) <= innerWidth"), "algo da ficha sai da tela")
+    pg.screenshot(path="/tmp/email-meio-%s.png" % nome)
+    pg.click("[data-k=f-email-meio]")
     conferir("Continue o texto" in pg.inner_text("#folha"), "a folha não diz que é o texto começado")
     pg.click("[data-k=em-enviar]")
     pg.wait_for_selector("[data-k=f-passo-feito]")
@@ -62,7 +68,7 @@ def rodar(b, largo, falhas):
     conferir("Próximo passo feito" in pg.inner_text("body"), "o passo não foi dado como feito")
     conferir(not pg.locator("[data-k=f-passo-feito]").count(), "a pergunta continua depois da baixa")
     pg.click("[data-k=f-email]")
-    conferir(pg.input_value("[data-k=em-assunto]") == "", "o e-mail enviado voltou como rascunho")
+    conferir(not pg.locator("[data-k=f-email-meio]").count() and pg.input_value("[data-k=em-assunto]") == "", "o e-mail enviado voltou como rascunho")
     pg.click("[data-k=fechar-folha]")
 
     for cid, aba in ((21, "consumidor"), (1, "lojistas")):

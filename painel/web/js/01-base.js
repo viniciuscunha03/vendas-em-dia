@@ -374,7 +374,7 @@ function folhaRecomecarDemo() {
     botao("Recomeçar", { "class": "bt perigo", k: "recomecar-sim" }, function () { window.BackendDemo.recomecar(); fecharFolha(); location.hash = "#/hoje"; iniciar(); })
   ]);
 }
-function sair() { api("POST", "/api/sair", {}).then(function () { location.hash = "#/hoje"; mostrarEntrada(); }); }
+function sair() { EMAIL_NO_MEIO = {}; api("POST", "/api/sair", {}).then(function () { location.hash = "#/hoje"; mostrarEntrada(); }); }
 
 /* ------------------------------------------------------------------ busca global */
 function abrirBusca() {
