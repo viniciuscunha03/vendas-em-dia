@@ -58,6 +58,12 @@ Horário de Brasília. Fábrica nova desde 11/12 às 12h51 (decisão do Vini): u
 - Telas aprovadas pelo Vini em 15/12: Início, Tarefas, Caixa de entrada, Agenda, Reuniões, Clientes, Funil (desde 11/12), Bem-estar, Números do mês, Conexões (desde 11/12).
 - Telas com mudança nova esperando o Vini: nenhuma.
 
+### 17. Descoberta de 16/12: Envio de Proposta
+- Origem: pedido do Vini em 15/12 às 16h08
+- Agente: sessao (conferido por revisor e usuario-de-teste)
+- Estado: entregue (descoberta sem código, aprovada pelo revisor em 16/12 às 04h30). Os 8 itens da proposta só entram nesta lista com o sim do Vini.
+- Objetivo: `descoberta/2026-12-16/proposta.md`, com o que construir, em ordem, e as 3 perguntas ao Vini.
+
 ### 0. Descoberta de 08/12: o que construir no painel
 - Agente: sessao (conferido por revisor e usuario-de-teste)
 - Estado: entregue (o Vini aprovou os 8 itens às 14h20 e disse não, por agora, ao estudo do WhatsApp oficial)
@@ -164,7 +170,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 4. Sala de comando: melhoria contínua
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: entregue (etapas 1 a 13 aprovadas pelo Vini em 15/12 às 16h02, recado na Sala). A melhoria contínua segue com as próximas etapas que o revisor sugerir.
+- Estado: entregue (etapas 1 a 13 aprovadas pelo Vini em 15/12 às 16h02, recado na Sala). A melhoria contínua segue com as etapas 14 e 15, a fazer.
 - Objetivo: a Sala de comando (`sala-de-comando/`, ver o LEIA-ME de lá) é o painel do Vini: o que espera por ele, o que cada um está fazendo, quanto falta, com pouco texto e sempre verdade. O revisor acrescenta aqui as etapas que sugerir.
 - Decisões que valem: visual com carinhas dos agentes só com pedido do Vini (maquete com 2 estilos); registro não é dividido por dia (as tarefas agendadas gravam em `diario/registro.jsonl`).
 - Etapas:
@@ -181,6 +187,8 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   11. Minutos do registro contarem só o trabalho do agente em cada chamada, não a espera pela correção; a Sala marcar "a conferir" trecho do revisor acima de 10 minutos (sugestão do revisor em 14/12, 06h38) (feito 15/12: marca o trecho que passa por cima de uma devolução, e não todo trecho acima de 10 minutos, porque revisão de verdade passou disso; teste_sala.py)
   12. A Sala marcar "a conferir" quando o registro de hoje tiver linha sem número de tarefa (sugestão do revisor em 14/12, 06h38) (feito 14/12, só para a sessão, ao lado de "tarefas andaram"; teste_sala.py)
   13. A Sala avisar quando uma linha de nota da usuária no diário não foi entendida (sugestão do revisor em 15/12, 07h36) (feito 15/12, teste_sala.py; avisa também nome de tela que não conhece)
+  14. A Sala ler a data de aprovação de cada tela, como em "Funil (desde 11/12)" (sugestão do revisor em 16/12, 04h40)
+  15. Pergunta com três opções virar três botões, e pergunta já respondida não voltar (sugestão do revisor em 16/12, 04h40)
 
 ### 1. Juntar o painel ao agente de vendas com a trava do modo protegido
 - Agente: sessao (conferido por revisor e usuario-de-teste)

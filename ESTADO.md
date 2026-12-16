@@ -1,6 +1,6 @@
 # Estado da fábrica: Vendas em Dia
 
-Última atualização: 16/12/2026, 04h32, no fechamento da sessão das 04h (descoberta; fecha o dia). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
+Última atualização: 16/12/2026, 04h40, no fechamento da sessão das 04h (descoberta; fecha o dia). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
 
 ## Esperando o Vini (aprovar ou devolver na Sala)
 
@@ -17,6 +17,7 @@
 ## Sobras abertas (idade em sessões)
 
 - Defeitos achados hoje, em `descoberta/2026-12-16/defeitos-de-hoje.md` (0). O primeiro é de proteção: quem pediu para não ser chamado ainda pode aparecer no Hoje como proposta parada.
+- Sala, tarefa 4, etapas 14 e 15: data de cada tela e pergunta com três opções (0).
 - Placar: tempo de resposta sem histórico na demonstração; contatos da base não contam (4, decidir que ficam ou fazer).
 - Teste do Ver ficha à vista em 390 quando falta levar algo (revisor, 3, fazer logo).
 - Contato registrado pela ficha e devolvido à lista fica pendente citando um retorno que a ficha já não tem (revisor, 2).
@@ -31,7 +32,7 @@
 ## Próximo objetivo
 
 1. Recados do Vini na Sala (devolução primeiro).
-2. Tarefa 11, etapa 7 (2 dias úteis), e o defeito 1 da descoberta.
+2. O defeito 1 da descoberta (proteção de quem pediu para não ser chamado) e, depois, a tarefa 11, etapa 7 (2 dias úteis).
 3. Sobras com 2 sessões ou mais e os outros defeitos de hoje.
 4. Se ele aprovar o Envio de Proposta: pôr na lista e perguntar em que lugar da ordem entra. Senão, tarefa 1 (juntar o painel ao agente de vendas). Ler antes agente-de-vendas/.claude/settings.json, que não pode mudar sem o Vini.
 
