@@ -933,6 +933,8 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
 .ficam-urg li b{font-weight:var(--p-forte);color:var(--tinta)}
 .ficam-urg li .m{font-size:var(--t-meta);color:var(--tinta)}
 /* com o dia fechado, os nomes ficam sem o quadro vermelho: é lembrete para amanhã, não cobrança */
+.falou-email{list-style:none;display:grid;gap:var(--e1);margin:0 0 var(--e3)}
+.falou-email li{display:flex;align-items:center;justify-content:space-between;gap:var(--e2)}
 .agora.fechado .ficam-urg{background:none;padding:0;margin:var(--e3) 0}
 .agora.fechado .ficam-urg .selo.urgente{color:var(--tinta)}
 .agora.fechado .ficam-urg .selo.urgente::before{display:none}

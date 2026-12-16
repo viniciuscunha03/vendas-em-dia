@@ -6,6 +6,7 @@
 3. A reclamação registrada aparece no alto da ficha, com Resolvido, sem rolar.
 4. Responder na Caixa: o aviso preto não tapa o Abrir a próxima.
 5. Fechar o dia cabe na tela, com os nomes inteiros, na folha e no resumo em Tarefas e no Início; o feito não fica em vermelho.
+6. Quem ela contatou e tem e-mail sem resposta aparece no Fechar o dia, com Responder.
 
 Uso: python3 testes/navegador_dia_no_celular.py
 """
@@ -145,6 +146,21 @@ def checar(b):
             f.append("%d px: o erro de Registrar contato fica escondido atrás do Salvar" % largura)
         pg.click("[data-k=fechar-folha]")
     pg.set_viewport_size({"width": 360, "height": 740})
+    # 6. usuária de teste (15/12): falou com a Quitanda e o e-mail dela ficou sem resposta; Fechar o dia avisa e leva a ele
+    pg.evaluate("""async () => { await api('POST', '/api/clientes/6/registrar', { tipo: 'ligacao', resultado: 'respondeu', texto: '', proximo_passo: '', proximo_data: '' }); }""")
+    ir("hoje", "[data-k=topo-fechar]")
+    pg.click("[data-k=topo-fechar]")
+    aviso = pg.locator("[data-k=fechar-emails]")
+    if aviso.count() != 1 or "Você falou com Quitanda do Ipê hoje, mas o e-mail segue sem resposta." not in aviso.inner_text():
+        f.append("Fechar o dia não avisa do e-mail da Quitanda: %s" % (aviso.inner_text() if aviso.count() else "sem aviso"))
+    else:
+        if pg.evaluate(FORA_FOLHA):
+            f.append("com o aviso do e-mail, a folha sai da tela")
+        pg.screenshot(path="/tmp/fechar-email-360.png")
+        pg.click("[data-k='fechar-email:3']")
+        pg.wait_for_timeout(500)
+        if "#/caixa" not in pg.evaluate("location.hash") or "Quitanda" not in pg.locator("main").inner_text():
+            f.append("Responder, no Fechar o dia, não abre o e-mail da Quitanda")
     # 5
     ligou = pg.evaluate("""async () => { var its = montarDia(await api('GET', '/api/hoje')).todos.filter(i => i.acao.tipo === 'contato' && i.estado === 'pendente');
       await api('POST', '/api/clientes/' + its[0].acao.contato_id + '/registrar', { tipo: 'ligacao', resultado: 'sem_resposta', texto: '', proximo_passo: '', proximo_data: '' }); return its[0].titulo; }""")

@@ -28,11 +28,8 @@ from testes.navegador import DEMO, Roteiro, contexto, ir_reunioes, vigiar  # noq
 CANTINA = "cantina-da-nonna-2026-12-03.txt"
 
 
-def rodar(b, largo, falhas):
-    nome = "1280" if largo else "390"
-    c = contexto(b, largo)
-    pg = c.new_page()
-    erros, fora = vigiar(pg, "file://")
+def abrir_revisao(pg, largo):
+    """Guarda e analisa a conversa da Cantina; para na revisão das sugestões. Devolve o roteiro."""
     pg.goto(DEMO)
     pg.wait_for_selector("#titulo-tela")
     pg.evaluate("window.ATRASO_ANALISE = 1")
@@ -50,6 +47,36 @@ def rodar(b, largo, falhas):
     r.toque("[data-k=tx-guardar-analisar]")
     pg.wait_for_selector("[data-k=pos-conferir]", timeout=15000)
     pg.wait_for_timeout(300)
+    return r
+
+
+def rodar_sem_levar(b, largo, falhas):
+    """Revisor (14/12): sem nada marcado para a ficha, o Ver ficha também fica à vista sem rolar, e aparece uma vez só."""
+    nome = "1280" if largo else "390"
+    c = contexto(b, largo)
+    pg = c.new_page()
+    r = abrir_revisao(pg, largo)
+    pg.evaluate("() => document.querySelectorAll('label.ficha-marca input:checked').forEach(e => e.click())")
+    r.toque("[data-k=pos-tudo]")
+    pg.wait_for_selector("[data-k=pos-falta-ficha]", timeout=5000)
+    pg.evaluate("window.scrollTo(0, 0)")
+    pg.wait_for_timeout(300)
+    ver = pg.locator("[data-k=pos-ficha]")
+    if ver.count() != 1:
+        falhas.append("%s: faltando levar algo, há %d Ver ficha, devia haver 1" % (nome, ver.count()))
+    caixa = ver.first.bounding_box()
+    if not pg.evaluate("([x, y]) => { var e = document.elementFromPoint(x, y); return !!e && !!e.closest('[data-k=pos-ficha]'); }",
+                       [caixa["x"] + caixa["width"] / 2, caixa["y"] + caixa["height"] / 2]):
+        falhas.append("%s: faltando levar algo, o Ver ficha não está à vista sem rolar: %s" % (nome, caixa))
+    c.close()
+
+
+def rodar(b, largo, falhas):
+    nome = "1280" if largo else "390"
+    c = contexto(b, largo)
+    pg = c.new_page()
+    erros, fora = vigiar(pg, "file://")
+    r = abrir_revisao(pg, largo)
     # 0. usuária de teste (13/12, 11h21): duas tarefas abertas, cada uma no seu item, com o título no plural
     ta = pg.locator("[data-k=ficha-tarefa-antiga]")
     if not ta.count() or "Tarefas que já estavam abertas" not in ta.inner_text() or ta.locator("li").count() != 2:
@@ -231,8 +258,9 @@ def rodar(b, largo, falhas):
 def checar(b):
     """Roda as checagens com o navegador já aberto e devolve as falhas (usado também por testes/navegador.py)."""
     falhas = []
-    rodar(b, False, falhas)
-    rodar(b, True, falhas)
+    for largo in (False, True):
+        rodar(b, largo, falhas)
+        rodar_sem_levar(b, largo, falhas)
     return falhas
 
 
