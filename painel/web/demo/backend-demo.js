@@ -653,7 +653,7 @@
       novaAtividade("anotacao", e === "feito" ? "Respondeu" : "Sem resposta", "Marcado em Tarefas: " + it.motivo, a.contato_id, a.negocio_id, { resultado: e === "feito" ? "respondeu" : "sem_resposta" });
       return e === "feito" ? cumprirRetorno(a.contato_id) : "";
     }
-    if (a.tipo === "contato" && e === "pendente" && contatadoHoje(a.contato_id)) return ". O contato registrado hoje continua na ficha";
+    if (a.tipo === "contato" && e === "pendente" && contatadoHoje(a.contato_id)) return ". O contato de hoje continua na ficha; se foi engano, tire por lá";
     if (a.tipo === "tarefa") { atualizar("atividades", a.atividade_id, { feito: e === "feito" ? 1 : 0 }); tarefaMudou(a.atividade_id, e === "feito"); }
     if (a.tipo === "cobranca") atualizar("combinados", a.combinado_id, { cobrado_em: e === "feito" ? agora() : "" });
     if (a.tipo === "problema") { atualizar("atividades", a.atividade_id, { feito: e === "feito" ? 1 : 0 }); /* Resolvido no dia vale como na ficha (igual ao servidor) */
@@ -948,8 +948,9 @@
     associados("contato", cid, "negocio").forEach(function (nid) { var n = um("negocios", nid); if (n && n.etapa !== "Encerrado") negs.push({ id: n.id, titulo: n.titulo, valor: n.valor, valor_rotulo: dinheiro(n.valor), etapa: n.etapa, funil: n.funil, dias_na_etapa: diasEntre(n.etapa_desde, h) }); });
     var ps = pedidosDe(cid), ano = ps.filter(function (p) { return diasEntre(p.data, h) <= 365; }), total = 0;
     ano.forEach(function (p) { total += Math.round(p.valor * 100); }); total = total / 100;  /* soma em centavos, igual ao servidor */
+    var registrados = plano(h, "registrados", {});
     var linha = atividadesDe(cid).reverse().map(function (a) {
-      return { id: a.id, tipo: a.tipo, tipo_rotulo: NOME_TIPO[a.tipo] || a.tipo, titulo: a.resultado === "problema" && a.feito ? "Problema resolvido" : a.titulo, /* igual ao servidor */ corpo: a.corpo, quando: a.quando, quando_rotulo: a.quando ? ddmm(a.quando) : "",
+      return { id: a.id, pode_tirar: !!registrados[String(a.id)], tipo: a.tipo, tipo_rotulo: NOME_TIPO[a.tipo] || a.tipo, titulo: a.resultado === "problema" && a.feito ? "Problema resolvido" : a.titulo, /* igual ao servidor */ corpo: a.corpo, quando: a.quando, quando_rotulo: a.quando ? ddmm(a.quando) : "",
         origem: a.origem, origem_rotulo: NOME_ORIGEM[a.origem] || a.origem, feito: !!a.feito, vence: a.vence, vence_rotulo: rotuloData(a.vence, h) };
     });
     ps.slice(-3).reverse().forEach(function (p) {
@@ -1120,12 +1121,16 @@
     grupo("Contato registrado", function () { feitoFicaNoDia(function () {
       contatoNovo(cid);
       var n = negocioAberto(cid);
-      novaAtividade(b.tipo, NOME_TIPO[b.tipo], texto, cid, n ? n.id : null, { resultado: res });
+      var aid = novaAtividade(b.tipo, NOME_TIPO[b.tipo], texto, cid, n ? n.id : null, { resultado: res });
+      var era = { proximo_passo: c.proximo_passo, proximo_data: c.proximo_data, proximo_desde: c.proximo_desde };
       if (cumpriu) fecharPasso(cid, novo, igual);
       else if (passo || data) mudarProximoDoCliente(cid, passo || ant[0], data);
       /* igual ao servidor: registrar a ligação feita resolve o "Ligar" da nota baixa */
       notas = b.tipo === "ligacao" && res === "respondeu" ? atividadesDe(cid).filter(function (a) { return a.resultado === "detrator" && !a.feito; }) : [];
       notas.forEach(function (a) { atualizar("atividades", a.id, { feito: 1 }); });
+      var registrados = plano(hoje(), "registrados", {});
+      registrados[String(aid)] = { notas: notas.map(function (a) { return a.id; }), volta: cumpriu ? { vence: ant[1], tarefa: igual ? igual.id : null, era: era } : null };
+      definirPlano(hoje(), "registrados", registrados);
     }, cumpriu && !naoChamarDe(c) ? [cid, motivoAtraso(ant[1], ant[0]), ant[1]] : null, igual ? "c-" + cid : ""); });
     var sobreRetorno = cumpriu ? ". Retorno de " + ddmm(ant[1]) + " feito" + (novo ? "" : ", sem próximo passo marcado")
       : vencido && res === "sem_resposta" ? ". O retorno de " + ddmm(ant[1]) + " continua" : "";
@@ -1136,6 +1141,20 @@
     var falta = res === "respondeu" && b.tipo !== "anotacao" ? faltaCumprir(cid) : null;
     if (falta) r.cumprir = falta;
     return r;
+  }
+  /* tira o contato registrado hoje por engano e desfaz a baixa que ele deu (igual ao servidor, tirar_contato) */
+  function tirarContato(aid) {
+    var h = hoje(), registrados = plano(h, "registrados", {}), info = registrados[String(aid)], volta = null;
+    if (!info || !um("atividades", aid)) throw new Erro("Só dá para tirar um contato registrado hoje.", 404);
+    var cid = primeiro("atividade", aid, "contato"), c = um("contatos", cid);
+    grupo("Contato tirado", function () {
+      delete registrados[String(aid)]; definirPlano(h, "registrados", registrados);
+      apagar("atividades", aid);
+      info.notas.forEach(function (n) { atualizar("atividades", n, { feito: 0 }); });
+      volta = !c.proximo_passo && !c.proximo_data ? info.volta : null;
+      if (volta) { var saiu = plano(h, "retornos_feitos", {}); saiu[String(cid)] = volta; definirPlano(h, "retornos_feitos", saiu); voltarContato(cid); }
+    });
+    return { ok: true, desfazer: true, mensagem: "Contato tirado da ficha" + (volta ? ". O retorno de " + ddmm(volta.vence) + " voltou" : "") };
   }
   function concluirTarefa(id, b) {
     var a = um("atividades", id); if (!a || a.tipo !== "tarefa") throw new Erro("Tarefa não encontrada.", 404);
@@ -2568,6 +2587,7 @@
     ["POST", /^\/api\/reunioes\/(\d+)\/analisar$/, function (q, c, i) { return analisar(i); }],
     ["POST", /^\/api\/combinados\/(\d+)$/, function (q, c, i) { return marcarCombinado(i, c); }],
     ["GET", /^\/api\/combinados\/(\d+)\/cobranca$/, function (q, c, i) { return cobranca(i); }],
+    ["POST", /^\/api\/contatos\/(\d+)\/tirar$/, function (q, c, i) { return tirarContato(i); }],
     ["POST", /^\/api\/problemas\/(\d+)$/, function (q, c, i) { return resolverProblema(i, c); }],
     ["POST", /^\/api\/agenda\/(\d+)\/convite$/, function (q, c, i) { return enviarConvite(i); }],
     ["POST", /^\/api\/relogio$/, function (q, c) { return mudarRelogio(c); }],

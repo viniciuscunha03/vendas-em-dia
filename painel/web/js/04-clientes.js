@@ -239,7 +239,8 @@ function telaFicha(id, lado) {
           a.corpo ? el("div", { "class": "c", text: a.corpo }) : null,
           el("div", { "class": "o", text: a.tipo_rotulo === a.origem_rotulo ? a.tipo_rotulo : a.tipo_rotulo + ", " + a.origem_rotulo }),
           /* rodada das 5h de 11/12 (vendedora: "não achei onde confirmar"): o lado pessoal a confirmar se resolve aqui */
-          aConfirmar(a) ? botoesPessoal(a, "") : null]);
+          aConfirmar(a) ? botoesPessoal(a, "") : null,
+          a.pode_tirar ? botao("Tirar, foi engano", { "class": "bt quieto pequeno tirar", k: "f-tirar:" + a.id, "aria-label": "Tirar, foi engano: " + a.titulo + " de hoje" }, function () { agir("POST", "/api/contatos/" + a.id + "/tirar", {}); }) : null]);
       })) : el("p", { "class": "nota", text: "Nenhum contato registrado ainda." })]);
     var pr = f.proxima_reuniao;
     var combs = blocoCombinados(f.combinados, pr ? "Combinados abertos antes da reunião de " + pr.data_rotulo : "Combinados", !!pr);

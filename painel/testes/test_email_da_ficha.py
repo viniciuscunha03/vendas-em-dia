@@ -96,13 +96,56 @@ class TestEmailDaFicha(unittest.TestCase):
         self.assertIn(("c-6", "feito"), self.itens_de(6))
         r = chamar(self.p, "POST", "/api/hoje", {"estados": {"c-6": "pendente"}, "rotulo": "Voltou"})[1]
         self.assertEqual(self.itens_de(6), antes)
-        self.assertEqual(r["mensagem"], "Voltou. O contato registrado hoje continua na ficha")  # a ligação segue na linha do tempo
+        self.assertEqual(r["mensagem"], "Voltou. O contato de hoje continua na ficha; se foi engano, tire por lá")  # a ligação segue na linha do tempo
         chamar(self.p, "POST", "/api/hoje", {"estados": {"m-3": "feito"}, "rotulo": "Feito"})
         self.assertEqual([x[0] for x in self.itens_de(6)], ["m-3"])
 
     def test_voltar_o_que_foi_marcado_na_lista_nao_fala_de_contato(self):
         chamar(self.p, "POST", "/api/hoje", {"estados": {"c-4": "feito"}, "rotulo": "Respondeu"})
         self.assertEqual(chamar(self.p, "POST", "/api/hoje", {"estados": {"c-4": "pendente"}, "rotulo": "Voltou"})[1]["mensagem"], "Voltou")
+
+    def test_tirar_o_contato_registrado_por_engano(self):
+        """Usuária de teste (16/12): a ficha dizia Último contato hoje, e ela não tinha falado com a cliente."""
+        for cid, extra in ((4, None), (6, None), (4, ["POST", "/api/hoje", {"estados": {"c-4": "pendente"}, "rotulo": "Voltou"}]), (5, ["POST", "/api/clientes/5/nota", {"nota": 3, "motivo": "Atrasou."}])):
+            self.p = apoio.painel()
+            if cid == 5:
+                chamar(self.p, *extra)
+            f0, itens = self.ficha(cid), self.itens_de(cid)
+            chamar(self.p, "POST", "/api/clientes/%d/registrar" % cid, {"tipo": "ligacao", "resultado": "respondeu"})
+            if extra and cid == 4:
+                chamar(self.p, *extra)
+            aid = [a["id"] for a in self.ficha(cid)["linha"] if a.get("pode_tirar")]
+            self.assertEqual(len(aid), 1)
+            st, r = chamar(self.p, "POST", "/api/contatos/%d/tirar" % aid[0], {})
+            self.assertEqual(st, 200, r)
+            f1 = self.ficha(cid)
+            for campo in ("ultimo_contato", "proximo_passo", "proximo_data", "nota_baixa", "linha"):
+                self.assertEqual(f1[campo], f0[campo], (cid, campo))
+            self.assertEqual(self.itens_de(cid), itens, cid)
+            self.assertFalse(self.p.reg.todos("retornos", "contato_id=?", (cid,)))
+            self.assertEqual(chamar(self.p, "POST", "/api/contatos/%d/tirar" % aid[0], {})[0], 404)
+            chamar(self.p, "POST", "/api/desfazer", {})
+            self.assertEqual(self.ficha(cid)["ultimo_contato"][:10], "2026-12-07")
+
+    def test_so_sai_o_que_foi_registrado_hoje_pela_ficha(self):
+        chamar(self.p, *PROPOSTA)  # o e-mail saiu de verdade: não se tira
+        self.assertFalse([a for a in self.ficha()["linha"] if a.get("pode_tirar")])
+        self.assertEqual(chamar(self.p, "POST", "/api/contatos/15/tirar", {})[0], 404)  # o problema da Aurora
+        chamar(self.p, "POST", "/api/clientes/4/registrar", {"tipo": "ligacao", "resultado": "respondeu"})
+        aid = [a["id"] for a in self.ficha(4)["linha"] if a.get("pode_tirar")][0]
+        self.p.desloc_dias = 1
+        self.assertFalse([a for a in self.ficha(4)["linha"] if a.get("pode_tirar")])
+        self.assertEqual(chamar(self.p, "POST", "/api/contatos/%d/tirar" % aid, {})[0], 404)
+
+    @unittest.skipUnless(shutil.which("node"), "Node não instalado")
+    def test_tirar_igual_na_demonstracao(self):
+        registrar = ["POST", "/api/clientes/4/registrar", {"tipo": "ligacao", "resultado": "respondeu"}]
+        aid = chamar(self.p, *registrar) and [a["id"] for a in self.ficha(4)["linha"] if a.get("pode_tirar")][0]
+        self.p = apoio.painel()
+        passos = [registrar, ["GET", "/api/clientes/4"], ["POST", "/api/contatos/%d/tirar" % aid, {}], ["GET", "/api/clientes/4"], ["GET", "/api/hoje"],
+                  ["POST", "/api/contatos/%d/tirar" % aid, {}], ["POST", "/api/desfazer", {}], ["GET", "/api/clientes/4"]]
+        for q, a, b in zip(passos, [chamar(self.p, *x)[1] for x in passos], js_passos(passos)):
+            self.assertEqual(a, b, q[1])
 
     def test_o_email_de_quem_ela_contatou_hoje_vem_marcado(self):
         """Revisor (16/12): o Fechar o dia só via quem tinha retorno para hoje; ligação fora disso e WhatsApp ficavam de fora."""
