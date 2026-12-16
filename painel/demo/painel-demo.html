@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nI5026FCYMF0tt+1hk+mDPydUlMRDAVOUsm4bgscqYk='; style-src 'sha256-GXquGx+5k+5dOIHAoXU9/yr2Mcaw76dyPBZLyTyeCQ8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CeNM9WlJchevT+6Gu5rAwqxtqeBCsrNP91t+oWdmbZ4='; style-src 'sha256-dtocx9qaN8FurXi6kp4mCPrLpUyuj2W7WcbXcLkesiw='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -409,11 +409,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .tempo{display:grid}
 .ev-t{display:grid;grid-template-columns:auto 1fr;gap:2px var(--e3);padding:var(--e3) 0;border-top:1px solid var(--traco)}
 .ev-t:first-child{border-top:0}
-.ev-t .ic{width:32px;height:32px;border-radius:var(--raio);background:var(--toque);display:grid;place-items:center;grid-row:1 / span 3;color:var(--suave)}
+.ev-t .ic{width:32px;height:32px;border-radius:var(--raio);background:var(--toque);display:grid;place-items:center;grid-row:span 3;color:var(--suave)}
 .ev-t .l1{display:flex;gap:var(--e2);align-items:baseline;flex-wrap:wrap}
 .ev-t .l1 b{font-weight:var(--p-medio)}
 .ev-t .l1 .q{font-size:var(--t-meta);color:var(--suave);margin-left:auto}
-.ev-t .tirar{grid-column:2;justify-self:start;padding-left:0}
 .ev-t .c{white-space:pre-wrap;font-size:var(--t-corpo);overflow-wrap:anywhere}
 .ev-t .o{font-size:var(--t-meta);color:var(--suave)}
 .tarefa-l{display:flex;align-items:center;gap:6px;min-height:52px;border-top:1px solid var(--traco)}
@@ -1944,7 +1943,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       novaAtividade("anotacao", e === "feito" ? "Respondeu" : "Sem resposta", "Marcado em Tarefas: " + it.motivo, a.contato_id, a.negocio_id, { resultado: e === "feito" ? "respondeu" : "sem_resposta" });
       return e === "feito" ? cumprirRetorno(a.contato_id) : "";
     }
-    if (a.tipo === "contato" && e === "pendente" && contatadoHoje(a.contato_id)) return ". O contato de hoje continua na ficha; se foi engano, tire por lá";
+    if (a.tipo === "contato" && e === "pendente" && contatadoHoje(a.contato_id)) return ". O contato registrado hoje continua na ficha";
     if (a.tipo === "tarefa") { atualizar("atividades", a.atividade_id, { feito: e === "feito" ? 1 : 0 }); tarefaMudou(a.atividade_id, e === "feito"); }
     if (a.tipo === "cobranca") atualizar("combinados", a.combinado_id, { cobrado_em: e === "feito" ? agora() : "" });
     if (a.tipo === "problema") { atualizar("atividades", a.atividade_id, { feito: e === "feito" ? 1 : 0 }); /* Resolvido no dia vale como na ficha (igual ao servidor) */
@@ -2239,9 +2238,8 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     associados("contato", cid, "negocio").forEach(function (nid) { var n = um("negocios", nid); if (n && n.etapa !== "Encerrado") negs.push({ id: n.id, titulo: n.titulo, valor: n.valor, valor_rotulo: dinheiro(n.valor), etapa: n.etapa, funil: n.funil, dias_na_etapa: diasEntre(n.etapa_desde, h) }); });
     var ps = pedidosDe(cid), ano = ps.filter(function (p) { return diasEntre(p.data, h) <= 365; }), total = 0;
     ano.forEach(function (p) { total += Math.round(p.valor * 100); }); total = total / 100;  /* soma em centavos, igual ao servidor */
-    var registrados = plano(h, "registrados", {});
     var linha = atividadesDe(cid).reverse().map(function (a) {
-      return { id: a.id, pode_tirar: !!registrados[String(a.id)], tipo: a.tipo, tipo_rotulo: NOME_TIPO[a.tipo] || a.tipo, titulo: a.resultado === "problema" && a.feito ? "Problema resolvido" : a.titulo, /* igual ao servidor */ corpo: a.corpo, quando: a.quando, quando_rotulo: a.quando ? ddmm(a.quando) : "",
+      return { id: a.id, tipo: a.tipo, tipo_rotulo: NOME_TIPO[a.tipo] || a.tipo, titulo: a.resultado === "problema" && a.feito ? "Problema resolvido" : a.titulo, /* igual ao servidor */ corpo: a.corpo, quando: a.quando, quando_rotulo: a.quando ? ddmm(a.quando) : "",
         origem: a.origem, origem_rotulo: NOME_ORIGEM[a.origem] || a.origem, feito: !!a.feito, vence: a.vence, vence_rotulo: rotuloData(a.vence, h) };
     });
     ps.slice(-3).reverse().forEach(function (p) {
@@ -2412,17 +2410,12 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     grupo("Contato registrado", function () { feitoFicaNoDia(function () {
       contatoNovo(cid);
       var n = negocioAberto(cid);
-      var aid = novaAtividade(b.tipo, NOME_TIPO[b.tipo], texto, cid, n ? n.id : null, { resultado: res });
-      var era = passoGravado(cid), retornos = todos("retornos", function (r) { return r.contato_id === cid; }).map(function (r) { return r.id; });
+      novaAtividade(b.tipo, NOME_TIPO[b.tipo], texto, cid, n ? n.id : null, { resultado: res });
       if (cumpriu) fecharPasso(cid, novo, igual);
       else if (passo || data) mudarProximoDoCliente(cid, passo || ant[0], data);
       /* igual ao servidor: registrar a ligação feita resolve o "Ligar" da nota baixa */
       notas = b.tipo === "ligacao" && res === "respondeu" ? atividadesDe(cid).filter(function (a) { return a.resultado === "detrator" && !a.feito; }) : [];
       notas.forEach(function (a) { atualizar("atividades", a.id, { feito: 1 }); });
-      var registrados = plano(hoje(), "registrados", {});
-      registrados[String(aid)] = { notas: notas.map(function (a) { return a.id; }), tarefa: igual ? igual.id : null, antes: era, depois: passoGravado(cid), respondeu: res === "respondeu",
-        retornos: todos("retornos", function (r) { return r.contato_id === cid && retornos.indexOf(r.id) < 0; }).map(function (r) { return r.id; }) };
-      definirPlano(hoje(), "registrados", registrados);
     }, cumpriu && !naoChamarDe(c) ? [cid, motivoAtraso(ant[1], ant[0]), ant[1]] : null, igual ? "c-" + cid : ""); });
     var sobreRetorno = cumpriu ? ". Retorno de " + ddmm(ant[1]) + " feito" + (novo ? "" : ", sem próximo passo marcado")
       : vencido && res === "sem_resposta" ? ". O retorno de " + ddmm(ant[1]) + " continua" : "";
@@ -2433,36 +2426,6 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var falta = res === "respondeu" && b.tipo !== "anotacao" ? faltaCumprir(cid) : null;
     if (falta) r.cumprir = falta;
     return r;
-  }
-  function passoGravado(cid) { var c = um("contatos", cid); return { proximo_passo: c.proximo_passo, proximo_data: c.proximo_data, proximo_desde: c.proximo_desde }; }
-  function mesmoPasso(a, b) { return a.proximo_passo === b.proximo_passo && a.proximo_data === b.proximo_data && a.proximo_desde === b.proximo_desde; }
-  /* tira o contato registrado hoje por engano e desfaz só o que ele mudou (igual ao servidor, tirar_contato) */
-  function tirarContato(aid) {
-    var h = hoje(), registrados = plano(h, "registrados", {}), info = registrados[String(aid)], fim = "";
-    if (!info || !um("atividades", aid)) throw new Erro("Só dá para tirar um contato registrado hoje.", 404);
-    var cid = primeiro("atividade", aid, "contato"); delete registrados[String(aid)];
-    var outro = atividadesDe(cid).map(function (x) { return x.id !== aid && registrados[String(x.id)]; }).filter(function (r) { return r && r.respondeu; })[0];
-    var mudou = !mesmoPasso(info.antes, info.depois);
-    grupo("Contato tirado", function () {
-      apagar("atividades", aid);
-      if (outro && info.respondeu) {
-        if (mudou && mesmoPasso(outro.antes, info.depois)) outro.antes = info.antes;
-        outro.notas = outro.notas.concat(info.notas); outro.retornos = outro.retornos.concat(info.retornos); outro.tarefa = outro.tarefa || info.tarefa;
-      } else {
-        info.notas.forEach(function (n) { atualizar("atividades", n, { feito: 0 }); });
-        if (mudou && mesmoPasso(passoGravado(cid), info.depois)) { devolverPasso(cid, info); fim = ". O próximo passo de antes voltou"; }
-        else if (mudou && !mesmoPasso(passoGravado(cid), info.antes)) fim = ". O próximo passo que você escreveu depois continua";
-      }
-      definirPlano(h, "registrados", registrados);
-    });
-    return { ok: true, desfazer: true, mensagem: "Contato tirado da ficha" + fim };
-  }
-  function devolverPasso(cid, info) {
-    var h = hoje();
-    atualizar("contatos", cid, info.antes);
-    info.retornos.forEach(function (r) { apagar("retornos", r); });
-    if (info.tarefa) { atualizar("atividades", info.tarefa, { feito: 0 }); tarefaMudou(info.tarefa, false); }
-    [["feitos", "c-" + cid], ["retornos_feitos", String(cid)]].forEach(function (x) { var g = plano(h, x[0], {}); if (g[x[1]]) { delete g[x[1]]; definirPlano(h, x[0], g); } });
   }
   function concluirTarefa(id, b) {
     var a = um("atividades", id); if (!a || a.tipo !== "tarefa") throw new Erro("Tarefa não encontrada.", 404);
@@ -3895,7 +3858,6 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     ["POST", /^\/api\/reunioes\/(\d+)\/analisar$/, function (q, c, i) { return analisar(i); }],
     ["POST", /^\/api\/combinados\/(\d+)$/, function (q, c, i) { return marcarCombinado(i, c); }],
     ["GET", /^\/api\/combinados\/(\d+)\/cobranca$/, function (q, c, i) { return cobranca(i); }],
-    ["POST", /^\/api\/contatos\/(\d+)\/tirar$/, function (q, c, i) { return tirarContato(i); }],
     ["POST", /^\/api\/problemas\/(\d+)$/, function (q, c, i) { return resolverProblema(i, c); }],
     ["POST", /^\/api\/agenda\/(\d+)\/convite$/, function (q, c, i) { return enviarConvite(i); }],
     ["POST", /^\/api\/relogio$/, function (q, c) { return mudarRelogio(c); }],
@@ -5819,8 +5781,7 @@ function telaFicha(id, lado) {
           a.corpo ? el("div", { "class": "c", text: a.corpo }) : null,
           el("div", { "class": "o", text: a.tipo_rotulo === a.origem_rotulo ? a.tipo_rotulo : a.tipo_rotulo + ", " + a.origem_rotulo }),
           /* rodada das 5h de 11/12 (vendedora: "não achei onde confirmar"): o lado pessoal a confirmar se resolve aqui */
-          aConfirmar(a) ? botoesPessoal(a, "") : null,
-          a.pode_tirar ? botao("Tirar, foi engano", { "class": "bt quieto pequeno tirar", k: "f-tirar:" + a.id, "aria-label": "Tirar, foi engano: " + a.titulo + " de hoje" }, function () { agir("POST", "/api/contatos/" + a.id + "/tirar", {}); }) : null]);
+          aConfirmar(a) ? botoesPessoal(a, "") : null]);
       })) : el("p", { "class": "nota", text: "Nenhum contato registrado ainda." })]);
     var pr = f.proxima_reuniao;
     var combs = blocoCombinados(f.combinados, pr ? "Combinados abertos antes da reunião de " + pr.data_rotulo : "Combinados", !!pr);

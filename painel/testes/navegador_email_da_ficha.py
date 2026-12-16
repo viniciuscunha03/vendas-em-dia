@@ -71,22 +71,6 @@ def rodar(b, largo, falhas):
     conferir(not pg.locator("[data-k=f-email-meio]").count() and pg.input_value("[data-k=em-assunto]") == "", "o e-mail enviado voltou como rascunho")
     pg.click("[data-k=fechar-folha]")
 
-    # usuária de teste (16/12): o contato registrado por engano sai pela linha do tempo, com um toque
-    pg.goto(DEMO + "#/clientes/4")
-    pg.wait_for_timeout(500)
-    antes = pg.inner_text("[data-k=f-ultimo]")
-    pg.evaluate("agir('POST', '/api/clientes/4/registrar', { tipo: 'whatsapp', resultado: 'respondeu' })")
-    tirar = pg.locator("[data-k^='f-tirar:']")
-    tirar.wait_for()
-    conferir(tirar.count() == 1 and tirar.bounding_box()["height"] >= 44, "Tirar, foi engano devia aparecer uma vez, com 44 px")
-    conferir(pg.evaluate("e => Math.abs(e.getBoundingClientRect().left - e.closest('.ev-t').querySelector('.l1').getBoundingClientRect().left) < 2", tirar.element_handle()), "Tirar fora da coluna do texto")
-    tirar.scroll_into_view_if_needed()
-    pg.screenshot(path="/tmp/tirar-%s.png" % nome)
-    tirar.evaluate("e => e.click()")
-    pg.wait_for_timeout(500)
-    conferir(not pg.locator("[data-k^='f-tirar:']").count() and pg.inner_text("[data-k=f-ultimo]") == antes, "tirar o contato não devolveu o último contato")
-    conferir("Contato tirado da ficha. O próximo passo de antes voltou" in pg.inner_text("body"), "o aviso não diz que o contato saiu")
-
     for cid, aba in ((21, "consumidor"), (1, "lojistas")):
         pg.goto(DEMO + "#/clientes/%d" % cid)
         pg.wait_for_timeout(500)

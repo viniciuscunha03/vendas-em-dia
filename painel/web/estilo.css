@@ -399,11 +399,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .tempo{display:grid}
 .ev-t{display:grid;grid-template-columns:auto 1fr;gap:2px var(--e3);padding:var(--e3) 0;border-top:1px solid var(--traco)}
 .ev-t:first-child{border-top:0}
-.ev-t .ic{width:32px;height:32px;border-radius:var(--raio);background:var(--toque);display:grid;place-items:center;grid-row:1 / span 3;color:var(--suave)}
+.ev-t .ic{width:32px;height:32px;border-radius:var(--raio);background:var(--toque);display:grid;place-items:center;grid-row:span 3;color:var(--suave)}
 .ev-t .l1{display:flex;gap:var(--e2);align-items:baseline;flex-wrap:wrap}
 .ev-t .l1 b{font-weight:var(--p-medio)}
 .ev-t .l1 .q{font-size:var(--t-meta);color:var(--suave);margin-left:auto}
-.ev-t .tirar{grid-column:2;justify-self:start;padding-left:0}
 .ev-t .c{white-space:pre-wrap;font-size:var(--t-corpo);overflow-wrap:anywhere}
 .ev-t .o{font-size:var(--t-meta);color:var(--suave)}
 .tarefa-l{display:flex;align-items:center;gap:6px;min-height:52px;border-top:1px solid var(--traco)}
