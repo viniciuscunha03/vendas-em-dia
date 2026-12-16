@@ -790,6 +790,7 @@
     var texto = limpo(c.corpo, 5000, true, "texto do e-mail"), cli = primeiro("conversa", cv.id, "contato");
     var trava = semRespostaPossivel(cv);
     if (trava) exigirPodeChamar(trava);
+    exigirEmailNovo([cv], texto);
     grupo("E-mail enviado", function () {
       var env = CON.email.enviar(cv.gmail_thread_id, cv.outro_email, "Re: " + cv.assunto, texto, agora());
       compensar("email", "desfazer_envio", { mensagem_id: env.id });
@@ -1111,10 +1112,8 @@
       contatoNovo(cid);
       var n = negocioAberto(cid);
       novaAtividade(b.tipo, NOME_TIPO[b.tipo], texto, cid, n ? n.id : null, { resultado: res });
-      if (cumpriu) {
-        mudarProximoDoCliente(cid, novo, "");
-        if (igual) { atualizar("atividades", igual.id, { feito: 1 }); tarefaMudou(igual.id, true); }
-      } else if (passo || data) mudarProximoDoCliente(cid, passo || ant[0], data);
+      if (cumpriu) fecharPasso(cid, novo, igual);
+      else if (passo || data) mudarProximoDoCliente(cid, passo || ant[0], data);
       /* igual ao servidor: registrar a ligação feita resolve o "Ligar" da nota baixa */
       notas = b.tipo === "ligacao" && res === "respondeu" ? atividadesDe(cid).filter(function (a) { return a.resultado === "detrator" && !a.feito; }) : [];
       notas.forEach(function (a) { atualizar("atividades", a.id, { feito: 1 }); });
@@ -1138,6 +1137,7 @@
     var c = contato(cid); if (!c.email) throw new Erro("Este cliente não tem e-mail no registro.");
     exigirPodeChamar(c);
     var assunto = limpo(b.assunto, 160, true, "assunto"), texto = limpo(b.corpo, 5000, true, "texto do e-mail");
+    exigirEmailNovo(todos("conversas", function (v) { return v.outro_email.toLowerCase() === c.email.toLowerCase() && v.assunto === assunto; }), texto);
     grupo("E-mail enviado", function () { feitoFicaNoDia(function () {
       contatoNovo(cid);
       var env = CON.email.enviar("", c.email, assunto, texto, agora());
@@ -1148,13 +1148,38 @@
       novaAtividade("email", "E-mail: " + assunto, texto, cid, null, { origem: "gmail", externos: { gmail_thread_id: env.thread_id } });
       marcarCobrado(b.combinado_id);
     }); });
-    return { ok: true, mensagem: "E-mail enviado" + sufixo("email"), desfazer: true };
+    return comPasso(cid, { ok: true, mensagem: "E-mail enviado" + sufixo("email"), desfazer: true });
+  }
+  /* o mesmo texto, no mesmo dia e assunto, sai uma vez só (igual ao servidor, _exigir_email_novo) */
+  function exigirEmailNovo(conversas, texto) {
+    conversas.forEach(function (cv) {
+      todos("mensagens", function (m) { return m.conversa_id === cv.id && m.minha && m.corpo === texto && m.quando.slice(0, 10) === hoje(); }, porChaves("id")).forEach(function (m) {
+        throw new Erro("Este e-mail já foi enviado hoje às " + m.quando.slice(11, 16) + ". Para mandar outro, mude o texto.", 409);
+      });
+    });
+  }
+  /* enviada a mensagem, a ficha pergunta se o próximo passo está feito (igual ao servidor, _com_passo) */
+  function comPasso(cid, r) {
+    var passo = proximoDoCliente(um("contatos", cid))[0];
+    if (passo) r.cumprir = { passo: true, texto: passo };
+    return r;
   }
   function mudarProximo(cid, b) {
-    contato(cid);
+    var c = contato(cid); if (b.feito === true) return proximoFeito(c);
     var passo = limpo(b.proximo_passo, 140, false, "próximo passo"), data = dataValida(b.proximo_data);
     grupo("Próximo passo salvo", function () { feitoFicaNoDia(function () { mudarProximoDoCliente(cid, passo, data); }); });
     return { ok: true, mensagem: "Próximo passo salvo", desfazer: true };
+  }
+  function proximoFeito(c) {
+    var pr = proximoDoCliente(c); if (!pr[0]) throw new Erro("Este cliente não tem próximo passo para marcar como feito.");
+    var igual = tarefaIgual(c.id, pr[0], pr[1]), venceu = !!pr[1] && pr[1] <= hoje();
+    grupo("Próximo passo feito", function () { feitoFicaNoDia(function () { fecharPasso(c.id, "", igual); },
+      venceu && !naoChamarDe(c) ? [c.id, motivoAtraso(pr[1], pr[0]), pr[1]] : null, igual ? "c-" + c.id : ""); });
+    return { ok: true, mensagem: "Próximo passo feito", desfazer: true };
+  }
+  function fecharPasso(cid, novo, igual) {  /* igual a _fechar_passo */
+    mudarProximoDoCliente(cid, novo, "");
+    if (igual) { atualizar("atividades", igual.id, { feito: 1 }); tarefaMudou(igual.id, true); }
   }
   function whatsapp(cid) {
     var c = contato(cid); exigirPodeChamar(c);
@@ -1188,7 +1213,7 @@
         inserir("combinados", { evento_id: null, contato_id: cid, negocio_id: nid, quem: "Nós", tipo: "tarefa", texto: tc, data: prom.prazo, atividade_id: aid, cumprido: 0, criado_em: agora() });
       }
     }); });
-    return { ok: true, mensagem: "Mensagem registrada" + (prom ? ". Promessa virou combinado até " + ddmm(prom.prazo) : ""), desfazer: true };
+    return comPasso(cid, { ok: true, mensagem: "Mensagem registrada" + (prom ? ". Promessa virou combinado até " + ddmm(prom.prazo) : ""), desfazer: true });
   }
 
   /* ------------------------------------------------------------ Funil */

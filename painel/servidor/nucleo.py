@@ -1126,6 +1126,7 @@ class Painel(Reunioes):
         trava = self._sem_resposta_possivel(cv, self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id"))
         if trava:
             self.exigir_pode_chamar(trava)
+        self._exigir_email_novo([cv], texto)
         with self.reg.grupo("E-mail enviado"):
             env = self.con["email"].enviar(cv["gmail_thread_id"], cv["outro_email"], "Re: " + cv["assunto"], texto, self.agora())
             self.reg.compensar("email", "desfazer_envio", {"mensagem_id": env["id"]})
@@ -1644,10 +1645,7 @@ class Painel(Reunioes):
             self.nova_atividade(tipo, NOME_TIPO[tipo], texto, cid, neg["id"] if neg else None, resultado=resultado)
             if cumpriu:
                 novo = passo if passo != antigo_passo else ""
-                self.mudar_proximo_do_cliente(cid, novo, "")
-                if igual:
-                    self.reg.atualizar("atividades", igual["id"], {"feito": 1})
-                    self.tarefa_mudou(igual["id"], True)
+                self._fechar_passo(cid, novo, igual)
             elif passo or data:
                 self.mudar_proximo_do_cliente(cid, passo or antigo_passo, data)  # o passo que a ficha mostra, também o da base
             # usuária de teste (13/12, cenário do detrator): registrar na ficha a ligação feita resolve o "Ligar" da nota baixa
@@ -1690,6 +1688,7 @@ class Painel(Reunioes):
         self.exigir_pode_chamar(c)
         assunto = u.limpo(corpo.get("assunto"), 160, True, "assunto")
         texto = u.limpo(corpo.get("corpo"), 5000, True, "texto do e-mail")
+        self._exigir_email_novo(self.reg.todos("conversas", "lower(outro_email)=? AND assunto=?", (c["email"].lower(), assunto)), texto)
         with self.reg.grupo("E-mail enviado"), self._feito_fica_no_dia():
             self._contato_novo(cid)
             env = self.con["email"].enviar("", c["email"], assunto, texto, self.agora())
@@ -1702,15 +1701,49 @@ class Painel(Reunioes):
                                            "quando": self.agora(), "corpo": texto, "minha": 1})
             self.nova_atividade("email", "E-mail: " + assunto, texto, cid, origem="gmail", gmail_thread_id=env["thread_id"])
             self.marcar_cobrado(corpo.get("combinado_id"))
-        return {"ok": True, "mensagem": "E-mail enviado" + self._sufixo("email"), "desfazer": True}
+        return self._com_passo(cid, {"ok": True, "mensagem": "E-mail enviado" + self._sufixo("email"), "desfazer": True})
+
+    def _exigir_email_novo(self, conversas, texto):
+        """Descoberta de 16/12, defeito 2: dois envios iguais seguidos saíam os dois. O mesmo texto para a mesma pessoa, no
+        mesmo dia e assunto, sai uma vez só; desfeito o envio, pode de novo. Igual na demonstração (exigirEmailNovo)."""
+        for cv in conversas:
+            for m in self.reg.todos("mensagens", "conversa_id=? AND minha=1 AND corpo=?", (cv["id"], texto), "id"):
+                if m["quando"][:10] == self.hoje():
+                    raise Erro("Este e-mail já foi enviado hoje às %s. Para mandar outro, mude o texto." % m["quando"][11:16], 409)
+
+    def _com_passo(self, cid, r):
+        """Descoberta de 16/12, defeito 4: enviado o e-mail prometido, a ficha seguia mandando enviar. O painel não sabe se a
+        mensagem era essa: pergunta no próximo passo, e ela dá baixa com um toque. Igual na demonstração (comPasso)."""
+        passo = self.proximo_do_cliente(self.reg.um("contatos", cid))[0]
+        return dict(r, cumprir={"passo": True, "texto": passo}) if passo else r
 
     def mudar_proximo(self, cid, corpo):
-        self.contato(cid)
+        c = self.contato(cid)
+        if corpo.get("feito") is True:
+            return self._proximo_feito(c)
         passo = u.limpo(corpo.get("proximo_passo"), 140, False, "próximo passo")
         data = u.data_valida(corpo.get("proximo_data"))
         with self.reg.grupo("Próximo passo salvo"), self._feito_fica_no_dia():
             self.mudar_proximo_do_cliente(cid, passo, data)
         return {"ok": True, "mensagem": "Próximo passo salvo", "desfazer": True}
+
+    def _proximo_feito(self, c):
+        passo, data = self.proximo_do_cliente(c)
+        if not passo:
+            raise Erro("Este cliente não tem próximo passo para marcar como feito.")
+        igual = self.tarefa_igual(c["id"], passo, data)
+        venceu = bool(data) and data <= self.hoje()
+        with self.reg.grupo("Próximo passo feito"), self._feito_fica_no_dia(
+                (c["id"], motivo_atraso(data, passo), data) if venceu and not self.nao_chamar(c) else None, "c-%d" % c["id"] if igual else ""):
+            self._fechar_passo(c["id"], "", igual)
+        return {"ok": True, "mensagem": "Próximo passo feito", "desfazer": True}
+
+    def _fechar_passo(self, cid, novo, igual):
+        """O próximo passo foi feito: fica só o novo, se houver, e a tarefa ou o combinado igual fecha junto."""
+        self.mudar_proximo_do_cliente(cid, novo, "")
+        if igual:
+            self.reg.atualizar("atividades", igual["id"], {"feito": 1})
+            self.tarefa_mudou(igual["id"], True)
 
     def whatsapp(self, cid):
         c = self.contato(cid)
@@ -1766,8 +1799,8 @@ class Painel(Reunioes):
                                           vence=prom["prazo"], feito=0, origem="whatsapp")
                 self.reg.inserir("combinados", {"evento_id": None, "contato_id": cid, "negocio_id": nid, "quem": "Nós", "tipo": "tarefa",
                                                 "texto": tc, "data": prom["prazo"], "atividade_id": aid, "cumprido": 0, "criado_em": self.agora()})
-        return {"ok": True, "mensagem": "Mensagem registrada" + (". Promessa virou combinado até " + u.ddmm(prom["prazo"]) if prom else ""),
-                "desfazer": True}
+        return self._com_passo(cid, {"ok": True, "desfazer": True, "mensagem": "Mensagem registrada"
+                                     + (". Promessa virou combinado até " + u.ddmm(prom["prazo"]) if prom else "")})
 
     # ================================================================ Funil
     def funil(self, nome):
