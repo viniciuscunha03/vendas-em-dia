@@ -809,10 +809,9 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
   .comb-agenda .grade-3 > .campo:first-child{grid-column:1 / -1}
 }
 @media (max-width:374px){
-  .aba{font-size:12px}
+  .aba .rot{font-size:11px;letter-spacing:-.03em}
 }
 @media (max-width:359px){
-  .aba .rot{letter-spacing:-.035em}
   .agora-botoes .bt{font-size:var(--t-meta)}
   .contas{gap:2px}
   .contas .conta{padding-inline:var(--e2)}

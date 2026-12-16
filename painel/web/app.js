@@ -1285,8 +1285,11 @@ function conversaEnviada(c, proxima, celular) {
   /* usuária de teste (15/12): no celular o aviso preto tapava o Abrir a próxima por 7 segundos; aqui ele entra na tela, por
      último, para o texto dele ficar onde estava o Enviar (o segundo de dois toques seguidos não abre nem manda nada) */
   var aviso = celular ? avisoNoFluxo(": " + CX.enviada.nome, "conv-aviso") : null;
-  return el("div", { "class": "compor enviada" + (celular ? " compor-preso" : ""), k: "conv-enviada" }, aviso ? [prox, aviso] : [
+  var cartao = el("div", { "class": "compor enviada" + (celular ? " compor-preso" : ""), k: "conv-enviada" }, aviso ? [prox, aviso] : [
     el("p", { "class": "enviada-tx", role: "status" }, [icone("check", 18), el("span", { text: "Resposta enviada para " + CX.enviada.nome + "." })]), prox]);
+  /* a resposta era mais alta: sem esse espaço acima, o atalho do cliente subia para onde estava o Enviar (revisor, 16/12) */
+  if (celular) requestAnimationFrame(function () { cartao.style.marginTop = Math.max(0, CX.enviada ? CX.enviada.alto - cartao.offsetHeight : 0) + "px"; });
+  return cartao;
 }
 function telaConversa(c, proxima) {
   /* tarefa 14: no celular, a resposta (sugestão e Enviar) aparece sem rolar: só a última mensagem aberta
@@ -1326,7 +1329,7 @@ function telaConversa(c, proxima) {
       avisar(r.mensagem + ": " + nome, true); CX.grupo = "precisa";
       /* 14/12 (usuária de teste, risco): a próxima conversa abria com a resposta pronta e o Enviar no mesmo lugar, e dois
          toques mandavam o e-mail errado. Agora fica a conversa enviada, com o aviso e o botão da próxima, que só abre. */
-      CX.enviada = { id: c.id, nome: nome };
+      CX.enviada = { id: c.id, nome: nome, alto: enviar.closest(".compor").offsetHeight };
       if (ESTADO.rota !== "caixa/" + c.id) { location.hash = "#/caixa/" + c.id; return; }
       return atualizar();
     }, function (e) { enviar.disabled = false; erro.textContent = e.message; });
