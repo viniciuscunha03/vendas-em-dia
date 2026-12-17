@@ -138,8 +138,8 @@ var PE_PESSOAL = null;
    frase mais curta, dizendo que o lado pessoal não vai no Confirmar tudo. */
 /* usuária de teste (12/12, 11h: "dois Levar para a ficha e um Confirmar tudo, não sei qual tocar"): Confirmar tudo leva
    junto o que está marcado no bloco da ficha; o bloco da revisão perde o botão próprio e fica um Levar para a ficha só. */
-/* usuária de teste (16/12): a frase era comprida; a marca do lado pessoal já diz "Só vai se marcar" */
-var PE_DIZ = "Confirmar tudo grava a revisão, com as tarefas, e leva à ficha o marcado. Levar para a ficha não confirma as tarefas.";
+/* usuária de teste (16/12): a frase era comprida; saiu a repetição, ficou a promessa do lado pessoal */
+var PE_DIZ = "Confirmar tudo grava a revisão, com as tarefas, e leva à ficha o marcado; o lado pessoal só se marcar. Levar para a ficha não confirma as tarefas.";
 var PE_DIZ_SO = "Confirmar tudo grava a revisão inteira, com as tarefas.";
 /* usuária de teste (12/12, 11h): marcou o lado pessoal, tocou Confirmar tudo e as caixas voltaram desmarcadas.
    As marcas desta reunião ficam guardadas enquanto a página está aberta, para a tela seguinte mostrar o que ela marcou. */
@@ -179,7 +179,7 @@ function blocoFicha(f, id, cliente, gravados, comBotao) {
       el("ul", null, itens.map(function (t, i) { return caixa(nome, i, t, k + ":" + i); }))]) : null;
   }
   var erro = erroCampo();
-  var bt = null, nao = null;
+  var bt = null;
   function marcadas() {
     var corpo = { etapa: false, dados: [], pessoal: [], lembretes: [] };
     marcas.forEach(function (m) { if (!m.c.checked) return; if (m.nome === "etapa") corpo.etapa = true; else corpo[m.nome].push(m.i); });
@@ -197,7 +197,6 @@ function blocoFicha(f, id, cliente, gravados, comBotao) {
   if (!levada) {
     if (comBotao) {
       bt = botao("Levar para a ficha", { "class": "bt cheio", k: "pos-levar-ficha" }, function () { levar(null); });
-      nao = botao("Não levar nada", { "class": "bt quieto", k: "pos-nao-levar" }, function () { agir("POST", "/api/pos/" + id + "/ficha", { dispensar: true }); });
     }
     LEVAR_FICHA = levar;
     MARCAS_FICHA = marcadas;
@@ -214,7 +213,7 @@ function blocoFicha(f, id, cliente, gravados, comBotao) {
     grupo("Lado pessoal: marque o que guardar", "pessoal", f.pessoal, "ficha-pessoal"),
     grupo("Lembrete (não é tarefa)", "lembretes", f.lembretes, "ficha-lembretes"),
     erro,
-    bt ? el("div", { "class": "fila" }, [bt, nao]) : null,
+    bt,
     levada && cliente ? link("Ver na ficha", "#/clientes/" + cliente.id, { "class": "bt quieto", k: "pos-ver-ficha" }) : null]);
   /* as caixas do pé nascem junto com as do bloco (acima) */
   /* rodada das 11h de 11/12 (vendedora, 10h21: o pé ocupava 44% da tela em 390 px): as caixas ficam numa linha que abre e fecha */
@@ -251,18 +250,19 @@ function blocoConferencia(id, k, origemTexto) {
     })) : null]);
 }
 /* descoberta de 16/12, defeito 6: o próximo passo que a conversa não tratou continua na ficha; um toque troca pela tarefa nova */
-var PASSO_POS = null;
-function perguntaPasso(id) {
-  var p = PASSO_POS && PASSO_POS.id === id ? PASSO_POS : null;
+var PASSO_POS = null, CRIADO_POS = null;  /* o que a confirmação criou, para a tela Reunião registrada não mudar de frase a cada toque */
+function perguntaPasso(id, passoAgora) {
+  /* revisor (17/12): só enquanto o passo da ficha ainda é aquele; o que ela escreveu depois não se apaga */
+  var p = PASSO_POS && PASSO_POS.id === id && PASSO_POS.texto === passoAgora ? PASSO_POS : null;
   return p ? el("section", { "class": "papel passo-pos", k: "pos-passo", "aria-label": "O próximo passo de antes da reunião" }, [
     el("p", null, ["O próximo passo da ficha continua: ", el("b", { text: p.texto + "." })]),
-    el("p", { text: "A reunião resolveu isso?" }),
-    el("div", { "class": "fila" }, [
+    p.fica ? null : el("p", { text: "A reunião resolveu isso?" }),
+    p.fica ? null : el("div", { "class": "fila" }, [
       botao("Resolveu", { "class": "bt contorno", k: "pos-passo-sim" }, function () {
         PASSO_POS = null;
-        agir("POST", "/api/clientes/" + p.cid + "/proximo", { feito: true, proximo_passo: p.depois.passo, proximo_data: p.depois.data });
+        agir("POST", "/api/clientes/" + p.cid + "/proximo", { feito: true, de: p.texto, proximo_passo: p.depois.passo, proximo_data: p.depois.data }).catch(function () { atualizar(); });
       }),
-      botao("Ainda não", { "class": "bt quieto", k: "pos-passo-nao" }, function () { PASSO_POS = null; atualizar(); })])]) : null;
+      botao("Ainda não", { "class": "bt quieto", k: "pos-passo-nao" }, function () { p.fica = true; atualizar(); })])]) : null;
 }
 TELAS.pos = function (args) {
   var id = parseInt(args[0], 10);
@@ -354,8 +354,8 @@ TELAS.pos = function (args) {
       var corpo = { campos: v, quais: pend, encerrar: quais.length > 1 || !!tudo };  /* revisor (13/12): Confirmar o resto com um campo só também encerra e leva a ficha */
       if (corpo.encerrar && marcasFicha) corpo.ficha = marcasFicha();  /* Confirmar tudo leva junto o marcado no bloco da ficha */
       api("POST", "/api/pos/" + id + "/confirmar", corpo).then(function (x) {
-        if (x.criado && x.criado.frase) POS.criado = x.criado.frase;
-        PASSO_POS = x.cumprir && r.cliente ? { id: id, cid: r.cliente.id, texto: x.cumprir.texto, depois: x.cumprir.depois } : null;
+        if (x.criado && x.criado.frase) CRIADO_POS = { id: id, frase: x.criado.frase };
+        if (pend.indexOf("tarefa") >= 0) PASSO_POS = x.cumprir && r.cliente ? { id: id, cid: r.cliente.id, texto: x.cumprir.texto, depois: x.cumprir.depois } : null;
         if (x.ficha_entrou && x.ficha_entrou.length && r.cliente) FICHA_ENTROU = { cid: r.cliente.id, itens: x.ficha_entrou };  /* Ver ficha mostra o que entrou */
         avisar(x.mensagem, x.desfazer);
         /* usuária de teste (16/12): o Falta levar para a ficha está no alto, e a tela ficava embaixo */
@@ -450,24 +450,27 @@ TELAS.pos = function (args) {
     var todos = r.campos.filter(function (k) { return gravados.indexOf(k) < 0 && !(k === "etapa" && !r.negocio) && !(k === "email" && r.nao_chamar); });
     var cab = topo("Registrar reunião", el("p", { "class": "sub-topo", text: r.evento.titulo + ", " + r.evento.data_rotulo + ", " + r.evento.inicio }), { href: "#/reunioes/" + id, rot: "Reunião" });
     if (r.evento.registrado) {
-      var frase = POS.criado;
+      var frase = CRIADO_POS && CRIADO_POS.id === id ? CRIADO_POS.frase : "";
       POS = { id: null, rasc: null, abertos: {}, origem: false, combs: null };
       var convite = r.criados.filter(function (k) { return k.tipo === "reuniao" && k.agenda && k.agenda.convite === "rascunho"; })[0];
       /* sessão das 04h de 12/12 (usuária de teste: "depois do Confirmar tudo achei que tinha acabado; o bloco fica lá embaixo"):
          o que falta levar para a ficha é dito logo abaixo do "Reunião registrada", com o botão de levar em destaque. */
       var fichaFalta = gravados.indexOf("ficha") < 0 ? blocoFicha(r.ficha, id, r.cliente, gravados, true) : null;
+      var mk = fichaFalta ? MARCAS_FICHA() : null, nadaMarcado = !!mk && !mk.etapa && !mk.dados.length && !mk.lembretes.length && !mk.pessoal.length;
       var falta = fichaFalta ? [r.ficha.etapa ? "a etapa sugerida" : "", r.ficha.dados.length ? plural(r.ficha.dados.length, "dado novo", "dados novos") : "",
         r.ficha.lembretes.length ? plural(r.ficha.lembretes.length, "lembrete", "lembretes") : ""].filter(Boolean) : [];
       /* quando falta levar algo, o bloco empurrava o Ver ficha duas telas para baixo no celular: ele sobe (revisor, 14/12) */
       var verFicha = r.cliente ? link("Ver ficha", "#/clientes/" + r.cliente.id, { "class": "bt quieto", k: "pos-ficha" }) : null;
       /* com a pergunta do próximo passo acima dos atalhos, o Ver ficha também sobe */
-      var pergunta = perguntaPasso(id), noAlto = fichaFalta || pergunta;
+      var pergunta = perguntaPasso(id, r.proximo_passo), noAlto = fichaFalta || pergunta;
       /* revisor (12/12, 04h49): o bloco vem logo abaixo do aviso, com um botão só de levar; atalhos e tarefas criadas depois */
       return [cab, el("main", { "class": "pos-main" }, [el("div", { "class": "feito-tela", role: "status" }, [el("span", { "class": "marca-ok", "aria-hidden": "true" }, icone("check", 22)),
-        el("b", { text: "Reunião registrada" }), el("span", { "class": "nota", text: frase ? "Criado: " + frase + "." : "Ficou tudo na ficha do cliente." }),
-        fichaFalta ? el("p", { "class": "falta-ficha", k: "pos-falta-ficha" }, [el("b", { text: "Falta levar para a ficha" }),
-          el("span", { text: (falta.length ? (falta.length > 1 ? falta.slice(0, -1).join(", ") + " e " + falta[falta.length - 1] : falta[0]).replace(/^./, function (c) { return c.toUpperCase(); }) + ". " : "")
-            + "Confira logo abaixo o que vai." })]) : null,
+        el("b", { text: "Reunião registrada" }), el("span", { "class": "nota", text: frase ? "Criado: " + frase + "." : "O registro está na ficha do cliente." }),
+        fichaFalta ? el("p", { "class": "falta-ficha", k: "pos-falta-ficha" }, [el("b", { text: nadaMarcado ? "Você não marcou nada para a ficha" : "Falta levar para a ficha" }),
+          el("span", { text: (falta.length ? (falta.length > 1 ? falta.slice(0, -1).join(", ") + " e " + falta[falta.length - 1] : falta[0]).replace(/^./, function (c) { return nadaMarcado ? "Ficaram de fora: " + c : c.toUpperCase(); }) + ". " : "")
+            + (nadaMarcado ? "Para levar algo, marque logo abaixo." : "Confira logo abaixo o que vai.") }),
+          /* usuária de teste (17/12): o Não levar ficava duas telas para baixo */
+          botao("Não levar", { "class": "bt contorno pequeno", k: "pos-nao-levar" }, function () { agir("POST", "/api/pos/" + id + "/ficha", { dispensar: true }); })]) : null,
         noAlto ? verFicha : null]),
         pergunta,
         fichaFalta,

@@ -1816,7 +1816,9 @@ class Painel(Reunioes):
         passo = u.limpo(corpo.get("proximo_passo"), 140, False, "próximo passo")
         data = u.data_valida(corpo.get("proximo_data"))
         if corpo.get("feito") is True:  # com passo e data, o feito dá lugar a eles
-            return self._proximo_feito(c, passo, data)
+            if corpo.get("de") and corpo["de"] != self.proximo_do_cliente(c)[0]:  # revisor (17/12): não apaga o passo escrito depois da pergunta
+                raise Erro("O próximo passo mudou. Confira na ficha.", 409)
+            return self._proximo_feito(c, passo, data if passo else "")
         with self.reg.grupo("Próximo passo salvo"), self._feito_fica_no_dia():
             self.mudar_proximo_do_cliente(cid, passo, data)
         return {"ok": True, "mensagem": "Próximo passo salvo", "desfazer": True}
@@ -1831,7 +1833,8 @@ class Painel(Reunioes):
                 (c["id"], motivo_atraso(data, passo), data) if venceu and not self.nao_chamar(c) else None, "c-%d" % c["id"] if igual else ""):
             self._contato_novo(c["id"])
             self._fechar_passo(c["id"], novo, igual, nova_data)
-        return {"ok": True, "mensagem": "Próximo passo feito" + (". Agora: " + novo if novo else ""), "desfazer": True}
+        return {"ok": True, "mensagem": "Próximo passo feito" + (". Agora: " + novo if novo else "")
+                + (". O problema aberto continua na ficha" if novo and self.problema_aberto(c["id"]) else ""), "desfazer": True}
 
     def _fechar_passo(self, cid, novo, igual, nova_data=""):
         """O próximo passo foi feito: fica só o novo, se houver, e a tarefa ou o combinado igual fecha junto.
@@ -1983,7 +1986,7 @@ class Painel(Reunioes):
                 "negocio": {"id": n["id"], "titulo": n["titulo"], "etapa": n["etapa"], "funil": n["funil"]} if n else None,
                 "etapas": self.funis[n["funil"]] if n else [], "campos": CAMPOS_POS, "sugestao": s,
                 "transcricao": bool(t), "proposta_livre": self.primeiro_livre(u.mais_dias(self.hoje(), 7), 45),
-                "criados": criados, "conferencia": conferencia}
+                "criados": criados, "conferencia": conferencia, "proximo_passo": self.proximo_do_cliente(co)[0] if co else ""}
 
     def ficha_da_analise(self, c, co, n):
         """Tarefa 16, item 4: o que a análise sugere para a ficha e que a vendedora confere (só mostra, não grava).
@@ -2023,16 +2026,16 @@ class Painel(Reunioes):
         s = dados["sugestao"]
         if not f or not cid or not s:
             raise Erro("Não há nada para levar à ficha.")
-        k = dados["conferencia"]
-        if k and not k["bate"]:
-            raise Erro("A análise não bate com a conversa. Confira antes de levar para a ficha.")
         ja = set(s["gravados"])
         if "ficha" in ja:
             return {"ok": True, "mensagem": "Já estava na ficha", "desfazer": False, "cliente_id": cid, "entrou": []}
         if corpo.get("dispensar") is True:  # usuária de teste (16/12): "Falta levar para a ficha" não aceitava "não quero levar"
             with self.reg.grupo("Nada levado para a ficha"):
                 self.reg.atualizar("sugestoes", s["id"], {"gravados": json.dumps(sorted(ja | {"ficha"}))})
-            return {"ok": True, "mensagem": "Nada levado para a ficha", "desfazer": True, "cliente_id": cid, "entrou": []}
+            return {"ok": True, "mensagem": "Certo. Na ficha fica só o registro da reunião", "desfazer": True, "cliente_id": cid, "entrou": []}
+        k = dados["conferencia"]
+        if k and not k["bate"]:
+            raise Erro("A análise não bate com a conversa. Confira antes de levar para a ficha.")
 
         def marcados(nome, lista):
             v = corpo.get(nome)

@@ -502,6 +502,8 @@ body.arrasto{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .conferir{padding:var(--e3);display:grid;gap:var(--e2);font-size:var(--t-meta)}
 .ficha-sugere{display:flex;flex-direction:column;gap:var(--e2);padding:var(--e4)}
 .passo-pos{display:grid;gap:var(--e2);padding:var(--e4);font-size:var(--t-corpo)}
+.falou-hoje{margin:0;font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--tinta)}
+.falta-ficha .bt{justify-self:start}
 .falta-ficha{display:grid;gap:var(--e1);margin:0;padding:var(--e3);border-radius:var(--raio);background:var(--toque)}
 .ficha-sugere .ficha-grupo ul{margin:var(--e1) 0 0;padding-left:var(--e4)}
 .ficha-sugere .ficha-grupo b{font-weight:var(--p-forte)}

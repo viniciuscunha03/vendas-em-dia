@@ -1210,7 +1210,10 @@
   }
   function mudarProximo(cid, b) {
     var c = contato(cid), passo = limpo(b.proximo_passo, 140, false, "próximo passo"), data = dataValida(b.proximo_data);
-    if (b.feito === true) return proximoFeito(c, passo, data);
+    if (b.feito === true) {
+      if (b.de && b.de !== proximoDoCliente(c)[0]) throw new Erro("O próximo passo mudou. Confira na ficha.", 409);  /* igual ao servidor */
+      return proximoFeito(c, passo, passo ? data : "");
+    }
     grupo("Próximo passo salvo", function () { feitoFicaNoDia(function () { mudarProximoDoCliente(cid, passo, data); }); });
     return { ok: true, mensagem: "Próximo passo salvo", desfazer: true };
   }
@@ -1219,7 +1222,7 @@
     var igual = tarefaIgual(c.id, pr[0], pr[1]), venceu = !!pr[1] && pr[1] <= hoje();
     grupo("Próximo passo feito", function () { feitoFicaNoDia(function () { contatoNovo(c.id); fecharPasso(c.id, novo, igual, novaData); },
       venceu && !naoChamarDe(c) ? [c.id, motivoAtraso(pr[1], pr[0]), pr[1]] : null, igual ? "c-" + c.id : ""); });
-    return { ok: true, mensagem: "Próximo passo feito" + (novo ? ". Agora: " + novo : ""), desfazer: true };
+    return { ok: true, mensagem: "Próximo passo feito" + (novo ? ". Agora: " + novo : "") + (novo && problemaAberto(c.id) ? ". O problema aberto continua na ficha" : ""), desfazer: true };
   }
   function fecharPasso(cid, novo, igual, novaData) {  /* igual a _fechar_passo */
     var c = um("contatos", cid), data = proximoDoCliente(c)[1];
@@ -1313,7 +1316,7 @@
     return { ficha: fichaDaAnalise(s ? s.conteudo : null, cid ? um("contatos", cid) : null, n), transcricao_origem: t ? t.origem : "",
       evento: { id: ev.id, titulo: ev.titulo, data_rotulo: rotuloDia(ev.inicio), inicio: ev.inicio.slice(11, 16), fim: ev.fim.slice(11, 16), local: ev.local, registrado: !!ev.registrado, passado: jaAconteceu(ev) },
       cliente: resumoCliente(cid), nao_chamar: !!cid && naoChamarDe(um("contatos", cid)), negocio: n ? { id: n.id, titulo: n.titulo, etapa: n.etapa, funil: n.funil } : null, etapas: n ? FUNIS[n.funil] : [], campos: CAMPOS_POS, sugestao: s,
-      transcricao: !!t, proposta_livre: primeiroLivre(maisDias(hoje(), 7), 45), criados: todos("combinados", function (k) { return k.evento_id === id; }, porChaves("id")).map(combT), conferencia: conf };
+      transcricao: !!t, proposta_livre: primeiroLivre(maisDias(hoje(), 7), 45), criados: todos("combinados", function (k) { return k.evento_id === id; }, porChaves("id")).map(combT), conferencia: conf, proximo_passo: cid ? proximoDoCliente(um("contatos", cid))[0] : "" };
   }
   function posConfirmar(id, b) {
     var d = pos(id), ev = um("eventos", id), cid = d.cliente ? d.cliente.id : null, n = d.negocio, campos = b.campos || {};
@@ -1391,14 +1394,14 @@
   function posParaFicha(id, b) {
     var d = pos(id), f = d.ficha, cid = d.cliente ? d.cliente.id : null, s = d.sugestao;
     if (!f || !cid || !s) throw new Erro("Não há nada para levar à ficha.");
-    if (d.conferencia && !d.conferencia.bate) throw new Erro("A análise não bate com a conversa. Confira antes de levar para a ficha.");
     var ja = {}; s.gravados.forEach(function (q) { ja[q] = 1; });
     if (ja.ficha) return { ok: true, mensagem: "Já estava na ficha", desfazer: false, cliente_id: cid, entrou: [] };
     if (b.dispensar === true) {  /* não quero levar (igual ao servidor) */
       ja.ficha = 1;
       grupo("Nada levado para a ficha", function () { atualizar("sugestoes", s.id, { gravados: JSON.stringify(Object.keys(ja).sort()) }); });
-      return { ok: true, mensagem: "Nada levado para a ficha", desfazer: true, cliente_id: cid, entrou: [] };
+      return { ok: true, mensagem: "Certo. Na ficha fica só o registro da reunião", desfazer: true, cliente_id: cid, entrou: [] };
     }
+    if (d.conferencia && !d.conferencia.bate) throw new Erro("A análise não bate com a conversa. Confira antes de levar para a ficha.");
     function marcados(nome, lista) {
       var v = b[nome]; if (!Array.isArray(v)) return [];
       var u = {}; v.forEach(function (i) { if (typeof i === "number" && i % 1 === 0 && i >= 0 && i < lista.length) u[i] = 1; });

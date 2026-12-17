@@ -166,6 +166,7 @@ function resolvidosDoDia(D) {
 }
 /* usuária de teste (15/12: "no Fechar o dia aparece só o nome; queria ver o que fiz") */
 function oQueFez(it) {
+  if (it.como === "tentou" && it.id) return ": volta amanhã";
   if (it.estado !== "feito") return "";
   if (it.acao.tipo === "email") return ": e-mail respondido";
   return { retorno: ": retorno feito", contato: ": contato feito", segue: ": contato feito" }[it.como] || "";

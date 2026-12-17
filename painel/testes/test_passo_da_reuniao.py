@@ -41,10 +41,17 @@ class TestPassoDaReuniao(unittest.TestCase):
 
     def test_resolveu_troca_pelo_passo_da_reuniao(self):
         r = self.pedir(*AURORA, SO_TAREFA, RESOLVEU)
-        self.assertEqual(r["mensagem"], "Próximo passo feito. Agora: " + TABELA)
+        self.assertEqual(r["mensagem"], "Próximo passo feito. Agora: " + TABELA + ". O problema aberto continua na ficha")
         self.assertEqual(self.passo(), (TABELA, "2026-12-09"))
         self.pedir(["POST", "/api/desfazer", {}])
         self.assertEqual(self.passo(), (CAIXAS, "2026-12-07"))
+
+    def test_resolveu_nao_apaga_o_passo_escrito_depois(self):
+        self.pedir(*AURORA, SO_TAREFA, ["POST", "/api/clientes/1/proximo", {"proximo_passo": "Cobrar a fábrica", "proximo_data": "2026-12-08"}])
+        st, r = chamar(self.p, RESOLVEU[0], RESOLVEU[1], dict(RESOLVEU[2], de=CAIXAS))
+        self.assertEqual((st, r["erro"]), (409, "O próximo passo mudou. Confira na ficha."))
+        self.assertEqual(self.passo(), ("Cobrar a fábrica", "2026-12-08"))
+        self.assertEqual(self.pedir(["GET", "/api/pos/1"])["proximo_passo"], "Cobrar a fábrica")
 
     def test_mesmo_assunto_ou_sem_passo_troca_direto(self):
         # o Mercado Sol já tinha "Confirmar a reposição de dezembro"; a reunião traz "Confirmar reposição de dezembro"
@@ -64,7 +71,7 @@ class TestPassoDaReuniao(unittest.TestCase):
         self.pedir(["POST", "/api/pos/%d/confirmar" % eid, {"campos": {"resumo": c["resumo"]}, "quais": ["resumo"], "encerrar": True}])
         linha = len(self.pedir(["GET", "/api/clientes/13"])["linha"])
         r = self.pedir(["POST", "/api/pos/%d/ficha" % eid, {"dispensar": True}])
-        self.assertEqual((r["mensagem"], r["entrou"]), ("Nada levado para a ficha", []))
+        self.assertEqual((r["mensagem"], r["entrou"]), ("Certo. Na ficha fica só o registro da reunião", []))
         self.assertIn("ficha", self.pedir(["GET", "/api/pos/%d" % eid])["sugestao"]["gravados"])
         self.assertEqual(len(self.pedir(["GET", "/api/clientes/13"])["linha"]), linha)
         self.pedir(["POST", "/api/desfazer", {}])
@@ -84,7 +91,7 @@ class TestPassoDaReuniao(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "Node não instalado")
     def test_igual_na_demonstracao(self):
         cv = self.conversa_da(6)
-        passos = AURORA + [SO_TAREFA, FICHA, RESOLVEU, FICHA, ["GET", "/api/hoje"], ["GET", "/api/numeros"],
+        passos = AURORA + [SO_TAREFA, FICHA, ["GET", "/api/pos/1"], [RESOLVEU[0], RESOLVEU[1], dict(RESOLVEU[2], de=CAIXAS)], FICHA, ["GET", "/api/hoje"], ["GET", "/api/numeros"],
                            ["POST", "/api/pos/6/confirmar", {"campos": {"tarefa": {"titulo": "Confirmar reposição de dezembro", "data": "2026-12-15"}}, "quais": ["tarefa"]}],
                            ["GET", "/api/clientes/5"], ["POST", "/api/clientes/6/registrar", {"tipo": "ligacao", "resultado": "respondeu"}], ["GET", "/api/caixa/%d" % cv]]
         for x, py, js in zip(passos, [self.pedir(x) for x in passos], js_passos(passos)):
