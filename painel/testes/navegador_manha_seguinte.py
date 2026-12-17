@@ -108,7 +108,7 @@ def rodar(b, largo, falhas):
     conferir(soma[0] == soma[1] and "%d itens passam para amanhã" % soma[1] in texto, "a conta do Ver quais não bate: %s" % soma)
     quais = pg.inner_text(".quais-ficam")
     conferir("Casa Pimenta" not in pg.inner_text(".ficam-urg") and not [x for x in pg.locator(".ficam-urg li b").all_inner_texts() if x in quais], "o Ver quais repete os urgentes: " + quais)
-    conferir("Clientes parados" in quais and "Sem pedido há" not in quais and "Próximo passo: Dar retorno sobre a entrega atrasada" in quais, "o Ver quais não diz o motivo de cada um: " + quais)
+    conferir("Clientes parados" in quais and "Sem pedido há" not in quais and "Não estava na lista de hoje. Próximo passo: Dar retorno sobre a entrega atrasada" in quais, "o Ver quais não diz o motivo de cada um: " + quais)
     pg.locator(".quais-ficam").scroll_into_view_if_needed()
     foto("fechar")
     pg.keyboard.press("Escape")
@@ -192,6 +192,11 @@ def rodar(b, largo, falhas):
     dia = pg.evaluate("() => { var e = document.querySelector('[data-k=conv-dia]'), b = document.querySelector('[data-k=enviar]').getBoundingClientRect(); return [e.textContent, e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1, b.bottom <= innerHeight]; }")
     conferir(dia == ["Se a reunião não foi hoje, acerte no texto: \u201choje\u201d e \u201camanhã\u201d.", True, True], "o aviso do rascunho de outro dia: %s" % dia)
     foto("rascunho-dia-seguinte")
+    # ligou antes de mandar: o aviso do contato não esconde o das palavras de data
+    pg.evaluate("() => { window.BackendDemo.tratarSincrono('POST', '/api/clientes/1/registrar', {tipo: 'ligacao', resultado: 'respondeu', texto: 'Falamos'}); return atualizar(); }")
+    pg.wait_for_selector("[data-k=conv-falou]")
+    conferir("acerte no texto: \u201choje\u201d" in pg.inner_text("[data-k=conv-falou]"), "depois da ligação, o aviso das palavras de data some")
+    conferir(pg.locator("[data-k=enviar]").bounding_box()["y"] < 844 if not largo else True, "o Enviar saiu da tela")
     c.close()
 
 

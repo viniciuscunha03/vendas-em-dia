@@ -68,6 +68,7 @@ function diasNoTexto(t) {
     .map(function (d) { return "\u201c" + d + "\u201d"; }).join(" e ");
 }
 function telaConversa(c, proxima) {
+  var dias = c.sugestao ? "" : diasNoTexto(c.rascunho_texto), avisoDias = dias ? " Se a reunião não foi hoje, acerte no texto: " + dias + "." : "";
   /* tarefa 14: no celular, a resposta (sugestão e Enviar) aparece sem rolar: só a última mensagem aberta
      (as anteriores num toque) e a caixa de texto um pouco menor */
   var celular = !window.matchMedia("(min-width:900px)").matches;
@@ -133,8 +134,8 @@ function telaConversa(c, proxima) {
          no celular, só a origem e a hora, e a base vai para baixo, junto do aviso, para a resposta e o Enviar seguirem à vista */
       c.sugestao ? el("p", { "class": "origem" + (celular ? "" : " com-fontes") }, [icone("sugestao", 16), el("span", null, ["Sugestão do ", el("b", { text: c.sugestao.origem }), ", às " + c.sugestao.hora + (celular ? "." : ", com base em: " + semQuebra(c.sugestao.fontes.join(", ")) + ".")])])
         : (c.rascunho_texto ? el("p", { "class": "origem" }, [icone("sugestao", 16), el("span", { k: "conv-rascunho", text: "Rascunho do pós-reunião." })]) : null),
-      c.falou_hoje && (c.sugestao || c.rascunho_texto) ? el("p", { "class": "falou-hoje", k: "conv-falou", text: "Você já fez contato hoje (" + c.falou_hoje + "). Confira se o texto ainda vale." })
-        : !c.sugestao && diasNoTexto(c.rascunho_texto) ? el("p", { "class": "falou-hoje", k: "conv-dia", text: "Se a reunião não foi hoje, acerte no texto: " + diasNoTexto(c.rascunho_texto) + "." }) : null,
+      c.falou_hoje && (c.sugestao || c.rascunho_texto) ? el("p", { "class": "falou-hoje", k: "conv-falou", text: "Você já fez contato hoje (" + c.falou_hoje + "). Confira se o texto ainda vale." + (/^reunião/.test(c.falou_hoje) ? "" : avisoDias) })
+        : avisoDias ? el("p", { "class": "falou-hoje", k: "conv-dia", text: avisoDias.trim() }) : null,
       texto, erro,
       el("div", { "class": "compor-acoes" }, [enviar, celular ? null : quietos]),
       celular ? null : nota

@@ -354,7 +354,9 @@ TELAS.pos = function (args) {
       var corpo = { campos: v, quais: pend, encerrar: quais.length > 1 || !!tudo };  /* revisor (13/12): Confirmar o resto com um campo só também encerra e leva a ficha */
       if (corpo.encerrar && marcasFicha) corpo.ficha = marcasFicha();  /* Confirmar tudo leva junto o marcado no bloco da ficha */
       api("POST", "/api/pos/" + id + "/confirmar", corpo).then(function (x) {
-        if (x.criado && x.criado.frase) CRIADO_POS = { id: id, frase: x.criado.frase, proxima: x.criado.proxima };
+        /* confirmando campo a campo, a tela contava só o que o último toque criou (usuária de teste, 17/12) */
+        var antes = CRIADO_POS && CRIADO_POS.id === id ? CRIADO_POS : null;
+        if (x.criado && x.criado.frase) CRIADO_POS = { id: id, frase: (antes ? antes.frase + " e mais " : "") + x.criado.frase, proxima: x.criado.proxima || (antes && antes.proxima) };
         if (pend.indexOf("tarefa") >= 0) PASSO_POS = x.cumprir && r.cliente ? { id: id, cid: r.cliente.id, texto: x.cumprir.texto, depois: x.cumprir.depois } : null;
         if (x.ficha_entrou && x.ficha_entrou.length && r.cliente) FICHA_ENTROU = { cid: r.cliente.id, itens: x.ficha_entrou };  /* Ver ficha mostra o que entrou */
         avisar(x.mensagem, x.desfazer);

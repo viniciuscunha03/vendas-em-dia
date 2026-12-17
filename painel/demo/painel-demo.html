@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-A4fQxJVxjk5XnubIlrTVOZoibQiZBojFxH0x4XjenXo='; style-src 'sha256-jvKGvwOeZ8kJrK5f4CBOiJWdvbmhU9wM7v+V1nG6uMw='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-aeHsEEK75tvmLcBTEXOGJMt8/DLFi738QPfqWsX3Ijc='; style-src 'sha256-jvKGvwOeZ8kJrK5f4CBOiJWdvbmhU9wM7v+V1nG6uMw='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -4893,7 +4893,8 @@ function resolvidosDoDia(D) {
   });
   /* usuária de teste (15/12): quem ela contatou sem estar na lista também conta */
   D.contatos.outros.forEach(function (x) { (x.como === "tentou" ? r.tentou : r.outros).push({ titulo: x.nome, estado: "feito", como: x.como, acao: { tipo: "contato", contato_id: x.id } }); });
-  D.contatos.retornos.forEach(function (x) { r.ficam.push({ titulo: x.nome, motivo: "Próximo passo: " + x.passo, estado: "pendente", prioridade: "hoje", vence_hoje: x.vence_hoje, acao: { tipo: "contato", contato_id: x.id } }); });
+  /* usuária de teste (17/12): Tarefas dizia 18 e o fechamento 19; a linha diz qual é o que não estava na lista */
+  D.contatos.retornos.forEach(function (x) { r.ficam.push({ titulo: x.nome, motivo: "Não estava na lista de hoje. Próximo passo: " + x.passo, estado: "pendente", prioridade: "hoje", vence_hoje: x.vence_hoje, acao: { tipo: "contato", contato_id: x.id } }); });
   r.total = r.feitos.length + r.outros.length + r.tentou.length;
   return r;
 }
@@ -5523,6 +5524,7 @@ function diasNoTexto(t) {
     .map(function (d) { return "\u201c" + d + "\u201d"; }).join(" e ");
 }
 function telaConversa(c, proxima) {
+  var dias = c.sugestao ? "" : diasNoTexto(c.rascunho_texto), avisoDias = dias ? " Se a reunião não foi hoje, acerte no texto: " + dias + "." : "";
   /* tarefa 14: no celular, a resposta (sugestão e Enviar) aparece sem rolar: só a última mensagem aberta
      (as anteriores num toque) e a caixa de texto um pouco menor */
   var celular = !window.matchMedia("(min-width:900px)").matches;
@@ -5588,8 +5590,8 @@ function telaConversa(c, proxima) {
          no celular, só a origem e a hora, e a base vai para baixo, junto do aviso, para a resposta e o Enviar seguirem à vista */
       c.sugestao ? el("p", { "class": "origem" + (celular ? "" : " com-fontes") }, [icone("sugestao", 16), el("span", null, ["Sugestão do ", el("b", { text: c.sugestao.origem }), ", às " + c.sugestao.hora + (celular ? "." : ", com base em: " + semQuebra(c.sugestao.fontes.join(", ")) + ".")])])
         : (c.rascunho_texto ? el("p", { "class": "origem" }, [icone("sugestao", 16), el("span", { k: "conv-rascunho", text: "Rascunho do pós-reunião." })]) : null),
-      c.falou_hoje && (c.sugestao || c.rascunho_texto) ? el("p", { "class": "falou-hoje", k: "conv-falou", text: "Você já fez contato hoje (" + c.falou_hoje + "). Confira se o texto ainda vale." })
-        : !c.sugestao && diasNoTexto(c.rascunho_texto) ? el("p", { "class": "falou-hoje", k: "conv-dia", text: "Se a reunião não foi hoje, acerte no texto: " + diasNoTexto(c.rascunho_texto) + "." }) : null,
+      c.falou_hoje && (c.sugestao || c.rascunho_texto) ? el("p", { "class": "falou-hoje", k: "conv-falou", text: "Você já fez contato hoje (" + c.falou_hoje + "). Confira se o texto ainda vale." + (/^reunião/.test(c.falou_hoje) ? "" : avisoDias) })
+        : avisoDias ? el("p", { "class": "falou-hoje", k: "conv-dia", text: avisoDias.trim() }) : null,
       texto, erro,
       el("div", { "class": "compor-acoes" }, [enviar, celular ? null : quietos]),
       celular ? null : nota
@@ -6770,7 +6772,9 @@ TELAS.pos = function (args) {
       var corpo = { campos: v, quais: pend, encerrar: quais.length > 1 || !!tudo };  /* revisor (13/12): Confirmar o resto com um campo só também encerra e leva a ficha */
       if (corpo.encerrar && marcasFicha) corpo.ficha = marcasFicha();  /* Confirmar tudo leva junto o marcado no bloco da ficha */
       api("POST", "/api/pos/" + id + "/confirmar", corpo).then(function (x) {
-        if (x.criado && x.criado.frase) CRIADO_POS = { id: id, frase: x.criado.frase, proxima: x.criado.proxima };
+        /* confirmando campo a campo, a tela contava só o que o último toque criou (usuária de teste, 17/12) */
+        var antes = CRIADO_POS && CRIADO_POS.id === id ? CRIADO_POS : null;
+        if (x.criado && x.criado.frase) CRIADO_POS = { id: id, frase: (antes ? antes.frase + " e mais " : "") + x.criado.frase, proxima: x.criado.proxima || (antes && antes.proxima) };
         if (pend.indexOf("tarefa") >= 0) PASSO_POS = x.cumprir && r.cliente ? { id: id, cid: r.cliente.id, texto: x.cumprir.texto, depois: x.cumprir.depois } : null;
         if (x.ficha_entrou && x.ficha_entrou.length && r.cliente) FICHA_ENTROU = { cid: r.cliente.id, itens: x.ficha_entrou };  /* Ver ficha mostra o que entrou */
         avisar(x.mensagem, x.desfazer);
