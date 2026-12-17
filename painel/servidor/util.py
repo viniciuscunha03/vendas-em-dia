@@ -2,6 +2,10 @@
 import re
 import unicodedata
 from datetime import date, datetime, timedelta
+from email.utils import parseaddr
+from zoneinfo import ZoneInfo
+
+BRASILIA = ZoneInfo("America/Sao_Paulo")
 
 DIAS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
 MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
@@ -145,6 +149,17 @@ def dinheiro(v):
 
 def sem_acento(t):
     return "".join(c for c in unicodedata.normalize("NFD", str(t or "")) if unicodedata.category(c) != "Mn").lower()
+
+
+def endereco(t):
+    """Só o endereço, em minúsculas: "Caio <CAIO@loja.example>" vira "caio@loja.example". O e-mail de verdade traz o nome junto."""
+    return parseaddr(str(t or ""))[1].strip().lower()
+
+
+def hora_de_brasilia(q):
+    """A hora que vem de fora, em "AAAA-MM-DDTHH:MM" de Brasília. Sem fuso escrito, já é a de Brasília."""
+    d = datetime.fromisoformat(str(q).strip().replace("Z", "+00:00"))
+    return agora_iso(d.astimezone(BRASILIA) if d.tzinfo else d)
 
 
 def agora_iso(dt):

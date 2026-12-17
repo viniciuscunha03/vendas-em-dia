@@ -1893,7 +1893,9 @@ function telaFicha(id, lado) {
           a.corpo ? el("div", { "class": "c", text: a.corpo }) : null,
           el("div", { "class": "o", text: a.tipo_rotulo === a.origem_rotulo ? a.tipo_rotulo : a.tipo_rotulo + ", " + a.origem_rotulo }),
           /* rodada das 5h de 11/12 (vendedora: "não achei onde confirmar"): o lado pessoal a confirmar se resolve aqui */
-          aConfirmar(a) ? botoesPessoal(a, "") : null]);
+          aConfirmar(a) ? botoesPessoal(a, "") : null,
+          a.tirar === "pode" ? botao("Tirar, foi engano", { "class": "bt quieto pequeno tirar", k: "f-tirar", "aria-label": "Tirar, foi engano: " + a.titulo + " de hoje" }, function () { agir("POST", "/api/clientes/" + f.id + "/tirar", {}); })
+            : a.tirar ? el("p", { "class": "nota", k: "f-tirar-nao", text: "Não dá mais para tirar: a ficha mudou depois deste registro." }) : null]);
       })) : el("p", { "class": "nota", text: "Nenhum contato registrado ainda." })]);
     var pr = f.proxima_reuniao;
     var combs = blocoCombinados(f.combinados, pr ? "Combinados abertos antes da reunião de " + pr.data_rotulo : "Combinados", !!pr);
@@ -2084,13 +2086,14 @@ function folhaRegistrar(f) {
   var passo = el("input", { type: "text", id: "reg-passo", maxlength: "140", value: venceu ? "" : f.proximo_passo || "", k: "reg-passo" });
   var data = el("input", { type: "date", id: "reg-data", value: venceu ? "" : f.proximo_data || "", k: "reg-data" });
   /* a frase acompanha o Resultado (usuária de teste, 15/12: com Sem resposta marcado, a tela ainda falava do Respondeu) */
-  var notaVenceu = venceu ? el("p", { "class": "nota", k: "reg-venceu", role: "status" }) : null;
+  var notaVenceu = venceu ? el("p", { "class": "nota reg-venceu", k: "reg-venceu", role: "status" }) : null;
   function explicar() {
     if (!notaVenceu) return;
     var m = res.querySelector("input:checked"), oque = "\"" + (f.proximo_passo || "O retorno") + "\"";
     notaVenceu.textContent = !m ? oque + " está esperando." : m.value === "respondeu" ? oque + " fica feito. Escreva só o que vem depois, se tiver." : !m.value ? oque + " continua esperando. Fica só a anotação, não conta como contato." : oque + " continua esperando. Para remarcar, escolha a data nova.";
   }
-  res.addEventListener("change", explicar); explicar();
+  /* em tela de 320 x 568 a frase abria atrás do Salvar, que fica preso no pé */
+  res.addEventListener("change", function () { explicar(); if (notaVenceu) notaVenceu.scrollIntoView({ block: "nearest" }); }); explicar();
   var erro = erroCampo(), erroRes = erroCampo();
   res.addEventListener("change", function () { erroRes.textContent = ""; });
   var salvar = botao("Salvar", { "class": "bt cheio", k: "reg-salvar" }, function () {

@@ -153,7 +153,13 @@
   }
   function apagar(t, id) {
     var l = S.t[t];
-    for (var i = 0; i < l.length; i++) if (l[i].id === id) { anotar(t, id, copia(l[i])); l.splice(i, 1); return; }
+    for (var i = 0; i < l.length; i++) if (l[i].id === id) {
+      anotar(t, id, copia(l[i])); l.splice(i, 1);
+      /* o próximo contato ganha o mesmo id: a ligação com o cliente não pode sobrar (igual ao servidor) */
+      if (t === "atividades") S.t.associacoes.filter(function (a) { return (a.a_tipo === "atividade" && a.a_id === id) || (a.b_tipo === "atividade" && a.b_id === id); })
+        .map(function (a) { return a.id; }).forEach(function (x) { apagar("associacoes", x); });
+      return;
+    }
   }
   function associados(tipo, id, outro) {
     var rows = S.t.associacoes.filter(function (a) { return (a.a_tipo === tipo && a.a_id === id && a.b_tipo === outro) || (a.b_tipo === tipo && a.b_id === id && a.a_tipo === outro); })
@@ -172,7 +178,7 @@
   function grupo(rotulo, fn) {
     if (GRUPO !== null) return fn();
     var antes = JSON.stringify(S);
-    GRUPO = { rotulo: rotulo, diario: [], desfeito: false };
+    GRUPO = { n: ++S.gseq, rotulo: rotulo, diario: [], desfeito: false };
     try { var r = fn(); S.grupos.push(GRUPO); if (S.grupos.length > 20) S.grupos.shift(); GRUPO = null; guardar(); return r; }
     catch (e) { GRUPO = null; S = JSON.parse(antes); throw e; }
   }
@@ -195,6 +201,36 @@
       return [gr.rotulo, comp];
     }
     return [null, []];
+  }
+  /* iguais a servidor/registro.py grupo_que_criou, mudancas e reverter */
+  function grupoQueCriou(t, chave, rotulos) {
+    for (var g = S.grupos.length - 1; g >= 0; g--) if (!S.grupos[g].desfeito && S.grupos[g].diario.some(function (d) { return d.tabela === t && d.chave === chave && d.antes === null; }))
+      return rotulos.indexOf(S.grupos[g].rotulo) >= 0 ? S.grupos[g].n : null;
+    return null;
+  }
+  function mudancas(serve) {
+    var todas = [], saida = [];
+    S.grupos.concat(GRUPO && GRUPO !== -1 ? [GRUPO] : []).forEach(function (g) { if (!g.desfeito) g.diario.forEach(function (d) { if (d.tabela !== "__conector__") todas.push([g.n, d]); }); });
+    todas.forEach(function (x, i) {
+      if (!serve(x[0])) return;
+      var d = x[1], prox = todas.slice(i + 1).filter(function (y) { return y[1].tabela === d.tabela && y[1].chave === d.chave; })[0];
+      saida.push({ grupo: x[0], tabela: d.tabela, chave: d.chave, antes: copia(d.antes), depois: prox ? copia(prox[1].antes) : um(d.tabela, d.chave) });
+    });
+    return saida;
+  }
+  function valorPlano(x) { return x ? JSON.parse(x.valor) : {}; }
+  function reverter(n) {
+    mudancas(function (g) { return g === n; }).reverse().forEach(function (m) {
+      if (m.tabela === "plano") {
+        var base = m.antes || m.depois, antes = valorPlano(m.antes), depois = valorPlano(m.depois), ag = plano(base.data, base.chave, {});
+        Object.keys(Object.assign({}, antes, depois)).forEach(function (k) {
+          if (JSON.stringify(antes[k]) === JSON.stringify(depois[k])) return;
+          delete ag[k]; if (k in antes) ag[k] = antes[k];
+        });
+        definirPlano(base.data, base.chave, ag);
+      } else if (m.antes === null) apagar(m.tabela, m.chave);
+      else atualizar(m.tabela, m.chave, m.antes);
+    });
   }
   function pref(k, p) { return S.prefs[k] != null ? S.prefs[k] : p; }
   function plano(data, chave, p) { var r = achar("plano", { data: data, chave: chave }); return r ? JSON.parse(r.valor) : p; }
@@ -313,12 +349,19 @@
     S.sincronizado_em = agora();
     guardar();
   }
+  /* iguais a servidor/util.py endereco e hora_de_brasilia (Brasília é sempre 3 horas a menos: sem horário de verão desde 2019) */
+  function endereco(t) { t = String(t || ""); var m = /<([^<>]*)>\s*$/.exec(t); return (m ? m[1] : t).trim().toLowerCase(); }
+  function horaDeBrasilia(q) {
+    q = String(q).trim();
+    if (!/(Z|[+-]\d{2}:?\d{2})$/.test(q.slice(10))) return q.slice(0, 16);
+    return new Date(new Date(q).getTime() - 3 * 3600000).toISOString().slice(0, 16);
+  }
   function sincConversa(t) {
-    var conv = achar("conversas", { gmail_thread_id: t.thread_id }), msgs = t.mensagens;
-    var outro = null; msgs.forEach(function (m) { if (!outro && m.de.toLowerCase() !== EU) outro = m; });
+    var conv = achar("conversas", { gmail_thread_id: t.thread_id }), msgs = t.mensagens.map(function (m) { return Object.assign({}, m, { de: endereco(m.de), para: endereco(m.para), quando: horaDeBrasilia(m.quando) }); });
+    var outro = null; msgs.forEach(function (m) { if (!outro && m.de !== EU) outro = m; });
     var outroEmail = outro ? outro.de : (msgs.length ? msgs[0].para : "");
     if (!conv) {
-      var id = inserir("conversas", { gmail_thread_id: t.thread_id, assunto: t.assunto, categoria: t.categoria || "principal", estado: "", outro_nome: outro ? outro.nome : "", outro_email: outroEmail });
+      var id = inserir("conversas", { gmail_thread_id: t.thread_id, assunto: t.assunto, categoria: t.categoria || "principal", estado: "", outro_nome: outro ? outro.nome || "" : "", outro_email: outroEmail });
       conv = um("conversas", id);
       var c = contatoPorEmail(outroEmail); if (c) associar("conversa", id, "contato", c.id);
     }
@@ -326,11 +369,11 @@
     msgs.forEach(function (m) {
       if (achar("mensagens", { externo_id: m.id })) return;
       novas++;
-      inserir("mensagens", { conversa_id: conv.id, externo_id: m.id, de: m.de, nome: m.nome || "", quando: m.quando, corpo: m.corpo, minha: m.de.toLowerCase() === EU ? 1 : 0 });
+      inserir("mensagens", { conversa_id: conv.id, externo_id: m.id, de: m.de, nome: m.nome || "", quando: m.quando, corpo: m.corpo, minha: m.de === EU ? 1 : 0 });
     });
     if (novas) {
       var ult = msgs[msgs.length - 1];
-      var estado = conv.categoria !== "principal" ? "outros" : (ult.de.toLowerCase() === EU ? "aguardando" : "precisa");
+      var estado = conv.categoria !== "principal" ? "outros" : (ult.de === EU ? "aguardando" : "precisa");
       atualizar("conversas", conv.id, { estado: estado, ultima_em: ult.quando });
     }
   }
@@ -823,7 +866,7 @@
   /* quem pediu para não ser chamado só recebe resposta ao que escreveu (igual ao servidor, _sem_resposta_possivel) */
   function semRespostaPossivel(cv) {
     var msgs = todos("mensagens", function (m) { return m.conversa_id === cv.id; }, porChaves("quando", "id"));
-    if (cv.categoria === "principal" && msgs.length && !msgs[msgs.length - 1].minha) return null;
+    if (cv.categoria === "principal" && msgs.length && !msgs[msgs.length - 1].minha && endereco(msgs[msgs.length - 1].de) === endereco(cv.outro_email)) return null;
     var cli = primeiro("conversa", cv.id, "contato");
     return [cli ? um("contatos", cli) : null, contatoPorEmail(cv.outro_email)].filter(function (c) { return c && naoChamarDe(c); })[0] || null;
   }
@@ -988,6 +1031,8 @@
     ps.slice(-3).reverse().forEach(function (p) {
       linha.push({ id: "p" + p.id, tipo: "pedido", tipo_rotulo: "Pedido", titulo: "Pedido " + p.numero, corpo: dinheiro(p.valor), quando: p.data + "T00:00", quando_rotulo: ddmm(p.data), origem: "bling", origem_rotulo: "Bling", feito: true, vence: "", vence_rotulo: "" });
     });
+    var engano = contatoParaTirar(cid);
+    linha.forEach(function (x) { if (engano && x.id === engano.a.id) x.tirar = engano.pode ? "pode" : "mudou"; });
     linha = linha.concat(contatosDaBase(c, linha));
     linha = linha.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return -cmp(a[0].quando, b[0].quando) || (a[1] - b[1]); }).map(function (x) { return x[0]; });
     var deComb = tarefasDeCombinado();
@@ -1171,6 +1216,46 @@
     var falta = res === "respondeu" ? faltaCumprir(cid) : null;
     if (falta) r.cumprir = falta;
     return r;
+  }
+  /* contato registrado por engano (iguais a servidor/nucleo.py _contato_para_tirar, _mexe_no_cliente e tirar_contato) */
+  var ROTULOS_REGISTRAR = ["Contato registrado", "Anotado na ficha"], DONO_POR_LIGACAO = { atividades: "atividade", negocios: "negocio", conversas: "conversa", eventos: "evento" };
+  function contatoParaTirar(cid) {
+    var h = hoje(), l = atividadesDe(cid);
+    for (var i = l.length - 1; i >= 0; i--) {
+      var g = l[i].quando.slice(0, 10) === h ? grupoQueCriou("atividades", l[i].id, ROTULOS_REGISTRAR) : null;
+      if (!g) continue;
+      var par = plano(h, "tirados", {}), anulados = {}, linhas = {};
+      Object.keys(par).forEach(function (k) { anulados[k] = 1; anulados[par[k]] = 1; });
+      mudancas(function (n) { return n === g; }).forEach(function (m) { if (m.tabela !== "plano") linhas[m.tabela + m.chave] = 1; });
+      var mudou = mudancas(function (n) { return n > g && !anulados[n]; }).some(function (m) { return linhas[m.tabela + m.chave] || mexeNoCliente(m, cid); });
+      return { a: l[i], g: g, pode: !mudou };
+    }
+    return null;
+  }
+  function mexeNoCliente(m, cid) {
+    var t = m.tabela, x = m.antes || m.depois || {};
+    if (t === "plano") {
+      var antes = valorPlano(m.antes), depois = valorPlano(m.depois);
+      if (!antes || !depois || typeof antes !== "object" || typeof depois !== "object") return false;
+      return [String(cid), "c-" + cid].some(function (k) { return JSON.stringify(antes[k]) !== JSON.stringify(depois[k]); });
+    }
+    if (t === "contatos") return m.chave === cid;
+    if (t === "associacoes") return (x.a_tipo === "contato" && x.a_id === cid) || (x.b_tipo === "contato" && x.b_id === cid);
+    if (DONO_POR_LIGACAO[t]) return associados(DONO_POR_LIGACAO[t], m.chave, "contato").indexOf(cid) >= 0;
+    return x.contato_id === cid;
+  }
+  function tirarContato(cid) {
+    contato(cid);
+    var x = contatoParaTirar(cid);
+    if (!x || !x.pode) throw new Erro(x ? "Não dá para tirar: esta ficha mudou depois deste registro." : "Nenhum contato registrado hoje nesta ficha.", 409);
+    var antes = proximoDoCliente(um("contatos", cid));
+    grupo("Contato tirado", function () {
+      reverter(x.g);
+      var par = plano(hoje(), "tirados", {}); par[x.g] = GRUPO.n; definirPlano(hoje(), "tirados", par);
+    });
+    var passo = proximoDoCliente(um("contatos", cid));
+    return { ok: true, desfazer: true, mensagem: (x.a.resultado === "anotado" ? "Anotação tirada" : "Contato tirado")
+      + (passo[0] && (passo[0] !== antes[0] || passo[1] !== antes[1]) ? ". Voltou o próximo passo: " + passo[0] : "") };
   }
   function concluirTarefa(id, b) {
     var a = um("atividades", id); if (!a || a.tipo !== "tarefa") throw new Erro("Tarefa não encontrada.", 404);
@@ -2595,6 +2680,7 @@
     ["POST", /^\/api\/agenda\/(\d+)$/, function (q, c, i) { return mudarEvento(i, c); }],
     ["GET", /^\/api\/clientes$/, function (q) { return clientes(q.q || ""); }],
     ["GET", /^\/api\/clientes\/(\d+)$/, function (q, c, i) { return ficha(i); }],
+    ["POST", /^\/api\/clientes\/(\d+)\/tirar$/, function (q, c, i) { return tirarContato(i); }],
     ["POST", /^\/api\/clientes\/(\d+)\/registrar$/, function (q, c, i) { return registrarContato(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/tarefa$/, function (q, c, i) { contato(i); return criarTarefa(i, c, "Tarefa criada"); }],
     ["POST", /^\/api\/clientes\/(\d+)\/email$/, function (q, c, i) { return emailNovo(i, c); }],
@@ -2681,6 +2767,7 @@
     temposDeResposta: ESPERA.temposDeResposta, mediana: ESPERA.mediana, rotuloTempo: ESPERA.rotuloTempo,  /* test_tempo_de_resposta.py */
     porcentagem: porcentagem,  /* para o teste do arredondamento (test_positivacao.py) */
     periodosEvolucao: periodosEvolucao,  /* para o teste dos períodos (test_evolucao.py) */
-    respostaDoMes: respostaDoMes, frasePlacar: frasePlacar  /* para o teste da frase (test_evolucao.py) */
+    respostaDoMes: respostaDoMes, frasePlacar: frasePlacar,  /* para o teste da frase (test_evolucao.py) */
+    endereco: endereco, horaDeBrasilia: horaDeBrasilia  /* test_email_de_fora.py */
   };
 })();

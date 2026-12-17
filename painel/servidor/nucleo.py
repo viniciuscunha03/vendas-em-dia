@@ -24,6 +24,8 @@ CONTATO_CATS = {"retorno_vencido", "retorno_hoje", "cliente_parado", "proposta_a
 TIPOS_CONTATO = {"ligacao", "whatsapp", "email", "reuniao", "anotacao"}
 # gravações do painel que não são conversa com o cliente: a nota e o problema registrados, a espera que continua e Só anotar
 NAO_E_CONVERSA = {"nota", "detrator", "problema", "resp_nao", "resp_depois", "anotado"}
+ROTULOS_REGISTRAR = ("Contato registrado", "Anotado na ficha")  # os grupos do Desfazer que Tirar, foi engano pode voltar
+DONO_POR_LIGACAO = {"atividades": "atividade", "negocios": "negocio", "conversas": "conversa", "eventos": "evento"}
 NOME_TIPO = {"anotacao": "Anotação", "reuniao": "Reunião", "ligacao": "Ligação", "email": "E-mail",
              "whatsapp": "WhatsApp", "tarefa": "Tarefa"}
 NOME_ORIGEM = {"painel": "Painel", "gmail": "Gmail", "agenda": "Google Agenda", "whatsapp": "WhatsApp",
@@ -401,13 +403,15 @@ class Painel(Reunioes):
 
     def _sincronizar_conversa(self, t):
         conv = self.reg.achar("conversas", gmail_thread_id=t["thread_id"])
-        msgs = t["mensagens"]
-        outro = next((m for m in msgs if m["de"].lower() != self.eu), None)
+        # antes do Gmail real (revisor, 15/12): endereço com nome junto ou hora em outro fuso enganariam a trava de quem pediu
+        # para não ser chamado e a conta da espera
+        msgs = [dict(m, de=u.endereco(m["de"]), para=u.endereco(m.get("para")), quando=u.hora_de_brasilia(m["quando"])) for m in t["mensagens"]]
+        outro = next((m for m in msgs if m["de"] != self.eu), None)
         outro_email = outro["de"] if outro else (msgs[0]["para"] if msgs else "")
         if not conv:
             cid = self.reg.inserir("conversas", {"gmail_thread_id": t["thread_id"], "assunto": t["assunto"],
                                                  "categoria": t.get("categoria", "principal"), "estado": "",
-                                                 "outro_nome": outro["nome"] if outro else "", "outro_email": outro_email})
+                                                 "outro_nome": outro.get("nome", "") if outro else "", "outro_email": outro_email})
             conv = self.reg.um("conversas", cid)
             c = self.contato_por_email(outro_email)
             if c:
@@ -418,12 +422,12 @@ class Painel(Reunioes):
                 continue
             novas += 1
             self.reg.inserir("mensagens", {"conversa_id": conv["id"], "externo_id": m["id"], "de": m["de"], "nome": m.get("nome", ""),
-                                           "quando": m["quando"], "corpo": m["corpo"], "minha": 1 if m["de"].lower() == self.eu else 0})
+                                           "quando": m["quando"], "corpo": m["corpo"], "minha": 1 if m["de"] == self.eu else 0})
         if novas:
             ult = msgs[-1]
             if conv["categoria"] != "principal":
                 estado = "outros"
-            elif ult["de"].lower() == self.eu:
+            elif ult["de"] == self.eu:
                 estado = "aguardando"
             else:
                 estado = "precisa"
@@ -1191,8 +1195,9 @@ class Painel(Reunioes):
     def _sem_resposta_possivel(self, cv, msgs):
         """Quem pediu para não ser chamado só recebe resposta ao que escreveu: começar a conversa ou insistir, não. Vale para o
         cliente ligado e para o dono do endereço, que pode ser outro (revisor, 15/12); propaganda automática não é ele
-        escrevendo. Devolve o cliente que trava, ou None. Igual na demonstração (semRespostaPossivel)."""
-        if cv["categoria"] == "principal" and msgs and not msgs[-1]["minha"]:
+        escrevendo. A resposta vai para o endereço da conversa: se a última mensagem é de outra pessoa (em cópia), ele não
+        escreveu. Devolve o cliente que trava, ou None. Igual na demonstração (semRespostaPossivel)."""
+        if cv["categoria"] == "principal" and msgs and not msgs[-1]["minha"] and u.endereco(msgs[-1]["de"]) == u.endereco(cv["outro_email"]):
             return None
         cli = self.reg.primeiro("conversa", cv["id"], "contato")
         donos = (self.reg.um("contatos", cli) if cli else None, self.contato_por_email(cv["outro_email"]))
@@ -1498,6 +1503,10 @@ class Painel(Reunioes):
             linha.append({"id": "p%d" % p["id"], "tipo": "pedido", "tipo_rotulo": "Pedido", "titulo": "Pedido " + p["numero"],
                           "corpo": u.dinheiro(p["valor"]), "quando": p["data"] + "T00:00", "quando_rotulo": u.ddmm(p["data"]),
                           "origem": "bling", "origem_rotulo": "Bling", "feito": True, "vence": "", "vence_rotulo": ""})
+        engano, _, pode = self._contato_para_tirar(cid)
+        for x in linha:
+            if engano and x["id"] == engano["id"]:
+                x["tirar"] = "pode" if pode else "mudou"
         linha.extend(self._contatos_da_base(c, linha))
         linha.sort(key=lambda x: x["quando"], reverse=True)
         de_combinado = self.tarefas_de_combinado()
@@ -1755,6 +1764,50 @@ class Painel(Reunioes):
         r = {"ok": True, "mensagem": feito + fim, "desfazer": True}
         falta = self.falta_cumprir(cid) if resultado == "respondeu" and tipo != "anotacao" else None
         return dict(r, cumprir=falta) if falta else r
+
+    # ---------------------------------------------------------------- contato registrado por engano
+    def _contato_para_tirar(self, cid):
+        """(atividade, pode): o último contato ou anotação que ela registrou hoje pela ficha. Usuária de teste (16/12): "registrei
+        por engano e não achei como apagar". Só pode sair enquanto nada mudou neste cliente depois dele (revisor, 16/12: com
+        dois contatos no dia, tirar um perdia o passo certo). Igual na demonstração (contatoParaTirar)."""
+        hoje = self.hoje()
+        for a in reversed(self.atividades_de(cid)):
+            g = self.reg.grupo_que_criou("atividades", a["id"], ROTULOS_REGISTRAR) if a["quando"][:10] == hoje else None
+            if g:
+                par = self.reg.plano(hoje, "tirados", {})  # o que já saiu e a saída dele se anulam
+                anulados = {int(k) for k in par} | set(par.values())
+                linhas = {(m["tabela"], m["chave"]) for m in self.reg.mudancas("d.grupo=?", (g,)) if m["tabela"] != "plano"}
+                return a, g, not any(m["grupo"] not in anulados and ((m["tabela"], m["chave"]) in linhas or self._mexe_no_cliente(m, cid))
+                                     for m in self.reg.mudancas("d.grupo>?", (g,)))
+        return None, None, False
+
+    def _mexe_no_cliente(self, m, cid):
+        t, linha = m["tabela"], m["antes"] or m["depois"] or {}
+        if t == "plano":
+            antes, depois = (json.loads(x["valor"]) if x else {} for x in (m["antes"], m["depois"]))
+            if not isinstance(antes, dict) or not isinstance(depois, dict):
+                return False
+            return any(antes.get(k) != depois.get(k) for k in (str(cid), "c-%d" % cid))
+        if t == "contatos":
+            return m["chave"] == cid
+        if t == "associacoes":
+            return ("contato", cid) in ((linha.get("a_tipo"), linha.get("a_id")), (linha.get("b_tipo"), linha.get("b_id")))
+        if t in DONO_POR_LIGACAO:
+            return cid in self.reg.associados(DONO_POR_LIGACAO[t], m["chave"], "contato")
+        return linha.get("contato_id") == cid
+
+    def tirar_contato(self, cid):
+        self.contato(cid)
+        a, g, pode = self._contato_para_tirar(cid)
+        if not pode:
+            raise Erro("Não dá para tirar: esta ficha mudou depois deste registro." if a else "Nenhum contato registrado hoje nesta ficha.", 409)
+        antes = self.proximo_do_cliente(self.reg.um("contatos", cid))
+        with self.reg.grupo("Contato tirado") as saida:
+            self.reg.reverter(g)
+            self.reg.definir_plano(self.hoje(), "tirados", dict(self.reg.plano(self.hoje(), "tirados", {}), **{str(g): saida}))
+        passo = self.proximo_do_cliente(self.reg.um("contatos", cid))
+        return {"ok": True, "desfazer": True, "mensagem": ("Anotação tirada" if a["resultado"] == "anotado" else "Contato tirado")
+                + (". Voltou o próximo passo: " + passo[0] if passo != antes and passo[0] else "")}
 
     def tarefa_do_cliente(self, cid, corpo):
         self.contato(cid)

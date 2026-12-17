@@ -195,6 +195,10 @@ class Registro:
             return
         self._anotar(tabela, id_, antes)
         self.db.execute("DELETE FROM %s WHERE id=?" % tabela, (id_,))
+        if tabela == "atividades":
+            # o próximo contato ganha o mesmo id (maior id + 1): a ligação com o cliente não pode sobrar (17/12)
+            for r in self.todos("associacoes", "(a_tipo='atividade' AND a_id=?) OR (b_tipo='atividade' AND b_id=?)", (id_, id_)):
+                self.apagar("associacoes", r["id"])
 
     def associar(self, a_tipo, a_id, b_tipo, b_id):
         if a_id is None or b_id is None:
@@ -230,6 +234,41 @@ class Registro:
             self.db.execute("DELETE FROM diario WHERE grupo=?", (g["id"],))
             self.db.commit()
             return g["rotulo"], comp
+
+    # ------------------------------------------------------------ voltar um grupo que não é o último
+    def grupo_que_criou(self, tabela, chave, rotulos):
+        """O grupo, ainda não desfeito, em que a linha nasceu, se for de um dos rótulos."""
+        r = self.db.execute("SELECT d.grupo, g.rotulo FROM diario d JOIN grupos g ON g.id=d.grupo WHERE d.tabela=? AND d.chave=? AND d.antes IS NULL "
+                            "AND g.desfeito=0 ORDER BY d.id DESC LIMIT 1", (self._tabela(tabela), chave)).fetchone()
+        return r["grupo"] if r and r["rotulo"] in rotulos else None
+
+    def mudancas(self, onde, args):
+        """As gravações do diário, em ordem, cada uma com a linha antes e depois dela."""
+        saida = []
+        for d in self.db.execute("SELECT d.* FROM diario d JOIN grupos g ON g.id=d.grupo WHERE g.desfeito=0 AND d.tabela<>'__conector__' "
+                                 "AND %s ORDER BY d.id" % onde, args).fetchall():
+            prox = self.db.execute("SELECT antes FROM diario WHERE tabela=? AND chave=? AND id>? ORDER BY id LIMIT 1", (d["tabela"], d["chave"], d["id"])).fetchone()
+            depois = (json.loads(prox["antes"]) if prox["antes"] else None) if prox else self.um(d["tabela"], d["chave"])
+            saida.append({"grupo": d["grupo"], "tabela": d["tabela"], "chave": d["chave"], "antes": json.loads(d["antes"]) if d["antes"] else None, "depois": depois})
+        return saida
+
+    def reverter(self, grupo):
+        """Volta só o que aquele grupo mudou, como gravação nova (entra no Desfazer). Quem chama confere antes que nada mexeu
+        nas mesmas linhas depois. No plano do dia, que é de todos os clientes, volta chave por chave."""
+        for m in reversed(self.mudancas("d.grupo=?", (grupo,))):
+            if m["tabela"] == "plano":
+                base = m["antes"] or m["depois"]
+                antes, depois = (json.loads(x["valor"]) if x else {} for x in (m["antes"], m["depois"]))
+                agora = self.plano(base["data"], base["chave"], {})
+                for k in {k for k in set(antes) | set(depois) if antes.get(k) != depois.get(k)}:
+                    agora.pop(k, None)
+                    if k in antes:
+                        agora[k] = antes[k]
+                self.definir_plano(base["data"], base["chave"], agora)
+            elif m["antes"] is None:
+                self.apagar(m["tabela"], m["chave"])
+            else:
+                self.atualizar(m["tabela"], m["chave"], m["antes"])
 
     def esquecer(self, tabela, chave):
         """Tira do diário do Desfazer tudo o que guarda uma linha (usado ao apagar uma transcrição de vez)."""

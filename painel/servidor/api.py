@@ -29,6 +29,7 @@ ROTAS = [
     ("GET", r"/api/clientes", lambda p, q, c: p.clientes(q.get("q", ""))),
     ("GET", r"/api/clientes/(\d+)", lambda p, q, c, i: p.ficha(i)),
     ("POST", r"/api/clientes/(\d+)/registrar", lambda p, q, c, i: p.registrar_contato(i, c)),
+    ("POST", r"/api/clientes/(\d+)/tirar", lambda p, q, c, i: p.tirar_contato(i)),
     ("POST", r"/api/clientes/(\d+)/tarefa", lambda p, q, c, i: p.tarefa_do_cliente(i, c)),
     ("POST", r"/api/clientes/(\d+)/email", lambda p, q, c, i: p.email_novo(i, c)),
     ("POST", r"/api/clientes/(\d+)/proximo", lambda p, q, c, i: p.mudar_proximo(i, c)),
