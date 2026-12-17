@@ -681,7 +681,9 @@ class Painel(Reunioes):
         its = []
         for c in contatos:
             if c["proximo_data"] == hoje and c["id"] not in usados:
-                if self.eventos_hoje_com(c["id"], hoje):
+                # a reunião de hoje com ele, ainda por acontecer, ou o problema aberto já estão na lista. Depois deles, o retorno
+                # que sobrou aparece hoje mesmo, e não atrasado amanhã (usuária de teste, 17/12)
+                if self.problema_aberto(c["id"]) or any(e["fim"] > agora for e in self.eventos_hoje_com(c["id"], hoje)):
                     continue
                 usados.add(c["id"])
                 its.append(item("c-%d" % c["id"], self.nome_cliente(c), c["proximo_passo"] or "Retorno de hoje", "hoje", 10,

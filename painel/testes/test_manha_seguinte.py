@@ -66,6 +66,15 @@ class TestManhaSeguinte(unittest.TestCase):
         self.assertNotIn(AURORA, [x["id"] for x in self.pedir(HOJE)["contatos"]["retornos"]])
         self.assertNotIn("c-1", itens(self.pedir(AMANHA, HOJE)))
 
+    def test_retorno_de_hoje_aparece_depois_do_problema(self):
+        self.assertNotIn("c-1", itens(self.pedir(HOJE)))  # com o problema aberto, um item só
+        self.pedir(["POST", "/api/hoje", {"estados": {"p-15": "feito"}, "rotulo": "Resolvido"}])
+        hoje = self.pedir(HOJE)
+        self.assertEqual(itens(hoje)["c-1"]["estado"], "pendente")
+        self.assertEqual(hoje["contatos"]["retornos"], [])
+        self.pedir(["POST", "/api/desfazer", {}])
+        self.assertNotIn("c-1", itens(self.pedir(HOJE)))
+
     def test_passo_feito_pergunta_o_combinado(self):
         self.assertEqual(self.pedir(["POST", "/api/clientes/1/proximo", {"feito": True}])["cumprir"]["texto"], "Verificar a entrega atrasada e dar retorno")
         self.assertNotIn("cumprir", self.pedir(["POST", "/api/clientes/4/proximo", {"feito": True}]))

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GYFpLothxGaZCoM1suqCxEocxVVRdTacwx1Bwq5QUmc='; style-src 'sha256-k1ezYHcz2nH7H8uFM2M3gtK2TBdOeiGE8XIWeMnA7AE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kRLMcQnS6wwrfPMNEBTu3IF1IgrE+wd+jAq5mK8Iz9w='; style-src 'sha256-k1ezYHcz2nH7H8uFM2M3gtK2TBdOeiGE8XIWeMnA7AE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -1839,7 +1839,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     its = [];
     contatos.forEach(function (c) {
       if (c.proximo_data === h && !usados[c.id]) {
-        if (eventosHojeCom(c.id, h).length) return;
+        if (problemaAberto(c.id) || eventosHojeCom(c.id, h).some(function (e) { return e.fim > ag; })) return;  /* igual ao servidor */
         usados[c.id] = 1;
         its.push(item("c-" + c.id, nomeCliente(c), c.proximo_passo || "Retorno de hoje", "hoje", 10, { tipo: "contato", contato_id: c.id }, "", true));
       }

@@ -529,7 +529,7 @@
     its = [];
     contatos.forEach(function (c) {
       if (c.proximo_data === h && !usados[c.id]) {
-        if (eventosHojeCom(c.id, h).length) return;
+        if (problemaAberto(c.id) || eventosHojeCom(c.id, h).some(function (e) { return e.fim > ag; })) return;  /* igual ao servidor */
         usados[c.id] = 1;
         its.push(item("c-" + c.id, nomeCliente(c), c.proximo_passo || "Retorno de hoje", "hoje", 10, { tipo: "contato", contato_id: c.id }, "", true));
       }

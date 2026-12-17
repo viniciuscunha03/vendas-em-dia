@@ -51,8 +51,9 @@ class TestContadorTarefas(unittest.TestCase):
     def test_feito_tira_um_e_fechar_nao_conta(self):
         p = apoio.painel()
         _, plano = apoio.chamar(p, "GET", "/api/hoje")
+        # 17/12: resolver o problema do Empório Aurora traz o retorno dele para hoje, então a conta usa outro urgente
         it = next(i for b in plano["blocos"] if b["tipo"] == "sugestao" for i in b["itens"]
-                  if i["prioridade"] == "urgente" and i["estado"] == "pendente")
+                  if i["prioridade"] == "urgente" and i["estado"] == "pendente" and i["acao"]["tipo"] != "problema")
         st, _ = apoio.chamar(p, "POST", "/api/hoje", {"estados": {it["id"]: "feito"}, "rotulo": "Feito"})
         self.assertEqual(st, 200)
         self.assertEqual(apoio.chamar(p, "GET", "/api/contadores")[1]["hoje"], 17)
