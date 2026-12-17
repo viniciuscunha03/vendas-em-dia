@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ILRs7tN2pIfHM0MwgCX3w7Y2xwJ4Ka9ojKmdMNKPE7w='; style-src 'sha256-k1ezYHcz2nH7H8uFM2M3gtK2TBdOeiGE8XIWeMnA7AE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eVwe009WwHH5RE6jWrvm/OvZ2yYgixfjiJK54a1B3UM='; style-src 'sha256-k1ezYHcz2nH7H8uFM2M3gtK2TBdOeiGE8XIWeMnA7AE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -1996,6 +1996,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
           var extra = efeitoDoEstado(itens[iid], e) || "";
           var a = itens[iid].acao;
           if (a.tipo === "problema" && e === "feito" && a.contato_id) { var falta = faltaFechar(a.contato_id); cumprir = falta ? Object.assign({}, falta, { cliente: nomeCliente(um("contatos", a.contato_id)) }) : null; }
+          if (a.tipo === "tarefa" && e === "feito") cumprir = passoDaTarefa(a.atividade_id) || cumprir;
           if (extra && avisos.indexOf(extra) < 0) { avisos.push(extra); rotulo += extra; }  /* vários problemas do mesmo cliente, um lembrete só (igual ao servidor) */
         });
         definirPlano(h, "estados", atual);
@@ -2583,7 +2584,13 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
   function concluirTarefa(id, b) {
     var a = um("atividades", id); if (!a || a.tipo !== "tarefa") throw new Erro("Tarefa não encontrada.", 404);
     grupo("Tarefa feita", function () { feitoFicaNoDia(function () { atualizar("atividades", id, { feito: b.feito === false ? 0 : 1 }); tarefaMudou(id, b.feito !== false); }); });
-    return { ok: true, mensagem: "Tarefa feita", desfazer: true };
+    var cumprir = b.feito !== false ? passoDaTarefa(id) : null;
+    return Object.assign({ ok: true, mensagem: "Tarefa feita", desfazer: true }, cumprir ? { cumprir: cumprir } : {});
+  }
+  function passoDaTarefa(id) {  /* igual a _passo_da_tarefa */
+    function limpa(t) { return semAcento(t).replace(/^[ .]+|[ .]+$/g, ""); }
+    var cid = primeiro("atividade", id, "contato"), p = cid ? passoVencido(cid) : "";
+    return p && limpa(p) === limpa(um("atividades", id).titulo) ? { passo: true, texto: p, cid: cid, cliente: nomeCliente(um("contatos", cid)) } : null;
   }
   function emailNovo(cid, b) {
     var c = contato(cid); if (!c.email) throw new Erro("Este cliente não tem e-mail no registro.");

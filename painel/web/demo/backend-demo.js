@@ -686,6 +686,7 @@
           var extra = efeitoDoEstado(itens[iid], e) || "";
           var a = itens[iid].acao;
           if (a.tipo === "problema" && e === "feito" && a.contato_id) { var falta = faltaFechar(a.contato_id); cumprir = falta ? Object.assign({}, falta, { cliente: nomeCliente(um("contatos", a.contato_id)) }) : null; }
+          if (a.tipo === "tarefa" && e === "feito") cumprir = passoDaTarefa(a.atividade_id) || cumprir;
           if (extra && avisos.indexOf(extra) < 0) { avisos.push(extra); rotulo += extra; }  /* vários problemas do mesmo cliente, um lembrete só (igual ao servidor) */
         });
         definirPlano(h, "estados", atual);
@@ -1273,7 +1274,13 @@
   function concluirTarefa(id, b) {
     var a = um("atividades", id); if (!a || a.tipo !== "tarefa") throw new Erro("Tarefa não encontrada.", 404);
     grupo("Tarefa feita", function () { feitoFicaNoDia(function () { atualizar("atividades", id, { feito: b.feito === false ? 0 : 1 }); tarefaMudou(id, b.feito !== false); }); });
-    return { ok: true, mensagem: "Tarefa feita", desfazer: true };
+    var cumprir = b.feito !== false ? passoDaTarefa(id) : null;
+    return Object.assign({ ok: true, mensagem: "Tarefa feita", desfazer: true }, cumprir ? { cumprir: cumprir } : {});
+  }
+  function passoDaTarefa(id) {  /* igual a _passo_da_tarefa */
+    function limpa(t) { return semAcento(t).replace(/^[ .]+|[ .]+$/g, ""); }
+    var cid = primeiro("atividade", id, "contato"), p = cid ? passoVencido(cid) : "";
+    return p && limpa(p) === limpa(um("atividades", id).titulo) ? { passo: true, texto: p, cid: cid, cliente: nomeCliente(um("contatos", cid)) } : null;
   }
   function emailNovo(cid, b) {
     var c = contato(cid); if (!c.email) throw new Erro("Este cliente não tem e-mail no registro.");

@@ -943,6 +943,8 @@ class Painel(Reunioes):
                     if a["tipo"] == "problema" and est == "feito" and a["contato_id"]:
                         falta = self.falta_fechar(a["contato_id"])  # a mesma pergunta da ficha, também em Tarefas
                         cumprir = dict(falta, cliente=self.nome_cliente(self.reg.um("contatos", a["contato_id"]))) if falta else None
+                    if a["tipo"] == "tarefa" and est == "feito":
+                        cumprir = self._passo_da_tarefa(a["atividade_id"]) or cumprir
                     if extra and extra not in avisos:  # sobra da tarefa 11 (13/12): vários problemas do mesmo cliente, um lembrete só
                         avisos.append(extra)
                         rotulo += extra
@@ -1860,7 +1862,18 @@ class Painel(Reunioes):
         with self.reg.grupo("Tarefa feita"), self._feito_fica_no_dia():
             self.reg.atualizar("atividades", aid, {"feito": 0 if corpo.get("feito") is False else 1})
             self.tarefa_mudou(aid, corpo.get("feito") is not False)
-        return {"ok": True, "mensagem": "Tarefa feita", "desfazer": True}
+        r = {"ok": True, "mensagem": "Tarefa feita", "desfazer": True}
+        cumprir = self._passo_da_tarefa(aid) if corpo.get("feito") is not False else None
+        return dict(r, cumprir=cumprir) if cumprir else r
+
+    def _passo_da_tarefa(self, aid):
+        """Revisor (17/12): feita a tarefa igual ao próximo passo que já venceu, o passo aparecia pendente na mesma hora e ela dava
+        baixa duas vezes. A tela pergunta, como no problema e no combinado. Igual na demonstração (passoDaTarefa)."""
+        a, cid = self.reg.um("atividades", aid), self.reg.primeiro("atividade", aid, "contato")
+        passo = self._passo_vencido(cid) if cid else ""
+        if not passo or u.sem_acento(passo).strip(" .") != u.sem_acento(a["titulo"]).strip(" ."):
+            return None
+        return {"passo": True, "texto": passo, "cid": cid, "cliente": self.nome_cliente(self.reg.um("contatos", cid))}
 
     def email_novo(self, cid, corpo):
         c = self.contato(cid)

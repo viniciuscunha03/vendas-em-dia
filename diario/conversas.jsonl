@@ -493,3 +493,4 @@
 {"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "06:37", "de": "revisor", "para": "sessao", "tipo": "aprovacao", "texto": "Aprovado 5594977: dia inteiro, sem bloqueios."}
 {"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "06:37", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Resolver problema 4, Caixa 5, Fechar o dia 4, manhã seguinte 4. Falta o retorno de hoje da Aurora em Tarefas depois do problema resolvido."}
 {"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "06:49", "de": "revisor", "para": "construtor", "tipo": "devolucao", "texto": "Devolvi ce075b8: a regra nova escondia o retorno de hoje de quem tem problema aberto e nenhuma reunião."}
+{"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "06:52", "de": "revisor", "para": "sessao", "tipo": "aprovacao", "texto": "Aprovado 4b95bdb: retorno de hoje em Tarefas depois do problema ou da reunião."}

@@ -89,6 +89,22 @@ class TestManhaSeguinte(unittest.TestCase):
         self.assertEqual(hoje["contatos"]["retornos"], [])
         self.assertEqual([i["titulo"] for i in itens(hoje).values()].count("Enviar tabela"), 1)
 
+    def test_tarefa_feita_pergunta_o_passo_igual(self):
+        passos = [["POST", "/api/clientes/22/tarefa", {"titulo": "Ligar para o Rafael", "vence": "2026-12-07"}],
+                  ["POST", "/api/clientes/22/proximo", {"proximo_passo": "Ligar para o Rafael.", "proximo_data": "2026-12-07"}], HOJE]
+        hoje = self.pedir(*passos)
+        iid = next(k for k, i in itens(hoje).items() if i["titulo"] == "Ligar para o Rafael")
+        feito = ["POST", "/api/hoje", {"estados": {iid: "feito"}, "rotulo": "Feito"}]
+        passos += [feito, HOJE, ["POST", "/api/desfazer", {}], ["POST", "/api/tarefas/%s" % iid[2:], {"feito": True}], HOJE]
+        esperado = {"passo": True, "texto": "Ligar para o Rafael.", "cid": 22, "cliente": "Rafael Tavares"}
+        self.assertEqual(self.pedir(feito)["cumprir"], esperado)
+        self.assertEqual(self.pedir(*passos[4:7])["cumprir"], esperado)
+        self.assertNotIn("cumprir", self.pedir(["POST", "/api/hoje", {"estados": {"t-12": "feito"}, "rotulo": "Feito"}]))
+        if shutil.which("node"):
+            self.p = apoio.painel()
+            for x, py, js in zip(passos, [self.pedir(x) for x in passos], js_passos(passos)):
+                self.assertEqual(py, js, x)
+
     def test_passo_feito_pergunta_o_combinado(self):
         self.assertEqual(self.pedir(["POST", "/api/clientes/1/proximo", {"feito": True}])["cumprir"]["texto"], "Verificar a entrega atrasada e dar retorno")
         self.assertNotIn("cumprir", self.pedir(["POST", "/api/clientes/4/proximo", {"feito": True}]))
