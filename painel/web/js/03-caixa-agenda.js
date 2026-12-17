@@ -46,8 +46,15 @@ function conversaEnviada(c, proxima, celular) {
   /* usuária de teste (15/12): no celular o aviso preto tapava o Abrir a próxima por 7 segundos; aqui ele entra na tela, por
      último, para o texto dele ficar onde estava o Enviar (o segundo de dois toques seguidos não abre nem manda nada) */
   var aviso = celular ? avisoNoFluxo(": " + CX.enviada.nome, "conv-aviso") : null;
-  return el("div", { "class": "compor enviada" + (celular ? " compor-preso" : ""), k: "conv-enviada" }, aviso ? [prox, aviso] : [
-    el("p", { "class": "enviada-tx", role: "status" }, [icone("check", 18), el("span", { text: "Resposta enviada para " + CX.enviada.nome + "." })]), prox]);
+  /* usuária de teste (17/12): respondeu a Loja Ninho e no dia seguinte foi cobrada do retorno que era aquele e-mail */
+  var env = CX.enviada, pergunta = env.passo ? el("div", { "class": "cumprir-junto", k: "conv-passo", role: "group", "aria-label": "O próximo passo está feito?" }, [
+    el("p", null, ["Esta resposta resolve o próximo passo? ", el("b", { text: env.passo })]),
+    botao([icone("check", 18), "Resolve"], { "class": "bt contorno pequeno", k: "conv-passo-sim", "aria-label": "Passo feito: " + env.passo }, function () {
+      var de = env.passo; env.passo = "";
+      agir("POST", "/api/clientes/" + c.cliente.id + "/proximo", { feito: true, de: de }).catch(function () { atualizar(); });
+    })]) : null;
+  return el("div", { "class": "compor enviada" + (celular ? " compor-preso" : ""), k: "conv-enviada" }, aviso ? [pergunta, prox, aviso] : [
+    el("p", { "class": "enviada-tx", role: "status" }, [icone("check", 18), el("span", { text: "Resposta enviada para " + CX.enviada.nome + "." })]), pergunta, prox]);
 }
 /* o segundo de dois toques seguidos no Enviar caía no que subia para o lugar dele (atalho do cliente ou Abrir a próxima), e a
    vendedora perdia o aviso com Desfazer de vista: por menos de 1 segundo a tela não aceita toque (revisor, 16/12) */
@@ -93,7 +100,7 @@ function telaConversa(c, proxima) {
       avisar(r.mensagem + ": " + nome, true); CX.grupo = "precisa";
       /* 14/12 (usuária de teste, risco): a próxima conversa abria com a resposta pronta e o Enviar no mesmo lugar, e dois
          toques mandavam o e-mail errado. Agora fica a conversa enviada, com o aviso e o botão da próxima, que só abre. */
-      CX.enviada = { id: c.id, nome: nome };
+      CX.enviada = { id: c.id, nome: nome, passo: r.cumprir && c.cliente ? r.cumprir.texto : "" };
       descansarToque();
       if (ESTADO.rota !== "caixa/" + c.id) { location.hash = "#/caixa/" + c.id; return; }
       return atualizar();

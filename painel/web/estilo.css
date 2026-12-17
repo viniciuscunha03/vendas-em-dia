@@ -936,6 +936,13 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
 .agora.fechado .agora-topo .rot{color:var(--feito)}
 .agora.fechado h2{color:var(--tinta)}
 .ficam-urg{background:var(--urgente-fundo);border-radius:calc(var(--raio) - 4px);padding:var(--e2) var(--e3);margin:0 0 var(--e3)}
+.quais-ficam{margin:0 0 var(--e3)}
+.quais-ficam ul{list-style:none;display:grid;gap:var(--e2);margin-top:var(--e2)}
+.quais-ficam li{display:grid;overflow-wrap:anywhere}
+.sem-data:not(:empty){display:grid;gap:var(--e2);background:var(--fundo);border-radius:calc(var(--raio) - 4px);padding:var(--e3);margin-bottom:var(--e3)}
+.ini-agora{flex-direction:column;gap:var(--e3)}
+.ini-agora > *{width:100%}
+.cumprir-junto[data-k=cumprir-fora]{background:var(--papel);margin-bottom:0}
 .ficam-urg .ficam-tit{margin-bottom:var(--e1)}
 .ficam-urg .selo.urgente{background:transparent;padding-left:0;font-size:var(--t-corpo);font-weight:var(--p-forte)}
 .ficam-urg ul{list-style:none;display:grid;gap:var(--e1)}

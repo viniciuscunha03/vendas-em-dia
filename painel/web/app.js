@@ -141,6 +141,12 @@ function avisarFeito(r) {
   CUMPRIR = (r && r.cumprir) || null;
   if (r && r.mensagem) avisar(CUMPRIR && document.querySelector(".porque-f") ? r.mensagem.replace(". Ainda aberto: " + CUMPRIR.texto, "") : r.mensagem, !!r.desfazer);
 }
+/* a mesma pergunta fora da ficha (Tarefas e Reunião registrada), com o nome do cliente (usuária de teste, 17/12) */
+function perguntaCombinado(k, cliente) {
+  return el("div", { "class": "cumprir-junto", k: "cumprir-fora", role: "group", "aria-label": "Também cumpriu este combinado?" }, [
+    el("p", null, ["Também cumpriu o combinado" + (cliente ? " com " + cliente : "") + "? ", el("b", { text: k.texto })]),
+    botao([icone("check", 18), "Cumpri"], { "class": "bt contorno pequeno", k: "cumprir-fora-sim", "aria-label": "Cumpri: " + k.texto }, function () { agir("POST", "/api/combinados/" + k.id, { cumprido: true }); })]);
+}
 /* ações que mudam algo: mostram aviso com Desfazer e redesenham */
 function agir(metodo, caminho, corpo, depois) {
   return api(metodo, caminho, corpo).then(function (r) {
@@ -742,7 +748,7 @@ function resolvidosDoDia(D) {
     else if (it.estado === "amanha") r.amanha++;
     /* tudo o que o painel traz de novo amanhã, também o retorno vencido que continua depois da tentativa ou da anotação: a mesma
        conta e a mesma ordem na folha e no resumo do dia fechado (usuária de teste, 15/12: "com a Casa Pimenta são 18, não 17") */
-    if (/^(pendente|amanha)$/.test(it.estado) || /^(tentou|segue)$/.test(it.como)) r.ficam.push(it);
+    if (/^(pendente|amanha)$/.test(it.estado) || /^(tentou|segue)$/.test(it.como) || it.segue) r.ficam.push(it);
   });
   /* usuária de teste (15/12): quem ela contatou sem estar na lista também conta */
   D.contatos.outros.forEach(function (x) { (x.como === "tentou" ? r.tentou : r.outros).push({ titulo: x.nome, estado: "feito", como: x.como, acao: { tipo: "contato", contato_id: x.id } }); });
@@ -753,7 +759,8 @@ function resolvidosDoDia(D) {
 function oQueFez(it) {
   if (it.como === "tentou" && it.id) return ": volta amanhã";
   if (it.estado !== "feito") return "";
-  if (it.acao.tipo === "email") return ": e-mail respondido";
+  if (it.acao.tipo === "email") return ": e-mail respondido" + (it.segue ? ", o retorno continua" : "");
+  if (it.acao.tipo === "pos") return it.motivo ? ": " + it.motivo : "";
   return { retorno: ": retorno feito", contato: ": contato feito", segue: ": contato feito" }[it.como] || "";
 }
 function listaResolvidos(r, max) {
@@ -788,6 +795,7 @@ function esperaDe(it) {
 /* em poucas palavras, o que o cliente espera (o nome sozinho não diz nada) */
 function oQueEspera(it) {
   var t = it.acao.tipo;
+  if (it.segue) return "retorno: " + it.segue;
   if (t === "email") return "e-mail sem resposta";
   if (t === "contato") return "retorno combinado";
   if (t === "tarefa") return it.motivo || "";
@@ -795,7 +803,7 @@ function oQueEspera(it) {
 }
 /* os urgentes que vão ficar para amanhã, em destaque antes de confirmar (não bloqueia o fechamento) */
 function urgentesQueFicam(r) {
-  var urg = r.ficam.filter(function (it) { return it.prioridade === "urgente"; });
+  var urg = r.ficam.filter(function (it) { return it.prioridade === "urgente" && !it.segue; });
   if (!urg.length) return null;
   return el("section", { "class": "ficam-urg", "aria-label": "Urgentes que ficam para amanhã" }, [
     el("p", { "class": "ficam-tit" }, [selo("urgente", plural(urg.length, "urgente fica", "urgentes ficam") + " para amanhã")]),
@@ -808,7 +816,7 @@ function urgentesQueFicam(r) {
 /* usuária de teste (15/12, Quitanda do Ipê): ligou para o cliente e o e-mail dele ficou sem resposta, sem ninguém avisar.
    O urgente já está na lista dos urgentes que ficam. */
 function emailsDeQuemContatou(r) {
-  var its = r.ficam.filter(function (it) { return it.contatado_hoje && it.prioridade !== "urgente"; });
+  var its = r.ficam.filter(function (it) { return it.contatado_hoje && it.prioridade !== "urgente" && !it.segue; });
   return its.length ? el("section", { "class": "contatou-email", k: "fechar-emails", "aria-label": "E-mails sem resposta de quem você contatou hoje" }, [
     el("p", { text: "Você contatou hoje, mas o e-mail segue sem resposta:" }),
     el("ul", null, its.map(function (it) {
@@ -820,11 +828,21 @@ function emailsDeQuemContatou(r) {
    base, se houver, e volta para o fechamento */
 function contatouSemPasso(r) {
   return r.sem_passo.length ? el("section", { "class": "contatou-email", k: "fechar-sem-passo", "aria-label": "Contatou hoje e ficou sem próximo passo" }, [
-    el("p", { text: "Contatou hoje e ficou sem próximo passo:" }),
+    el("p", { text: r.sem_passo.some(function (x) { return x.sem_data; }) ? "Contatou hoje e ficou sem próximo passo ou sem data:" : "Contatou hoje e ficou sem próximo passo:" }),
     el("ul", null, r.sem_passo.map(function (x) {
-      return el("li", null, [el("b", { text: x.nome }), botao("Marcar", { "class": "bt quieto pequeno", k: "fechar-passo:" + x.id, "aria-label": "Marcar o próximo passo de " + x.nome },
+      return el("li", null, [el("span", null, [el("b", { text: x.nome }), x.sem_data ? el("span", { "class": "m", text: "Sem data: " + x.passo }) : null]), botao("Marcar", { "class": "bt quieto pequeno", k: "fechar-passo:" + x.id, "aria-label": "Marcar o próximo passo de " + x.nome },
         function () { folhaProximo({ id: x.id, proximo_passo: x.passo, proximo_data: x.data }, x.nome, folhaFecharDia); })]);
     }))]) : null;
+}
+/* usuária de teste (17/12): "17 itens passam para amanhã, quais?", e no dia seguinte a surpresa de ver tudo atrasado */
+function quaisFicam(r) {
+  if (!r.ficam.length) return null;
+  return el("details", { "class": "dobra quais-ficam" }, [el("summary", { k: "fechar-quais" }, "Ver quais"),
+    el("p", { "class": "nota", text: "Amanhã, o que era para hoje aparece como atrasado." }),
+    el("ul", null, r.ficam.map(function (it) {
+      var o = oQueEspera(it);
+      return el("li", null, [el("b", { text: it.titulo }), o ? el("span", { "class": "m", text: o }) : null]);
+    }))]);
 }
 function folhaFecharDia() {
   var D = H.D, r = resolvidosDoDia(D), ficam = r.ficam.length;
@@ -833,6 +851,7 @@ function folhaFecharDia() {
     r.total ? listaResolvidos(r) : null,
     urgentesQueFicam(r), emailsDeQuemContatou(r), contatouSemPasso(r),
     el("p", { "class": "nota", text: ficam ? plural(ficam, "item passa", "itens passam") + " para amanhã. Tudo já está gravado." : "Tudo já está gravado." }),
+    quaisFicam(r),
     botao("Fechar o dia", { "class": "bt cheio largo", k: "fechar-sim" }, function () {
       fecharFolha(); var e = {}; r.faltam.forEach(function (it) { e[it.id] = "amanha"; }); e.fechar = "feito";
       agir("POST", "/api/hoje", { estados: e, fechado: hh(D.agoraM), rotulo: "Dia fechado" });
@@ -1079,6 +1098,9 @@ function maisContatos(r) {
 TELAS.hoje = function () {
   return api("GET", "/api/hoje").then(function (p) {
     H.plano = p;
+    /* usuária de teste (17/12): o painel ficou aberto e de manhã a tela ainda vinha filtrada como na véspera */
+    if (H.dia && H.dia !== p.data) { H.filtro = null; H.aberto = {}; }
+    H.dia = p.data;
     var D = montarDia(p); H.D = D;
     if (D.refNula) api("POST", "/api/hoje", { inicial: true, ref: D.agoraM }).catch(function () {});
     var c = D.conta;
@@ -1119,7 +1141,7 @@ TELAS.hoje = function () {
     ]);
     /* no computador a ficha curta vem depois dos avisos; no celular o telefone vem logo abaixo do cartão Agora */
     var largoT = window.matchMedia("(min-width:900px)").matches, cidT = px && px.it.acao.contato_id;
-    var dir = el("div", { "class": "hoje-dir" }, [agora, cidT && !largoT ? linhaTelefone(cidT) : null, linhasAux, cidT && largoT ? fichaCurta(cidT) : null]);
+    var dir = el("div", { "class": "hoje-dir" }, [CUMPRIR && CUMPRIR.id && CUMPRIR.cliente ? perguntaCombinado(CUMPRIR, CUMPRIR.cliente) : null, agora, cidT && !largoT ? linhaTelefone(cidT) : null, linhasAux, cidT && largoT ? fichaCurta(cidT) : null]);
     return [cab, el("main", null, el("div", { "class": "hoje-grade" }, [
       dir, agenda
     ]))];
@@ -1259,7 +1281,9 @@ TELAS.inicio = function () {
       }))
     ]));
 
-    var agora = el("div", { "class": "ini-agora" }, cartaoAgora(D, p));
+    var agora = el("div", { "class": "ini-agora" }, [CUMPRIR && CUMPRIR.id && CUMPRIR.cliente ? perguntaCombinado(CUMPRIR, CUMPRIR.cliente) : null, cartaoAgora(D, p),
+      /* usuária de teste (17/12): no celular, o telefone de quem é o próximo, como em Tarefas */
+      H.px && H.px.it.acao.contato_id && !window.matchMedia("(min-width:900px)").matches ? linhaTelefone(H.px.it.acao.contato_id) : null]);
     return [cab, el("main", { "class": "main-ini" }, el("div", { "class": "painel-ini" }, [agora, wDia, wTar, wEmail, wCli, wAg, wFun]))];
   });
 };
@@ -1313,8 +1337,15 @@ function conversaEnviada(c, proxima, celular) {
   /* usuária de teste (15/12): no celular o aviso preto tapava o Abrir a próxima por 7 segundos; aqui ele entra na tela, por
      último, para o texto dele ficar onde estava o Enviar (o segundo de dois toques seguidos não abre nem manda nada) */
   var aviso = celular ? avisoNoFluxo(": " + CX.enviada.nome, "conv-aviso") : null;
-  return el("div", { "class": "compor enviada" + (celular ? " compor-preso" : ""), k: "conv-enviada" }, aviso ? [prox, aviso] : [
-    el("p", { "class": "enviada-tx", role: "status" }, [icone("check", 18), el("span", { text: "Resposta enviada para " + CX.enviada.nome + "." })]), prox]);
+  /* usuária de teste (17/12): respondeu a Loja Ninho e no dia seguinte foi cobrada do retorno que era aquele e-mail */
+  var env = CX.enviada, pergunta = env.passo ? el("div", { "class": "cumprir-junto", k: "conv-passo", role: "group", "aria-label": "O próximo passo está feito?" }, [
+    el("p", null, ["Esta resposta resolve o próximo passo? ", el("b", { text: env.passo })]),
+    botao([icone("check", 18), "Resolve"], { "class": "bt contorno pequeno", k: "conv-passo-sim", "aria-label": "Passo feito: " + env.passo }, function () {
+      var de = env.passo; env.passo = "";
+      agir("POST", "/api/clientes/" + c.cliente.id + "/proximo", { feito: true, de: de }).catch(function () { atualizar(); });
+    })]) : null;
+  return el("div", { "class": "compor enviada" + (celular ? " compor-preso" : ""), k: "conv-enviada" }, aviso ? [pergunta, prox, aviso] : [
+    el("p", { "class": "enviada-tx", role: "status" }, [icone("check", 18), el("span", { text: "Resposta enviada para " + CX.enviada.nome + "." })]), pergunta, prox]);
 }
 /* o segundo de dois toques seguidos no Enviar caía no que subia para o lugar dele (atalho do cliente ou Abrir a próxima), e a
    vendedora perdia o aviso com Desfazer de vista: por menos de 1 segundo a tela não aceita toque (revisor, 16/12) */
@@ -1360,7 +1391,7 @@ function telaConversa(c, proxima) {
       avisar(r.mensagem + ": " + nome, true); CX.grupo = "precisa";
       /* 14/12 (usuária de teste, risco): a próxima conversa abria com a resposta pronta e o Enviar no mesmo lugar, e dois
          toques mandavam o e-mail errado. Agora fica a conversa enviada, com o aviso e o botão da próxima, que só abre. */
-      CX.enviada = { id: c.id, nome: nome };
+      CX.enviada = { id: c.id, nome: nome, passo: r.cumprir && c.cliente ? r.cumprir.texto : "" };
       descansarToque();
       if (ESTADO.rota !== "caixa/" + c.id) { location.hash = "#/caixa/" + c.id; return; }
       return atualizar();
@@ -1671,15 +1702,15 @@ function linhaCliente(x, ativa) {
       el("div", { "class": "b", text: (x.nome !== x.pessoa ? x.pessoa + ", " : "") + ultimoContato(x.ultimo_rotulo) }),
       /* usuária de teste (13/12): achado pelo segundo contato, a linha diz por quê */
       x.achado ? el("div", { "class": "b achado", k: "cli-achado:" + x.id, text: x.achado }) : null,
-      el("div", { "class": "b" + (x.atrasado && !x.encerrado ? " atrasado" : "") }, x.encerrado ? "Não chamar" : x.atrasado ? [icone("alerta", 14), linhaAtraso(x)] : (x.proximo_passo || x.proximo_rotulo ? (x.proximo_rotulo ? x.proximo_rotulo + ": " : "") + (x.proximo_passo || "próximo contato") : "Sem próximo passo"))
+      el("div", { "class": "b" + (x.atrasado && !x.encerrado ? " atrasado" : "") }, x.encerrado ? "Não chamar" : x.atrasado ? [icone("alerta", 14), linhaAtraso(x)] : (x.proximo_passo || x.proximo_rotulo ? (x.proximo_rotulo ? x.proximo_rotulo + ": " : "Sem data: ") + (x.proximo_passo || "próximo contato") : "Sem próximo passo"))
     ]), icone("seta", 18)]));
 }
 /* a lista em grupos, na ordem do servidor (atrasados primeiro, do mais atrasado para o menos) */
 function gruposClientes(clientes, ativa) {
   /* usuária de teste (15/12: "sem próximo passo foi lá para o fim da lista, tenho medo de esquecer"): grupo próprio, antes dos
      que já têm data */
-  var gs = [["atrasado", "Retorno atrasado"], ["sem", "Sem próximo passo"], ["proximos", "Próximos contatos"], ["encerrado", "Não chamar"]];
-  var de = function (x) { return x.encerrado ? "encerrado" : x.atrasado ? "atrasado" : x.proximo_passo || x.proximo_data ? "proximos" : "sem"; };
+  var gs = [["atrasado", "Retorno atrasado"], ["sem", "Sem próximo passo ou sem data"], ["proximos", "Próximos contatos"], ["encerrado", "Não chamar"]];
+  var de = function (x) { return x.encerrado ? "encerrado" : x.atrasado ? "atrasado" : x.proximo_data ? "proximos" : "sem"; };  /* passo sem data não aparece em dia nenhum (usuária de teste, 17/12) */
   var saida = [];
   gs.forEach(function (g) {
     var xs = clientes.filter(function (x) { return de(x) === g[0]; });
@@ -2065,6 +2096,27 @@ function folhaProblema(f) {
   abrirFolha("Reclamação de " + f.nome, [el("p", { "class": "nota", k: "problema-aviso", text: "Vira problema aberto em Tarefas. O prazo é de 2 dias úteis. Enquanto estiver aberto, a nota não pode ser pedida." }),
     campo("O que aconteceu", texto), erro, salvar]);
 }
+/* usuária de teste (17/12): amanhã ou daqui a uma semana num toque, sem abrir o calendário */
+function atalhosDeData(data, k, mudou) {
+  return el("div", { "class": "fila" }, [["Amanhã", 1], ["Em uma semana", 7]].map(function (x) {
+    var d = dataMais(ESTADO.inicio.data, x[1]);
+    if (/^Dom|^Sáb/.test(rotuloDia(d))) { if (x[1] === 1) x[0] = "Segunda"; d = dataMais(d, /^Dom/.test(rotuloDia(d)) ? 1 : 2); }  /* fim de semana não é dia de trabalho */
+    return botao(x[0] + ", " + d.slice(8, 10) + "/" + d.slice(5, 7), { "class": "bt quieto pequeno", k: k + x[1] }, function () { data.value = d; if (mudou) mudou(); });
+  }));
+}
+/* a mesma Bia: salvou a Casa Pimenta com o passo e sem a data, e o cliente sumiu dos dias. O primeiro Salvar avisa e oferece a
+   data; o segundo, já escrito Salvar sem data, grava assim mesmo. falta() devolve true quando é para parar no aviso. */
+function avisoSemData(passo, data, salvar, comAtalhos) {
+  var avisou = false, caixa = el("div", { "class": "sem-data", k: "sem-data", role: "status" });
+  function limpa() { if (!avisou) return; avisou = false; limpar(caixa); salvar.textContent = "Salvar"; }
+  data.addEventListener("input", limpa); passo.addEventListener("input", limpa);
+  return { caixa: caixa, limpa: limpa, falta: function () {
+    if (avisou || !passo.value.trim() || data.value) return false;
+    avisou = true; salvar.textContent = "Salvar sem data";
+    junta(caixa, [el("p", { text: "Sem data, este passo não aparece em dia nenhum. Para quando?" }), comAtalhos ? atalhosDeData(data, "sd-em-", limpa) : null]);
+    caixa.scrollIntoView({ block: "center" }); return true;
+  } };
+}
 var LIGOU = null; /* o último cliente em que ela tocou em Ligar */
 function folhaRegistrar(f) {
   var tipos = [["whatsapp", "WhatsApp"], ["ligacao", "Ligação"], ["email", "E-mail"], ["reuniao", "Reunião"], ["anotacao", "Anotação"]];
@@ -2098,9 +2150,11 @@ function folhaRegistrar(f) {
   var salvar = botao("Salvar", { "class": "bt cheio", k: "reg-salvar" }, function () {
     var tp = FOLHA.querySelector("input[name=reg-tipo]:checked"), rs = FOLHA.querySelector("input[name=reg-res]:checked");
     if (!rs) { erroRes.textContent = "Escolha o resultado."; erroRes.scrollIntoView({ block: "center" }); return; }
+    if (!f.nao_chamar && passo.value !== passo.defaultValue && semData.falta()) return;
     LIGOU = null; /* vale para este registro só */
     enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/registrar", { tipo: tp ? tp.value : "", resultado: rs ? rs.value : "", texto: texto.value, proximo_passo: f.nao_chamar ? "" : passo.value, proximo_data: f.nao_chamar ? "" : data.value });
   });
+  var semData = avisoSemData(passo, data, salvar, true);
   abrirFolha("Registrar contato", [el("p", { "class": "nota", text: f.nome }),
     nb ? el("p", { "class": "nota", k: "reg-nota-baixa", text: "Ligação com Respondeu tira de Tarefas o Ligar sobre a " + nb.nota + "." }) : null,
     el("fieldset", { "class": "campo", style: null }, [el("legend", { "class": "rot", text: "Como foi" }), grupo]),
@@ -2109,23 +2163,19 @@ function folhaRegistrar(f) {
     campo("Anotação", texto),
     /* quem pediu para não ser chamado: registra o contato que houve, sem marcar o próximo (o servidor também recusa) */
     f.nao_chamar ? el("p", { "class": "nota", k: "reg-sem-proximo", text: "Pediu para não ser chamado: sem próximo passo." }) : campo("Próximo passo", passo),
-    f.nao_chamar ? null : campo("Data do próximo passo", data), erro, salvar]);
+    f.nao_chamar ? null : campo("Data do próximo passo", data), semData.caixa, erro, salvar]);
 }
 /* nome e depois: quando a folha abre de fora da ficha (Fechar o dia), diz de quem é e volta para onde estava */
 function folhaProximo(f, nome, depois) {
   var passo = el("input", { type: "text", id: "px-passo", maxlength: "140", value: f.proximo_passo || "", k: "px-passo" });
   var data = el("input", { type: "date", id: "px-data", value: f.proximo_data || "", k: "px-data" });
-  /* usuária de teste (17/12): amanhã ou daqui a uma semana num toque, sem abrir o calendário */
-  var atalhos = el("div", { "class": "fila" }, [["Amanhã", 1], ["Em uma semana", 7]].map(function (x) {
-    var d = dataMais(ESTADO.inicio.data, x[1]);
-    if (/^Dom|^Sáb/.test(rotuloDia(d))) { if (x[1] === 1) x[0] = "Segunda"; d = dataMais(d, /^Dom/.test(rotuloDia(d)) ? 1 : 2); }  /* fim de semana não é dia de trabalho */
-    return botao(x[0] + ", " + d.slice(8, 10) + "/" + d.slice(5, 7), { "class": "bt quieto pequeno", k: "px-em-" + x[1] }, function () { data.value = d; });
-  }));
   var erro = erroCampo();
   var salvar = botao("Salvar", { "class": "bt cheio", k: "px-salvar" }, function () {
     if (depois && !passo.value.trim()) { erro.textContent = "Escreva o que fazer."; passo.focus(); return; }  /* vindo do fechamento, em branco não marca nada */
+    if (semData.falta()) return;
     enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/proximo", { proximo_passo: passo.value, proximo_data: data.value }, depois); });
-  abrirFolha("Próximo passo", [nome ? el("p", { "class": "nota", text: nome }) : null, campo("O que fazer", passo), campo("Quando", data), atalhos, erro, salvar]);
+  var semData = avisoSemData(passo, data, salvar, false), atalhos = atalhosDeData(data, "px-em-", semData.limpa);
+  abrirFolha("Próximo passo", [nome ? el("p", { "class": "nota", text: nome }) : null, campo("O que fazer", passo), campo("Quando", data), atalhos, semData.caixa, erro, salvar]);
 }
 /* Descoberta de 16/12, defeito 3: fechar o e-mail no meio apagava o texto. Fica guardado por cliente até enviar, só neste
    aparelho e enquanto o painel estiver aberto. */
@@ -2664,6 +2714,7 @@ TELAS.pos = function (args) {
           nadaMarcado ? null : botao("Não levar", { "class": "bt contorno pequeno", k: "pos-nao-levar" }, function () { agir("POST", "/api/pos/" + id + "/ficha", { dispensar: true }); })]) : null,
         noAlto ? verFicha : null]),
         pergunta,
+        CUMPRIR && CUMPRIR.id && !pergunta ? perguntaCombinado(CUMPRIR, "") : null,
         fichaFalta,
         el("div", { "class": "feito-criados" }, [
         /* revisor (14/12, 11h05): os atalhos vêm antes da lista, para o Ver ficha ficar acima da barra de abas no celular */

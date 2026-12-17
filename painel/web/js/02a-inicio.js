@@ -126,7 +126,9 @@ TELAS.inicio = function () {
       }))
     ]));
 
-    var agora = el("div", { "class": "ini-agora" }, cartaoAgora(D, p));
+    var agora = el("div", { "class": "ini-agora" }, [CUMPRIR && CUMPRIR.id && CUMPRIR.cliente ? perguntaCombinado(CUMPRIR, CUMPRIR.cliente) : null, cartaoAgora(D, p),
+      /* usuária de teste (17/12): no celular, o telefone de quem é o próximo, como em Tarefas */
+      H.px && H.px.it.acao.contato_id && !window.matchMedia("(min-width:900px)").matches ? linhaTelefone(H.px.it.acao.contato_id) : null]);
     return [cab, el("main", { "class": "main-ini" }, el("div", { "class": "painel-ini" }, [agora, wDia, wTar, wEmail, wCli, wAg, wFun]))];
   });
 };

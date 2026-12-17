@@ -140,6 +140,12 @@ function avisarFeito(r) {
   CUMPRIR = (r && r.cumprir) || null;
   if (r && r.mensagem) avisar(CUMPRIR && document.querySelector(".porque-f") ? r.mensagem.replace(". Ainda aberto: " + CUMPRIR.texto, "") : r.mensagem, !!r.desfazer);
 }
+/* a mesma pergunta fora da ficha (Tarefas e Reunião registrada), com o nome do cliente (usuária de teste, 17/12) */
+function perguntaCombinado(k, cliente) {
+  return el("div", { "class": "cumprir-junto", k: "cumprir-fora", role: "group", "aria-label": "Também cumpriu este combinado?" }, [
+    el("p", null, ["Também cumpriu o combinado" + (cliente ? " com " + cliente : "") + "? ", el("b", { text: k.texto })]),
+    botao([icone("check", 18), "Cumpri"], { "class": "bt contorno pequeno", k: "cumprir-fora-sim", "aria-label": "Cumpri: " + k.texto }, function () { agir("POST", "/api/combinados/" + k.id, { cumprido: true }); })]);
+}
 /* ações que mudam algo: mostram aviso com Desfazer e redesenham */
 function agir(metodo, caminho, corpo, depois) {
   return api(metodo, caminho, corpo).then(function (r) {

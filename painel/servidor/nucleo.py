@@ -771,6 +771,8 @@ class Painel(Reunioes):
                 it["estado"] = marcados.get(it["id"]) or self._estado_derivado(it, hoje, agora)
                 if it["acao"]["tipo"] == "email":
                     it["contatado_hoje"] = self._contatado_hoje(it["acao"]["contato_id"])
+                    cid = it["acao"]["contato_id"]
+                    it["segue"] = self._passo_vencido(cid) if cid and it["estado"] == "feito" else ""  # e-mail respondido, retorno por fazer
                 if it["acao"]["tipo"] == "contato":
                     it["como"] = self._como_foi(it["acao"]["contato_id"], b["id"], hoje) if it["estado"] in ("feito", "sem_resposta") else ""
 
@@ -792,8 +794,8 @@ class Painel(Reunioes):
 
     def _contatos_do_dia(self, blocos):
         """Usuária de teste (15/12 e 16/12): o dia não contava quem ela contatou sem estar na lista, nem dizia quem ficou sem
-        nada marcado. outros = contatados hoje que nenhum item do dia já conta; sem_passo = contatados hoje sem próximo passo,
-        tarefa com data ou reunião marcada, com o passo que já estava anotado na base. Igual na demonstração (contatosDoDia)."""
+        nada marcado. outros = contatados hoje que nenhum item do dia já conta; sem_passo = contatados hoje sem próximo passo com
+        data, tarefa com data ou reunião marcada, com o passo que já estava anotado na base. Igual na demonstração (contatosDoDia)."""
         hoje, dia = self.hoje(), {}
         for a in self.reg.todos("atividades", "substr(quando,1,10)=?", (hoje,), "quando, id"):
             cid = self.reg.primeiro("atividade", a["id"], "contato")
@@ -808,11 +810,13 @@ class Painel(Reunioes):
             nome = self.nome_cliente(c)
             if cid not in contados:
                 outros.append({"id": cid, "nome": nome, "como": "tentou" if so_tentou(dia[cid]) else "contato"})
-            if self.nao_chamar(c) or c["etapa"] == "Encerrado" or any(self.proximo_do_cliente(c)) or self.proxima_reuniao(cid) \
+            # usuária de teste (17/12): passo escrito sem data não aparece em dia nenhum; a Casa Pimenta sumiu assim
+            passo, data = self.proximo_do_cliente(c)
+            if self.nao_chamar(c) or c["etapa"] == "Encerrado" or data or self.proxima_reuniao(cid) \
                     or any(a["tipo"] == "tarefa" and not a["feito"] and a["vence"] for a in self.atividades_de(cid)):
                 continue
             s = self.passo_seguinte(c)
-            sem_passo.append({"id": cid, "nome": nome, "passo": s["passo"] if s else "", "data": s["data"] if s else ""})
+            sem_passo.append({"id": cid, "nome": nome, "passo": passo or (s["passo"] if s else ""), "data": s["data"] if s else "", "sem_data": bool(passo)})
         return {"outros": outros, "sem_passo": sem_passo}
 
     def eventos_hoje_com(self, cid, hoje):
@@ -908,7 +912,7 @@ class Painel(Reunioes):
                 with self.reg.sem_diario():
                     self.reg.definir_plano(hoje, "ref", int(corpo.get("ref") or 0))
             return {"ok": True}
-        avisos = []
+        avisos, cumprir = [], None
         with self.reg.grupo(rotulo), self._feito_fica_no_dia():
             ests = corpo.get("estados") or {}
             if ests:
@@ -923,6 +927,10 @@ class Painel(Reunioes):
                     if itens[iid]["acao"]["tipo"] == "contato" and est == "pendente" and self._voltar_contato(itens[iid]["acao"]["contato_id"]):
                         del atual[iid]
                     extra = self._efeito_do_estado(itens[iid], est) or ""
+                    a = itens[iid]["acao"]
+                    if a["tipo"] == "problema" and est == "feito" and a["contato_id"]:
+                        falta = self.falta_cumprir(a["contato_id"])  # a mesma pergunta da ficha, também em Tarefas
+                        cumprir = dict(falta, cliente=self.nome_cliente(self.reg.um("contatos", a["contato_id"]))) if falta else None
                     if extra and extra not in avisos:  # sobra da tarefa 11 (13/12): vários problemas do mesmo cliente, um lembrete só
                         avisos.append(extra)
                         rotulo += extra
@@ -937,7 +945,8 @@ class Painel(Reunioes):
                 self.reg.definir_plano(hoje, "ref", int(corpo["ref"]) if corpo["ref"] is not None else None)
             if "fechado" in corpo:
                 self.reg.definir_plano(hoje, "fechado", corpo["fechado"])
-        return {"ok": True, "mensagem": rotulo, "desfazer": True}
+        r = {"ok": True, "mensagem": rotulo, "desfazer": True}
+        return dict(r, cumprir=cumprir) if cumprir else r
 
     def _efeito_do_estado(self, it, est):
         """Resultado dado no Hoje vira registro: contato vira atividade, tarefa vira feita."""
@@ -1242,8 +1251,15 @@ class Painel(Reunioes):
             s = self.reg.achar("sugestoes", chave="resposta_email:conversa:%d" % cv["id"])
             if s:
                 self.reg.atualizar("sugestoes", s["id"], {"estado": "confirmada"})
-        return {"ok": True, "mensagem": "E-mail enviado (simulação)" if self.con["email"].estado == "simulado" else "E-mail enviado",
-                "desfazer": True}
+        r = {"ok": True, "mensagem": "E-mail enviado (simulação)" if self.con["email"].estado == "simulado" else "E-mail enviado", "desfazer": True}
+        passo = self._passo_vencido(cli) if cli else ""
+        return dict(r, cumprir={"passo": True, "texto": passo}) if passo else r
+
+    def _passo_vencido(self, cid):
+        """Usuária de teste (17/12): respondeu o e-mail da Loja Ninho e, no dia seguinte, foi cobrada do retorno que era aquele
+        e-mail. O próximo passo com data até hoje que continua na ficha; a tela pergunta se a resposta resolveu."""
+        passo, data = self.proximo_do_cliente(self.reg.um("contatos", cid))
+        return passo if data and data <= self.hoje() else ""
 
     def ligar_conversa(self, cid_, corpo):
         cv = self.reg.um("conversas", cid_)
@@ -1898,7 +1914,8 @@ class Painel(Reunioes):
                 (c["id"], motivo_atraso(data, passo), data) if venceu and not self.nao_chamar(c) else None, "c-%d" % c["id"] if igual else ""):
             self._contato_novo(c["id"])
             self._fechar_passo(c["id"], novo, igual, nova_data)
-        return {"ok": True, "mensagem": "Próximo passo feito" + (". Agora: " + novo if novo else "")
+        falta = self.falta_cumprir(c["id"])
+        return {**({"cumprir": falta} if falta else {}), "ok": True, "mensagem": "Próximo passo feito" + (". Agora: " + novo if novo else "")
                 + (". O problema aberto continua na ficha" if novo and self.problema_aberto(c["id"]) else ""), "desfazer": True}
 
     def _fechar_passo(self, cid, novo, igual, nova_data=""):
@@ -2220,7 +2237,8 @@ class Painel(Reunioes):
                 self.exigir_pode_chamar(self.reg.um("contatos", cid))
         hoje = self.hoje()
         criado, cumprir = {"tarefas": 0, "eventos": 0, "cobrancas": []}, None
-        with self.reg.grupo("Reunião registrada"):
+        # a reunião de outro dia saía da lista ao ser registrada e não contava no Feito (usuária de teste, 17/12)
+        with self.reg.grupo("Reunião registrada"), self._feito_fica_no_dia():
             for q in quais:
                 v = campos.get(q)
                 if q in ("resumo", "quer", "objecoes"):
@@ -2333,7 +2351,7 @@ class Painel(Reunioes):
         ev = self.reg.um("eventos", eid)
         if not ev:
             raise Erro("Reunião não encontrada.", 404)
-        with self.reg.grupo("Reunião marcada como registrada"):
+        with self.reg.grupo("Reunião marcada como registrada"), self._feito_fica_no_dia():
             self.reg.atualizar("eventos", eid, {"registrado": 1})
         return {"ok": True, "mensagem": "Reunião marcada como registrada", "desfazer": True}
 

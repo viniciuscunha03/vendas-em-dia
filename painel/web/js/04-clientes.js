@@ -17,15 +17,15 @@ function linhaCliente(x, ativa) {
       el("div", { "class": "b", text: (x.nome !== x.pessoa ? x.pessoa + ", " : "") + ultimoContato(x.ultimo_rotulo) }),
       /* usuária de teste (13/12): achado pelo segundo contato, a linha diz por quê */
       x.achado ? el("div", { "class": "b achado", k: "cli-achado:" + x.id, text: x.achado }) : null,
-      el("div", { "class": "b" + (x.atrasado && !x.encerrado ? " atrasado" : "") }, x.encerrado ? "Não chamar" : x.atrasado ? [icone("alerta", 14), linhaAtraso(x)] : (x.proximo_passo || x.proximo_rotulo ? (x.proximo_rotulo ? x.proximo_rotulo + ": " : "") + (x.proximo_passo || "próximo contato") : "Sem próximo passo"))
+      el("div", { "class": "b" + (x.atrasado && !x.encerrado ? " atrasado" : "") }, x.encerrado ? "Não chamar" : x.atrasado ? [icone("alerta", 14), linhaAtraso(x)] : (x.proximo_passo || x.proximo_rotulo ? (x.proximo_rotulo ? x.proximo_rotulo + ": " : "Sem data: ") + (x.proximo_passo || "próximo contato") : "Sem próximo passo"))
     ]), icone("seta", 18)]));
 }
 /* a lista em grupos, na ordem do servidor (atrasados primeiro, do mais atrasado para o menos) */
 function gruposClientes(clientes, ativa) {
   /* usuária de teste (15/12: "sem próximo passo foi lá para o fim da lista, tenho medo de esquecer"): grupo próprio, antes dos
      que já têm data */
-  var gs = [["atrasado", "Retorno atrasado"], ["sem", "Sem próximo passo"], ["proximos", "Próximos contatos"], ["encerrado", "Não chamar"]];
-  var de = function (x) { return x.encerrado ? "encerrado" : x.atrasado ? "atrasado" : x.proximo_passo || x.proximo_data ? "proximos" : "sem"; };
+  var gs = [["atrasado", "Retorno atrasado"], ["sem", "Sem próximo passo ou sem data"], ["proximos", "Próximos contatos"], ["encerrado", "Não chamar"]];
+  var de = function (x) { return x.encerrado ? "encerrado" : x.atrasado ? "atrasado" : x.proximo_data ? "proximos" : "sem"; };  /* passo sem data não aparece em dia nenhum (usuária de teste, 17/12) */
   var saida = [];
   gs.forEach(function (g) {
     var xs = clientes.filter(function (x) { return de(x) === g[0]; });
@@ -411,6 +411,27 @@ function folhaProblema(f) {
   abrirFolha("Reclamação de " + f.nome, [el("p", { "class": "nota", k: "problema-aviso", text: "Vira problema aberto em Tarefas. O prazo é de 2 dias úteis. Enquanto estiver aberto, a nota não pode ser pedida." }),
     campo("O que aconteceu", texto), erro, salvar]);
 }
+/* usuária de teste (17/12): amanhã ou daqui a uma semana num toque, sem abrir o calendário */
+function atalhosDeData(data, k, mudou) {
+  return el("div", { "class": "fila" }, [["Amanhã", 1], ["Em uma semana", 7]].map(function (x) {
+    var d = dataMais(ESTADO.inicio.data, x[1]);
+    if (/^Dom|^Sáb/.test(rotuloDia(d))) { if (x[1] === 1) x[0] = "Segunda"; d = dataMais(d, /^Dom/.test(rotuloDia(d)) ? 1 : 2); }  /* fim de semana não é dia de trabalho */
+    return botao(x[0] + ", " + d.slice(8, 10) + "/" + d.slice(5, 7), { "class": "bt quieto pequeno", k: k + x[1] }, function () { data.value = d; if (mudou) mudou(); });
+  }));
+}
+/* a mesma Bia: salvou a Casa Pimenta com o passo e sem a data, e o cliente sumiu dos dias. O primeiro Salvar avisa e oferece a
+   data; o segundo, já escrito Salvar sem data, grava assim mesmo. falta() devolve true quando é para parar no aviso. */
+function avisoSemData(passo, data, salvar, comAtalhos) {
+  var avisou = false, caixa = el("div", { "class": "sem-data", k: "sem-data", role: "status" });
+  function limpa() { if (!avisou) return; avisou = false; limpar(caixa); salvar.textContent = "Salvar"; }
+  data.addEventListener("input", limpa); passo.addEventListener("input", limpa);
+  return { caixa: caixa, limpa: limpa, falta: function () {
+    if (avisou || !passo.value.trim() || data.value) return false;
+    avisou = true; salvar.textContent = "Salvar sem data";
+    junta(caixa, [el("p", { text: "Sem data, este passo não aparece em dia nenhum. Para quando?" }), comAtalhos ? atalhosDeData(data, "sd-em-", limpa) : null]);
+    caixa.scrollIntoView({ block: "center" }); return true;
+  } };
+}
 var LIGOU = null; /* o último cliente em que ela tocou em Ligar */
 function folhaRegistrar(f) {
   var tipos = [["whatsapp", "WhatsApp"], ["ligacao", "Ligação"], ["email", "E-mail"], ["reuniao", "Reunião"], ["anotacao", "Anotação"]];
@@ -444,9 +465,11 @@ function folhaRegistrar(f) {
   var salvar = botao("Salvar", { "class": "bt cheio", k: "reg-salvar" }, function () {
     var tp = FOLHA.querySelector("input[name=reg-tipo]:checked"), rs = FOLHA.querySelector("input[name=reg-res]:checked");
     if (!rs) { erroRes.textContent = "Escolha o resultado."; erroRes.scrollIntoView({ block: "center" }); return; }
+    if (!f.nao_chamar && passo.value !== passo.defaultValue && semData.falta()) return;
     LIGOU = null; /* vale para este registro só */
     enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/registrar", { tipo: tp ? tp.value : "", resultado: rs ? rs.value : "", texto: texto.value, proximo_passo: f.nao_chamar ? "" : passo.value, proximo_data: f.nao_chamar ? "" : data.value });
   });
+  var semData = avisoSemData(passo, data, salvar, true);
   abrirFolha("Registrar contato", [el("p", { "class": "nota", text: f.nome }),
     nb ? el("p", { "class": "nota", k: "reg-nota-baixa", text: "Ligação com Respondeu tira de Tarefas o Ligar sobre a " + nb.nota + "." }) : null,
     el("fieldset", { "class": "campo", style: null }, [el("legend", { "class": "rot", text: "Como foi" }), grupo]),
@@ -455,23 +478,19 @@ function folhaRegistrar(f) {
     campo("Anotação", texto),
     /* quem pediu para não ser chamado: registra o contato que houve, sem marcar o próximo (o servidor também recusa) */
     f.nao_chamar ? el("p", { "class": "nota", k: "reg-sem-proximo", text: "Pediu para não ser chamado: sem próximo passo." }) : campo("Próximo passo", passo),
-    f.nao_chamar ? null : campo("Data do próximo passo", data), erro, salvar]);
+    f.nao_chamar ? null : campo("Data do próximo passo", data), semData.caixa, erro, salvar]);
 }
 /* nome e depois: quando a folha abre de fora da ficha (Fechar o dia), diz de quem é e volta para onde estava */
 function folhaProximo(f, nome, depois) {
   var passo = el("input", { type: "text", id: "px-passo", maxlength: "140", value: f.proximo_passo || "", k: "px-passo" });
   var data = el("input", { type: "date", id: "px-data", value: f.proximo_data || "", k: "px-data" });
-  /* usuária de teste (17/12): amanhã ou daqui a uma semana num toque, sem abrir o calendário */
-  var atalhos = el("div", { "class": "fila" }, [["Amanhã", 1], ["Em uma semana", 7]].map(function (x) {
-    var d = dataMais(ESTADO.inicio.data, x[1]);
-    if (/^Dom|^Sáb/.test(rotuloDia(d))) { if (x[1] === 1) x[0] = "Segunda"; d = dataMais(d, /^Dom/.test(rotuloDia(d)) ? 1 : 2); }  /* fim de semana não é dia de trabalho */
-    return botao(x[0] + ", " + d.slice(8, 10) + "/" + d.slice(5, 7), { "class": "bt quieto pequeno", k: "px-em-" + x[1] }, function () { data.value = d; });
-  }));
   var erro = erroCampo();
   var salvar = botao("Salvar", { "class": "bt cheio", k: "px-salvar" }, function () {
     if (depois && !passo.value.trim()) { erro.textContent = "Escreva o que fazer."; passo.focus(); return; }  /* vindo do fechamento, em branco não marca nada */
+    if (semData.falta()) return;
     enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/proximo", { proximo_passo: passo.value, proximo_data: data.value }, depois); });
-  abrirFolha("Próximo passo", [nome ? el("p", { "class": "nota", text: nome }) : null, campo("O que fazer", passo), campo("Quando", data), atalhos, erro, salvar]);
+  var semData = avisoSemData(passo, data, salvar, false), atalhos = atalhosDeData(data, "px-em-", semData.limpa);
+  abrirFolha("Próximo passo", [nome ? el("p", { "class": "nota", text: nome }) : null, campo("O que fazer", passo), campo("Quando", data), atalhos, semData.caixa, erro, salvar]);
 }
 /* Descoberta de 16/12, defeito 3: fechar o e-mail no meio apagava o texto. Fica guardado por cliente até enviar, só neste
    aparelho e enquanto o painel estiver aberto. */

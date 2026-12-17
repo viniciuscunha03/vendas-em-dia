@@ -476,6 +476,7 @@ TELAS.pos = function (args) {
           nadaMarcado ? null : botao("Não levar", { "class": "bt contorno pequeno", k: "pos-nao-levar" }, function () { agir("POST", "/api/pos/" + id + "/ficha", { dispensar: true }); })]) : null,
         noAlto ? verFicha : null]),
         pergunta,
+        CUMPRIR && CUMPRIR.id && !pergunta ? perguntaCombinado(CUMPRIR, "") : null,
         fichaFalta,
         el("div", { "class": "feito-criados" }, [
         /* revisor (14/12, 11h05): os atalhos vêm antes da lista, para o Ver ficha ficar acima da barra de abas no celular */

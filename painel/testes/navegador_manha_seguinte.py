@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""Teste no Chromium, na demonstração, em 390 e 1280 px (dia inteiro da usuária de teste, 17/12).
+
+Passo sem data não é salvo sem aviso, na ficha e no Registrar; a resposta da Caixa pergunta se resolve o próximo passo; Fechar o
+dia diz quais ficam; resolver o problema em Tarefas pergunta o combinado; no dia seguinte, sem cobrança do que foi feito.
+
+Uso: python3 testes/navegador_manha_seguinte.py
+"""
+import os
+import sys
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, RAIZ)
+sys.path.insert(0, os.path.join(RAIZ, "ferramentas"))
+
+from playwright.sync_api import sync_playwright  # noqa: E402
+
+from testes.navegador import DEMO, contexto, vigiar  # noqa: E402
+
+FOTOS = os.environ.get("FOTOS")
+
+
+def rodar(b, largo, falhas):
+    nome = "1280" if largo else "390"
+    c = contexto(b, largo)
+    pg = c.new_page()
+    erros, fora = vigiar(pg, "file://")
+
+    def conferir(certo, frase):
+        if not certo:
+            falhas.append("%s: %s" % (nome, frase))
+
+    def foto(n):
+        if FOTOS:
+            pg.screenshot(path="%s/%s-%s.png" % (FOTOS, n, nome))
+
+    def ir(rota, espera):
+        pg.evaluate("r => { location.hash = r; }", rota)
+        pg.wait_for_selector(espera)
+
+    pg.goto(DEMO + "#/inicio")
+    pg.wait_for_selector(".ini-agora .agora")
+    foto("inicio")
+
+    # Registrar contato: o passo novo sem data para no aviso; a data num toque resolve
+    ir("#/clientes/4", "[data-k=f-registrar]")
+    pg.click("[data-k=f-registrar]")
+    pg.check("[data-k=reg-res-respondeu]", force=True)
+    pg.fill("[data-k=reg-passo]", "Mandar o catálogo")
+    pg.click("[data-k=reg-salvar]")
+    pg.wait_for_selector("[data-k=sem-data] [data-k=sd-em-1]")
+    conferir(pg.inner_text("[data-k=reg-salvar]") == "Salvar sem data", "o botão não diz que salva sem data")
+    foto("registrar-sem-data")
+    pg.click("[data-k=sd-em-7]")
+    conferir(pg.input_value("[data-k=reg-data]") == "2026-12-14" and pg.inner_text("[data-k=reg-salvar]") == "Salvar", "o atalho não preencheu a data")
+    pg.click("[data-k=reg-salvar]")
+    pg.wait_for_selector("#folha", state="hidden")
+    conferir("Mandar o catálogo" in pg.inner_text("main") and "14/12" in pg.inner_text("main"), "a data não ficou na ficha")
+
+    # Próximo passo: o segundo toque deixa sem data, e o cliente vai para o grupo dele
+    pg.click("[data-k=f-proximo]")
+    pg.fill("[data-k=px-data]", "")
+    pg.click("[data-k=px-salvar]")
+    conferir("Sem data, este passo não aparece em dia nenhum" in pg.inner_text("#folha"), "próximo passo sem data salvou sem avisar")
+    pg.click("[data-k=px-salvar]")
+    pg.wait_for_selector("#folha", state="hidden")
+    ir("#/clientes", "#cl-g-sem")
+    conferir("Sem data: Mandar o catálogo" in pg.inner_text("[data-k='cli:4']"), "a linha não diz que está sem data")
+
+    # Caixa: a resposta pergunta do passo vencido
+    ir("#/caixa/4", "[data-k=enviar]")
+    pg.fill("[data-k=resposta]", "Oi, seguem as medidas das caixas.")
+    pg.click("[data-k=enviar]")
+    pg.wait_for_selector("[data-k=conv-passo]")
+    pg.wait_for_timeout(1000)
+    foto("caixa-enviada")
+    ir("#/hoje", "[data-k=topo-fechar]")
+    pg.click("[data-k=topo-fechar]")
+    texto = pg.inner_text("#folha")
+    conferir("Loja Ninho: e-mail respondido, o retorno continua" in texto, "o fechamento não diz que o retorno continua")
+    conferir("Sem data: Mandar o catálogo" in texto, "quem ficou sem data não aparece no fechamento")
+    pg.click("[data-k=fechar-quais]")
+    conferir("Amanhã, o que era para hoje aparece como atrasado." in pg.inner_text(".quais-ficam"), "o Ver quais não avisa do atraso")
+    conferir(str(pg.locator(".quais-ficam li").count()) + " itens passam para amanhã" in pg.inner_text("#folha"), "a conta do Ver quais não bate")
+    foto("fechar")
+    pg.keyboard.press("Escape")
+    ir("#/caixa/4", ".msgs")
+    conferir(pg.query_selector("[data-k=conv-passo]") is not None, "voltando à conversa, a pergunta ainda em aberto sumiu")
+
+    # Tarefas: resolver o problema pergunta o combinado
+    ir("#/hoje", "[data-k=topo-fechar]")
+    pg.evaluate("() => { marcar('p-15', 'feito', 'Resolvido'); }")
+    pg.wait_for_selector("[data-k=cumprir-fora]")
+    conferir("Também cumpriu o combinado com Empório Aurora? Verificar a entrega atrasada e dar retorno" in " ".join(pg.inner_text("[data-k=cumprir-fora]").split()), "a pergunta em Tarefas")
+    foto("tarefas-combinado")
+    pg.click("[data-k=cumprir-fora-sim]")
+    pg.wait_for_selector("[data-k=cumprir-fora]", state="detached")
+
+    # a manhã seguinte não vem com o filtro da véspera
+    pg.click("[data-k=conta-feito]")
+    pg.wait_for_selector("[data-k=filtro-sair]")
+    pg.evaluate("() => { window.BackendDemo.tratarSincrono('POST', '/api/relogio', {dias: 1}); return atualizar(); }")
+    pg.wait_for_selector("[data-k=filtro-sair]", state="detached")
+    conferir(not erros and not fora, "erros na página: %s %s" % (erros, fora))
+    c.close()
+
+    # o Resolve tira o retorno
+    c = contexto(b, largo)
+    pg = c.new_page()
+    pg.goto(DEMO + "#/caixa/4")
+    pg.wait_for_selector("[data-k=enviar]")
+    pg.fill("[data-k=resposta]", "Oi, seguem as medidas das caixas.")
+    pg.click("[data-k=enviar]")
+    pg.wait_for_selector("[data-k=conv-passo]")
+    pg.wait_for_timeout(1000)
+    pg.click("[data-k=conv-passo-sim]")
+    pg.wait_for_selector("[data-k=conv-passo]", state="detached")
+    foto("caixa-resolve")
+    conferir(pg.query_selector("[data-k=conv-proxima]") is not None, "depois do Resolve sumiu o caminho da próxima")
+    pg.evaluate("() => { location.hash = '#/hoje'; }")
+    pg.click("[data-k=topo-fechar]")
+    conferir("o retorno continua" not in pg.inner_text("#folha"), "depois do Resolve o retorno ainda continua")
+    c.close()
+
+
+def main():
+    import gerar_demo
+    gerar_demo.gerar()
+    falhas = []
+    with sync_playwright() as pw:
+        b = pw.chromium.launch()
+        for largo in (False, True):
+            rodar(b, largo, falhas)
+        b.close()
+    print("\n".join(falhas) if falhas else "Manhã seguinte: tudo certo")
+    return 1 if falhas else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

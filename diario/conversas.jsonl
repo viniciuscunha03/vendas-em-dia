@@ -486,3 +486,5 @@
 {"data": "2026-12-17", "rodada": "04h", "tarefa": 1, "hora": "05:49", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "ddd2499: aprovado se o telefone colado a dois-pontos, barra ou ponto também sair, com teste."}
 {"data": "2026-12-17", "rodada": "04h", "tarefa": 1, "hora": "05:54", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir a régua única de cliente ativo e a linha Tentou em Números."}
 {"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "05:54", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "texto": "Viver um dia inteiro da Bia no celular, do começo ao Fechar o dia, com tudo que mudou."}
+{"data": "2026-12-17", "rodada": "04h", "tarefa": 1, "hora": "06:00", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "3526798 e e8383f5 aprovados. Nada bloqueia."}
+{"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "06:00", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Dia inteiro: manhã seguinte nota 2. Passo sem data some; e-mail respondido volta cobrado; reunião de outro dia não conta."}
