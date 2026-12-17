@@ -5,6 +5,7 @@ import os
 import conectores
 import sugestoes
 
+from . import locais
 from .nucleo import Painel
 from .registro import Registro
 
@@ -24,10 +25,7 @@ def montar(config=None, caminho_db=None, relogio=None):
     cfg = config if config is not None else conectores.ler_config(os.path.join(RAIZ, "config", "conectores.json"))
     with open(os.path.join(RAIZ, cfg.get("dados_ficticios", "dados/ficticios.json")), encoding="utf-8") as f:
         ficticios = json.load(f)
-    if caminho_db is None:
-        os.makedirs(os.path.join(RAIZ, "dados"), exist_ok=True)
-        caminho_db = os.path.join(RAIZ, "dados", "painel.db")
-    reg = Registro(caminho_db)
+    reg = Registro(caminho_db or locais.banco())
     novo = reg.vazio()
     if novo:
         reg.importar(completar_com_base(ficticios["registro"]))

@@ -13,6 +13,7 @@ import shutil
 from datetime import timedelta
 
 from . import espera as esp_
+from . import protegido
 from . import sensivel
 from . import transcricao as tr
 from . import util as u
@@ -24,6 +25,8 @@ ORIGENS = {"arquivo": "Arquivo escolhido", "colado": "Texto colado", "pasta": "P
 FORA_DA_AGENDA = "Fora da agenda"
 CONSENTIMENTO = "Os participantes concordaram com a gravação"
 PRIVACIDADE = "Para analisar, o texto da transcrição é lido pelo assistente de IA. Nomes e trechos da conversa passam por ele."
+PRIVACIDADE_PROTEGIDO = ("Para analisar, o texto da transcrição é lido pelo assistente de IA. O nome, o telefone e o e-mail do cliente "
+                         "saem antes. O resto da conversa, com outros nomes citados, passa por ele.")
 RE_DATA = re.compile(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b|\b(\d{4}-\d{2}-\d{2})\b")
 # hora colada ao nome de quem fala, como em "Bia (10h05)": sai na conferência, que mostra só os nomes
 RE_HORA_NOME = re.compile(r"\s*[\[(]\s*\d{1,2}\s*[h:]\s*\d{0,2}(?::\d{2})?\s*[\])]\s*$", re.I)
@@ -141,14 +144,15 @@ def loja_aparece(loja, texto):
 
 
 class PastaReunioes:
-    """A pasta reunioes/ do computador: entrada/ (onde as ferramentas de reunião salvam) e processadas/."""
+    """A pasta reunioes/ do computador: entrada/ (onde as ferramentas de reunião salvam). As já ligadas a uma reunião moram em
+    privado/reunioes-processadas (locais.py), ou em processadas/ quando a pasta é outra."""
     estado = "local"
     sistema = "Pasta de reuniões"
 
-    def __init__(self, pasta):
+    def __init__(self, pasta, processadas=None):
         self.pasta = pasta
         self.entrada = os.path.join(pasta, "entrada")
-        self.processadas = os.path.join(pasta, "processadas")
+        self.processadas = processadas or os.path.join(pasta, "processadas")
 
     def _dentro(self, base, nome):
         if not nome or nome != os.path.basename(nome) or nome.startswith("."):
@@ -375,6 +379,8 @@ class Reunioes:
             a = abertos.get(s.get("pedido"))
             if not a:
                 continue
+            cid = self._evento_cliente(self.reg.um("eventos", a["evento_id"]))
+            s = dict(s, conteudo=protegido.revelar(s["conteudo"], self._nomes_do_cliente(cid)) if self._esconde_nomes() else s["conteudo"])
             conteudo, _ = sensivel.limpar_conteudo(s["conteudo"])  # segunda conferência: o que volta da IA
             with self.reg.sem_diario():
                 chave = "pos_reuniao:evento:%d" % a["evento_id"]
@@ -431,7 +437,7 @@ class Reunioes:
                 "cliente": self.resumo_cliente(cid), "negocio": {"id": n["id"], "titulo": n["titulo"], "etapa": n["etapa"]} if n else None,
                 "estado": est, "estado_rotulo": ESTADOS[est], "transcricao": self._resumo_transcricao(t) if t else None,
                 "analise": {"hora": a["pedido_em"][11:16], "estado": a["estado"]} if a else None,
-                "privacidade": PRIVACIDADE, "assistente": getattr(self.sug, "estado", ""),
+                "privacidade": self._privacidade(), "assistente": getattr(self.sug, "estado", ""),
                 "decididos": decididos, "abertos": self.combinados_do_cliente(cid) if cid else None}
 
     # ------------------------------------------------------------ trazer a transcrição
@@ -500,7 +506,11 @@ class Reunioes:
             motivos.append("%s não fala na conversa e o nome %s não aparece." % (r["pessoa"], r["nome"]) if r["nome"] != r["pessoa"]
                            else "%s não fala na conversa." % r["pessoa"])
         return {"nome": nome, "data": data, "data_rotulo": u.ddmmaaaa(data) if data else "", "falantes": nomes_falantes(falas),
-                "sugerido": self.cliente_da_conversa(falas, nome), "motivos": motivos, "bate": not motivos}
+                "sugerido": self.cliente_da_conversa(falas, nome), "motivos": motivos, "bate": not motivos, "privacidade": self._privacidade()}
+
+    def _privacidade(self):
+        """O que a tela diz antes de analisar. Um lugar só, para nunca prometer o que o modo não faz."""
+        return PRIVACIDADE if self.cfg.get("modo_dados") == "simples" else PRIVACIDADE_PROTEGIDO
 
     def registrar_conversa(self, corpo):
         """Reunião fora da agenda: cria o evento passado com a data da conversa, ligado ao cliente escolhido, e guarda a
@@ -692,6 +702,15 @@ class Reunioes:
                 "falantes": lista, "itens": itens, "estado": self.estado_reuniao(ev)}
 
     # ------------------------------------------------------------ análise
+    def _esconde_nomes(self):
+        """Modo protegido (padrão): vale quando o pedido sai de verdade para o assistente. O simulado não sai daqui e acha a
+        análise de exemplo pelo nome do arquivo."""
+        return self.cfg.get("modo_dados", "protegido") != "simples" and getattr(self.sug, "estado", "") != "simulado"
+
+    def _nomes_do_cliente(self, cid):
+        c = self.reg.um("contatos", cid)
+        return protegido.trocas(self.nome_cliente(c), c["nome"]) if c else []
+
     def analisar(self, eid):
         ev = self.reg.um("eventos", eid)
         if not ev or not self._e_reuniao(ev):
@@ -711,18 +730,20 @@ class Reunioes:
         nid = self.reg.primeiro("evento", eid, "negocio")
         neg = self.reg.um("negocios", nid) if nid else None
         falas, _ = sensivel.limpar_falas(json.loads(t["falas"]))  # de novo antes da IA (vale para o que foi guardado antes do filtro); o título também passa
+        lista = self._nomes_do_cliente(cid)
+        esconder = (lambda x: protegido.ocultar(x, lista)) if self._esconde_nomes() else (lambda x: x)
         pedido = {
             "formato": "vendas-em-dia/pedido-analise@1", "tipo": "analise_reuniao", "codigo": codigo, "pedido_em": quando,
-            "reuniao": {"evento_id": eid, "google_event_id": ev["google_event_id"], "titulo": sensivel.limpar_texto(ev["titulo"])[0],
+            "reuniao": {"evento_id": eid, "google_event_id": "" if self._esconde_nomes() else ev["google_event_id"], "titulo": esconder(sensivel.limpar_texto(ev["titulo"])[0]),
                         "inicio": ev["inicio"], "fim": ev["fim"],
-                        "cliente": {"codigo": "C%04d" % cid, "nome": self.nome_cliente(c), "pessoa": c["nome"]},
-                        "negocio": ({"titulo": neg["titulo"], "etapa": neg["etapa"], "etapas": self.funis[neg["funil"]]} if neg else None)},
+                        "cliente": {"codigo": "C%04d" % cid, "nome": esconder(self.nome_cliente(c)), "pessoa": esconder(c["nome"])},
+                        "negocio": ({"titulo": esconder(neg["titulo"]), "etapa": neg["etapa"], "etapas": self.funis[neg["funil"]]} if neg else None)},
             "empresa": self.empresa, "vendedor": self.vendedor, "hoje": self.hoje(),
-            "transcricao": {"caminho": "reunioes/analise/%s.txt" % codigo, "arquivo": sensivel.limpar_texto(t["nome"])[0],
+            "transcricao": {"caminho": "reunioes/analise/%s.txt" % codigo, "arquivo": "conversa." + t["formato"] if self._esconde_nomes() else sensivel.limpar_texto(t["nome"])[0],
                             "formato": t["formato"], "falas": len(falas), "consentimento": t["consentimento"]},
             "responder_em": "sugestoes/entrada/%s.json" % codigo}
-        texto = "\n".join("%s%s%s%s" % (f["id"], " [%s]" % f["inicio"] if f["inicio"] else "", " " + f["falante"] + ":" if f["falante"] else "",
-                                        " " + f["texto"]) for f in falas) + "\n"
+        texto = "\n".join("%s%s%s%s" % (f["id"], " [%s]" % f["inicio"] if f["inicio"] else "", " " + esconder(f["falante"]) + ":" if f["falante"] else "",
+                                        " " + esconder(f["texto"])) for f in falas) + "\n"
         with self.reg.grupo("Análise pedida"):
             self.reg.inserir("analises", {"evento_id": eid, "codigo": codigo, "pedido_em": quando, "estado": "analisando"})
             self.sug.pedir_analise(pedido, texto)

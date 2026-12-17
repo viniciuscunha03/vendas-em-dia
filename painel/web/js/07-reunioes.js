@@ -125,7 +125,7 @@ function folhaRegistrarPasta() {
       function seguir() {
         junta(limpar(corpo), [cabArquivo(cf), el("p", { "class": "nota", text: "Cliente: " + cli.nome + ". A reunião entra na lista com a data da conversa." })].concat(
           blocoConsentimento(function () { return { origem: "pasta", nome: nome, cliente_id: cli.id }; },
-            "Para analisar, o texto da transcrição é lido pelo assistente de IA. Nomes e trechos da conversa passam por ele.",
+            cf.privacidade,
             function (c) { return api("POST", "/api/reunioes/registrar", c).then(function (x) { return x.id; }); })));
         var b = corpo.querySelector("#tx-ok"); if (b) b.focus();
       }

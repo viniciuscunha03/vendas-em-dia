@@ -12,6 +12,7 @@ from datetime import date, datetime, timedelta
 
 from . import espera as esp_
 from . import giro
+from . import locais
 from . import promessas
 from . import sensivel
 from . import util as u
@@ -284,8 +285,8 @@ class Painel(Reunioes):
             base_rel = lambda: base + timedelta(minutes=int((time.monotonic() - self._inicio) // 60))  # noqa: E731
         self.relogio = lambda: base_rel() + timedelta(days=self.desloc_dias)
         self.reg.relogio = self.agora  # o registro grava quando cada tarefa foi feita (tarefa 6, etapa 3)
-        pasta = config.get("pasta_reunioes", "reunioes")
-        self.con.setdefault("reunioes", PastaReunioes(pasta if os.path.isabs(pasta) else os.path.join(RAIZ, pasta)))
+        pasta = config.get("pasta_reunioes")
+        self.con.setdefault("reunioes", PastaReunioes(os.path.join(RAIZ, pasta)) if pasta else PastaReunioes(os.path.join(RAIZ, "reunioes"), locais.processadas()))
         self.sincronizado_em = ""
         self.lidos = {}   # 10/12 14h: hora da última vez que cada conexão respondeu (cada uma a sua)
 

@@ -150,7 +150,7 @@ class TestTranscricao(unittest.TestCase):
         r = chamar(p, "GET", "/api/reunioes/1")[1]
         self.assertEqual(r["estado"], "analisando")
         self.assertIn("lido pelo assistente de IA", r["privacidade"])
-        self.assertIn("Nomes e trechos da conversa passam por ele", r["privacidade"])
+        self.assertIn("O nome, o telefone e o e-mail do cliente saem antes", r["privacidade"])  # tarefa 1 (17/12): modo protegido
         ia = {s["chave"]: s["ia"] for s in chamar(p, "GET", "/api/conexoes")[1]["sistemas"]}["sugestoes"]
         self.assertIn("transcrição", ia)
 

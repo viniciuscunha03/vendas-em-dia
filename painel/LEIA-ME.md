@@ -18,7 +18,7 @@ Precisa de Python 3.9 ou mais novo. Nada para instalar.
 python3 app.py
 ```
 
-Abre o navegador em `http://127.0.0.1:8765`. Na primeira vez, pede para criar a senha. O registro fica em `dados/painel.db`. Para recomeçar do zero com os dados fictícios, feche o painel e apague esse arquivo.
+Abre o navegador em `http://127.0.0.1:8765`. Na primeira vez, pede para criar a senha. O registro fica em `privado/painel.db` (o da versão antiga, em `dados/`, muda de lugar sozinho). Para recomeçar do zero com os dados fictícios, feche o painel e apague esse arquivo.
 
 Testes: `python3 -m unittest discover -s testes -t .` (servidor e registro) e `python3 testes/navegador.py` (dia inteiro no Chromium). Todos os testes de navegador de uma vez, em uns 4 minutos: `python3 testes/navegador_todos.py` (rodar antes de entregar mudança de tela). Contraste no tema escuro e no claro, em todas as telas: `python3 testes/navegador_tema_escuro.py` (rodar ao mudar cor ou estilo). Capturas: `python3 ferramentas/capturas.py`. Depois de mudar `web/js/` ou o backend da demonstração: `python3 ferramentas/gerar_demo.py`.
 
@@ -31,11 +31,11 @@ Testes: `python3 -m unittest discover -s testes -t .` (servidor e registro) e `p
 | `conectores/` | Uma interface por tipo (pedidos, agenda, email, mensageria, crm_externo), o adaptador simulado de cada sistema e o real ainda vazio |
 | `config/conectores.json` | Escolhe o adaptador ativo de cada conexão (simulado, real ou desligado) |
 | `sugestoes/` | Sugestões do assistente: simuladas, ou lidas de `sugestoes/entrada/` (gravadas pelo agente do Claude Code). Pedidos de análise de reunião em `sugestoes/pedidos/`. Formato em `sugestoes/LEIA-ME.md` |
-| `reunioes/` | `entrada/`: transcrições que as ferramentas de reunião salvam (começa com as duas fictícias); `processadas/`: as já ligadas a uma reunião; `analise/`: cópia enviada ao assistente no modo arquivo |
+| `reunioes/` | `entrada/`: transcrições que as ferramentas de reunião salvam (começa com as duas fictícias); `analise/`: cópia enviada ao assistente no modo arquivo |
 | `web/` | Interface: `index.html`, `estilo.css`, `js/` (montado em `app.js`) e `demo/backend-demo.js` (o backend da demonstração) |
 | `demo/painel-demo.html` | A demonstração em um arquivo só |
-| `dados/` | `ficticios.json` (dados de mentira) e o registro `painel.db` |
-| `privado/` | Lugar reservado às credenciais futuras. Vazio de propósito |
+| `dados/` | `ficticios.json` (dados de mentira) e a base que simula o CRM |
+| `privado/` | O que identifica o cliente: o registro (`painel.db`) e as transcrições já ligadas a uma reunião (`reunioes-processadas/`). E, no futuro, as credenciais. A trava do agente de vendas nega a leitura desta pasta |
 | `docs/conexoes.md` | Racional completo das conexões |
 | `testes/` | Testes automáticos e o roteiro no navegador |
 | `ferramentas/` | Gera dados fictícios, monta a interface, gera a demonstração e as capturas |

@@ -92,7 +92,7 @@
   "grava": [
    "Nada sem a sua confirmação"
   ],
-  "ia": "Ao analisar uma reunião, o texto da transcrição: os nomes e os trechos da conversa passam pelo assistente. Nas outras sugestões, o que as outras conexões mandam.",
+  "ia": "Ao analisar uma reunião, o texto da transcrição, sem o nome, o telefone e o e-mail do cliente. Outros nomes citados na conversa passam. Nas outras sugestões, o que as outras conexões mandam.",
   "passos": [
    "O agente do Claude Code grava cada sugestão em sugestoes/entrada/.",
    "Para analisar uma reunião, o painel grava o pedido em sugestoes/pedidos/ e a transcrição em reunioes/analise/. O agente responde em sugestoes/entrada/.",

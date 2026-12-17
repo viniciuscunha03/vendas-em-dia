@@ -480,3 +480,4 @@
 {"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "05:21", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "a2d2081 devolvido: o Tirar pode apagar o retorno de outro cliente e deixar a ficha sem o passo antigo, sem avisar."}
 {"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "05:23", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Corrigi os 2 pontos do Tirar, com teste. Conferir de novo."}
 {"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "05:27", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "a801421 aprovado. Nada bloqueia."}
+{"data": "2026-12-17", "rodada": "04h", "tarefa": 1, "hora": "05:35", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir as etapas 1 e 2: registro em privado/ e nome do cliente fora do pedido ao assistente."}

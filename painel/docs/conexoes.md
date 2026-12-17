@@ -301,9 +301,9 @@ Etapas do negócio: o funil padrão tem Appointment scheduled, Qualified to buy,
 
 ## 11. Transcrições
 
-Não é conexão nova: a transcrição chega por arquivo escolhido, texto colado ou pela pasta `reunioes/entrada/`, e fica só no computador (no registro `dados/painel.db` e, quando veio da pasta, em `reunioes/processadas/`). Só entra com a confirmação "Os participantes concordaram com a gravação". "Apagar transcrição" apaga de vez, inclusive do diário do Desfazer e das páginas livres do banco.
+Não é conexão nova: a transcrição chega por arquivo escolhido, texto colado ou pela pasta `reunioes/entrada/`, e fica só no computador (no registro `privado/painel.db` e, quando veio da pasta, em `privado/reunioes-processadas/`). Só entra com a confirmação "Os participantes concordaram com a gravação". "Apagar transcrição" apaga de vez, inclusive do diário do Desfazer e das páginas livres do banco.
 
-**O que passa pela IA:** para analisar, o texto da transcrição é lido pelo assistente de IA. Os nomes e os trechos da conversa passam por ele, só quando a vendedora toca em Analisar, e o painel avisa isso na tela da reunião e em Conexões. No modo `arquivo`, o pedido e a cópia da transcrição ficam em `sugestoes/pedidos/` e `reunioes/analise/` até a resposta; o formato está em `sugestoes/LEIA-ME.md`. LGPD (para o advogado revisar): gravação e transcrição pedem o consentimento de quem participou; a confirmação fica guardada com a transcrição.
+**O que passa pela IA:** para analisar, o texto da transcrição é lido pelo assistente de IA. O nome, o telefone e o e-mail do cliente saem antes (modo protegido, o padrão); outros nomes citados na conversa passam. Só quando a vendedora toca em Analisar, e o painel avisa isso na tela da reunião e em Conexões. No modo `arquivo`, o pedido e a cópia da transcrição ficam em `sugestoes/pedidos/` e `reunioes/analise/` até a resposta; o formato está em `sugestoes/LEIA-ME.md`. LGPD (para o advogado revisar): gravação e transcrição pedem o consentimento de quem participou; a confirmação fica guardada com a transcrição.
 
 ## Fontes
 

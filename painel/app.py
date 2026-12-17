@@ -22,7 +22,7 @@ def principal(argv=None):
     ap = argparse.ArgumentParser(description="Painel do vendedor (Vendas em Dia)")
     ap.add_argument("--porta", type=int, default=8765)
     ap.add_argument("--sem-navegador", action="store_true")
-    ap.add_argument("--dados", default=None, help="arquivo do registro (padrão: dados/painel.db)")
+    ap.add_argument("--dados", default=None, help="arquivo do registro (padrão: privado/painel.db)")
     a = ap.parse_args(argv)
     painel = montar(caminho_db=a.dados)
     guarda = Guarda(painel.reg)

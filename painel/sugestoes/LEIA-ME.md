@@ -39,6 +39,8 @@ Quando a vendedora toca em **Analisar** numa reunião com transcrição, o paine
    ```
    O código é `R<id da reunião>-<AAAAMMDDTHHMM>` (com `-2`, `-3` se houver mais de um no mesmo minuto). Desfazer o pedido, ou apagar a transcrição, apaga os dois arquivos.
 
+**Modo protegido** (padrão; `"modo_dados": "simples"` em `config/conectores.json` desliga, por decisão do dono): o nome da loja, o nome da pessoa, telefone, e-mail e site do cliente saem dos dois arquivos. No lugar vêm as marcas `{cliente}` (Empório Aurora), `{cliente_curto}` (Aurora), `{nome_completo}` (Marta Lins), `{nome}` (Marta), `[telefone]`, `[e-mail]` e `[site]`; o `google_event_id` vem vazio e o arquivo se chama `conversa.vtt`. Responda usando as mesmas marcas entre chaves ("Oi, {nome}, tudo bem?"): o painel põe os nomes de volta, no computador. Não tente descobrir quem é.
+
 O agente lê a transcrição (por exemplo com `.claude/agents/leitor-de-reunioes.md`), e grava a resposta em `responder_em`:
 
 ```json
