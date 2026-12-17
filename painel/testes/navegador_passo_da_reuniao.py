@@ -8,7 +8,6 @@
 Uso: python3 testes/navegador_passo_da_reuniao.py
 """
 import os
-import re
 import sys
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -109,14 +108,15 @@ def rodar(b, largo, falhas):
     pg.locator("button[data-k=ver-tarefa]").click()
     pg.click("[data-k=conf-tarefa]")
     pg.wait_for_timeout(400)
+    conferir(pg.locator("#torrada").is_visible() and a_vista(pg, "[data-k=pos-tudo]") and a_vista(pg, "#torrada"), "o aviso do campo gravado cobre o Confirmar o resto")
+    foto("campo-gravado")
     pg.click("[data-k=pos-tudo]")
     pg.wait_for_selector(".feito-tela")
     pg.wait_for_timeout(300)
     # usuária de teste (17/12): a frase soma o que cada toque criou, e não só o último
     frase = pg.inner_text(".feito-tela .nota")
     tarefas = [x for x in pg.locator(".criados .m").all_inner_texts() if "arefa" in x and "Cobrança" not in x]
-    soma = sum(int(n) for n in re.findall(r"(\d+) tarefa", frase))
-    conferir("Criado: 1 tarefa e mais 2 tarefas" in frase and soma == len(tarefas), "a frase não soma os toques: %s, %s" % (frase, tarefas))
+    conferir("Criado: 3 tarefas, 2 eventos na agenda, 1 cobrança em 10/12." in frase and len(tarefas) == 3, "a frase não soma os toques: %s, %s" % (frase, tarefas))
     conferir(pg.locator("[data-k=pos-passo-sim]").count() == 1, "confirmando campo a campo, a pergunta do próximo passo some")
     # revisor (17/12): desfeita a reunião e marcada como feita, a tela não pode dizer que criou tarefas
     pg.evaluate("desfazer().then(desfazer)")

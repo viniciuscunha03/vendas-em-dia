@@ -218,6 +218,12 @@ window.addEventListener("hashchange", function () {
   var t = document.getElementById("torrada");
   if (t && !t.hidden && Date.now() - TORRADA_DESDE > 300) { t.hidden = true; clearTimeout(TORRADA_T); }
 });
+/* usuária de teste (17/12): confirmou um campo da reunião e o aviso tapou o Confirmar o resto, com o Desfazer no lugar dele.
+   Com botões presos no pé da tela, o aviso fica acima deles */
+function subirTorrada() {
+  var t = document.getElementById("torrada"), pe = document.querySelector(".pe-fixo"), y = pe ? pe.getBoundingClientRect().top : -1;
+  t.style.bottom = y > 0 && y < window.innerHeight ? Math.round(window.innerHeight - y + 8) + "px" : "";
+}
 function avisar(texto, comDesfazer) {
   var t = document.getElementById("torrada");
   TORRADA_DESDE = Date.now();
@@ -226,6 +232,7 @@ function avisar(texto, comDesfazer) {
   t.appendChild(el("span", { text: texto }));
   if (comDesfazer) t.appendChild(el("button", { type: "button", k: "desfazer", on: { click: function () { t.hidden = true; desfazer(); } } }, "Desfazer"));
   t.hidden = false;
+  subirTorrada();
   clearTimeout(TORRADA_T);
   TORRADA_T = setTimeout(function () { t.hidden = true; proximaDica(); }, comDesfazer ? 7000 : 4000);
 }
@@ -545,6 +552,7 @@ function pintar() {
     pronto();
     var m = limpar(tela);
     junta(m, no);
+    subirTorrada();
     document.title = (document.getElementById("titulo-tela") || { textContent: "Painel" }).textContent + ", Vendas em Dia";
     if (ESTADO.foco) { ESTADO.foco = false; var t = document.getElementById("titulo-tela"); if (t) t.focus({ preventScroll: true }); }
   }, function (e) {
@@ -568,6 +576,7 @@ function atualizar() {
     if (!ESTADO.tela) return;
     return pintar().then(function () {
       window.scrollTo(0, y);
+      subirTorrada();
       if (k && !(FOLHA && FOLHA.open)) { var a = document.querySelector("[data-k='" + k.replace(/['\\]/g, "") + "']"); if (a) a.focus({ preventScroll: true }); }
     });
   });

@@ -219,6 +219,12 @@ window.addEventListener("hashchange", function () {
   var t = document.getElementById("torrada");
   if (t && !t.hidden && Date.now() - TORRADA_DESDE > 300) { t.hidden = true; clearTimeout(TORRADA_T); }
 });
+/* usuária de teste (17/12): confirmou um campo da reunião e o aviso tapou o Confirmar o resto, com o Desfazer no lugar dele.
+   Com botões presos no pé da tela, o aviso fica acima deles */
+function subirTorrada() {
+  var t = document.getElementById("torrada"), pe = document.querySelector(".pe-fixo"), y = pe ? pe.getBoundingClientRect().top : -1;
+  t.style.bottom = y > 0 && y < window.innerHeight ? Math.round(window.innerHeight - y + 8) + "px" : "";
+}
 function avisar(texto, comDesfazer) {
   var t = document.getElementById("torrada");
   TORRADA_DESDE = Date.now();
@@ -227,6 +233,7 @@ function avisar(texto, comDesfazer) {
   t.appendChild(el("span", { text: texto }));
   if (comDesfazer) t.appendChild(el("button", { type: "button", k: "desfazer", on: { click: function () { t.hidden = true; desfazer(); } } }, "Desfazer"));
   t.hidden = false;
+  subirTorrada();
   clearTimeout(TORRADA_T);
   TORRADA_T = setTimeout(function () { t.hidden = true; proximaDica(); }, comDesfazer ? 7000 : 4000);
 }
@@ -546,6 +553,7 @@ function pintar() {
     pronto();
     var m = limpar(tela);
     junta(m, no);
+    subirTorrada();
     document.title = (document.getElementById("titulo-tela") || { textContent: "Painel" }).textContent + ", Vendas em Dia";
     if (ESTADO.foco) { ESTADO.foco = false; var t = document.getElementById("titulo-tela"); if (t) t.focus({ preventScroll: true }); }
   }, function (e) {
@@ -569,6 +577,7 @@ function atualizar() {
     if (!ESTADO.tela) return;
     return pintar().then(function () {
       window.scrollTo(0, y);
+      subirTorrada();
       if (k && !(FOLHA && FOLHA.open)) { var a = document.querySelector("[data-k='" + k.replace(/['\\]/g, "") + "']"); if (a) a.focus({ preventScroll: true }); }
     });
   });
@@ -2537,6 +2546,15 @@ function blocoConferencia(id, k, origemTexto) {
     })) : null]);
 }
 /* descoberta de 16/12, defeito 6: o próximo passo que a conversa não tratou continua na ficha; um toque troca pela tarefa nova */
+/* campo a campo: a mesma frase do servidor (frase_criado), com o que todos os toques criaram */
+function somarCriado(id, antes, agora) {
+  if (!antes) return Object.assign({ id: id }, agora);
+  var t = { id: id, tarefas: antes.tarefas + agora.tarefas, eventos: antes.eventos + agora.eventos, cobrancas: antes.cobrancas.concat(agora.cobrancas), proxima: agora.proxima || antes.proxima };
+  var dias = t.cobrancas.slice().sort().filter(function (d, i, l) { return l.indexOf(d) === i; }).map(function (d) { return +d.slice(8) + "/" + d.slice(5, 7); });
+  t.frase = [t.tarefas ? plural(t.tarefas, "tarefa", "tarefas") : "", t.eventos ? plural(t.eventos, "evento na agenda", "eventos na agenda") : "",
+    dias.length ? plural(t.cobrancas.length, "cobrança", "cobranças") + " em " + dias.join(", ") : ""].filter(Boolean).join(", ");
+  return t;
+}
 var PASSO_POS = null, CRIADO_POS = null;  /* o que a confirmação criou, para a tela Reunião registrada não mudar de frase a cada toque */
 function perguntaPasso(id, passoAgora) {
   /* revisor (17/12): só enquanto o passo da ficha ainda é aquele; o que ela escreveu depois não se apaga */
@@ -2643,7 +2661,7 @@ TELAS.pos = function (args) {
       api("POST", "/api/pos/" + id + "/confirmar", corpo).then(function (x) {
         /* confirmando campo a campo, a tela contava só o que o último toque criou (usuária de teste, 17/12) */
         var antes = CRIADO_POS && CRIADO_POS.id === id ? CRIADO_POS : null;
-        if (x.criado && x.criado.frase) CRIADO_POS = { id: id, frase: (antes ? antes.frase + " e mais " : "") + x.criado.frase, proxima: x.criado.proxima || (antes && antes.proxima) };
+        if (x.criado && x.criado.frase) CRIADO_POS = somarCriado(id, antes, x.criado);
         if (pend.indexOf("tarefa") >= 0) PASSO_POS = x.cumprir && r.cliente ? { id: id, cid: r.cliente.id, texto: x.cumprir.texto, depois: x.cumprir.depois } : null;
         if (x.ficha_entrou && x.ficha_entrou.length && r.cliente) FICHA_ENTROU = { cid: r.cliente.id, itens: x.ficha_entrou };  /* Ver ficha mostra o que entrou */
         avisar(x.mensagem, x.desfazer);

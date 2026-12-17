@@ -250,6 +250,15 @@ function blocoConferencia(id, k, origemTexto) {
     })) : null]);
 }
 /* descoberta de 16/12, defeito 6: o próximo passo que a conversa não tratou continua na ficha; um toque troca pela tarefa nova */
+/* campo a campo: a mesma frase do servidor (frase_criado), com o que todos os toques criaram */
+function somarCriado(id, antes, agora) {
+  if (!antes) return Object.assign({ id: id }, agora);
+  var t = { id: id, tarefas: antes.tarefas + agora.tarefas, eventos: antes.eventos + agora.eventos, cobrancas: antes.cobrancas.concat(agora.cobrancas), proxima: agora.proxima || antes.proxima };
+  var dias = t.cobrancas.slice().sort().filter(function (d, i, l) { return l.indexOf(d) === i; }).map(function (d) { return +d.slice(8) + "/" + d.slice(5, 7); });
+  t.frase = [t.tarefas ? plural(t.tarefas, "tarefa", "tarefas") : "", t.eventos ? plural(t.eventos, "evento na agenda", "eventos na agenda") : "",
+    dias.length ? plural(t.cobrancas.length, "cobrança", "cobranças") + " em " + dias.join(", ") : ""].filter(Boolean).join(", ");
+  return t;
+}
 var PASSO_POS = null, CRIADO_POS = null;  /* o que a confirmação criou, para a tela Reunião registrada não mudar de frase a cada toque */
 function perguntaPasso(id, passoAgora) {
   /* revisor (17/12): só enquanto o passo da ficha ainda é aquele; o que ela escreveu depois não se apaga */
@@ -356,7 +365,7 @@ TELAS.pos = function (args) {
       api("POST", "/api/pos/" + id + "/confirmar", corpo).then(function (x) {
         /* confirmando campo a campo, a tela contava só o que o último toque criou (usuária de teste, 17/12) */
         var antes = CRIADO_POS && CRIADO_POS.id === id ? CRIADO_POS : null;
-        if (x.criado && x.criado.frase) CRIADO_POS = { id: id, frase: (antes ? antes.frase + " e mais " : "") + x.criado.frase, proxima: x.criado.proxima || (antes && antes.proxima) };
+        if (x.criado && x.criado.frase) CRIADO_POS = somarCriado(id, antes, x.criado);
         if (pend.indexOf("tarefa") >= 0) PASSO_POS = x.cumprir && r.cliente ? { id: id, cid: r.cliente.id, texto: x.cumprir.texto, depois: x.cumprir.depois } : null;
         if (x.ficha_entrou && x.ficha_entrou.length && r.cliente) FICHA_ENTROU = { cid: r.cliente.id, itens: x.ficha_entrou };  /* Ver ficha mostra o que entrou */
         avisar(x.mensagem, x.desfazer);
