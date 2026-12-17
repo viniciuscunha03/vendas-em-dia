@@ -102,7 +102,7 @@ def checar(b):
     if pg.locator("#torrada").is_visible():
         f.append("o aviso preto seguiu para a tela seguinte")
     grupos = pg.evaluate("() => Array.from(document.querySelectorAll('#cl-lista .cl-grupo')).map(e => e.firstChild.nodeType === 3 ? e.firstChild.textContent : e.childNodes[1].textContent)")
-    if grupos != ["Retorno atrasado", "Sem próximo passo", "Próximos contatos", "Não chamar"]:
+    if grupos != ["Retorno atrasado", "Sem próximo passo ou sem data", "Próximos contatos", "Não chamar"]:
         f.append("quem está sem próximo passo devia ter grupo próprio, antes dos que têm data: %s" % grupos)
     # 4
     ir("caixa", "main a[href^='#/caixa/']")

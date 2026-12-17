@@ -81,7 +81,8 @@ class TestContatosDoDia(unittest.TestCase):
         self.pedir(["POST", "/api/clientes/12/problema", {"texto": "Caixa amassada."}])
         aid = self.pedir(["GET", "/api/clientes/12"])["problema_aberto"]["id"]
         self.pedir(["POST", "/api/problemas/%d" % aid, {"resolvido": True}])
-        self.assertEqual(self.pedir(["GET", "/api/hoje"])["contatos"], {"outros": [], "sem_passo": []})
+        c = self.pedir(["GET", "/api/hoje"])["contatos"]
+        self.assertEqual((c["outros"], c["sem_passo"]), ([], []))
 
     def test_mudar_a_etapa_do_funil_nao_e_contato(self):
         neg = self.p.negocio_aberto(AURORA)
@@ -101,7 +102,8 @@ class TestContatosDoDia(unittest.TestCase):
         self.assertIsNone(self.pedir(["GET", "/api/clientes/1"])["passo_seguinte"])
 
     def test_o_dia_conta_quem_ela_contatou_fora_da_lista(self):
-        self.assertEqual(self.pedir(["GET", "/api/hoje"])["contatos"], {"outros": [], "sem_passo": []})
+        c = self.pedir(["GET", "/api/hoje"])["contatos"]
+        self.assertEqual((c["outros"], c["sem_passo"]), ([], []))
         self.pedir(registrar(8, "respondeu"), registrar(9, "sem_resposta"), registrar(10, ""), registrar(PIMENTA, "respondeu"))
         r = self.pedir(["GET", "/api/hoje"])
         # a Casa Pimenta estava na lista; só anotar (10) não é contato

@@ -49,10 +49,10 @@ function conversaEnviada(c, proxima, celular) {
   /* usuária de teste (17/12): respondeu a Loja Ninho e no dia seguinte foi cobrada do retorno que era aquele e-mail */
   var env = CX.enviada, pergunta = env.passo ? el("div", { "class": "cumprir-junto", k: "conv-passo", role: "group", "aria-label": "O próximo passo está feito?" }, [
     el("p", null, ["Esta resposta resolve o próximo passo? ", el("b", { text: env.passo })]),
-    botao([icone("check", 18), "Resolve"], { "class": "bt contorno pequeno", k: "conv-passo-sim", "aria-label": "Passo feito: " + env.passo }, function () {
+    el("div", { "class": "cumprir-bts" }, [botao([icone("check", 18), "Resolve"], { "class": "bt contorno pequeno", k: "conv-passo-sim", "aria-label": "Passo feito: " + env.passo }, function () {
       var de = env.passo; env.passo = "";
       agir("POST", "/api/clientes/" + c.cliente.id + "/proximo", { feito: true, de: de }).catch(function () { atualizar(); });
-    })]) : null;
+    }), botao("Ainda não", { "class": "bt quieto pequeno", k: "conv-passo-nao" }, function () { env.passo = ""; atualizar(); })])]) : null;
   return el("div", { "class": "compor enviada" + (celular ? " compor-preso" : ""), k: "conv-enviada" }, aviso ? [pergunta, prox, aviso] : [
     el("p", { "class": "enviada-tx", role: "status" }, [icone("check", 18), el("span", { text: "Resposta enviada para " + CX.enviada.nome + "." })]), pergunta, prox]);
 }
@@ -183,6 +183,11 @@ TELAS.caixa = function (args) {
       if (g.conversas.length) id = g.conversas[0].id;
     }
     return Promise.all([lista, id ? api("GET", "/api/caixa/" + id) : null]);
+  }).then(function (r) {
+    /* o passo pode ter mudado na ficha depois da resposta: só pergunta do que ainda vale (revisor, 17/12) */
+    var cv = r[1], env = CX.enviada;
+    if (!(cv && cv.cliente && env && env.passo)) return r;
+    return api("GET", "/api/clientes/" + cv.cliente.id).then(function (f) { if (f.proximo_passo !== env.passo) env.passo = ""; return r; });
   }).then(function (r) {
     var lista = r[0], conv = r[1];
     var enviada = conv && CX.enviada && CX.enviada.id === conv.id;

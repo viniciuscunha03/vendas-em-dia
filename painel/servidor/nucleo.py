@@ -817,7 +817,15 @@ class Painel(Reunioes):
                 continue
             s = self.passo_seguinte(c)
             sem_passo.append({"id": cid, "nome": nome, "passo": passo or (s["passo"] if s else ""), "data": s["data"] if s else "", "sem_data": bool(passo)})
-        return {"outros": outros, "sem_passo": sem_passo}
+        # a mesma usuária: o retorno de hoje do Empório Aurora não estava na lista (o cliente já aparece por outro motivo) e voltou
+        # atrasado na manhã seguinte sem ninguém ter avisado. O fechamento diz quais são.
+        na_lista = {i["acao"]["contato_id"] for b in blocos for i in b["itens"] if i["acao"]["tipo"] in ("contato", "email")}
+        retornos = []
+        for c in self.reg.todos("contatos", ordem="id"):
+            passo, data = self.proximo_do_cliente(c)
+            if data and data <= hoje and c["id"] not in na_lista and c["etapa"] != "Encerrado" and not self.nao_chamar(c):
+                retornos.append({"id": c["id"], "nome": self.nome_cliente(c), "passo": passo or "Retorno de hoje"})
+        return {"outros": outros, "sem_passo": sem_passo, "retornos": retornos}
 
     def eventos_hoje_com(self, cid, hoje):
         return [e for e in self.eventos_do_dia(hoje) if cid in self.reg.associados("evento", e["id"], "contato")]
@@ -929,7 +937,7 @@ class Painel(Reunioes):
                     extra = self._efeito_do_estado(itens[iid], est) or ""
                     a = itens[iid]["acao"]
                     if a["tipo"] == "problema" and est == "feito" and a["contato_id"]:
-                        falta = self.falta_cumprir(a["contato_id"])  # a mesma pergunta da ficha, também em Tarefas
+                        falta = self.falta_fechar(a["contato_id"])  # a mesma pergunta da ficha, também em Tarefas
                         cumprir = dict(falta, cliente=self.nome_cliente(self.reg.um("contatos", a["contato_id"]))) if falta else None
                     if extra and extra not in avisos:  # sobra da tarefa 11 (13/12): vários problemas do mesmo cliente, um lembrete só
                         avisos.append(extra)

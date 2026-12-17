@@ -62,6 +62,7 @@ def rodar(b, largo, falhas):
     pg.fill("[data-k=px-data]", "")
     pg.click("[data-k=px-salvar]")
     conferir("Sem data, este passo não aparece em dia nenhum" in pg.inner_text("#folha"), "próximo passo sem data salvou sem avisar")
+    pg.wait_for_timeout(900)  # o segundo de dois toques seguidos não vale
     pg.click("[data-k=px-salvar]")
     pg.wait_for_selector("#folha", state="hidden")
     ir("#/clientes", "#cl-g-sem")
@@ -82,6 +83,9 @@ def rodar(b, largo, falhas):
     pg.click("[data-k=fechar-quais]")
     conferir("Amanhã, o que era para hoje aparece como atrasado." in pg.inner_text(".quais-ficam"), "o Ver quais não avisa do atraso")
     conferir(str(pg.locator(".quais-ficam li").count()) + " itens passam para amanhã" in pg.inner_text("#folha"), "a conta do Ver quais não bate")
+    quais = pg.inner_text(".quais-ficam")
+    conferir("Sem pedido há 137 dias" in quais and "Próximo passo: Dar retorno sobre a entrega atrasada" in quais, "o Ver quais não diz o motivo de cada um: " + quais)
+    pg.locator(".quais-ficam").scroll_into_view_if_needed()
     foto("fechar")
     pg.keyboard.press("Escape")
     ir("#/caixa/4", ".msgs")
@@ -93,6 +97,9 @@ def rodar(b, largo, falhas):
     pg.wait_for_selector("[data-k=cumprir-fora]")
     conferir("Também cumpriu o combinado com Empório Aurora? Verificar a entrega atrasada e dar retorno" in " ".join(pg.inner_text("[data-k=cumprir-fora]").split()), "a pergunta em Tarefas")
     foto("tarefas-combinado")
+    pg.click("[data-k=cumprir-fora-sim]")
+    pg.wait_for_function("() => { var x = document.querySelector('[data-k=cumprir-fora]'); return x && x.textContent.indexOf('Isso resolve o próximo passo de Empório Aurora?') === 0; }")
+    foto("tarefas-passo")
     pg.click("[data-k=cumprir-fora-sim]")
     pg.wait_for_selector("[data-k=cumprir-fora]", state="detached")
 

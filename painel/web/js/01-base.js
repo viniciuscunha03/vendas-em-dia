@@ -142,9 +142,12 @@ function avisarFeito(r) {
 }
 /* a mesma pergunta fora da ficha (Tarefas e Reunião registrada), com o nome do cliente (usuária de teste, 17/12) */
 function perguntaCombinado(k, cliente) {
-  return el("div", { "class": "cumprir-junto", k: "cumprir-fora", role: "group", "aria-label": "Também cumpriu este combinado?" }, [
-    el("p", null, ["Também cumpriu o combinado" + (cliente ? " com " + cliente : "") + "? ", el("b", { text: k.texto })]),
-    botao([icone("check", 18), "Cumpri"], { "class": "bt contorno pequeno", k: "cumprir-fora-sim", "aria-label": "Cumpri: " + k.texto }, function () { agir("POST", "/api/combinados/" + k.id, { cumprido: true }); })]);
+  return el("div", { "class": "cumprir-junto", k: "cumprir-fora", role: "group", "aria-label": k.passo ? "O próximo passo está feito?" : "Também cumpriu este combinado?" }, [
+    el("p", null, [k.passo ? "Isso resolve o próximo passo de " + cliente + "? " : "Também cumpriu o combinado" + (cliente ? " com " + cliente : "") + "? ", el("b", { text: k.texto })]),
+    el("div", { "class": "cumprir-bts" }, [
+      k.passo ? botao([icone("check", 18), "Resolve"], { "class": "bt contorno pequeno", k: "cumprir-fora-sim", "aria-label": "Passo feito: " + k.texto }, function () { agir("POST", "/api/clientes/" + k.cid + "/proximo", { feito: true, de: k.texto }); })
+        : botao([icone("check", 18), "Cumpri"], { "class": "bt contorno pequeno", k: "cumprir-fora-sim", "aria-label": "Cumpri: " + k.texto }, function () { agir("POST", "/api/combinados/" + k.id, { cumprido: true }); }),
+      botao("Ainda não", { "class": "bt quieto pequeno", k: "cumprir-fora-nao" }, function () { CUMPRIR = null; atualizar(); })])]);
 }
 /* ações que mudam algo: mostram aviso com Desfazer e redesenham */
 function agir(metodo, caminho, corpo, depois) {

@@ -875,7 +875,15 @@ class Reunioes:
             self.reg.atualizar("combinados", kid, {"cumprido": 1 if sim else 0, "cumprido_em": self.agora() if sim else ""})
             if k["atividade_id"]:
                 self.reg.atualizar("atividades", k["atividade_id"], {"feito": 1 if sim else 0})
-        return {"ok": True, "mensagem": ("Cumprido: " if sim else "Reaberto: ") + k["texto"], "desfazer": True}
+        r = {"ok": True, "mensagem": ("Cumprido: " if sim else "Reaberto: ") + k["texto"], "desfazer": True}
+        falta = self.falta_fechar(k["contato_id"]) if sim and k["contato_id"] and k["quem"] != "Cliente" else None
+        return dict(r, cumprir=dict(falta, cliente=self.nome_cliente(self.reg.um("contatos", k["contato_id"])))) if falta else r
+
+    def falta_fechar(self, cid):
+        """Usuária de teste (17/12): resolveu o problema e cumpriu o combinado, e o próximo passo da ficha, o mesmo assunto, voltou
+        atrasado no dia seguinte. Depois do combinado, a pergunta do próximo passo que já venceu. Igual na demonstração."""
+        passo = self._passo_vencido(cid)
+        return self.falta_cumprir(cid) or ({"passo": True, "texto": passo, "cid": cid} if passo else None)
 
     def resolver_problema(self, aid, corpo):
         """Tarefa 12, etapa 12: "Resolvido" no problema aberto da ficha, com Desfazer. Resolvido = atividade feita."""

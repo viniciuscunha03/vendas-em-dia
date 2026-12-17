@@ -612,7 +612,12 @@
       var s = passoSeguinte(c);
       semPasso.push({ id: cid, nome: nome, passo: pr[0] || (s ? s.passo : ""), data: s ? s.data : "", sem_data: !!pr[0] });
     });
-    return { outros: outros, sem_passo: semPasso };
+    var naLista = {};  /* o retorno de hoje que não está na lista (igual ao servidor) */
+    blocos.forEach(function (b) { b.itens.forEach(function (i) { if (/^(contato|email)$/.test(i.acao.tipo)) naLista[i.acao.contato_id] = 1; }); });
+    var retornos = todos("contatos", null, porChaves("id")).filter(function (c) {
+      var d = proximoDoCliente(c)[1]; return d && d <= h && !naLista[c.id] && c.etapa !== "Encerrado" && !naoChamarDe(c);
+    }).map(function (c) { return { id: c.id, nome: nomeCliente(c), passo: proximoDoCliente(c)[0] || "Retorno de hoje" }; });
+    return { outros: outros, sem_passo: semPasso, retornos: retornos };
   }
   function notaPedidaHoje(cid, h) { return atividadesDe(cid).some(function (a) { return a.resultado === "pesquisa" && String(a.quando).slice(0, 10) === h; }); }
   /* igual a servidor/nucleo.py _como_foi */
@@ -679,7 +684,7 @@
           if (itens[iid].acao.tipo === "contato" && e === "pendente" && voltarContato(itens[iid].acao.contato_id)) delete atual[iid];
           var extra = efeitoDoEstado(itens[iid], e) || "";
           var a = itens[iid].acao;
-          if (a.tipo === "problema" && e === "feito" && a.contato_id) { var falta = faltaCumprir(a.contato_id); cumprir = falta ? Object.assign({}, falta, { cliente: nomeCliente(um("contatos", a.contato_id)) }) : null; }
+          if (a.tipo === "problema" && e === "feito" && a.contato_id) { var falta = faltaFechar(a.contato_id); cumprir = falta ? Object.assign({}, falta, { cliente: nomeCliente(um("contatos", a.contato_id)) }) : null; }
           if (extra && avisos.indexOf(extra) < 0) { avisos.push(extra); rotulo += extra; }  /* vários problemas do mesmo cliente, um lembrete só (igual ao servidor) */
         });
         definirPlano(h, "estados", atual);
@@ -2618,8 +2623,11 @@
       atualizar("combinados", kid, { cumprido: sim ? 1 : 0, cumprido_em: sim ? agora() : "" });
       if (k.atividade_id) atualizar("atividades", k.atividade_id, { feito: sim ? 1 : 0 });
     }); });
-    return { ok: true, mensagem: (sim ? "Cumprido: " : "Reaberto: ") + k.texto, desfazer: true };
+    var r = { ok: true, mensagem: (sim ? "Cumprido: " : "Reaberto: ") + k.texto, desfazer: true };
+    var falta = sim && k.contato_id && k.quem !== "Cliente" ? faltaFechar(k.contato_id) : null;
+    return falta ? Object.assign(r, { cumprir: Object.assign({}, falta, { cliente: nomeCliente(um("contatos", k.contato_id)) }) }) : r;
   }
+  function faltaFechar(cid) { var p = passoVencido(cid); return faltaCumprir(cid) || (p ? { passo: true, texto: p, cid: cid } : null); }  /* igual a falta_fechar */
   // tarefa 12, etapa 12: "Resolvido" no problema aberto, com Desfazer (igual a servidor/reunioes.py)
   function resolverProblema(aid, b) {
     var a = um("atividades", aid); if (!a || a.resultado !== "problema") throw new Erro("Problema não encontrado.", 404);

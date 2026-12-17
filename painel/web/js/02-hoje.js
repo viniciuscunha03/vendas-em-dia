@@ -161,6 +161,7 @@ function resolvidosDoDia(D) {
   });
   /* usuária de teste (15/12): quem ela contatou sem estar na lista também conta */
   D.contatos.outros.forEach(function (x) { (x.como === "tentou" ? r.tentou : r.outros).push({ titulo: x.nome, estado: "feito", como: x.como, acao: { tipo: "contato", contato_id: x.id } }); });
+  D.contatos.retornos.forEach(function (x) { r.ficam.push({ titulo: x.nome, motivo: "Próximo passo: " + x.passo, estado: "pendente", prioridade: "hoje", acao: { tipo: "contato", contato_id: x.id } }); });
   r.total = r.feitos.length + r.outros.length + r.tentou.length;
   return r;
 }
@@ -212,7 +213,7 @@ function oQueEspera(it) {
 }
 /* os urgentes que vão ficar para amanhã, em destaque antes de confirmar (não bloqueia o fechamento) */
 function urgentesQueFicam(r) {
-  var urg = r.ficam.filter(function (it) { return it.prioridade === "urgente" && !it.segue; });
+  var urg = r.ficam.filter(function (it) { return it.prioridade === "urgente"; });
   if (!urg.length) return null;
   return el("section", { "class": "ficam-urg", "aria-label": "Urgentes que ficam para amanhã" }, [
     el("p", { "class": "ficam-tit" }, [selo("urgente", plural(urg.length, "urgente fica", "urgentes ficam") + " para amanhã")]),
@@ -249,7 +250,8 @@ function quaisFicam(r) {
   return el("details", { "class": "dobra quais-ficam" }, [el("summary", { k: "fechar-quais" }, "Ver quais"),
     el("p", { "class": "nota", text: "Amanhã, o que era para hoje aparece como atrasado." }),
     el("ul", null, r.ficam.map(function (it) {
-      var o = oQueEspera(it);
+      /* o motivo do item diz de quem é e por quê; retorno combinado não vale para todo mundo (revisor, 17/12) */
+      var o = it.segue ? "Retorno: " + it.segue : it.acao.tipo === "email" ? "E-mail: " + it.motivo : it.motivo;
       return el("li", null, [el("b", { text: it.titulo }), o ? el("span", { "class": "m", text: o }) : null]);
     }))]);
 }
@@ -550,7 +552,7 @@ TELAS.hoje = function () {
     ]);
     /* no computador a ficha curta vem depois dos avisos; no celular o telefone vem logo abaixo do cartão Agora */
     var largoT = window.matchMedia("(min-width:900px)").matches, cidT = px && px.it.acao.contato_id;
-    var dir = el("div", { "class": "hoje-dir" }, [CUMPRIR && CUMPRIR.id && CUMPRIR.cliente ? perguntaCombinado(CUMPRIR, CUMPRIR.cliente) : null, agora, cidT && !largoT ? linhaTelefone(cidT) : null, linhasAux, cidT && largoT ? fichaCurta(cidT) : null]);
+    var dir = el("div", { "class": "hoje-dir" }, [CUMPRIR && CUMPRIR.cliente ? perguntaCombinado(CUMPRIR, CUMPRIR.cliente) : null, agora, cidT && !largoT ? linhaTelefone(cidT) : null, linhasAux, cidT && largoT ? fichaCurta(cidT) : null]);
     return [cab, el("main", null, el("div", { "class": "hoje-grade" }, [
       dir, agenda
     ]))];

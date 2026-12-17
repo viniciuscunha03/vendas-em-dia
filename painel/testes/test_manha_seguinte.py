@@ -56,6 +56,16 @@ class TestManhaSeguinte(unittest.TestCase):
         r = self.pedir(["POST", "/api/hoje", {"estados": {"p-15": "feito"}, "rotulo": "Resolvido"}])
         self.assertEqual((r["cumprir"]["cliente"], r["cumprir"]["texto"]), ("Empório Aurora", "Verificar a entrega atrasada e dar retorno"))
 
+    def test_do_combinado_vai_ao_passo_da_ficha(self):
+        caixas = self.pedir(["GET", "/api/clientes/1"])["proximo_passo"]
+        self.assertIn(AURORA, [x["id"] for x in self.pedir(HOJE)["contatos"]["retornos"]])
+        r = self.pedir(["POST", "/api/hoje", {"estados": {"p-15": "feito"}, "rotulo": "Resolvido"}])
+        r = self.pedir(["POST", "/api/combinados/%d" % r["cumprir"]["id"], {"cumprido": True}])
+        self.assertEqual(r["cumprir"], {"passo": True, "texto": caixas, "cid": AURORA, "cliente": "Empório Aurora"})
+        self.pedir(["POST", "/api/clientes/1/proximo", {"feito": True, "de": caixas}])
+        self.assertNotIn(AURORA, [x["id"] for x in self.pedir(HOJE)["contatos"]["retornos"]])
+        self.assertNotIn("c-1", itens(self.pedir(AMANHA, HOJE)))
+
     def test_passo_feito_pergunta_o_combinado(self):
         self.assertEqual(self.pedir(["POST", "/api/clientes/1/proximo", {"feito": True}])["cumprir"]["texto"], "Verificar a entrega atrasada e dar retorno")
         self.assertNotIn("cumprir", self.pedir(["POST", "/api/clientes/4/proximo", {"feito": True}]))
@@ -63,7 +73,7 @@ class TestManhaSeguinte(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "Node não instalado")
     def test_igual_na_demonstracao(self):
         passos = [ENVIAR, HOJE, RESOLVE, HOJE, ["POST", "/api/caixa/1/enviar", {"corpo": "Oi, vai sim."}], ["POST", "/api/pos/6/concluir", {}], HOJE,
-                  ["POST", "/api/hoje", {"estados": {"p-15": "feito"}, "rotulo": "Resolvido"}], ["POST", "/api/clientes/1/proximo", {"feito": True}],
+                  ["POST", "/api/hoje", {"estados": {"p-15": "feito"}, "rotulo": "Resolvido"}], ["POST", "/api/combinados/1", {"cumprido": True}], HOJE, ["POST", "/api/clientes/1/proximo", {"feito": True}],
                   registrar(PIMENTA, "respondeu", proximo_passo="Mandar o catálogo"), HOJE, AMANHA, HOJE, ["GET", "/api/numeros"]]
         for x, py, js in zip(passos, [self.pedir(x) for x in passos], js_passos(passos)):
             self.assertEqual(py, js, x)

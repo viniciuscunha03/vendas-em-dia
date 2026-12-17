@@ -143,9 +143,12 @@ function avisarFeito(r) {
 }
 /* a mesma pergunta fora da ficha (Tarefas e Reunião registrada), com o nome do cliente (usuária de teste, 17/12) */
 function perguntaCombinado(k, cliente) {
-  return el("div", { "class": "cumprir-junto", k: "cumprir-fora", role: "group", "aria-label": "Também cumpriu este combinado?" }, [
-    el("p", null, ["Também cumpriu o combinado" + (cliente ? " com " + cliente : "") + "? ", el("b", { text: k.texto })]),
-    botao([icone("check", 18), "Cumpri"], { "class": "bt contorno pequeno", k: "cumprir-fora-sim", "aria-label": "Cumpri: " + k.texto }, function () { agir("POST", "/api/combinados/" + k.id, { cumprido: true }); })]);
+  return el("div", { "class": "cumprir-junto", k: "cumprir-fora", role: "group", "aria-label": k.passo ? "O próximo passo está feito?" : "Também cumpriu este combinado?" }, [
+    el("p", null, [k.passo ? "Isso resolve o próximo passo de " + cliente + "? " : "Também cumpriu o combinado" + (cliente ? " com " + cliente : "") + "? ", el("b", { text: k.texto })]),
+    el("div", { "class": "cumprir-bts" }, [
+      k.passo ? botao([icone("check", 18), "Resolve"], { "class": "bt contorno pequeno", k: "cumprir-fora-sim", "aria-label": "Passo feito: " + k.texto }, function () { agir("POST", "/api/clientes/" + k.cid + "/proximo", { feito: true, de: k.texto }); })
+        : botao([icone("check", 18), "Cumpri"], { "class": "bt contorno pequeno", k: "cumprir-fora-sim", "aria-label": "Cumpri: " + k.texto }, function () { agir("POST", "/api/combinados/" + k.id, { cumprido: true }); }),
+      botao("Ainda não", { "class": "bt quieto pequeno", k: "cumprir-fora-nao" }, function () { CUMPRIR = null; atualizar(); })])]);
 }
 /* ações que mudam algo: mostram aviso com Desfazer e redesenham */
 function agir(metodo, caminho, corpo, depois) {
@@ -752,6 +755,7 @@ function resolvidosDoDia(D) {
   });
   /* usuária de teste (15/12): quem ela contatou sem estar na lista também conta */
   D.contatos.outros.forEach(function (x) { (x.como === "tentou" ? r.tentou : r.outros).push({ titulo: x.nome, estado: "feito", como: x.como, acao: { tipo: "contato", contato_id: x.id } }); });
+  D.contatos.retornos.forEach(function (x) { r.ficam.push({ titulo: x.nome, motivo: "Próximo passo: " + x.passo, estado: "pendente", prioridade: "hoje", acao: { tipo: "contato", contato_id: x.id } }); });
   r.total = r.feitos.length + r.outros.length + r.tentou.length;
   return r;
 }
@@ -803,7 +807,7 @@ function oQueEspera(it) {
 }
 /* os urgentes que vão ficar para amanhã, em destaque antes de confirmar (não bloqueia o fechamento) */
 function urgentesQueFicam(r) {
-  var urg = r.ficam.filter(function (it) { return it.prioridade === "urgente" && !it.segue; });
+  var urg = r.ficam.filter(function (it) { return it.prioridade === "urgente"; });
   if (!urg.length) return null;
   return el("section", { "class": "ficam-urg", "aria-label": "Urgentes que ficam para amanhã" }, [
     el("p", { "class": "ficam-tit" }, [selo("urgente", plural(urg.length, "urgente fica", "urgentes ficam") + " para amanhã")]),
@@ -840,7 +844,8 @@ function quaisFicam(r) {
   return el("details", { "class": "dobra quais-ficam" }, [el("summary", { k: "fechar-quais" }, "Ver quais"),
     el("p", { "class": "nota", text: "Amanhã, o que era para hoje aparece como atrasado." }),
     el("ul", null, r.ficam.map(function (it) {
-      var o = oQueEspera(it);
+      /* o motivo do item diz de quem é e por quê; retorno combinado não vale para todo mundo (revisor, 17/12) */
+      var o = it.segue ? "Retorno: " + it.segue : it.acao.tipo === "email" ? "E-mail: " + it.motivo : it.motivo;
       return el("li", null, [el("b", { text: it.titulo }), o ? el("span", { "class": "m", text: o }) : null]);
     }))]);
 }
@@ -1141,7 +1146,7 @@ TELAS.hoje = function () {
     ]);
     /* no computador a ficha curta vem depois dos avisos; no celular o telefone vem logo abaixo do cartão Agora */
     var largoT = window.matchMedia("(min-width:900px)").matches, cidT = px && px.it.acao.contato_id;
-    var dir = el("div", { "class": "hoje-dir" }, [CUMPRIR && CUMPRIR.id && CUMPRIR.cliente ? perguntaCombinado(CUMPRIR, CUMPRIR.cliente) : null, agora, cidT && !largoT ? linhaTelefone(cidT) : null, linhasAux, cidT && largoT ? fichaCurta(cidT) : null]);
+    var dir = el("div", { "class": "hoje-dir" }, [CUMPRIR && CUMPRIR.cliente ? perguntaCombinado(CUMPRIR, CUMPRIR.cliente) : null, agora, cidT && !largoT ? linhaTelefone(cidT) : null, linhasAux, cidT && largoT ? fichaCurta(cidT) : null]);
     return [cab, el("main", null, el("div", { "class": "hoje-grade" }, [
       dir, agenda
     ]))];
@@ -1281,7 +1286,7 @@ TELAS.inicio = function () {
       }))
     ]));
 
-    var agora = el("div", { "class": "ini-agora" }, [CUMPRIR && CUMPRIR.id && CUMPRIR.cliente ? perguntaCombinado(CUMPRIR, CUMPRIR.cliente) : null, cartaoAgora(D, p),
+    var agora = el("div", { "class": "ini-agora" }, [CUMPRIR && CUMPRIR.cliente ? perguntaCombinado(CUMPRIR, CUMPRIR.cliente) : null, cartaoAgora(D, p),
       /* usuária de teste (17/12): no celular, o telefone de quem é o próximo, como em Tarefas */
       H.px && H.px.it.acao.contato_id && !window.matchMedia("(min-width:900px)").matches ? linhaTelefone(H.px.it.acao.contato_id) : null]);
     return [cab, el("main", { "class": "main-ini" }, el("div", { "class": "painel-ini" }, [agora, wDia, wTar, wEmail, wCli, wAg, wFun]))];
@@ -1340,10 +1345,10 @@ function conversaEnviada(c, proxima, celular) {
   /* usuária de teste (17/12): respondeu a Loja Ninho e no dia seguinte foi cobrada do retorno que era aquele e-mail */
   var env = CX.enviada, pergunta = env.passo ? el("div", { "class": "cumprir-junto", k: "conv-passo", role: "group", "aria-label": "O próximo passo está feito?" }, [
     el("p", null, ["Esta resposta resolve o próximo passo? ", el("b", { text: env.passo })]),
-    botao([icone("check", 18), "Resolve"], { "class": "bt contorno pequeno", k: "conv-passo-sim", "aria-label": "Passo feito: " + env.passo }, function () {
+    el("div", { "class": "cumprir-bts" }, [botao([icone("check", 18), "Resolve"], { "class": "bt contorno pequeno", k: "conv-passo-sim", "aria-label": "Passo feito: " + env.passo }, function () {
       var de = env.passo; env.passo = "";
       agir("POST", "/api/clientes/" + c.cliente.id + "/proximo", { feito: true, de: de }).catch(function () { atualizar(); });
-    })]) : null;
+    }), botao("Ainda não", { "class": "bt quieto pequeno", k: "conv-passo-nao" }, function () { env.passo = ""; atualizar(); })])]) : null;
   return el("div", { "class": "compor enviada" + (celular ? " compor-preso" : ""), k: "conv-enviada" }, aviso ? [pergunta, prox, aviso] : [
     el("p", { "class": "enviada-tx", role: "status" }, [icone("check", 18), el("span", { text: "Resposta enviada para " + CX.enviada.nome + "." })]), pergunta, prox]);
 }
@@ -1474,6 +1479,11 @@ TELAS.caixa = function (args) {
       if (g.conversas.length) id = g.conversas[0].id;
     }
     return Promise.all([lista, id ? api("GET", "/api/caixa/" + id) : null]);
+  }).then(function (r) {
+    /* o passo pode ter mudado na ficha depois da resposta: só pergunta do que ainda vale (revisor, 17/12) */
+    var cv = r[1], env = CX.enviada;
+    if (!(cv && cv.cliente && env && env.passo)) return r;
+    return api("GET", "/api/clientes/" + cv.cliente.id).then(function (f) { if (f.proximo_passo !== env.passo) env.passo = ""; return r; });
   }).then(function (r) {
     var lista = r[0], conv = r[1];
     var enviada = conv && CX.enviada && CX.enviada.id === conv.id;
@@ -1866,7 +1876,7 @@ function blocoPorQue(f, escreveu) {
         botao("Lembrar em " + f.passo_seguinte.data_rotulo, { "class": "bt contorno pequeno", k: "f-seguinte-marcar", "aria-label": "Lembrar em " + f.passo_seguinte.data_rotulo + ": " + f.passo_seguinte.passo },
           function () { agir("POST", "/api/clientes/" + f.id + "/proximo", { proximo_passo: f.passo_seguinte.passo, proximo_data: f.passo_seguinte.data }); })]) : null,
       CUMPRIR && CUMPRIR.passo && CUMPRIR.texto === f.proximo_passo ? el("div", { "class": "cumprir-junto", k: "f-passo-feito", role: "group", "aria-label": "O próximo passo está feito?" }, [
-        el("p", { text: "A mensagem que você mandou resolve este passo?" }),
+        el("p", { text: CUMPRIR.cid ? "O que você fez agora resolve este passo?" : "A mensagem que você mandou resolve este passo?" }),
         botao([icone("check", 18), "Resolve"], { "class": "bt contorno pequeno", k: "f-passo-feito-sim", "aria-label": "Passo feito: " + f.proximo_passo }, function () { agir("POST", "/api/clientes/" + f.id + "/proximo", { feito: true }); })]) : null,
       el("div", { "class": "proximo-bts" }, [f.nao_chamar ? null : botao("Mudar", { "class": "bt quieto pequeno", k: "f-proximo", "aria-label": "Mudar o próximo passo" }, function () { folhaProximo(f); }), escreveu])]),
     /* usuária de teste (16/12): "voltei à ficha e nada ali dizia que havia um e-mail começado" */
@@ -2114,6 +2124,7 @@ function avisoSemData(passo, data, salvar, comAtalhos) {
     if (avisou || !passo.value.trim() || data.value) return false;
     avisou = true; salvar.textContent = "Salvar sem data";
     junta(caixa, [el("p", { text: "Sem data, este passo não aparece em dia nenhum. Para quando?" }), comAtalhos ? atalhosDeData(data, "sd-em-", limpa) : null]);
+    descansarToque();  /* o segundo de dois toques com pressa não salva sem data (usuária de teste) */
     caixa.scrollIntoView({ block: "center" }); return true;
   } };
 }
@@ -2150,7 +2161,8 @@ function folhaRegistrar(f) {
   var salvar = botao("Salvar", { "class": "bt cheio", k: "reg-salvar" }, function () {
     var tp = FOLHA.querySelector("input[name=reg-tipo]:checked"), rs = FOLHA.querySelector("input[name=reg-res]:checked");
     if (!rs) { erroRes.textContent = "Escolha o resultado."; erroRes.scrollIntoView({ block: "center" }); return; }
-    if (!f.nao_chamar && passo.value !== passo.defaultValue && semData.falta()) return;
+    /* com o retorno vencido e sem resposta, o passo novo fica com a data do retorno: nada se perde (revisor, 17/12) */
+    if (!f.nao_chamar && passo.value.trim() !== (f.proximo_passo || "") && !(venceu && rs.value !== "respondeu") && semData.falta()) return;
     LIGOU = null; /* vale para este registro só */
     enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/registrar", { tipo: tp ? tp.value : "", resultado: rs ? rs.value : "", texto: texto.value, proximo_passo: f.nao_chamar ? "" : passo.value, proximo_data: f.nao_chamar ? "" : data.value });
   });

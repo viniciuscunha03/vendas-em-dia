@@ -181,7 +181,7 @@ function blocoPorQue(f, escreveu) {
         botao("Lembrar em " + f.passo_seguinte.data_rotulo, { "class": "bt contorno pequeno", k: "f-seguinte-marcar", "aria-label": "Lembrar em " + f.passo_seguinte.data_rotulo + ": " + f.passo_seguinte.passo },
           function () { agir("POST", "/api/clientes/" + f.id + "/proximo", { proximo_passo: f.passo_seguinte.passo, proximo_data: f.passo_seguinte.data }); })]) : null,
       CUMPRIR && CUMPRIR.passo && CUMPRIR.texto === f.proximo_passo ? el("div", { "class": "cumprir-junto", k: "f-passo-feito", role: "group", "aria-label": "O próximo passo está feito?" }, [
-        el("p", { text: "A mensagem que você mandou resolve este passo?" }),
+        el("p", { text: CUMPRIR.cid ? "O que você fez agora resolve este passo?" : "A mensagem que você mandou resolve este passo?" }),
         botao([icone("check", 18), "Resolve"], { "class": "bt contorno pequeno", k: "f-passo-feito-sim", "aria-label": "Passo feito: " + f.proximo_passo }, function () { agir("POST", "/api/clientes/" + f.id + "/proximo", { feito: true }); })]) : null,
       el("div", { "class": "proximo-bts" }, [f.nao_chamar ? null : botao("Mudar", { "class": "bt quieto pequeno", k: "f-proximo", "aria-label": "Mudar o próximo passo" }, function () { folhaProximo(f); }), escreveu])]),
     /* usuária de teste (16/12): "voltei à ficha e nada ali dizia que havia um e-mail começado" */
@@ -429,6 +429,7 @@ function avisoSemData(passo, data, salvar, comAtalhos) {
     if (avisou || !passo.value.trim() || data.value) return false;
     avisou = true; salvar.textContent = "Salvar sem data";
     junta(caixa, [el("p", { text: "Sem data, este passo não aparece em dia nenhum. Para quando?" }), comAtalhos ? atalhosDeData(data, "sd-em-", limpa) : null]);
+    descansarToque();  /* o segundo de dois toques com pressa não salva sem data (usuária de teste) */
     caixa.scrollIntoView({ block: "center" }); return true;
   } };
 }
@@ -465,7 +466,8 @@ function folhaRegistrar(f) {
   var salvar = botao("Salvar", { "class": "bt cheio", k: "reg-salvar" }, function () {
     var tp = FOLHA.querySelector("input[name=reg-tipo]:checked"), rs = FOLHA.querySelector("input[name=reg-res]:checked");
     if (!rs) { erroRes.textContent = "Escolha o resultado."; erroRes.scrollIntoView({ block: "center" }); return; }
-    if (!f.nao_chamar && passo.value !== passo.defaultValue && semData.falta()) return;
+    /* com o retorno vencido e sem resposta, o passo novo fica com a data do retorno: nada se perde (revisor, 17/12) */
+    if (!f.nao_chamar && passo.value.trim() !== (f.proximo_passo || "") && !(venceu && rs.value !== "respondeu") && semData.falta()) return;
     LIGOU = null; /* vale para este registro só */
     enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/registrar", { tipo: tp ? tp.value : "", resultado: rs ? rs.value : "", texto: texto.value, proximo_passo: f.nao_chamar ? "" : passo.value, proximo_data: f.nao_chamar ? "" : data.value });
   });
