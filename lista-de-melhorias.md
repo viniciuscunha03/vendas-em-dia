@@ -190,10 +190,13 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   13. A Sala avisar quando uma linha de nota da usuária no diário não foi entendida (sugestão do revisor em 15/12, 07h36) (feito 15/12, teste_sala.py; avisa também nome de tela que não conhece)
   14. A Sala ler a data de aprovação de cada tela, como em "Funil (desde 11/12)" (sugestão do revisor em 16/12, 04h40) (feito 16/12, teste_sala.py)
   15. Pergunta com três opções virar três botões, e pergunta já respondida não voltar (sugestão do revisor em 16/12, 04h40) (feito 16/12, teste_sala.py: só a proposta mais nova pergunta, então pergunta antiga ainda aberta precisa estar no ESTADO.md)
+  16. Teste que falhou e passou depois, na mesma tarefa, não aparecer como falhando (sugestão do revisor em 17/12, 07h31) (a fazer)
+  17. Tirar a barra 0% de quem não tem etapas (sugestão do revisor em 17/12, 07h31) (a fazer)
+  18. Avisar minuto negativo e nome de agente que não existe no registro (sugestão do revisor em 17/12, 07h31) (a fazer)
 
 ### 1. Juntar o painel ao agente de vendas com a trava do modo protegido
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: esperando o Vini nas etapas 1, 2 e 7 (feitas em 17/12, aprovadas pelo revisor). A etapa 3 é uma pergunta a ele; as outras estão em construção e dependem dela.
+- Estado: esperando o Vini nas etapas 1, 2 e 7 (feitas em 17/12, aprovadas pelo revisor). A etapa 3 é uma pergunta a ele, e a 4 depende dela. A 5 e a 6 ainda não começaram.
 - Objetivo: o `painel/` passa a fazer parte do `agente-de-vendas/` como uma coisa só, e o agente de IA fica proibido de ler o banco local e a pasta privada do painel (mesma trava do modo protegido).
 - Etapas (escritas pela sessão em 17/12, sem mudar nenhum settings.json):
   1. O registro e as transcrições já ligadas moram em `painel/privado/`; a trava do agente só cobre essa pasta quando o painel estiver dentro dele (etapa 4); o da versão antiga muda de lugar sozinho (feito 17/12, test_protegido.py)

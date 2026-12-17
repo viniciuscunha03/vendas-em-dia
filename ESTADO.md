@@ -1,6 +1,6 @@
 # Estado da fábrica: Vendas em Dia
 
-Última atualização: 17/12/2026, 07h20, no fechamento da sessão das 04h (construção). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
+Última atualização: 17/12/2026, 07h33, no fechamento da sessão das 04h (construção). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
 
 ## Esperando o Vini (aprovar ou devolver na Sala)
 
@@ -14,6 +14,7 @@
 
 - Tarefa 1: a etapa 3 é uma pergunta ao Vini (abaixo, na fila); a 4 depende dela. A trava do agente só cobre a pasta privada do painel depois da etapa 4, e não alcança programa em Python.
 - Tarefa 12: falta só a etapa 8 (Bling real, depende da tarefa 1 e da conta de teste).
+- Gravar o registro na hora de cada resposta: hoje 19 linhas foram de uma vez, e a Sala ficou atrasada.
 - Demonstração atualizada às 07h15 com tudo acima (versão 1797502556-08cb). A Sala não mudou de código.
 
 ## Sobras abertas (idade em sessões)
@@ -23,7 +24,8 @@
 - O aviso "amanhã aparece como atrasado" só está dentro do Ver quais, que repete os urgentes e fica comprido no celular (0).
 - "Enviar tabela" e "Montar a tabela" saem da mesma reunião como duas tarefas parecidas (0). Confirmar campo a campo conta só as tarefas do último toque (0).
 - Retorno que não coube na lista de hoje pode demorar um dia a mais para aparecer (Bela Casa, 08/12); o fechamento avisa (0).
-- Nome curto escrito em minúsculas e telefone escrito como milhar ainda passam antes da análise (0).
+- Nome curto escrito em minúsculas e telefone escrito como milhar ou falado em dezenas ainda passam antes da análise (0). Transcrição antiga repetida na pasta nova fica fora da privada, sem aviso (auditor, 0).
+- Sala, etapas 16 a 18 da tarefa 4 (sugestões do revisor, 0).
 - Só anotar gravado antes de 17/12 segue contando como contato: não dá para separar (fica assim).
 
 ## Próximo objetivo
