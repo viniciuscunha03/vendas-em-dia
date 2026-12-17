@@ -68,7 +68,7 @@ const ctx = { TELAS: {}, setInterval: function () {}, hh: function (m) { return 
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(process.argv[1], "utf8") + "\n" + fs.readFileSync(process.argv[2], "utf8"), ctx);
 const bl = { tipo: "tarefa" };
-function D(agora, estado) { return { contatos: { outros: [], sem_passo: [] }, agoraM: agora, J: { fim: 18 * 60 }, todos: [{ id: "a", estado: estado, acao: { tipo: "contato" }, _b: bl }], blocoDe: function (x) { return x._b; } }; }
+function D(agora, estado) { return { contatos: { outros: [], sem_passo: [], retornos: [] }, agoraM: agora, J: { fim: 18 * 60 }, todos: [{ id: "a", estado: estado, acao: { tipo: "contato" }, _b: bl }], blocoDe: function (x) { return x._b; } }; }
 console.log(JSON.stringify([ctx.fraseAtalhoBem(D(600, "pendente"), { estado: {} }), ctx.fraseAtalhoBem(D(1100, "pendente"), { estado: {} }),
   ctx.fraseAtalhoBem(D(1100, "feito"), { estado: {} }), ctx.fraseAtalhoBem(D(900, "pendente"), { estado: { fechado: "15:00" } })]));
 """
