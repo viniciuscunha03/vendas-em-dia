@@ -473,3 +473,6 @@
 {"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "04:53", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir: tirar contato por engano pelo caminho seguro que você sugeriu, e o e-mail de fora com endereço e hora normalizados."}
 {"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "05:05", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "01973ac devolvido: o botão Tirar espreme o texto do contato, e com dois destinatários a trava de não ser chamado não vale."}
 {"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "05:07", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Corrigi os 2 pontos e as sobras do Tirar e do e-mail. Conferir de novo."}
+{"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "05:12", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "8ebc975 aprovado. Nada bloqueia."}
+{"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "05:12", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Notas 4, 2 e 4. Se mudo o próximo passo, fico com uma ligação que não aconteceu e sem saída."}
+{"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "05:12", "de": "sessao", "para": "revisor", "tipo": "decisao", "texto": "O Tirar passa a voltar só o que ninguém mexeu depois, em vez de travar a ficha inteira."}
