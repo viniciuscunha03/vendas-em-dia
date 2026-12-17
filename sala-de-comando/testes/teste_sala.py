@@ -309,6 +309,30 @@ async def main():
     assert "1 trecho do revisor com a espera pela correção dentro: minutos a conferir" in tres3 and larg3 <= 390, "aviso da espera do revisor: %s, largura %s" % (tres3, larg3)
     assert "espera pela correção" not in tres.replace("\n", " "), "aviso da espera do revisor sem motivo: %s" % tres
 
+    # Tarefa 4, etapa 16 (17/12): falha que passou depois na mesma tarefa já foi arrumada, mesmo que quem passou seja outro agente
+    ult = lambda *ls: pg.evaluate("l => window.SALA_TESTE.ultimosTestes(l[0], l[1])", [[dict(data=HOJE, agente=a_, tarefa=t_, testes=x) for a_, t_, x in ls], HOJE])
+    assert await ult(("revisor", 11, "painel 703, 1 falha no teste novo"), ("sessao", 11, "painel 703 OK")) == {"revisor": "passando", "sessao": "passando"}, "falha arrumada ainda aparece"
+    assert await ult(("sessao", 11, "painel 703 OK"), ("revisor", 11, "1 falha")) == {"revisor": "falhando", "sessao": "passando"}, "falha depois de passar sumiu"
+    assert await ult(("revisor", 11, "1 falha"), ("sessao", 4, "sala OK")) == {"revisor": "falhando", "sessao": "passando"}, "passar em outra tarefa escondeu a falha"
+    # Tarefa 4, etapa 18 (17/12): minuto negativo e agente que não existe ficam marcados na Visão geral
+    er = lambda *ls: pg.evaluate("l => window.SALA_TESTE.errosDoRegistro(l[0], l[1])", [list(ls), HOJE])
+    assert await er({"data": HOJE, "agente": "sessao", "minutos": 5}, {"data": "2026-12-08", "agente": "ninguem", "minutos": -3}) == [], "aviso do registro sem motivo"
+    sp4=await b.new_page(viewport={"width":390,"height":844}); await sp4.add_init_script(mock)
+    ruins = [dict(rv("04:16", "04:28"), tarefa=99, minutos=-3, testes="painel 2 falhando"), dict(rv("04:30", "04:31"), agente="revisora", minutos=1), dict(rv("04:40", "04:41"), agente="sessao", tarefa=99, minutos=1, testes="painel 9 OK")]
+    await sp4.add_init_script("window.__FS['diario/registro.jsonl']+=%s;" % json.dumps("".join("\n" + json.dumps(x) for x in ruins)))
+    await sp4.goto(PAGINA); await sp4.wait_for_timeout(1500); await sp4.screenshot(path="/tmp/sala-registro-390.png")
+    assert await sp4.inner_text("#vista-geral .registro-erro") == "Anotação a conferir: 1 linha com minutos negativos; agente que não existe: revisora.", "aviso do registro errado"
+    assert await sp4.evaluate("document.documentElement.scrollWidth") <= 390, "aviso do registro passa da largura"
+    await sp4.evaluate("location.hash='#tarefas'"); await sp4.wait_for_timeout(400)
+    t99 = await sp4.evaluate("[...document.querySelectorAll('#vista-tarefas .ct')].filter(c => c.textContent.includes('Tarefa de teste da Sala')).map(c => c.querySelectorAll('.testes.falhando').length)")
+    assert t99 and not any(t99), "a tarefa arrumada aparece como falhando: %s" % t99
+    await sp4.evaluate("location.hash='#geral'"); await sp4.wait_for_timeout(400)
+    # Tarefa 4, etapa 17 (17/12): sem etapas, nada de barra com 0%
+    zero = await sp4.evaluate("[...document.querySelectorAll('article.agente')].filter(a => /ainda sem etapas|Sem trabalho|Aguardando/.test(a.textContent)).map(a => [!!a.querySelector('.trilho'), /0%/.test(a.textContent)])")
+    assert zero and all(x == [False, False] for x in zero), "quem não tem etapas ainda mostra barra: %s" % zero
+    await sp4.close()
+    assert await pg.locator("#vista-geral .registro-erro").count() == 0, "aviso do registro sem erro nenhum"
+
     # Tarefa 4, etapa 5 (14/12): hora do ESTADO.md que ainda não chegou fica marcada "a conferir"
     fp=await b.new_page(viewport={"width":1200,"height":900}); await fp.add_init_script(mock)
     await fp.add_init_script("window.__FS['ESTADO.md']=%s;" % json.dumps("# Estado\n\nÚltima atualização: 31/12/2099, 07h30, no fechamento.\n\n## Próximo objetivo\n\n1. Recados do Vini.\n"))

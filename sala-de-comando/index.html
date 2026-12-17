@@ -724,7 +724,9 @@ function montar(lista, registro, diarios, recados, prs, rodadas){
     let feitas = uo ? Math.min(+uo.etapas_concluidas || 0, etapas.length) : 0;
     if(t.coluna === "entregue") feitas = etapas.length;
     for(let i = 0; i < feitas; i++){ etapas[i][1] = uo ? uo.agente : t.agente; etapas[i][2] = uo ? fmtData(uo.data) + " " + (uo.fim || "") : ""; }
-    const testes = !u || !u.testes ? {estado:"semrodar", ok:0, total:0, detalhe:[]} : /falh/.test(u.testes) ? {estado:"falhando", ok:0, total:0, detalhe:[String(u.testes)]} : /pass/.test(u.testes) ? {estado:"passando", ok:0, total:0, detalhe:[]} : {estado:"semrodar", ok:0, total:0, detalhe:[]};
+    /* Tarefa 4, etapa 16 (revisor, 17/12): vale o último resultado de teste da tarefa; o que falhou e passou depois não fica como falhando */
+    const ut = rs.filter(r => classeTeste(r.testes)).pop(), est = ut ? classeTeste(ut.testes) : "semrodar";
+    const testes = {estado:est, ok:0, total:0, detalhe: est === "falhando" ? [String(ut.testes)] : []};
     const pr = prs.find(p => new RegExp("tarefa\\s*" + t.n + "\\b", "i").test(p.title) || (p.title || "").toLowerCase().includes(t.titulo.toLowerCase().slice(0, 24)));
     return {id:t.id, n:t.n, titulo:t.titulo, agente:t.agente, agenteTxt:t.agenteTxt, estadoEscrito:t.estadoTxt, estadoOrig:t.estadoOrig, coluna:t.coluna, travada:t.travada, objetivo:t.objetivo, pergunta:t.pergunta,
       aprovacao: !!pr || estadoPrincipal(t.estadoTxt) === "esperando", pr, etapas, feitas, testes, entregueEm: t.coluna === "entregue" && u ? fmtData(u.data) : "",
@@ -736,7 +738,7 @@ function montar(lista, registro, diarios, recados, prs, rodadas){
     let txt = r.tarefa !== undefined && r.tarefa !== null && r.tarefa !== "" ? "Tarefa " + r.tarefa : "Trabalho da rodada";
     if(+r.etapas_total) txt += ": " + r.etapas_concluidas + " de " + r.etapas_total + " etapas";
     txt += "."; if(r.travado) txt += " Travado: " + r.travado + ".";
-    const est = /falh/.test(r.testes || "") ? "falhando" : /pass/.test(r.testes || "") ? "passando" : "semrodar";
+    const est = classeTeste(r.testes) || "semrodar";
     return [r.data, r.inicio || r.rodada || "", r.agente, txt, [est, 0, 0], !!r.entregou, "t" + r.tarefa, minR(r, i), r.rodada || "", ultimaDe[chaveR(r)] === i && minTrecho(r).calc];
   });
   // Boletins e respostas aos recados vêm do diário de cada dia
@@ -905,9 +907,11 @@ function estadoAgente(a){ const nomes = {trabalhando:"Trabalhando", parado:"Para
 function seloEstado(e){ if(e.id === "concluiu") return el("span", {class:"estado trabalhando sem-pulso"}, [icone("check"), e.texto || "Concluiu"]); const s = el("span", {class:"estado " + e.id}); if(e.id === "trabalhando") s.appendChild(el("span", {class:"pulso", "aria-hidden":"true"})); else s.appendChild(icone(e.id)); s.appendChild(document.createTextNode(e.texto)); return s; }
 function seloTestes(t){ const nomes = {passando:"Testes passando", falhando:"Testes falhando", semrodar:"Testes sem rodar"}; const txt = t.total ? (t.estado === "falhando" ? "Falhando " + (t.total - t.ok) + " de " + t.total : "Passando " + t.ok + " de " + t.total) : nomes[t.estado]; return el("span", {class:"testes " + t.estado}, [icone(t.estado), txt]); }
 function barraAndamento(feitas, total, rotulo){
-  const pct = total ? Math.round(feitas/total*100) : 0;
-  return el("div", {class:"andamento"}, [el("div", {class:"rot"}, [el("span", {text: rotulo || (total ? feitas + " de " + total + " etapas" : "Etapas ainda não registradas")}), el("span", {class:"num", text: pct + "%"})]),
-    el("div", {class:"trilho", role:"progressbar", "aria-valuemin":"0", "aria-valuemax":String(total || 1), "aria-valuenow":String(feitas), "aria-label":"Andamento"}, [el("i", {style:"width:" + pct + "%"})])]);
+  /* Tarefa 4, etapa 17 (revisor, 17/12): sem etapas não há o que medir; "0%" parecia trabalho parado */
+  if(!total) return el("div", {class:"andamento"}, [el("div", {class:"rot"}, [el("span", {text: rotulo || "Etapas ainda não registradas"})])]);
+  const pct = Math.round(feitas/total*100);
+  return el("div", {class:"andamento"}, [el("div", {class:"rot"}, [el("span", {text: rotulo || feitas + " de " + total + " etapas"}), el("span", {class:"num", text: pct + "%"})]),
+    el("div", {class:"trilho", role:"progressbar", "aria-valuemin":"0", "aria-valuemax":String(total), "aria-valuenow":String(feitas), "aria-label":"Andamento"}, [el("i", {style:"width:" + pct + "%"})])]);
 }
 function prJaDecidido(pr){ const t = DADOS.recadosPendentesTexto || ""; const n = "pedido de aprovação #" + pr.number + " ";
   return t.includes("Aprovado pelo Vini: " + n) ? "aprovou" : t.includes("Devolvido pelo Vini: " + n) ? "devolveu" : ""; }
@@ -1013,6 +1017,8 @@ function vGeral(){
     semTarefaHoje() ? el("span", {class:"sem-tarefa"}, [el("strong", {text:String(semTarefaHoje())}), semTarefaHoje() === 1 ? " trecho da sessão sem tarefa: a conferir" : " trechos da sessão sem tarefa: a conferir"]) : null,
     comEspera ? el("span", {class:"sem-tarefa revisor-espera"}, [el("strong", {text:String(comEspera)}), (comEspera === 1 ? " trecho" : " trechos") + " do revisor com a espera pela correção dentro: minutos a conferir"]) : null
   ]));
+  const errosReg = errosDoRegistro(DADOS.registroBruto, HOJE);
+  if(errosReg.length) hero.appendChild(el("p", {class:"discreto registro-erro", text:"Anotação a conferir: " + errosReg.join("; ") + "."}));
   const p = pendencias();
   const sec = el("div", {class:"secao"}, [el("div", {class:"titulo-linha"}, [el("h2", {text:"Esperando você"}), p.length ? el("span", {class:"discreto num", text:String(p.length)}) : null])]);
   const jaN = (DADOS.jaDecididas || []).length;
@@ -1361,7 +1367,15 @@ function revisorComEspera(registro, conversas){
   return Object.values(vistos).filter(r => dev.some(d => d > minutos(r.inicio) && d <= minutos(r.fim) - 2));
 }
 function isoDeDdmm(ddmm, hoje){ const a = hoje.slice(0, 4) + "-" + ddmm.slice(3, 5) + "-" + ddmm.slice(0, 2); return a > hoje ? (+hoje.slice(0, 4) - 1) + a.slice(4) : a; }
-window.SALA_TESTE = { isoDeDdmm, revisorComEspera, separarOpcoes };  /* só para o teste_sala.py conferir a virada do ano */
+/* Tarefa 4, etapa 18 (revisor, 17/12): minuto negativo e nome de agente que não existe entravam calados nas contas. */
+function errosDoRegistro(registro, dia){
+  const deHoje = (registro || []).filter(r => r.data === dia), neg = deHoje.filter(r => +r.minutos < 0);
+  const conhecidos = EQUIPE.map(e => e[0]).concat(Object.keys(EQUIPE_ANTIGA));
+  const estranhos = [...new Set(deHoje.map(r => String(r.agente)).filter(a => !conhecidos.includes(a)))];
+  return [neg.length ? neg.length + (neg.length > 1 ? " linhas" : " linha") + " com minutos negativos" : "",
+    estranhos.length ? (estranhos.length > 1 ? "agentes que não existem: " : "agente que não existe: ") + estranhos.map(a => a.slice(0, 40)).join(", ") : ""].filter(Boolean);
+}
+window.SALA_TESTE = { isoDeDdmm, revisorComEspera, separarOpcoes, ultimosTestes, errosDoRegistro };  /* só para o teste_sala.py conferir a virada do ano */
 function telasProduto(){
   /* Situação de cada tela em duas linhas fixas da tarefa 14 (sugestão do revisor em 11/12, 16h13):
      "- Telas aprovadas pelo Vini em DD/MM: Início, Tarefas, ..." e "- Telas com mudança nova esperando o Vini: Agenda, ...". */
@@ -1421,12 +1435,22 @@ function notasVendedora(){
 function classeTeste(t){ const x = String(t == null ? "" : t);
   if(/FAILED/.test(x) || /^\s*falhando\s*$/i.test(x) || /(^|[^\d])0*[1-9]\d*\s+(falh|erro)/i.test(x)) return "falhando";
   return /pass|\bok\b|\b0\s+(falh|erro)|sem\s+erro/i.test(x) ? "passando" : ""; }
+/* Último resultado de teste de cada agente no dia. Falha que passou depois na mesma tarefa, com qualquer agente, já foi arrumada (etapa 16). */
+function ultimosTestes(registro, dia){
+  const ult = {}, passou = {};
+  (registro || []).filter(r => r.data === dia && classeTeste(r.testes)).reverse().forEach(r => {
+    const c = classeTeste(r.testes);
+    if(c === "passando") passou[r.tarefa] = true;
+    if(!ult[r.agente]) ult[r.agente] = passou[r.tarefa] ? "passando" : c;
+  });
+  return ult;
+}
 function qualidade(){
   const dev = (DADOS.conversasEquipe || []).filter(c => c.tipo === "devolucao" && c.de === "revisor");
   const devHoje = dev.filter(c => c.data === HOJE).length;
   const notas = notasVendedora(), media = notas.length ? notas.reduce((s, x) => s + x.nota, 0) / notas.length : null;
   const semLer = notasNaoLidas(), avisoNotas = semLer.length ? " " + semLer.length + (semLer.length > 1 ? " linhas de nota do diário não entendidas" : " linha de nota do diário não entendida") + ", fora da média, a conferir: \u201c" + semLer[0].txt + "\u201d, em " + fmtData(semLer[0].dia) + "." : "";
-  const ult = {}; (DADOS.registroBruto || []).filter(r => r.data === HOJE && classeTeste(r.testes)).forEach(r => { ult[r.agente] = classeTeste(r.testes); });
+  const ult = ultimosTestes(DADOS.registroBruto, HOJE);
   const falham = Object.keys(ult).filter(a => ult[a] === "falhando"), passam = Object.keys(ult).length - falham.length;
   return [
     ["Devoluções do revisor", dev.length ? devHoje + " hoje, " + dev.length + " nos últimos 7 dias" : "Sem dado ainda", "Lido da Equipe."],
