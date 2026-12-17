@@ -111,6 +111,11 @@ def motivo_atraso(data, passo):
     return "Retorno combinado para " + u.ddmm(data) + (": " + passo if passo else "")
 
 
+def falta_mandar(cv):
+    """Motivo do e-mail que ela ainda não mandou (o rascunho da reunião). Igual na demonstração (faltaMandar)."""
+    return "Falta você mandar o e-mail: " + cv["assunto"]
+
+
 def outros_contatos(linha, principal):
     """Sobra da tarefa 16 (gabarito da Cantina): um dado novo levado à ficha com telefone ("Contato para entrega: Pietro,
     filho da Gio, (00) 90000-0313") vira um segundo contato no alto da ficha, com o telefone à parte. Igual na demonstração."""
@@ -636,11 +641,13 @@ class Painel(Reunioes):
                 # também há quanto tempo o e-mail espera, com o mesmo tempo da Caixa
                 d_ = esp_.da_conversa(self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id"))[0] if cv["estado"] == "precisa" else None
                 email_txt = (". E-mail " + esp_.espera_real(d_, self.agora())["rotulo"].replace("Espera há ", "esperando há ") + ": ") if d_ else ". E-mail: "
-                email_atrasado.append((pdata, item("m-%d" % cv["id"], nome, motivo_atraso(pdata, ppasso) + email_txt + cv["assunto"],
+                # usuária de teste (17/12): o e-mail dela por mandar parecia do cliente; vem na frente, que no celular o fim da linha some
+                motivo = falta_mandar(cv) + ". " + motivo_atraso(pdata, ppasso) if self._so_rascunho(cv) else motivo_atraso(pdata, ppasso) + email_txt + cv["assunto"]
+                email_atrasado.append((pdata, item("m-%d" % cv["id"], nome, motivo,
                                                    "urgente", 5, {"tipo": "email", "conversa_id": cv["id"], "contato_id": cid},
                                                    u.plural(atraso, "dia de atraso", "dias de atraso"))))
             else:
-                its.append(item("m-%d" % cv["id"], nome, cv["assunto"], "hoje", 5,
+                its.append(item("m-%d" % cv["id"], nome, falta_mandar(cv) if self._so_rascunho(cv) else cv["assunto"], "hoje", 5,
                                 {"tipo": "email", "conversa_id": cv["id"], "contato_id": cid}, ""))
                 if cv["estado"] == "precisa":
                     desde = esp_.da_conversa(self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id"))[0]

@@ -208,7 +208,7 @@ function esperaDe(it) {
 function oQueEspera(it) {
   var t = it.acao.tipo;
   if (it.segue) return "retorno: " + it.segue;
-  if (t === "email") return "e-mail sem resposta";
+  if (t === "email") return it.rascunho ? "falta mandar o e-mail" : "e-mail sem resposta";
   if (t === "contato") return "retorno combinado";
   if (t === "tarefa") return it.motivo || "";
   return "";
@@ -227,12 +227,13 @@ function urgentesQueFicam(r) {
 }
 /* usuária de teste (15/12, Quitanda do Ipê): ligou para o cliente e o e-mail dele ficou sem resposta, sem ninguém avisar.
    O urgente já está na lista dos urgentes que ficam. */
+function emailDeQuemContatou(it) { return it.contatado_hoje && it.prioridade !== "urgente" && !it.segue; }
 function emailsDeQuemContatou(r) {
-  var its = r.ficam.filter(function (it) { return it.contatado_hoje && it.prioridade !== "urgente" && !it.segue; });
-  return its.length ? el("section", { "class": "contatou-email", k: "fechar-emails", "aria-label": "E-mails sem resposta de quem você contatou hoje" }, [
-    el("p", { text: its.some(function (it) { return it.rascunho; }) ? "Você contatou hoje, mas falta mandar o e-mail:" : "Você contatou hoje, mas o e-mail segue sem resposta:" }),
+  var its = r.ficam.filter(emailDeQuemContatou);
+  return its.length ? el("section", { "class": "contatou-email", k: "fechar-emails", "aria-label": "E-mails parados de quem você contatou hoje" }, [
+    el("p", { text: "Você contatou hoje, mas o e-mail ficou parado:" }),
     el("ul", null, its.map(function (it) {
-      return el("li", null, [el("span", null, [el("b", { text: it.titulo }), el("span", { "class": "m", text: (it.rascunho ? "Rascunho não enviado: " : "") + it.motivo })]),
+      return el("li", null, [el("span", null, [el("b", { text: it.titulo }), el("span", { "class": "m", text: (it.rascunho ? "" : "Sem resposta: ") + it.motivo })]),
         botao(it.rascunho ? "Abrir" : "Responder", { "class": "bt quieto pequeno", k: "fechar-email:" + it.acao.conversa_id, "aria-label": (it.rascunho ? "Abrir o rascunho para " : "Responder o e-mail de ") + it.titulo }, function () { fecharFolha(); abrirItem(it); })]);
     }))]) : null;
 }
@@ -246,16 +247,31 @@ function contatouSemPasso(r) {
         function () { folhaProximo({ id: x.id, proximo_passo: x.passo, proximo_data: x.data }, x.nome, folhaFecharDia); })]);
     }))]) : null;
 }
-/* usuária de teste (17/12): "17 itens passam para amanhã, quais?", e no dia seguinte a surpresa de ver tudo atrasado */
-function quaisFicam(r) {
-  if (!r.ficam.length) return null;
-  return el("details", { "class": "dobra quais-ficam" }, [el("summary", { k: "fechar-quais" }, "Ver quais"),
-    el("p", { "class": "nota", text: "Amanhã, o que era para hoje aparece como atrasado." }),
-    el("ul", null, r.ficam.map(function (it) {
-      /* o motivo do item diz de quem é e por quê; retorno combinado não vale para todo mundo (revisor, 17/12) */
-      var o = it.segue ? "Retorno: " + it.segue : it.acao.tipo === "email" && it.motivo.indexOf("Retorno") ? (it.rascunho ? "Rascunho não enviado: " : "E-mail: ") + it.motivo : it.motivo;
-      return el("li", null, [el("b", { text: it.titulo }), o ? el("span", { "class": "m", text: o }) : null]);
+/* usuária de teste (17/12): "17 itens passam para amanhã, quais?". Os urgentes e os e-mails de quem ela contatou já estão em cima; os do mesmo tipo, que a Bia
+   não combinou com ninguém (parados e pedidos de nota), viram uma linha só com os nomes */
+var JUNTOS = { cliente_parado: "Clientes parados", pedir_nota: "Pedir a nota" };
+function quaisFicam(D, r) {
+  var outros = r.ficam.filter(function (it) { return it.prioridade !== "urgente" && !emailDeQuemContatou(it); }), acima = r.ficam.length - outros.length, linhas = [], juntos = {};
+  if (!outros.length) return null;
+  outros.forEach(function (it) {
+    var b = it.id && D.blocoDe(it), nome = b && JUNTOS[b.categoria];
+    if (nome && juntos[nome]) { juntos[nome].push(it.titulo); return; }
+    if (nome) { juntos[nome] = [it.titulo]; linhas.push([nome, juntos[nome]]); return; }
+    /* o motivo do item diz de quem é e por quê; retorno combinado não vale para todo mundo (revisor, 17/12) */
+    linhas.push([it.titulo, it.segue ? "Retorno: " + it.segue : it.acao.tipo === "email" && !it.rascunho ? "E-mail: " + it.motivo : it.motivo]);
+  });
+  return el("details", { "class": "dobra quais-ficam" }, [
+    el("summary", { k: "fechar-quais" }, acima ? "Ver " + (outros.length > 1 ? "os outros " + outros.length : "o outro") : "Ver quais"),
+    el("ul", null, linhas.map(function (x) {
+      var o = Array.isArray(x[1]) ? x[1].join(", ") : x[1];
+      return el("li", null, [el("b", { text: x[0] }), o ? el("span", { "class": "m", text: o }) : null]);
     }))]);
+}
+/* usuária de teste (17/12): no dia seguinte, a surpresa de ver tudo atrasado; o aviso fica à vista, só quando algo com dia
+   marcado (retorno ou tarefa de hoje) vai atrasar */
+function avisoAtrasa(r) {
+  return r.ficam.some(function (it) { return it.prioridade === "hoje" && /^(contato|tarefa)$/.test(it.acao.tipo) && !/^Sem pedido há|^Proposta enviada há/.test(it.motivo || ""); })
+    ? " O que era para hoje volta como atrasado." : "";
 }
 function folhaFecharDia() {
   var D = H.D, r = resolvidosDoDia(D), ficam = r.ficam.length;
@@ -263,8 +279,8 @@ function folhaFecharDia() {
     el("p", { "class": "resolveu", text: fraseFechamento(r, D.agoraM >= D.J.fim) }),
     r.total ? listaResolvidos(r) : null,
     urgentesQueFicam(r), emailsDeQuemContatou(r), contatouSemPasso(r),
-    el("p", { "class": "nota", text: ficam ? plural(ficam, "item passa", "itens passam") + " para amanhã. Tudo já está gravado." : "Tudo já está gravado." }),
-    quaisFicam(r),
+    el("p", { "class": "nota", text: ficam ? plural(ficam, "item passa", "itens passam") + " para amanhã." + avisoAtrasa(r) + " Tudo já está gravado." : "Tudo já está gravado." }),
+    quaisFicam(D, r),
     botao("Fechar o dia", { "class": "bt cheio largo", k: "fechar-sim" }, function () {
       fecharFolha(); var e = {}; r.faltam.forEach(function (it) { e[it.id] = "amanha"; }); e.fechar = "feito";
       agir("POST", "/api/hoje", { estados: e, fechado: hh(D.agoraM), rotulo: "Dia fechado" });
@@ -314,7 +330,7 @@ function cartaoAgora(D, p) {
       botao("Depois", { k: "ag-depois" }, function () { folhaDepois(D, it); })
     ]);
   } else {
-    var principal = { email: ["Responder", function () { abrirItem(it); }], pos: ["Registrar reunião", function () { abrirItem(it); }],
+    var principal = { email: [it.rascunho ? "Abrir rascunho" : "Responder", function () { abrirItem(it); }], pos: ["Registrar reunião", function () { abrirItem(it); }],
       fechar: ["Fechar o dia", folhaFecharDia],
       problema: ["Resolvido", function () { baixa("feito", "Resolvido: " + it.titulo); }],
       /* tarefa 11, etapa 6: abre a mensagem pronta das duas perguntas; o registro só sai no Mandei */
@@ -361,7 +377,7 @@ function linhaItem(D, it) {
       el("span", { "class": "txt" }, [el("span", { "class": "t", text: it.titulo }),
         /* 11/12 (vendedora, 04h18): no celular a linha do retorno atrasado quebra em 2 linhas e não corta antes da data */
         /* 12/12 (revisor, 05h36): com os dois tempos de espera, a linha também quebra em 2, sem perder o assunto */
-        el("span", { "class": "m" + (/^Retorno combinado/.test(it.motivo || "") || / do seu horário$/.test(it.selo || "") || it.acao.tipo === "problema" ? " m2" : "") }, [soTentou(it) ? "Tentou contato. " : it.selo && it.estado === "pendente" ? it.selo + ". " : "", it.motivo])]), icone("seta", 18)]),
+        el("span", { "class": "m" + (/(^|\. )Retorno combinado/.test(it.motivo || "") || / do seu horário$/.test(it.selo || "") || it.acao.tipo === "problema" ? " m2" : "") }, [soTentou(it) ? "Tentou contato. " : it.selo && it.estado === "pendente" ? it.selo + ". " : "", it.motivo])]), icone("seta", 18)]),
     caixaMarca(it)
   ]);
 }

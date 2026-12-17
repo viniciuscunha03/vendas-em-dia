@@ -130,6 +130,21 @@ class TestManhaSeguinte(unittest.TestCase):
         self.pedir(registrar(AURORA, "sem_resposta"))  # o contato de verdade conta
         self.assertEqual(itens(self.pedir(HOJE))["c-1"]["estado"], "feito")
 
+    def test_rascunho_diz_que_o_email_e_dela_por_mandar(self):
+        """Na manhã seguinte a linha dizia só "E-mail: Reunião de segunda", como se o cliente esperasse. Começa pelo que falta,
+        porque no celular o fim da linha some."""
+        conteudo = self.pedir(*AURORA_PRONTA)["sugestao"]["conteudo"]
+        passos = [*AURORA_PRONTA, ["POST", "/api/pos/1/confirmar", {"campos": conteudo, "quais": ["resumo", "email"], "encerrar": True}], HOJE, AMANHA, HOJE]
+        self.p = apoio.painel()
+        py = [self.pedir(x) for x in passos]
+        motivos = [next(i["motivo"] for i in itens(d).values() if i["acao"]["tipo"] == "email" and i["acao"]["contato_id"] == AURORA) for d in (py[4], py[6])]
+        self.assertEqual(motivos[0], "Falta você mandar o e-mail: Reunião de segunda")
+        self.assertTrue(motivos[1].startswith(motivos[0] + ". Retorno combinado para 07/12: "), motivos[1])
+        self.assertNotIn("Falta você mandar", next(i["motivo"] for k, i in itens(py[6]).items() if k == "m-4"))  # a Loja Ninho espera resposta
+        if shutil.which("node"):
+            for x, a, b in zip(passos, py, js_passos(passos)):
+                self.assertEqual(a, b, x)
+
     def test_passo_feito_pergunta_o_combinado(self):
         self.assertEqual(self.pedir(["POST", "/api/clientes/1/proximo", {"feito": True}])["cumprir"]["texto"], "Verificar a entrega atrasada e dar retorno")
         self.assertNotIn("cumprir", self.pedir(["POST", "/api/clientes/4/proximo", {"feito": True}]))

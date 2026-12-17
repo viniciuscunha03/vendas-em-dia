@@ -493,9 +493,9 @@
       /* a linha do retorno atrasado diz também há quanto tempo o e-mail espera, como na Caixa (igual ao servidor) */
       var d_ = atraso && cv.estado === "precisa" ? ESPERA.daConversa(todos("mensagens", function (m) { return m.conversa_id === cv.id; }, porChaves("quando", "id"))).desde : null;
       var emailTxt = d_ ? ". E-mail " + ESPERA.esperaReal(d_, agora()).rotulo.replace("Espera há ", "esperando há ") + ": " : ". E-mail: ";
-      if (atraso) emailAtrasado.push([pdata, item("m-" + cv.id, nome, motivoAtraso(pdata, pr[0]) + emailTxt + cv.assunto, "urgente", 5, { tipo: "email", conversa_id: cv.id, contato_id: cid }, plural(atraso, "dia de atraso", "dias de atraso"))]);
+      if (atraso) emailAtrasado.push([pdata, item("m-" + cv.id, nome, soRascunho(cv) ? faltaMandar(cv) + ". " + motivoAtraso(pdata, pr[0]) : motivoAtraso(pdata, pr[0]) + emailTxt + cv.assunto, "urgente", 5, { tipo: "email", conversa_id: cv.id, contato_id: cid }, plural(atraso, "dia de atraso", "dias de atraso"))]);
       else {
-        its.push(item("m-" + cv.id, nome, cv.assunto, "hoje", 5, { tipo: "email", conversa_id: cv.id, contato_id: cid }, ""));
+        its.push(item("m-" + cv.id, nome, soRascunho(cv) ? faltaMandar(cv) : cv.assunto, "hoje", 5, { tipo: "email", conversa_id: cv.id, contato_id: cid }, ""));
         if (cv.estado === "precisa") {
           var desde = ESPERA.daConversa(todos("mensagens", function (m) { return m.conversa_id === cv.id; }, porChaves("quando", "id"))).desde;
           desdeDe[its[its.length - 1].id] = desde;
@@ -740,6 +740,7 @@
     if (volta.tarefa) { atualizar("atividades", volta.tarefa, { feito: 0 }); tarefaMudou(volta.tarefa, false); }
     return !contatadoHoje(cid);
   }
+  function faltaMandar(cv) { return "Falta você mandar o e-mail: " + cv.assunto; }  /* igual a falta_mandar */
   function soRascunho(cv) {  /* igual a _so_rascunho */
     var ms = todos("mensagens", function (m) { return m.conversa_id === cv.id; }, porChaves("quando", "id"));
     return !!cv.rascunho && (!ms.length || !!ms[ms.length - 1].minha);
