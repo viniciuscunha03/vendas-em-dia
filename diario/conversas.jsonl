@@ -498,3 +498,4 @@
 {"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "06:59", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Tarefas 5, Início 5, Reuniões 3, Fechar o dia 3, manhã 4. Disse Ainda não na reunião e o retorno virou feito."}
 {"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "07:10", "de": "revisor", "para": "construtor", "tipo": "devolucao", "texto": "Devolvi 357d5d2: levar um dado da reunião para a ficha ainda riscava o retorno."}
 {"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "07:10", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Ainda não funciona: Tarefas 5, Reuniões 4, Fechar o dia 4, manhã seguinte 4."}
+{"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "07:12", "de": "revisor", "para": "sessao", "tipo": "aprovacao", "texto": "Aprovado ce6435e, com o teste da correção arrumado."}
