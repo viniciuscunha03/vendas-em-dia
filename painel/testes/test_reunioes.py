@@ -289,6 +289,7 @@ class TestCombinados(unittest.TestCase):
         ag_antes = len(p.con["agenda"]._eventos)
         r = self.confirmar(sugestao_pronta(p))
         self.assertEqual(r["criado"]["frase"], "3 tarefas, 2 eventos na agenda, 1 cobrança em 10/12")
+        self.assertEqual(sorted(r["criado"]["proxima"]), ["data", "titulo"])  # a terceira tarefa, que não é combinado, também aparece na tela
         self.assertEqual(r["mensagem"], "Reunião registrada: 3 tarefas, 2 eventos na agenda, 1 cobrança em 10/12")
         self.assertEqual(conta(p, "combinados"), 5)  # 4 da reunião e 1 dos dados fictícios
         self.assertEqual(len(p.con["agenda"]._eventos), ag_antes + 2)

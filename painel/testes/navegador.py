@@ -77,10 +77,11 @@ def percorrer(pg, nome, largo):
 
     r.comeca("dar baixa no Agora")
     antes = r.api("/api/hoje")
-    pend = lambda h: sum(1 for b in h["blocos"] for i in b["itens"] if i["estado"] == "pendente")  # noqa: E731
+    # 17/12: resolvido o problema do Empório Aurora, o retorno dele para hoje entra na lista; a baixa se conta pelos feitos
+    feitos = lambda h: sum(1 for b in h["blocos"] for i in b["itens"] if i["estado"] == "feito")  # noqa: E731
     r.toque("[data-k=ag-principal], [data-k=ag-respondeu]")
     pg.wait_for_timeout(200)
-    assert pend(r.api("/api/hoje")) == pend(antes) - 1, "baixa não gravou"
+    assert feitos(r.api("/api/hoje")) == feitos(antes) + 1, "baixa não gravou"
     assert pg.locator("#torrada").is_visible() and "Desfazer" in pg.locator("#torrada").inner_text()
 
     r.comeca("responder um e-mail")

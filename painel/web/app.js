@@ -2604,7 +2604,7 @@ TELAS.pos = function (args) {
       var corpo = { campos: v, quais: pend, encerrar: quais.length > 1 || !!tudo };  /* revisor (13/12): Confirmar o resto com um campo só também encerra e leva a ficha */
       if (corpo.encerrar && marcasFicha) corpo.ficha = marcasFicha();  /* Confirmar tudo leva junto o marcado no bloco da ficha */
       api("POST", "/api/pos/" + id + "/confirmar", corpo).then(function (x) {
-        if (x.criado && x.criado.frase) CRIADO_POS = { id: id, frase: x.criado.frase };
+        if (x.criado && x.criado.frase) CRIADO_POS = { id: id, frase: x.criado.frase, proxima: x.criado.proxima };
         if (pend.indexOf("tarefa") >= 0) PASSO_POS = x.cumprir && r.cliente ? { id: id, cid: r.cliente.id, texto: x.cumprir.texto, depois: x.cumprir.depois } : null;
         if (x.ficha_entrou && x.ficha_entrou.length && r.cliente) FICHA_ENTROU = { cid: r.cliente.id, itens: x.ficha_entrou };  /* Ver ficha mostra o que entrou */
         avisar(x.mensagem, x.desfazer);
@@ -2738,13 +2738,14 @@ TELAS.pos = function (args) {
           ultimaFoiReuniao(id) ? botao("Desfazer", { "class": "bt quieto", k: "pos-desfazer" }, function () { desfazer(); }) : null]),
         /* revisor (14/12, 10h49): o que foi para a ficha, fixo e logo depois dos botões, sem empurrar o Ver ficha */
         (function (lev) { return lev ? el("p", { "class": "nota", k: "pos-feito-levado", text: lev + "." }) : null; })(trechoFixoDoAviso("Levado para a ficha", id)),
-        r.criados.length ? el("ul", { "class": "combs criados" }, r.criados.map(function (k) {
+        r.criados.length || (frase && CRIADO_POS.proxima) ? el("ul", { "class": "combs criados" }, [frase && CRIADO_POS.proxima ? el("li", { "class": "rev-it", k: "pos-proxima" }, [el("span", { "class": "ic" }, icone("tarefa", 18)),
+          el("div", { "class": "tx" }, [el("span", { "class": "t", text: CRIADO_POS.proxima.titulo }), el("span", { "class": "m", text: "Próxima tarefa, até " + rotuloDia(CRIADO_POS.proxima.data) })])]) : null].concat(r.criados.map(function (k) {
           /* 12/12 (revisor, 04h49): prazo que já passou não aparece como se estivesse em dia */
           return el("li", { "class": "rev-it" }, [el("span", { "class": "ic" }, icone(ICONE_COMB[k.tipo] || "tarefa", 18)), el("div", { "class": "tx" }, [el("span", { "class": "t", text: k.texto }),
             k.atrasado ? selo("urgente", "Prazo já passou") : null,
             el("span", { "class": "m", text: k.quem === "Cliente" ? "Aguardando o cliente até " + k.data_rotulo + (r.nao_chamar ? ". Sem cobrança: pediu para não ser chamado." : ". Cobrança em Tarefas a partir do dia seguinte.") :
               (k.agenda ? (k.tipo === "reuniao" ? "Reunião " : "Na agenda ") + k.agenda.data_rotulo + ", " + k.agenda.inicio + (k.tipo === "reuniao" ? (k.agenda.convite === "enviado" ? ". Convite enviado" : ". Convite não enviado") : ". Tarefa até " + k.data_rotulo) : "Tarefa até " + k.data_rotulo) })])]);
-        })) : null])])];
+        }))) : null])])];
     }
     var origem;
     if (s) {

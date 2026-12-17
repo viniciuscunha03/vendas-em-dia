@@ -58,6 +58,10 @@ def rodar(b, largo, falhas):
     foto("revisao")
     pg.click("[data-k=pos-tudo]")
     pg.wait_for_selector("[data-k=pos-passo]", timeout=5000)
+    # usuária de teste (17/12): "Criado: 3 tarefas" e a lista mostrava 2. A próxima tarefa, que não é combinado, abre a lista
+    tarefas = [x for x in pg.locator(".criados .m").all_inner_texts() if "arefa" in x and "Cobrança" not in x]
+    frase = pg.inner_text(".feito-tela .nota")
+    conferir(("Criado: %d tarefa" % len(tarefas)) in frase, "a lista mostra %d tarefas e a frase diz %s" % (len(tarefas), frase))
     pg.wait_for_timeout(300)
     foto("pergunta")
     conferir("50 caixas que faltaram" in pg.inner_text("[data-k=pos-passo]"), "a pergunta não diz qual é o passo")

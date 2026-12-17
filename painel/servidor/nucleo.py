@@ -2284,6 +2284,7 @@ class Painel(Reunioes):
                         self.nova_atividade("tarefa", titulo, "", cid, n["id"] if n else None, vence=data, feito=0, origem="ia" if s else "painel",
                                             google_event_id=ev["google_event_id"])
                         criado["tarefas"] += 1
+                        criado["proxima"] = {"titulo": titulo, "data": data}  # a tela lista as 3 que a frase conta (usuária de teste, 17/12)
                     if cid and livre:
                         pendente = self._passo_que_a_reuniao_nao_resolveu(cid, titulo, dados["ficha"])
                         if pendente:

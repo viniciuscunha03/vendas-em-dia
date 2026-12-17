@@ -1451,7 +1451,7 @@
           var tt = limpo(v.titulo, 140, true, "próxima tarefa"), td = dataValida(v.data, true);
           var igual = tarefaIgual(cid, tt, td);
           if (igual) tt = igual.titulo;
-          else { novaAtividade("tarefa", tt, "", cid, nid, { vence: td, feito: 0, origem: origem, externos: { google_event_id: ev.google_event_id } }); cr.tarefas++; }
+          else { novaAtividade("tarefa", tt, "", cid, nid, { vence: td, feito: 0, origem: origem, externos: { google_event_id: ev.google_event_id } }); cr.tarefas++; cr.proxima = { titulo: tt, data: td }; }
           var pendente = cid && livre ? passoNaoResolvido(cid, tt, d.ficha) : "";
           if (pendente) cumprir = { passo: true, texto: pendente, depois: { passo: tt, data: td } };
           else if (cid && livre) mudarProximoDoCliente(cid, tt, td);
@@ -1477,7 +1477,7 @@
     if (semRascunho) msg += ". Sem rascunho de e-mail: pediu para não ser chamado";
     if (cumprir && !b.encerrar) msg += ". O próximo passo da ficha continua: " + cumprir.texto;
     var r = { ok: true, mensagem: msg, desfazer: true, gravados: Object.keys(ja).sort(),
-      criado: { tarefas: cr.tarefas, eventos: cr.eventos, cobrancas: cr.cobrancas, frase: frase }, ficha_entrou: levado ? levado.entrou : [] };
+      criado: Object.assign({ tarefas: cr.tarefas, eventos: cr.eventos, cobrancas: cr.cobrancas, frase: frase }, cr.proxima ? { proxima: cr.proxima } : {}), ficha_entrou: levado ? levado.entrou : [] };
     if (cumprir) r.cumprir = cumprir;
     return r;
   }
