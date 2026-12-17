@@ -669,7 +669,7 @@
     return "pendente";
   }
   function soAReuniao(cid, h) {  /* igual a _so_a_reuniao */
-    return !!passoVencido(cid) && !atividadesDe(cid).some(function (a) { return eContato(a) && String(a.quando).slice(0, 10) === h && (!!a.resultado || !a.google_event_id); });
+    return !!passoVencido(cid) && !atividadesDe(cid).some(function (a) { return eContato(a) && String(a.quando).slice(0, 10) === h && (!!a.resultado || /^(email|whatsapp|ligacao)$/.test(a.tipo)); });
   }
   function mudarPlano(c) {
     var h = hoje(), p = planoHoje(), itens = {};

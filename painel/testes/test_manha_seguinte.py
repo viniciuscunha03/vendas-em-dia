@@ -122,6 +122,10 @@ class TestManhaSeguinte(unittest.TestCase):
         if shutil.which("node"):
             for x, a, b in zip(passos, py, js_passos(passos)):
                 self.assertEqual(a, b, x)
+        # o que se leva da reunião para a ficha nasce sem o código da agenda (revisor, 17/12)
+        self.p.nova_atividade("anotacao", "Da reunião", "Filha faz aniversário", AURORA, None, origem="ia")
+        self.p.nova_atividade("reuniao", "Reunião fora da agenda", "Resumo", AURORA, None, origem="ia")
+        self.assertEqual(itens(self.pedir(HOJE))["c-1"]["estado"], "pendente")
         self.pedir(registrar(AURORA, "sem_resposta"))  # o contato de verdade conta
         self.assertEqual(itens(self.pedir(HOJE))["c-1"]["estado"], "feito")
 

@@ -924,8 +924,10 @@ class Painel(Reunioes):
 
     def _so_a_reuniao(self, cid, hoje):
         """Usuária de teste (17/12): respondeu "Ainda não" em "A reunião resolveu isso?" e o retorno ficou riscado em Tarefas, com a
-        ficha dizendo Hoje. Registrar a reunião, sozinho, não dá baixa no retorno que continua. Igual na demonstração (soAReuniao)."""
-        return bool(self._passo_vencido(cid)) and not any(e_contato(a) and a["quando"][:10] == hoje and (a["resultado"] or not a["google_event_id"])
+        ficha dizendo Hoje. Registrar a reunião, sozinho, não dá baixa no retorno que continua,
+        nem o que se leva dela para a ficha (revisor, 17/12). Contato de verdade tem resultado, ou é e-mail, WhatsApp ou ligação. Igual
+        na demonstração (soAReuniao)."""
+        return bool(self._passo_vencido(cid)) and not any(e_contato(a) and a["quando"][:10] == hoje and (a["resultado"] or a["tipo"] in ("email", "whatsapp", "ligacao"))
                                                           for a in self.atividades_de(cid))
 
     def mudar_plano(self, corpo):
