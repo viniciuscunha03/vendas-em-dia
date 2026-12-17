@@ -529,7 +529,8 @@
     its = [];
     contatos.forEach(function (c) {
       if (c.proximo_data === h && !usados[c.id]) {
-        if (problemaAberto(c.id) || eventosHojeCom(c.id, h).some(function (e) { return e.fim > ag; })) return;  /* igual ao servidor */
+        var evs = eventosHojeCom(c.id, h);
+        if (evs.length && (problemaAberto(c.id) || evs.some(function (e) { return e.fim > ag; }) || tarefaIgual(c.id, c.proximo_passo, h))) return;  /* igual ao servidor */
         usados[c.id] = 1;
         its.push(item("c-" + c.id, nomeCliente(c), c.proximo_passo || "Retorno de hoje", "hoje", 10, { tipo: "contato", contato_id: c.id }, "", true));
       }
@@ -615,7 +616,7 @@
     var naLista = {};  /* o retorno de hoje que não está na lista (igual ao servidor) */
     blocos.forEach(function (b) { b.itens.forEach(function (i) { if (/^(contato|email)$/.test(i.acao.tipo)) naLista[i.acao.contato_id] = 1; }); });
     var retornos = todos("contatos", null, porChaves("id")).filter(function (c) {
-      var d = proximoDoCliente(c)[1]; return d && d <= h && !naLista[c.id] && c.etapa !== "Encerrado" && !naoChamarDe(c);
+      var pr = proximoDoCliente(c), d = pr[1]; return d && d <= h && !naLista[c.id] && c.etapa !== "Encerrado" && !naoChamarDe(c) && !tarefaIgual(c.id, pr[0], d);
     }).map(function (c) { return { id: c.id, nome: nomeCliente(c), passo: proximoDoCliente(c)[0] || "Retorno de hoje" }; });
     return { outros: outros, sem_passo: semPasso, retornos: retornos };
   }

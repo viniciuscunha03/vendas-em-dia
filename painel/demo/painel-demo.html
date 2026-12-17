@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-byLum3tAQ/gXG2OMNlLY4ZodTsiYIT75nfIPT8QkUvg='; style-src 'sha256-k1ezYHcz2nH7H8uFM2M3gtK2TBdOeiGE8XIWeMnA7AE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ILRs7tN2pIfHM0MwgCX3w7Y2xwJ4Ka9ojKmdMNKPE7w='; style-src 'sha256-k1ezYHcz2nH7H8uFM2M3gtK2TBdOeiGE8XIWeMnA7AE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -1839,7 +1839,8 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     its = [];
     contatos.forEach(function (c) {
       if (c.proximo_data === h && !usados[c.id]) {
-        if (problemaAberto(c.id) || eventosHojeCom(c.id, h).some(function (e) { return e.fim > ag; })) return;  /* igual ao servidor */
+        var evs = eventosHojeCom(c.id, h);
+        if (evs.length && (problemaAberto(c.id) || evs.some(function (e) { return e.fim > ag; }) || tarefaIgual(c.id, c.proximo_passo, h))) return;  /* igual ao servidor */
         usados[c.id] = 1;
         its.push(item("c-" + c.id, nomeCliente(c), c.proximo_passo || "Retorno de hoje", "hoje", 10, { tipo: "contato", contato_id: c.id }, "", true));
       }
@@ -1925,7 +1926,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var naLista = {};  /* o retorno de hoje que não está na lista (igual ao servidor) */
     blocos.forEach(function (b) { b.itens.forEach(function (i) { if (/^(contato|email)$/.test(i.acao.tipo)) naLista[i.acao.contato_id] = 1; }); });
     var retornos = todos("contatos", null, porChaves("id")).filter(function (c) {
-      var d = proximoDoCliente(c)[1]; return d && d <= h && !naLista[c.id] && c.etapa !== "Encerrado" && !naoChamarDe(c);
+      var pr = proximoDoCliente(c), d = pr[1]; return d && d <= h && !naLista[c.id] && c.etapa !== "Encerrado" && !naoChamarDe(c) && !tarefaIgual(c.id, pr[0], d);
     }).map(function (c) { return { id: c.id, nome: nomeCliente(c), passo: proximoDoCliente(c)[0] || "Retorno de hoje" }; });
     return { outros: outros, sem_passo: semPasso, retornos: retornos };
   }
@@ -6842,7 +6843,7 @@ TELAS.pos = function (args) {
         /* revisor (14/12, 10h49): o que foi para a ficha, fixo e logo depois dos botões, sem empurrar o Ver ficha */
         (function (lev) { return lev ? el("p", { "class": "nota", k: "pos-feito-levado", text: lev + "." }) : null; })(trechoFixoDoAviso("Levado para a ficha", id)),
         r.criados.length || (frase && CRIADO_POS.proxima) ? el("ul", { "class": "combs criados" }, [frase && CRIADO_POS.proxima ? el("li", { "class": "rev-it", k: "pos-proxima" }, [el("span", { "class": "ic" }, icone("tarefa", 18)),
-          el("div", { "class": "tx" }, [el("span", { "class": "t", text: CRIADO_POS.proxima.titulo }), el("span", { "class": "m", text: "Próxima tarefa, até " + rotuloDia(CRIADO_POS.proxima.data) })])]) : null].concat(r.criados.map(function (k) {
+          el("div", { "class": "tx" }, [el("span", { "class": "t", text: CRIADO_POS.proxima.titulo }), el("span", { "class": "m", text: "Próxima tarefa, até " + CRIADO_POS.proxima.data.slice(8).replace(/^0/, "") + "/" + CRIADO_POS.proxima.data.slice(5, 7) })])]) : null].concat(r.criados.map(function (k) {
           /* 12/12 (revisor, 04h49): prazo que já passou não aparece como se estivesse em dia */
           return el("li", { "class": "rev-it" }, [el("span", { "class": "ic" }, icone(ICONE_COMB[k.tipo] || "tarefa", 18)), el("div", { "class": "tx" }, [el("span", { "class": "t", text: k.texto }),
             k.atrasado ? selo("urgente", "Prazo já passou") : null,

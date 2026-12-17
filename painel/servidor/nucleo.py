@@ -683,7 +683,8 @@ class Painel(Reunioes):
             if c["proximo_data"] == hoje and c["id"] not in usados:
                 # a reunião de hoje com ele, ainda por acontecer, ou o problema aberto já estão na lista. Depois deles, o retorno
                 # que sobrou aparece hoje mesmo, e não atrasado amanhã (usuária de teste, 17/12)
-                if self.problema_aberto(c["id"]) or any(e["fim"] > agora for e in self.eventos_hoje_com(c["id"], hoje)):
+                evs = self.eventos_hoje_com(c["id"], hoje)
+                if evs and (self.problema_aberto(c["id"]) or any(e["fim"] > agora for e in evs) or self.tarefa_igual(c["id"], c["proximo_passo"], hoje)):
                     continue
                 usados.add(c["id"])
                 its.append(item("c-%d" % c["id"], self.nome_cliente(c), c["proximo_passo"] or "Retorno de hoje", "hoje", 10,
@@ -825,7 +826,8 @@ class Painel(Reunioes):
         retornos = []
         for c in self.reg.todos("contatos", ordem="id"):
             passo, data = self.proximo_do_cliente(c)
-            if data and data <= hoje and c["id"] not in na_lista and c["etapa"] != "Encerrado" and not self.nao_chamar(c):
+            if data and data <= hoje and c["id"] not in na_lista and c["etapa"] != "Encerrado" and not self.nao_chamar(c) \
+                    and not self.tarefa_igual(c["id"], passo, data):  # a tarefa igual já está na lista
                 retornos.append({"id": c["id"], "nome": self.nome_cliente(c), "passo": passo or "Retorno de hoje"})
         return {"outros": outros, "sem_passo": sem_passo, "retornos": retornos}
 
