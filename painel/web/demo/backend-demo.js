@@ -6,7 +6,8 @@
   var CHAVE = "vendas-em-dia:demo:v2";
   var F = window.DADOS_FICTICIOS;
   var CAMPOS_POS = ["resumo", "quer", "objecoes", "combinados", "etapa", "tarefa", "email"];
-  var TIPOS_CONTATO = { ligacao: 1, whatsapp: 1, email: 1, reuniao: 1, anotacao: 1 }, NAO_E_CONVERSA = { nota: 1, detrator: 1, resp_nao: 1, resp_depois: 1 };
+  var TIPOS_CONTATO = { ligacao: 1, whatsapp: 1, email: 1, reuniao: 1, anotacao: 1 }, NAO_E_CONVERSA = { nota: 1, detrator: 1, problema: 1, resp_nao: 1, resp_depois: 1, anotado: 1 };
+  function soTentouHoje(l) { return !!l.length && l[l.length - 1].resultado === "sem_resposta" && !l.some(function (a) { return a.resultado === "respondeu"; }); }
   /* um lugar só para dizer se a atividade é um contato com o cliente (igual ao servidor, e_contato) */
   function eContato(a) { return !!TIPOS_CONTATO[a.tipo] && !!a.feito && !NAO_E_CONVERSA[a.resultado] && a.titulo.indexOf("Etapa:") !== 0; }
   var NOME_TIPO = { anotacao: "Anotação", reuniao: "Reunião", ligacao: "Ligação", email: "E-mail", whatsapp: "WhatsApp", tarefa: "Tarefa" };
@@ -539,28 +540,28 @@
     return Object.assign({}, it, { motivo: "Próximo passo" + (pr[1] ? " para " + ddmm(pr[1]) : "") + ": " + pr[0], prioridade: "hoje", selo: "" });
   }
   function contatosDoDia(blocos) {
-    var h = hoje(), ultimo = {}, naLista = {}, fora = [], semPasso = [];
+    var h = hoje(), dia = {}, contados = {}, outros = [], semPasso = [];
     todos("atividades", function (a) { return String(a.quando).slice(0, 10) === h; }, porChaves("quando", "id")).forEach(function (a) {
       var cid = primeiro("atividade", a.id, "contato");
-      if (cid && eContato(a) && a.resultado !== "anotado") ultimo[cid] = a.resultado;
+      if (cid && eContato(a)) (dia[cid] = dia[cid] || []).push(a);
     });
-    blocos.forEach(function (b) { b.itens.forEach(function (it) { if (it.estado === "feito" || it.estado === "sem_resposta") naLista[it.acao.contato_id] = 1; }); });
-    Object.keys(ultimo).map(Number).sort(function (a, b) { return a - b; }).forEach(function (cid) {
+    blocos.forEach(function (b) { b.itens.forEach(function (it) { if (it.acao.tipo === "contato" || (it.estado === "feito" && /^(email|pos|cobranca|pedir_nota)$/.test(it.acao.tipo))) contados[it.acao.contato_id] = 1; }); });
+    Object.keys(dia).map(Number).sort(function (a, b) { return a - b; }).forEach(function (cid) {
       var c = um("contatos", cid), nome = nomeCliente(c), pr = proximoDoCliente(c);
-      if (!naLista[cid]) fora.push({ id: cid, nome: nome, como: ultimo[cid] === "sem_resposta" ? "tentou" : "contato" });
+      if (!contados[cid]) outros.push({ id: cid, nome: nome, como: soTentouHoje(dia[cid]) ? "tentou" : "contato" });
       if (naoChamarDe(c) || c.etapa === "Encerrado" || pr[0] || pr[1] || proximaReuniao(cid)
         || atividadesDe(cid).some(function (a) { return a.tipo === "tarefa" && !a.feito && a.vence; })) return;
       var s = passoSeguinte(c);
       semPasso.push({ id: cid, nome: nome, passo: s ? s.passo : "", data: s ? s.data : "" });
     });
-    return { fora: fora, sem_passo: semPasso };
+    return { outros: outros, sem_passo: semPasso };
   }
   function notaPedidaHoje(cid, h) { return atividadesDe(cid).some(function (a) { return a.resultado === "pesquisa" && String(a.quando).slice(0, 10) === h; }); }
   /* igual a servidor/nucleo.py _como_foi */
   function comoFoi(cid, bloco, h) {
     var ult = atividadesDe(cid).filter(function (a) { return eContato(a) && String(a.quando).slice(0, 10) === h; });
     var data = proximoDoCliente(um("contatos", cid))[1];
-    if (ult.length && ult[ult.length - 1].resultado === "sem_resposta") return data && data <= h ? "tentou" : "remarcou";
+    if (soTentouHoje(ult)) return data && data <= h ? "tentou" : "remarcou";
     if (data && data <= h) return "segue";
     return bloco === "b-atrasados" || bloco === "b-retorno-hoje" ? "retorno" : "contato";
   }
@@ -1134,31 +1135,33 @@
   }
   function registrarContato(cid, b) {
     var c = contato(cid);
-    if (["ligacao", "whatsapp", "email", "reuniao", "anotacao"].indexOf(b.tipo) < 0) throw new Erro("Escolha como foi o contato.");
+    var tipo = b.tipo; if (["ligacao", "whatsapp", "email", "reuniao", "anotacao"].indexOf(tipo) < 0) throw new Erro("Escolha como foi o contato.");
     var texto = limpo(b.texto, 2000, false, "texto"), passo = limpo(b.proximo_passo, 140, false, "próximo passo"), data = dataValida(b.proximo_data);
-    var res = b.resultado === "sem_resposta" || (b.resultado === "respondeu" && b.tipo !== "anotacao") ? b.resultado : "anotado", notas = [];
+    /* Só anotar não é conversa: fica como Anotação (igual ao servidor) */
+    var res = (b.resultado === "sem_resposta" || b.resultado === "respondeu") && tipo !== "anotacao" ? b.resultado : "anotado", notas = [], feito = res === "anotado" ? "Anotado na ficha" : "Contato registrado";
+    if (res === "anotado") tipo = "anotacao";
     /* igual ao servidor: quem respondeu cumpre o retorno que já tinha vencido; fica só o que ela escrever de novo */
     var ant = proximoDoCliente(c), vencido = !!ant[1] && ant[1] <= hoje() && (!data || (passo === ant[0] && data === ant[1]));
-    var cumpriu = vencido && res === "respondeu" && b.tipo !== "anotacao", novo = passo !== ant[0] ? passo : "";
-    if (data && !passo && ant[1] && ant[1] <= hoje() && res === "respondeu" && b.tipo !== "anotacao") throw new Erro("Escreva o próximo passo dessa data.");
+    var cumpriu = vencido && res === "respondeu", novo = passo !== ant[0] ? passo : "";
+    if (data && !passo && ant[1] && ant[1] <= hoje() && res === "respondeu") throw new Erro("Escreva o próximo passo dessa data.");
     var igual = cumpriu ? tarefaIgual(cid, ant[0], ant[1]) : null;
-    grupo("Contato registrado", function () { feitoFicaNoDia(function () {
-      contatoNovo(cid);
+    grupo(feito, function () { feitoFicaNoDia(function () {
+      if (res !== "anotado") contatoNovo(cid);
       var n = negocioAberto(cid);
-      novaAtividade(b.tipo, NOME_TIPO[b.tipo], texto, cid, n ? n.id : null, { resultado: res });
+      novaAtividade(tipo, NOME_TIPO[tipo], texto, cid, n ? n.id : null, { resultado: res });
       if (cumpriu) fecharPasso(cid, novo, igual);
-      else if (passo || data) mudarProximoDoCliente(cid, passo || ant[0], data);
+      else if (passo || data) mudarProximoDoCliente(cid, passo || ant[0], data || (vencido ? ant[1] : ""));
       /* igual ao servidor: registrar a ligação feita resolve o "Ligar" da nota baixa */
-      notas = b.tipo === "ligacao" && res === "respondeu" ? atividadesDe(cid).filter(function (a) { return a.resultado === "detrator" && !a.feito; }) : [];
+      notas = tipo === "ligacao" && res === "respondeu" ? atividadesDe(cid).filter(function (a) { return a.resultado === "detrator" && !a.feito; }) : [];
       notas.forEach(function (a) { atualizar("atividades", a.id, { feito: 1 }); });
     }, cumpriu && !naoChamarDe(c) ? [cid, motivoAtraso(ant[1], ant[0]), ant[1]] : null, igual ? "c-" + cid : ""); });
     var sobreRetorno = cumpriu ? ". Retorno de " + ddmm(ant[1]) + " feito" + (novo ? "" : ", sem próximo passo marcado")
-      : vencido && res === "sem_resposta" ? ". O retorno de " + ddmm(ant[1]) + " continua" : "";
+      : vencido ? ". O retorno de " + ddmm(ant[1]) + " continua" : "";
     /* usuária de teste (14/12, igual ao servidor): outro contato com a nota baixa esperando diz que a ligação continua esperando */
     var livre = !naoChamarDe(um("contatos", cid));
     var espera = !notas.length && livre && atividadesDe(cid).some(function (a) { return a.resultado === "detrator" && !a.feito; });
-    var r = { ok: true, mensagem: "Contato registrado" + sobreRetorno + (notas.length && livre ? ". A ligação da nota baixa saiu de Tarefas" + aindaAberto(notas[0].id) : espera ? ". A ligação da nota baixa continua esperando" : ""), desfazer: true };
-    var falta = res === "respondeu" && b.tipo !== "anotacao" ? faltaCumprir(cid) : null;
+    var r = { ok: true, mensagem: feito + sobreRetorno + (notas.length && livre ? ". A ligação da nota baixa saiu de Tarefas" + aindaAberto(notas[0].id) : espera ? ". A ligação da nota baixa continua esperando" : ""), desfazer: true };
+    var falta = res === "respondeu" ? faltaCumprir(cid) : null;
     if (falta) r.cumprir = falta;
     return r;
   }
@@ -1219,11 +1222,11 @@
   }
   function whatsapp(cid) {
     var c = contato(cid); exigirPodeChamar(c);
-    var s = sugestao("rascunho_whatsapp", "contato", cid);
-    if (s) return { telefone: c.telefone, texto: s.conteudo.texto, origem: s.origem, fontes: s.fontes, hora: s.hora };
+    var s = sugestao("rascunho_whatsapp", "contato", cid), passo = proximoDoCliente(c)[0];
+    if (s) return { passo: passo, telefone: c.telefone, texto: s.conteudo.texto, origem: s.origem, fontes: s.fontes, hora: s.hora };
     var p = c.nome.split(" ")[0], e = empresaDe(cid);
-    if (e) return { telefone: c.telefone, texto: "Oi, " + p + "! " + F.vendedor + ", da " + F.empresa + ". Faz um tempo que a gente não se fala e lembrei de vocês. Posso te mandar a tabela atual?", origem: "Modelo de mensagem", fontes: ["Modelo L1, variação B"], hora: "" };
-    return { telefone: c.telefone, texto: "Oi, " + p + "! Aqui é a " + F.vendedor + ", da " + F.empresa + ". Passando para saber se posso te ajudar com alguma coisa. Quer ver o que chegou de novo?", origem: "Modelo de mensagem", fontes: ["Modelo C4"], hora: "" };
+    if (e) return { passo: passo, telefone: c.telefone, texto: "Oi, " + p + "! " + F.vendedor + ", da " + F.empresa + ". Faz um tempo que a gente não se fala e lembrei de vocês. Posso te mandar a tabela atual?", origem: "Modelo de mensagem", fontes: ["Modelo L1, variação B"], hora: "" };
+    return { passo: passo, telefone: c.telefone, texto: "Oi, " + p + "! Aqui é a " + F.vendedor + ", da " + F.empresa + ". Passando para saber se posso te ajudar com alguma coisa. Quer ver o que chegou de novo?", origem: "Modelo de mensagem", fontes: ["Modelo C4"], hora: "" };
   }
   function whatsappAbrir(cid, b) {
     var c = contato(cid); exigirPodeChamar(c);
@@ -1515,7 +1518,7 @@
   function retornosDeClientes() {
     var datas = {};
     function contatosDe(cid) {
-      if (!datas[cid]) datas[cid] = atividadesDe(cid).filter(function (a) { return eContato(a) && a.resultado !== "anotado"; }).map(function (a) { return a.quando.slice(0, 10); });
+      if (!datas[cid]) datas[cid] = atividadesDe(cid).filter(function (a) { return eContato(a); }).map(function (a) { return a.quando.slice(0, 10); });
       return datas[cid];
     }
     function rotulo(cid, passo) { var c = um("contatos", cid); return (c ? nomeCliente(c) : "Cliente") + (passo ? ": " + passo : ""); }
@@ -1631,7 +1634,7 @@
       { nome: "Vendido no mês", valor: dinheiro(vend), unidade: "", comparacao: periodoAnt + ": " + dinheiro(vendAnt) + ". " + difVendido(vend, vendAnt), definicao: "Soma dos valores dos pedidos de 01/" + h.slice(5, 7) + " até hoje." },
       { nome: "Clientes ativos", valor: ativos(h), unidade: "clientes", comparacao: "Em " + (+aa.slice(8, 10)) + " de " + ma + ": " + plural(ativos(aa), "cliente", "clientes") + "." + difQtd(ativos(h), ativos(aa)), definicao: "Clientes diferentes com pelo menos um pedido nos últimos " + REGRAS.dias_parado + " dias, contados até hoje." },
       { nome: "Compraram no mês", valor: compraram(mi, h), unidade: "clientes", comparacao: periodoAnt + ": " + plural(compraram(ai, aa), "cliente", "clientes") + "." + difQtd(compraram(mi, h), compraram(ai, aa)), definicao: "Clientes diferentes com pelo menos um pedido de 01/" + h.slice(5, 7) + " até hoje. A porcentagem é a parte dos clientes ativos que comprou no mês; a do mês passado usa os clientes ativos em " + (+aa.slice(8, 10)) + " de " + ma + ".", positivacao: positivacao, faltam: faltam },
-      { nome: "Contatos registrados", valor: contatosN(mi, h), unidade: "contatos", comparacao: periodoAnt + ": " + plural(contatosN(ai, aa), "contato", "contatos") + "." + difQtd(contatosN(mi, h), contatosN(ai, aa)), definicao: "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês." },
+      { nome: "Contatos registrados", valor: contatosN(mi, h), unidade: "contatos", comparacao: periodoAnt + ": " + plural(contatosN(ai, aa), "contato", "contatos") + "." + difQtd(contatosN(mi, h), contatosN(ai, aa)), definicao: "Ligações, mensagens, e-mails e reuniões gravados no painel neste mês, também as tentativas. Só anotar não conta." },
       /* tarefa 6, etapa 4: tempo de resposta em horas de expediente, o do meio (igual ao servidor) */
       { nome: "Tempo de resposta", valor: resp.length ? ESPERA.rotuloTempo(ESPERA.mediana(resp)) : "Nenhuma mensagem", unidade: "",
         comparacao: (resp.length ? "Conta " + plural(resp.length, "resposta", "respostas") + ", só no seu horário de trabalho." : "Nenhuma resposta neste mês ainda.") + " " + periodoAnt + ": " + (respA.length ? ESPERA.rotuloTempo(ESPERA.mediana(respA)) + "." : "nenhuma resposta."),

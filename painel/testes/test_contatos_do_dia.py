@@ -41,6 +41,48 @@ class TestContatosDoDia(unittest.TestCase):
         self.pedir(registrar(RITA, "sem_resposta"))
         self.assertIn(RITA, self.retornos())
 
+    def outros(self):
+        return [(x["id"], x["como"]) for x in self.pedir(["GET", "/api/hoje"])["contatos"]["outros"]]
+
+    def test_so_anotar_nao_e_contato_em_lugar_nenhum(self):
+        """Revisor e usuária de teste (17/12): "escrevi um aniversário e a ficha disse que falei com ela"."""
+        antes, n = self.pedir(["GET", "/api/clientes/4"]), self.pedir(["GET", "/api/numeros"])
+        r = self.pedir(registrar(PIMENTA, "", "whatsapp", texto="A filha faz aniversário em janeiro"))
+        self.assertEqual(r["mensagem"], "Anotado na ficha. O retorno de 01/12 continua")
+        f = self.pedir(["GET", "/api/clientes/4"])
+        self.assertEqual((f["ultimo_contato"], f["proximo_passo"], f["atrasado"]), (antes["ultimo_contato"], antes["proximo_passo"], True))
+        self.assertEqual((f["linha"][0]["tipo"], f["linha"][0]["titulo"]), ("anotacao", "Anotação"))
+        self.assertEqual(itens(self.pedir(["GET", "/api/hoje"]))["c-4"]["estado"], "pendente")
+        self.assertEqual(self.pedir(["GET", "/api/numeros"])["numeros"], n["numeros"])
+
+    def test_passo_novo_sem_data_nao_apaga_o_retorno_vencido(self):
+        self.pedir(registrar(PIMENTA, "sem_resposta", proximo_passo="Tentar à tarde"))
+        f = self.pedir(["GET", "/api/clientes/4"])
+        self.assertEqual((f["proximo_passo"], f["proximo_data"]), ("Tentar à tarde", "2026-12-01"))
+
+    def test_quem_esta_na_lista_nao_conta_de_novo(self):
+        self.pedir(registrar(PIMENTA, "respondeu"))
+        for estado in ("pendente", "amanha"):
+            self.pedir(["POST", "/api/hoje", {"estados": {"c-4": estado}}])
+            self.assertEqual(self.outros(), [], estado)
+
+    def test_contato_nao_some_por_outra_coisa_feita(self):
+        # a Bela Casa tem uma tarefa atrasada (t-13); a reunião da Aurora, hoje cedo, já passou
+        self.pedir(["POST", "/api/tarefas/13", {"feito": True}], registrar(2, "sem_resposta"),
+                   ["POST", "/api/clientes/1/proximo", {"proximo_passo": "", "proximo_data": ""}], registrar(AURORA, "respondeu"))
+        self.assertEqual(self.outros(), [(1, "contato"), (2, "tentou")])
+
+    def test_quem_respondeu_no_dia_nao_vira_tentativa(self):
+        self.pedir(registrar(PIMENTA, "respondeu"), registrar(PIMENTA, "sem_resposta"), registrar(8, "respondeu"), registrar(8, "sem_resposta"))
+        self.assertEqual(itens(self.pedir(["GET", "/api/hoje"]))["c-4"]["como"], "retorno")
+        self.assertEqual(self.outros(), [(8, "contato")])
+
+    def test_problema_resolvido_nao_e_contato(self):
+        self.pedir(["POST", "/api/clientes/12/problema", {"texto": "Caixa amassada."}])
+        aid = self.pedir(["GET", "/api/clientes/12"])["problema_aberto"]["id"]
+        self.pedir(["POST", "/api/problemas/%d" % aid, {"resolvido": True}])
+        self.assertEqual(self.pedir(["GET", "/api/hoje"])["contatos"], {"outros": [], "sem_passo": []})
+
     def test_mudar_a_etapa_do_funil_nao_e_contato(self):
         neg = self.p.negocio_aberto(AURORA)
         antes = self.pedir(["GET", "/api/clientes/1"])["ultimo_contato"]
@@ -59,11 +101,11 @@ class TestContatosDoDia(unittest.TestCase):
         self.assertIsNone(self.pedir(["GET", "/api/clientes/1"])["passo_seguinte"])
 
     def test_o_dia_conta_quem_ela_contatou_fora_da_lista(self):
-        self.assertEqual(self.pedir(["GET", "/api/hoje"])["contatos"], {"fora": [], "sem_passo": []})
+        self.assertEqual(self.pedir(["GET", "/api/hoje"])["contatos"], {"outros": [], "sem_passo": []})
         self.pedir(registrar(8, "respondeu"), registrar(9, "sem_resposta"), registrar(10, ""), registrar(PIMENTA, "respondeu"))
         r = self.pedir(["GET", "/api/hoje"])
         # a Casa Pimenta estava na lista; só anotar (10) não é contato
-        self.assertEqual(r["contatos"]["fora"], [{"id": 8, "nome": "Padaria Trigal", "como": "contato"},
+        self.assertEqual(r["contatos"]["outros"], [{"id": 8, "nome": "Padaria Trigal", "como": "contato"},
                                                  {"id": 9, "nome": "Café da Estação", "como": "tentou"}])
         self.assertEqual(itens(r)["c-4"]["estado"], "feito")
 
@@ -87,7 +129,8 @@ class TestContatosDoDia(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "Node não instalado")
     def test_igual_na_demonstracao(self):
         neg = self.p.negocio_aberto(AURORA)["id"]
-        passos = [registrar(RITA, ""), registrar(8, "respondeu"), registrar(9, "sem_resposta"), registrar(AURORA, "respondeu"),
+        passos = [registrar(RITA, ""), ["POST", "/api/tarefas/13", {"feito": True}], registrar(2, "sem_resposta"), registrar(8, "respondeu"), registrar(8, "sem_resposta"),
+                  registrar(16, "sem_resposta", proximo_passo="Tentar à tarde"), ["GET", "/api/hoje"], ["GET", "/api/clientes/8/whatsapp"], registrar(8, "respondeu"), registrar(9, "sem_resposta"), registrar(AURORA, "respondeu"),
                   registrar(PIMENTA, "respondeu", proximo_passo="Mandar o catálogo", proximo_data="2026-12-10"), ["POST", "/api/hoje", {"estados": {"c-4": "pendente"}}],
                   ["GET", "/api/hoje"], ["POST", "/api/clientes/4/proximo", {"proximo_passo": "", "proximo_data": ""}], ["GET", "/api/hoje"],
                   ["POST", "/api/negocios/%d/etapa" % neg, {"etapa": "Parado"}], ["GET", "/api/clientes/1"], ["GET", "/api/numeros"],

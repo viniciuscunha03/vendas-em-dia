@@ -22,8 +22,8 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 CONTATO_CATS = {"retorno_vencido", "retorno_hoje", "cliente_parado", "proposta_aberta"}
 TIPOS_CONTATO = {"ligacao", "whatsapp", "email", "reuniao", "anotacao"}
-# gravações do painel que não são conversa com o cliente: a nota registrada, a espera que continua e a etapa do funil
-NAO_E_CONVERSA = {"nota", "detrator", "resp_nao", "resp_depois"}
+# gravações do painel que não são conversa com o cliente: a nota e o problema registrados, a espera que continua e Só anotar
+NAO_E_CONVERSA = {"nota", "detrator", "problema", "resp_nao", "resp_depois", "anotado"}
 NOME_TIPO = {"anotacao": "Anotação", "reuniao": "Reunião", "ligacao": "Ligação", "email": "E-mail",
              "whatsapp": "WhatsApp", "tarefa": "Tarefa"}
 NOME_ORIGEM = {"painel": "Painel", "gmail": "Gmail", "agenda": "Google Agenda", "whatsapp": "WhatsApp",
@@ -58,6 +58,12 @@ def e_contato(a):
     """Um lugar só para dizer se a atividade é um contato com o cliente: último contato, Tarefas, Fechar o dia e Números
     usam a mesma regra. Igual na demonstração (eContato)."""
     return a["tipo"] in TIPOS_CONTATO and bool(a["feito"]) and a["resultado"] not in NAO_E_CONVERSA and not a["titulo"].startswith("Etapa:")
+
+
+def so_tentou(contatos):
+    """Os contatos do dia com um cliente terminaram sem resposta. Se ele respondeu em algum, a tentativa depois não apaga isso
+    (revisor, 17/12). Igual na demonstração (soTentouHoje)."""
+    return bool(contatos) and contatos[-1]["resultado"] == "sem_resposta" and not any(a["resultado"] == "respondeu" for a in contatos)
 
 
 def plural_itens(n):
@@ -766,26 +772,28 @@ class Painel(Reunioes):
 
     def _contatos_do_dia(self, blocos):
         """Usuária de teste (15/12 e 16/12): o dia não contava quem ela contatou sem estar na lista, nem dizia quem ficou sem
-        nada marcado. fora = contatados hoje que nenhum item feito mostra; sem_passo = contatados hoje sem próximo passo, tarefa
-        com data ou reunião marcada, com o passo que já estava anotado na base. Igual na demonstração (contatosDoDia)."""
-        hoje, ultimo = self.hoje(), {}
+        nada marcado. outros = contatados hoje que nenhum item do dia já conta; sem_passo = contatados hoje sem próximo passo,
+        tarefa com data ou reunião marcada, com o passo que já estava anotado na base. Igual na demonstração (contatosDoDia)."""
+        hoje, dia = self.hoje(), {}
         for a in self.reg.todos("atividades", "substr(quando,1,10)=?", (hoje,), "quando, id"):
             cid = self.reg.primeiro("atividade", a["id"], "contato")
-            if cid and e_contato(a) and a["resultado"] != "anotado":
-                ultimo[cid] = a["resultado"]
-        na_lista = {it["acao"].get("contato_id") for b in blocos for it in b["itens"] if it["estado"] in ("feito", "sem_resposta")}
-        fora, sem_passo = [], []
-        for cid in sorted(ultimo):
+            if cid and e_contato(a):
+                dia.setdefault(cid, []).append(a)
+        # já contado: o cliente da lista (também se ela o devolveu ou deixou para amanhã) e o item feito que é conversa com ele
+        contados = {it["acao"].get("contato_id") for b in blocos for it in b["itens"]
+                    if it["acao"]["tipo"] == "contato" or (it["estado"] == "feito" and it["acao"]["tipo"] in ("email", "pos", "cobranca", "pedir_nota"))}
+        outros, sem_passo = [], []
+        for cid in sorted(dia):
             c = self.reg.um("contatos", cid)
             nome = self.nome_cliente(c)
-            if cid not in na_lista:
-                fora.append({"id": cid, "nome": nome, "como": "tentou" if ultimo[cid] == "sem_resposta" else "contato"})
+            if cid not in contados:
+                outros.append({"id": cid, "nome": nome, "como": "tentou" if so_tentou(dia[cid]) else "contato"})
             if self.nao_chamar(c) or c["etapa"] == "Encerrado" or any(self.proximo_do_cliente(c)) or self.proxima_reuniao(cid) \
                     or any(a["tipo"] == "tarefa" and not a["feito"] and a["vence"] for a in self.atividades_de(cid)):
                 continue
             s = self.passo_seguinte(c)
             sem_passo.append({"id": cid, "nome": nome, "passo": s["passo"] if s else "", "data": s["data"] if s else ""})
-        return {"fora": fora, "sem_passo": sem_passo}
+        return {"outros": outros, "sem_passo": sem_passo}
 
     def eventos_hoje_com(self, cid, hoje):
         return [e for e in self.eventos_do_dia(hoje) if cid in self.reg.associados("evento", e["id"], "contato")]
@@ -798,10 +806,10 @@ class Painel(Reunioes):
         quando o último contato de hoje ficou sem resposta, "tentou" (o retorno segue vencido) ou "remarcou". Igual na demonstração (comoFoi)."""
         ult = [a for a in self.atividades_de(cid) if e_contato(a) and a["quando"][:10] == hoje]
         data = self.proximo_do_cliente(self.reg.um("contatos", cid))[1]
-        if ult and ult[-1]["resultado"] == "sem_resposta":
+        if so_tentou(ult):
             return "tentou" if data and data <= hoje else "remarcou"
         if data and data <= hoje:
-            return "segue"  # revisor (15/12): falou, mas o retorno vencido continua (Só anotar, Mandei): volta amanhã
+            return "segue"  # revisor (15/12): falou, mas o retorno vencido continua (Mandei): volta amanhã
         return "retorno" if bloco in ("b-atrasados", "b-retorno-hoje") else "contato"
 
     def _itens_do_dia(self):
@@ -1337,8 +1345,7 @@ class Painel(Reunioes):
 
         def contatos_de(cid):
             if cid not in datas:
-                # revisor (15/12): Só anotar deixa o retorno esperando na ficha, então também não conta como feito no dia
-                datas[cid] = [a["quando"][:10] for a in self.atividades_de(cid) if e_contato(a) and a["resultado"] != "anotado"]
+                datas[cid] = [a["quando"][:10] for a in self.atividades_de(cid) if e_contato(a)]
             return datas[cid]
         def rotulo(cid, passo):
             # tarefa 6 (sobra da usuária de teste): o nome do cliente e o combinado, para a lista "Ver quais entraram"
@@ -1691,9 +1698,11 @@ class Painel(Reunioes):
         texto = u.limpo(corpo.get("texto"), 2000, False, "texto")
         passo = u.limpo(corpo.get("proximo_passo"), 140, False, "próximo passo")
         data = u.data_valida(corpo.get("proximo_data"))
-        resultado = corpo.get("resultado") if corpo.get("resultado") in ("respondeu", "sem_resposta") else "anotado"
-        if tipo == "anotacao" and resultado == "respondeu":
-            resultado = "anotado"  # anotação não é conversa: não cumpre o retorno
+        # Só anotar não é conversa (revisor e usuária de teste, 17/12: "escrevi um aniversário e a ficha disse que falei com ela"):
+        # fica como Anotação na linha do tempo, sem mudar o último contato, Tarefas nem Números
+        resultado = corpo.get("resultado") if corpo.get("resultado") in ("respondeu", "sem_resposta") and tipo != "anotacao" else "anotado"
+        if resultado == "anotado":
+            tipo = "anotacao"
         antigo_passo, antiga = self.proximo_do_cliente(c)
         vencido = bool(antiga) and antiga <= self.hoje() and (not data or (passo, data) == (antigo_passo, antiga))
         # usuária de teste (15/12: "registrei a ligação e a cliente continuou atrasada"): quem respondeu cumpre o retorno que
@@ -1704,16 +1713,18 @@ class Painel(Reunioes):
             raise Erro("Escreva o próximo passo dessa data.")
         # revisor (15/12): o próximo passo também pode ser um combinado ou tarefa igual; a ligação feita cumpre os dois
         igual = self.tarefa_igual(cid, antigo_passo, antiga) if cumpriu else None
-        with self.reg.grupo("Contato registrado"), self._feito_fica_no_dia(
+        feito = "Anotado na ficha" if resultado == "anotado" else "Contato registrado"
+        with self.reg.grupo(feito), self._feito_fica_no_dia(
                 (cid, motivo_atraso(antiga, antigo_passo), antiga) if cumpriu and not self.nao_chamar(c) else None, "c-%d" % cid if igual else ""):
-            self._contato_novo(cid)
+            if resultado != "anotado":
+                self._contato_novo(cid)
             neg = self.negocio_aberto(cid)
             self.nova_atividade(tipo, NOME_TIPO[tipo], texto, cid, neg["id"] if neg else None, resultado=resultado)
             if cumpriu:
                 novo = passo if passo != antigo_passo else ""
                 self._fechar_passo(cid, novo, igual)
             elif passo or data:
-                self.mudar_proximo_do_cliente(cid, passo or antigo_passo, data)  # o passo que a ficha mostra, também o da base
+                self.mudar_proximo_do_cliente(cid, passo or antigo_passo, data or (antiga if vencido else ""))  # o passo que a ficha mostra, também o da base; sem data nova, o retorno vencido continua
             # usuária de teste (13/12, cenário do detrator): registrar na ficha a ligação feita resolve o "Ligar" da nota baixa
             notas = [a for a in self.atividades_de(cid) if a["resultado"] == "detrator" and not a["feito"]] \
                 if tipo == "ligacao" and resultado == "respondeu" else []  # revisor (13/12): "Só anotar" não é a ligação feita
@@ -1728,9 +1739,9 @@ class Painel(Reunioes):
             fim = ". A ligação da nota baixa continua esperando"
         if cumpriu:
             fim = ". Retorno de %s feito" % u.ddmm(antiga) + ("" if novo else ", sem próximo passo marcado") + fim
-        elif vencido and resultado == "sem_resposta":
+        elif vencido:
             fim = ". O retorno de %s continua" % u.ddmm(antiga) + fim
-        r = {"ok": True, "mensagem": "Contato registrado" + fim, "desfazer": True}
+        r = {"ok": True, "mensagem": feito + fim, "desfazer": True}
         falta = self.falta_cumprir(cid) if resultado == "respondeu" and tipo != "anotacao" else None
         return dict(r, cumprir=falta) if falta else r
 
@@ -1828,8 +1839,10 @@ class Painel(Reunioes):
         c = self.contato(cid)
         self.exigir_pode_chamar(c)
         s = self.sugestao("rascunho_whatsapp", "contato", cid)
+        # usuária de teste (17/12): o próximo passo era "Ligar em vez de mandar mensagem" e a folha da mensagem não dizia
+        passo = self.proximo_do_cliente(c)[0]
         if s:
-            return {"telefone": c["telefone"], "texto": s["conteudo"]["texto"], "origem": s["origem"], "fontes": s["fontes"],
+            return {"passo": passo, "telefone": c["telefone"], "texto": s["conteudo"]["texto"], "origem": s["origem"], "fontes": s["fontes"],
                     "hora": s["hora"]}
         primeiro = c["nome"].split()[0]
         e = self.empresa_de(cid)
@@ -1841,7 +1854,7 @@ class Painel(Reunioes):
             texto = "Oi, %s! Aqui é a %s, da %s. Passando para saber se posso te ajudar com alguma coisa. Quer ver o que chegou de novo?" % (
                 primeiro, self.vendedor, self.empresa)
             modelo = "Modelo C4"
-        return {"telefone": c["telefone"], "texto": texto, "origem": "Modelo de mensagem", "fontes": [modelo], "hora": ""}
+        return {"passo": passo, "telefone": c["telefone"], "texto": texto, "origem": "Modelo de mensagem", "fontes": [modelo], "hora": ""}
 
     def whatsapp_abrir(self, cid, corpo):
         c = self.contato(cid)
@@ -2322,7 +2335,7 @@ class Painel(Reunioes):
              "positivacao": positivacao, "faltam": faltam},
             {"nome": "Contatos registrados", "valor": cont, "unidade": "contatos",
              "comparacao": "%s: %s." % (periodo_ant, u.plural(cont_ant, "contato", "contatos")) + diferenca(cont, cont_ant),
-             "definicao": "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês."},
+             "definicao": "Ligações, mensagens, e-mails e reuniões gravados no painel neste mês, também as tentativas. Só anotar não conta."},
             # tarefa 6, etapa 4: tempo de resposta em horas de expediente, o do meio
             {"nome": "Tempo de resposta", "valor": esp_.rotulo_tempo(esp_.mediana(resp)) if resp else "Nenhuma mensagem",
              "unidade": "", "comparacao": texto_resposta(resp, resp_ant, periodo_ant),

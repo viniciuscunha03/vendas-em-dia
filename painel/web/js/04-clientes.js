@@ -434,7 +434,7 @@ function folhaRegistrar(f) {
   function explicar() {
     if (!notaVenceu) return;
     var m = res.querySelector("input:checked"), oque = "\"" + (f.proximo_passo || "O retorno") + "\"";
-    notaVenceu.textContent = !m ? oque + " está esperando." : m.value === "respondeu" ? oque + " fica feito. Escreva só o que vem depois, se tiver." : oque + " continua esperando. Para remarcar, escolha a data nova.";
+    notaVenceu.textContent = !m ? oque + " está esperando." : m.value === "respondeu" ? oque + " fica feito. Escreva só o que vem depois, se tiver." : !m.value ? oque + " continua esperando. Fica só a anotação, não conta como contato." : oque + " continua esperando. Para remarcar, escolha a data nova.";
   }
   res.addEventListener("change", explicar); explicar();
   var erro = erroCampo(), erroRes = erroCampo();
@@ -459,9 +459,16 @@ function folhaRegistrar(f) {
 function folhaProximo(f, nome, depois) {
   var passo = el("input", { type: "text", id: "px-passo", maxlength: "140", value: f.proximo_passo || "", k: "px-passo" });
   var data = el("input", { type: "date", id: "px-data", value: f.proximo_data || "", k: "px-data" });
+  /* usuária de teste (17/12): amanhã ou daqui a uma semana num toque, sem abrir o calendário */
+  var atalhos = el("div", { "class": "fila" }, [["Amanhã", 1], ["Em uma semana", 7]].map(function (x) {
+    var d = dataMais(ESTADO.inicio.data, x[1]);
+    return botao(x[0] + ", " + d.slice(8, 10) + "/" + d.slice(5, 7), { "class": "bt quieto pequeno", k: "px-em-" + x[1] }, function () { data.value = d; });
+  }));
   var erro = erroCampo();
-  var salvar = botao("Salvar", { "class": "bt cheio", k: "px-salvar" }, function () { enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/proximo", { proximo_passo: passo.value, proximo_data: data.value }, depois); });
-  abrirFolha("Próximo passo", [nome ? el("p", { "class": "nota", text: nome }) : null, campo("O que fazer", passo), campo("Quando", data), erro, salvar]);
+  var salvar = botao("Salvar", { "class": "bt cheio", k: "px-salvar" }, function () {
+    if (depois && !passo.value.trim()) { erro.textContent = "Escreva o que fazer."; passo.focus(); return; }  /* vindo do fechamento, em branco não marca nada */
+    enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/proximo", { proximo_passo: passo.value, proximo_data: data.value }, depois); });
+  abrirFolha("Próximo passo", [nome ? el("p", { "class": "nota", text: nome }) : null, campo("O que fazer", passo), campo("Quando", data), atalhos, erro, salvar]);
 }
 /* Descoberta de 16/12, defeito 3: fechar o e-mail no meio apagava o texto. Fica guardado por cliente até enviar, só neste
    aparelho e enquanto o painel estiver aberto. */
@@ -515,6 +522,7 @@ function folhaWhatsApp(cid, pesquisa) {
     abrirFolha(pesquisa ? "Pedir a nota" : "Mensagem pronta", [
       pesquisa ? el("p", { "class": "origem", k: "pq-origem" }, [el("span", { text: "Duas perguntas. Edite à vontade." })])
         : el("p", { "class": "origem" }, [el("span", null, [w.hora ? "Sugestão do " : "", el("b", { text: w.origem }), w.hora ? ", às " + w.hora : "", ". De: " + w.fontes.join(", ") + ". Edite à vontade."])]),
+      !pesquisa && w.passo ? el("p", { "class": "nota", k: "wa-passo", text: "Próximo passo: " + w.passo + "." }) : null,
       el("label", { "for": "wa-texto", "class": "so-leitor", text: "Texto da mensagem" }), texto, erro, abrir, passo2
     ]);
   }, function (e) { avisar(e.message, false); });

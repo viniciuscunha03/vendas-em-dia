@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-A6yBwIGToiUdzg3XlMvSlvKpcW5WcaNlU52c3zkIAWk='; style-src 'sha256-oWb43lofeUWBaN89pbNRlVjcBRuCYWY74H/KHI9QR6Y='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BvdYnTn7KQoOIjm+oNmZMzLTISjeX8a0Two2nFkgtNM='; style-src 'sha256-oSZu/NjRPgHA4lbLTluHoZZnT1fOA2xkztatRe/Mi6s='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -271,6 +271,9 @@ button.h{border-radius:var(--raio);width:100%;text-align:right}
 .it.pronto .t{text-decoration:line-through;color:var(--suave)}
 /* usuária de teste (15/12): o que já foi resolvido não segue em vermelho */
 .it.pronto .m{color:var(--suave)}
+/* só tentou: não fica com cara de feito */
+.it.tentou .t{text-decoration:none;color:var(--tinta)}
+.it.tentou .marca.sim i{background:transparent;border-color:var(--campo);color:var(--suave)}
 .it.pronto .t::before{display:none !important}
 .mudar-h{min-height:var(--alvo);font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--destaque);padding:0 var(--e4);width:100%;border-top:1px solid var(--traco)}
 .l.marca-agora{margin:var(--e1) 0 var(--e2);align-items:center}
@@ -1299,7 +1302,8 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
   var CHAVE = "vendas-em-dia:demo:v2";
   var F = window.DADOS_FICTICIOS;
   var CAMPOS_POS = ["resumo", "quer", "objecoes", "combinados", "etapa", "tarefa", "email"];
-  var TIPOS_CONTATO = { ligacao: 1, whatsapp: 1, email: 1, reuniao: 1, anotacao: 1 }, NAO_E_CONVERSA = { nota: 1, detrator: 1, resp_nao: 1, resp_depois: 1 };
+  var TIPOS_CONTATO = { ligacao: 1, whatsapp: 1, email: 1, reuniao: 1, anotacao: 1 }, NAO_E_CONVERSA = { nota: 1, detrator: 1, problema: 1, resp_nao: 1, resp_depois: 1, anotado: 1 };
+  function soTentouHoje(l) { return !!l.length && l[l.length - 1].resultado === "sem_resposta" && !l.some(function (a) { return a.resultado === "respondeu"; }); }
   /* um lugar só para dizer se a atividade é um contato com o cliente (igual ao servidor, e_contato) */
   function eContato(a) { return !!TIPOS_CONTATO[a.tipo] && !!a.feito && !NAO_E_CONVERSA[a.resultado] && a.titulo.indexOf("Etapa:") !== 0; }
   var NOME_TIPO = { anotacao: "Anotação", reuniao: "Reunião", ligacao: "Ligação", email: "E-mail", whatsapp: "WhatsApp", tarefa: "Tarefa" };
@@ -1832,28 +1836,28 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     return Object.assign({}, it, { motivo: "Próximo passo" + (pr[1] ? " para " + ddmm(pr[1]) : "") + ": " + pr[0], prioridade: "hoje", selo: "" });
   }
   function contatosDoDia(blocos) {
-    var h = hoje(), ultimo = {}, naLista = {}, fora = [], semPasso = [];
+    var h = hoje(), dia = {}, contados = {}, outros = [], semPasso = [];
     todos("atividades", function (a) { return String(a.quando).slice(0, 10) === h; }, porChaves("quando", "id")).forEach(function (a) {
       var cid = primeiro("atividade", a.id, "contato");
-      if (cid && eContato(a) && a.resultado !== "anotado") ultimo[cid] = a.resultado;
+      if (cid && eContato(a)) (dia[cid] = dia[cid] || []).push(a);
     });
-    blocos.forEach(function (b) { b.itens.forEach(function (it) { if (it.estado === "feito" || it.estado === "sem_resposta") naLista[it.acao.contato_id] = 1; }); });
-    Object.keys(ultimo).map(Number).sort(function (a, b) { return a - b; }).forEach(function (cid) {
+    blocos.forEach(function (b) { b.itens.forEach(function (it) { if (it.acao.tipo === "contato" || (it.estado === "feito" && /^(email|pos|cobranca|pedir_nota)$/.test(it.acao.tipo))) contados[it.acao.contato_id] = 1; }); });
+    Object.keys(dia).map(Number).sort(function (a, b) { return a - b; }).forEach(function (cid) {
       var c = um("contatos", cid), nome = nomeCliente(c), pr = proximoDoCliente(c);
-      if (!naLista[cid]) fora.push({ id: cid, nome: nome, como: ultimo[cid] === "sem_resposta" ? "tentou" : "contato" });
+      if (!contados[cid]) outros.push({ id: cid, nome: nome, como: soTentouHoje(dia[cid]) ? "tentou" : "contato" });
       if (naoChamarDe(c) || c.etapa === "Encerrado" || pr[0] || pr[1] || proximaReuniao(cid)
         || atividadesDe(cid).some(function (a) { return a.tipo === "tarefa" && !a.feito && a.vence; })) return;
       var s = passoSeguinte(c);
       semPasso.push({ id: cid, nome: nome, passo: s ? s.passo : "", data: s ? s.data : "" });
     });
-    return { fora: fora, sem_passo: semPasso };
+    return { outros: outros, sem_passo: semPasso };
   }
   function notaPedidaHoje(cid, h) { return atividadesDe(cid).some(function (a) { return a.resultado === "pesquisa" && String(a.quando).slice(0, 10) === h; }); }
   /* igual a servidor/nucleo.py _como_foi */
   function comoFoi(cid, bloco, h) {
     var ult = atividadesDe(cid).filter(function (a) { return eContato(a) && String(a.quando).slice(0, 10) === h; });
     var data = proximoDoCliente(um("contatos", cid))[1];
-    if (ult.length && ult[ult.length - 1].resultado === "sem_resposta") return data && data <= h ? "tentou" : "remarcou";
+    if (soTentouHoje(ult)) return data && data <= h ? "tentou" : "remarcou";
     if (data && data <= h) return "segue";
     return bloco === "b-atrasados" || bloco === "b-retorno-hoje" ? "retorno" : "contato";
   }
@@ -2427,31 +2431,33 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
   }
   function registrarContato(cid, b) {
     var c = contato(cid);
-    if (["ligacao", "whatsapp", "email", "reuniao", "anotacao"].indexOf(b.tipo) < 0) throw new Erro("Escolha como foi o contato.");
+    var tipo = b.tipo; if (["ligacao", "whatsapp", "email", "reuniao", "anotacao"].indexOf(tipo) < 0) throw new Erro("Escolha como foi o contato.");
     var texto = limpo(b.texto, 2000, false, "texto"), passo = limpo(b.proximo_passo, 140, false, "próximo passo"), data = dataValida(b.proximo_data);
-    var res = b.resultado === "sem_resposta" || (b.resultado === "respondeu" && b.tipo !== "anotacao") ? b.resultado : "anotado", notas = [];
+    /* Só anotar não é conversa: fica como Anotação (igual ao servidor) */
+    var res = (b.resultado === "sem_resposta" || b.resultado === "respondeu") && tipo !== "anotacao" ? b.resultado : "anotado", notas = [], feito = res === "anotado" ? "Anotado na ficha" : "Contato registrado";
+    if (res === "anotado") tipo = "anotacao";
     /* igual ao servidor: quem respondeu cumpre o retorno que já tinha vencido; fica só o que ela escrever de novo */
     var ant = proximoDoCliente(c), vencido = !!ant[1] && ant[1] <= hoje() && (!data || (passo === ant[0] && data === ant[1]));
-    var cumpriu = vencido && res === "respondeu" && b.tipo !== "anotacao", novo = passo !== ant[0] ? passo : "";
-    if (data && !passo && ant[1] && ant[1] <= hoje() && res === "respondeu" && b.tipo !== "anotacao") throw new Erro("Escreva o próximo passo dessa data.");
+    var cumpriu = vencido && res === "respondeu", novo = passo !== ant[0] ? passo : "";
+    if (data && !passo && ant[1] && ant[1] <= hoje() && res === "respondeu") throw new Erro("Escreva o próximo passo dessa data.");
     var igual = cumpriu ? tarefaIgual(cid, ant[0], ant[1]) : null;
-    grupo("Contato registrado", function () { feitoFicaNoDia(function () {
-      contatoNovo(cid);
+    grupo(feito, function () { feitoFicaNoDia(function () {
+      if (res !== "anotado") contatoNovo(cid);
       var n = negocioAberto(cid);
-      novaAtividade(b.tipo, NOME_TIPO[b.tipo], texto, cid, n ? n.id : null, { resultado: res });
+      novaAtividade(tipo, NOME_TIPO[tipo], texto, cid, n ? n.id : null, { resultado: res });
       if (cumpriu) fecharPasso(cid, novo, igual);
-      else if (passo || data) mudarProximoDoCliente(cid, passo || ant[0], data);
+      else if (passo || data) mudarProximoDoCliente(cid, passo || ant[0], data || (vencido ? ant[1] : ""));
       /* igual ao servidor: registrar a ligação feita resolve o "Ligar" da nota baixa */
-      notas = b.tipo === "ligacao" && res === "respondeu" ? atividadesDe(cid).filter(function (a) { return a.resultado === "detrator" && !a.feito; }) : [];
+      notas = tipo === "ligacao" && res === "respondeu" ? atividadesDe(cid).filter(function (a) { return a.resultado === "detrator" && !a.feito; }) : [];
       notas.forEach(function (a) { atualizar("atividades", a.id, { feito: 1 }); });
     }, cumpriu && !naoChamarDe(c) ? [cid, motivoAtraso(ant[1], ant[0]), ant[1]] : null, igual ? "c-" + cid : ""); });
     var sobreRetorno = cumpriu ? ". Retorno de " + ddmm(ant[1]) + " feito" + (novo ? "" : ", sem próximo passo marcado")
-      : vencido && res === "sem_resposta" ? ". O retorno de " + ddmm(ant[1]) + " continua" : "";
+      : vencido ? ". O retorno de " + ddmm(ant[1]) + " continua" : "";
     /* usuária de teste (14/12, igual ao servidor): outro contato com a nota baixa esperando diz que a ligação continua esperando */
     var livre = !naoChamarDe(um("contatos", cid));
     var espera = !notas.length && livre && atividadesDe(cid).some(function (a) { return a.resultado === "detrator" && !a.feito; });
-    var r = { ok: true, mensagem: "Contato registrado" + sobreRetorno + (notas.length && livre ? ". A ligação da nota baixa saiu de Tarefas" + aindaAberto(notas[0].id) : espera ? ". A ligação da nota baixa continua esperando" : ""), desfazer: true };
-    var falta = res === "respondeu" && b.tipo !== "anotacao" ? faltaCumprir(cid) : null;
+    var r = { ok: true, mensagem: feito + sobreRetorno + (notas.length && livre ? ". A ligação da nota baixa saiu de Tarefas" + aindaAberto(notas[0].id) : espera ? ". A ligação da nota baixa continua esperando" : ""), desfazer: true };
+    var falta = res === "respondeu" ? faltaCumprir(cid) : null;
     if (falta) r.cumprir = falta;
     return r;
   }
@@ -2512,11 +2518,11 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
   }
   function whatsapp(cid) {
     var c = contato(cid); exigirPodeChamar(c);
-    var s = sugestao("rascunho_whatsapp", "contato", cid);
-    if (s) return { telefone: c.telefone, texto: s.conteudo.texto, origem: s.origem, fontes: s.fontes, hora: s.hora };
+    var s = sugestao("rascunho_whatsapp", "contato", cid), passo = proximoDoCliente(c)[0];
+    if (s) return { passo: passo, telefone: c.telefone, texto: s.conteudo.texto, origem: s.origem, fontes: s.fontes, hora: s.hora };
     var p = c.nome.split(" ")[0], e = empresaDe(cid);
-    if (e) return { telefone: c.telefone, texto: "Oi, " + p + "! " + F.vendedor + ", da " + F.empresa + ". Faz um tempo que a gente não se fala e lembrei de vocês. Posso te mandar a tabela atual?", origem: "Modelo de mensagem", fontes: ["Modelo L1, variação B"], hora: "" };
-    return { telefone: c.telefone, texto: "Oi, " + p + "! Aqui é a " + F.vendedor + ", da " + F.empresa + ". Passando para saber se posso te ajudar com alguma coisa. Quer ver o que chegou de novo?", origem: "Modelo de mensagem", fontes: ["Modelo C4"], hora: "" };
+    if (e) return { passo: passo, telefone: c.telefone, texto: "Oi, " + p + "! " + F.vendedor + ", da " + F.empresa + ". Faz um tempo que a gente não se fala e lembrei de vocês. Posso te mandar a tabela atual?", origem: "Modelo de mensagem", fontes: ["Modelo L1, variação B"], hora: "" };
+    return { passo: passo, telefone: c.telefone, texto: "Oi, " + p + "! Aqui é a " + F.vendedor + ", da " + F.empresa + ". Passando para saber se posso te ajudar com alguma coisa. Quer ver o que chegou de novo?", origem: "Modelo de mensagem", fontes: ["Modelo C4"], hora: "" };
   }
   function whatsappAbrir(cid, b) {
     var c = contato(cid); exigirPodeChamar(c);
@@ -2808,7 +2814,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
   function retornosDeClientes() {
     var datas = {};
     function contatosDe(cid) {
-      if (!datas[cid]) datas[cid] = atividadesDe(cid).filter(function (a) { return eContato(a) && a.resultado !== "anotado"; }).map(function (a) { return a.quando.slice(0, 10); });
+      if (!datas[cid]) datas[cid] = atividadesDe(cid).filter(function (a) { return eContato(a); }).map(function (a) { return a.quando.slice(0, 10); });
       return datas[cid];
     }
     function rotulo(cid, passo) { var c = um("contatos", cid); return (c ? nomeCliente(c) : "Cliente") + (passo ? ": " + passo : ""); }
@@ -2924,7 +2930,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       { nome: "Vendido no mês", valor: dinheiro(vend), unidade: "", comparacao: periodoAnt + ": " + dinheiro(vendAnt) + ". " + difVendido(vend, vendAnt), definicao: "Soma dos valores dos pedidos de 01/" + h.slice(5, 7) + " até hoje." },
       { nome: "Clientes ativos", valor: ativos(h), unidade: "clientes", comparacao: "Em " + (+aa.slice(8, 10)) + " de " + ma + ": " + plural(ativos(aa), "cliente", "clientes") + "." + difQtd(ativos(h), ativos(aa)), definicao: "Clientes diferentes com pelo menos um pedido nos últimos " + REGRAS.dias_parado + " dias, contados até hoje." },
       { nome: "Compraram no mês", valor: compraram(mi, h), unidade: "clientes", comparacao: periodoAnt + ": " + plural(compraram(ai, aa), "cliente", "clientes") + "." + difQtd(compraram(mi, h), compraram(ai, aa)), definicao: "Clientes diferentes com pelo menos um pedido de 01/" + h.slice(5, 7) + " até hoje. A porcentagem é a parte dos clientes ativos que comprou no mês; a do mês passado usa os clientes ativos em " + (+aa.slice(8, 10)) + " de " + ma + ".", positivacao: positivacao, faltam: faltam },
-      { nome: "Contatos registrados", valor: contatosN(mi, h), unidade: "contatos", comparacao: periodoAnt + ": " + plural(contatosN(ai, aa), "contato", "contatos") + "." + difQtd(contatosN(mi, h), contatosN(ai, aa)), definicao: "Ligações, mensagens, e-mails, reuniões e anotações de contato gravados no painel neste mês." },
+      { nome: "Contatos registrados", valor: contatosN(mi, h), unidade: "contatos", comparacao: periodoAnt + ": " + plural(contatosN(ai, aa), "contato", "contatos") + "." + difQtd(contatosN(mi, h), contatosN(ai, aa)), definicao: "Ligações, mensagens, e-mails e reuniões gravados no painel neste mês, também as tentativas. Só anotar não conta." },
       /* tarefa 6, etapa 4: tempo de resposta em horas de expediente, o do meio (igual ao servidor) */
       { nome: "Tempo de resposta", valor: resp.length ? ESPERA.rotuloTempo(ESPERA.mediana(resp)) : "Nenhuma mensagem", unidade: "",
         comparacao: (resp.length ? "Conta " + plural(resp.length, "resposta", "respostas") + ", só no seu horário de trabalho." : "Nenhuma resposta neste mês ainda.") + " " + periodoAnt + ": " + (respA.length ? ESPERA.rotuloTempo(ESPERA.mediana(respA)) + "." : "nenhuma resposta."),
@@ -4598,7 +4604,7 @@ function montarDia(p) {
     if (soTentou(it)) c.tentou++; else if (it.estado === "feito") c.feito++;
     if (it.estado === "pendente") { if (it.prioridade === "urgente") c.urgente++; else if (it.prioridade === "hoje") c.hoje++; else c.extra++; c.falta += it.duracao; }
   });
-  return { J: J, B: B, ITEM: ITEM, linhas: linhas, livres: livres, naoCabe: naoCabe, base: base, agoraM: agoraM, conta: c, pend: pend, blocoDe: blocoDe, refNula: est.ref == null, todos: todos, contatos: p.contatos || { fora: [], sem_passo: [] } };
+  return { J: J, B: B, ITEM: ITEM, linhas: linhas, livres: livres, naoCabe: naoCabe, base: base, agoraM: agoraM, conta: c, pend: pend, blocoDe: blocoDe, refNula: est.ref == null, todos: todos, contatos: p.contatos };
 }
 function soTentou(it) { return it.estado === "sem_resposta" || /^(tentou|remarcou)$/.test(it.como || ""); }
 
@@ -4680,7 +4686,7 @@ function folhaReorganizar(D) {
 }
 /* o que a vendedora resolveu hoje: feitos e tentativas, sem o fechamento e sem compromisso fixo */
 function resolvidosDoDia(D) {
-  var r = { feitos: [], tentou: [], fora: [], faltam: [], ficam: [], amanha: 0, sem_passo: D.contatos.sem_passo };
+  var r = { feitos: [], tentou: [], outros: [], faltam: [], ficam: [], amanha: 0, sem_passo: D.contatos.sem_passo };
   D.todos.forEach(function (it) {
     var b = D.blocoDe(it);
     if (it.acao.tipo === "fechar" || !b || b.tipo === "fixo") return;
@@ -4694,8 +4700,8 @@ function resolvidosDoDia(D) {
     if (/^(pendente|amanha)$/.test(it.estado) || /^(tentou|segue)$/.test(it.como)) r.ficam.push(it);
   });
   /* usuária de teste (15/12): quem ela contatou sem estar na lista também conta */
-  D.contatos.fora.forEach(function (x) { (x.como === "tentou" ? r.tentou : r.fora).push({ titulo: x.nome, estado: "feito", como: x.como, acao: { tipo: "contato", contato_id: x.id } }); });
-  r.total = r.feitos.length + r.fora.length + r.tentou.length;
+  D.contatos.outros.forEach(function (x) { (x.como === "tentou" ? r.tentou : r.outros).push({ titulo: x.nome, estado: "feito", como: x.como, acao: { tipo: "contato", contato_id: x.id } }); });
+  r.total = r.feitos.length + r.outros.length + r.tentou.length;
   return r;
 }
 /* usuária de teste (15/12: "no Fechar o dia aparece só o nome; queria ver o que fiz") */
@@ -4705,7 +4711,7 @@ function oQueFez(it) {
   return { retorno: ": retorno feito", contato: ": contato feito", segue: ": contato feito" }[it.como] || "";
 }
 function listaResolvidos(r, max) {
-  var its = r.feitos.concat(r.fora).map(function (it) { return [it, "ok", "Feito"]; }).concat(r.tentou.map(function (it) { return [it, "sim", "Tentou contato"]; }));
+  var its = r.feitos.concat(r.outros).map(function (it) { return [it, "ok", "Feito"]; }).concat(r.tentou.map(function (it) { return [it, "sim", "Tentou contato"]; }));
   var mostra = max ? its.slice(0, max) : its;
   var ul = el("ul", { "class": "resolvidos", "aria-label": "Resolvidos hoje" }, mostra.map(function (x) {
     return el("li", null, [selo(x[1], x[2]), el("span", { text: x[0].titulo + oQueFez(x[0]) })]);
@@ -4716,7 +4722,7 @@ function listaResolvidos(r, max) {
 function frasePronto(r) {
   if (!r.total) return "Nenhum item marcado hoje.";
   /* usuária de teste (15/12): quem ela só tentou contatar não conta como resolvido */
-  var t = r.tentou.length, f = r.feitos.length, x = r.fora.length, p = [];
+  var t = r.tentou.length, f = r.feitos.length, x = r.outros.length, p = [];
   if (f) p.push("resolveu " + plural(f, "item", "itens"));
   if (x) p.push("contatou " + (f ? "mais " : "") + plural(x, "cliente", "clientes"));
   if (t) p.push("tentou contato com " + plural(t, "cliente", "clientes"));
@@ -4872,7 +4878,7 @@ function caixaMarca(it, fixo) {
       marcar(it.id, sim ? "pendente" : "feito", sim ? "Voltou para a lista: " + it.titulo : nome); } } }, el("i", null, icone("check", 20)));
 }
 function linhaItem(D, it) {
-  return el("li", { "class": "it " + it.prioridade + (it.estado !== "pendente" ? " pronto" : "") }, [
+  return el("li", { "class": "it " + it.prioridade + (it.estado !== "pendente" ? " pronto" : "") + (soTentou(it) ? " tentou" : "") }, [
     el("button", { type: "button", "class": "toca", k: "abre:" + it.id, on: { click: function () { abrirItem(it); } } }, [
       el("span", { "class": "txt" }, [el("span", { "class": "t", text: it.titulo }),
         /* 11/12 (vendedora, 04h18): no celular a linha do retorno atrasado quebra em 2 linhas e não corta antes da data */
@@ -4930,7 +4936,7 @@ function listaFiltrada(D) {
     var b = D.blocoDe(it); if (!b || b.tipo === "fixo") return false;
     return f === "feito" ? (it.estado === "feito" || it.estado === "sem_resposta") : (it.estado === "pendente" && it.prioridade === f);
   });
-  var titulo = { urgente: "Só urgentes", hoje: "Só de hoje", se_der_tempo: "Só se der tempo", feito: "Já feitos" }[f] + ": " + (f === "feito" ? D.conta.feito + (D.conta.tentou ? ". Tentou contato: " + D.conta.tentou : "") : its.length);
+  var titulo = { urgente: "Só urgentes", hoje: "Só de hoje", se_der_tempo: "Só se der tempo", feito: "Já feitos" }[f] + ": " + (f === "feito" ? D.conta.feito : its.length);
   return el("section", { "class": "filtro", "aria-label": titulo }, [
     el("div", { "class": "filtro-cab" }, [el("span", { text: titulo }), el("button", { type: "button", "class": "ligacao", k: "filtro-sair", on: { click: function () { H.filtro = null; pintar(); } } }, "Ver tudo")]),
     its.length ? el("ul", { "class": "itens" }, its.map(function (it) {
@@ -5015,11 +5021,13 @@ function resumoAreas(D) {
     cartaoArea("funil", "funil", "Funil", ct.funil || 0, ct.funil ? plural(ct.funil, "negócio parado", "negócios parados") : "Todos os negócios andando", "#/funil", false)
   ]);
 }
-/* no alto de Tarefas, o que o Feito não conta: tentativas e quem ela contatou sem estar na lista */
+/* no alto de Tarefas, o que o Feito não conta: tentativas e quem mais ela contatou. Usuária de teste (17/12: "não diz quem" e "o
+   Rafael que não atendeu sumiu dos pendentes"): um só vem pelo nome, e a tentativa diz que volta amanhã */
 function maisContatos(r) {
-  var p = [];
-  if (r.tentou.length) p.push("Tentou contato: " + r.tentou.length + ".");
-  if (r.fora.length) p.push("Contatou fora da lista: " + r.fora.length + ".");
+  function quem(l) { return l.length === 1 ? l[0].titulo : plural(l.length, "cliente", "clientes"); }
+  var p = [], volta = r.tentou.filter(function (it) { return it.como === "tentou" && /^c-/.test(it.id || ""); }).length;
+  if (r.tentou.length) p.push("Tentou contato: " + quem(r.tentou) + (volta ? (volta === r.tentou.length ? ", volta" + (volta > 1 ? "m" : "") + " amanhã" : ", " + volta + (volta > 1 ? " voltam" : " volta") + " amanhã") : "") + ".");
+  if (r.outros.length) p.push("Também contatou: " + quem(r.outros) + ".");
   return p.length ? el("span", { "class": "falta-mais", k: "mais-contatos", text: p.join(" ") }) : null;
 }
 TELAS.hoje = function () {
@@ -6033,7 +6041,7 @@ function folhaRegistrar(f) {
   function explicar() {
     if (!notaVenceu) return;
     var m = res.querySelector("input:checked"), oque = "\"" + (f.proximo_passo || "O retorno") + "\"";
-    notaVenceu.textContent = !m ? oque + " está esperando." : m.value === "respondeu" ? oque + " fica feito. Escreva só o que vem depois, se tiver." : oque + " continua esperando. Para remarcar, escolha a data nova.";
+    notaVenceu.textContent = !m ? oque + " está esperando." : m.value === "respondeu" ? oque + " fica feito. Escreva só o que vem depois, se tiver." : !m.value ? oque + " continua esperando. Fica só a anotação, não conta como contato." : oque + " continua esperando. Para remarcar, escolha a data nova.";
   }
   res.addEventListener("change", explicar); explicar();
   var erro = erroCampo(), erroRes = erroCampo();
@@ -6058,9 +6066,16 @@ function folhaRegistrar(f) {
 function folhaProximo(f, nome, depois) {
   var passo = el("input", { type: "text", id: "px-passo", maxlength: "140", value: f.proximo_passo || "", k: "px-passo" });
   var data = el("input", { type: "date", id: "px-data", value: f.proximo_data || "", k: "px-data" });
+  /* usuária de teste (17/12): amanhã ou daqui a uma semana num toque, sem abrir o calendário */
+  var atalhos = el("div", { "class": "fila" }, [["Amanhã", 1], ["Em uma semana", 7]].map(function (x) {
+    var d = dataMais(ESTADO.inicio.data, x[1]);
+    return botao(x[0] + ", " + d.slice(8, 10) + "/" + d.slice(5, 7), { "class": "bt quieto pequeno", k: "px-em-" + x[1] }, function () { data.value = d; });
+  }));
   var erro = erroCampo();
-  var salvar = botao("Salvar", { "class": "bt cheio", k: "px-salvar" }, function () { enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/proximo", { proximo_passo: passo.value, proximo_data: data.value }, depois); });
-  abrirFolha("Próximo passo", [nome ? el("p", { "class": "nota", text: nome }) : null, campo("O que fazer", passo), campo("Quando", data), erro, salvar]);
+  var salvar = botao("Salvar", { "class": "bt cheio", k: "px-salvar" }, function () {
+    if (depois && !passo.value.trim()) { erro.textContent = "Escreva o que fazer."; passo.focus(); return; }  /* vindo do fechamento, em branco não marca nada */
+    enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/proximo", { proximo_passo: passo.value, proximo_data: data.value }, depois); });
+  abrirFolha("Próximo passo", [nome ? el("p", { "class": "nota", text: nome }) : null, campo("O que fazer", passo), campo("Quando", data), atalhos, erro, salvar]);
 }
 /* Descoberta de 16/12, defeito 3: fechar o e-mail no meio apagava o texto. Fica guardado por cliente até enviar, só neste
    aparelho e enquanto o painel estiver aberto. */
@@ -6114,6 +6129,7 @@ function folhaWhatsApp(cid, pesquisa) {
     abrirFolha(pesquisa ? "Pedir a nota" : "Mensagem pronta", [
       pesquisa ? el("p", { "class": "origem", k: "pq-origem" }, [el("span", { text: "Duas perguntas. Edite à vontade." })])
         : el("p", { "class": "origem" }, [el("span", null, [w.hora ? "Sugestão do " : "", el("b", { text: w.origem }), w.hora ? ", às " + w.hora : "", ". De: " + w.fontes.join(", ") + ". Edite à vontade."])]),
+      !pesquisa && w.passo ? el("p", { "class": "nota", k: "wa-passo", text: "Próximo passo: " + w.passo + "." }) : null,
       el("label", { "for": "wa-texto", "class": "so-leitor", text: "Texto da mensagem" }), texto, erro, abrir, passo2
     ]);
   }, function (e) { avisar(e.message, false); });

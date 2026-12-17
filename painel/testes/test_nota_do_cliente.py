@@ -139,7 +139,7 @@ class TestNotaDoCliente(unittest.TestCase):
         with p.reg.grupo("teste"):
             p.reg.atualizar("contatos", 5, {"nao_chamar": 1})
         r = chamar(p, "POST", "/api/clientes/5/registrar", {"tipo": "anotacao", "texto": "Pediu para não ligar."})[1]
-        self.assertEqual(r["mensagem"], "Contato registrado")
+        self.assertEqual(r["mensagem"], "Anotado na ficha")
         self.assertFalse([x for x in itens(p) if x["titulo"].startswith("Ligar para Mercado Sol")])
         r = chamar(p, "POST", "/api/clientes/5/registrar", {"tipo": "ligacao", "resultado": "respondeu"})[1]
         self.assertEqual(r["mensagem"], "Contato registrado")  # o Ligar nunca esteve em Tarefas: não "saiu de Tarefas"
@@ -161,7 +161,7 @@ class TestNotaDoCliente(unittest.TestCase):
             else:
                 py.append(dict(zip(("status", "dados"), chamar(p, *x))))
         self.assertIn("continua esperando", py[1]["dados"]["mensagem"])
-        self.assertEqual([r["dados"]["mensagem"] for r in py[3:]], ["Contato registrado"] * 2)
+        self.assertEqual([r["dados"]["mensagem"] for r in py[3:]], ["Anotado na ficha", "Contato registrado"])
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
             json.dump(pedidos, f)
         try:

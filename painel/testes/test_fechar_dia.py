@@ -19,9 +19,9 @@ const blocos = { tarefas: { tipo: "tarefa" }, fixo: { tipo: "fixo" }, fechar: { 
 function it(id, estado, bloco, tipo) { return { id: id, titulo: "Item " + id, estado: estado, acao: { tipo: tipo || "contato" }, _b: blocos[bloco] }; }
 const todos = [it("a", "feito", "tarefas"), it("b", "sem_resposta", "tarefas"), it("c", "pendente", "tarefas"),
   it("d", "amanha", "tarefas"), it("e", "feito", "fixo", "evento"), it("fechar", "feito", "fechar", "fechar")];
-const D = { contatos: { fora: [], sem_passo: [] }, todos: todos, blocoDe: function (x) { return x._b; } };
+const D = { contatos: { outros: [], sem_passo: [] }, todos: todos, blocoDe: function (x) { return x._b; } };
 const r = ctx.resolvidosDoDia(D);
-const vazio = ctx.resolvidosDoDia({ contatos: { fora: [], sem_passo: [] }, todos: [], blocoDe: function () { return null; } });
+const vazio = ctx.resolvidosDoDia({ contatos: { outros: [], sem_passo: [] }, todos: [], blocoDe: function () { return null; } });
 console.log(JSON.stringify({ feitos: r.feitos.map(x => x.id), tentou: r.tentou.map(x => x.id), faltam: r.faltam.map(x => x.id),
   amanha: r.amanha, total: r.total, frase: ctx.frasePronto(r), fraseVazia: ctx.frasePronto(vazio) }));
 """
