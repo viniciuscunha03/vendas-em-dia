@@ -56,7 +56,7 @@ Horário de Brasília. Fábrica nova desde 11/12 às 12h51 (decisão do Vini): u
 - Estado: entregue (aprovada pelo Vini em 11/12 às 16h28, recado na Sala) (histórico em arquivo/lista-de-melhorias-ate-2026-12-12.md)
 - Objetivo: o painel inteiro com o design system novo (bloco DESIGN SYSTEM de `painel/web/estilo.css`, explicado em `painel/web/css/LEIA-ME-design.md`), tema claro e escuro, celular primeiro.
 - Telas aprovadas pelo Vini em 15/12: Início, Tarefas, Caixa de entrada, Agenda, Reuniões, Clientes, Funil (desde 11/12), Bem-estar, Números do mês, Conexões (desde 11/12).
-- Telas com mudança nova esperando o Vini: Tarefas, Clientes, Caixa de entrada, Reuniões.
+- Telas com mudança nova esperando o Vini: Início, Tarefas, Clientes, Caixa de entrada, Reuniões, Números do mês.
 
 ### 17. Descoberta de 16/12: Envio de Proposta
 - Origem: pedido do Vini em 15/12 às 16h08
@@ -103,7 +103,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 11. Nota baixa e problema aberto viram item no Hoje
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: esperando o Vini na etapa 7 e nos consertos de 16/12, 10h (proteção no Hoje, e-mail da ficha, Fechar o dia e Caixa no celular; aprovados pelo revisor). O que foi feito até 15/12 às 11h27 já foi aprovado em 15/12 às 16h02. Seguem em construção só as sobras abaixo.
+- Estado: esperando o Vini na etapa 7, nos consertos de 16/12 e nos de 17/12 (aprovados pelo revisor; detalhe no diário). O que foi feito até 15/12 às 11h27 já foi aprovado em 15/12 às 16h02.
 - Objetivo: item 5 da proposta. Nota de 0 a 6 e problema aberto viram item no Hoje com o motivo do cliente e prazo de 2 dias úteis (decisão do Vini em 15/12; antes, 48 horas de expediente). Pesquisa de nota travada no código enquanto houver problema aberto e nunca enviada sem o sim da vendedora.
 - Etapas:
   1. Problema aberto vira item em Tarefas, com prazo (feito 12/12; o prazo é o da etapa 7)
@@ -114,7 +114,8 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   6. Pedir a nota poucos dias depois da entrega (feito 13/12: de 3 a 7 dias depois do pedido atendido; data de entrega no Bling a confirmar)
   7. Prazo do problema aberto e da nota baixa em 2 dias úteis, no lugar de 48 horas de expediente (decisão do Vini em 15/12 às 16h01; feito 16/12: o dia do registro não conta, vale o dia inteiro, urgente no dia do prazo; feriado não é descontado; a ficha também diz o prazo)
 - Decisões de 12/12 (sessão, o Vini pode mudar): a nota registrada à mão também conta nos 90 dias; registrar a nota não conta como último contato (a ligação feita conta); a nota não se liga sozinha a uma reclamação, porque o painel não sabe qual é.
-- Sobras abertas (16/12, 11h35): tirar um contato registrado por engano depois que o Desfazer some (tentado em 16/12 e retirado, porque podia perder dado com dois contatos no dia; refazer permitindo só quando nada mudou depois do registro); cliente devolvido à lista depois de ela escrever um passo novo ainda cita o retorno antigo em Tarefas; Resolvido e Cumpri são dois toques para a mesma entrega; o topo de Tarefas conta a tentativa como feito e não conta quem ela contatou fora da lista; passo sugerido e tirado à mão volta no dia seguinte.
+- Feito em 17/12: Só anotar não conta como contato; a tela separa tentativa de feito; Fechar o dia diz quem ficou sem próximo passo, quais itens ficam e por quê; confirmar a reunião não apaga o próximo passo que ela não resolveu, nem dá baixa nele; Tirar, foi engano; próximo passo sem data avisa antes de salvar; depois de responder, resolver ou cumprir, a tela pergunta se aquilo resolve o próximo passo; o retorno de hoje aparece depois do problema resolvido.
+- Sobras abertas (17/12): a lista que junta atraso e rascunho não diz que o e-mail é dela por mandar; Ver quais repete os urgentes; confirmar campo a campo conta só as tarefas do último toque; próxima tarefa e combinado parecidos aparecem como duas tarefas.
 
 ### 6. Placar do vendedor
 - Agente: sessao (conferido por revisor e usuario-de-teste)
@@ -130,7 +131,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 - Regras da equipe (08/12): "cliente ativo" com uma regra só no painel e no agente; espera marcada à mão fica fora da conta do tempo de resposta.
 - Decisões de 13/12 (sessão, o Vini pode mudar): a positivação usa como base os clientes ativos; o retorno do cliente conta em dia com contato no dia combinado, como em Tarefas; remarcar antes do dia não conta; tempo de resposta pela mediana ("o tempo do meio"), só e-mails de clientes. Divergência com o documento do produto: o WhatsApp não entra no tempo de resposta (o painel não lê as mensagens); o Vini decidiu em 15/12 que fica assim até o painel ler o WhatsApp.
 - Decisões de 14/12 (sessão, o Vini pode mudar): a positivação de cada período usa os clientes ativos no último dia dele; os retornos de cliente de antes de 13/12 (quando começaram a ser guardados) não entram (a confirmar com dado real); sem mensagem para medir, a tela diz "Nenhuma mensagem".
-- Sobras abertas (14/12): na demonstração, o tempo de resposta não tem histórico (mexer nas conversas muda a Caixa); a quinzena em curso, mais curta, ainda parece queda na tabela (a frase e a explicação ajudam; usuária nota 4); Números fica no menu Mais no celular (decisão da sessão: a barra de baixo já tem 7 abas; fica); contatos da base que simula o CRM não contam em Contatos registrados; a positivação é uma linha dentro de Compraram no mês, sem cartão próprio; de 15/12: Só anotar conta como retorno em dia, e a ficha diz que segue esperando; a frase de retornos em Como evoluiu ainda foi lida duas vezes.
+- Sobras abertas (14/12): na demonstração, o tempo de resposta não tem histórico (mexer nas conversas muda a Caixa); a quinzena em curso, mais curta, ainda parece queda na tabela (a frase e a explicação ajudam; usuária nota 4); Números fica no menu Mais no celular (decisão da sessão: a barra de baixo já tem 7 abas; fica); contatos da base que simula o CRM não contam em Contatos registrados; a positivação é uma linha dentro de Compraram no mês, sem cartão próprio; as de 15/12 foram fechadas em 17/12.
 - Fechadas em 14/12 (aprovadas pelo revisor): "Ver quais entraram" em Retornos em dia, com o atrasado feito depois marcado e cada um abrindo a ficha; "Ainda não compraram no mês" em Compraram no mês, a um toque da ficha; frase pronta de melhor ou pior em Como evoluiu; tarefas fictícias de outubro e novembro para o histórico de retornos.
 
 ### 12. Ficha antes de ligar
@@ -192,7 +193,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 1. Juntar o painel ao agente de vendas com a trava do modo protegido
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: em construção desde 17/12. Etapas 1, 2 e 7 feitas; a 3 espera uma resposta do Vini.
+- Estado: esperando o Vini nas etapas 1, 2 e 7 (feitas em 17/12, aprovadas pelo revisor). A etapa 3 é uma pergunta a ele; as outras estão em construção e dependem dela.
 - Objetivo: o `painel/` passa a fazer parte do `agente-de-vendas/` como uma coisa só, e o agente de IA fica proibido de ler o banco local e a pasta privada do painel (mesma trava do modo protegido).
 - Etapas (escritas pela sessão em 17/12, sem mudar nenhum settings.json):
   1. O registro e as transcrições já ligadas moram em `painel/privado/`; a trava do agente só cobre essa pasta quando o painel estiver dentro dele (etapa 4); o da versão antiga muda de lugar sozinho (feito 17/12, test_protegido.py)
