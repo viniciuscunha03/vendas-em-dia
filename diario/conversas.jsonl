@@ -464,3 +464,4 @@
 {"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "04:20", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "524cec5 devolvido: Só anotar ainda vira contato feito, quem está na lista aparece como de fora e um contato pode sumir do dia."}
 {"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "04:20", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Notas 3, 4 e 3. O Rafael que não atendeu sumiu dos pendentes e parecia feito; Só anotar virou último contato."}
 {"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "04:23", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Corrigi os 4 pontos e 3 sobras. Conferir de novo."}
+{"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "04:25", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "036b046 aprovado. Sobras pequenas: título do filtro Feito, cor do cartão no computador, amanhã na sexta."}
