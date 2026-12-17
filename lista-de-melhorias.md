@@ -192,7 +192,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 1. Juntar o painel ao agente de vendas com a trava do modo protegido
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: em construção desde 17/12. Etapas 1 e 2 feitas; a 3 espera uma resposta do Vini.
+- Estado: em construção desde 17/12. Etapas 1, 2 e 7 feitas; a 3 espera uma resposta do Vini.
 - Objetivo: o `painel/` passa a fazer parte do `agente-de-vendas/` como uma coisa só, e o agente de IA fica proibido de ler o banco local e a pasta privada do painel (mesma trava do modo protegido).
 - Etapas (escritas pela sessão em 17/12, sem mudar nenhum settings.json):
   1. O registro e as transcrições já ligadas moram em `painel/privado/`; a trava do agente só cobre essa pasta quando o painel estiver dentro dele (etapa 4); o da versão antiga muda de lugar sozinho (feito 17/12, test_protegido.py)
@@ -201,7 +201,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   4. Mudar a pasta `painel/` para dentro do `agente-de-vendas/` e ajustar caminhos, testes, Sala e demonstração
   5. O agente responde aos pedidos de análise do painel (skill pos-reuniao e leitor-de-reunioes), usando as marcas no lugar dos nomes
   6. O painel lê os pedidos que o agente já baixa do Bling em modo protegido (`dados/pedidos/`), no lugar dos simulados; liga com a etapa 8 da tarefa 12
-  7. Um número só para cliente ativo: a mesma conta e a mesma régua (60 dias) no painel e no placar do agente
+  7. Um número só para cliente ativo: ativo há menos de 60 dias, parado há 60 ou mais, no painel e no agente (feito 17/12, test_cliente_ativo.py)
 
 ### 3. Conectar o Google em conta de teste (Agenda primeiro, depois envio de e-mail)
 - Agente: sessao (conferido por revisor e usuario-de-teste)

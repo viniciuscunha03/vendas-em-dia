@@ -63,6 +63,12 @@ def e_contato(a):
     return a["tipo"] in TIPOS_CONTATO and bool(a["feito"]) and a["resultado"] not in NAO_E_CONVERSA and not a["titulo"].startswith("Etapa:")
 
 
+def pedido_recente(data, dia, n):
+    """Um lugar só, e a mesma régua do agente de vendas (vendas_core.nos_ultimos, tarefa 1, etapa 7): ativo tem pedido há menos
+    de n dias; parado, há n dias ou mais. Antes, com 60 dias certos, o painel dizia ativo e o agente, parado."""
+    return 0 <= u.dias_entre(data, dia) < n
+
+
 def so_tentou(contatos):
     """Os contatos do dia com um cliente terminaram sem resposta. Se ele respondeu em algum, a tentativa depois não apaga isso
     (revisor, 17/12). Igual na demonstração (soTentouHoje)."""
@@ -128,7 +134,7 @@ def retornos_em_dia(tarefas, clientes, ini, ate, detalhe=False):
     Com detalhe, devolve a lista dos que contaram, com o rótulo e a situação (sobra da usuária de teste, 13/12: "quero
     ver quais entraram" e "o retorno atrasado feito não dá sinal")."""
     itens = [(t["vence"], t["feito_em"][:10] if t["feito"] else "", "", t.get("rotulo") or t.get("titulo", ""),
-              t["feito_em"][:10] if t["feito"] else "", t.get("contato_id"))
+              t["feito_em"][:10] if t["feito"] else "", t.get("contato_id"), False)
              for t in tarefas if t["resultado"] != "espera" and not (t["feito"] and not t["feito_em"])]
     for c in clientes:
         vence, datas, saiu = c[0], c[1], c[2]
@@ -136,10 +142,10 @@ def retornos_em_dia(tarefas, clientes, ini, ate, detalhe=False):
         dia = min(vence, saiu) if saiu else vence
         depois = [d for d in datas if d > dia and d <= ate]
         itens.append((vence, dia if dia in datas else "", saiu, c[3] if len(c) > 3 else "", "" if dia in datas else min(depois, default=""),
-                      c[4] if len(c) > 4 else None))
+                      c[4] if len(c) > 4 else None, (dia if dia in datas else min(depois, default="")) in (c[5] if len(c) > 5 else ())))
     em_dia = venceram = 0
     lista = []
-    for vence, feito, saiu, rot, quando, cid in itens:
+    for vence, feito, saiu, rot, quando, cid, tentou in itens:
         if not (ini <= vence <= ate):
             continue
         feita = bool(feito) and feito <= vence
@@ -147,7 +153,8 @@ def retornos_em_dia(tarefas, clientes, ini, ate, detalhe=False):
             venceram += 1
             em_dia += feita
             # usuária de teste (14/12): feito depois do dia diz que não conta como em dia
-            situacao = "Em dia" if feita else ("Feito em %s, depois do dia: não conta como em dia" % u.ddmm(quando) if quando and quando <= ate else "Atrasado")
+            # usuária de teste (17/12): "o 1 é o Rafael, Em dia, e ele nem atendeu": conta, porque ela ligou no dia, e a linha diz
+            situacao = ("Em dia: tentou, sem resposta" if tentou else "Em dia") if feita else ("%s em %s, depois do dia: não conta como em dia" % ("Tentou" if tentou else "Feito", u.ddmm(quando)) if quando and quando <= ate else "Atrasado")
             lista.append({"titulo": rot, "data": u.ddmm(vence), "situacao": situacao, "em_dia": feita, "contato_id": cid, "_v": vence})
     if detalhe:
         return [{k: v for k, v in x.items() if k != "_v"} for x in sorted(lista, key=lambda x: (x["_v"], x["titulo"]))]
@@ -718,7 +725,7 @@ class Painel(Reunioes):
                 continue
             dias = u.dias_entre(p["data"], hoje)
             ult = self.ultimo_contato(c["id"])
-            if dias > self.regras["dias_parado"] and (not ult or u.dias_entre(ult, hoje) >= self.regras["intervalo_contatos"]):
+            if not pedido_recente(p["data"], hoje, self.regras["dias_parado"]) and (not ult or u.dias_entre(ult, hoje) >= self.regras["intervalo_contatos"]):
                 total = sum(round(x["valor"] * 100) for x in self.pedidos_de(c["id"]) if u.dias_entre(x["data"], hoje) <= 365) / 100
                 parados.append((-total, c["id"], c, dias))
         parados.sort(key=lambda x: (x[0], x[1]))
@@ -1366,24 +1373,29 @@ class Painel(Reunioes):
         return any(a["tipo"] == "tarefa" and a["vence"] == data and a["titulo"] == passo for a in self.atividades_de(cid))
 
     def _retornos_de_clientes(self):
-        """(data do retorno, datas dos contatos, dia em que saiu da ficha): os que já saíram e os de agora (os mesmos
+        """(data do retorno, datas dos contatos, dia em que saiu da ficha, rótulo, cliente, datas em que só tentou): os que já saíram e os de agora (os mesmos
         clientes e a mesma data de Tarefas)."""
         datas = {}
 
         def contatos_de(cid):
+            """(datas dos contatos, as datas em que ela só tentou)"""
             if cid not in datas:
-                datas[cid] = [a["quando"][:10] for a in self.atividades_de(cid) if e_contato(a)]
+                dias = {}
+                for a in self.atividades_de(cid):
+                    if e_contato(a):
+                        dias.setdefault(a["quando"][:10], []).append(a)
+                datas[cid] = sorted(dias), [d for d, l in dias.items() if so_tentou(l)]
             return datas[cid]
         def rotulo(cid, passo):
             # tarefa 6 (sobra da usuária de teste): o nome do cliente e o combinado, para a lista "Ver quais entraram"
             c = self.reg.um("contatos", cid)
             return (self.nome_cliente(c) if c else "Cliente") + (": " + passo if passo else "")
-        saida = [(r["vence"], contatos_de(r["contato_id"]), r["fechado_em"][:10], rotulo(r["contato_id"], r["passo"]), r["contato_id"])
+        saida = [(r["vence"], contatos_de(r["contato_id"])[0], r["fechado_em"][:10], rotulo(r["contato_id"], r["passo"]), r["contato_id"], contatos_de(r["contato_id"])[1])
                  for r in self.reg.todos("retornos", ordem="id")]
         for c in self.reg.todos("contatos", ordem="id"):
             passo, data = self.proximo_do_cliente(c)
             if data and self._retorno_conta(c) and not self._tarefa_do_retorno(c["id"], passo, data):
-                saida.append((data, contatos_de(c["id"]), "", rotulo(c["id"], passo), c["id"]))
+                saida.append((data, contatos_de(c["id"])[0], "", rotulo(c["id"], passo), c["id"], contatos_de(c["id"])[1]))
         return saida
 
     def nao_chamar(self, c):
@@ -2342,7 +2354,7 @@ class Painel(Reunioes):
             dono[p["id"]] = self.reg.primeiro("pedido", p["id"], "contato")
 
         def ativos_em(d):
-            return len({dono[p["id"]] for p in pedidos if dono[p["id"]] and 0 <= u.dias_entre(p["data"], d) <= self.regras["dias_parado"]})
+            return len({dono[p["id"]] for p in pedidos if dono[p["id"]] and pedido_recente(p["data"], d, self.regras["dias_parado"])})
 
         def compraram(a, b):
             return len({dono[p["id"]] for p in pedidos if dono[p["id"]] and a <= p["data"] <= b})
@@ -2388,7 +2400,7 @@ class Painel(Reunioes):
         faltam = []
         for cid, data in sorted(ultimo.items(), key=lambda x: (x[1], x[0])):
             c = self.reg.um("contatos", cid)
-            if data < mes_ini and u.dias_entre(data, hoje) <= self.regras["dias_parado"] and c and not self.nao_chamar(c) and c["etapa"] != "Encerrado":
+            if data < mes_ini and pedido_recente(data, hoje, self.regras["dias_parado"]) and c and not self.nao_chamar(c) and c["etapa"] != "Encerrado":
                 faltam.append({"id": cid, "nome": self.nome_cliente(c), "ultimo": "Último pedido há " + u.plural(u.dias_entre(data, hoje), "dia", "dias")})
         # revisor (13/12): só conversas de cliente (categoria principal, a mesma regra da Caixa); fornecedor e promoção ficam fora
         principais = {cv["id"] for cv in self.reg.todos("conversas", "categoria='principal'")}

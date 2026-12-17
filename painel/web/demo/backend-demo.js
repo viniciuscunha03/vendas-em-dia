@@ -7,6 +7,8 @@
   var F = window.DADOS_FICTICIOS;
   var CAMPOS_POS = ["resumo", "quer", "objecoes", "combinados", "etapa", "tarefa", "email"];
   var TIPOS_CONTATO = { ligacao: 1, whatsapp: 1, email: 1, reuniao: 1, anotacao: 1 }, NAO_E_CONVERSA = { nota: 1, detrator: 1, problema: 1, resp_nao: 1, resp_depois: 1, anotado: 1 };
+  /* ativo há menos de 60 dias, parado há 60 ou mais (igual ao servidor, pedido_recente) */
+  function pedidoRecente(data, dia) { var x = diasEntre(data, dia); return x >= 0 && x < REGRAS.dias_parado; }
   function soTentouHoje(l) { return !!l.length && l[l.length - 1].resultado === "sem_resposta" && !l.some(function (a) { return a.resultado === "respondeu"; }); }
   /* um lugar só para dizer se a atividade é um contato com o cliente (igual ao servidor, e_contato) */
   function eContato(a) { return !!TIPOS_CONTATO[a.tipo] && !!a.feito && !NAO_E_CONVERSA[a.resultado] && a.titulo.indexOf("Etapa:") !== 0; }
@@ -560,7 +562,7 @@
       if (usados[c.id] || (c.proximo_data && c.proximo_data >= h)) return;
       var p = ultimoPedido(c.id); if (!p) return;
       var dias = diasEntre(p.data, h), ult = ultimoContato(c.id);
-      if (dias > REGRAS.dias_parado && (!ult || diasEntre(ult, h) >= REGRAS.intervalo_contatos)) {
+      if (!pedidoRecente(p.data, h) && (!ult || diasEntre(ult, h) >= REGRAS.intervalo_contatos)) {
         var total = 0; pedidosDe(c.id).forEach(function (x) { if (diasEntre(x.data, h) <= 365) total += Math.round(x.valor * 100); }); total = total / 100;
         parados.push([-total, c.id, c, dias]);
       }
@@ -1592,11 +1594,11 @@
   /* tarefa 6, etapa 3: [feitos até a data, que venceram] entre ini e ate (regra explicada no servidor, retornos_em_dia) */
   function retornosEmDia(tarefas, clientes, ini, ate, detalhe) {
     var itens = tarefas.filter(function (t) { return t.resultado !== "espera" && !(t.feito && !t.feito_em); })
-      .map(function (t) { var f = t.feito ? t.feito_em.slice(0, 10) : ""; return [t.vence, f, "", t.rotulo || t.titulo || "", f, t.contato_id || null]; });
+      .map(function (t) { var f = t.feito ? t.feito_em.slice(0, 10) : ""; return [t.vence, f, "", t.rotulo || t.titulo || "", f, t.contato_id || null, false]; });
     clientes.forEach(function (c) {
       var saiu = c[2] && c[2] <= ate ? c[2] : "", dia = saiu && saiu < c[0] ? saiu : c[0], tem = c[1].indexOf(dia) >= 0;
       var depois = c[1].filter(function (d) { return d > dia && d <= ate; }).sort();
-      itens.push([c[0], tem ? dia : "", saiu, c[3] || "", tem ? "" : (depois[0] || ""), c.length > 4 ? c[4] : null]);
+      itens.push([c[0], tem ? dia : "", saiu, c[3] || "", tem ? "" : (depois[0] || ""), c.length > 4 ? c[4] : null, (c[5] || []).indexOf(tem ? dia : depois[0]) >= 0]);
     });
     var emDia = 0, venceram = 0, lista = [];
     itens.forEach(function (x) {
@@ -1604,7 +1606,7 @@
       var feita = !!x[1] && x[1] <= x[0];
       if (feita || (x[2] && x[2] > x[0]) || (!x[2] && x[0] < ate)) {
         venceram++; if (feita) emDia++;
-        lista.push({ titulo: x[3], data: ddmm(x[0]), situacao: feita ? "Em dia" : (x[4] && x[4] <= ate ? "Feito em " + ddmm(x[4]) + ", depois do dia: não conta como em dia" : "Atrasado"), em_dia: feita, contato_id: x[5], v: x[0] });
+        lista.push({ titulo: x[3], data: ddmm(x[0]), situacao: feita ? (x[6] ? "Em dia: tentou, sem resposta" : "Em dia") : (x[4] && x[4] <= ate ? (x[6] ? "Tentou" : "Feito") + " em " + ddmm(x[4]) + ", depois do dia: não conta como em dia" : "Atrasado"), em_dia: feita, contato_id: x[5], v: x[0] });
       }
     });
     /* com detalhe, a lista dos que contaram (igual ao servidor) */
@@ -1630,14 +1632,17 @@
   function retornosDeClientes() {
     var datas = {};
     function contatosDe(cid) {
-      if (!datas[cid]) datas[cid] = atividadesDe(cid).filter(function (a) { return eContato(a); }).map(function (a) { return a.quando.slice(0, 10); });
+      if (!datas[cid]) {  /* [datas dos contatos, as datas em que ela só tentou] (igual ao servidor) */
+        var dias = {}; atividadesDe(cid).filter(eContato).forEach(function (a) { var d = a.quando.slice(0, 10); (dias[d] = dias[d] || []).push(a); });
+        datas[cid] = [Object.keys(dias), Object.keys(dias).filter(function (d) { return soTentouHoje(dias[d]); })];
+      }
       return datas[cid];
     }
     function rotulo(cid, passo) { var c = um("contatos", cid); return (c ? nomeCliente(c) : "Cliente") + (passo ? ": " + passo : ""); }
-    var saida = todos("retornos").map(function (r) { return [r.vence, contatosDe(r.contato_id), r.fechado_em.slice(0, 10), rotulo(r.contato_id, r.passo), r.contato_id]; });
+    var saida = todos("retornos").map(function (r) { var d = contatosDe(r.contato_id); return [r.vence, d[0], r.fechado_em.slice(0, 10), rotulo(r.contato_id, r.passo), r.contato_id, d[1]]; });
     todos("contatos").forEach(function (c) {
       var pr = proximoDoCliente(c);
-      if (pr[1] && retornoConta(c) && !tarefaDoRetorno(c.id, pr[0], pr[1])) saida.push([pr[1], contatosDe(c.id), "", rotulo(c.id, pr[0]), c.id]);
+      if (pr[1] && retornoConta(c) && !tarefaDoRetorno(c.id, pr[0], pr[1])) saida.push([pr[1], contatosDe(c.id)[0], "", rotulo(c.id, pr[0]), c.id, contatosDe(c.id)[1]]);
     });
     return saida;
   }
@@ -1698,7 +1703,7 @@
     var peds = todos("pedidos"), dono = {};
     peds.forEach(function (p) { dono[p.id] = primeiro("pedido", p.id, "contato"); });
     function conjunto(f) { var s = {}; peds.forEach(function (p) { if (dono[p.id] && f(p)) s[dono[p.id]] = 1; }); return Object.keys(s).length; }
-    function ativos(d) { return conjunto(function (p) { var x = diasEntre(p.data, d); return x >= 0 && x <= REGRAS.dias_parado; }); }
+    function ativos(d) { return conjunto(function (p) { return pedidoRecente(p.data, d); }); }
     function compraram(a, b) { return conjunto(function (p) { return a <= p.data && p.data <= b; }); }
     function contatosN(a, b) { return todos("atividades", eContato).filter(function (x) { var d = x.quando.slice(0, 10); return a <= d && d <= b && x.origem !== "bling"; }).length; }
     function vendido(a, b) { var s = 0; peds.forEach(function (p) { if (a <= p.data && p.data <= b) s += p.valor; }); return s; }
@@ -1721,7 +1726,7 @@
     peds.forEach(function (p) { var d = dono[p.id]; if (d && p.data <= h && p.data > (ultimo[d] || "")) ultimo[d] = p.data; });
     var faltam = Object.keys(ultimo).map(Number).sort(function (a, b) { return ultimo[a] < ultimo[b] ? -1 : ultimo[a] > ultimo[b] ? 1 : a - b; })
       .map(function (cid) { var c = um("contatos", cid), d = ultimo[cid];
-        return d < mi && diasEntre(d, h) <= REGRAS.dias_parado && c && !naoChamarDe(c) && c.etapa !== "Encerrado" ? { id: cid, nome: nomeCliente(c), ultimo: "Último pedido há " + plural(diasEntre(d, h), "dia", "dias") } : null; })
+        return d < mi && pedidoRecente(d, h) && c && !naoChamarDe(c) && c.etapa !== "Encerrado" ? { id: cid, nome: nomeCliente(c), ultimo: "Último pedido há " + plural(diasEntre(d, h), "dia", "dias") } : null; })
       .filter(Boolean);
     var convs = {}, principais = {};  /* só conversas de cliente, como a Caixa (igual ao servidor) */
     todos("conversas", function (cv) { return cv.categoria === "principal"; }).forEach(function (cv) { principais[cv.id] = 1; });
