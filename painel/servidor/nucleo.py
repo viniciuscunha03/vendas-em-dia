@@ -24,6 +24,7 @@ CONTATO_CATS = {"retorno_vencido", "retorno_hoje", "cliente_parado", "proposta_a
 TIPOS_CONTATO = {"ligacao", "whatsapp", "email", "reuniao", "anotacao"}
 # gravações do painel que não são conversa com o cliente: a nota e o problema registrados, a espera que continua e Só anotar
 NAO_E_CONVERSA = {"nota", "detrator", "problema", "resp_nao", "resp_depois", "anotado"}
+PASSO = ("proximo_passo", "proximo_data", "proximo_desde")
 ROTULOS_REGISTRAR = ("Contato registrado", "Anotado na ficha")  # os grupos do Desfazer que Tirar, foi engano pode voltar
 NOME_TIPO = {"anotacao": "Anotação", "reuniao": "Reunião", "ligacao": "Ligação", "email": "E-mail",
              "whatsapp": "WhatsApp", "tarefa": "Tarefa"}
@@ -972,7 +973,7 @@ class Painel(Reunioes):
     def _guardar_retorno(self, c, data, igual):
         saiu = self.reg.plano(self.hoje(), "retornos_feitos", {})
         saiu[str(c["id"])] = {"vence": data, "tarefa": igual["id"] if igual else None,
-                              "era": {k: c[k] for k in ("proximo_passo", "proximo_data", "proximo_desde")}}
+                              "era": {k: c[k] for k in PASSO}}
         self.reg.definir_plano(self.hoje(), "retornos_feitos", saiu)
 
     def _voltar_contato(self, cid):
@@ -1793,10 +1794,18 @@ class Painel(Reunioes):
             raise Erro("Nenhum contato registrado hoje nesta ficha.", 409)
         antes = self.proximo_do_cliente(self.reg.um("contatos", cid))
         with self.reg.grupo("Contato tirado"):
-            ficaram = self.reg.reverter(g)
+            era = self.reg.reverter(g).get(("contatos", cid))  # só quando ela mudou o próximo passo depois
+            velho = self.proximo_do_cliente(dict(self.reg.um("contatos", cid), **{k: era[k] for k in PASSO})) if era else ("", "")
+            if velho[0] and not any(antes):  # sem passo nenhum agora, o que o engano tirou volta: continua por fazer (revisor, 17/12)
+                self.reg.atualizar("contatos", cid, {k: era[k] for k in PASSO})
+                for r in self.reg.todos("retornos", "contato_id=? AND vence=? AND passo=? AND substr(fechado_em,1,10)=?", (cid, velho[1], velho[0], self.hoje())):
+                    self.reg.apagar("retornos", r["id"])
         passo = self.proximo_do_cliente(self.reg.um("contatos", cid))
-        fim = ". Voltou o próximo passo: " + passo[0] if passo != antes and passo[0] else \
-            ". O próximo passo de agora continua" if ("contatos", cid) in ficaram and passo[0] else ""
+        fim = ""
+        if passo != antes and passo[0]:
+            fim = ". Voltou o próximo passo: " + passo[0]
+        elif velho[0] and velho != passo:
+            fim = ". O próximo passo de agora continua. O de antes era: " + velho[0] + (", " + u.ddmm(velho[1]) if velho[1] else "")
         return {"ok": True, "desfazer": True, "mensagem": ("Anotação tirada" if a["resultado"] == "anotado" else "Contato tirado") + fim}
 
     def tarefa_do_cliente(self, cid, corpo):

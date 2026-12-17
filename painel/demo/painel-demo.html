@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MNz5L3B6Pu5v5j6biemv5uGC033LKhgo3Camnw8zGQ0='; style-src 'sha256-039BEi3AdGD4hOHws8dJRgdo6B+BX6U6oHuxPI1LC2E='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uzjaUpIVtrqyhLRwVacvNblaowRdQ7qIAmy+YoIG1qc='; style-src 'sha256-039BEi3AdGD4hOHws8dJRgdo6B+BX6U6oHuxPI1LC2E='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -1510,13 +1510,14 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     return null;
   }
   function reverter(n) {
-    var ficaram = [], g = S.grupos.filter(function (x) { return x.n === n; })[0], linhas = {}, ordem = [];
+    var ficaram = {}, g = S.grupos.filter(function (x) { return x.n === n; })[0], linhas = {}, ordem = [];
     function valor(x) { return x ? JSON.parse(x.valor) : {}; }
     function igual(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
     g.diario.forEach(function (d) { var k = d.tabela + ":" + d.chave; if (d.tabela !== "__conector__" && !linhas[k]) { linhas[k] = d; ordem.push(d); } });
     var depoisDe = [];
     S.grupos.forEach(function (x) { if (x.n > n && !x.desfeito) depoisDe = depoisDe.concat(x.diario); });
-    ordem.map(function (d) {
+    /* a linha que saiu depois pode ter dado o id a outra: essa não é deste grupo (igual ao servidor) */
+    ordem.filter(function (d) { return !depoisDe.some(function (y) { return y.tabela === d.tabela && y.chave === d.chave && y.antes === null; }); }).map(function (d) {
       var prox = depoisDe.filter(function (y) { return y.tabela === d.tabela && y.chave === d.chave; })[0];
       return [d.tabela, d.chave, copia(d.antes), prox ? copia(prox.antes) : um(d.tabela, d.chave)];
     }).map(function (m, i) { return [m, m[2] === null && m[0] !== "plano" ? 1 : 0, i]; }).sort(function (a, b) { return a[1] - b[1] || a[2] - b[2]; }).map(function (x) { return x[0]; }).forEach(function (m) {
@@ -1525,11 +1526,11 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
         var base = antes || depois, va = valor(antes), vd = valor(depois), vh = valor(ag);
         Object.keys(Object.assign({}, va, vd)).forEach(function (k) { if (!igual(va[k], vd[k]) && igual(vh[k], vd[k])) { delete vh[k]; if (k in va) vh[k] = va[k]; } });
         definirPlano(base.data, base.chave, vh);
-      } else if (antes === null) { if (!(t === "retornos" && ag && ficaram.indexOf("contatos" + ag.contato_id) >= 0)) apagar(t, m[1]); }
+      } else if (antes === null) { if (!(t === "retornos" && ag && ficaram["contatos" + ag.contato_id])) apagar(t, m[1]); }
       else if (ag) {
         var campos = Object.keys(antes).filter(function (k) { return antes[k] !== depois[k]; }), volta = {};
         campos.forEach(function (k) { volta[k] = antes[k]; });
-        if (campos.every(function (k) { return ag[k] === depois[k]; })) atualizar(t, m[1], volta); else ficaram.push(t + m[1]);
+        if (campos.every(function (k) { return ag[k] === depois[k]; })) atualizar(t, m[1], volta); else ficaram[t + m[1]] = antes;
       }
     });
     return ficaram;
@@ -2542,13 +2543,20 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
   }
   function tirarContato(cid) {
     contato(cid);
-    var x = contatoParaTirar(cid), ficaram;
+    var x = contatoParaTirar(cid), velho = ["", ""];
     if (!x) throw new Erro("Nenhum contato registrado hoje nesta ficha.", 409);
     var antes = proximoDoCliente(um("contatos", cid));
-    grupo("Contato tirado", function () { ficaram = reverter(x.g); });
+    grupo("Contato tirado", function () {
+      var era = reverter(x.g)["contatos" + cid]; if (!era) return;
+      var volta = { proximo_passo: era.proximo_passo, proximo_data: era.proximo_data, proximo_desde: era.proximo_desde };
+      velho = proximoDoCliente(Object.assign(um("contatos", cid), volta));
+      if (!velho[0] || antes[0] || antes[1]) return;
+      atualizar("contatos", cid, volta);  /* sem passo nenhum agora, o que o engano tirou volta (igual ao servidor) */
+      todos("retornos", function (r) { return r.contato_id === cid && r.vence === velho[1] && r.passo === velho[0] && r.fechado_em.slice(0, 10) === hoje(); }).forEach(function (r) { apagar("retornos", r.id); });
+    });
     var passo = proximoDoCliente(um("contatos", cid)), mudou = passo[0] !== antes[0] || passo[1] !== antes[1];
     return { ok: true, desfazer: true, mensagem: (x.a.resultado === "anotado" ? "Anotação tirada" : "Contato tirado")
-      + (mudou && passo[0] ? ". Voltou o próximo passo: " + passo[0] : ficaram.indexOf("contatos" + cid) >= 0 && passo[0] ? ". O próximo passo de agora continua" : "") };
+      + (mudou && passo[0] ? ". Voltou o próximo passo: " + passo[0] : velho[0] && (velho[0] !== passo[0] || velho[1] !== passo[1]) ? ". O próximo passo de agora continua. O de antes era: " + velho[0] + (velho[1] ? ", " + ddmm(velho[1]) : "") : "") };
   }
   function concluirTarefa(id, b) {
     var a = um("atividades", id); if (!a || a.tipo !== "tarefa") throw new Erro("Tarefa não encontrada.", 404);

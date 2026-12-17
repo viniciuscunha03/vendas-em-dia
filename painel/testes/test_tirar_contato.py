@@ -91,7 +91,7 @@ class TestTirarContato(unittest.TestCase):
             self.assertEqual(self.passo(), esperado, x)
             self.assertEqual(self.p.atividades_de(PIMENTA), outras, x)
             if esperado == catalogo:
-                self.assertEqual(r["mensagem"], "Contato tirado. O próximo passo de agora continua")
+                self.assertEqual(r["mensagem"], "Contato tirado. O próximo passo de agora continua. O de antes era: Chamar no começo de dezembro como ela pediu, 01/12")
                 # o retorno de 01/12 saiu da ficha sem contato: segue na conta, como atrasado
                 ret = next(n for n in self.pedir(["GET", "/api/numeros"])["numeros"] if n["nome"] == "Retornos em dia")["itens"]
                 self.assertEqual([i["situacao"] for i in ret if i["contato_id"] == PIMENTA], ["Atrasado"])
@@ -101,6 +101,28 @@ class TestTirarContato(unittest.TestCase):
         self.assertIsNone(self.pedir(["GET", "/api/clientes/4"])["nota_baixa"])
         self.pedir(tirar(PIMENTA))
         self.assertTrue(self.pedir(["GET", "/api/clientes/4"])["nota_baixa"])
+
+    def test_nao_apaga_a_linha_de_outro_cliente_que_herdou_o_id(self):
+        """Revisor (17/12): devolvida à lista, a Pimenta perde o retorno 1; o da Rita nasce com o mesmo id e sumia no Tirar."""
+        self.pedir(registrar(PIMENTA), ["POST", "/api/hoje", {"estados": {"c-4": "pendente"}}], registrar(RITA))
+        antes = self.p.reg.todos("retornos")
+        self.assertEqual([r["contato_id"] for r in antes], [RITA])
+        self.pedir(tirar(PIMENTA))
+        self.assertEqual(self.p.reg.todos("retornos"), antes)
+
+    def test_passo_antigo_volta_se_a_ficha_ficou_sem_nenhum(self):
+        era, p2 = self.passo(), dict(proximo_passo="P2", proximo_data="2026-12-10")
+        for fim in ({"feito": True}, {"proximo_passo": "", "proximo_data": ""}):
+            self.p = apoio.painel()
+            self.pedir(registrar(PIMENTA, **p2), ["POST", "/api/clientes/4/proximo", fim])
+            r = self.pedir(tirar(PIMENTA))
+            self.assertEqual((self.passo(), r["mensagem"]), (era, "Contato tirado. Voltou o próximo passo: " + era[0]), fim)
+            self.assertFalse([x for x in self.p.reg.todos("retornos") if x["vence"] == era[1]])
+
+    def test_reuniao_confirmada_depois_diz_qual_era_o_passo(self):
+        self.pedir(registrar(1), ["POST", "/api/pos/1/confirmar", {"campos": {"tarefa": {"titulo": "Enviar tabela", "data": "2026-12-09"}}, "quais": ["tarefa"]}])
+        self.assertEqual(self.pedir(tirar(1))["mensagem"], "Contato tirado. O próximo passo de agora continua. O de antes era: "
+                         "Dar retorno sobre a entrega atrasada do pedido 1011 e as 50 caixas que faltaram, 07/12")
 
     def test_tirar_nao_mexe_na_etapa_mudada_depois(self):
         """WhatsApp depois do engano tira o cliente de Parado: a etapa nova fica, e o próximo passo de antes volta."""
@@ -142,7 +164,9 @@ class TestTirarContato(unittest.TestCase):
         passos = [NOTA] + [x for f in FORMAS for x in [f, ver[0], tirar(PIMENTA)] + ver] + [registrar(PIMENTA), registrar(TRIGAL), registrar(PIMENTA, "sem_resposta"),
                   tirar(PIMENTA), ver[0], tirar(PIMENTA)] + ver + [["POST", "/api/desfazer", {}]] + ver + [["POST", "/api/clientes/4/proximo", {"proximo_passo": "Ligar", "proximo_data": "2026-12-10"}],
                   ver[0], tirar(PIMENTA), ["GET", "/api/clientes/8"], registrar(PIMENTA, proximo_passo="Ver", proximo_data="2026-12-08"), ["POST", "/api/clientes/4/proximo", {"proximo_passo": "Outro"}],
-                  ["POST", "/api/clientes/4/whatsapp", {"texto": "Oi"}], tirar(PIMENTA)] + ver + [registrar(16), ["POST", "/api/clientes/16/proximo", {"proximo_passo": "Outro"}], tirar(16), ["GET", "/api/numeros"], ["GET", "/api/hoje"]]
+                  ["POST", "/api/clientes/4/whatsapp", {"texto": "Oi"}], tirar(PIMENTA)] + ver + [registrar(16), ["POST", "/api/clientes/16/proximo", {"proximo_passo": "Outro"}], tirar(16), ["GET", "/api/numeros"], ["GET", "/api/hoje"],
+                  registrar(22), ["POST", "/api/hoje", {"estados": {"c-22": "pendente"}}], registrar(RITA), tirar(22), ["GET", "/api/numeros"], registrar(6, proximo_passo="P2", proximo_data="2026-12-10"),
+                  ["POST", "/api/clientes/6/proximo", {"feito": True}], tirar(6), ["GET", "/api/clientes/6"], ["GET", "/api/numeros"]]
         for x, py, js in zip(passos, [chamar(self.p, *x)[1] for x in passos], js_passos(passos)):
             self.assertEqual(py, js, x)
 

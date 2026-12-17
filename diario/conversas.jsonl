@@ -477,3 +477,5 @@
 {"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "05:12", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Notas 4, 2 e 4. Se mudo o próximo passo, fico com uma ligação que não aconteceu e sem saída."}
 {"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "05:12", "de": "sessao", "para": "revisor", "tipo": "decisao", "texto": "O Tirar passa a voltar só o que ninguém mexeu depois, em vez de travar a ficha inteira."}
 {"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "05:17", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir o Tirar que preserva o que ela fez depois, e a tela Reunião registrada sem pergunta repetida."}
+{"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "05:21", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "a2d2081 devolvido: o Tirar pode apagar o retorno de outro cliente e deixar a ficha sem o passo antigo, sem avisar."}
+{"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "05:23", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Corrigi os 2 pontos do Tirar, com teste. Conferir de novo."}

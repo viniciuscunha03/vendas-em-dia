@@ -248,14 +248,17 @@ class Registro:
         for d in self.db.execute("SELECT * FROM diario WHERE grupo=? AND tabela<>'__conector__' ORDER BY id", (grupo,)).fetchall():
             saida.setdefault((d["tabela"], d["chave"]), json.loads(d["antes"]) if d["antes"] else None)
         for (tabela, chave), antes in saida.items():
+            # a linha que saiu depois pode ter dado o id a outra, de outro cliente: essa não é deste grupo (revisor, 17/12)
+            if self.db.execute("SELECT 1 FROM diario WHERE tabela=? AND chave=? AND grupo>? AND antes IS NULL", (tabela, chave, grupo)).fetchone():
+                continue
             prox = self.db.execute("SELECT antes FROM diario WHERE tabela=? AND chave=? AND grupo>? ORDER BY id LIMIT 1", (tabela, chave, grupo)).fetchone()
             yield tabela, chave, antes, (json.loads(prox["antes"]) if prox["antes"] else None) if prox else self.um(tabela, chave)
 
     def reverter(self, grupo):
         """Volta o que aquele grupo mudou e ninguém mexeu depois, como gravação nova (entra no Desfazer). Numa linha que já
         existia, volta só os campos que ele mudou, e só se todos ainda estão como ele deixou; no plano do dia, que é de todos os
-        clientes, chave por chave. O que nasceu nele sai. Devolve as linhas que ficaram como estão."""
-        ficaram = []
+        clientes, chave por chave. O que nasceu nele sai. Devolve as linhas que ficaram como estão, com o que eram antes dele."""
+        ficaram = {}
         # o que já existia volta primeiro: o retorno guardado só sai se o próximo passo dele voltou para a ficha
         for tabela, chave, antes, depois in sorted(self._mudancas(grupo), key=lambda m: m[2] is None and m[0] != "plano"):
             agora = self.um(tabela, chave)
@@ -276,7 +279,7 @@ class Registro:
                 if all(agora[k] == depois[k] for k in campos):
                     self.atualizar(tabela, chave, {k: antes[k] for k in campos})
                 else:
-                    ficaram.append((tabela, chave))
+                    ficaram[(tabela, chave)] = antes
         return ficaram
 
     def esquecer(self, tabela, chave):
