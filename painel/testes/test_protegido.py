@@ -8,6 +8,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 import unicodedata
 import unittest
 
@@ -20,7 +21,10 @@ AURORA = ("Empório Aurora", "Marta Lins")
 SAI = [(AURORA, "MARTA, a aurora, o emporio  aurora e o @emporioaurora fecharam. Dona Lins disse.", ["MARTA", "aurora", "emporio  aurora", "emporioaurora", "Lins"]),
        (AURORA, "Meu zap: (11) 98888-7777, 3222-1234, 988887777, (11)9.8888.7777, 11 9 8888 7777, +55 11 988887777.",
         ["(11) 98888-7777", "3222-1234", "988887777", "(11)9.8888.7777", "11 9 8888 7777", "+55 11 988887777"]),
-       (AURORA, "É onze, nove, oito oito oito oito, sete sete sete sete.", ["oito oito oito", "sete sete sete"]),
+       # revisor (17/12): colado a sinal, o telefone passava inteiro
+       (AURORA, "Tel:98888-7777 zap:11988887777, tel.988887777; 11/98888-7777, 98888-7777/3222-1234, 11988887777: 98888\u20137777, em 10/12/2026 98888-7777",
+        ["98888-7777", "11988887777", "988887777", "3222-1234", "98888\u20137777"]),
+       (AURORA, "MartaLins, marta_lins", ["marta", "Lins"]), (AURORA, "É onze, nove, oito oito oito oito, sete sete sete sete.", ["oito oito oito", "sete sete sete"]),
        (AURORA, "marta@emporioaurora.example, www.aurora.com.br/loja e emporioaurora.com.br", ["marta@", "www.", ".com.br"]),
        (("Bela Casa Presentes", "Renata Prado"), "A Bela Casa pediu, e a Renata confirmou.", ["Bela Casa", "Renata"]),
        (("Café da Estação", "Paula Neves"), "Passei na Estação.", ["Estação"]), (("Mercado Sol", "Sérgio Alves"), "O Sol e o Se\u0301rgio.", ["Sol", "S\u00e9rgio"]),
@@ -48,12 +52,18 @@ class TestOcultar(unittest.TestCase):
             p = protegido.Protecao(*AURORA)
             self.assertEqual(protegido.revelar({"tarefa": ["Separar " + p.ocultar(texto)]}, p.volta), {"tarefa": ["Separar " + texto]})
 
+    def test_texto_comprido_e_estranho_nao_trava(self):
+        inicio = time.monotonic()
+        for texto in ("a-" * 50000, "1 " * 50000, "a." * 50000, "um " * 30000):
+            protegido.Protecao(*AURORA).ocultar(texto)
+        self.assertLess(time.monotonic() - inicio, 10)
+
     def test_marcas_de_sempre_valem_na_resposta(self):
         for quem, texto in ((AURORA, "Oi, Marta! Marta Lins, do Empório Aurora"), (("Camila Duarte", "Camila Duarte"), "Oi, Camila! Camila Duarte, do Camila Duarte"), (("Zé", "Zé"), None)):
             volta = protegido.Protecao(*quem).volta
             if texto:
                 self.assertEqual(protegido.revelar("Oi, {nome}! {nome_completo}, do {cliente}", volta), texto)
-        self.assertEqual(protegido.revelar("{nome} e {outra}", volta), "Zé e {outra}")
+        self.assertEqual(protegido.revelar("{Nome} e {outra}, {numero_9}", volta), "Zé e {outra}, [conferir]")
 
 
 class TestPedidoAoAssistente(unittest.TestCase):

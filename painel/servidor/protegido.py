@@ -11,11 +11,14 @@ import unicodedata
 
 from . import util as u
 
-_EMAIL = re.compile(r"[^\s<>,;\"(){}]+@[^\s<>,;\"(){}]+\.[a-z]{2,}", re.I)
-_SITE = re.compile(r"(?:https?://|\bwww\.)[^\s{}]+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org)(?:\.br)?\b[^\s{}]*", re.I)
-_NUMEROS = re.compile(r"(?<![\w.,/:])\+?\(?\d(?:[ .()-]{0,2}\d){7,12}(?![\d/:]|[.,]\d)")
+_EMAIL = re.compile(r"[^\s<>,;\"(){}@]{1,64}@[^\s<>,;\"(){}@]{1,120}\.[a-z]{2,20}", re.I)
+_SITE = re.compile(r"(?:https?://|\bwww\.)[^\s{}]+|(?<![a-z0-9-])[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){0,4}\.(?:com|net|org)(?:\.br)?\b[^\s{}]*", re.I)
+_NUMEROS = re.compile("(?<![0-9])[+]?[(]?[0-9](?:[ .()/\u2013\u2014-]{0,2}[0-9]){7,40}(?![0-9])")
 _FALADO = re.compile(r"\b(?:zero|uma?|dois|duas|tr[eê]s|quatro|cinco|seis|meia|sete|oito|nove)(?:[\s,.-]+(?:zero|uma?|dois|duas|tr[eê]s|quatro|cinco|seis|meia|sete|oito|nove)\b){6,}", re.I)
-_DATA_OU_MILHAR = re.compile(r"\d{4}-\d{2}-\d{2}|\b\d{2}[-.]\d{2}[-.]\d{4}\b|^\d{1,3}(?:\.\d{3})+$")
+# data, hora, dinheiro e milhar ficam legíveis: a busca de telefone só olha o que sobra entre eles
+_FICA = re.compile(r"((?<!\d)(?:\d{4}-\d{2}-\d{2}|\d{1,2}([/.-])\d{1,2}\2\d{4}|\d{1,2}:\d{2}(?::\d{2})?|\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+,\d+)(?![\d]|[.-]\d))")
+_MARCA = re.compile(r"\{([a-z_]+?)(_\d+)?\}", re.I)
+_TIPOS_DE_MARCA = {"cliente", "nome", "nome_completo", "sobrenome", "numero", "email", "site"}
 _LIGACOES = {"da", "de", "do", "das", "dos", "e", "a", "o"}
 # o tipo do comércio não identifica ninguém: "o empório dela" pode passar
 _TIPOS = set("""emporio bistro casa mercado quitanda armazem padaria cafe mercearia sabor cantina doceria venda loja floricultura papelaria
@@ -50,6 +53,7 @@ class Protecao:
                 self._nome("".join(palavras), "cliente", False)
         if len(partes_p) > 1:
             self._nome(pessoa, "nome_completo", False)
+            self._nome("".join(partes_p), "nome_completo", False)
         for i, x in enumerate(partes_p):
             self._nome(x, "nome" if i == 0 else "sobrenome", u.sem_acento(x) in _COMUNS if i == 0 else self._comum([x]))
         self._nomes.sort(key=lambda n: -len(n[0]))
@@ -79,10 +83,17 @@ class Protecao:
 
     def ocultar(self, texto):
         texto = unicodedata.normalize("NFC", str(texto or ""))
-        for padrao, tipo in ((_EMAIL, "email"), (_SITE, "site"), (_FALADO, "numero"), (_NUMEROS, "numero")):
-            texto = padrao.sub(lambda m: m.group(0) if tipo == "numero" and _DATA_OU_MILHAR.search(m.group(0)) else self._marca(tipo, m.group(0)), texto)
+        for padrao, tipo in ((_EMAIL, "email"), (_SITE, "site"), (_FALADO, "numero")):
+            texto = padrao.sub(lambda m: self._marca(tipo, m.group(0)), texto)
+        partes, fim = [], 0
+        for fica in [*_FICA.finditer(texto), None]:
+            partes.append(_NUMEROS.sub(lambda m: self._marca("numero", m.group(0)), texto[fim:fica.start() if fica else len(texto)]))
+            if fica:
+                partes.append(fica.group(0))
+                fim = fica.end()
+        texto = "".join(partes)
         for nome, tipo, maiuscula in self._nomes:
-            padrao = re.compile("(?<![a-z0-9{_])" + r"\s+".join(map(re.escape, _letra_a_letra(nome).split())) + "(?![a-z0-9}_])")
+            padrao = re.compile("(?<![a-z0-9{])" + r"[\s_.-]+".join(map(re.escape, _letra_a_letra(nome).split())) + "(?![a-z0-9}])")
             partes, fim = [], 0
             for m in padrao.finditer(_letra_a_letra(texto)):
                 achado = texto[m.start():m.end()]
@@ -101,5 +112,6 @@ def revelar(o, volta):
     if isinstance(o, list):
         return [revelar(x, volta) for x in o]
     if isinstance(o, str):
-        return re.sub(r"\{[a-z_]+(?:_\d+)?\}", lambda m: volta.get(m.group(0), m.group(0)), o)
+        # marca nossa que não existe foi inventada pelo assistente: a vendedora vê que precisa conferir
+        return _MARCA.sub(lambda m: volta.get(m.group(0).lower(), "[conferir]" if m.group(1).lower() in _TIPOS_DE_MARCA else m.group(0)), o)
     return o
