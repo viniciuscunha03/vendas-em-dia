@@ -206,11 +206,14 @@ class PastaReunioes:
             pass
 
     def apagar(self, arquivo):
-        if arquivo:
-            try:
-                os.remove(os.path.join(self.processadas, os.path.basename(arquivo)))
-            except OSError:
-                pass
+        """Também a cópia da versão antiga com o mesmo nome (locais.py): apagada é apagada."""
+        nome = os.path.basename(arquivo or "")
+        for x in os.listdir(self.processadas) if nome and os.path.isdir(self.processadas) else []:
+            if x == nome or re.fullmatch(r"copia-\d+-" + re.escape(nome), x):
+                try:
+                    os.remove(os.path.join(self.processadas, x))
+                except OSError:
+                    pass
 
     def semear(self, arquivos):
         """Coloca as transcrições fictícias na entrada quando o registro começa do zero."""

@@ -13,6 +13,7 @@ import unicodedata
 import unittest
 
 from servidor import locais, protegido
+from servidor.reunioes import PastaReunioes
 from testes import apoio
 from testes.apoio import chamar
 
@@ -26,11 +27,17 @@ SAI = [(AURORA, "MARTA, a aurora, o emporio  aurora e o @emporioaurora fecharam.
         ["98888-7777", "11988887777", "988887777", "3222-1234", "98888\u20137777"]),
        (AURORA, "MartaLins, marta_lins", ["marta", "Lins"]), (AURORA, "É onze, nove, oito oito oito oito, sete sete sete sete.", ["oito oito oito", "sete sete sete"]),
        (AURORA, "marta@emporioaurora.example, www.aurora.com.br/loja e emporioaurora.com.br", ["marta@", "www.", ".com.br"]),
+       # auditor (17/12): falado de dois em dois, escrito com ponto de milhar e nome curto em minúsculas passavam
+       (AURORA, "Liga no onze, noventa e oito, oitenta e oito, setenta e sete, setenta e sete.", ["noventa e oito", "setenta e sete"]),
+       (AURORA, "Meu número é 11.988.887.777 ou 988.887.777.", ["988.887", "887.777"]),
+       (("Cantina da Gio", "Gio Reis"), "falei com a gio e a cantina da gio fechou; a dona Reis ligou", ["gio", "Reis"]),
+       (AURORA, "a lins confirmou", ["lins"]),
        (("Bela Casa Presentes", "Renata Prado"), "A Bela Casa pediu, e a Renata confirmou.", ["Bela Casa", "Renata"]),
        (("Café da Estação", "Paula Neves"), "Passei na Estação.", ["Estação"]), (("Mercado Sol", "Sérgio Alves"), "O Sol e o Se\u0301rgio.", ["Sol", "S\u00e9rgio"]),
        (("Camila Duarte", "Camila Duarte"), "Camila Duarte; a Camila; dona Duarte", ["Camila", "Duarte"])]
 FICA = [(AURORA, "De 1000 a 2000 caixas, R$ 4.800,00, 2026-12-07 às 10:30, 07-12-2026, 10/12/2026, 1.200.300, 12.345.678 e 250,50."),
-        (AURORA, "Martas e auroral. Duas ou três caixas, o empório dela."), (("Mercado Sol", "Rosa Reis"), "Dia de sol, sacola rosa."), (("", ""), "Oi."), (AURORA, "")]
+        (AURORA, "Martas e auroral. Duas ou três caixas, o empório dela."), (("Mercado Sol", "Rosa Reis"), "Dia de sol, sacola rosa."), (("Mercado Sol", "Rosa Reis"), "daqui a três reis, sol e rosa"), (("Casa Vale", "Ana Dias"), "Em dez dias, vale vinte e cinco, trinta ou quarenta e duas caixas."),
+        (AURORA, "Cento e vinte e cinco caixas a dois reais e cinquenta e três centavos, dia dez às quinze."), (("", ""), "Oi."), (AURORA, "")]
 
 
 class TestOcultar(unittest.TestCase):
@@ -54,7 +61,7 @@ class TestOcultar(unittest.TestCase):
 
     def test_texto_comprido_e_estranho_nao_trava(self):
         inicio = time.monotonic()
-        for texto in ("a-" * 50000, "1 " * 50000, "a." * 50000, "um " * 30000):
+        for texto in ("a-" * 50000, "1 " * 50000, "a." * 50000, "um " * 30000, "vinte e um " * 20000, "vinte e " * 20000):
             protegido.Protecao(*AURORA).ocultar(texto)
         self.assertLess(time.monotonic() - inicio, 10)
 
@@ -158,6 +165,21 @@ class TestLocais(unittest.TestCase):
         if os.name != "nt":
             for c, modo in ((banco, 0o600), (os.path.dirname(banco), 0o700), (locais.processadas(self.raiz), 0o700)):
                 self.assertEqual(stat.S_IMODE(os.stat(c).st_mode), modo, c)
+
+    def test_transcricao_antiga_repetida_tambem_entra_em_privado(self):
+        """Auditor (17/12): com o mesmo nome na pasta nova, a antiga ficava fora da trava, sem aviso."""
+        self.gravar("reunioes", "processadas", "R1-x.txt", texto="antiga")
+        self.gravar("privado", "reunioes-processadas", "R1-x.txt", texto="nova")
+        pasta = locais.processadas(self.raiz)
+        textos = {}
+        for nome in os.listdir(pasta):
+            with open(os.path.join(pasta, nome), encoding="utf-8") as f:
+                textos[nome] = f.read()
+        self.assertEqual(textos, {"R1-x.txt": "nova", "copia-2-R1-x.txt": "antiga"})
+        self.gravar("privado", "reunioes-processadas", "R11-x.txt", texto="outra")
+        PastaReunioes(os.path.join(self.raiz, "reunioes"), pasta).apagar("R1-x.txt")  # apagar leva a cópia junto, e só ela
+        self.assertEqual(os.listdir(pasta), ["R11-x.txt"])
+        self.assertFalse(os.path.exists(os.path.join(self.raiz, "reunioes", "processadas")))
 
     def test_dois_registros_para_e_avisa(self):
         self.gravar("dados", "painel.db", texto="velho")

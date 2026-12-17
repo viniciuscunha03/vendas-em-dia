@@ -1430,7 +1430,7 @@ function notasVendedora(){
   }));
   return out;
 }
-/* Falha só quando o texto diz FAILED, "falhando" sozinho, ou um número maior que zero logo antes de falha/erro ("2 falhando", "1 erro").
+/* Falha quando o texto diz FAILED, falhou, falharam ou falhando (sem zero na frente), ou um número maior que zero logo antes de falha/erro ("2 falhando", "1 erro").
    "3 testes novos falham sem a mudança", "0 falhas" e "sem erros" não são falha. "teste_sala falhou" é, mesmo com "OK" na frase
    (revisor, 17/12: era a linha de 15/12). */
 function classeTeste(t){ const x = String(t == null ? "" : t);

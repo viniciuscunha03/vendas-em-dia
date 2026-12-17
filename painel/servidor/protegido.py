@@ -2,7 +2,7 @@
 marca, e volta ao normal, aqui no computador, quando a resposta chega. A mesma ideia do agente de vendas, que só vê o código.
 
 Sai o que dá para reconhecer: o nome da loja (inteiro, em partes ou junto, como "emporioaurora"), o nome e o sobrenome da pessoa,
-telefone (também dito algarismo por algarismo), e-mail e site. Cada trecho trocado tem a sua marca e volta igual ao que era;
+telefone (também dito algarismo por algarismo ou de dois em dois), e-mail e site. Cada trecho trocado tem a sua marca e volta igual ao que era;
 por isso a busca de telefone pode errar para mais sem estragar uma quantidade. Apelido, endereço e nome de terceiros não são
 reconhecidos e passam: a tela diz isso antes de analisar.
 """
@@ -14,9 +14,13 @@ from . import util as u
 _EMAIL = re.compile(r"[^\s<>,;\"(){}@]{1,64}@[^\s<>,;\"(){}@]{1,120}\.[a-z]{2,20}", re.I)
 _SITE = re.compile(r"(?:https?://|\bwww\.)[^\s{}]+|(?<![a-z0-9-])[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){0,4}\.(?:com|net|org)(?:\.br)?\b[^\s{}]*", re.I)
 _NUMEROS = re.compile("(?<![0-9])[+]?[(]?[0-9](?:[ .()/\u2013\u2014-]{0,2}[0-9]){7,40}(?![0-9])")
-_FALADO = re.compile(r"\b(?:zero|uma?|dois|duas|tr[eê]s|quatro|cinco|seis|meia|sete|oito|nove)(?:[\s,.-]+(?:zero|uma?|dois|duas|tr[eê]s|quatro|cinco|seis|meia|sete|oito|nove)\b){6,}", re.I)
-# data, hora, dinheiro e milhar ficam legíveis: a busca de telefone só olha o que sobra entre eles
-_FICA = re.compile(r"((?<!\d)(?:\d{4}-\d{2}-\d{2}|\d{1,2}([/.-])\d{1,2}\2\d{4}|\d{1,2}:\d{2}(?::\d{2})?|\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+,\d+)(?![\d]|[.-]\d))")
+# o telefone falado: algarismo por algarismo ("nove, oito, oito") ou de dois em dois ("noventa e oito, oitenta e oito")
+_ALGARISMO = r"(?:zero|uma?|dois|duas|tr[eê]s|quatro|cinco|seis|meia|sete|oito|nove)"
+_DOIS = r"(?:dez|onze|doze|treze|quatorze|catorze|quinze|dezesseis|dezessete|dezoito|dezenove|(?:vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa)(?:\s+e\s+" + _ALGARISMO + r"\b)?)"
+_FALADO = re.compile(r"\b(?:" + _DOIS + "|" + _ALGARISMO + r")\b(?:[\s,.-]+(?:e\s+)?(?:" + _DOIS + "|" + _ALGARISMO + r")\b){3,}", re.I)
+_PARTE_FALADA = re.compile(r"\b(?:(" + _DOIS + r")|" + _ALGARISMO + r")\b", re.I)
+# data, hora, dinheiro e milhar (até 99 milhões: com mais algarismos é telefone escrito com ponto) ficam legíveis: a busca de telefone só olha o que sobra entre eles
+_FICA = re.compile(r"((?<!\d)(?<!\d\.)(?:\d{4}-\d{2}-\d{2}|\d{1,2}([/.-])\d{1,2}\2\d{4}|\d{1,2}:\d{2}(?::\d{2})?|(?:\d{1,2}(?:\.\d{3}){2}|\d{1,3}\.\d{3})(?:,\d+)?|\d+,\d+)(?![\d]|[.-]\d))")
 _MARCA = re.compile(r"\{([a-z_]+?)(_\d+)?\}", re.I)
 _TIPOS_DE_MARCA = {"cliente", "nome", "nome_completo", "sobrenome", "numero", "email", "site"}
 _LIGACOES = {"da", "de", "do", "das", "dos", "e", "a", "o"}
@@ -24,12 +28,19 @@ _LIGACOES = {"da", "de", "do", "das", "dos", "e", "a", "o"}
 _TIPOS = set("""emporio bistro casa mercado quitanda armazem padaria cafe mercearia sabor cantina doceria venda loja floricultura papelaria
 feira doces atelie restaurante mercadinho lanchonete bar confeitaria boutique distribuidora comercial presentes""".split())
 
-_COMUNS = set("rosa flor clara branca vitoria gloria pilar sol natal pascoa festa preco campo campos papel caixa sacola embalagem entrega pedido".split())
+# palavra do dia a dia que também é nome: só vale com a inicial maiúscula. As curtas, sem acento, porque a busca não olha acento
+_COMUNS = set("""rosa flor clara branca vitoria gloria pilar sol natal pascoa festa preco campo campos papel caixa sacola embalagem entrega pedido
+mar lua lar rio vale vila luz paz mel sal cha uva ipe pao flor bom boa bem bela belo doce dias reis lima mata pena leal nova novo neve
+rua mesa fina dona dono tia tio cor tom dom fe ve se sa so la ja ai eu tu sim nao mais uma uns com sem por que ele ela meu sua seu era ser""".split())
 
 
 def _letra_a_letra(t):
     """Sem acento e em minúsculas, com o mesmo tamanho, para a posição achada valer no texto original."""
     return "".join((u.sem_acento(c) or c)[:1] for c in t)
+
+
+def _algarismos_falados(trecho):
+    return sum(2 if m.group(1) else 1 for m in _PARTE_FALADA.finditer(trecho))
 
 
 class Protecao:
@@ -61,8 +72,8 @@ class Protecao:
 
     @staticmethod
     def _comum(partes):
-        """Palavra curta ou do dia a dia ("sol", "natal") só vale como nome com a inicial maiúscula, para a conversa seguir legível."""
-        return len(partes) == 1 and (len(partes[0]) < 5 or u.sem_acento(partes[0]) in _COMUNS)
+        """Palavra do dia a dia ("sol", "natal") só vale como nome com a inicial maiúscula, para a conversa seguir legível."""
+        return len(partes) == 1 and u.sem_acento(partes[0]) in _COMUNS
 
     def _nome(self, texto, tipo, maiuscula):
         if len(texto) >= 2 and all(u.sem_acento(texto) != u.sem_acento(n[0]) for n in self._nomes):
@@ -83,8 +94,9 @@ class Protecao:
 
     def ocultar(self, texto):
         texto = unicodedata.normalize("NFC", str(texto or ""))
-        for padrao, tipo in ((_EMAIL, "email"), (_SITE, "site"), (_FALADO, "numero")):
+        for padrao, tipo in ((_EMAIL, "email"), (_SITE, "site")):
             texto = padrao.sub(lambda m: self._marca(tipo, m.group(0)), texto)
+        texto = _FALADO.sub(lambda m: self._marca("numero", m.group(0)) if _algarismos_falados(m.group(0)) >= 7 else m.group(0), texto)
         partes, fim = [], 0
         for fica in [*_FICA.finditer(texto), None]:
             partes.append(_NUMEROS.sub(lambda m: self._marca("numero", m.group(0)), texto[fim:fica.start() if fica else len(texto)]))

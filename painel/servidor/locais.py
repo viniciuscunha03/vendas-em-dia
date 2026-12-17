@@ -40,9 +40,12 @@ def processadas(raiz=RAIZ):
     os.makedirs(nova, mode=0o700, exist_ok=True)
     if os.path.isdir(antiga):
         for nome in os.listdir(antiga):
-            if not os.path.exists(os.path.join(nova, nome)):
-                shutil.move(os.path.join(antiga, nome), os.path.join(nova, nome))
-                os.chmod(os.path.join(nova, nome), 0o600)
+            destino, n = os.path.join(nova, nome), 1
+            while os.path.exists(destino):  # já há uma com o mesmo nome: entra ao lado dela, em vez de ficar fora da trava
+                n += 1
+                destino = os.path.join(nova, "copia-%d-%s" % (n, nome))
+            shutil.move(os.path.join(antiga, nome), destino)
+            os.chmod(destino, 0o600)
         if not os.listdir(antiga):
             os.rmdir(antiga)
     return nova
