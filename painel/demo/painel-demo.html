@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-o84NtlH15hF9P5OJSDRiCn6ofQV/xM0Y8m3Mb1saLik='; style-src 'sha256-kVgNCrsGIEhM1gHKwLTvuSM/69zwGVdDSGKzEeyjhIk='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OKNajjW2j2RaPrg1RCTykjOyuZoavgTDc6QD1Kbk7ZI='; style-src 'sha256-kVgNCrsGIEhM1gHKwLTvuSM/69zwGVdDSGKzEeyjhIk='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -4139,7 +4139,7 @@ function desfazer() {
     /* usuária de teste (11/12, 15h36): depois do Desfazer, o quadro "Entrou agora" não pode seguir listando o que saiu */
     if (typeof FICHA_ENTROU !== "undefined") FICHA_ENTROU = null;
     FEITO_LEVADO = null;
-    PASSO_POS = null;
+    PASSO_POS = null; CRIADO_POS = null;  /* desfeita a reunião, nada do que ela criou continua na tela (revisor, 17/12) */
     CUMPRIR = null; /* revisor (15/12): desfeito o Resolvido, a pergunta do combinado também sai */
     avisar(r.mensagem, false);
     return atualizar();

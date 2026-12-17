@@ -108,6 +108,15 @@ def rodar(b, largo, falhas):
     pg.wait_for_selector(".feito-tela")
     pg.wait_for_timeout(300)
     conferir(pg.locator("[data-k=pos-passo-sim]").count() == 1, "confirmando campo a campo, a pergunta do próximo passo some")
+    # revisor (17/12): desfeita a reunião e marcada como feita, a tela não pode dizer que criou tarefas
+    pg.evaluate("desfazer().then(desfazer)")
+    pg.wait_for_selector("[data-k=pos-descartar]")
+    pg.wait_for_timeout(300)
+    pg.click("[data-k=pos-descartar]")
+    pg.wait_for_selector("[data-k=pos-concluir]")
+    pg.click("[data-k=pos-concluir]")
+    pg.wait_for_selector(".feito-tela")
+    conferir("Criado" not in pg.inner_text(".feito-tela"), "depois do Desfazer, a tela diz que criou: " + pg.inner_text(".feito-tela"))
     c.close()
 
     c = contexto(b, largo)

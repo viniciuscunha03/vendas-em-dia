@@ -469,3 +469,4 @@
 {"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "04:38", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "3c5bdb8 devolvido: Resolveu podia apagar um passo escrito depois, e a pergunta some confirmando campo a campo."}
 {"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "04:38", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Notas 4, 2, 4 e 4. Na Cantina, disse Não levar nada e a tela respondeu Ficou tudo na ficha."}
 {"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "04:42", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Corrigi os 2 pontos, as sobras e o que a Bia apontou. Conferir de novo."}
+{"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "04:47", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "2eb5d94 aprovado com uma linha: o Desfazer precisa limpar a frase Criado. Feito e com teste."}
