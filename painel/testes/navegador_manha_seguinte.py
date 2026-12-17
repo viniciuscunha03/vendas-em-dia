@@ -57,6 +57,19 @@ def rodar(b, largo, falhas):
     pg.wait_for_selector("#folha", state="hidden")
     conferir("Mandar o catálogo" in pg.inner_text("main") and "14/12" in pg.inner_text("main"), "a data não ficou na ficha")
 
+    # apagar só a data no Registrar também avisa, e dois toques seguidos não gravam (revisor, 17/12)
+    ir("#/clientes/8", "[data-k=f-registrar]")
+    pg.click("[data-k=f-registrar]")
+    pg.check("[data-k=reg-res-respondeu]", force=True)
+    pg.fill("[data-k=reg-data]", "")
+    cx = pg.locator("[data-k=reg-salvar]").bounding_box()
+    pg.mouse.click(cx["x"] + cx["width"] / 2, cx["y"] + cx["height"] / 2)
+    pg.evaluate("() => document.querySelector('[data-k=reg-salvar]').click()")  # o segundo, no mesmo botão, esteja onde estiver
+    pg.wait_for_timeout(500)
+    conferir(pg.query_selector("[data-k=sem-data] [data-k=sd-em-1]") is not None, "dois toques seguidos salvaram sem data")
+    pg.keyboard.press("Escape")
+    ir("#/clientes/4", "[data-k=f-proximo]")
+
     # Próximo passo: o segundo toque deixa sem data, e o cliente vai para o grupo dele
     pg.click("[data-k=f-proximo]")
     pg.fill("[data-k=px-data]", "")

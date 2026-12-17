@@ -426,10 +426,10 @@ function avisoSemData(passo, data, salvar, comAtalhos) {
   function limpa() { if (!avisou) return; avisou = false; limpar(caixa); salvar.textContent = "Salvar"; }
   data.addEventListener("input", limpa); passo.addEventListener("input", limpa);
   return { caixa: caixa, limpa: limpa, falta: function () {
-    if (avisou || !passo.value.trim() || data.value) return false;
-    avisou = true; salvar.textContent = "Salvar sem data";
+    if (!passo.value.trim() || data.value) return false;
+    if (avisou) return Date.now() - avisou < 800;  /* o segundo de dois toques com pressa não salva sem data (usuária de teste) */
+    avisou = Date.now(); salvar.textContent = "Salvar sem data";
     junta(caixa, [el("p", { text: "Sem data, este passo não aparece em dia nenhum. Para quando?" }), comAtalhos ? atalhosDeData(data, "sd-em-", limpa) : null]);
-    descansarToque();  /* o segundo de dois toques com pressa não salva sem data (usuária de teste) */
     caixa.scrollIntoView({ block: "center" }); return true;
   } };
 }
@@ -467,7 +467,7 @@ function folhaRegistrar(f) {
     var tp = FOLHA.querySelector("input[name=reg-tipo]:checked"), rs = FOLHA.querySelector("input[name=reg-res]:checked");
     if (!rs) { erroRes.textContent = "Escolha o resultado."; erroRes.scrollIntoView({ block: "center" }); return; }
     /* com o retorno vencido e sem resposta, o passo novo fica com a data do retorno: nada se perde (revisor, 17/12) */
-    if (!f.nao_chamar && passo.value.trim() !== (f.proximo_passo || "") && !(venceu && rs.value !== "respondeu") && semData.falta()) return;
+    if (!f.nao_chamar && (passo.value.trim() !== (f.proximo_passo || "") || (f.proximo_data && !data.value)) && !(venceu && rs.value !== "respondeu") && semData.falta()) return;
     LIGOU = null; /* vale para este registro só */
     enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/registrar", { tipo: tp ? tp.value : "", resultado: rs ? rs.value : "", texto: texto.value, proximo_passo: f.nao_chamar ? "" : passo.value, proximo_data: f.nao_chamar ? "" : data.value });
   });

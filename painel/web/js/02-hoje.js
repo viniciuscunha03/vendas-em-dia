@@ -251,7 +251,7 @@ function quaisFicam(r) {
     el("p", { "class": "nota", text: "Amanhã, o que era para hoje aparece como atrasado." }),
     el("ul", null, r.ficam.map(function (it) {
       /* o motivo do item diz de quem é e por quê; retorno combinado não vale para todo mundo (revisor, 17/12) */
-      var o = it.segue ? "Retorno: " + it.segue : it.acao.tipo === "email" ? "E-mail: " + it.motivo : it.motivo;
+      var o = it.segue ? "Retorno: " + it.segue : it.acao.tipo === "email" && it.motivo.indexOf("Retorno") ? "E-mail: " + it.motivo : it.motivo;
       return el("li", null, [el("b", { text: it.titulo }), o ? el("span", { "class": "m", text: o }) : null]);
     }))]);
 }
