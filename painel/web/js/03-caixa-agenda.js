@@ -62,6 +62,11 @@ function descansarToque() {
   document.body.classList.add("sem-toque");
   setTimeout(function () { document.body.classList.remove("sem-toque"); }, 800);
 }
+/* usuária de teste (17/12): no dia seguinte o rascunho da reunião ainda dizia "conversa de hoje" e fotos "até amanhã" */
+function diasNoTexto(t) {
+  return ["ontem", "hoje", "amanhã"].filter(function (d) { return new RegExp("(^|[^a-zà-ú])" + d + "(?![a-zà-ú])", "i").test(t || ""); })
+    .map(function (d) { return "\u201c" + d + "\u201d"; }).join(" e ");
+}
 function telaConversa(c, proxima) {
   /* tarefa 14: no celular, a resposta (sugestão e Enviar) aparece sem rolar: só a última mensagem aberta
      (as anteriores num toque) e a caixa de texto um pouco menor */
@@ -127,8 +132,9 @@ function telaConversa(c, proxima) {
       /* a origem da sugestão sem cortar: no computador, com a base em seguida (quebra a linha se precisar);
          no celular, só a origem e a hora, e a base vai para baixo, junto do aviso, para a resposta e o Enviar seguirem à vista */
       c.sugestao ? el("p", { "class": "origem" + (celular ? "" : " com-fontes") }, [icone("sugestao", 16), el("span", null, ["Sugestão do ", el("b", { text: c.sugestao.origem }), ", às " + c.sugestao.hora + (celular ? "." : ", com base em: " + semQuebra(c.sugestao.fontes.join(", ")) + ".")])])
-        : (c.rascunho_texto ? el("p", { "class": "origem" }, [icone("sugestao", 16), el("span", { k: "conv-rascunho", text: "Rascunho do pós-reunião." + (!c.falou_hoje && /(^|\s)(hoje|amanhã|ontem)(?=$|[\s.,;:!?])/i.test(c.rascunho_texto) ? " Confira o dia: o texto diz hoje, ontem ou amanhã." : "") })]) : null),
-      c.falou_hoje && (c.sugestao || c.rascunho_texto) ? el("p", { "class": "falou-hoje", k: "conv-falou", text: "Você já fez contato hoje (" + c.falou_hoje + "). Confira se o texto ainda vale." }) : null,
+        : (c.rascunho_texto ? el("p", { "class": "origem" }, [icone("sugestao", 16), el("span", { k: "conv-rascunho", text: "Rascunho do pós-reunião." })]) : null),
+      c.falou_hoje && (c.sugestao || c.rascunho_texto) ? el("p", { "class": "falou-hoje", k: "conv-falou", text: "Você já fez contato hoje (" + c.falou_hoje + "). Confira se o texto ainda vale." })
+        : !c.sugestao && diasNoTexto(c.rascunho_texto) ? el("p", { "class": "falou-hoje", k: "conv-dia", text: "Se a reunião não foi hoje, acerte no texto: " + diasNoTexto(c.rascunho_texto) + "." }) : null,
       texto, erro,
       el("div", { "class": "compor-acoes" }, [enviar, celular ? null : quietos]),
       celular ? null : nota

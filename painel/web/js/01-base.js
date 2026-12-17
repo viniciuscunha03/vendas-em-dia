@@ -206,6 +206,11 @@ function trechoFixoDoAviso(prefixo, id) {
   }
   return FEITO_LEVADO && FEITO_LEVADO.id === id ? FEITO_LEVADO.texto : "";
 }
+/* a tela já diz o mesmo que o aviso e tem o próprio Desfazer: o flutuante sai */
+function avisoJaNaTela(prefixo, temDesfazer) {
+  var t = document.getElementById("torrada");
+  if (temDesfazer && t && !t.hidden && t.textContent.indexOf(prefixo) === 0) { t.hidden = true; clearTimeout(TORRADA_T); proximaDica(); }
+}
 /* usuária de teste (15/12: "o aviso me segue para a tela seguinte e fica em cima do Enviar"): trocou de tela, o aviso sai.
    Quem avisa e já troca de tela no mesmo passo (Levar para a ficha) não conta (troca na mesma hora). */
 var TORRADA_DESDE = 0;

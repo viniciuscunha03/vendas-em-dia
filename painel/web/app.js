@@ -207,6 +207,11 @@ function trechoFixoDoAviso(prefixo, id) {
   }
   return FEITO_LEVADO && FEITO_LEVADO.id === id ? FEITO_LEVADO.texto : "";
 }
+/* a tela já diz o mesmo que o aviso e tem o próprio Desfazer: o flutuante sai */
+function avisoJaNaTela(prefixo, temDesfazer) {
+  var t = document.getElementById("torrada");
+  if (temDesfazer && t && !t.hidden && t.textContent.indexOf(prefixo) === 0) { t.hidden = true; clearTimeout(TORRADA_T); proximaDica(); }
+}
 /* usuária de teste (15/12: "o aviso me segue para a tela seguinte e fica em cima do Enviar"): trocou de tela, o aviso sai.
    Quem avisa e já troca de tela no mesmo passo (Levar para a ficha) não conta (troca na mesma hora). */
 var TORRADA_DESDE = 0;
@@ -1381,6 +1386,11 @@ function descansarToque() {
   document.body.classList.add("sem-toque");
   setTimeout(function () { document.body.classList.remove("sem-toque"); }, 800);
 }
+/* usuária de teste (17/12): no dia seguinte o rascunho da reunião ainda dizia "conversa de hoje" e fotos "até amanhã" */
+function diasNoTexto(t) {
+  return ["ontem", "hoje", "amanhã"].filter(function (d) { return new RegExp("(^|[^a-zà-ú])" + d + "(?![a-zà-ú])", "i").test(t || ""); })
+    .map(function (d) { return "\u201c" + d + "\u201d"; }).join(" e ");
+}
 function telaConversa(c, proxima) {
   /* tarefa 14: no celular, a resposta (sugestão e Enviar) aparece sem rolar: só a última mensagem aberta
      (as anteriores num toque) e a caixa de texto um pouco menor */
@@ -1446,8 +1456,9 @@ function telaConversa(c, proxima) {
       /* a origem da sugestão sem cortar: no computador, com a base em seguida (quebra a linha se precisar);
          no celular, só a origem e a hora, e a base vai para baixo, junto do aviso, para a resposta e o Enviar seguirem à vista */
       c.sugestao ? el("p", { "class": "origem" + (celular ? "" : " com-fontes") }, [icone("sugestao", 16), el("span", null, ["Sugestão do ", el("b", { text: c.sugestao.origem }), ", às " + c.sugestao.hora + (celular ? "." : ", com base em: " + semQuebra(c.sugestao.fontes.join(", ")) + ".")])])
-        : (c.rascunho_texto ? el("p", { "class": "origem" }, [icone("sugestao", 16), el("span", { k: "conv-rascunho", text: "Rascunho do pós-reunião." + (!c.falou_hoje && /(^|\s)(hoje|amanhã|ontem)(?=$|[\s.,;:!?])/i.test(c.rascunho_texto) ? " Confira o dia: o texto diz hoje, ontem ou amanhã." : "") })]) : null),
-      c.falou_hoje && (c.sugestao || c.rascunho_texto) ? el("p", { "class": "falou-hoje", k: "conv-falou", text: "Você já fez contato hoje (" + c.falou_hoje + "). Confira se o texto ainda vale." }) : null,
+        : (c.rascunho_texto ? el("p", { "class": "origem" }, [icone("sugestao", 16), el("span", { k: "conv-rascunho", text: "Rascunho do pós-reunião." })]) : null),
+      c.falou_hoje && (c.sugestao || c.rascunho_texto) ? el("p", { "class": "falou-hoje", k: "conv-falou", text: "Você já fez contato hoje (" + c.falou_hoje + "). Confira se o texto ainda vale." })
+        : !c.sugestao && diasNoTexto(c.rascunho_texto) ? el("p", { "class": "falou-hoje", k: "conv-dia", text: "Se a reunião não foi hoje, acerte no texto: " + diasNoTexto(c.rascunho_texto) + "." }) : null,
       texto, erro,
       el("div", { "class": "compor-acoes" }, [enviar, celular ? null : quietos]),
       celular ? null : nota
@@ -2726,6 +2737,9 @@ TELAS.pos = function (args) {
     if (r.evento.registrado) {
       var frase = CRIADO_POS && CRIADO_POS.id === id ? CRIADO_POS.frase : "";
       POS = { id: null, rasc: null, abertos: {}, origem: false, combs: null };
+      var rascunho = gravados.indexOf("email") >= 0 ? r.rascunho_id : null;
+      var levadoDito = trechoFixoDoAviso("Levado para a ficha", id);
+      avisoJaNaTela("Reunião registrada", ultimaFoiReuniao(id));  /* no celular ele cobria o Abrir rascunho (usuária de teste, 17/12) */
       var convite = r.criados.filter(function (k) { return k.tipo === "reuniao" && k.agenda && k.agenda.convite === "rascunho"; })[0];
       /* sessão das 04h de 12/12 (usuária de teste: "depois do Confirmar tudo achei que tinha acabado; o bloco fica lá embaixo"):
          o que falta levar para a ficha é dito logo abaixo do "Reunião registrada", com o botão de levar em destaque. */
@@ -2742,7 +2756,7 @@ TELAS.pos = function (args) {
       /* usuária de teste (17/12): "já desmarquei tudo e tenho que dizer de novo". Nada marcado: a tela só confirma, e o bloco fica dobrado */
       if (nadaMarcado) fichaFalta = el("details", { "class": "dobra levar-depois" }, [el("summary", { k: "pos-levar-depois" }, "Levar algo para a ficha"), fichaFalta]);
       return [cab, el("main", { "class": "pos-main" }, [el("div", { "class": "feito-tela", role: "status" }, [el("span", { "class": "marca-ok", "aria-hidden": "true" }, icone("check", 22)),
-        el("b", { text: "Reunião registrada" }), el("span", { "class": "nota", text: frase ? "Criado: " + frase + "." : "O registro está na ficha do cliente." }),
+        el("b", { text: "Reunião registrada" }), el("span", { "class": "nota", text: (frase ? "Criado: " + frase + "." : "O registro está na ficha do cliente.") + (rascunho ? " O e-mail ficou guardado, sem enviar." : "") }),
         fichaFalta ? el("p", { "class": "falta-ficha", k: "pos-falta-ficha" }, [el("b", { text: nadaMarcado ? "Na ficha ficou só o registro da reunião" : "Falta levar para a ficha" }),
           el("span", { text: (falta.length ? (falta.length > 1 ? falta.slice(0, -1).join(", ") + " e " + falta[falta.length - 1] : falta[0]).replace(/^./, function (c) { return nadaMarcado ? "Ficaram de fora: " + c : c.toUpperCase(); }) + ". " : "")
             + (nadaMarcado ? "" : "Confira logo abaixo o que vai.") }),
@@ -2756,12 +2770,12 @@ TELAS.pos = function (args) {
         /* revisor (14/12, 11h05): os atalhos vêm antes da lista, para o Ver ficha ficar acima da barra de abas no celular */
         el("div", { "class": "fila" }, [
           convite ? botao("Enviar convite para " + (r.cliente ? r.cliente.pessoa.split(" ")[0] : "o cliente"), { "class": fichaFalta ? "bt quieto" : "bt cheio", k: "pos-convite" }, function () { agir("POST", "/api/agenda/" + convite.agenda.id + "/convite", {}); }) : null,
-          r.rascunho_id ? link("Abrir rascunho do e-mail", "#/caixa/" + r.rascunho_id, { "class": convite || fichaFalta ? "bt quieto" : "bt cheio", k: "pos-rascunho", on: { click: function () { CX.grupo = "precisa"; } } }) : null,
+          rascunho ? link("Abrir rascunho do e-mail", "#/caixa/" + rascunho, { "class": convite || fichaFalta ? "bt quieto" : "bt cheio", k: "pos-rascunho", on: { click: function () { CX.grupo = "precisa"; } } }) : null,
           link("Ver em Tarefas", "#/hoje", { "class": "bt quieto", k: "pos-hoje" }),
           noAlto ? null : verFicha,
           ultimaFoiReuniao(id) ? botao("Desfazer", { "class": "bt quieto", k: "pos-desfazer" }, function () { desfazer(); }) : null]),
         /* revisor (14/12, 10h49): o que foi para a ficha, fixo e logo depois dos botões, sem empurrar o Ver ficha */
-        (function (lev) { return lev ? el("p", { "class": "nota", k: "pos-feito-levado", text: lev + "." }) : null; })(trechoFixoDoAviso("Levado para a ficha", id)),
+        (function (lev) { return lev ? el("p", { "class": "nota", k: "pos-feito-levado", text: lev + "." }) : null; })(levadoDito),
         r.criados.length || (frase && CRIADO_POS.proxima) ? el("ul", { "class": "combs criados" }, [frase && CRIADO_POS.proxima ? el("li", { "class": "rev-it", k: "pos-proxima" }, [el("span", { "class": "ic" }, icone("tarefa", 18)),
           el("div", { "class": "tx" }, [el("span", { "class": "t", text: CRIADO_POS.proxima.titulo }), el("span", { "class": "m", text: "Próxima tarefa, até " + CRIADO_POS.proxima.data.slice(8).replace(/^0/, "") + "/" + CRIADO_POS.proxima.data.slice(5, 7) })])]) : null].concat(r.criados.map(function (k) {
           /* 12/12 (revisor, 04h49): prazo que já passou não aparece como se estivesse em dia */

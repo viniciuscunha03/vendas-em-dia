@@ -25,7 +25,7 @@ REUNIAO_AURORA = """async () => {
   await api('POST', '/api/reunioes/1/analisar', {});
   var c = {};
   for (var i = 0; i < 40 && !c.sugestao; i++) { c = await api('GET', '/api/pos/1'); await new Promise(r => setTimeout(r, 200)); }
-  await api('POST', '/api/pos/1/confirmar', {campos: c.sugestao.conteudo, quais: ['resumo', 'email'], encerrar: true});
+  await agir('POST', '/api/pos/1/confirmar', {campos: c.sugestao.conteudo, quais: ['resumo', 'email'], encerrar: true});
 }"""
 
 
@@ -158,8 +158,12 @@ def rodar(b, largo, falhas):
     pg.keyboard.press("Escape")
 
     # o rascunho da reunião: o botão abre a conversa da Aurora, e a lista aberta do Fechar o dia fica à vista
+    pg.evaluate("() => { location.hash = '#/pos/1'; }")
     pg.evaluate(REUNIAO_AURORA)
-    ir("#/pos/1", "[data-k=pos-rascunho]")
+    pg.wait_for_selector("[data-k=pos-rascunho]")
+    pg.wait_for_timeout(300)
+    conferir(pg.locator("#torrada").is_hidden() and pg.query_selector("[data-k=pos-desfazer]") is not None, "o aviso flutuante cobre o Abrir rascunho")
+    conferir("O e-mail ficou guardado, sem enviar." in pg.inner_text("main"), "a tela não diz que o e-mail ficou guardado")
     foto("reuniao-registrada")
     pg.click("[data-k=pos-rascunho]")
     pg.wait_for_selector("[data-k=conv-rascunho]")
@@ -182,6 +186,12 @@ def rodar(b, largo, falhas):
     sem_acao = pg.evaluate("() => [...document.querySelectorAll('#itens-b-atrasados .m')].filter(m => /Retorno combinado para/.test(m.textContent)).length")
     conferir(sem_acao == 0, "a linha do atrasado gasta espaço antes do que fazer")
     foto("manha")
+    # no dia seguinte, o rascunho avisa das palavras de data, inteiro e com o Enviar à vista (revisor, 17/12)
+    pg.click("#itens-b-atrasados button:has-text('Falta você mandar')")
+    pg.wait_for_selector("[data-k=conv-dia]")
+    dia = pg.evaluate("() => { var e = document.querySelector('[data-k=conv-dia]'), b = document.querySelector('[data-k=enviar]').getBoundingClientRect(); return [e.textContent, e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1, b.bottom <= innerHeight]; }")
+    conferir(dia == ["Se a reunião não foi hoje, acerte no texto: \u201choje\u201d e \u201camanhã\u201d.", True, True], "o aviso do rascunho de outro dia: %s" % dia)
+    foto("rascunho-dia-seguinte")
     c.close()
 
 

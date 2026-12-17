@@ -1,6 +1,6 @@
 """Tarefa 15 (vendedora 11/12 às 04h18): o retorno atrasado mostra o combinado e a data em todas as telas.
 
-(a) Clientes (lista e ficha) e o Retomar do Início mostram "Retorno combinado para DD/MM", igual a Tarefas;
+(a) Clientes (lista e ficha) e o Retomar do Início mostram "Retorno combinado para DD/MM" (em Tarefas, "Era para DD/MM");
 (b) em 390 px a linha do atraso não corta antes da data (a data fica inteira dentro da área visível da linha),
     em Tarefas, Clientes e Início.
 Confere o aplicativo. Com --demo confere também a demonstração (depois de gerada pelo orquestrador).
@@ -89,7 +89,7 @@ def conferir(pg, base, nome, largo):
         vis = pg.evaluate(DATA_VISIVEL, [".w-clientes [data-k='w-cli:%d']" % x["id"], frase])
         if not vis or not all(v["ok"] for v in vis):
             f.append("%s %s: Retomar do Início, %s sem a data combinada à vista: %r" % (nome, tam, x["nome"], vis))
-    # Tarefas: a linha do retorno atrasado mostra a data sem cortar
+    # Tarefas: a linha do retorno atrasado mostra a data sem cortar, mais curta desde 17/12 (Era para DD/MM)
     abrir(pg, base, "#/hoje")
     pg.wait_for_selector("[data-k^='abre:c-']", state="attached")
     for _ in range(10):  # abre os blocos fechados (Retornos atrasados vem fechado)
@@ -100,7 +100,7 @@ def conferir(pg, base, nome, largo):
         pg.wait_for_timeout(150)
     vistos = 0
     for x in atr:
-        frase = "combinado para " + ddmm(x["proximo_data"])
+        frase = "Era para " + ddmm(x["proximo_data"])
         vis = pg.evaluate(DATA_VISIVEL, ["[data-k^='abre:'] .m", frase])
         vistos += len(vis)
         if vis and not all(v["ok"] for v in vis):
