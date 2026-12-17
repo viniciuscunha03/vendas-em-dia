@@ -129,6 +129,7 @@ main{padding:var(--e2) var(--e4) var(--e5);display:grid;grid-template-columns:mi
 .falta b{font-weight:var(--p-forte);color:var(--tinta)}
 .falta{flex-wrap:wrap}
 .falta [data-k=topo-fechar]{margin:0 0 0 auto}
+.falta .falta-mais{order:1;flex-basis:100%}
 .falta .nao-cabe{color:var(--urgente);font-weight:var(--p-medio);min-height:var(--alvo);margin:-12px 0;text-decoration:underline}
 
 /* botões: um cheio por tela ou cartão, o resto quieto */
@@ -856,6 +857,7 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
   .topo-hoje .topo-linha .relogio{font-size:var(--t-heroi);line-height:1.1}
   .topo-hoje .contas{margin:0}
   .topo-hoje .falta{margin:0;justify-content:flex-end}
+  .topo-hoje .falta .falta-mais{text-align:right}
   .agora{padding:var(--e5)}
   .agora h2{font-size:var(--t-heroi)}
   .agora-botoes .bt{min-height:48px}
@@ -1027,6 +1029,7 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
   .topo-hoje{grid-template-columns:auto minmax(0,1fr) auto;gap:var(--e4)}
   .topo-hoje .falta{flex-direction:column;align-items:flex-end;gap:var(--e1);white-space:nowrap;padding-right:0}
   .topo-hoje .falta [data-k=topo-fechar]{margin:0}
+  .topo-hoje .falta .falta-mais{flex-basis:auto}
 }
 /* celular: "Seu dia" curto */
 @media (max-width:899px){

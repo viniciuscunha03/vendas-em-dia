@@ -22,6 +22,8 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 CONTATO_CATS = {"retorno_vencido", "retorno_hoje", "cliente_parado", "proposta_aberta"}
 TIPOS_CONTATO = {"ligacao", "whatsapp", "email", "reuniao", "anotacao"}
+# gravações do painel que não são conversa com o cliente: a nota registrada, a espera que continua e a etapa do funil
+NAO_E_CONVERSA = {"nota", "detrator", "resp_nao", "resp_depois"}
 NOME_TIPO = {"anotacao": "Anotação", "reuniao": "Reunião", "ligacao": "Ligação", "email": "E-mail",
              "whatsapp": "WhatsApp", "tarefa": "Tarefa"}
 NOME_ORIGEM = {"painel": "Painel", "gmail": "Gmail", "agenda": "Google Agenda", "whatsapp": "WhatsApp",
@@ -50,6 +52,12 @@ PEDIR_NOTA_DE, PEDIR_NOTA_ATE = 3, 7
 INTERVALO_PESQUISA_DIAS = 90  # pedido da nota: uma vez a cada três meses por cliente (documento do produto, achado 10)
 PRAZO_CURTO = " horas"  # passo com prazo em horas (ex.: "até 48 horas") abre os retornos de hoje
 GRUPOS_CAIXA = [("precisa", "Precisa de resposta"), ("aguardando", "Aguardando cliente"), ("outros", "Outros")]
+
+
+def e_contato(a):
+    """Um lugar só para dizer se a atividade é um contato com o cliente: último contato, Tarefas, Fechar o dia e Números
+    usam a mesma regra. Igual na demonstração (eContato)."""
+    return a["tipo"] in TIPOS_CONTATO and bool(a["feito"]) and a["resultado"] not in NAO_E_CONVERSA and not a["titulo"].startswith("Etapa:")
 
 
 def plural_itens(n):
@@ -186,11 +194,22 @@ def frase_placar(pos, pos_ant, resp, resp_ant, ret, ret_ant, periodo_ant):
     else:
         partes.append("tempo de resposta sem dado para comparar")
     if ret[1] and ret_ant[1]:
-        a, b = u.porcentagem(*ret), u.porcentagem(*ret_ant)
-        partes.append("retornos em dia %s (%d%% contra %d%%)" % (veredito(a, b), a, b))
+        partes.append("%s, contra %d de %d" % ((retornos_no_prazo(*ret),) + tuple(ret_ant)))
     else:
-        partes.append("retornos em dia sem dado para comparar")
+        partes.append("retornos no prazo sem dado para comparar")
     return "Comparado com %s: %s." % (periodo_ant, "; ".join(partes))
+
+
+def retornos_no_prazo(feitos, venceram):
+    """Usuária de teste (15/12): leu duas vezes "retornos em dia pior (0% contra 100%)"; prefere a conta dita por extenso.
+    Igual na demonstração (retornosNoPrazo)."""
+    if venceram == 1:
+        return "o único retorno foi feito no prazo" if feitos else "o único retorno não foi feito no prazo"
+    if not feitos:
+        return "nenhum dos %d retornos foi feito no prazo" % venceram
+    if feitos == venceram:
+        return "os %d retornos foram feitos no prazo" % venceram
+    return "%d de %d retornos no prazo" % (feitos, venceram)
 
 
 def resposta_do_mes(vend, vend_ant, mes_ant, faltam):
@@ -308,8 +327,7 @@ class Painel(Reunioes):
     def ultimo_contato(self, cid):
         for a in reversed(self.atividades_de(cid)):
             # usuária de teste (12/12, 06h48): registrar a nota que o cliente deu não é conversar com ele (Feira Fina virava "hoje")
-            # sobra da tarefa 11 (13/12): a nota baixa resolvida também não é conversa; a ligação entra com a data dela
-            if a["tipo"] in TIPOS_CONTATO and a["feito"] and a["resultado"] not in ("nota", "detrator"):
+            if e_contato(a):
                 return a["quando"]
         return ""
 
@@ -719,7 +737,7 @@ class Painel(Reunioes):
                 if b is None:
                     b = dict(g["bloco"], itens=[])
                     blocos.append(b)
-                b["itens"].append(dict(g["item"]))
+                b["itens"].append(self._item_que_voltou(g["item"]) if marcados.get(iid) == "pendente" else dict(g["item"]))
 
         # estados: o que o vendedor marcou, senão o que o registro já diz
         for b in blocos:
@@ -734,8 +752,40 @@ class Painel(Reunioes):
         return {"data": hoje, "agora": agora[11:16], "dia_rotulo": u.rotulo_dia(hoje), "jornada": J, "blocos": blocos,
                 "estado": {"ref": self.reg.plano(hoje, "ref"), "pede": self.reg.plano(hoje, "pede", {}),
                            "mov": self.reg.plano(hoje, "mov", {}), "fechado": self.reg.plano(hoje, "fechado")},
-                "avisos": avisos,
+                "avisos": avisos, "contatos": self._contatos_do_dia(blocos),
                 "prioridades": ({"itens": pri["conteudo"]["itens"], "origem": pri["origem"], "hora": pri["hora"]} if pri else None)}
+
+    def _item_que_voltou(self, it):
+        """Revisor (16/12): o cliente devolvido à lista depois de ela escrever um passo novo ainda citava o retorno já feito.
+        Igual na demonstração (itemQueVoltou)."""
+        cid = it["acao"].get("contato_id")
+        passo, data = self.proximo_do_cliente(self.reg.um("contatos", cid)) if it["acao"]["tipo"] == "contato" else ("", "")
+        if not passo:
+            return dict(it)
+        return dict(it, motivo="Próximo passo" + (" para " + u.ddmm(data) if data else "") + ": " + passo, prioridade="hoje", selo="")
+
+    def _contatos_do_dia(self, blocos):
+        """Usuária de teste (15/12 e 16/12): o dia não contava quem ela contatou sem estar na lista, nem dizia quem ficou sem
+        nada marcado. fora = contatados hoje que nenhum item feito mostra; sem_passo = contatados hoje sem próximo passo, tarefa
+        com data ou reunião marcada, com o passo que já estava anotado na base. Igual na demonstração (contatosDoDia)."""
+        hoje, ultimo = self.hoje(), {}
+        for a in self.reg.todos("atividades", "substr(quando,1,10)=?", (hoje,), "quando, id"):
+            cid = self.reg.primeiro("atividade", a["id"], "contato")
+            if cid and e_contato(a) and a["resultado"] != "anotado":
+                ultimo[cid] = a["resultado"]
+        na_lista = {it["acao"].get("contato_id") for b in blocos for it in b["itens"] if it["estado"] in ("feito", "sem_resposta")}
+        fora, sem_passo = [], []
+        for cid in sorted(ultimo):
+            c = self.reg.um("contatos", cid)
+            nome = self.nome_cliente(c)
+            if cid not in na_lista:
+                fora.append({"id": cid, "nome": nome, "como": "tentou" if ultimo[cid] == "sem_resposta" else "contato"})
+            if self.nao_chamar(c) or c["etapa"] == "Encerrado" or any(self.proximo_do_cliente(c)) or self.proxima_reuniao(cid) \
+                    or any(a["tipo"] == "tarefa" and not a["feito"] and a["vence"] for a in self.atividades_de(cid)):
+                continue
+            s = self.passo_seguinte(c)
+            sem_passo.append({"id": cid, "nome": nome, "passo": s["passo"] if s else "", "data": s["data"] if s else ""})
+        return {"fora": fora, "sem_passo": sem_passo}
 
     def eventos_hoje_com(self, cid, hoje):
         return [e for e in self.eventos_do_dia(hoje) if cid in self.reg.associados("evento", e["id"], "contato")]
@@ -746,8 +796,7 @@ class Painel(Reunioes):
     def _como_foi(self, cid, bloco, hoje):
         """Revisor (15/12): Fechar o dia dizia "retorno feito" com o retorno ainda na ficha. "retorno" só quando ele saiu;
         quando o último contato de hoje ficou sem resposta, "tentou" (o retorno segue vencido) ou "remarcou". Igual na demonstração (comoFoi)."""
-        ult = [a for a in self.atividades_de(cid) if a["tipo"] in TIPOS_CONTATO and a["feito"] and a["quando"][:10] == hoje
-               and a["resultado"] not in ("nota", "detrator")]
+        ult = [a for a in self.atividades_de(cid) if e_contato(a) and a["quando"][:10] == hoje]
         data = self.proximo_do_cliente(self.reg.um("contatos", cid))[1]
         if ult and ult[-1]["resultado"] == "sem_resposta":
             return "tentou" if data and data <= hoje else "remarcou"
@@ -1288,8 +1337,8 @@ class Painel(Reunioes):
 
         def contatos_de(cid):
             if cid not in datas:
-                datas[cid] = [a["quando"][:10] for a in self.atividades_de(cid)
-                              if a["tipo"] in TIPOS_CONTATO and a["feito"] and a["resultado"] not in ("nota", "detrator")]
+                # revisor (15/12): Só anotar deixa o retorno esperando na ficha, então também não conta como feito no dia
+                datas[cid] = [a["quando"][:10] for a in self.atividades_de(cid) if e_contato(a) and a["resultado"] != "anotado"]
             return datas[cid]
         def rotulo(cid, passo):
             # tarefa 6 (sobra da usuária de teste): o nome do cliente e o combinado, para a lista "Ver quais entraram"
@@ -1468,9 +1517,11 @@ class Painel(Reunioes):
         if passo or data or self.nao_chamar(c) or c["etapa"] == "Encerrado":
             return None
         base = self.crm.get((c["email"] or "").lower()) or {}
-        # o marcado e feito no mesmo dia não entra em retornos (é correção, para o placar): vem do plano do dia
-        feitos = {r["passo"] for r in self.reg.todos("retornos", "contato_id=?", (c["id"],))} \
-            | set(self.reg.plano(self.hoje(), "passos_marcados", {}).get(str(c["id"]), []))
+        # o marcado e feito no mesmo dia não entra em retornos (é correção, para o placar): vem do plano
+        # (de todos os dias: o sugerido e tirado à mão voltava no dia seguinte, usuária de teste, 15/12)
+        feitos = {r["passo"] for r in self.reg.todos("retornos", "contato_id=?", (c["id"],))}
+        for r in self.reg.todos("plano", "chave='passos_marcados'"):
+            feitos.update(json.loads(r["valor"]).get(str(c["id"]), []))
         for x in base.get("seguintes", []):
             if x["quem"] == self.vendedor and x["data"] >= self.hoje() and x["passo"] not in feitos and not sensivel.tem_sensivel(x["passo"]):
                 return {"passo": x["passo"], "data": x["data"], "data_rotulo": u.ddmm(x["data"])}
@@ -1640,7 +1691,9 @@ class Painel(Reunioes):
         texto = u.limpo(corpo.get("texto"), 2000, False, "texto")
         passo = u.limpo(corpo.get("proximo_passo"), 140, False, "próximo passo")
         data = u.data_valida(corpo.get("proximo_data"))
-        resultado = corpo.get("resultado") if corpo.get("resultado") in ("respondeu", "sem_resposta") else ""
+        resultado = corpo.get("resultado") if corpo.get("resultado") in ("respondeu", "sem_resposta") else "anotado"
+        if tipo == "anotacao" and resultado == "respondeu":
+            resultado = "anotado"  # anotação não é conversa: não cumpre o retorno
         antigo_passo, antiga = self.proximo_do_cliente(c)
         vencido = bool(antiga) and antiga <= self.hoje() and (not data or (passo, data) == (antigo_passo, antiga))
         # usuária de teste (15/12: "registrei a ligação e a cliente continuou atrasada"): quem respondeu cumpre o retorno que
@@ -2194,8 +2247,8 @@ class Painel(Reunioes):
             return len({dono[p["id"]] for p in pedidos if dono[p["id"]] and a <= p["data"] <= b})
 
         def contatos(a, b):
-            return sum(1 for x in self.reg.todos("atividades", "tipo IN ('ligacao','whatsapp','email','reuniao','anotacao') AND feito=1")
-                       if a <= x["quando"][:10] <= b and x["titulo"][:6] != "Etapa:" and x["origem"] != "bling")
+            return sum(1 for x in self.reg.todos("atividades", "feito=1")
+                       if a <= x["quando"][:10] <= b and e_contato(x) and x["origem"] != "bling")
 
         def diferenca_vendido(agora, antes):
             # 10/12 14h (sobra da vendedora): a diferença em reais vem pronta, a Bia não faz conta
@@ -2284,7 +2337,7 @@ class Painel(Reunioes):
              "definicao": "Tarefas e retornos dos clientes com data de 01/%s até hoje. O retorno do cliente conta como feito "
                           "quando você registra um contato com ele no dia combinado; a tarefa, quando é marcada feita até a "
                           "data. Os de hoje só contam depois de feitos. Mensagens esperando resposta ficam de "
-                          "fora: vão no tempo de resposta. Tentar contato sem resposta também conta. Feito depois da data conta como atrasado. Os atrasados estão em Tarefas, em "
+                          "fora: vão no tempo de resposta. Tentar contato sem resposta também conta; Só anotar, não. Feito depois da data conta como atrasado. Os atrasados estão em Tarefas, em "
                           "Retornos atrasados e em Tarefas avulsas." % hoje[5:7]}]
         # usuária de teste (15/12): quem ainda falta comprar vem logo depois do vendido, na primeira tela do celular
         numeros.insert(1, numeros.pop([n["nome"] for n in numeros].index("Compraram no mês")))

@@ -60,10 +60,10 @@ class TestFrasePlacar(unittest.TestCase):
         [[2, 9], [2, 9], [30], [90], [1, 2], [1, 1], "1 a 7 de novembro"],
     ]
     ESPERADO = [
-        "Comparado com 1 a 7 de novembro: compraram 2 de 9 clientes ativos (22%), contra 1 de 7 (14%); tempo de resposta melhor (8 h contra 13 h); retornos em dia melhor (75% contra 50%).",
-        "Comparado com 1 a 7 de novembro: compraram 1 de 4 clientes ativos (25%), contra 1 de 2 (50%); tempo de resposta igual (8 h contra 8 h); retornos em dia sem dado para comparar.",
-        "Comparado com 1 de março: clientes que compraram, sem dado para comparar; tempo de resposta sem dado para comparar; retornos em dia igual (100% contra 100%).",
-        "Comparado com 1 a 7 de novembro: compraram 2 de 9 clientes ativos (22%), contra 2 de 9 (22%); tempo de resposta melhor (30 min contra 2 h); retornos em dia pior (50% contra 100%).",
+        "Comparado com 1 a 7 de novembro: compraram 2 de 9 clientes ativos (22%), contra 1 de 7 (14%); tempo de resposta melhor (8 h contra 13 h); 3 de 4 retornos no prazo, contra 1 de 2.",
+        "Comparado com 1 a 7 de novembro: compraram 1 de 4 clientes ativos (25%), contra 1 de 2 (50%); tempo de resposta igual (8 h contra 8 h); retornos no prazo sem dado para comparar.",
+        "Comparado com 1 de março: clientes que compraram, sem dado para comparar; tempo de resposta sem dado para comparar; o único retorno foi feito no prazo, contra 1 de 1.",
+        "Comparado com 1 a 7 de novembro: compraram 2 de 9 clientes ativos (22%), contra 2 de 9 (22%); tempo de resposta melhor (30 min contra 2 h); 1 de 2 retornos no prazo, contra 1 de 1.",
     ]
 
     def test_frases(self):
@@ -82,7 +82,7 @@ class TestFrasePlacar(unittest.TestCase):
     def test_na_tela_da_demonstracao(self):
         r = chamar(apoio.painel(), "GET", "/api/numeros")[1]
         self.assertEqual(r["evolucao"]["resumo"], "Comparado com 1 a 7 de novembro: compraram 2 de 9 clientes ativos (22%), contra 2 de 13 (15%); "
-                         "tempo de resposta sem dado para comparar; retornos em dia pior (0% contra 100%).")
+                         "tempo de resposta sem dado para comparar; nenhum dos 3 retornos foi feito no prazo, contra 1 de 1.")
 
 
 class TestRespostaDoMes(unittest.TestCase):
