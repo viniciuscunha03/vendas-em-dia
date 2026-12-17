@@ -1375,7 +1375,7 @@ function errosDoRegistro(registro, dia){
   return [neg.length ? neg.length + (neg.length > 1 ? " linhas" : " linha") + " com minutos negativos" : "",
     estranhos.length ? (estranhos.length > 1 ? "agentes que não existem: " : "agente que não existe: ") + estranhos.map(a => a.slice(0, 40)).join(", ") : ""].filter(Boolean);
 }
-window.SALA_TESTE = { isoDeDdmm, revisorComEspera, separarOpcoes, ultimosTestes, errosDoRegistro };  /* só para o teste_sala.py conferir a virada do ano */
+window.SALA_TESTE = { isoDeDdmm, revisorComEspera, separarOpcoes, ultimosTestes, classeTeste, errosDoRegistro };  /* só para o teste_sala.py conferir a virada do ano */
 function telasProduto(){
   /* Situação de cada tela em duas linhas fixas da tarefa 14 (sugestão do revisor em 11/12, 16h13):
      "- Telas aprovadas pelo Vini em DD/MM: Início, Tarefas, ..." e "- Telas com mudança nova esperando o Vini: Agenda, ...". */
@@ -1431,17 +1431,20 @@ function notasVendedora(){
   return out;
 }
 /* Falha só quando o texto diz FAILED, "falhando" sozinho, ou um número maior que zero logo antes de falha/erro ("2 falhando", "1 erro").
-   "3 testes novos falham sem a mudança", "0 falhas" e "sem erros" não são falha. */
+   "3 testes novos falham sem a mudança", "0 falhas" e "sem erros" não são falha. "teste_sala falhou" é, mesmo com "OK" na frase
+   (revisor, 17/12: era a linha de 15/12). */
 function classeTeste(t){ const x = String(t == null ? "" : t);
-  if(/FAILED/.test(x) || /^\s*falhando\s*$/i.test(x) || /(^|[^\d])0*[1-9]\d*\s+(falh|erro)/i.test(x)) return "falhando";
+  if(/FAILED/.test(x) || /falhou|falharam|falhando/i.test(x.replace(/(^|[^\d])0+\s+falh[a-z]+/gi, "$1")) || /(^|[^\d])0*[1-9]\d*\s+(falh|erro)/i.test(x)) return "falhando";
   return /pass|\bok\b|\b0\s+(falh|erro)|sem\s+erro/i.test(x) ? "passando" : ""; }
 /* Último resultado de teste de cada agente no dia. Falha que passou depois na mesma tarefa, com qualquer agente, já foi arrumada (etapa 16). */
 function ultimosTestes(registro, dia){
   const ult = {}, passou = {};
   (registro || []).filter(r => r.data === dia && classeTeste(r.testes)).reverse().forEach(r => {
     const c = classeTeste(r.testes);
-    if(c === "passando") passou[r.tarefa] = true;
-    if(!ult[r.agente]) ult[r.agente] = passou[r.tarefa] ? "passando" : c;
+    /* sem tarefa anotada não dá para saber se é o mesmo trabalho: só o próprio agente arruma a sua falha */
+    const chave = r.tarefa == null || r.tarefa === "" ? "agente " + r.agente : "tarefa " + r.tarefa;
+    if(c === "passando") passou[chave] = true;
+    if(!ult[r.agente]) ult[r.agente] = passou[chave] ? "passando" : c;
   });
   return ult;
 }

@@ -314,6 +314,11 @@ async def main():
     assert await ult(("revisor", 11, "painel 703, 1 falha no teste novo"), ("sessao", 11, "painel 703 OK")) == {"revisor": "passando", "sessao": "passando"}, "falha arrumada ainda aparece"
     assert await ult(("sessao", 11, "painel 703 OK"), ("revisor", 11, "1 falha")) == {"revisor": "falhando", "sessao": "passando"}, "falha depois de passar sumiu"
     assert await ult(("revisor", 11, "1 falha"), ("sessao", 4, "sala OK")) == {"revisor": "falhando", "sessao": "passando"}, "passar em outra tarefa escondeu a falha"
+    assert await ult(("revisor", None, "2 falhas"), ("auditor", None, "sala OK")) == {"revisor": "falhando", "auditor": "passando"}, "falha sem tarefa sumiu com o trabalho de outro"
+    assert await ult(("revisor", None, "2 falhas"), ("revisor", None, "sala OK")) == {"revisor": "passando"}, "falha sem tarefa que o próprio agente arrumou"
+    frases = ["44 ligados OK; teste_sala falhou", "2 testes falharam", "falhando", "painel 703, 1 falha no teste novo", "0 falhas", "painel 9 OK, 0 falhando", "OK; 3 testes novos falham sem a mudança", "painel 706 OK", ""]
+    classes = await pg.evaluate("l => l.map(window.SALA_TESTE.classeTeste)", frases)
+    assert classes == ["falhando"] * 4 + ["passando"] * 4 + [""], "frase de teste mal lida: %s" % list(zip(frases, classes))
     # Tarefa 4, etapa 18 (17/12): minuto negativo e agente que não existe ficam marcados na Visão geral
     er = lambda *ls: pg.evaluate("l => window.SALA_TESTE.errosDoRegistro(l[0], l[1])", [list(ls), HOJE])
     assert await er({"data": HOJE, "agente": "sessao", "minutos": 5}, {"data": "2026-12-08", "agente": "ninguem", "minutos": -3}) == [], "aviso do registro sem motivo"
