@@ -1,8 +1,8 @@
 # privado/
 
-O único lugar do painel que guarda o que identifica um cliente: o registro (`painel.db`) e as transcrições já ligadas a uma reunião (`reunioes-processadas/`). Aqui também ficarão as credenciais das conexões reais (Bling, Google, HubSpot), quando elas existirem: hoje não há nenhuma.
+Aqui ficam o registro do painel (`painel.db`), com os nomes e contatos dos clientes, e as transcrições já ligadas a uma reunião (`reunioes-processadas/`). Fora daqui, só a conversa que ainda está em `reunioes/entrada/`, como a ferramenta de reunião salvou, até ser ligada a uma reunião. Aqui também ficarão as credenciais das conexões reais (Bling, Google, HubSpot), quando elas existirem: hoje não há nenhuma.
 
-O agente de vendas não lê esta pasta: o `.claude/settings.json` dele nega qualquer `privado/`. Para analisar uma reunião, o painel escreve fora daqui uma cópia da conversa sem o nome, o telefone e o e-mail do cliente (`servidor/protegido.py`).
+A trava do agente de vendas (`.claude/settings.json`) nega a leitura de toda pasta `privado/` que esteja dentro da pasta onde ele roda. Hoje o painel é uma pasta vizinha: a trava passa a cobrir esta aqui quando o painel for para dentro do agente (tarefa 1, etapa 4). E ela não alcança um programa em Python que abra o arquivo por conta própria ([documentação](https://code.claude.com/docs/en/permissions)). Para analisar uma reunião, o painel escreve fora daqui uma cópia da conversa sem o nome, o telefone e o e-mail do cliente que reconhecer (`servidor/protegido.py`), e apaga a cópia quando a resposta chega.
 
 - Quem grava aqui é a própria pessoa, no terminal dela. O assistente de IA nunca lê esta pasta.
 - Permissão da pasta 0700 e dos arquivos 0600.

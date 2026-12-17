@@ -1,7 +1,7 @@
 """Onde mora, no computador, o que identifica um cliente: só na pasta privado/ (tarefa 1).
 
-O .claude/settings.json do agente de vendas nega a leitura de qualquer pasta privado/ ("Read(**/privado/**)"). O registro do
-painel ficava em dados/painel.db, fora dessa trava. Quem veio da versão antiga tem os arquivos mudados na primeira abertura.
+A trava do agente de vendas ("Read(**/privado/**)") nega toda pasta privado/ dentro da pasta onde ele roda; vale para esta quando
+o painel for para dentro do agente (tarefa 1, etapa 4). O registro ficava em dados/painel.db, fora dela. Quem veio da versão antiga tem os arquivos mudados na primeira abertura.
 A pasta é 0700 e os arquivos 0600. Isso não é um cofre: com o computador perdido, quem protege é a criptografia do disco.
 """
 import os

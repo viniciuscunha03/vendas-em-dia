@@ -35,7 +35,7 @@ Testes: `python3 -m unittest discover -s testes -t .` (servidor e registro) e `p
 | `web/` | Interface: `index.html`, `estilo.css`, `js/` (montado em `app.js`) e `demo/backend-demo.js` (o backend da demonstração) |
 | `demo/painel-demo.html` | A demonstração em um arquivo só |
 | `dados/` | `ficticios.json` (dados de mentira) e a base que simula o CRM |
-| `privado/` | O que identifica o cliente: o registro (`painel.db`) e as transcrições já ligadas a uma reunião (`reunioes-processadas/`). E, no futuro, as credenciais. A trava do agente de vendas nega a leitura desta pasta |
+| `privado/` | O que identifica o cliente: o registro (`painel.db`) e as transcrições já ligadas a uma reunião (`reunioes-processadas/`). E, no futuro, as credenciais. O que a trava do agente de vendas cobre está em `privado/LEIA-ME.md` |
 | `docs/conexoes.md` | Racional completo das conexões |
 | `testes/` | Testes automáticos e o roteiro no navegador |
 | `ferramentas/` | Gera dados fictícios, monta a interface, gera a demonstração e as capturas |

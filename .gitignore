@@ -7,3 +7,7 @@ painel/capturas/
 agente-de-vendas/saidas/*
 !agente-de-vendas/saidas/.gitkeep
 .env
+painel/reunioes/analise/
+painel/reunioes/processadas/
+painel/sugestoes/pedidos/
+painel/sugestoes/entrada/*.json

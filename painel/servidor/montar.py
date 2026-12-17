@@ -35,4 +35,5 @@ def montar(config=None, caminho_db=None, relogio=None):
     if novo:  # registro do zero: as transcrições fictícias voltam para a pasta de entrada
         painel.pasta().semear(ficticios.get("reunioes_entrada", []))
     painel.sincronizar()
+    painel.limpar_pedidos_soltos()
     return painel

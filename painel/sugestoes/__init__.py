@@ -31,8 +31,12 @@ class FonteSugestoes:
         raise NotImplementedError
 
     def cancelar_pedido(self, codigo):
-        """Tira o pedido (Desfazer ou transcrição apagada)."""
+        """Tira o pedido, a cópia da conversa e a resposta (Desfazer, transcrição apagada ou análise já recebida)."""
         raise NotImplementedError
+
+    def pedidos_guardados(self):
+        """Códigos dos pedidos que ainda têm arquivo no computador."""
+        return []
 
 
 def valida(s):

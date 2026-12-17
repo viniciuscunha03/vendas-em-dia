@@ -281,7 +281,7 @@ def reunioes(r, pg, largo):
     assert "lido pelo assistente de IA" in pg.locator(".privacidade").inner_text()
     r.toque("[data-k=analisar]")
     pg.wait_for_selector(".est-analisando")
-    assert "O nome, o telefone e o e-mail do cliente saem antes" in pg.locator(".privacidade").inner_text()
+    assert "Apelido, endereço e outros nomes da conversa passam" in pg.locator(".privacidade").inner_text()
     pg.wait_for_selector("[data-k=revisar]", timeout=12000)
     r.toque("[data-k=revisar]")
     pg.wait_for_selector("[data-k=pos-tudo]")

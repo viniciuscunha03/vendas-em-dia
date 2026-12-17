@@ -25,8 +25,8 @@ ORIGENS = {"arquivo": "Arquivo escolhido", "colado": "Texto colado", "pasta": "P
 FORA_DA_AGENDA = "Fora da agenda"
 CONSENTIMENTO = "Os participantes concordaram com a gravação"
 PRIVACIDADE = "Para analisar, o texto da transcrição é lido pelo assistente de IA. Nomes e trechos da conversa passam por ele."
-PRIVACIDADE_PROTEGIDO = ("Para analisar, o texto da transcrição é lido pelo assistente de IA. O nome, o telefone e o e-mail do cliente "
-                         "saem antes. O resto da conversa, com outros nomes citados, passa por ele.")
+PRIVACIDADE_PROTEGIDO = ("Para analisar, o texto da transcrição é lido pelo assistente de IA. Antes, o painel tira o nome, o telefone e o "
+                         "e-mail do cliente que reconhecer. Apelido, endereço e outros nomes da conversa passam por ele.")
 RE_DATA = re.compile(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b|\b(\d{4}-\d{2}-\d{2})\b")
 # hora colada ao nome de quem fala, como em "Bia (10h05)": sai na conferência, que mostra só os nomes
 RE_HORA_NOME = re.compile(r"\s*[\[(]\s*\d{1,2}\s*[h:]\s*\d{0,2}(?::\d{2})?\s*[\])]\s*$", re.I)
@@ -379,9 +379,8 @@ class Reunioes:
             a = abertos.get(s.get("pedido"))
             if not a:
                 continue
-            cid = self._evento_cliente(self.reg.um("eventos", a["evento_id"]))
-            s = dict(s, conteudo=protegido.revelar(s["conteudo"], self._nomes_do_cliente(cid)) if self._esconde_nomes() else s["conteudo"])
-            conteudo, _ = sensivel.limpar_conteudo(s["conteudo"])  # segunda conferência: o que volta da IA
+            com_nomes = protegido.revelar(s["conteudo"], json.loads(a["marcas"])) if a["marcas"] else s["conteudo"]
+            conteudo, _ = sensivel.limpar_conteudo(com_nomes)  # segunda conferência: o que volta da IA
             with self.reg.sem_diario():
                 chave = "pos_reuniao:evento:%d" % a["evento_id"]
                 campos = {"origem": s.get("origem", "Assistente"), "fontes": json.dumps(s.get("fontes", []), ensure_ascii=False),
@@ -392,7 +391,21 @@ class Reunioes:
                 else:
                     self.reg.inserir("sugestoes", dict(campos, chave=chave, tipo="pos_reuniao", alvo_tipo="evento",
                                                        alvo_id=a["evento_id"], gravados="[]"))
-                self.reg.atualizar("analises", a["id"], {"estado": "pronta"})
+                self.reg.atualizar("analises", a["id"], {"estado": "pronta", "marcas": ""})
+            self._tirar_pedido(a["codigo"])  # respondido: o pedido, a cópia da conversa e a resposta não ficam no disco
+
+    def _tirar_pedido(self, codigo):
+        try:
+            self.sug.cancelar_pedido(codigo)
+        except (OSError, ValueError):
+            pass
+
+    def limpar_pedidos_soltos(self):
+        """Ao abrir: pedidos já respondidos por uma versão antiga do painel ficavam no disco, com o nome do cliente."""
+        abertos = {a["codigo"] for a in self.reg.todos("analises", "estado='analisando'")}
+        for codigo in self.sug.pedidos_guardados():
+            if codigo not in abertos:
+                self._tirar_pedido(codigo)
 
     # ------------------------------------------------------------ lista e reunião
     def _linha_reuniao(self, ev):
@@ -595,10 +608,7 @@ class Reunioes:
             raise Erro("Esta reunião não tem transcrição.", 404)
         with self.reg.trava:
             for a in self.reg.todos("analises", "evento_id=?", (eid,)):
-                try:
-                    self.sug.cancelar_pedido(a["codigo"])
-                except (OSError, ValueError):
-                    pass
+                self._tirar_pedido(a["codigo"])
             s = self.reg.achar("sugestoes", chave="pos_reuniao:evento:%d" % eid)
             if s and s["estado"] == "nova" and json.loads(s["gravados"]) == []:
                 self.reg.apagar_de_vez("sugestoes", s["id"])
@@ -607,7 +617,7 @@ class Reunioes:
             for g in self.reg.db.execute("SELECT DISTINCT grupo FROM diario WHERE tabela='transcricoes' AND chave=?", (t["id"],)).fetchall():
                 self.reg.db.execute("DELETE FROM diario WHERE grupo=?", (g[0],))
             self.reg.apagar_de_vez("transcricoes", t["id"])
-            self.reg.db.execute("UPDATE analises SET estado='apagada' WHERE evento_id=? AND estado='analisando'", (eid,))
+            self.reg.db.execute("UPDATE analises SET estado='apagada', marcas='' WHERE evento_id=? AND estado='analisando'", (eid,))
             self.reg.db.commit()
         return {"ok": True, "mensagem": "Transcrição apagada", "desfazer": False}
 
@@ -707,10 +717,6 @@ class Reunioes:
         análise de exemplo pelo nome do arquivo."""
         return self.cfg.get("modo_dados", "protegido") != "simples" and getattr(self.sug, "estado", "") != "simulado"
 
-    def _nomes_do_cliente(self, cid):
-        c = self.reg.um("contatos", cid)
-        return protegido.trocas(self.nome_cliente(c), c["nome"]) if c else []
-
     def analisar(self, eid):
         ev = self.reg.um("eventos", eid)
         if not ev or not self._e_reuniao(ev):
@@ -730,8 +736,8 @@ class Reunioes:
         nid = self.reg.primeiro("evento", eid, "negocio")
         neg = self.reg.um("negocios", nid) if nid else None
         falas, _ = sensivel.limpar_falas(json.loads(t["falas"]))  # de novo antes da IA (vale para o que foi guardado antes do filtro); o título também passa
-        lista = self._nomes_do_cliente(cid)
-        esconder = (lambda x: protegido.ocultar(x, lista)) if self._esconde_nomes() else (lambda x: x)
+        protecao = protegido.Protecao(self.nome_cliente(c), c["nome"]) if self._esconde_nomes() else None
+        esconder = protecao.ocultar if protecao else (lambda x: x)
         pedido = {
             "formato": "vendas-em-dia/pedido-analise@1", "tipo": "analise_reuniao", "codigo": codigo, "pedido_em": quando,
             "reuniao": {"evento_id": eid, "google_event_id": "" if self._esconde_nomes() else ev["google_event_id"], "titulo": esconder(sensivel.limpar_texto(ev["titulo"])[0]),
@@ -745,7 +751,8 @@ class Reunioes:
         texto = "\n".join("%s%s%s%s" % (f["id"], " [%s]" % f["inicio"] if f["inicio"] else "", " " + esconder(f["falante"]) + ":" if f["falante"] else "",
                                         " " + esconder(f["texto"])) for f in falas) + "\n"
         with self.reg.grupo("Análise pedida"):
-            self.reg.inserir("analises", {"evento_id": eid, "codigo": codigo, "pedido_em": quando, "estado": "analisando"})
+            self.reg.inserir("analises", {"evento_id": eid, "codigo": codigo, "pedido_em": quando, "estado": "analisando",
+                                          "marcas": json.dumps(protecao.volta, ensure_ascii=False) if protecao else ""})
             self.sug.pedir_analise(pedido, texto)
             self.reg.compensar("sugestoes", "cancelar_pedido", {"codigo": codigo})
         return {"ok": True, "mensagem": "Análise pedida", "desfazer": True, "codigo": codigo}

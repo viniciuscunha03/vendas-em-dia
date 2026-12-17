@@ -8,35 +8,52 @@ import stat
 import subprocess
 import sys
 import tempfile
+import unicodedata
 import unittest
 
 from servidor import locais, protegido
 from testes import apoio
 from testes.apoio import chamar
 
-TROCAS = protegido.trocas("Empório Aurora", "Marta Lins")
-CASOS = [("MARTA, a aurora e o emporio  aurora fecharam.", "{nome}, a {cliente_curto} e o {cliente} fecharam."),
-         ("Marta Lins: meu zap é (11) 98888-7777, ou 3222-1234.", "{nome_completo}: meu zap é [telefone], ou [telefone]."),
-         ("+55 11 988887777 ou 1198888-7777", "[telefone] ou [telefone]"),
-         ("marta@emporioaurora.example e www.aurora.com.br/loja", "[e-mail] e [site]"),
-         # o que não é dado do cliente fica: quantidade, dinheiro, data, hora, número de pedido e palavra parecida
-         ("De 1000 a 2000 caixas, R$ 4.800,00, 2026-12-07 às 10:30, pedido 12345678, 1.200.300", None), ("Martas e auroral", None), ("", None)]
+AURORA = ("Empório Aurora", "Marta Lins")
+# (cliente, texto, o que sai). O que sai volta igual; o que está fora da lista fica onde estava.
+SAI = [(AURORA, "MARTA, a aurora, o emporio  aurora e o @emporioaurora fecharam. Dona Lins disse.", ["MARTA", "aurora", "emporio  aurora", "emporioaurora", "Lins"]),
+       (AURORA, "Meu zap: (11) 98888-7777, 3222-1234, 988887777, (11)9.8888.7777, 11 9 8888 7777, +55 11 988887777.",
+        ["(11) 98888-7777", "3222-1234", "988887777", "(11)9.8888.7777", "11 9 8888 7777", "+55 11 988887777"]),
+       (AURORA, "É onze, nove, oito oito oito oito, sete sete sete sete.", ["oito oito oito", "sete sete sete"]),
+       (AURORA, "marta@emporioaurora.example, www.aurora.com.br/loja e emporioaurora.com.br", ["marta@", "www.", ".com.br"]),
+       (("Bela Casa Presentes", "Renata Prado"), "A Bela Casa pediu, e a Renata confirmou.", ["Bela Casa", "Renata"]),
+       (("Café da Estação", "Paula Neves"), "Passei na Estação.", ["Estação"]), (("Mercado Sol", "Sérgio Alves"), "O Sol e o Se\u0301rgio.", ["Sol", "S\u00e9rgio"]),
+       (("Camila Duarte", "Camila Duarte"), "Camila Duarte; a Camila; dona Duarte", ["Camila", "Duarte"])]
+FICA = [(AURORA, "De 1000 a 2000 caixas, R$ 4.800,00, 2026-12-07 às 10:30, 07-12-2026, 10/12/2026, 1.200.300, 12.345.678 e 250,50."),
+        (AURORA, "Martas e auroral. Duas ou três caixas, o empório dela."), (("Mercado Sol", "Rosa Reis"), "Dia de sol, sacola rosa."), (("", ""), "Oi."), (AURORA, "")]
 
 
 class TestOcultar(unittest.TestCase):
-    def test_tira_so_o_que_identifica(self):
-        for antes, depois in CASOS:
-            self.assertEqual(protegido.ocultar(antes, TROCAS), antes if depois is None else depois)
+    def test_o_que_identifica_sai_e_volta_igual(self):
+        for quem, texto, saem in SAI:
+            p = protegido.Protecao(*quem)
+            oculto = p.ocultar(texto)
+            for x in saem:
+                self.assertNotIn(x.lower(), oculto.lower(), texto)
+            self.assertEqual(protegido.revelar(oculto, p.volta), unicodedata.normalize("NFC", texto))
 
-    def test_volta_com_os_nomes_em_todo_o_conteudo(self):
-        o = {"resumo": "{nome} quer a tabela.", "itens": [{"texto": "{cliente}: 2 caixas", "n": 3}], "email": {"corpo": "Oi, {nome}! A {cliente_curto}..."}}
-        self.assertEqual(protegido.revelar(o, TROCAS), {"resumo": "Marta quer a tabela.", "itens": [{"texto": "Empório Aurora: 2 caixas", "n": 3}],
-                                                        "email": {"corpo": "Oi, Marta! A Aurora..."}})
+    def test_o_que_nao_identifica_fica(self):
+        for quem, texto in FICA:
+            self.assertEqual(protegido.Protecao(*quem).ocultar(texto), texto)
 
-    def test_consumidor_sem_loja_e_nome_de_uma_palavra(self):
-        self.assertEqual(protegido.trocas("Camila Duarte", "Camila Duarte"), [("Camila Duarte", "{cliente}"), ("Duarte", "{cliente_curto}"), ("Camila", "{nome}")])
-        self.assertEqual(protegido.trocas("Zé", "Zé"), [("Zé", "{cliente}")])
-        self.assertEqual(protegido.trocas("", ""), [])
+    def test_quantidade_parecida_com_telefone_volta(self):
+        """Revisor (17/12): "1000-2000 caixas" virava [telefone] e a quantidade combinada se perdia."""
+        for texto in ("1000-2000 caixas", "safra 2025-2026", "pedido 1011 2022"):
+            p = protegido.Protecao(*AURORA)
+            self.assertEqual(protegido.revelar({"tarefa": ["Separar " + p.ocultar(texto)]}, p.volta), {"tarefa": ["Separar " + texto]})
+
+    def test_marcas_de_sempre_valem_na_resposta(self):
+        for quem, texto in ((AURORA, "Oi, Marta! Marta Lins, do Empório Aurora"), (("Camila Duarte", "Camila Duarte"), "Oi, Camila! Camila Duarte, do Camila Duarte"), (("Zé", "Zé"), None)):
+            volta = protegido.Protecao(*quem).volta
+            if texto:
+                self.assertEqual(protegido.revelar("Oi, {nome}! {nome_completo}, do {cliente}", volta), texto)
+        self.assertEqual(protegido.revelar("{nome} e {outra}", volta), "Zé e {outra}")
 
 
 class TestPedidoAoAssistente(unittest.TestCase):
@@ -61,18 +78,32 @@ class TestPedidoAoAssistente(unittest.TestCase):
         for vaza in ("Aurora", "Marta", "Lins", "98888"):
             self.assertNotIn(vaza.lower(), (pedido + texto).lower(), vaza)
         self.assertEqual(json.loads(pedido)["reuniao"]["cliente"], {"codigo": "C0001", "nome": "{cliente}", "pessoa": "{nome_completo}"})
-        self.assertIn("f2 {nome_completo}: Tudo certo. Meu número novo é [telefone].", texto)
-        self.assertIn("saem antes", chamar(p, "GET", "/api/reunioes/1")[1]["privacidade"])
+        self.assertIn("f2 {nome_completo}: Tudo certo. Meu número novo é {numero_1}.", texto)
+        self.assertIn("que reconhecer", chamar(p, "GET", "/api/reunioes/1")[1]["privacidade"])
 
     def test_a_resposta_chega_com_os_nomes(self):
         p, codigo, _, _ = self.pedir()
         os.makedirs(os.path.join(self.raiz, "sugestoes", "entrada"))
         with open(os.path.join(self.raiz, "sugestoes", "entrada", codigo + ".json"), "w", encoding="utf-8") as f:
             json.dump({"tipo": "pos_reuniao", "pedido": codigo, "alvo": {"tipo": "evento"}, "conteudo": {
-                "resumo": "{nome} pediu a tabela.", "quer": "Tabela.", "objecoes": "", "combinados": [], "etapa": "Em conversa",
+                "resumo": "{nome} pediu a tabela. O número é {numero_1}.", "quer": "Tabela.", "objecoes": "", "combinados": [], "etapa": "Em conversa",
                 "tarefa": {"titulo": "Mandar a tabela para {cliente}", "data": "2026-12-09"}, "email": {"assunto": "Tabela", "corpo": "Oi, {nome}!"}}}, f)
         c = chamar(p, "GET", "/api/pos/1")[1]["sugestao"]["conteudo"]
-        self.assertEqual((c["resumo"], c["tarefa"]["titulo"], c["email"]["corpo"]), ("Marta pediu a tabela.", "Mandar a tabela para Empório Aurora", "Oi, Marta!"))
+        self.assertEqual(os.listdir(os.path.join(self.raiz, "reunioes", "analise")) + os.listdir(os.path.join(self.raiz, "sugestoes", "pedidos"))
+                         + os.listdir(os.path.join(self.raiz, "sugestoes", "entrada")), [])  # respondido, nada fica no disco
+        self.assertEqual([a["marcas"] for a in p.reg.todos("analises")], [""])
+        self.assertEqual((c["resumo"], c["tarefa"]["titulo"], c["email"]["corpo"]), ("Marta pediu a tabela. O número é (11) 98888-7777.", "Mandar a tabela para Empório Aurora", "Oi, Marta!"))
+
+    def test_apagar_e_pedido_solto_nao_deixam_rastro(self):
+        p, codigo, _, _ = self.pedir()
+        self.assertEqual(p.sug.pedidos_guardados(), [codigo])
+        chamar(p, "POST", "/api/reunioes/1/transcricao/apagar")
+        self.assertEqual((p.sug.pedidos_guardados(), [a["marcas"] for a in p.reg.todos("analises")]), ([], [""]))
+        p, codigo, _, _ = self.pedir()
+        with p.reg.sem_diario():  # uma versão antiga do painel: respondido, e os arquivos continuavam lá
+            p.reg.atualizar("analises", 1, {"estado": "pronta"})
+        p.limpar_pedidos_soltos()
+        self.assertEqual(p.sug.pedidos_guardados(), [])
 
     def test_modo_simples_e_decisao_do_dono(self):
         p, _, pedido, texto = self.pedir(modo_dados="simples")
@@ -95,7 +126,8 @@ class TestLocais(unittest.TestCase):
             f.write(texto)
         return c
 
-    def test_a_trava_do_agente_cobre_os_dois_lugares(self):
+    def test_tudo_em_privado_e_a_trava_existe(self):
+        """A trava vale a partir da pasta onde o agente roda: só cobre o painel quando ele estiver dentro dela (etapa 4)."""
         with open(os.path.join(os.path.dirname(apoio.RAIZ), "agente-de-vendas", ".claude", "settings.json"), encoding="utf-8") as f:
             negados = json.load(f)["permissions"]["deny"]
         for regra in ("Read(**/privado/**)", "Edit(**/privado/**)"):

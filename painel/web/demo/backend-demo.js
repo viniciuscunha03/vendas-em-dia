@@ -2128,7 +2128,7 @@
   /* ------------------------------------------------------------ reuniões e combinados (igual a servidor/reunioes.py) */
   var ESTADOS = { sem: "Sem transcrição", recebida: "Transcrição recebida", analisando: "Analisando", sugestao: "Sugestão pronta", registrada: "Registrada" };
   var ORIGENS = { arquivo: "Arquivo escolhido", colado: "Texto colado", pasta: "Pasta de reuniões" };
-  var PRIVACIDADE = "Para analisar, o texto da transcrição é lido pelo assistente de IA. O nome, o telefone e o e-mail do cliente saem antes. O resto da conversa, com outros nomes citados, passa por ele.";
+  var PRIVACIDADE = "Para analisar, o texto da transcrição é lido pelo assistente de IA. Antes, o painel tira o nome, o telefone e o e-mail do cliente que reconhecer. Apelido, endereço e outros nomes da conversa passam por ele.";
   var TIPOS_NOS = ["tarefa", "bloco", "reuniao"];
   var NOME_TIPO_COMB = { tarefa: "Tarefa", bloco: "Tarefa e tempo na agenda", reuniao: "Próxima reunião", aguardando: "Aguardando o cliente" };
   function dm(d) { return parseInt(d.slice(8, 10), 10) + "/" + parseInt(d.slice(5, 7), 10); }

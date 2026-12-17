@@ -72,8 +72,12 @@ class Adaptador(FonteSugestoes):
             json.dump(pedido, f, ensure_ascii=False, indent=1)
         os.chmod(arq_pedido, 0o600)
 
+    def pedidos_guardados(self):
+        nomes = {os.path.splitext(n)[0] for pasta in (self.pedidos, self.copias) if os.path.isdir(pasta) for n in os.listdir(pasta)}
+        return sorted(n for n in nomes if CODIGO.match(n))
+
     def cancelar_pedido(self, codigo):
-        for c in self._caminhos(codigo):
+        for c in self._caminhos(codigo) + (os.path.join(self.pasta, codigo + ".json"),):
             try:
                 os.remove(c)
             except FileNotFoundError:

@@ -1,18 +1,27 @@
 """Modo protegido do painel (tarefa 1): antes de um texto ir para o assistente de IA, o que identifica o cliente vira uma
 marca, e volta ao normal, aqui no computador, quando a resposta chega. A mesma ideia do agente de vendas, que só vê o código.
 
-Sai: o nome da loja, o nome da pessoa, telefone, e-mail e endereço de internet. O que não dá para reconhecer (o apelido, o
-nome de um terceiro citado na conversa) continua passando: a tela diz isso antes de analisar.
+Sai o que dá para reconhecer: o nome da loja (inteiro, em partes ou junto, como "emporioaurora"), o nome e o sobrenome da pessoa,
+telefone (também dito algarismo por algarismo), e-mail e site. Cada trecho trocado tem a sua marca e volta igual ao que era;
+por isso a busca de telefone pode errar para mais sem estragar uma quantidade. Apelido, endereço e nome de terceiros não são
+reconhecidos e passam: a tela diz isso antes de analisar.
 """
 import re
+import unicodedata
 
 from . import util as u
 
-MARCAS = ("{cliente}", "{cliente_curto}", "{nome_completo}", "{nome}")
-_EMAIL = re.compile(r"[^\s<>,;\"()]+@[^\s<>,;\"()]+\.[a-z]{2,}", re.I)
-_SITE = re.compile(r"\b(?:https?://|www\.)\S+", re.I)
-# com DDD, ou com a separação no meio: um número de pedido de 8 algarismos seguidos não é telefone
-_TELEFONE = re.compile(r"(?<![\d.,])(?:(?:\+?55[ .-]?)?\(?\d{2}\)?[ .-]?9?\d{4}[ .-]?\d{4}|9?\d{4}[ .-]\d{4})(?!\d|,\d)")
+_EMAIL = re.compile(r"[^\s<>,;\"(){}]+@[^\s<>,;\"(){}]+\.[a-z]{2,}", re.I)
+_SITE = re.compile(r"(?:https?://|\bwww\.)[^\s{}]+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org)(?:\.br)?\b[^\s{}]*", re.I)
+_NUMEROS = re.compile(r"(?<![\w.,/:])\+?\(?\d(?:[ .()-]{0,2}\d){7,12}(?![\d/:]|[.,]\d)")
+_FALADO = re.compile(r"\b(?:zero|uma?|dois|duas|tr[eê]s|quatro|cinco|seis|meia|sete|oito|nove)(?:[\s,.-]+(?:zero|uma?|dois|duas|tr[eê]s|quatro|cinco|seis|meia|sete|oito|nove)\b){6,}", re.I)
+_DATA_OU_MILHAR = re.compile(r"\d{4}-\d{2}-\d{2}|\b\d{2}[-.]\d{2}[-.]\d{4}\b|^\d{1,3}(?:\.\d{3})+$")
+_LIGACOES = {"da", "de", "do", "das", "dos", "e", "a", "o"}
+# o tipo do comércio não identifica ninguém: "o empório dela" pode passar
+_TIPOS = set("""emporio bistro casa mercado quitanda armazem padaria cafe mercearia sabor cantina doceria venda loja floricultura papelaria
+feira doces atelie restaurante mercadinho lanchonete bar confeitaria boutique distribuidora comercial presentes""".split())
+
+_COMUNS = set("rosa flor clara branca vitoria gloria pilar sol natal pascoa festa preco campo campos papel caixa sacola embalagem entrega pedido".split())
 
 
 def _letra_a_letra(t):
@@ -20,36 +29,77 @@ def _letra_a_letra(t):
     return "".join((u.sem_acento(c) or c)[:1] for c in t)
 
 
-def trocas(loja, pessoa):
-    """[(nome, marca)] do maior para o menor. "Empório Aurora" também some quando dizem só "Aurora"."""
-    loja, pessoa = (loja or "").strip(), (pessoa or "").strip()
-    curto = loja.split(" ", 1)[1] if " " in loja else ""
-    l = [(loja, MARCAS[0]), (curto if len(curto) >= 4 else "", MARCAS[1]),
-         (pessoa if " " in pessoa else "", MARCAS[2]), (pessoa.split()[0] if pessoa else "", MARCAS[3])]
-    vistos = set()
-    l = [(n, m) for n, m in l if n and not (u.sem_acento(n) in vistos or vistos.add(u.sem_acento(n)))]
-    return sorted(l, key=lambda x: -len(x[0]))
+class Protecao:
+    """A troca de um cliente. `volta` diz o que cada marca era: fica no registro (privado/) até a resposta chegar."""
+
+    def __init__(self, loja, pessoa):
+        loja, pessoa = " ".join((loja or "").split()), " ".join((pessoa or "").split())
+        self.volta, self._marcas = {}, {}
+        self._nomes = []  # (texto a procurar, tipo, só com inicial maiúscula)
+        partes_p = [x for x in pessoa.split() if x.lower() not in _LIGACOES]
+        if loja != pessoa:
+            self._nome(loja, "cliente", False)
+            palavras = loja.split()
+            for i in range(len(palavras)):
+                for j in range(i + 1, len(palavras) + 1):
+                    parte = palavras[i:j]
+                    proprias = [x for x in parte if x.lower() not in _LIGACOES and u.sem_acento(x) not in _TIPOS]
+                    if proprias and parte[0].lower() not in _LIGACOES and parte[-1].lower() not in _LIGACOES:
+                        self._nome(" ".join(parte), "cliente", self._comum(parte))
+            if len(palavras) > 1:
+                self._nome("".join(palavras), "cliente", False)
+        if len(partes_p) > 1:
+            self._nome(pessoa, "nome_completo", False)
+        for i, x in enumerate(partes_p):
+            self._nome(x, "nome" if i == 0 else "sobrenome", u.sem_acento(x) in _COMUNS if i == 0 else self._comum([x]))
+        self._nomes.sort(key=lambda n: -len(n[0]))
+        self.volta.setdefault("{cliente}", pessoa)
+
+    @staticmethod
+    def _comum(partes):
+        """Palavra curta ou do dia a dia ("sol", "natal") só vale como nome com a inicial maiúscula, para a conversa seguir legível."""
+        return len(partes) == 1 and (len(partes[0]) < 5 or u.sem_acento(partes[0]) in _COMUNS)
+
+    def _nome(self, texto, tipo, maiuscula):
+        if len(texto) >= 2 and all(u.sem_acento(texto) != u.sem_acento(n[0]) for n in self._nomes):
+            self._nomes.append((texto, tipo, maiuscula))
+            if "{%s}" % tipo not in self.volta:  # as marcas de sempre ("Oi, {nome}") valem mesmo sem aparecer na conversa
+                self.volta["{%s}" % tipo] = texto
+                self._marcas[(tipo, texto)] = "{%s}" % tipo
+
+    def _marca(self, tipo, trecho):
+        m = self._marcas.get((tipo, trecho))
+        if not m:
+            n = 2 if "{%s}" % tipo in self.volta else 1
+            while "{%s_%d}" % (tipo, n) in self.volta:
+                n += 1
+            m = self._marcas[(tipo, trecho)] = "{%s_%d}" % (tipo, n)
+            self.volta[m] = trecho
+        return m
+
+    def ocultar(self, texto):
+        texto = unicodedata.normalize("NFC", str(texto or ""))
+        for padrao, tipo in ((_EMAIL, "email"), (_SITE, "site"), (_FALADO, "numero"), (_NUMEROS, "numero")):
+            texto = padrao.sub(lambda m: m.group(0) if tipo == "numero" and _DATA_OU_MILHAR.search(m.group(0)) else self._marca(tipo, m.group(0)), texto)
+        for nome, tipo, maiuscula in self._nomes:
+            padrao = re.compile("(?<![a-z0-9{_])" + r"\s+".join(map(re.escape, _letra_a_letra(nome).split())) + "(?![a-z0-9}_])")
+            partes, fim = [], 0
+            for m in padrao.finditer(_letra_a_letra(texto)):
+                achado = texto[m.start():m.end()]
+                if maiuscula and not achado[:1].isupper():
+                    continue
+                partes += [texto[fim:m.start()], self._marca(tipo, achado)]
+                fim = m.end()
+            texto = "".join(partes) + texto[fim:]
+        return texto
 
 
-def ocultar(texto, lista):
-    texto = _TELEFONE.sub("[telefone]", _SITE.sub("[site]", _EMAIL.sub("[e-mail]", str(texto or ""))))
-    for nome, marca in lista:
-        padrao = re.compile("(?<![a-z0-9{_])" + r"\s+".join(map(re.escape, _letra_a_letra(nome).split())) + "(?![a-z0-9}_])")
-        partes, fim = [], 0
-        for m in padrao.finditer(_letra_a_letra(texto)):
-            partes += [texto[fim:m.start()], marca]
-            fim = m.end()
-        texto = "".join(partes) + texto[fim:]
-    return texto
-
-
-def revelar(o, lista):
+def revelar(o, volta):
     """A resposta do assistente com os nomes de volta, em qualquer lugar do conteúdo. A chave dos campos não muda."""
     if isinstance(o, dict):
-        return {k: revelar(v, lista) for k, v in o.items()}
+        return {k: revelar(v, volta) for k, v in o.items()}
     if isinstance(o, list):
-        return [revelar(x, lista) for x in o]
+        return [revelar(x, volta) for x in o]
     if isinstance(o, str):
-        for nome, marca in lista:
-            o = o.replace(marca, nome)
+        return re.sub(r"\{[a-z_]+(?:_\d+)?\}", lambda m: volta.get(m.group(0), m.group(0)), o)
     return o
