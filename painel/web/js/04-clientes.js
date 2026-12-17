@@ -182,7 +182,8 @@ function blocoPorQue(f, escreveu) {
           function () { agir("POST", "/api/clientes/" + f.id + "/proximo", { proximo_passo: f.passo_seguinte.passo, proximo_data: f.passo_seguinte.data }); })]) : null,
       CUMPRIR && CUMPRIR.passo && CUMPRIR.texto === f.proximo_passo ? el("div", { "class": "cumprir-junto", k: "f-passo-feito", role: "group", "aria-label": "O próximo passo está feito?" }, [
         el("p", { text: CUMPRIR.cid ? "O que você fez agora resolve este passo?" : "A mensagem que você mandou resolve este passo?" }),
-        botao([icone("check", 18), "Resolve"], { "class": "bt contorno pequeno", k: "f-passo-feito-sim", "aria-label": "Passo feito: " + f.proximo_passo }, function () { agir("POST", "/api/clientes/" + f.id + "/proximo", { feito: true }); })]) : null,
+        el("div", { "class": "cumprir-bts" }, [botao([icone("check", 18), "Resolve"], { "class": "bt contorno pequeno", k: "f-passo-feito-sim", "aria-label": "Passo feito: " + f.proximo_passo }, function () { agir("POST", "/api/clientes/" + f.id + "/proximo", { feito: true }); }),
+          botao("Ainda não", { "class": "bt quieto pequeno", k: "f-passo-feito-nao" }, function () { CUMPRIR = null; atualizar(); })])]) : null,
       el("div", { "class": "proximo-bts" }, [f.nao_chamar ? null : botao("Mudar", { "class": "bt quieto pequeno", k: "f-proximo", "aria-label": "Mudar o próximo passo" }, function () { folhaProximo(f); }), escreveu])]),
     /* usuária de teste (16/12): "voltei à ficha e nada ali dizia que havia um e-mail começado" */
     EMAIL_NO_MEIO[f.id] && !f.nao_chamar ? botao([icone("email", 18), "Continuar o e-mail que você começou"], { "class": "bt quieto pequeno", k: "f-email-meio" }, function () { folhaEmail(f); }) : null,

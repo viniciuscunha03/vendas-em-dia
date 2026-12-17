@@ -741,6 +741,8 @@ function folhaReorganizar(D) {
 /* o que a vendedora resolveu hoje: feitos e tentativas, sem o fechamento e sem compromisso fixo */
 function resolvidosDoDia(D) {
   var r = { feitos: [], tentou: [], outros: [], faltam: [], ficam: [], amanha: 0, sem_passo: D.contatos.sem_passo };
+  var comRetorno = {};  /* o retorno que já tem linha própria não conta de novo pelo e-mail respondido */
+  D.todos.forEach(function (it) { if (it.acao.tipo === "contato") comRetorno[it.acao.contato_id] = 1; });
   D.todos.forEach(function (it) {
     var b = D.blocoDe(it);
     if (it.acao.tipo === "fechar" || !b || b.tipo === "fixo") return;
@@ -751,7 +753,7 @@ function resolvidosDoDia(D) {
     else if (it.estado === "amanha") r.amanha++;
     /* tudo o que o painel traz de novo amanhã, também o retorno vencido que continua depois da tentativa ou da anotação: a mesma
        conta e a mesma ordem na folha e no resumo do dia fechado (usuária de teste, 15/12: "com a Casa Pimenta são 18, não 17") */
-    if (/^(pendente|amanha)$/.test(it.estado) || /^(tentou|segue)$/.test(it.como) || it.segue) r.ficam.push(it);
+    if (/^(pendente|amanha)$/.test(it.estado) || /^(tentou|segue)$/.test(it.como) || (it.segue && !comRetorno[it.acao.contato_id])) r.ficam.push(it);
   });
   /* usuária de teste (15/12): quem ela contatou sem estar na lista também conta */
   D.contatos.outros.forEach(function (x) { (x.como === "tentou" ? r.tentou : r.outros).push({ titulo: x.nome, estado: "feito", como: x.como, acao: { tipo: "contato", contato_id: x.id } }); });
@@ -822,10 +824,10 @@ function urgentesQueFicam(r) {
 function emailsDeQuemContatou(r) {
   var its = r.ficam.filter(function (it) { return it.contatado_hoje && it.prioridade !== "urgente" && !it.segue; });
   return its.length ? el("section", { "class": "contatou-email", k: "fechar-emails", "aria-label": "E-mails sem resposta de quem você contatou hoje" }, [
-    el("p", { text: "Você contatou hoje, mas o e-mail segue sem resposta:" }),
+    el("p", { text: its.some(function (it) { return it.rascunho; }) ? "Você contatou hoje, mas falta mandar o e-mail:" : "Você contatou hoje, mas o e-mail segue sem resposta:" }),
     el("ul", null, its.map(function (it) {
-      return el("li", null, [el("span", null, [el("b", { text: it.titulo }), el("span", { "class": "m", text: it.motivo })]),
-        botao("Responder", { "class": "bt quieto pequeno", k: "fechar-email:" + it.acao.conversa_id, "aria-label": "Responder o e-mail de " + it.titulo }, function () { fecharFolha(); abrirItem(it); })]);
+      return el("li", null, [el("span", null, [el("b", { text: it.titulo }), el("span", { "class": "m", text: (it.rascunho ? "Rascunho não enviado: " : "") + it.motivo })]),
+        botao(it.rascunho ? "Abrir" : "Responder", { "class": "bt quieto pequeno", k: "fechar-email:" + it.acao.conversa_id, "aria-label": (it.rascunho ? "Abrir o rascunho para " : "Responder o e-mail de ") + it.titulo }, function () { fecharFolha(); abrirItem(it); })]);
     }))]) : null;
 }
 /* usuária de teste (16/12): o fechamento não dizia quem ela contatou e ficou sem nada marcado. Marcar já traz o passo anotado na
@@ -845,7 +847,7 @@ function quaisFicam(r) {
     el("p", { "class": "nota", text: "Amanhã, o que era para hoje aparece como atrasado." }),
     el("ul", null, r.ficam.map(function (it) {
       /* o motivo do item diz de quem é e por quê; retorno combinado não vale para todo mundo (revisor, 17/12) */
-      var o = it.segue ? "Retorno: " + it.segue : it.acao.tipo === "email" && it.motivo.indexOf("Retorno") ? "E-mail: " + it.motivo : it.motivo;
+      var o = it.segue ? "Retorno: " + it.segue : it.acao.tipo === "email" && it.motivo.indexOf("Retorno") ? (it.rascunho ? "Rascunho não enviado: " : "E-mail: ") + it.motivo : it.motivo;
       return el("li", null, [el("b", { text: it.titulo }), o ? el("span", { "class": "m", text: o }) : null]);
     }))]);
 }
@@ -1877,7 +1879,8 @@ function blocoPorQue(f, escreveu) {
           function () { agir("POST", "/api/clientes/" + f.id + "/proximo", { proximo_passo: f.passo_seguinte.passo, proximo_data: f.passo_seguinte.data }); })]) : null,
       CUMPRIR && CUMPRIR.passo && CUMPRIR.texto === f.proximo_passo ? el("div", { "class": "cumprir-junto", k: "f-passo-feito", role: "group", "aria-label": "O próximo passo está feito?" }, [
         el("p", { text: CUMPRIR.cid ? "O que você fez agora resolve este passo?" : "A mensagem que você mandou resolve este passo?" }),
-        botao([icone("check", 18), "Resolve"], { "class": "bt contorno pequeno", k: "f-passo-feito-sim", "aria-label": "Passo feito: " + f.proximo_passo }, function () { agir("POST", "/api/clientes/" + f.id + "/proximo", { feito: true }); })]) : null,
+        el("div", { "class": "cumprir-bts" }, [botao([icone("check", 18), "Resolve"], { "class": "bt contorno pequeno", k: "f-passo-feito-sim", "aria-label": "Passo feito: " + f.proximo_passo }, function () { agir("POST", "/api/clientes/" + f.id + "/proximo", { feito: true }); }),
+          botao("Ainda não", { "class": "bt quieto pequeno", k: "f-passo-feito-nao" }, function () { CUMPRIR = null; atualizar(); })])]) : null,
       el("div", { "class": "proximo-bts" }, [f.nao_chamar ? null : botao("Mudar", { "class": "bt quieto pequeno", k: "f-proximo", "aria-label": "Mudar o próximo passo" }, function () { folhaProximo(f); }), escreveu])]),
     /* usuária de teste (16/12): "voltei à ficha e nada ali dizia que havia um e-mail começado" */
     EMAIL_NO_MEIO[f.id] && !f.nao_chamar ? botao([icone("email", 18), "Continuar o e-mail que você começou"], { "class": "bt quieto pequeno", k: "f-email-meio" }, function () { folhaEmail(f); }) : null,

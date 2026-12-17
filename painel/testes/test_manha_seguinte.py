@@ -12,6 +12,8 @@ NINHO, PIMENTA, AURORA = 16, 4, 1
 PASSO = "Responder o pedido de informação sobre caixas para presente"
 ENVIAR = ["POST", "/api/caixa/4/enviar", {"corpo": "Oi, seguem as medidas das caixas."}]
 RESOLVE = ["POST", "/api/clientes/16/proximo", {"feito": True, "de": PASSO}]
+AURORA_PRONTA = [["POST", "/api/reunioes/1/transcricao", {"origem": "pasta", "nome": "aurora-2026-12-07.vtt", "consentimento": True}],
+                 ["POST", "/api/reunioes/1/analisar", {}], ["GET", "/api/pos/1"]]
 HOJE, AMANHA = ["GET", "/api/hoje"], ["POST", "/api/relogio", {"dias": 1}]
 
 
@@ -104,6 +106,24 @@ class TestManhaSeguinte(unittest.TestCase):
             self.p = apoio.painel()
             for x, py, js in zip(passos, [self.pedir(x) for x in passos], js_passos(passos)):
                 self.assertEqual(py, js, x)
+
+    def test_registrar_a_reuniao_nao_da_baixa_no_retorno(self):
+        """A Bia respondeu Ainda não duas vezes e o retorno da Aurora ficou riscado em Tarefas."""
+        passos = [["POST", "/api/hoje", {"estados": {"p-15": "feito"}, "rotulo": "Resolvido"}], *AURORA_PRONTA, HOJE]
+        conteudo = self.pedir(*AURORA_PRONTA)["sugestao"]["conteudo"]
+        passos[4:] = [["POST", "/api/pos/1/confirmar", {"campos": conteudo, "quais": ["resumo", "quer", "objecoes", "combinados", "tarefa", "email"], "encerrar": True}], HOJE]
+        self.p = apoio.painel()
+        py = [self.pedir(x) for x in passos]
+        it = itens(py[-1])
+        self.assertEqual(it["c-1"]["estado"], "pendente")
+        rascunho = [i["rascunho"] for i in it.values() if i["acao"]["tipo"] == "email" and i["acao"]["contato_id"] == AURORA]
+        self.assertEqual(rascunho, [True])  # ninguém espera resposta: é o e-mail dela por mandar
+        self.assertFalse(it["m-4"]["rascunho"])
+        if shutil.which("node"):
+            for x, a, b in zip(passos, py, js_passos(passos)):
+                self.assertEqual(a, b, x)
+        self.pedir(registrar(AURORA, "sem_resposta"))  # o contato de verdade conta
+        self.assertEqual(itens(self.pedir(HOJE))["c-1"]["estado"], "feito")
 
     def test_passo_feito_pergunta_o_combinado(self):
         self.assertEqual(self.pedir(["POST", "/api/clientes/1/proximo", {"feito": True}])["cumprir"]["texto"], "Verificar a entrega atrasada e dar retorno")

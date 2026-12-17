@@ -650,7 +650,8 @@ class Painel(Reunioes):
                         if self.reg.pref("jornada", None):  # etapa 8: e quanto disso foi no horário dela
                             h = esp_.com_horario(its[-1]["selo"], esp_.minutos_expediente(desde, self.agora(), self.jornada))
                             its[-1]["selo"] += ", " + h if h else ""
-            if cid:
+            # o rascunho dela (o da reunião) não é o cliente esperando: o retorno de hoje continua à parte (usuária de teste, 17/12)
+            if cid and (atraso or not self._so_rascunho(cv)):
                 usados.add(cid)
         for desde, it in espera_mao:
             its.append(it)
@@ -683,7 +684,7 @@ class Painel(Reunioes):
             if c["proximo_data"] == hoje and c["id"] not in usados:
                 # a reunião de hoje com ele, ainda por acontecer, ou o problema aberto já estão na lista. Depois deles, o retorno
                 # que sobrou aparece hoje mesmo, e não atrasado amanhã (usuária de teste, 17/12)
-                evs = self.eventos_hoje_com(c["id"], hoje)
+                evs = [e for e in self.eventos_hoje_com(c["id"], hoje) if e["tipo"] != "bloco"]  # bloco é tempo dela, não conversa com ele
                 if evs and (self.problema_aberto(c["id"]) or any(e["fim"] > agora for e in evs) or self.tarefa_igual(c["id"], c["proximo_passo"], hoje)):
                     continue
                 usados.add(c["id"])
@@ -774,7 +775,8 @@ class Painel(Reunioes):
                 it["estado"] = marcados.get(it["id"]) or self._estado_derivado(it, hoje, agora)
                 if it["acao"]["tipo"] == "email":
                     it["contatado_hoje"] = self._contatado_hoje(it["acao"]["contato_id"])
-                    cid = it["acao"]["contato_id"]
+                    cid, cv = it["acao"]["contato_id"], self.reg.um("conversas", it["acao"]["conversa_id"])
+                    it["rascunho"] = self._so_rascunho(cv)
                     it["segue"] = self._passo_vencido(cid) if cid and it["estado"] == "feito" else ""  # e-mail respondido, retorno por fazer
                 if it["acao"]["tipo"] == "contato":
                     it["como"] = self._como_foi(it["acao"]["contato_id"], b["id"], hoje) if it["estado"] in ("feito", "sem_resposta") else ""
@@ -822,7 +824,8 @@ class Painel(Reunioes):
             sem_passo.append({"id": cid, "nome": nome, "passo": passo or (s["passo"] if s else ""), "data": s["data"] if s else "", "sem_data": bool(passo)})
         # a mesma usuária: o retorno de hoje do Empório Aurora não estava na lista (o cliente já aparece por outro motivo) e voltou
         # atrasado na manhã seguinte sem ninguém ter avisado. O fechamento diz quais são.
-        na_lista = {i["acao"]["contato_id"] for b in blocos for i in b["itens"] if i["acao"]["tipo"] in ("contato", "email")}
+        na_lista = {i["acao"]["contato_id"] for b in blocos for i in b["itens"] if i["acao"]["tipo"] == "contato" or
+                    (i["acao"]["tipo"] == "email" and (not i["rascunho"] or b["id"] == "b-atrasados"))}
         retornos = []
         for c in self.reg.todos("contatos", ordem="id"):
             passo, data = self.proximo_do_cliente(c)
@@ -878,6 +881,11 @@ class Painel(Reunioes):
         if novos:
             self.reg.definir_plano(hoje, "feitos", dict(self.reg.plano(hoje, "feitos", {}), **novos))
 
+    def _so_rascunho(self, cv):
+        """Ninguém espera resposta nesta conversa: é o e-mail dela por mandar. Igual na demonstração (soRascunho)."""
+        ms = self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id")
+        return bool(cv["rascunho"]) and (not ms or bool(ms[-1]["minha"]))
+
     def _contatado_hoje(self, cid):
         return bool(cid) and self.ultimo_contato(cid)[:10] == self.hoje()
 
@@ -911,8 +919,14 @@ class Painel(Reunioes):
             return "feito" if at and at["feito"] else "pendente"
         if t == "contato":
             ult = self.ultimo_contato(a["contato_id"])
-            return "feito" if ult and ult[:10] == hoje else "pendente"
+            return "feito" if ult and ult[:10] == hoje and not self._so_a_reuniao(a["contato_id"], hoje) else "pendente"
         return "pendente"
+
+    def _so_a_reuniao(self, cid, hoje):
+        """Usuária de teste (17/12): respondeu "Ainda não" em "A reunião resolveu isso?" e o retorno ficou riscado em Tarefas, com a
+        ficha dizendo Hoje. Registrar a reunião, sozinho, não dá baixa no retorno que continua. Igual na demonstração (soAReuniao)."""
+        return bool(self._passo_vencido(cid)) and not any(e_contato(a) and a["quando"][:10] == hoje and (a["resultado"] or not a["google_event_id"])
+                                                          for a in self.atividades_de(cid))
 
     def mudar_plano(self, corpo):
         hoje = self.hoje()

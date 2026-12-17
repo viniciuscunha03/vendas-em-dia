@@ -505,7 +505,7 @@
           }
         }
       }
-      if (cid) usados[cid] = 1;
+      if (cid && (atraso || !soRascunho(cv))) usados[cid] = 1;  /* o rascunho dela não é o cliente esperando (igual ao servidor) */
     });
     esperaMao.forEach(function (x) { its.push(x[1]); desdeDe[x[1].id] = x[0]; });
     /* tarefa 10, etapa 6: só depois que ela configura o horário, quem espera além do limite vira urgente (igual ao servidor) */
@@ -529,7 +529,7 @@
     its = [];
     contatos.forEach(function (c) {
       if (c.proximo_data === h && !usados[c.id]) {
-        var evs = eventosHojeCom(c.id, h);
+        var evs = eventosHojeCom(c.id, h).filter(function (e) { return e.tipo !== "bloco"; });
         if (evs.length && (problemaAberto(c.id) || evs.some(function (e) { return e.fim > ag; }) || tarefaIgual(c.id, c.proximo_passo, h))) return;  /* igual ao servidor */
         usados[c.id] = 1;
         its.push(item("c-" + c.id, nomeCliente(c), c.proximo_passo || "Retorno de hoje", "hoje", 10, { tipo: "contato", contato_id: c.id }, "", true));
@@ -584,7 +584,8 @@
       b.itens.push(marcados[iid] === "pendente" ? itemQueVoltou(g.item) : Object.assign({}, g.item));
     });
     blocos.forEach(function (b) { b.itens.forEach(function (it) { it.estado = marcados[it.id] || estadoDerivado(it, h, ag);
-      if (it.acao.tipo === "email") { it.contatado_hoje = contatadoHoje(it.acao.contato_id); it.segue = it.acao.contato_id && it.estado === "feito" ? passoVencido(it.acao.contato_id) : ""; }
+      if (it.acao.tipo === "email") { it.contatado_hoje = contatadoHoje(it.acao.contato_id);
+        it.rascunho = soRascunho(um("conversas", it.acao.conversa_id)); it.segue = it.acao.contato_id && it.estado === "feito" ? passoVencido(it.acao.contato_id) : ""; }
       if (it.acao.tipo === "contato") it.como = it.estado === "feito" || it.estado === "sem_resposta" ? comoFoi(it.acao.contato_id, b.id, h) : ""; }); });
     var pri = sugestao("prioridades", "dia", parseInt(h.replace(/-/g, ""), 10));
     return { data: h, agora: ag.slice(11, 16), dia_rotulo: rotuloDia(h), jornada: jornada(), blocos: blocos,
@@ -614,7 +615,7 @@
       semPasso.push({ id: cid, nome: nome, passo: pr[0] || (s ? s.passo : ""), data: s ? s.data : "", sem_data: !!pr[0] });
     });
     var naLista = {};  /* o retorno de hoje que não está na lista (igual ao servidor) */
-    blocos.forEach(function (b) { b.itens.forEach(function (i) { if (/^(contato|email)$/.test(i.acao.tipo)) naLista[i.acao.contato_id] = 1; }); });
+    blocos.forEach(function (b) { b.itens.forEach(function (i) { if (i.acao.tipo === "contato" || (i.acao.tipo === "email" && (!i.rascunho || b.id === "b-atrasados"))) naLista[i.acao.contato_id] = 1; }); });
     var retornos = todos("contatos", null, porChaves("id")).filter(function (c) {
       var pr = proximoDoCliente(c), d = pr[1]; return d && d <= h && !naLista[c.id] && c.etapa !== "Encerrado" && !naoChamarDe(c) && !tarefaIgual(c.id, pr[0], d);
     }).map(function (c) { return { id: c.id, nome: nomeCliente(c), passo: proximoDoCliente(c)[0] || "Retorno de hoje" }; });
@@ -664,8 +665,11 @@
     if (t === "tarefa") { x = um("atividades", a.atividade_id); return x && x.feito ? "feito" : "pendente"; }
     if (t === "cobranca") { x = um("combinados", a.combinado_id); return x && (x.cumprido || x.cobrado_em.slice(0, 10) === h) ? "feito" : "pendente"; }
     if (t === "problema") { x = um("atividades", a.atividade_id); return x && x.feito ? "feito" : "pendente"; }
-    if (t === "contato") { x = ultimoContato(a.contato_id); return x && x.slice(0, 10) === h ? "feito" : "pendente"; }
+    if (t === "contato") { x = ultimoContato(a.contato_id); return x && x.slice(0, 10) === h && !soAReuniao(a.contato_id, h) ? "feito" : "pendente"; }
     return "pendente";
+  }
+  function soAReuniao(cid, h) {  /* igual a _so_a_reuniao */
+    return !!passoVencido(cid) && !atividadesDe(cid).some(function (a) { return eContato(a) && String(a.quando).slice(0, 10) === h && (!!a.resultado || !a.google_event_id); });
   }
   function mudarPlano(c) {
     var h = hoje(), p = planoHoje(), itens = {};
@@ -735,6 +739,10 @@
     var feitos = plano(h, "feitos", {}); if (feitos["c-" + cid]) { delete feitos["c-" + cid]; definirPlano(h, "feitos", feitos); }
     if (volta.tarefa) { atualizar("atividades", volta.tarefa, { feito: 0 }); tarefaMudou(volta.tarefa, false); }
     return !contatadoHoje(cid);
+  }
+  function soRascunho(cv) {  /* igual a _so_rascunho */
+    var ms = todos("mensagens", function (m) { return m.conversa_id === cv.id; }, porChaves("quando", "id"));
+    return !!cv.rascunho && (!ms.length || !!ms[ms.length - 1].minha);
   }
   function contatadoHoje(cid) { return !!cid && ultimoContato(cid).slice(0, 10) === hoje(); }
   function contatoNovo(cid) {
