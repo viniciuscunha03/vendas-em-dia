@@ -198,7 +198,7 @@ def sugestoes():
                 {"quem": "Nós", "tipo": "tarefa", "texto": "Mandar fotos dos potes com tampa dourada", "data": "2026-12-08", "trecho": ta("comb_fotos")},
                 {"quem": "Cliente", "tipo": "aguardando", "texto": "Mandar a lista do estoque atual", "data": "2026-12-09", "trecho": ta("comb_estoque")},
                 {"quem": "Nós", "tipo": "reuniao", "texto": "Reunião para fechar o pedido de dezembro", "data": "2026-12-14", "hora": "10:00", "duracao": 30, "trecho": ta("comb_reuniao")}],
-            "etapa": "Proposta enviada",
+            "etapa": "Em conversa",
             "tarefa": {"titulo": "Enviar tabela e sugestão de pedido", "data": "2026-12-09", "trecho": ta("comb_tabela")},
             "email": {"assunto": "Tabela nova e sugestão de pedido",
                       "corpo": "Oi, Marta, tudo bem?\n\nObrigada pela conversa de hoje. Como combinamos, te mando a tabela nova até quarta, com uma sugestão de itens que fecha o pedido mínimo, e as fotos dos potes com tampa dourada até amanhã.\n\nNa segunda, dia 14, às 10h, a gente fecha o pedido.\n\nBia, Serra Clara"}}}

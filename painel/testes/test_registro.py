@@ -148,7 +148,8 @@ class TestPosReuniao(unittest.TestCase):
     def test_confirmar_campo_a_campo(self):
         p = self.p
         s = chamar(p, "GET", "/api/pos/1")[1]["sugestao"]["conteudo"]
-        st, r = chamar(p, "POST", "/api/pos/1/confirmar", {"campos": {"etapa": s["etapa"]}, "quais": ["etapa"]})
+        self.assertEqual(s["etapa"], "Em conversa")  # descoberta de 16/12, defeito 8: nenhuma proposta saiu ainda
+        st, r = chamar(p, "POST", "/api/pos/1/confirmar", {"campos": {"etapa": "Proposta enviada"}, "quais": ["etapa"]})
         self.assertEqual(st, 200, r)
         self.assertEqual(p.reg.um("negocios", 1)["etapa"], "Proposta enviada")
         self.assertFalse(p.reg.um("eventos", 1)["registrado"])
@@ -167,7 +168,10 @@ class TestPosReuniao(unittest.TestCase):
         self.assertTrue(p.reg.um("eventos", 1)["registrado"])
         ficha = chamar(p, "GET", "/api/clientes/1")[1]
         self.assertIn("Resumo editado pela Bia.", [a["corpo"] for a in ficha["linha"]])
-        self.assertEqual(ficha["proximo_passo"], "Enviar tabela e sugestão de pedido")
+        # descoberta de 16/12, defeito 6: as 50 caixas que faltaram não saem da ficha sozinhas
+        self.assertEqual(ficha["proximo_passo"], "Dar retorno sobre a entrega atrasada do pedido 1011 e as 50 caixas que faltaram")
+        self.assertEqual(r["cumprir"], {"passo": True, "texto": ficha["proximo_passo"],
+                                        "depois": {"passo": "Enviar tabela e sugestão de pedido", "data": "2026-12-09"}})
         self.assertEqual(len(ficha["tarefas"]), 2)  # próxima tarefa e a que já existia; as dos combinados ficam em Combinados
         self.assertEqual(len(ficha["combinados"]["nos"]["abertos"]) + len(ficha["combinados"]["cliente"]["abertos"]), 5)  # 4 da reunião e 1 dos dados fictícios (27/11)
         conv = [c for c in chamar(p, "GET", "/api/caixa")[1]["grupos"][0]["conversas"] if c["cliente"] and c["cliente"]["id"] == 1]

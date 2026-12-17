@@ -105,9 +105,14 @@ class TestContatoCumpreRetorno(unittest.TestCase):
         self.assertEqual((st, r["erro"]), (400, "Escreva o próximo passo dessa data."))
         self.assertTrue(self.ficha()["atrasado"])  # nada gravado
 
-    def test_combinado_igual_ao_proximo_passo_fica_cumprido(self):
+    def reuniao_do_sergio(self):
+        # desde 17/12 o passo que a reunião não tratou continua na ficha: aqui ela já tinha tirado o de antes
         comb = [{"quem": "Nós", "tipo": "tarefa", "texto": "Ligar para o Sérgio", "data": "2026-12-07"}]
+        chamar(self.p, "POST", "/api/clientes/5/proximo", {"proximo_passo": "", "proximo_data": ""})
         chamar(self.p, "POST", "/api/pos/6/confirmar", {"campos": {"combinados": comb, "tarefa": {"titulo": "Ligar para o Sérgio", "data": "2026-12-07"}}, "quais": ["combinados", "tarefa"]})
+
+    def test_combinado_igual_ao_proximo_passo_fica_cumprido(self):
+        self.reuniao_do_sergio()
         self.assertEqual(len(self.ficha(5)["combinados_vencendo"]), 1)
         self.registrar(5)
         f = self.ficha(5)
@@ -225,8 +230,7 @@ class TestContatoCumpreRetorno(unittest.TestCase):
         self.assertEqual(self.lista(), [("b-atrasados", "pendente")])
 
     def test_respondeu_em_tarefas_cumpre_o_combinado_igual(self):
-        comb = [{"quem": "Nós", "tipo": "tarefa", "texto": "Ligar para o Sérgio", "data": "2026-12-07"}]
-        chamar(self.p, "POST", "/api/pos/6/confirmar", {"campos": {"combinados": comb, "tarefa": {"titulo": "Ligar para o Sérgio", "data": "2026-12-07"}}, "quais": ["combinados", "tarefa"]})
+        self.reuniao_do_sergio()
 
         def feitos():
             return len([1 for b in chamar(self.p, "GET", "/api/hoje")[1]["blocos"] if b["tipo"] != "fixo" for i in b["itens"] if i["acao"].get("contato_id") == 5 and i["estado"] == "feito"])

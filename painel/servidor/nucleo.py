@@ -15,7 +15,7 @@ from . import giro
 from . import promessas
 from . import sensivel
 from . import util as u
-from .reunioes import FORA_DA_AGENDA, PastaReunioes, Reunioes, dm
+from .reunioes import FORA_DA_AGENDA, PastaReunioes, Reunioes, dm, palavras_principais
 from .util import Erro
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -1175,7 +1175,18 @@ class Painel(Reunioes):
         r["sugestao"] = s if s and s["estado"] == "nova" and cv["estado"] == "precisa" else None
         r["rascunho_texto"] = cv["rascunho"]
         r["nao_chamar"] = bool(self._sem_resposta_possivel(cv, msgs))
+        r["falou_hoje"] = self._falou_depois_do_email(cv, msgs)
         return r
+
+    def _falou_depois_do_email(self, cv, msgs):
+        """Usuária de teste (16/12): a resposta pronta não sabia da ligação registrada no mesmo dia. Diz o contato de hoje feito
+        depois do e-mail que espera, para ela conferir o texto. Igual na demonstração (falouDepoisDoEmail)."""
+        cid = self.reg.primeiro("conversa", cv["id"], "contato")
+        if cv["estado"] != "precisa" or not cid or not msgs:
+            return ""
+        feitos = [a for a in self.atividades_de(cid) if e_contato(a) and a["resultado"] != "sem_resposta" and a["quando"][:10] == self.hoje()
+                  and a["quando"] >= msgs[-1]["quando"]]
+        return "%s, às %s" % (NOME_TIPO[feitos[-1]["tipo"]].lower(), feitos[-1]["quando"][11:16]) if feitos else ""
 
     def _sem_resposta_possivel(self, cv, msgs):
         """Quem pediu para não ser chamado só recebe resposta ao que escreveu: começar a conversa ou insistir, não. Vale para o
@@ -1802,15 +1813,15 @@ class Painel(Reunioes):
 
     def mudar_proximo(self, cid, corpo):
         c = self.contato(cid)
-        if corpo.get("feito") is True:
-            return self._proximo_feito(c)
         passo = u.limpo(corpo.get("proximo_passo"), 140, False, "próximo passo")
         data = u.data_valida(corpo.get("proximo_data"))
+        if corpo.get("feito") is True:  # com passo e data, o feito dá lugar a eles
+            return self._proximo_feito(c, passo, data)
         with self.reg.grupo("Próximo passo salvo"), self._feito_fica_no_dia():
             self.mudar_proximo_do_cliente(cid, passo, data)
         return {"ok": True, "mensagem": "Próximo passo salvo", "desfazer": True}
 
-    def _proximo_feito(self, c):
+    def _proximo_feito(self, c, novo="", nova_data=""):
         passo, data = self.proximo_do_cliente(c)
         if not passo:
             raise Erro("Este cliente não tem próximo passo para marcar como feito.")
@@ -1819,10 +1830,10 @@ class Painel(Reunioes):
         with self.reg.grupo("Próximo passo feito"), self._feito_fica_no_dia(
                 (c["id"], motivo_atraso(data, passo), data) if venceu and not self.nao_chamar(c) else None, "c-%d" % c["id"] if igual else ""):
             self._contato_novo(c["id"])
-            self._fechar_passo(c["id"], "", igual)
-        return {"ok": True, "mensagem": "Próximo passo feito", "desfazer": True}
+            self._fechar_passo(c["id"], novo, igual, nova_data)
+        return {"ok": True, "mensagem": "Próximo passo feito" + (". Agora: " + novo if novo else ""), "desfazer": True}
 
-    def _fechar_passo(self, cid, novo, igual):
+    def _fechar_passo(self, cid, novo, igual, nova_data=""):
         """O próximo passo foi feito: fica só o novo, se houver, e a tarefa ou o combinado igual fecha junto.
         O retorno vencido fica guardado: voltar o cliente para a lista devolve o passo (revisor, 15/12: voltava pendente
         citando um retorno que a ficha já não tinha). Com tarefa igual, quem volta é a tarefa."""
@@ -1830,7 +1841,7 @@ class Painel(Reunioes):
         data = self.proximo_do_cliente(c)[1]
         if data and data <= self.hoje() and not igual:
             self._guardar_retorno(c, data, None)
-        self.mudar_proximo_do_cliente(cid, novo, "")
+        self.mudar_proximo_do_cliente(cid, novo, nova_data)
         if igual:
             self.reg.atualizar("atividades", igual["id"], {"feito": 1})
             self.tarefa_mudou(igual["id"], True)
@@ -2018,6 +2029,10 @@ class Painel(Reunioes):
         ja = set(s["gravados"])
         if "ficha" in ja:
             return {"ok": True, "mensagem": "Já estava na ficha", "desfazer": False, "cliente_id": cid, "entrou": []}
+        if corpo.get("dispensar") is True:  # usuária de teste (16/12): "Falta levar para a ficha" não aceitava "não quero levar"
+            with self.reg.grupo("Nada levado para a ficha"):
+                self.reg.atualizar("sugestoes", s["id"], {"gravados": json.dumps(sorted(ja | {"ficha"}))})
+            return {"ok": True, "mensagem": "Nada levado para a ficha", "desfazer": True, "cliente_id": cid, "entrou": []}
 
         def marcados(nome, lista):
             v = corpo.get(nome)
@@ -2136,7 +2151,7 @@ class Painel(Reunioes):
             if not quais:
                 self.exigir_pode_chamar(self.reg.um("contatos", cid))
         hoje = self.hoje()
-        criado = {"tarefas": 0, "eventos": 0, "cobrancas": []}
+        criado, cumprir = {"tarefas": 0, "eventos": 0, "cobrancas": []}, None
         with self.reg.grupo("Reunião registrada"):
             for q in quais:
                 v = campos.get(q)
@@ -2174,7 +2189,11 @@ class Painel(Reunioes):
                                             google_event_id=ev["google_event_id"])
                         criado["tarefas"] += 1
                     if cid and livre:
-                        self.mudar_proximo_do_cliente(cid, titulo, data)
+                        pendente = self._passo_que_a_reuniao_nao_resolveu(cid, titulo, dados["ficha"])
+                        if pendente:
+                            cumprir = {"passo": True, "texto": pendente, "depois": {"passo": titulo, "data": data}}
+                        else:
+                            self.mudar_proximo_do_cliente(cid, titulo, data)
                 elif q == "email":
                     v = v or {}
                     assunto = u.limpo(v.get("assunto"), 160, True, "assunto")
@@ -2200,8 +2219,21 @@ class Painel(Reunioes):
             msg += ". " + levado["mensagem"]
         if sem_rascunho:
             msg += ". Sem rascunho de e-mail: pediu para não ser chamado"
-        return {"ok": True, "mensagem": msg, "desfazer": True, "gravados": sorted(ja), "criado": dict(criado, frase=frase),
-                "ficha_entrou": levado["entrou"] if levado else []}
+        if cumprir and not corpo.get("encerrar"):  # na tela Reunião registrada, a pergunta já diz
+            msg += ". O próximo passo da ficha continua: " + cumprir["texto"]
+        r = {"ok": True, "mensagem": msg, "desfazer": True, "gravados": sorted(ja), "criado": dict(criado, frase=frase),
+             "ficha_entrou": levado["entrou"] if levado else []}
+        return dict(r, cumprir=cumprir) if cumprir else r
+
+    def _passo_que_a_reuniao_nao_resolveu(self, cid, novo, ficha):
+        """Descoberta de 16/12, defeito 6: confirmar a reunião da Aurora trocava o próximo passo das 50 caixas que faltaram por
+        "Enviar tabela", sem avisar. O passo que a análise não deu como tratado (tarefa_antiga) continua na ficha, e a tela
+        pergunta se a reunião resolveu; a próxima tarefa já está em Tarefas. Igual na demonstração (passoNaoResolvido)."""
+        passo = self.proximo_do_cliente(self.reg.um("contatos", cid))[0]
+        ta = (ficha or {}).get("tarefa_antiga")
+        tratadas = [t["titulo"] for t in [ta] + ta["outras"]] if ta else []
+        igual = passo == novo or (palavras_principais(passo) or None) == palavras_principais(novo)  # "Confirmar a reposição" e "Confirmar reposição"
+        return passo if passo and not igual and passo not in tratadas else ""
 
     def _guardar_rascunho(self, cid, assunto, texto):
         conv = None

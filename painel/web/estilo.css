@@ -501,6 +501,7 @@ body.arrasto{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .tx-botoes{display:grid;grid-template-columns:2fr 1fr;gap:var(--e2)}
 .conferir{padding:var(--e3);display:grid;gap:var(--e2);font-size:var(--t-meta)}
 .ficha-sugere{display:flex;flex-direction:column;gap:var(--e2);padding:var(--e4)}
+.passo-pos{display:grid;gap:var(--e2);padding:var(--e4);font-size:var(--t-corpo)}
 .falta-ficha{display:grid;gap:var(--e1);margin:0;padding:var(--e3);border-radius:var(--raio);background:var(--toque)}
 .ficha-sugere .ficha-grupo ul{margin:var(--e1) 0 0;padding-left:var(--e4)}
 .ficha-sugere .ficha-grupo b{font-weight:var(--p-forte)}
@@ -901,7 +902,7 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
 /* passar o mouse: só em aparelho com ponteiro, para o toque não deixar fundo preso */
 @media (hover:hover){
   .icb:hover{background:var(--toque)}
-  .conta:hover{background:var(--papel)}
+  .conta:not(.ativo):hover{background:var(--papel)}
   .bt:hover{filter:brightness(.97)}
   .bt.cheio:hover{filter:brightness(1.08)}
   .bt.quieto:hover{background:var(--toque);filter:none}

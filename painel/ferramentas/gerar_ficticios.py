@@ -214,7 +214,7 @@ def gerar():
     ativ("tarefa", "Separar amostras de papel kraft", "", "2026-12-02T09:00", "Renata Prado", vence="2026-12-04", feito=0, negocio=2)
     ativ("whatsapp", "Oferta do kit", "Mandei fotos do kit presente de Natal.", "2026-12-03T18:10", "Camila Duarte", negocio=8)
     # tarefa 12: problema aberto da Marta (cenário lojista de 08/12, "silêncio e reclamação"); resolvido = feito
-    ativ("anotacao", "Problema aberto", "Entrega atrasada em 27/11 e pedido incompleto em 02/12.", "2026-11-27T18:45", "Marta Lins",
+    ativ("anotacao", "Problema aberto", "Entrega atrasada em 27/11 e pedido incompleto em 02/12.", "2026-12-02T10:12", "Marta Lins",
          feito=0, negocio=1, resultado="problema")
 
     # 14/12 (tarefa 6, sobra do revisor): tarefas feitas em outubro e novembro, para a evolução do placar ter histórico

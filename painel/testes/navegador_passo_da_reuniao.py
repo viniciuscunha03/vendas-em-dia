@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Teste no Chromium, na demonstração, em 390 e 1280 px (descoberta de 16/12, defeito 6, e sobras da usuária de teste).
+
+1. Confirmada a reunião da Aurora, a tela pergunta se ela resolveu o próximo passo de antes; Resolveu troca pela tarefa nova.
+2. Falta levar para a ficha aceita "Não levar nada".
+3. A resposta pronta da Caixa avisa do contato registrado hoje, com o Enviar à vista.
+
+Uso: python3 testes/navegador_passo_da_reuniao.py
+"""
+import os
+import sys
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, RAIZ)
+sys.path.insert(0, os.path.join(RAIZ, "ferramentas"))
+
+from playwright.sync_api import sync_playwright  # noqa: E402
+
+from testes.navegador import DEMO, contexto, vigiar  # noqa: E402
+from testes.navegador_confirmar_e_ficha import abrir_revisao  # noqa: E402
+
+CAPTURAS = os.environ.get("CAPTURAS", "")
+
+
+def pedir(pg, metodo, caminho, corpo=None):
+    return pg.evaluate("([m, c, b]) => window.BackendDemo.tratarSincrono(m, c, b || {})", [metodo, caminho, corpo])
+
+
+def a_vista(pg, sel):
+    """O centro do elemento está na tela e nada o cobre."""
+    cx = pg.locator(sel).bounding_box()
+    return bool(cx) and pg.evaluate("([x, y, s]) => { var e = document.elementFromPoint(x, y); return !!e && !!e.closest(s); }",
+                                    [cx["x"] + cx["width"] / 2, cx["y"] + cx["height"] / 2, sel])
+
+
+def rodar(b, largo, falhas):
+    nome = "1280" if largo else "390"
+    c = contexto(b, largo)
+    pg = c.new_page()
+    erros, fora = vigiar(pg, "file://")
+
+    def conferir(certo, frase):
+        if not certo:
+            falhas.append("%s: %s" % (nome, frase))
+
+    def foto(qual):
+        if CAPTURAS:
+            pg.screenshot(path=os.path.join(CAPTURAS, "%s-%s.png" % (qual, nome)))
+
+    pg.goto(DEMO)
+    pg.wait_for_selector("#titulo-tela")
+    pg.evaluate("window.ATRASO_ANALISE = 0")
+    pedir(pg, "POST", "/api/reunioes/1/transcricao", {"origem": "pasta", "nome": "aurora-2026-12-07.vtt", "consentimento": True})
+    pedir(pg, "POST", "/api/reunioes/1/analisar")
+    pg.goto(DEMO + "#/pos/1")
+    pg.wait_for_selector("[data-k=pos-tudo]")
+    pg.wait_for_timeout(300)
+    foto("revisao")
+    pg.click("[data-k=pos-tudo]")
+    pg.wait_for_selector("[data-k=pos-passo]", timeout=5000)
+    pg.wait_for_timeout(300)
+    foto("pergunta")
+    conferir("50 caixas que faltaram" in pg.inner_text("[data-k=pos-passo]"), "a pergunta não diz qual é o passo")
+    conferir(a_vista(pg, "[data-k=pos-passo-sim]"), "o Resolveu não está à vista sem rolar")
+    conferir(pg.locator("[data-k=pos-ficha]").count() == 1 and a_vista(pg, "[data-k=pos-ficha]"), "o Ver ficha não está à vista sem rolar")
+    pg.click("[data-k=pos-passo-sim]")
+    pg.wait_for_timeout(400)
+    conferir(not pg.locator("[data-k=pos-passo]").count(), "a pergunta continua depois de respondida")
+    f = pedir(pg, "GET", "/api/clientes/1")["dados"]
+    conferir(f["proximo_passo"] == "Enviar tabela e sugestão de pedido", "o passo novo não entrou: " + f["proximo_passo"])
+    c.close()
+
+    c = contexto(b, largo)
+    pg = c.new_page()
+    abrir_revisao(pg, largo)
+    pg.evaluate("() => document.querySelectorAll('label.ficha-marca input:checked').forEach(e => e.click())")
+    pg.click("[data-k=pos-tudo]")
+    pg.wait_for_selector("[data-k=pos-nao-levar]", timeout=5000)
+    pg.wait_for_timeout(300)
+    pg.locator("[data-k=pos-nao-levar]").scroll_into_view_if_needed()
+    foto("falta-levar")
+    pg.click("[data-k=pos-nao-levar]")
+    pg.wait_for_timeout(400)
+    conferir(not pg.locator("[data-k=pos-falta-ficha]").count(), "o Falta levar para a ficha continua depois do Não levar nada")
+    conferir("Nada levado para a ficha" in pg.inner_text("body"), "não diz que nada foi levado")
+    c.close()
+
+    c = contexto(b, largo)
+    pg = c.new_page()
+    pg.goto(DEMO)
+    pg.wait_for_selector("#titulo-tela")
+    pedir(pg, "POST", "/api/clientes/6/registrar", {"tipo": "ligacao", "resultado": "respondeu", "texto": ""})
+    cv = next(x["id"] for g in pedir(pg, "GET", "/api/caixa")["dados"]["grupos"] for x in g["conversas"] if x["cliente"] and x["cliente"]["id"] == 6)
+    pg.goto(DEMO + "#/caixa/%d" % cv)
+    pg.wait_for_selector("[data-k=conv-falou]")
+    pg.wait_for_timeout(300)
+    foto("falou-hoje")
+    conferir("Você já falou hoje (ligação, às 10:4" in pg.inner_text("[data-k=conv-falou]"), "aviso do contato de hoje")
+    conferir(a_vista(pg, "[data-k=enviar]"), "com o aviso, o Enviar não está à vista")
+    conferir(not erros and not fora, "erros na página: %s %s" % (erros, fora))
+    c.close()
+
+
+def main():
+    falhas = []
+    with sync_playwright() as pw:
+        b = pw.chromium.launch()
+        for largo in (False, True):
+            rodar(b, largo, falhas)
+        b.close()
+    print("\n".join(falhas) if falhas else "Passo da reunião: tudo certo")
+    return 1 if falhas else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

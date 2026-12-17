@@ -462,6 +462,7 @@ function folhaProximo(f, nome, depois) {
   /* usuária de teste (17/12): amanhã ou daqui a uma semana num toque, sem abrir o calendário */
   var atalhos = el("div", { "class": "fila" }, [["Amanhã", 1], ["Em uma semana", 7]].map(function (x) {
     var d = dataMais(ESTADO.inicio.data, x[1]);
+    if (/^Dom|^Sáb/.test(rotuloDia(d))) { x[0] = "Segunda"; d = dataMais(d, /^Dom/.test(rotuloDia(d)) ? 1 : 2); }  /* fim de semana não é dia de trabalho */
     return botao(x[0] + ", " + d.slice(8, 10) + "/" + d.slice(5, 7), { "class": "bt quieto pequeno", k: "px-em-" + x[1] }, function () { data.value = d; });
   }));
   var erro = erroCampo();

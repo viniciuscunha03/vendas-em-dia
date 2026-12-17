@@ -35,7 +35,7 @@ class TestProblemaNoHoje(unittest.TestCase):
         self.assertEqual(it["titulo"], "Resolver o problema de Empório Aurora")
         self.assertIn("Entrega atrasada", it["motivo"])
         self.assertEqual(it["prioridade"], "urgente")
-        self.assertEqual(it["selo"], "Passou do prazo, era até 01/12")  # a entrega atrasada é de 27/11
+        self.assertEqual(it["selo"], "Passou do prazo, era até 04/12")  # a reclamação é de 02/12
 
     def test_prazo_no_dia_depois_e_passado(self):
         p = apoio.painel()

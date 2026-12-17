@@ -877,7 +877,7 @@
     "tipo": "anotacao",
     "titulo": "Problema aberto",
     "corpo": "Entrega atrasada em 27/11 e pedido incompleto em 02/12.",
-    "quando": "2026-11-27T18:45",
+    "quando": "2026-12-02T10:12",
     "vence": "",
     "feito": 0,
     "origem": "painel",
@@ -5183,7 +5183,7 @@
       }
      }
     ],
-    "etapa": "Proposta enviada",
+    "etapa": "Em conversa",
     "tarefa": {
      "titulo": "Enviar tabela e sugestão de pedido",
      "data": "2026-12-09",

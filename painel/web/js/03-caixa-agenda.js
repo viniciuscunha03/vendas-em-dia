@@ -121,6 +121,7 @@ function telaConversa(c, proxima) {
          no celular, só a origem e a hora, e a base vai para baixo, junto do aviso, para a resposta e o Enviar seguirem à vista */
       c.sugestao ? el("p", { "class": "origem" + (celular ? "" : " com-fontes") }, [icone("sugestao", 16), el("span", null, ["Sugestão do ", el("b", { text: c.sugestao.origem }), ", às " + c.sugestao.hora + (celular ? "." : ", com base em: " + semQuebra(c.sugestao.fontes.join(", ")) + ".")])])
         : (c.rascunho_texto ? el("p", { "class": "origem" }, [icone("sugestao", 16), el("span", { text: "Rascunho do pós-reunião." })]) : null),
+      c.falou_hoje && (c.sugestao || c.rascunho_texto) ? el("p", { "class": "nota falou-hoje", k: "conv-falou", text: "Você já falou hoje (" + c.falou_hoje + "). Confira se o texto ainda vale." }) : null,
       texto, erro,
       el("div", { "class": "compor-acoes" }, [enviar, celular ? null : quietos]),
       celular ? null : nota

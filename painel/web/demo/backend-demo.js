@@ -811,7 +811,14 @@
     r.sugestao = s && s.estado === "nova" && cv.estado === "precisa" ? s : null;
     r.rascunho_texto = cv.rascunho;
     r.nao_chamar = !!semRespostaPossivel(cv);
+    r.falou_hoje = falouDepoisDoEmail(cv);
     return r;
+  }
+  function falouDepoisDoEmail(cv) {  /* igual ao servidor, _falou_depois_do_email */
+    var cid = primeiro("conversa", cv.id, "contato"), msgs = todos("mensagens", function (m) { return m.conversa_id === cv.id; }, porChaves("quando", "id"));
+    if (cv.estado !== "precisa" || !cid || !msgs.length) return "";
+    var l = atividadesDe(cid).filter(function (a) { return eContato(a) && a.resultado !== "sem_resposta" && a.quando.slice(0, 10) === hoje() && a.quando >= msgs[msgs.length - 1].quando; }), u = l[l.length - 1];
+    return u ? NOME_TIPO[u.tipo].toLowerCase() + ", às " + u.quando.slice(11, 16) : "";
   }
   /* quem pediu para não ser chamado só recebe resposta ao que escreveu (igual ao servidor, _sem_resposta_possivel) */
   function semRespostaPossivel(cv) {
@@ -1202,22 +1209,22 @@
     return r;
   }
   function mudarProximo(cid, b) {
-    var c = contato(cid); if (b.feito === true) return proximoFeito(c);
-    var passo = limpo(b.proximo_passo, 140, false, "próximo passo"), data = dataValida(b.proximo_data);
+    var c = contato(cid), passo = limpo(b.proximo_passo, 140, false, "próximo passo"), data = dataValida(b.proximo_data);
+    if (b.feito === true) return proximoFeito(c, passo, data);
     grupo("Próximo passo salvo", function () { feitoFicaNoDia(function () { mudarProximoDoCliente(cid, passo, data); }); });
     return { ok: true, mensagem: "Próximo passo salvo", desfazer: true };
   }
-  function proximoFeito(c) {
+  function proximoFeito(c, novo, novaData) {
     var pr = proximoDoCliente(c); if (!pr[0]) throw new Erro("Este cliente não tem próximo passo para marcar como feito.");
     var igual = tarefaIgual(c.id, pr[0], pr[1]), venceu = !!pr[1] && pr[1] <= hoje();
-    grupo("Próximo passo feito", function () { feitoFicaNoDia(function () { contatoNovo(c.id); fecharPasso(c.id, "", igual); },
+    grupo("Próximo passo feito", function () { feitoFicaNoDia(function () { contatoNovo(c.id); fecharPasso(c.id, novo, igual, novaData); },
       venceu && !naoChamarDe(c) ? [c.id, motivoAtraso(pr[1], pr[0]), pr[1]] : null, igual ? "c-" + c.id : ""); });
-    return { ok: true, mensagem: "Próximo passo feito", desfazer: true };
+    return { ok: true, mensagem: "Próximo passo feito" + (novo ? ". Agora: " + novo : ""), desfazer: true };
   }
-  function fecharPasso(cid, novo, igual) {  /* igual a _fechar_passo */
+  function fecharPasso(cid, novo, igual, novaData) {  /* igual a _fechar_passo */
     var c = um("contatos", cid), data = proximoDoCliente(c)[1];
     if (data && data <= hoje() && !igual) guardarRetorno(c, data, null);
-    mudarProximoDoCliente(cid, novo, "");
+    mudarProximoDoCliente(cid, novo, novaData || "");
     if (igual) { atualizar("atividades", igual.id, { feito: 1 }); tarefaMudou(igual.id, true); }
   }
   function whatsapp(cid) {
@@ -1323,7 +1330,7 @@
       quais = quais.filter(function (q) { return q !== "email"; });
       if (!quais.length) exigirPodeChamar(um("contatos", cid));
     }
-    var h = hoje(), origem = s ? "ia" : "painel", nid = n ? n.id : null, cr = { tarefas: 0, eventos: 0, cobrancas: [] }, levado = null;
+    var h = hoje(), origem = s ? "ia" : "painel", nid = n ? n.id : null, cr = { tarefas: 0, eventos: 0, cobrancas: [] }, levado = null, cumprir = null;
     grupo("Reunião registrada", function () {
       quais.forEach(function (q) {
         var v = campos[q];
@@ -1344,7 +1351,9 @@
           var igual = tarefaIgual(cid, tt, td);
           if (igual) tt = igual.titulo;
           else { novaAtividade("tarefa", tt, "", cid, nid, { vence: td, feito: 0, origem: origem, externos: { google_event_id: ev.google_event_id } }); cr.tarefas++; }
-          if (cid && livre) mudarProximoDoCliente(cid, tt, td);
+          var pendente = cid && livre ? passoNaoResolvido(cid, tt, d.ficha) : "";
+          if (pendente) cumprir = { passo: true, texto: pendente, depois: { passo: tt, data: td } };
+          else if (cid && livre) mudarProximoDoCliente(cid, tt, td);
         } else if (q === "email") {
           v = v || {};
           var as = limpo(v.assunto, 160, true, "assunto"), co = limpo(v.corpo, 5000, true, "texto do e-mail");
@@ -1365,8 +1374,18 @@
     var frase = fraseCriado(cr), msg = (quais.length > 1 ? "Reunião registrada" : "Campo gravado") + (frase ? ": " + frase : "");
     if (levado && levado.entrou.length) msg += ". " + levado.mensagem;
     if (semRascunho) msg += ". Sem rascunho de e-mail: pediu para não ser chamado";
-    return { ok: true, mensagem: msg, desfazer: true, gravados: Object.keys(ja).sort(),
+    if (cumprir && !b.encerrar) msg += ". O próximo passo da ficha continua: " + cumprir.texto;
+    var r = { ok: true, mensagem: msg, desfazer: true, gravados: Object.keys(ja).sort(),
       criado: { tarefas: cr.tarefas, eventos: cr.eventos, cobrancas: cr.cobrancas, frase: frase }, ficha_entrou: levado ? levado.entrou : [] };
+    if (cumprir) r.cumprir = cumprir;
+    return r;
+  }
+  /* o passo que a análise não deu como tratado continua na ficha (igual ao servidor, _passo_que_a_reuniao_nao_resolveu) */
+  function passoNaoResolvido(cid, novo, ficha) {
+    var passo = proximoDoCliente(um("contatos", cid))[0], ta = ficha && ficha.tarefa_antiga;
+    var tratadas = ta ? [ta].concat(ta.outras).map(function (t) { return t.titulo; }) : [];
+    var a = Object.keys(palavrasPrincipais(passo)).sort().join(" "), igual = passo === novo || (!!a && a === Object.keys(palavrasPrincipais(novo)).sort().join(" "));
+    return passo && !igual && tratadas.indexOf(passo) < 0 ? passo : "";
   }
   /* tarefa 16 (rodada das 4h de 11/12): leva para a ficha o que a vendedora deixou marcado; igual a servidor/nucleo.py pos_para_ficha */
   function posParaFicha(id, b) {
@@ -1375,6 +1394,11 @@
     if (d.conferencia && !d.conferencia.bate) throw new Erro("A análise não bate com a conversa. Confira antes de levar para a ficha.");
     var ja = {}; s.gravados.forEach(function (q) { ja[q] = 1; });
     if (ja.ficha) return { ok: true, mensagem: "Já estava na ficha", desfazer: false, cliente_id: cid, entrou: [] };
+    if (b.dispensar === true) {  /* não quero levar (igual ao servidor) */
+      ja.ficha = 1;
+      grupo("Nada levado para a ficha", function () { atualizar("sugestoes", s.id, { gravados: JSON.stringify(Object.keys(ja).sort()) }); });
+      return { ok: true, mensagem: "Nada levado para a ficha", desfazer: true, cliente_id: cid, entrou: [] };
+    }
     function marcados(nome, lista) {
       var v = b[nome]; if (!Array.isArray(v)) return [];
       var u = {}; v.forEach(function (i) { if (typeof i === "number" && i % 1 === 0 && i >= 0 && i < lista.length) u[i] = 1; });
