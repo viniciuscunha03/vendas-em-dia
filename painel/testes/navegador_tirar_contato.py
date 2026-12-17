@@ -42,6 +42,11 @@ def rodar(b, largo, falhas, tamanho=None):
         if CAPTURAS:
             pg.screenshot(path=os.path.join(CAPTURAS, "%s-%s.png" % (qual, nome)))
 
+    def largura_do_texto(quando):
+        """Revisor (17/12): o Tirar caía na coluna do ícone e espremia o texto do contato em uma palavra por linha."""
+        li, tx = pg.evaluate("() => { var l = document.querySelector('.ev-t:has([data-k^=f-tirar])'); return [l.offsetWidth, l.querySelector('.l1').offsetWidth]; }")
+        conferir(tx > li * .7, "%s, o texto do contato fica espremido: %d de %d" % (quando, tx, li))
+
     abrir(pg, 4)
     pg.click("[data-k=f-registrar]")
     for res, frase in (("respondeu", "fica feito"), ("sem_resposta", "continua esperando"), ("anotar", "Fica só a anotação")):
@@ -59,6 +64,7 @@ def rodar(b, largo, falhas, tamanho=None):
     pg.locator("[data-k=f-tirar]").scroll_into_view_if_needed()
     pg.wait_for_timeout(200)
     foto("tirar")
+    largura_do_texto("com o Tirar")
     cx = pg.locator("[data-k=f-tirar]").bounding_box()
     conferir(largo or cx["height"] >= 44, "Tirar com alvo pequeno: %s" % cx)
     pg.click("[data-k=f-tirar]")
@@ -70,6 +76,9 @@ def rodar(b, largo, falhas, tamanho=None):
     pg.evaluate("atualizar()")
     pg.wait_for_selector("[data-k=f-tirar-nao]")
     conferir(not pg.locator("[data-k=f-tirar]").count(), "deixa tirar com a ficha já mudada")
+    pg.locator("[data-k=f-tirar-nao]").scroll_into_view_if_needed()
+    foto("tirar-nao")
+    largura_do_texto("com o aviso")
 
     comb = [{"quem": "Nós", "tipo": "tarefa", "texto": "Mandar o orçamento das caixas", "data": "2026-12-09"},
             {"quem": "Nós", "tipo": "tarefa", "texto": "Confirmar a entrega em duas vezes", "data": "2026-12-11"}]

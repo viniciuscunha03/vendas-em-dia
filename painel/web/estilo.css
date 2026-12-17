@@ -408,8 +408,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .ev-t .l1 b{font-weight:var(--p-medio)}
 .ev-t .l1 .q{font-size:var(--t-meta);color:var(--suave);margin-left:auto}
 .reg-venceu{scroll-margin-bottom:calc(var(--alvo) + var(--e6))}
-.ev-t .tirar{justify-self:start;padding-left:0}
-.ev-t .nota{margin:0}
+.ev-t .tirar,.ev-t .tirar-nao{grid-column:2;justify-self:start;margin:0;padding-left:0}
 .ev-t .c{white-space:pre-wrap;font-size:var(--t-corpo);overflow-wrap:anywhere}
 .ev-t .o{font-size:var(--t-meta);color:var(--suave)}
 .tarefa-l{display:flex;align-items:center;gap:6px;min-height:52px;border-top:1px solid var(--traco)}

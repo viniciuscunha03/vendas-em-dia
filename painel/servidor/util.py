@@ -1,11 +1,12 @@
 """Utilidades comuns: datas, rótulos, dinheiro e limpeza de texto. Espelhadas em web/backend-demo.js."""
 import re
 import unicodedata
-from datetime import date, datetime, timedelta
-from email.utils import parseaddr
-from zoneinfo import ZoneInfo
+from datetime import date, datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 
-BRASILIA = ZoneInfo("America/Sao_Paulo")
+BRASILIA = timezone(timedelta(hours=-3))  # sem horário de verão desde 2019; não depende da base de fusos do computador
+_ENTRE_SINAIS = re.compile(r"<([^<>\s]+@[^<>\s]+)>")
+_ENDERECO = re.compile(r"[^\s<>,;\"()]+@[^\s<>,;\"()]+")
 
 DIAS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
 MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
@@ -151,14 +152,25 @@ def sem_acento(t):
     return "".join(c for c in unicodedata.normalize("NFD", str(t or "")) if unicodedata.category(c) != "Mn").lower()
 
 
+def enderecos(t):
+    """Todos os endereços, sem os nomes e em minúsculas: "Rezende, Caio <CAIO@loja.example>, socio@loja.example" traz dois.
+    O e-mail de verdade traz o nome junto, às vezes com vírgula. Igual na demonstração."""
+    t = str(t or "").lower()
+    return _ENTRE_SINAIS.findall(t) + _ENDERECO.findall(re.sub(r'"[^"]*"|<[^<>]*>', " ", t))
+
+
 def endereco(t):
-    """Só o endereço, em minúsculas: "Caio <CAIO@loja.example>" vira "caio@loja.example". O e-mail de verdade traz o nome junto."""
-    return parseaddr(str(t or ""))[1].strip().lower()
+    return (enderecos(t) or [""])[0]
 
 
 def hora_de_brasilia(q):
-    """A hora que vem de fora, em "AAAA-MM-DDTHH:MM" de Brasília. Sem fuso escrito, já é a de Brasília."""
-    d = datetime.fromisoformat(str(q).strip().replace("Z", "+00:00"))
+    """A hora que vem de fora ("2026-12-07T12:30:00Z" ou "Mon, 7 Dec 2026 12:30:00 +0000"), em "AAAA-MM-DDTHH:MM" de
+    Brasília. Sem fuso escrito, já é a de Brasília. Se não der para ler, devolve "". Igual na demonstração."""
+    q = str(q or "").strip()
+    try:
+        d = datetime.fromisoformat(q.replace("Z", "+00:00")) if q[:4].isdigit() else parsedate_to_datetime(q)
+    except (ValueError, TypeError):
+        return ""
     return agora_iso(d.astimezone(BRASILIA) if d.tzinfo else d)
 
 

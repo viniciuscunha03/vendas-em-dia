@@ -405,9 +405,10 @@ class Painel(Reunioes):
         conv = self.reg.achar("conversas", gmail_thread_id=t["thread_id"])
         # antes do Gmail real (revisor, 15/12): endereço com nome junto ou hora em outro fuso enganariam a trava de quem pediu
         # para não ser chamado e a conta da espera
-        msgs = [dict(m, de=u.endereco(m["de"]), para=u.endereco(m.get("para")), quando=u.hora_de_brasilia(m["quando"])) for m in t["mensagens"]]
+        # hora que não dá para ler vira a da chegada aqui: um e-mail estranho não para a leitura dos outros
+        msgs = [dict(m, de=u.endereco(m["de"]), quando=u.hora_de_brasilia(m["quando"]) or self.agora()) for m in t["mensagens"]]
         outro = next((m for m in msgs if m["de"] != self.eu), None)
-        outro_email = outro["de"] if outro else (msgs[0]["para"] if msgs else "")
+        outro_email = outro["de"] if outro else self._destino(msgs[0].get("para") if msgs else "")
         if not conv:
             cid = self.reg.inserir("conversas", {"gmail_thread_id": t["thread_id"], "assunto": t["assunto"],
                                                  "categoria": t.get("categoria", "principal"), "estado": "",
@@ -432,6 +433,13 @@ class Painel(Reunioes):
             else:
                 estado = "precisa"
             self.reg.atualizar("conversas", conv["id"], {"estado": estado, "ultima_em": ult["quando"]})
+
+    def _destino(self, para):
+        """Com quem é a conversa que ela começou. Entre vários, quem pediu para não ser chamado vem primeiro: a trava vale para
+        ele mesmo com outra pessoa no mesmo e-mail (revisor, 17/12). Igual na demonstração (destino)."""
+        l = [e for e in u.enderecos(para) if e != self.eu]
+        donos = ((e, self.contato_por_email(e)) for e in l)
+        return next((e for e, c in donos if c and self.nao_chamar(c)), l[0] if l else "")
 
     def _sincronizar_evento(self, e):
         ev = self.reg.achar("eventos", google_event_id=e["event_id"])
@@ -1212,6 +1220,8 @@ class Painel(Reunioes):
         trava = self._sem_resposta_possivel(cv, self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id"))
         if trava:
             self.exigir_pode_chamar(trava)
+        if not u.endereco(cv["outro_email"]):
+            raise Erro("Esta conversa está sem endereço de e-mail.")
         self._exigir_email_novo([cv], texto)
         with self.reg.grupo("E-mail enviado"):
             env = self.con["email"].enviar(cv["gmail_thread_id"], cv["outro_email"], "Re: " + cv["assunto"], texto, self.agora())

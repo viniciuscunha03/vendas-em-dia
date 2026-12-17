@@ -241,7 +241,7 @@ function telaFicha(id, lado) {
           /* rodada das 5h de 11/12 (vendedora: "não achei onde confirmar"): o lado pessoal a confirmar se resolve aqui */
           aConfirmar(a) ? botoesPessoal(a, "") : null,
           a.tirar === "pode" ? botao("Tirar, foi engano", { "class": "bt quieto pequeno tirar", k: "f-tirar", "aria-label": "Tirar, foi engano: " + a.titulo + " de hoje" }, function () { agir("POST", "/api/clientes/" + f.id + "/tirar", {}); })
-            : a.tirar ? el("p", { "class": "nota", k: "f-tirar-nao", text: "Não dá mais para tirar: a ficha mudou depois deste registro." }) : null]);
+            : a.tirar ? el("p", { "class": "nota tirar-nao", k: "f-tirar-nao", text: "Não dá mais para tirar: a ficha mudou depois deste registro." }) : null]);
       })) : el("p", { "class": "nota", text: "Nenhum contato registrado ainda." })]);
     var pr = f.proxima_reuniao;
     var combs = blocoCombinados(f.combinados, pr ? "Combinados abertos antes da reunião de " + pr.data_rotulo : "Combinados", !!pr);

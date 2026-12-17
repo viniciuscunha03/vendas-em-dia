@@ -179,7 +179,7 @@
     if (GRUPO !== null) return fn();
     var antes = JSON.stringify(S);
     GRUPO = { n: ++S.gseq, rotulo: rotulo, diario: [], desfeito: false };
-    try { var r = fn(); S.grupos.push(GRUPO); if (S.grupos.length > 20) S.grupos.shift(); GRUPO = null; guardar(); return r; }
+    try { var r = fn(); S.grupos = S.grupos.filter(function (g) { return !g.desfeito; }).concat([GRUPO]).slice(-60); GRUPO = null; guardar(); return r; }
     catch (e) { GRUPO = null; S = JSON.parse(antes); throw e; }
   }
   function semDiario(fn) { var a = GRUPO; GRUPO = -1; try { return fn(); } finally { GRUPO = a; } }
@@ -349,17 +349,27 @@
     S.sincronizado_em = agora();
     guardar();
   }
-  /* iguais a servidor/util.py endereco e hora_de_brasilia (Brasília é sempre 3 horas a menos: sem horário de verão desde 2019) */
-  function endereco(t) { t = String(t || ""); var m = /<([^<>]*)>\s*$/.exec(t); return (m ? m[1] : t).trim().toLowerCase(); }
+  /* iguais a servidor/util.py enderecos, endereco e hora_de_brasilia (Brasília é sempre 3 horas a menos: sem horário de verão desde 2019) */
+  function enderecos(t) {
+    t = String(t || "").toLowerCase();
+    var entre = (t.match(/<[^<>\s]+@[^<>\s]+>/g) || []).map(function (x) { return x.slice(1, -1); });
+    return entre.concat(t.replace(/"[^"]*"|<[^<>]*>/g, " ").match(/[^\s<>,;"()]+@[^\s<>,;"()]+/g) || []);
+  }
+  function endereco(t) { return enderecos(t)[0] || ""; }
   function horaDeBrasilia(q) {
-    q = String(q).trim();
-    if (!/(Z|[+-]\d{2}:?\d{2})$/.test(q.slice(10))) return q.slice(0, 16);
-    return new Date(new Date(q).getTime() - 3 * 3600000).toISOString().slice(0, 16);
+    q = String(q || "").trim();
+    if (/^\d{4}/.test(q) && !/(Z|[+-]\d{2}:?\d{2})$/.test(q.slice(10))) return isNaN(new Date(q)) ? "" : q.slice(0, 16);
+    var d = new Date(q).getTime();
+    return isNaN(d) ? "" : new Date(d - 3 * 3600000).toISOString().slice(0, 16);
+  }
+  function destino(para) {  /* igual a servidor/nucleo.py _destino */
+    var l = enderecos(para).filter(function (e) { return e !== EU; });
+    return l.filter(function (e) { var c = contatoPorEmail(e); return c && naoChamarDe(c); })[0] || l[0] || "";
   }
   function sincConversa(t) {
-    var conv = achar("conversas", { gmail_thread_id: t.thread_id }), msgs = t.mensagens.map(function (m) { return Object.assign({}, m, { de: endereco(m.de), para: endereco(m.para), quando: horaDeBrasilia(m.quando) }); });
+    var conv = achar("conversas", { gmail_thread_id: t.thread_id }), msgs = t.mensagens.map(function (m) { return Object.assign({}, m, { de: endereco(m.de), quando: horaDeBrasilia(m.quando) || agora() }); });
     var outro = null; msgs.forEach(function (m) { if (!outro && m.de !== EU) outro = m; });
-    var outroEmail = outro ? outro.de : (msgs.length ? msgs[0].para : "");
+    var outroEmail = outro ? outro.de : destino(msgs.length ? msgs[0].para : "");
     if (!conv) {
       var id = inserir("conversas", { gmail_thread_id: t.thread_id, assunto: t.assunto, categoria: t.categoria || "principal", estado: "", outro_nome: outro ? outro.nome || "" : "", outro_email: outroEmail });
       conv = um("conversas", id);
@@ -875,6 +885,7 @@
     var texto = limpo(c.corpo, 5000, true, "texto do e-mail"), cli = primeiro("conversa", cv.id, "contato");
     var trava = semRespostaPossivel(cv);
     if (trava) exigirPodeChamar(trava);
+    if (!endereco(cv.outro_email)) throw new Erro("Esta conversa está sem endereço de e-mail.");
     exigirEmailNovo([cv], texto);
     grupo("E-mail enviado", function () {
       var env = CON.email.enviar(cv.gmail_thread_id, cv.outro_email, "Re: " + cv.assunto, texto, agora());
@@ -2768,6 +2779,6 @@
     porcentagem: porcentagem,  /* para o teste do arredondamento (test_positivacao.py) */
     periodosEvolucao: periodosEvolucao,  /* para o teste dos períodos (test_evolucao.py) */
     respostaDoMes: respostaDoMes, frasePlacar: frasePlacar,  /* para o teste da frase (test_evolucao.py) */
-    endereco: endereco, horaDeBrasilia: horaDeBrasilia  /* test_email_de_fora.py */
+    enderecos: enderecos, horaDeBrasilia: horaDeBrasilia  /* test_email_de_fora.py */
   };
 })();

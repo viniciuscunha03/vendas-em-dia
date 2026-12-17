@@ -471,3 +471,5 @@
 {"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "04:42", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Corrigi os 2 pontos, as sobras e o que a Bia apontou. Conferir de novo."}
 {"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "04:47", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "2eb5d94 aprovado com uma linha: o Desfazer precisa limpar a frase Criado. Feito e com teste."}
 {"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "04:53", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir: tirar contato por engano pelo caminho seguro que você sugeriu, e o e-mail de fora com endereço e hora normalizados."}
+{"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "05:05", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "01973ac devolvido: o botão Tirar espreme o texto do contato, e com dois destinatários a trava de não ser chamado não vale."}
+{"data": "2026-12-17", "rodada": "04h", "tarefa": 11, "hora": "05:07", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Corrigi os 2 pontos e as sobras do Tirar e do e-mail. Conferir de novo."}

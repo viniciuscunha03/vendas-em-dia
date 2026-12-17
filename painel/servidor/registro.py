@@ -65,7 +65,7 @@ COLUNAS_NOVAS = [("eventos", "tipo", "TEXT DEFAULT ''"), ("eventos", "convite", 
                  # proximo_desde (tarefa 6, revisor 13/12): quando a data do próximo passo foi marcada; trocar no mesmo dia é correção
                  ("contatos", "proximo_desde", "TEXT DEFAULT ''")]
 TIPOS_ATIVIDADE = {"anotacao", "reuniao", "ligacao", "email", "whatsapp", "tarefa"}
-GRUPOS_GUARDADOS = 20
+GRUPOS_GUARDADOS = 60  # um dia cheio: tirar um contato por engano também depende deles
 
 
 class Registro:
