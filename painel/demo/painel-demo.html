@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dVfwWFr/oeQEUCC+I6SbpQV3djbskbdd8kq8YcwqhL0='; style-src 'sha256-k1ezYHcz2nH7H8uFM2M3gtK2TBdOeiGE8XIWeMnA7AE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-260wUU8nxue8EAyQ/QvzffBU1OHCn4xS6wNJ7VqV224='; style-src 'sha256-jvKGvwOeZ8kJrK5f4CBOiJWdvbmhU9wM7v+V1nG6uMw='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -242,7 +242,8 @@ button.h{border-radius:var(--raio);width:100%;text-align:right}
 .t{font-weight:var(--p-medio);font-size:var(--t-corpo);line-height:1.25;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .t .ic-fixo{display:inline-block;vertical-align:-3px;margin-right:6px;color:var(--suave)}
 .m{font-size:var(--t-meta);color:var(--suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;display:block}
-.m.m2{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
+.m.m2{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3}
+.m.m2.inteiro{-webkit-line-clamp:none;line-clamp:none}
 /* Tarefas (09/12 18h): na agenda do dia a linha de selos pode descer em vez de cortar ("2 penden..." em 390 px) */
 .linha > .l > .cx > .cab .m{white-space:normal}
 .m .nw{white-space:nowrap}
@@ -1893,7 +1894,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       if (!b) { b = Object.assign({}, g.bloco, { itens: [] }); blocos.push(b); }
       b.itens.push(marcados[iid] === "pendente" ? itemQueVoltou(g.item) : Object.assign({}, g.item));
     });
-    blocos.forEach(function (b) { b.itens.forEach(function (it) { it.estado = marcados[it.id] || estadoDerivado(it, h, ag);
+    blocos.forEach(function (b) { b.itens.forEach(function (it) { it.estado = marcados[it.id] || estadoDerivado(it, h, ag); it.vence_hoje = venceHoje(it.acao, h);
       if (it.acao.tipo === "email") { it.contatado_hoje = contatadoHoje(it.acao.contato_id);
         it.rascunho = soRascunho(um("conversas", it.acao.conversa_id)); it.segue = it.acao.contato_id && it.estado === "feito" ? passoVencido(it.acao.contato_id) : ""; }
       if (it.acao.tipo === "contato") it.como = it.estado === "feito" || it.estado === "sem_resposta" ? comoFoi(it.acao.contato_id, b.id, h) : ""; }); });
@@ -1904,6 +1905,11 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
   }
   /* iguais a servidor/nucleo.py _item_que_voltou e _contatos_do_dia */
   function passoVencido(cid) { var pr = proximoDoCliente(um("contatos", cid)); return pr[1] && pr[1] <= hoje() ? pr[0] : ""; }  /* igual a _passo_vencido */
+  function venceHoje(acao, h) {  /* igual a _vence_hoje */
+    if (acao.tipo === "tarefa") { var a = um("atividades", acao.atividade_id); return !!a && a.vence === h; }
+    var c = (acao.tipo === "contato" || acao.tipo === "email") && acao.contato_id ? um("contatos", acao.contato_id) : null;
+    return !!c && !naoChamarDe(c) && c.etapa !== "Encerrado" && proximoDoCliente(c)[1] === h;
+  }
   function itemQueVoltou(it) {
     var pr = it.acao.tipo === "contato" ? proximoDoCliente(um("contatos", it.acao.contato_id)) : ["", ""];
     if (!pr[0]) return Object.assign({}, it);
@@ -1928,7 +1934,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     blocos.forEach(function (b) { b.itens.forEach(function (i) { if (i.acao.tipo === "contato" || (i.acao.tipo === "email" && (!i.rascunho || b.id === "b-atrasados"))) naLista[i.acao.contato_id] = 1; }); });
     var retornos = todos("contatos", null, porChaves("id")).filter(function (c) {
       var pr = proximoDoCliente(c), d = pr[1]; return d && d <= h && !naLista[c.id] && c.etapa !== "Encerrado" && !naoChamarDe(c) && !tarefaIgual(c.id, pr[0], d);
-    }).map(function (c) { return { id: c.id, nome: nomeCliente(c), passo: proximoDoCliente(c)[0] || "Retorno de hoje" }; });
+    }).map(function (c) { return { id: c.id, nome: nomeCliente(c), passo: proximoDoCliente(c)[0] || "Retorno de hoje", vence_hoje: proximoDoCliente(c)[1] === h }; });
     return { outros: outros, sem_passo: semPasso, retornos: retornos };
   }
   function notaPedidaHoje(cid, h) { return atividadesDe(cid).some(function (a) { return a.resultado === "pesquisa" && String(a.quando).slice(0, 10) === h; }); }
@@ -2741,7 +2747,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     return { ficha: fichaDaAnalise(s ? s.conteudo : null, cid ? um("contatos", cid) : null, n), transcricao_origem: t ? t.origem : "",
       evento: { id: ev.id, titulo: ev.titulo, data_rotulo: rotuloDia(ev.inicio), inicio: ev.inicio.slice(11, 16), fim: ev.fim.slice(11, 16), local: ev.local, registrado: !!ev.registrado, passado: jaAconteceu(ev) },
       cliente: resumoCliente(cid), nao_chamar: !!cid && naoChamarDe(um("contatos", cid)), negocio: n ? { id: n.id, titulo: n.titulo, etapa: n.etapa, funil: n.funil } : null, etapas: n ? FUNIS[n.funil] : [], campos: CAMPOS_POS, sugestao: s,
-      transcricao: !!t, proposta_livre: primeiroLivre(maisDias(hoje(), 7), 45), criados: todos("combinados", function (k) { return k.evento_id === id; }, porChaves("id")).map(combT), conferencia: conf, proximo_passo: cid ? proximoDoCliente(um("contatos", cid))[0] : "" };
+      transcricao: !!t, proposta_livre: primeiroLivre(maisDias(hoje(), 7), 45), criados: todos("combinados", function (k) { return k.evento_id === id; }, porChaves("id")).map(combT), conferencia: conf, proximo_passo: cid ? proximoDoCliente(um("contatos", cid))[0] : "", rascunho_id: rascunhoDoCliente(cid) };
   }
   function posConfirmar(id, b) {
     var d = pos(id), ev = um("eventos", id), cid = d.cliente ? d.cliente.id : null, n = d.negocio, campos = b.campos || {};
@@ -2908,9 +2914,14 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var c = um("contatos", cid);
     return proximoDoCliente(c)[0] === ta.titulo && !naoChamarDe(c) ? [titulo, data] : null;
   }
-  function guardarRascunho(cid, assunto, texto) {
+  function conversaPrincipal(cid) {
     var conv = null;
     (cid ? associados("contato", cid, "conversa") : []).forEach(function (i) { var c = um("conversas", i); if (c && c.categoria === "principal" && (!conv || c.ultima_em > conv.ultima_em)) conv = c; });
+    return conv;
+  }
+  function rascunhoDoCliente(cid) { var conv = conversaPrincipal(cid); return conv && conv.rascunho ? conv.id : null; }  /* igual a _rascunho_do_cliente */
+  function guardarRascunho(cid, assunto, texto) {
+    var conv = conversaPrincipal(cid);
     if (conv) { atualizar("conversas", conv.id, { rascunho: texto, estado: "precisa" }); return conv.id; }
     var c = cid ? um("contatos", cid) : null;
     var id = inserir("conversas", { gmail_thread_id: "", assunto: assunto, categoria: "principal", estado: "precisa", ultima_em: agora(), outro_nome: c ? c.nome : "", outro_email: c ? c.email : "", rascunho: texto });
@@ -4877,7 +4888,7 @@ function resolvidosDoDia(D) {
   });
   /* usuária de teste (15/12): quem ela contatou sem estar na lista também conta */
   D.contatos.outros.forEach(function (x) { (x.como === "tentou" ? r.tentou : r.outros).push({ titulo: x.nome, estado: "feito", como: x.como, acao: { tipo: "contato", contato_id: x.id } }); });
-  D.contatos.retornos.forEach(function (x) { r.ficam.push({ titulo: x.nome, motivo: "Próximo passo: " + x.passo, estado: "pendente", prioridade: "hoje", acao: { tipo: "contato", contato_id: x.id } }); });
+  D.contatos.retornos.forEach(function (x) { r.ficam.push({ titulo: x.nome, motivo: "Próximo passo: " + x.passo, estado: "pendente", prioridade: "hoje", vence_hoje: x.vence_hoje, acao: { tipo: "contato", contato_id: x.id } }); });
   r.total = r.feitos.length + r.outros.length + r.tentou.length;
   return r;
 }
@@ -4916,7 +4927,7 @@ function fraseFechamento(r, terminou) {
 /* há quanto tempo o cliente espera, sem culpa: "3 dias de atraso" vira "esperando há 3 dias" */
 function esperaDe(it) {
   var m = /^(\d+) dias? de atraso$/.exec(it.selo || "");
-  return m ? "esperando há " + plural(+m[1], "dia", "dias") : (it.motivo || "");
+  return m ? (it.rascunho ? "retorno atrasado há " : "esperando há ") + plural(+m[1], "dia", "dias") : (it.motivo || "");
 }
 /* em poucas palavras, o que o cliente espera (o nome sozinho não diz nada) */
 function oQueEspera(it) {
@@ -4974,18 +4985,20 @@ function quaisFicam(D, r) {
     /* o motivo do item diz de quem é e por quê; retorno combinado não vale para todo mundo (revisor, 17/12) */
     linhas.push([it.titulo, it.segue ? "Retorno: " + it.segue : it.acao.tipo === "email" && !it.rascunho ? "E-mail: " + it.motivo : it.motivo]);
   });
-  return el("details", { "class": "dobra quais-ficam" }, [
+  var dobra = el("details", { "class": "dobra quais-ficam" }, [
     el("summary", { k: "fechar-quais" }, acima ? "Ver " + (outros.length > 1 ? "os outros " + outros.length : "o outro") : "Ver quais"),
     el("ul", null, linhas.map(function (x) {
       var o = Array.isArray(x[1]) ? x[1].join(", ") : x[1];
       return el("li", null, [el("b", { text: x[0] }), o ? el("span", { "class": "m", text: o }) : null]);
     }))]);
+  /* usuária de teste (17/12): no celular a lista abria atrás do botão Fechar o dia, e parecia que nada tinha aberto */
+  dobra.addEventListener("toggle", function () { if (dobra.open) dobra.scrollIntoView({ block: "start" }); });
+  return dobra;
 }
 /* usuária de teste (17/12): no dia seguinte, a surpresa de ver tudo atrasado; o aviso fica à vista, só quando algo com dia
-   marcado (retorno ou tarefa de hoje) vai atrasar */
+   marcado para hoje vai atrasar (o servidor diz qual) */
 function avisoAtrasa(r) {
-  return r.ficam.some(function (it) { return it.prioridade === "hoje" && /^(contato|tarefa)$/.test(it.acao.tipo) && !/^Sem pedido há|^Proposta enviada há/.test(it.motivo || ""); })
-    ? " O que era para hoje volta como atrasado." : "";
+  return r.ficam.some(function (it) { return it.vence_hoje; }) ? " O que era para hoje volta como atrasado." : "";
 }
 function folhaFecharDia() {
   var D = H.D, r = resolvidosDoDia(D), ficam = r.ficam.length;
@@ -5085,13 +5098,16 @@ function caixaMarca(it, fixo) {
       if (nota) { if (sim) avisar("Nota já pedida hoje", false); else folhaWhatsApp(it.acao.contato_id, true); return; }
       marcar(it.id, sim ? "pendente" : "feito", sim ? "Voltou para a lista: " + it.titulo : nome); } } }, el("i", null, icone(tentou ? "tel" : "check", 20)));
 }
+/* usuária de teste (17/12): o e-mail por mandar junto do retorno atrasado são duas coisas a fazer, e a linha mostra as duas (inteiro).
+   No celular, "1 dia de atraso. Retorno combinado para 07/12:" ocupava a linha e cortava o que fazer */
+function motivoNaLinha(it) { return String(it.motivo || "").replace("Retorno combinado para ", "Era para "); }
 function linhaItem(D, it) {
   return el("li", { "class": "it " + it.prioridade + (it.estado !== "pendente" ? " pronto" : "") + (soTentou(it) ? " tentou" : "") }, [
     el("button", { type: "button", "class": "toca", k: "abre:" + it.id, on: { click: function () { abrirItem(it); } } }, [
       el("span", { "class": "txt" }, [el("span", { "class": "t", text: it.titulo }),
         /* 11/12 (vendedora, 04h18): no celular a linha do retorno atrasado quebra em 2 linhas e não corta antes da data */
         /* 12/12 (revisor, 05h36): com os dois tempos de espera, a linha também quebra em 2, sem perder o assunto */
-        el("span", { "class": "m" + (/(^|\. )Retorno combinado/.test(it.motivo || "") || / do seu horário$/.test(it.selo || "") || it.acao.tipo === "problema" ? " m2" : "") }, [soTentou(it) ? "Tentou contato. " : it.selo && it.estado === "pendente" ? it.selo + ". " : "", it.motivo])]), icone("seta", 18)]),
+        el("span", { "class": "m" + (/(^|\. )Retorno combinado/.test(it.motivo || "") || / do seu horário$/.test(it.selo || "") || it.acao.tipo === "problema" ? " m2" : "") + (it.rascunho ? " inteiro" : "") }, [soTentou(it) ? "Tentou contato. " : it.selo && it.estado === "pendente" ? it.selo + ". " : "", motivoNaLinha(it)])]), icone("seta", 18)]),
     caixaMarca(it)
   ]);
 }
@@ -5561,7 +5577,7 @@ function telaConversa(c, proxima) {
       /* a origem da sugestão sem cortar: no computador, com a base em seguida (quebra a linha se precisar);
          no celular, só a origem e a hora, e a base vai para baixo, junto do aviso, para a resposta e o Enviar seguirem à vista */
       c.sugestao ? el("p", { "class": "origem" + (celular ? "" : " com-fontes") }, [icone("sugestao", 16), el("span", null, ["Sugestão do ", el("b", { text: c.sugestao.origem }), ", às " + c.sugestao.hora + (celular ? "." : ", com base em: " + semQuebra(c.sugestao.fontes.join(", ")) + ".")])])
-        : (c.rascunho_texto ? el("p", { "class": "origem" }, [icone("sugestao", 16), el("span", { text: "Rascunho do pós-reunião." })]) : null),
+        : (c.rascunho_texto ? el("p", { "class": "origem" }, [icone("sugestao", 16), el("span", { k: "conv-rascunho", text: "Rascunho do pós-reunião." + (!c.falou_hoje && /(^|\s)(hoje|amanhã|ontem)(?=$|[\s.,;:!?])/i.test(c.rascunho_texto) ? " Confira o dia: o texto diz hoje, ontem ou amanhã." : "") })]) : null),
       c.falou_hoje && (c.sugestao || c.rascunho_texto) ? el("p", { "class": "falou-hoje", k: "conv-falou", text: "Você já fez contato hoje (" + c.falou_hoje + "). Confira se o texto ainda vale." }) : null,
       texto, erro,
       el("div", { "class": "compor-acoes" }, [enviar, celular ? null : quietos]),
@@ -6528,8 +6544,8 @@ var PE_PESSOAL = null;
 /* usuária de teste (12/12, 11h: "dois Levar para a ficha e um Confirmar tudo, não sei qual tocar"): Confirmar tudo leva
    junto o que está marcado no bloco da ficha; o bloco da revisão perde o botão próprio e fica um Levar para a ficha só. */
 /* usuária de teste (16/12): a frase era comprida; saiu a repetição, ficou a promessa do lado pessoal */
-var PE_DIZ = "Confirmar tudo grava a revisão, com as tarefas, e leva à ficha o marcado; o lado pessoal só se marcar. Levar para a ficha não confirma as tarefas.";
-var PE_DIZ_SO = "Confirmar tudo grava a revisão inteira, com as tarefas.";
+var PE_DIZ = "Confirmar tudo grava a revisão, com as tarefas e sem enviar nada ao cliente, e leva à ficha o marcado; o lado pessoal só se marcar. Levar para a ficha não confirma as tarefas.";
+var PE_DIZ_SO = "Confirmar tudo grava a revisão inteira, com as tarefas e sem enviar nada ao cliente.";
 /* usuária de teste (12/12, 11h): marcou o lado pessoal, tocou Confirmar tudo e as caixas voltaram desmarcadas.
    As marcas desta reunião ficam guardadas enquanto a página está aberta, para a tela seguinte mostrar o que ela marcou. */
 var MARCAS_POS = {};
@@ -6871,7 +6887,7 @@ TELAS.pos = function (args) {
         /* revisor (14/12, 11h05): os atalhos vêm antes da lista, para o Ver ficha ficar acima da barra de abas no celular */
         el("div", { "class": "fila" }, [
           convite ? botao("Enviar convite para " + (r.cliente ? r.cliente.pessoa.split(" ")[0] : "o cliente"), { "class": fichaFalta ? "bt quieto" : "bt cheio", k: "pos-convite" }, function () { agir("POST", "/api/agenda/" + convite.agenda.id + "/convite", {}); }) : null,
-          gravados.indexOf("email") >= 0 && r.cliente ? link("Abrir rascunho do e-mail", "#/caixa", { "class": convite || fichaFalta ? "bt quieto" : "bt cheio", k: "pos-rascunho", on: { click: function () { CX.grupo = "precisa"; } } }) : null,
+          r.rascunho_id ? link("Abrir rascunho do e-mail", "#/caixa/" + r.rascunho_id, { "class": convite || fichaFalta ? "bt quieto" : "bt cheio", k: "pos-rascunho", on: { click: function () { CX.grupo = "precisa"; } } }) : null,
           link("Ver em Tarefas", "#/hoje", { "class": "bt quieto", k: "pos-hoje" }),
           noAlto ? null : verFicha,
           ultimaFoiReuniao(id) ? botao("Desfazer", { "class": "bt quieto", k: "pos-desfazer" }, function () { desfazer(); }) : null]),

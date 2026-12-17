@@ -20,6 +20,15 @@ from testes.navegador import DEMO, contexto, vigiar  # noqa: E402
 FOTOS = os.environ.get("FOTOS")
 
 
+REUNIAO_AURORA = """async () => {
+  await api('POST', '/api/reunioes/1/transcricao', {origem: 'pasta', nome: 'aurora-2026-12-07.vtt', consentimento: true});
+  await api('POST', '/api/reunioes/1/analisar', {});
+  var c = {};
+  for (var i = 0; i < 40 && !c.sugestao; i++) { c = await api('GET', '/api/pos/1'); await new Promise(r => setTimeout(r, 200)); }
+  await api('POST', '/api/pos/1/confirmar', {campos: c.sugestao.conteudo, quais: ['resumo', 'email'], encerrar: true});
+}"""
+
+
 def rodar(b, largo, falhas):
     nome = "1280" if largo else "390"
     c = contexto(b, largo)
@@ -142,6 +151,37 @@ def rodar(b, largo, falhas):
     pg.evaluate("() => { location.hash = '#/hoje'; }")
     pg.click("[data-k=topo-fechar]")
     conferir("o retorno continua" not in pg.inner_text("#folha"), "depois do Resolve o retorno ainda continua")
+    # o aviso do atraso vale pelo que sobra, não pela lista cheia (revisor, 17/12)
+    for sobra, avisa in (("i => i.acao.tipo === 'email' && i.vence_hoje", True), ("i => i.acao.tipo === 'email' && !i.vence_hoje", False)):
+        frase = pg.evaluate("() => avisoAtrasa({ficam: H.D.todos.filter(%s)})" % sobra)
+        conferir(bool(frase) == avisa, "aviso do atraso errado quando sobra só %s: %r" % (sobra, frase))
+    pg.keyboard.press("Escape")
+
+    # o rascunho da reunião: o botão abre a conversa da Aurora, e a lista aberta do Fechar o dia fica à vista
+    pg.evaluate(REUNIAO_AURORA)
+    ir("#/pos/1", "[data-k=pos-rascunho]")
+    foto("reuniao-registrada")
+    pg.click("[data-k=pos-rascunho]")
+    pg.wait_for_selector("[data-k=conv-rascunho]")
+    conferir("Empório Aurora" in pg.inner_text("main") or "Marta" in pg.inner_text("main"), "Abrir rascunho abriu a conversa de outro cliente")
+    foto("rascunho")
+    ir("#/hoje", "[data-k=topo-fechar]")
+    pg.click("[data-k=topo-fechar]")
+    pg.click("[data-k=fechar-quais]")
+    pg.wait_for_timeout(300)
+    vista = pg.evaluate("() => { var r = document.querySelector('.quais-ficam li').getBoundingClientRect(), b = document.querySelector('[data-k=fechar-sim]').getBoundingClientRect(); return [r.top, r.bottom, b.top]; }")
+    conferir(0 <= vista[0] and vista[1] <= vista[2], "a lista dos que ficam abre fora da vista: %s" % vista)
+    foto("fechar-aurora")
+    pg.keyboard.press("Escape")
+    pg.evaluate("() => { window.BackendDemo.tratarSincrono('POST', '/api/relogio', {dias: 1}); return atualizar(); }")
+    pg.click("[data-k='bloco:b-atrasados']")
+    pg.wait_for_selector("#itens-b-atrasados li")
+    pg.locator("#itens-b-atrasados").scroll_into_view_if_needed()
+    cortadas = pg.evaluate("() => [...document.querySelectorAll('#itens-b-atrasados .m')].filter(m => m.scrollHeight > m.clientHeight + 1).map(m => m.textContent)")
+    conferir(not [x for x in cortadas if "Falta você mandar" in x], "a linha do e-mail por mandar esconde o retorno atrasado: %s" % cortadas)
+    sem_acao = pg.evaluate("() => [...document.querySelectorAll('#itens-b-atrasados .m')].filter(m => /Retorno combinado para/.test(m.textContent)).length")
+    conferir(sem_acao == 0, "a linha do atrasado gasta espaço antes do que fazer")
+    foto("manha")
     c.close()
 
 

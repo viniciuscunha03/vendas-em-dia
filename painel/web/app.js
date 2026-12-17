@@ -757,7 +757,7 @@ function resolvidosDoDia(D) {
   });
   /* usuária de teste (15/12): quem ela contatou sem estar na lista também conta */
   D.contatos.outros.forEach(function (x) { (x.como === "tentou" ? r.tentou : r.outros).push({ titulo: x.nome, estado: "feito", como: x.como, acao: { tipo: "contato", contato_id: x.id } }); });
-  D.contatos.retornos.forEach(function (x) { r.ficam.push({ titulo: x.nome, motivo: "Próximo passo: " + x.passo, estado: "pendente", prioridade: "hoje", acao: { tipo: "contato", contato_id: x.id } }); });
+  D.contatos.retornos.forEach(function (x) { r.ficam.push({ titulo: x.nome, motivo: "Próximo passo: " + x.passo, estado: "pendente", prioridade: "hoje", vence_hoje: x.vence_hoje, acao: { tipo: "contato", contato_id: x.id } }); });
   r.total = r.feitos.length + r.outros.length + r.tentou.length;
   return r;
 }
@@ -796,7 +796,7 @@ function fraseFechamento(r, terminou) {
 /* há quanto tempo o cliente espera, sem culpa: "3 dias de atraso" vira "esperando há 3 dias" */
 function esperaDe(it) {
   var m = /^(\d+) dias? de atraso$/.exec(it.selo || "");
-  return m ? "esperando há " + plural(+m[1], "dia", "dias") : (it.motivo || "");
+  return m ? (it.rascunho ? "retorno atrasado há " : "esperando há ") + plural(+m[1], "dia", "dias") : (it.motivo || "");
 }
 /* em poucas palavras, o que o cliente espera (o nome sozinho não diz nada) */
 function oQueEspera(it) {
@@ -854,18 +854,20 @@ function quaisFicam(D, r) {
     /* o motivo do item diz de quem é e por quê; retorno combinado não vale para todo mundo (revisor, 17/12) */
     linhas.push([it.titulo, it.segue ? "Retorno: " + it.segue : it.acao.tipo === "email" && !it.rascunho ? "E-mail: " + it.motivo : it.motivo]);
   });
-  return el("details", { "class": "dobra quais-ficam" }, [
+  var dobra = el("details", { "class": "dobra quais-ficam" }, [
     el("summary", { k: "fechar-quais" }, acima ? "Ver " + (outros.length > 1 ? "os outros " + outros.length : "o outro") : "Ver quais"),
     el("ul", null, linhas.map(function (x) {
       var o = Array.isArray(x[1]) ? x[1].join(", ") : x[1];
       return el("li", null, [el("b", { text: x[0] }), o ? el("span", { "class": "m", text: o }) : null]);
     }))]);
+  /* usuária de teste (17/12): no celular a lista abria atrás do botão Fechar o dia, e parecia que nada tinha aberto */
+  dobra.addEventListener("toggle", function () { if (dobra.open) dobra.scrollIntoView({ block: "start" }); });
+  return dobra;
 }
 /* usuária de teste (17/12): no dia seguinte, a surpresa de ver tudo atrasado; o aviso fica à vista, só quando algo com dia
-   marcado (retorno ou tarefa de hoje) vai atrasar */
+   marcado para hoje vai atrasar (o servidor diz qual) */
 function avisoAtrasa(r) {
-  return r.ficam.some(function (it) { return it.prioridade === "hoje" && /^(contato|tarefa)$/.test(it.acao.tipo) && !/^Sem pedido há|^Proposta enviada há/.test(it.motivo || ""); })
-    ? " O que era para hoje volta como atrasado." : "";
+  return r.ficam.some(function (it) { return it.vence_hoje; }) ? " O que era para hoje volta como atrasado." : "";
 }
 function folhaFecharDia() {
   var D = H.D, r = resolvidosDoDia(D), ficam = r.ficam.length;
@@ -965,13 +967,16 @@ function caixaMarca(it, fixo) {
       if (nota) { if (sim) avisar("Nota já pedida hoje", false); else folhaWhatsApp(it.acao.contato_id, true); return; }
       marcar(it.id, sim ? "pendente" : "feito", sim ? "Voltou para a lista: " + it.titulo : nome); } } }, el("i", null, icone(tentou ? "tel" : "check", 20)));
 }
+/* usuária de teste (17/12): o e-mail por mandar junto do retorno atrasado são duas coisas a fazer, e a linha mostra as duas (inteiro).
+   No celular, "1 dia de atraso. Retorno combinado para 07/12:" ocupava a linha e cortava o que fazer */
+function motivoNaLinha(it) { return String(it.motivo || "").replace("Retorno combinado para ", "Era para "); }
 function linhaItem(D, it) {
   return el("li", { "class": "it " + it.prioridade + (it.estado !== "pendente" ? " pronto" : "") + (soTentou(it) ? " tentou" : "") }, [
     el("button", { type: "button", "class": "toca", k: "abre:" + it.id, on: { click: function () { abrirItem(it); } } }, [
       el("span", { "class": "txt" }, [el("span", { "class": "t", text: it.titulo }),
         /* 11/12 (vendedora, 04h18): no celular a linha do retorno atrasado quebra em 2 linhas e não corta antes da data */
         /* 12/12 (revisor, 05h36): com os dois tempos de espera, a linha também quebra em 2, sem perder o assunto */
-        el("span", { "class": "m" + (/(^|\. )Retorno combinado/.test(it.motivo || "") || / do seu horário$/.test(it.selo || "") || it.acao.tipo === "problema" ? " m2" : "") }, [soTentou(it) ? "Tentou contato. " : it.selo && it.estado === "pendente" ? it.selo + ". " : "", it.motivo])]), icone("seta", 18)]),
+        el("span", { "class": "m" + (/(^|\. )Retorno combinado/.test(it.motivo || "") || / do seu horário$/.test(it.selo || "") || it.acao.tipo === "problema" ? " m2" : "") + (it.rascunho ? " inteiro" : "") }, [soTentou(it) ? "Tentou contato. " : it.selo && it.estado === "pendente" ? it.selo + ". " : "", motivoNaLinha(it)])]), icone("seta", 18)]),
     caixaMarca(it)
   ]);
 }
@@ -1441,7 +1446,7 @@ function telaConversa(c, proxima) {
       /* a origem da sugestão sem cortar: no computador, com a base em seguida (quebra a linha se precisar);
          no celular, só a origem e a hora, e a base vai para baixo, junto do aviso, para a resposta e o Enviar seguirem à vista */
       c.sugestao ? el("p", { "class": "origem" + (celular ? "" : " com-fontes") }, [icone("sugestao", 16), el("span", null, ["Sugestão do ", el("b", { text: c.sugestao.origem }), ", às " + c.sugestao.hora + (celular ? "." : ", com base em: " + semQuebra(c.sugestao.fontes.join(", ")) + ".")])])
-        : (c.rascunho_texto ? el("p", { "class": "origem" }, [icone("sugestao", 16), el("span", { text: "Rascunho do pós-reunião." })]) : null),
+        : (c.rascunho_texto ? el("p", { "class": "origem" }, [icone("sugestao", 16), el("span", { k: "conv-rascunho", text: "Rascunho do pós-reunião." + (!c.falou_hoje && /(^|\s)(hoje|amanhã|ontem)(?=$|[\s.,;:!?])/i.test(c.rascunho_texto) ? " Confira o dia: o texto diz hoje, ontem ou amanhã." : "") })]) : null),
       c.falou_hoje && (c.sugestao || c.rascunho_texto) ? el("p", { "class": "falou-hoje", k: "conv-falou", text: "Você já fez contato hoje (" + c.falou_hoje + "). Confira se o texto ainda vale." }) : null,
       texto, erro,
       el("div", { "class": "compor-acoes" }, [enviar, celular ? null : quietos]),
@@ -2408,8 +2413,8 @@ var PE_PESSOAL = null;
 /* usuária de teste (12/12, 11h: "dois Levar para a ficha e um Confirmar tudo, não sei qual tocar"): Confirmar tudo leva
    junto o que está marcado no bloco da ficha; o bloco da revisão perde o botão próprio e fica um Levar para a ficha só. */
 /* usuária de teste (16/12): a frase era comprida; saiu a repetição, ficou a promessa do lado pessoal */
-var PE_DIZ = "Confirmar tudo grava a revisão, com as tarefas, e leva à ficha o marcado; o lado pessoal só se marcar. Levar para a ficha não confirma as tarefas.";
-var PE_DIZ_SO = "Confirmar tudo grava a revisão inteira, com as tarefas.";
+var PE_DIZ = "Confirmar tudo grava a revisão, com as tarefas e sem enviar nada ao cliente, e leva à ficha o marcado; o lado pessoal só se marcar. Levar para a ficha não confirma as tarefas.";
+var PE_DIZ_SO = "Confirmar tudo grava a revisão inteira, com as tarefas e sem enviar nada ao cliente.";
 /* usuária de teste (12/12, 11h): marcou o lado pessoal, tocou Confirmar tudo e as caixas voltaram desmarcadas.
    As marcas desta reunião ficam guardadas enquanto a página está aberta, para a tela seguinte mostrar o que ela marcou. */
 var MARCAS_POS = {};
@@ -2751,7 +2756,7 @@ TELAS.pos = function (args) {
         /* revisor (14/12, 11h05): os atalhos vêm antes da lista, para o Ver ficha ficar acima da barra de abas no celular */
         el("div", { "class": "fila" }, [
           convite ? botao("Enviar convite para " + (r.cliente ? r.cliente.pessoa.split(" ")[0] : "o cliente"), { "class": fichaFalta ? "bt quieto" : "bt cheio", k: "pos-convite" }, function () { agir("POST", "/api/agenda/" + convite.agenda.id + "/convite", {}); }) : null,
-          gravados.indexOf("email") >= 0 && r.cliente ? link("Abrir rascunho do e-mail", "#/caixa", { "class": convite || fichaFalta ? "bt quieto" : "bt cheio", k: "pos-rascunho", on: { click: function () { CX.grupo = "precisa"; } } }) : null,
+          r.rascunho_id ? link("Abrir rascunho do e-mail", "#/caixa/" + r.rascunho_id, { "class": convite || fichaFalta ? "bt quieto" : "bt cheio", k: "pos-rascunho", on: { click: function () { CX.grupo = "precisa"; } } }) : null,
           link("Ver em Tarefas", "#/hoje", { "class": "bt quieto", k: "pos-hoje" }),
           noAlto ? null : verFicha,
           ultimaFoiReuniao(id) ? botao("Desfazer", { "class": "bt quieto", k: "pos-desfazer" }, function () { desfazer(); }) : null]),

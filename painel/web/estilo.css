@@ -232,7 +232,8 @@ button.h{border-radius:var(--raio);width:100%;text-align:right}
 .t{font-weight:var(--p-medio);font-size:var(--t-corpo);line-height:1.25;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .t .ic-fixo{display:inline-block;vertical-align:-3px;margin-right:6px;color:var(--suave)}
 .m{font-size:var(--t-meta);color:var(--suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;display:block}
-.m.m2{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
+.m.m2{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3}
+.m.m2.inteiro{-webkit-line-clamp:none;line-clamp:none}
 /* Tarefas (09/12 18h): na agenda do dia a linha de selos pode descer em vez de cortar ("2 penden..." em 390 px) */
 .linha > .l > .cx > .cab .m{white-space:normal}
 .m .nw{white-space:nowrap}

@@ -145,6 +145,34 @@ class TestManhaSeguinte(unittest.TestCase):
             for x, a, b in zip(passos, py, js_passos(passos)):
                 self.assertEqual(a, b, x)
 
+    def test_diz_o_que_volta_atrasado(self):
+        """Revisor (17/12): o aviso do Fechar o dia sumia quando só sobravam e-mails de quem tem retorno hoje."""
+        passos = [HOJE, ENVIAR, HOJE, RESOLVE, HOJE]
+        py = [self.pedir(x) for x in passos]
+        it = itens(py[0])
+        com = {i["titulo"] for i in it.values() if i["vence_hoje"]}
+        self.assertTrue({"Loja Ninho", "Camila Duarte", "Armazém Dona Rita", "Marcos Vieira"} <= com, com)
+        # sem dia marcado para hoje, parado ou já atrasado: não volta como novidade
+        self.assertFalse({"Bistrô do Vale", "Compras Loja Flor", "Sabor do Campo", "Casa Pimenta", "Quitanda do Ipê"} & com, com)
+        self.assertTrue(itens(py[2])["m-4"]["vence_hoje"])  # respondido, com o retorno em aberto
+        self.assertFalse(itens(py[4])["m-4"]["vence_hoje"])
+        self.assertTrue(next(x for x in py[0]["contatos"]["retornos"] if x["id"] == AURORA)["vence_hoje"])
+        depois = {i["titulo"] for i in itens(self.pedir(AMANHA, HOJE)).values() if i["selo"] == "1 dia de atraso"}
+        self.assertTrue({"Camila Duarte", "Armazém Dona Rita"} <= depois and "Loja Ninho" not in depois, depois)
+        if shutil.which("node"):
+            for x, a, b in zip(passos, py, js_passos(passos)):
+                self.assertEqual(a, b, x)
+
+    def test_abrir_rascunho_leva_a_conversa_do_cliente(self):
+        """Na tela Reunião registrada, o botão abria a Caixa na conversa de outro cliente, com Enviar pronto."""
+        self.assertIsNone(self.pedir(["GET", "/api/pos/1"])["rascunho_id"])
+        conteudo = self.pedir(*AURORA_PRONTA)["sugestao"]["conteudo"]
+        pos = self.pedir(["POST", "/api/pos/1/confirmar", {"campos": conteudo, "quais": ["resumo", "email"], "encerrar": True}], ["GET", "/api/pos/1"])
+        cv = self.pedir(["GET", "/api/caixa/%d" % pos["rascunho_id"]])
+        self.assertEqual((cv["cliente"]["id"], cv["rascunho_texto"]), (AURORA, conteudo["email"]["corpo"]))
+        self.pedir(["POST", "/api/caixa/%d/enviar" % pos["rascunho_id"], {"corpo": "Oi, Marta."}])
+        self.assertIsNone(self.pedir(["GET", "/api/pos/1"])["rascunho_id"])  # enviado, o botão some
+
     def test_passo_feito_pergunta_o_combinado(self):
         self.assertEqual(self.pedir(["POST", "/api/clientes/1/proximo", {"feito": True}])["cumprir"]["texto"], "Verificar a entrega atrasada e dar retorno")
         self.assertNotIn("cumprir", self.pedir(["POST", "/api/clientes/4/proximo", {"feito": True}]))

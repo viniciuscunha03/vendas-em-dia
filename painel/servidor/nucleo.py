@@ -780,6 +780,7 @@ class Painel(Reunioes):
         for b in blocos:
             for it in b["itens"]:
                 it["estado"] = marcados.get(it["id"]) or self._estado_derivado(it, hoje, agora)
+                it["vence_hoje"] = self._vence_hoje(it["acao"], hoje)
                 if it["acao"]["tipo"] == "email":
                     it["contatado_hoje"] = self._contatado_hoje(it["acao"]["contato_id"])
                     cid, cv = it["acao"]["contato_id"], self.reg.um("conversas", it["acao"]["conversa_id"])
@@ -794,6 +795,15 @@ class Painel(Reunioes):
                            "mov": self.reg.plano(hoje, "mov", {}), "fechado": self.reg.plano(hoje, "fechado")},
                 "avisos": avisos, "contatos": self._contatos_do_dia(blocos),
                 "prioridades": ({"itens": pri["conteudo"]["itens"], "origem": pri["origem"], "hora": pri["hora"]} if pri else None)}
+
+    def _vence_hoje(self, acao, hoje):
+        """O que, se ficar, volta amanhã como atrasado: a tarefa de hoje e o cliente com retorno para hoje, mesmo quando ele está
+        na lista pelo e-mail (revisor, 17/12). Igual na demonstração (venceHoje)."""
+        if acao["tipo"] == "tarefa":
+            a = self.reg.um("atividades", acao["atividade_id"])
+            return bool(a) and a["vence"] == hoje
+        c = self.reg.um("contatos", acao["contato_id"]) if acao["tipo"] in ("contato", "email") and acao["contato_id"] else None
+        return bool(c) and not self.nao_chamar(c) and c["etapa"] != "Encerrado" and self.proximo_do_cliente(c)[1] == hoje
 
     def _item_que_voltou(self, it):
         """Revisor (16/12): o cliente devolvido à lista depois de ela escrever um passo novo ainda citava o retorno já feito.
@@ -838,7 +848,7 @@ class Painel(Reunioes):
             passo, data = self.proximo_do_cliente(c)
             if data and data <= hoje and c["id"] not in na_lista and c["etapa"] != "Encerrado" and not self.nao_chamar(c) \
                     and not self.tarefa_igual(c["id"], passo, data):  # a tarefa igual já está na lista
-                retornos.append({"id": c["id"], "nome": self.nome_cliente(c), "passo": passo or "Retorno de hoje"})
+                retornos.append({"id": c["id"], "nome": self.nome_cliente(c), "passo": passo or "Retorno de hoje", "vence_hoje": data == hoje})
         return {"outros": outros, "sem_passo": sem_passo, "retornos": retornos}
 
     def eventos_hoje_com(self, cid, hoje):
@@ -2116,7 +2126,14 @@ class Painel(Reunioes):
                 "negocio": {"id": n["id"], "titulo": n["titulo"], "etapa": n["etapa"], "funil": n["funil"]} if n else None,
                 "etapas": self.funis[n["funil"]] if n else [], "campos": CAMPOS_POS, "sugestao": s,
                 "transcricao": bool(t), "proposta_livre": self.primeiro_livre(u.mais_dias(self.hoje(), 7), 45),
-                "criados": criados, "conferencia": conferencia, "proximo_passo": self.proximo_do_cliente(co)[0] if co else ""}
+                "criados": criados, "conferencia": conferencia, "proximo_passo": self.proximo_do_cliente(co)[0] if co else "",
+                "rascunho_id": self._rascunho_do_cliente(cid)}
+
+    def _rascunho_do_cliente(self, cid):
+        """A conversa com o e-mail por mandar: "Abrir rascunho" abria a conversa de outro cliente (usuária de teste, 17/12).
+        Igual na demonstração (rascunhoDoCliente)."""
+        conv = self._conversa_principal(cid)
+        return conv["id"] if conv and conv["rascunho"] else None
 
     def ficha_da_analise(self, c, co, n):
         """Tarefa 16, item 4: o que a análise sugere para a ficha e que a vendedora confere (só mostra, não grava).
@@ -2370,12 +2387,16 @@ class Painel(Reunioes):
         igual = passo == novo or (palavras_principais(passo) or None) == palavras_principais(novo)  # "Confirmar a reposição" e "Confirmar reposição"
         return passo if passo and not igual and passo not in tratadas else ""
 
-    def _guardar_rascunho(self, cid, assunto, texto):
+    def _conversa_principal(self, cid):
         conv = None
         for i in self.reg.associados("contato", cid, "conversa") if cid else []:
             c = self.reg.um("conversas", i)
             if c and c["categoria"] == "principal" and (conv is None or c["ultima_em"] > conv["ultima_em"]):
                 conv = c
+        return conv
+
+    def _guardar_rascunho(self, cid, assunto, texto):
+        conv = self._conversa_principal(cid)
         if conv:
             self.reg.atualizar("conversas", conv["id"], {"rascunho": texto, "estado": "precisa"})
             return conv["id"]

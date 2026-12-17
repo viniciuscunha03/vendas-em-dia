@@ -583,7 +583,7 @@
       if (!b) { b = Object.assign({}, g.bloco, { itens: [] }); blocos.push(b); }
       b.itens.push(marcados[iid] === "pendente" ? itemQueVoltou(g.item) : Object.assign({}, g.item));
     });
-    blocos.forEach(function (b) { b.itens.forEach(function (it) { it.estado = marcados[it.id] || estadoDerivado(it, h, ag);
+    blocos.forEach(function (b) { b.itens.forEach(function (it) { it.estado = marcados[it.id] || estadoDerivado(it, h, ag); it.vence_hoje = venceHoje(it.acao, h);
       if (it.acao.tipo === "email") { it.contatado_hoje = contatadoHoje(it.acao.contato_id);
         it.rascunho = soRascunho(um("conversas", it.acao.conversa_id)); it.segue = it.acao.contato_id && it.estado === "feito" ? passoVencido(it.acao.contato_id) : ""; }
       if (it.acao.tipo === "contato") it.como = it.estado === "feito" || it.estado === "sem_resposta" ? comoFoi(it.acao.contato_id, b.id, h) : ""; }); });
@@ -594,6 +594,11 @@
   }
   /* iguais a servidor/nucleo.py _item_que_voltou e _contatos_do_dia */
   function passoVencido(cid) { var pr = proximoDoCliente(um("contatos", cid)); return pr[1] && pr[1] <= hoje() ? pr[0] : ""; }  /* igual a _passo_vencido */
+  function venceHoje(acao, h) {  /* igual a _vence_hoje */
+    if (acao.tipo === "tarefa") { var a = um("atividades", acao.atividade_id); return !!a && a.vence === h; }
+    var c = (acao.tipo === "contato" || acao.tipo === "email") && acao.contato_id ? um("contatos", acao.contato_id) : null;
+    return !!c && !naoChamarDe(c) && c.etapa !== "Encerrado" && proximoDoCliente(c)[1] === h;
+  }
   function itemQueVoltou(it) {
     var pr = it.acao.tipo === "contato" ? proximoDoCliente(um("contatos", it.acao.contato_id)) : ["", ""];
     if (!pr[0]) return Object.assign({}, it);
@@ -618,7 +623,7 @@
     blocos.forEach(function (b) { b.itens.forEach(function (i) { if (i.acao.tipo === "contato" || (i.acao.tipo === "email" && (!i.rascunho || b.id === "b-atrasados"))) naLista[i.acao.contato_id] = 1; }); });
     var retornos = todos("contatos", null, porChaves("id")).filter(function (c) {
       var pr = proximoDoCliente(c), d = pr[1]; return d && d <= h && !naLista[c.id] && c.etapa !== "Encerrado" && !naoChamarDe(c) && !tarefaIgual(c.id, pr[0], d);
-    }).map(function (c) { return { id: c.id, nome: nomeCliente(c), passo: proximoDoCliente(c)[0] || "Retorno de hoje" }; });
+    }).map(function (c) { return { id: c.id, nome: nomeCliente(c), passo: proximoDoCliente(c)[0] || "Retorno de hoje", vence_hoje: proximoDoCliente(c)[1] === h }; });
     return { outros: outros, sem_passo: semPasso, retornos: retornos };
   }
   function notaPedidaHoje(cid, h) { return atividadesDe(cid).some(function (a) { return a.resultado === "pesquisa" && String(a.quando).slice(0, 10) === h; }); }
@@ -1431,7 +1436,7 @@
     return { ficha: fichaDaAnalise(s ? s.conteudo : null, cid ? um("contatos", cid) : null, n), transcricao_origem: t ? t.origem : "",
       evento: { id: ev.id, titulo: ev.titulo, data_rotulo: rotuloDia(ev.inicio), inicio: ev.inicio.slice(11, 16), fim: ev.fim.slice(11, 16), local: ev.local, registrado: !!ev.registrado, passado: jaAconteceu(ev) },
       cliente: resumoCliente(cid), nao_chamar: !!cid && naoChamarDe(um("contatos", cid)), negocio: n ? { id: n.id, titulo: n.titulo, etapa: n.etapa, funil: n.funil } : null, etapas: n ? FUNIS[n.funil] : [], campos: CAMPOS_POS, sugestao: s,
-      transcricao: !!t, proposta_livre: primeiroLivre(maisDias(hoje(), 7), 45), criados: todos("combinados", function (k) { return k.evento_id === id; }, porChaves("id")).map(combT), conferencia: conf, proximo_passo: cid ? proximoDoCliente(um("contatos", cid))[0] : "" };
+      transcricao: !!t, proposta_livre: primeiroLivre(maisDias(hoje(), 7), 45), criados: todos("combinados", function (k) { return k.evento_id === id; }, porChaves("id")).map(combT), conferencia: conf, proximo_passo: cid ? proximoDoCliente(um("contatos", cid))[0] : "", rascunho_id: rascunhoDoCliente(cid) };
   }
   function posConfirmar(id, b) {
     var d = pos(id), ev = um("eventos", id), cid = d.cliente ? d.cliente.id : null, n = d.negocio, campos = b.campos || {};
@@ -1598,9 +1603,14 @@
     var c = um("contatos", cid);
     return proximoDoCliente(c)[0] === ta.titulo && !naoChamarDe(c) ? [titulo, data] : null;
   }
-  function guardarRascunho(cid, assunto, texto) {
+  function conversaPrincipal(cid) {
     var conv = null;
     (cid ? associados("contato", cid, "conversa") : []).forEach(function (i) { var c = um("conversas", i); if (c && c.categoria === "principal" && (!conv || c.ultima_em > conv.ultima_em)) conv = c; });
+    return conv;
+  }
+  function rascunhoDoCliente(cid) { var conv = conversaPrincipal(cid); return conv && conv.rascunho ? conv.id : null; }  /* igual a _rascunho_do_cliente */
+  function guardarRascunho(cid, assunto, texto) {
+    var conv = conversaPrincipal(cid);
     if (conv) { atualizar("conversas", conv.id, { rascunho: texto, estado: "precisa" }); return conv.id; }
     var c = cid ? um("contatos", cid) : null;
     var id = inserir("conversas", { gmail_thread_id: "", assunto: assunto, categoria: "principal", estado: "precisa", ultima_em: agora(), outro_nome: c ? c.nome : "", outro_email: c ? c.email : "", rascunho: texto });
