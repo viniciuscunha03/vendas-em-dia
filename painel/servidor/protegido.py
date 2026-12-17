@@ -17,7 +17,7 @@ _NUMEROS = re.compile("(?<![0-9])[+]?[(]?[0-9](?:[ .()/\u2013\u2014-]{0,2}[0-9])
 # o telefone falado: algarismo por algarismo ("nove, oito, oito") ou de dois em dois ("noventa e oito, oitenta e oito")
 _ALGARISMO = r"(?:zero|uma?|dois|duas|tr[eê]s|quatro|cinco|seis|meia|sete|oito|nove)"
 _DOIS = r"(?:dez|onze|doze|treze|quatorze|catorze|quinze|dezesseis|dezessete|dezoito|dezenove|(?:vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa)(?:\s+e\s+" + _ALGARISMO + r"\b)?)"
-_FALADO = re.compile(r"\b(?:" + _DOIS + "|" + _ALGARISMO + r")\b(?:[\s,.-]+(?:e\s+)?(?:" + _DOIS + "|" + _ALGARISMO + r")\b){3,}", re.I)
+_FALADO = re.compile(r"\b(?:" + _DOIS + "|" + _ALGARISMO + r")\b(?:[\s,;.-]+(?:e\s+)?(?:" + _DOIS + "|" + _ALGARISMO + r")\b){3,}", re.I)
 _PARTE_FALADA = re.compile(r"\b(?:(" + _DOIS + r")|" + _ALGARISMO + r")\b", re.I)
 # data, hora, dinheiro e milhar (até 99 milhões: com mais algarismos é telefone escrito com ponto) ficam legíveis: a busca de telefone só olha o que sobra entre eles
 _FICA = re.compile(r"((?<!\d)(?<!\d\.)(?:\d{4}-\d{2}-\d{2}|\d{1,2}([/.-])\d{1,2}\2\d{4}|\d{1,2}:\d{2}(?::\d{2})?|(?:\d{1,2}(?:\.\d{3}){2}|\d{1,3}\.\d{3})(?:,\d+)?|\d+,\d+)(?![\d]|[.-]\d))")
@@ -28,10 +28,13 @@ _LIGACOES = {"da", "de", "do", "das", "dos", "e", "a", "o"}
 _TIPOS = set("""emporio bistro casa mercado quitanda armazem padaria cafe mercearia sabor cantina doceria venda loja floricultura papelaria
 feira doces atelie restaurante mercadinho lanchonete bar confeitaria boutique distribuidora comercial presentes""".split())
 
-# palavra do dia a dia que também é nome: só vale com a inicial maiúscula. As curtas, sem acento, porque a busca não olha acento
-_COMUNS = set("""rosa flor clara branca vitoria gloria pilar sol natal pascoa festa preco campo campos papel caixa sacola embalagem entrega pedido
-mar lua lar rio vale vila luz paz mel sal cha uva ipe pao flor bom boa bem bela belo doce dias reis lima mata pena leal nova novo neve
-rua mesa fina dona dono tia tio cor tom dom fe ve se sa so la ja ai eu tu sim nao mais uma uns com sem por que ele ela meu sua seu era ser""".split())
+# palavra do dia a dia que também é nome: só vale com a inicial maiúscula
+_COMUNS = set("rosa flor clara branca vitoria gloria pilar sol natal pascoa festa preco campo campos papel caixa sacola embalagem entrega pedido".split())
+# estas, só no nome da loja e no sobrenome; o primeiro nome ("a luz confirmou") sai sempre. Sem acento, como a busca
+_COMUNS_FORA_DO_PRIMEIRO_NOME = set("""mar lua lar rio vale vila luz paz mel sal cha uva ipe pao flor bom boa bem bela belo doce dias reis lima mata
+pena leal nova novo neve rua mesa fina dona dono tia tio cor tom dom fe ve se sa so la ja ai eu tu sim nao mais uma uns um com sem por que ele ela meu
+sua seu era ser as os no na nos nas em ou ao kit tudo arte vida dois duas tres quatro cinco seis sete oito nove dez onze doze quinze vinte trinta cem
+mil""".split())
 
 
 def _letra_a_letra(t):
@@ -73,7 +76,7 @@ class Protecao:
     @staticmethod
     def _comum(partes):
         """Palavra do dia a dia ("sol", "natal") só vale como nome com a inicial maiúscula, para a conversa seguir legível."""
-        return len(partes) == 1 and u.sem_acento(partes[0]) in _COMUNS
+        return len(partes) == 1 and u.sem_acento(partes[0]) in _COMUNS | _COMUNS_FORA_DO_PRIMEIRO_NOME
 
     def _nome(self, texto, tipo, maiuscula):
         if len(texto) >= 2 and all(u.sem_acento(texto) != u.sem_acento(n[0]) for n in self._nomes):
