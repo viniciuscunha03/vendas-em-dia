@@ -25,7 +25,6 @@ TIPOS_CONTATO = {"ligacao", "whatsapp", "email", "reuniao", "anotacao"}
 # gravações do painel que não são conversa com o cliente: a nota e o problema registrados, a espera que continua e Só anotar
 NAO_E_CONVERSA = {"nota", "detrator", "problema", "resp_nao", "resp_depois", "anotado"}
 ROTULOS_REGISTRAR = ("Contato registrado", "Anotado na ficha")  # os grupos do Desfazer que Tirar, foi engano pode voltar
-DONO_POR_LIGACAO = {"atividades": "atividade", "negocios": "negocio", "conversas": "conversa", "eventos": "evento"}
 NOME_TIPO = {"anotacao": "Anotação", "reuniao": "Reunião", "ligacao": "Ligação", "email": "E-mail",
              "whatsapp": "WhatsApp", "tarefa": "Tarefa"}
 NOME_ORIGEM = {"painel": "Painel", "gmail": "Gmail", "agenda": "Google Agenda", "whatsapp": "WhatsApp",
@@ -941,7 +940,7 @@ class Painel(Reunioes):
             return self._cumprir_retorno(a["contato_id"]) if est == "feito" else ""
         if a["tipo"] == "contato" and est == "pendente" and self._contatado_hoje(a["contato_id"]):
             # usuária de teste (16/12): "Voltou para a lista me fez acreditar que estava tudo desfeito"
-            return ". O contato registrado hoje continua na ficha"
+            return ". O contato de hoje continua na ficha: se foi engano, tire na linha do tempo"
         if a["tipo"] == "tarefa":
             self.reg.atualizar("atividades", a["atividade_id"], {"feito": 1 if est == "feito" else 0})
             self.tarefa_mudou(a["atividade_id"], est == "feito")
@@ -1513,10 +1512,9 @@ class Painel(Reunioes):
             linha.append({"id": "p%d" % p["id"], "tipo": "pedido", "tipo_rotulo": "Pedido", "titulo": "Pedido " + p["numero"],
                           "corpo": u.dinheiro(p["valor"]), "quando": p["data"] + "T00:00", "quando_rotulo": u.ddmm(p["data"]),
                           "origem": "bling", "origem_rotulo": "Bling", "feito": True, "vence": "", "vence_rotulo": ""})
-        engano, _, pode = self._contato_para_tirar(cid)
+        engano = self._contato_para_tirar(cid)[0]
         for x in linha:
-            if engano and x["id"] == engano["id"]:
-                x["tirar"] = "pode" if pode else "mudou"
+            x["tirar"] = bool(engano) and x["id"] == engano["id"]
         linha.extend(self._contatos_da_base(c, linha))
         linha.sort(key=lambda x: x["quando"], reverse=True)
         de_combinado = self.tarefas_de_combinado()
@@ -1777,47 +1775,29 @@ class Painel(Reunioes):
 
     # ---------------------------------------------------------------- contato registrado por engano
     def _contato_para_tirar(self, cid):
-        """(atividade, pode): o último contato ou anotação que ela registrou hoje pela ficha. Usuária de teste (16/12): "registrei
-        por engano e não achei como apagar". Só pode sair enquanto nada mudou neste cliente depois dele (revisor, 16/12: com
-        dois contatos no dia, tirar um perdia o passo certo). Igual na demonstração (contatoParaTirar)."""
-        hoje = self.hoje()
+        """(atividade, grupo do Desfazer) do último contato ou anotação que ela registrou hoje pela ficha. Usuária de teste
+        (16/12): "registrei por engano e não achei como apagar". Só o último, para um contato não levar a baixa do outro
+        (revisor, 16/12). Igual na demonstração (contatoParaTirar)."""
         for a in reversed(self.atividades_de(cid)):
-            g = self.reg.grupo_que_criou("atividades", a["id"], ROTULOS_REGISTRAR) if a["quando"][:10] == hoje else None
+            g = self.reg.grupo_que_criou("atividades", a["id"], ROTULOS_REGISTRAR) if a["quando"][:10] == self.hoje() else None
             if g:
-                par = self.reg.plano(hoje, "tirados", {})  # o que já saiu e a saída dele se anulam
-                anulados = {int(k) for k in par} | set(par.values())
-                linhas = {(m["tabela"], m["chave"]) for m in self.reg.mudancas("d.grupo=?", (g,)) if m["tabela"] != "plano"}
-                return a, g, not any(m["grupo"] not in anulados and ((m["tabela"], m["chave"]) in linhas or self._mexe_no_cliente(m, cid))
-                                     for m in self.reg.mudancas("d.grupo>?", (g,)))
-        return None, None, False
-
-    def _mexe_no_cliente(self, m, cid):
-        t, linha = m["tabela"], m["antes"] or m["depois"] or {}
-        if t == "plano":
-            antes, depois = (json.loads(x["valor"]) if x else {} for x in (m["antes"], m["depois"]))
-            if not isinstance(antes, dict) or not isinstance(depois, dict):
-                return False
-            return any(antes.get(k) != depois.get(k) for k in (str(cid), "c-%d" % cid))
-        if t == "contatos":
-            return m["chave"] == cid
-        if t == "associacoes":
-            return ("contato", cid) in ((linha.get("a_tipo"), linha.get("a_id")), (linha.get("b_tipo"), linha.get("b_id")))
-        if t in DONO_POR_LIGACAO:
-            return cid in self.reg.associados(DONO_POR_LIGACAO[t], m["chave"], "contato")
-        return linha.get("contato_id") == cid
+                return a, g
+        return None, None
 
     def tirar_contato(self, cid):
+        """Volta o que o registro mudou (próximo passo, tarefa igual, ligação da nota baixa), menos o que ela já mexeu depois
+        (usuária de teste, 17/12: mudou o próximo passo e ficava com uma ligação que não aconteceu)."""
         self.contato(cid)
-        a, g, pode = self._contato_para_tirar(cid)
-        if not pode:
-            raise Erro("Não dá para tirar: esta ficha mudou depois deste registro." if a else "Nenhum contato registrado hoje nesta ficha.", 409)
+        a, g = self._contato_para_tirar(cid)
+        if not a:
+            raise Erro("Nenhum contato registrado hoje nesta ficha.", 409)
         antes = self.proximo_do_cliente(self.reg.um("contatos", cid))
-        with self.reg.grupo("Contato tirado") as saida:
-            self.reg.reverter(g)
-            self.reg.definir_plano(self.hoje(), "tirados", dict(self.reg.plano(self.hoje(), "tirados", {}), **{str(g): saida}))
+        with self.reg.grupo("Contato tirado"):
+            ficaram = self.reg.reverter(g)
         passo = self.proximo_do_cliente(self.reg.um("contatos", cid))
-        return {"ok": True, "desfazer": True, "mensagem": ("Anotação tirada" if a["resultado"] == "anotado" else "Contato tirado")
-                + (". Voltou o próximo passo: " + passo[0] if passo != antes and passo[0] else "")}
+        fim = ". Voltou o próximo passo: " + passo[0] if passo != antes and passo[0] else \
+            ". O próximo passo de agora continua" if ("contatos", cid) in ficaram and passo[0] else ""
+        return {"ok": True, "desfazer": True, "mensagem": ("Anotação tirada" if a["resultado"] == "anotado" else "Contato tirado") + fim}
 
     def tarefa_do_cliente(self, cid, corpo):
         self.contato(cid)

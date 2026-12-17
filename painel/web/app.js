@@ -1894,8 +1894,7 @@ function telaFicha(id, lado) {
           el("div", { "class": "o", text: a.tipo_rotulo === a.origem_rotulo ? a.tipo_rotulo : a.tipo_rotulo + ", " + a.origem_rotulo }),
           /* rodada das 5h de 11/12 (vendedora: "não achei onde confirmar"): o lado pessoal a confirmar se resolve aqui */
           aConfirmar(a) ? botoesPessoal(a, "") : null,
-          a.tirar === "pode" ? botao("Tirar, foi engano", { "class": "bt quieto pequeno tirar", k: "f-tirar", "aria-label": "Tirar, foi engano: " + a.titulo + " de hoje" }, function () { agir("POST", "/api/clientes/" + f.id + "/tirar", {}); })
-            : a.tirar ? el("p", { "class": "nota tirar-nao", k: "f-tirar-nao", text: "Não dá mais para tirar: a ficha mudou depois deste registro." }) : null]);
+          a.tirar ? botao("Tirar, foi engano", { "class": "bt quieto pequeno tirar", k: "f-tirar", "aria-label": "Tirar, foi engano: " + a.titulo + " de hoje" }, function () { agir("POST", "/api/clientes/" + f.id + "/tirar", {}); }) : null]);
       })) : el("p", { "class": "nota", text: "Nenhum contato registrado ainda." })]);
     var pr = f.proxima_reuniao;
     var combs = blocoCombinados(f.combinados, pr ? "Combinados abertos antes da reunião de " + pr.data_rotulo : "Combinados", !!pr);
@@ -2647,19 +2646,22 @@ TELAS.pos = function (args) {
       var fichaFalta = gravados.indexOf("ficha") < 0 ? blocoFicha(r.ficha, id, r.cliente, gravados, true) : null;
       var mk = fichaFalta ? MARCAS_FICHA() : null, nadaMarcado = !!mk && !mk.etapa && !mk.dados.length && !mk.lembretes.length && !mk.pessoal.length;
       var falta = fichaFalta ? [r.ficha.etapa ? "a etapa sugerida" : "", r.ficha.dados.length ? plural(r.ficha.dados.length, "dado novo", "dados novos") : "",
-        r.ficha.lembretes.length ? plural(r.ficha.lembretes.length, "lembrete", "lembretes") : ""].filter(Boolean) : [];
+        r.ficha.lembretes.length ? plural(r.ficha.lembretes.length, "lembrete", "lembretes") : "",
+        nadaMarcado && r.ficha.pessoal.length ? r.ficha.pessoal.length + " do lado pessoal" : ""].filter(Boolean) : [];
       /* quando falta levar algo, o bloco empurrava o Ver ficha duas telas para baixo no celular: ele sobe (revisor, 14/12) */
       var verFicha = r.cliente ? link("Ver ficha", "#/clientes/" + r.cliente.id, { "class": "bt quieto", k: "pos-ficha" }) : null;
       /* com a pergunta do próximo passo acima dos atalhos, o Ver ficha também sobe */
       var pergunta = perguntaPasso(id, r.proximo_passo), noAlto = fichaFalta || pergunta;
       /* revisor (12/12, 04h49): o bloco vem logo abaixo do aviso, com um botão só de levar; atalhos e tarefas criadas depois */
+      /* usuária de teste (17/12): "já desmarquei tudo e tenho que dizer de novo". Nada marcado: a tela só confirma, e o bloco fica dobrado */
+      if (nadaMarcado) fichaFalta = el("details", { "class": "dobra levar-depois" }, [el("summary", { k: "pos-levar-depois" }, "Levar algo para a ficha"), fichaFalta]);
       return [cab, el("main", { "class": "pos-main" }, [el("div", { "class": "feito-tela", role: "status" }, [el("span", { "class": "marca-ok", "aria-hidden": "true" }, icone("check", 22)),
         el("b", { text: "Reunião registrada" }), el("span", { "class": "nota", text: frase ? "Criado: " + frase + "." : "O registro está na ficha do cliente." }),
-        fichaFalta ? el("p", { "class": "falta-ficha", k: "pos-falta-ficha" }, [el("b", { text: nadaMarcado ? "Você não marcou nada para a ficha" : "Falta levar para a ficha" }),
+        fichaFalta ? el("p", { "class": "falta-ficha", k: "pos-falta-ficha" }, [el("b", { text: nadaMarcado ? "Na ficha ficou só o registro da reunião" : "Falta levar para a ficha" }),
           el("span", { text: (falta.length ? (falta.length > 1 ? falta.slice(0, -1).join(", ") + " e " + falta[falta.length - 1] : falta[0]).replace(/^./, function (c) { return nadaMarcado ? "Ficaram de fora: " + c : c.toUpperCase(); }) + ". " : "")
-            + (nadaMarcado ? "Para levar algo, marque logo abaixo." : "Confira logo abaixo o que vai.") }),
+            + (nadaMarcado ? "" : "Confira logo abaixo o que vai.") }),
           /* usuária de teste (17/12): o Não levar ficava duas telas para baixo */
-          botao("Não levar", { "class": "bt contorno pequeno", k: "pos-nao-levar" }, function () { agir("POST", "/api/pos/" + id + "/ficha", { dispensar: true }); })]) : null,
+          nadaMarcado ? null : botao("Não levar", { "class": "bt contorno pequeno", k: "pos-nao-levar" }, function () { agir("POST", "/api/pos/" + id + "/ficha", { dispensar: true }); })]) : null,
         noAlto ? verFicha : null]),
         pergunta,
         fichaFalta,

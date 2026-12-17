@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Teste no Chromium, na demonstração, em 320, 390 e 1280 px (sobras de 15 e 16/12).
 
-1. Registrar um contato por engano e tirar com um toque, na linha do tempo; o retorno volta. Se a ficha mudou depois, ela diz.
+1. Registrar um contato por engano e tirar com um toque, na linha do tempo; o retorno volta. O próximo passo que ela já mudou fica.
 2. Em tela baixa (320 x 568), a frase que explica o resultado fica à vista, não atrás do Salvar.
 3. Com dois combinados abertos, Antes de ligar mostra o último; com um só, não repete o que Combinados já diz.
 
@@ -74,11 +74,10 @@ def rodar(b, largo, falhas, tamanho=None):
     pedir(pg, "POST", "/api/clientes/4/registrar", {"tipo": "ligacao", "resultado": "respondeu"})
     pedir(pg, "POST", "/api/clientes/4/proximo", {"proximo_passo": "Ligar", "proximo_data": "2026-12-10"})
     pg.evaluate("atualizar()")
-    pg.wait_for_selector("[data-k=f-tirar-nao]")
-    conferir(not pg.locator("[data-k=f-tirar]").count(), "deixa tirar com a ficha já mudada")
-    pg.locator("[data-k=f-tirar-nao]").scroll_into_view_if_needed()
-    foto("tirar-nao")
-    largura_do_texto("com o aviso")
+    pg.wait_for_selector("[data-k=f-tirar]")
+    pg.click("[data-k=f-tirar]")
+    pg.wait_for_timeout(400)
+    conferir("Contato tirado. O próximo passo de agora continua" in pg.inner_text("#torrada"), "com o passo já mudado, o aviso é: " + pg.inner_text("#torrada"))
 
     comb = [{"quem": "Nós", "tipo": "tarefa", "texto": "Mandar o orçamento das caixas", "data": "2026-12-09"},
             {"quem": "Nós", "tipo": "tarefa", "texto": "Confirmar a entrega em duas vezes", "data": "2026-12-11"}]

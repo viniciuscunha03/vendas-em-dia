@@ -96,7 +96,7 @@ class TestEmailDaFicha(unittest.TestCase):
         self.assertIn(("c-6", "feito"), self.itens_de(6))
         r = chamar(self.p, "POST", "/api/hoje", {"estados": {"c-6": "pendente"}, "rotulo": "Voltou"})[1]
         self.assertEqual(self.itens_de(6), antes)
-        self.assertEqual(r["mensagem"], "Voltou. O contato registrado hoje continua na ficha")  # a ligação segue na linha do tempo
+        self.assertEqual(r["mensagem"], "Voltou. O contato de hoje continua na ficha: se foi engano, tire na linha do tempo")  # a ligação segue na linha do tempo
         chamar(self.p, "POST", "/api/hoje", {"estados": {"m-3": "feito"}, "rotulo": "Feito"})
         self.assertEqual([x[0] for x in self.itens_de(6)], ["m-3"])
 

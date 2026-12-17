@@ -1,5 +1,5 @@
-"""Sobra de 16/12: tirar um contato registrado por engano, pelo caminho seguro. Tirar volta o painel exatamente para como estava
-antes do registro, e só é possível enquanto nada mudou no cliente depois dele. Demonstração igual."""
+"""Sobra de 16/12: tirar um contato registrado por engano. Se nada mudou depois, o painel volta exatamente para como estava antes
+do registro; se ela já mexeu na ficha, o que ela fez fica e só o resto volta. Demonstração igual."""
 import itertools
 import json
 import shutil
@@ -37,13 +37,14 @@ class TestTirarContato(unittest.TestCase):
         return r
 
     def foto(self):
-        """Tudo o que está gravado, fora a marca de que houve uma saída."""
+        """Tudo o que está gravado."""
         t = {x: self.p.reg.todos(x) for x in ("contatos", "atividades", "associacoes", "retornos", "combinados", "negocios")}
-        t["plano"] = sorted((r["data"], r["chave"], r["valor"]) for r in self.p.reg.todos("plano") if r["chave"] != "tirados" and r["valor"] != "{}")
+        t["plano"] = sorted((r["data"], r["chave"], r["valor"]) for r in self.p.reg.todos("plano") if r["valor"] != "{}")
         return json.dumps(t, sort_keys=True)
 
     def marca(self, cid):
-        return [x["tirar"] for x in self.pedir(["GET", "/api/clientes/%d" % cid])["linha"] if x.get("tirar")]
+        """Quantos contatos da ficha têm o Tirar: só o último de hoje."""
+        return len([x for x in self.pedir(["GET", "/api/clientes/%d" % cid])["linha"] if x.get("tirar")])
 
     def test_tirar_volta_tudo_como_estava(self):
         for forma, com_nota in itertools.product(FORMAS, (False, True)):
@@ -54,7 +55,7 @@ class TestTirarContato(unittest.TestCase):
             self.pedir(forma)
             com = self.foto()
             self.assertNotEqual(com, antes)
-            self.assertEqual(self.marca(PIMENTA), ["pode"])
+            self.assertEqual(self.marca(PIMENTA), 1)
             self.pedir(tirar(PIMENTA))
             self.assertEqual(self.foto(), antes, forma)
             self.pedir(["POST", "/api/desfazer", {}])
@@ -70,20 +71,43 @@ class TestTirarContato(unittest.TestCase):
         self.assertEqual(com["contatos"], sem["contatos"])
         self.assertEqual(len(com["atividades"]), len(sem["atividades"]))
 
-    def test_se_o_cliente_mudou_depois_nao_tira(self):
-        depois = [["POST", "/api/clientes/4/proximo", {"proximo_passo": "Ligar", "proximo_data": "2026-12-10"}], NOTA,
-                  ["POST", "/api/clientes/4/whatsapp", {"texto": "Oi"}], ["POST", "/api/clientes/4/email", {"assunto": "Oi", "corpo": "Oi"}],
-                  ["POST", "/api/hoje", {"estados": {"c-4": "pendente"}}], ["POST", "/api/hoje", {"estados": {"c-4": "amanha"}}],
-                  ["POST", "/api/clientes/4/tarefa", {"titulo": "Ver", "vence": "2026-12-09"}], ["POST", "/api/clientes/4/escreveu", {"canal": "whatsapp"}],
-                  ["POST", "/api/clientes/4/problema", {"texto": "Veio amassada."}]]
-        for x in depois:
+    def passo(self):
+        f = self.pedir(["GET", "/api/clientes/4"])
+        return f["proximo_passo"], f["proximo_data"]
+
+    def test_o_que_ela_fez_depois_fica_e_o_resto_volta(self):
+        """Usuária de teste (17/12): mudou o próximo passo e ficava com uma ligação que não aconteceu, sem saída."""
+        era = self.passo()
+        catalogo = ("Mandar o catálogo", "2026-12-10")
+        depois = [(["POST", "/api/clientes/4/proximo", {"proximo_passo": catalogo[0], "proximo_data": catalogo[1]}], catalogo), (NOTA, era),
+                  (["POST", "/api/clientes/4/whatsapp", {"texto": "Oi"}], era), (["POST", "/api/clientes/4/email", {"assunto": "Oi", "corpo": "Oi"}], era),
+                  (["POST", "/api/hoje", {"estados": {"c-4": "pendente"}}], era), (["POST", "/api/hoje", {"estados": {"c-4": "amanha"}}], era),
+                  (["POST", "/api/clientes/4/tarefa", {"titulo": "Ver", "vence": "2026-12-09"}], era), (["POST", "/api/clientes/4/problema", {"texto": "Veio amassada."}], era)]
+        for x, esperado in depois:
             self.p = apoio.painel()
-            self.pedir(registrar(PIMENTA), x)
-            self.assertEqual(self.marca(PIMENTA), ["mudou"], x)
-            antes = self.foto()
-            st, r = chamar(self.p, *tirar(PIMENTA))
-            self.assertEqual((st, r["erro"]), (409, "Não dá para tirar: esta ficha mudou depois deste registro."), x)
-            self.assertEqual(self.foto(), antes)
+            self.pedir(registrar(PIMENTA, texto="Engano"), x)
+            outras = [a for a in self.p.atividades_de(PIMENTA) if a["corpo"] != "Engano"]
+            r = self.pedir(tirar(PIMENTA))
+            self.assertEqual(self.passo(), esperado, x)
+            self.assertEqual(self.p.atividades_de(PIMENTA), outras, x)
+            if esperado == catalogo:
+                self.assertEqual(r["mensagem"], "Contato tirado. O próximo passo de agora continua")
+                # o retorno de 01/12 saiu da ficha sem contato: segue na conta, como atrasado
+                ret = next(n for n in self.pedir(["GET", "/api/numeros"])["numeros"] if n["nome"] == "Retornos em dia")["itens"]
+                self.assertEqual([i["situacao"] for i in ret if i["contato_id"] == PIMENTA], ["Atrasado"])
+
+    def test_nota_baixa_volta_a_esperar_mesmo_com_passo_novo(self):
+        self.pedir(NOTA, registrar(PIMENTA), ["POST", "/api/clientes/4/proximo", {"proximo_passo": "Mandar o catálogo", "proximo_data": "2026-12-10"}])
+        self.assertIsNone(self.pedir(["GET", "/api/clientes/4"])["nota_baixa"])
+        self.pedir(tirar(PIMENTA))
+        self.assertTrue(self.pedir(["GET", "/api/clientes/4"])["nota_baixa"])
+
+    def test_tirar_nao_mexe_na_etapa_mudada_depois(self):
+        """WhatsApp depois do engano tira o cliente de Parado: a etapa nova fica, e o próximo passo de antes volta."""
+        era = self.pedir(["GET", "/api/clientes/8"])
+        self.pedir(registrar(TRIGAL, proximo_passo="Outro", proximo_data="2026-12-20"), ["POST", "/api/clientes/8/whatsapp", {"texto": "Oi"}], tirar(TRIGAL))
+        f = self.pedir(["GET", "/api/clientes/8"])
+        self.assertEqual((f["etapa"], f["proximo_passo"], f["proximo_data"]), ("Em retomada", era["proximo_passo"], era["proximo_data"]))
 
     def test_dois_contatos_saem_do_ultimo_para_o_primeiro(self):
         """Revisor (16/12): com dois contatos no dia, tirar um perdia o passo certo ou escondia a nota baixa."""
@@ -93,18 +117,18 @@ class TestTirarContato(unittest.TestCase):
         um = self.foto()
         self.pedir(registrar(PIMENTA, proximo_passo="Mandar o catálogo", proximo_data="2026-12-10"), tirar(PIMENTA))
         self.assertEqual(self.foto(), um)
-        self.assertEqual(self.marca(PIMENTA), ["pode"])
+        self.assertEqual(self.marca(PIMENTA), 1)
         self.pedir(tirar(PIMENTA))
         self.assertEqual(self.foto(), vazio)
-        self.assertEqual(self.marca(PIMENTA), [])
+        self.assertEqual(self.marca(PIMENTA), 0)
         self.assertEqual(chamar(self.p, *tirar(PIMENTA))[0], 409)
         self.pedir(["POST", "/api/desfazer", {}], ["POST", "/api/desfazer", {}])
-        self.assertEqual(self.marca(PIMENTA), ["pode"])
+        self.assertEqual(self.marca(PIMENTA), 1)
 
     def test_so_no_mesmo_dia(self):
         self.pedir(registrar(PIMENTA))
         self.p.desloc_dias = 1
-        self.assertEqual(self.marca(PIMENTA), [])
+        self.assertEqual(self.marca(PIMENTA), 0)
         self.assertEqual(chamar(self.p, *tirar(PIMENTA))[0], 409)
 
     def test_contato_apagado_nao_deixa_ligacao_com_o_cliente(self):
@@ -117,7 +141,8 @@ class TestTirarContato(unittest.TestCase):
         ver = [["GET", "/api/clientes/4"], ["GET", "/api/hoje"], ["GET", "/api/numeros"]]
         passos = [NOTA] + [x for f in FORMAS for x in [f, ver[0], tirar(PIMENTA)] + ver] + [registrar(PIMENTA), registrar(TRIGAL), registrar(PIMENTA, "sem_resposta"),
                   tirar(PIMENTA), ver[0], tirar(PIMENTA)] + ver + [["POST", "/api/desfazer", {}]] + ver + [["POST", "/api/clientes/4/proximo", {"proximo_passo": "Ligar", "proximo_data": "2026-12-10"}],
-                  ver[0], tirar(PIMENTA), ["GET", "/api/clientes/8"]]
+                  ver[0], tirar(PIMENTA), ["GET", "/api/clientes/8"], registrar(PIMENTA, proximo_passo="Ver", proximo_data="2026-12-08"), ["POST", "/api/clientes/4/proximo", {"proximo_passo": "Outro"}],
+                  ["POST", "/api/clientes/4/whatsapp", {"texto": "Oi"}], tirar(PIMENTA)] + ver + [registrar(16), ["POST", "/api/clientes/16/proximo", {"proximo_passo": "Outro"}], tirar(16), ["GET", "/api/numeros"], ["GET", "/api/hoje"]]
         for x, py, js in zip(passos, [chamar(self.p, *x)[1] for x in passos], js_passos(passos)):
             self.assertEqual(py, js, x)
 

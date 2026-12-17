@@ -202,35 +202,36 @@
     }
     return [null, []];
   }
-  /* iguais a servidor/registro.py grupo_que_criou, mudancas e reverter */
+  /* iguais a servidor/registro.py grupo_que_criou e reverter */
   function grupoQueCriou(t, chave, rotulos) {
     for (var g = S.grupos.length - 1; g >= 0; g--) if (!S.grupos[g].desfeito && S.grupos[g].diario.some(function (d) { return d.tabela === t && d.chave === chave && d.antes === null; }))
       return rotulos.indexOf(S.grupos[g].rotulo) >= 0 ? S.grupos[g].n : null;
     return null;
   }
-  function mudancas(serve) {
-    var todas = [], saida = [];
-    S.grupos.concat(GRUPO && GRUPO !== -1 ? [GRUPO] : []).forEach(function (g) { if (!g.desfeito) g.diario.forEach(function (d) { if (d.tabela !== "__conector__") todas.push([g.n, d]); }); });
-    todas.forEach(function (x, i) {
-      if (!serve(x[0])) return;
-      var d = x[1], prox = todas.slice(i + 1).filter(function (y) { return y[1].tabela === d.tabela && y[1].chave === d.chave; })[0];
-      saida.push({ grupo: x[0], tabela: d.tabela, chave: d.chave, antes: copia(d.antes), depois: prox ? copia(prox[1].antes) : um(d.tabela, d.chave) });
-    });
-    return saida;
-  }
-  function valorPlano(x) { return x ? JSON.parse(x.valor) : {}; }
   function reverter(n) {
-    mudancas(function (g) { return g === n; }).reverse().forEach(function (m) {
-      if (m.tabela === "plano") {
-        var base = m.antes || m.depois, antes = valorPlano(m.antes), depois = valorPlano(m.depois), ag = plano(base.data, base.chave, {});
-        Object.keys(Object.assign({}, antes, depois)).forEach(function (k) {
-          if (JSON.stringify(antes[k]) === JSON.stringify(depois[k])) return;
-          delete ag[k]; if (k in antes) ag[k] = antes[k];
-        });
-        definirPlano(base.data, base.chave, ag);
-      } else if (m.antes === null) apagar(m.tabela, m.chave);
-      else atualizar(m.tabela, m.chave, m.antes);
+    var ficaram = [], g = S.grupos.filter(function (x) { return x.n === n; })[0], linhas = {}, ordem = [];
+    function valor(x) { return x ? JSON.parse(x.valor) : {}; }
+    function igual(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+    g.diario.forEach(function (d) { var k = d.tabela + ":" + d.chave; if (d.tabela !== "__conector__" && !linhas[k]) { linhas[k] = d; ordem.push(d); } });
+    var depoisDe = [];
+    S.grupos.forEach(function (x) { if (x.n > n && !x.desfeito) depoisDe = depoisDe.concat(x.diario); });
+    ordem.map(function (d) {
+      var prox = depoisDe.filter(function (y) { return y.tabela === d.tabela && y.chave === d.chave; })[0];
+      return [d.tabela, d.chave, copia(d.antes), prox ? copia(prox.antes) : um(d.tabela, d.chave)];
+    }).map(function (m, i) { return [m, m[2] === null && m[0] !== "plano" ? 1 : 0, i]; }).sort(function (a, b) { return a[1] - b[1] || a[2] - b[2]; }).map(function (x) { return x[0]; }).forEach(function (m) {
+      var t = m[0], antes = m[2], depois = m[3], ag = um(t, m[1]);
+      if (t === "plano") {
+        var base = antes || depois, va = valor(antes), vd = valor(depois), vh = valor(ag);
+        Object.keys(Object.assign({}, va, vd)).forEach(function (k) { if (!igual(va[k], vd[k]) && igual(vh[k], vd[k])) { delete vh[k]; if (k in va) vh[k] = va[k]; } });
+        definirPlano(base.data, base.chave, vh);
+      } else if (antes === null) { if (!(t === "retornos" && ag && ficaram.indexOf("contatos" + ag.contato_id) >= 0)) apagar(t, m[1]); }
+      else if (ag) {
+        var campos = Object.keys(antes).filter(function (k) { return antes[k] !== depois[k]; }), volta = {};
+        campos.forEach(function (k) { volta[k] = antes[k]; });
+        if (campos.every(function (k) { return ag[k] === depois[k]; })) atualizar(t, m[1], volta); else ficaram.push(t + m[1]);
+      }
     });
+    return ficaram;
   }
   function pref(k, p) { return S.prefs[k] != null ? S.prefs[k] : p; }
   function plano(data, chave, p) { var r = achar("plano", { data: data, chave: chave }); return r ? JSON.parse(r.valor) : p; }
@@ -732,7 +733,7 @@
       novaAtividade("anotacao", e === "feito" ? "Respondeu" : "Sem resposta", "Marcado em Tarefas: " + it.motivo, a.contato_id, a.negocio_id, { resultado: e === "feito" ? "respondeu" : "sem_resposta" });
       return e === "feito" ? cumprirRetorno(a.contato_id) : "";
     }
-    if (a.tipo === "contato" && e === "pendente" && contatadoHoje(a.contato_id)) return ". O contato registrado hoje continua na ficha";
+    if (a.tipo === "contato" && e === "pendente" && contatadoHoje(a.contato_id)) return ". O contato de hoje continua na ficha: se foi engano, tire na linha do tempo";
     if (a.tipo === "tarefa") { atualizar("atividades", a.atividade_id, { feito: e === "feito" ? 1 : 0 }); tarefaMudou(a.atividade_id, e === "feito"); }
     if (a.tipo === "cobranca") atualizar("combinados", a.combinado_id, { cobrado_em: e === "feito" ? agora() : "" });
     if (a.tipo === "problema") { atualizar("atividades", a.atividade_id, { feito: e === "feito" ? 1 : 0 }); /* Resolvido no dia vale como na ficha (igual ao servidor) */
@@ -1043,7 +1044,7 @@
       linha.push({ id: "p" + p.id, tipo: "pedido", tipo_rotulo: "Pedido", titulo: "Pedido " + p.numero, corpo: dinheiro(p.valor), quando: p.data + "T00:00", quando_rotulo: ddmm(p.data), origem: "bling", origem_rotulo: "Bling", feito: true, vence: "", vence_rotulo: "" });
     });
     var engano = contatoParaTirar(cid);
-    linha.forEach(function (x) { if (engano && x.id === engano.a.id) x.tirar = engano.pode ? "pode" : "mudou"; });
+    linha.forEach(function (x) { x.tirar = !!engano && x.id === engano.a.id; });
     linha = linha.concat(contatosDaBase(c, linha));
     linha = linha.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return -cmp(a[0].quando, b[0].quando) || (a[1] - b[1]); }).map(function (x) { return x[0]; });
     var deComb = tarefasDeCombinado();
@@ -1228,45 +1229,25 @@
     if (falta) r.cumprir = falta;
     return r;
   }
-  /* contato registrado por engano (iguais a servidor/nucleo.py _contato_para_tirar, _mexe_no_cliente e tirar_contato) */
-  var ROTULOS_REGISTRAR = ["Contato registrado", "Anotado na ficha"], DONO_POR_LIGACAO = { atividades: "atividade", negocios: "negocio", conversas: "conversa", eventos: "evento" };
+  /* contato registrado por engano (iguais a servidor/nucleo.py _contato_para_tirar e tirar_contato) */
+  var ROTULOS_REGISTRAR = ["Contato registrado", "Anotado na ficha"];
   function contatoParaTirar(cid) {
-    var h = hoje(), l = atividadesDe(cid);
+    var l = atividadesDe(cid);
     for (var i = l.length - 1; i >= 0; i--) {
-      var g = l[i].quando.slice(0, 10) === h ? grupoQueCriou("atividades", l[i].id, ROTULOS_REGISTRAR) : null;
-      if (!g) continue;
-      var par = plano(h, "tirados", {}), anulados = {}, linhas = {};
-      Object.keys(par).forEach(function (k) { anulados[k] = 1; anulados[par[k]] = 1; });
-      mudancas(function (n) { return n === g; }).forEach(function (m) { if (m.tabela !== "plano") linhas[m.tabela + m.chave] = 1; });
-      var mudou = mudancas(function (n) { return n > g && !anulados[n]; }).some(function (m) { return linhas[m.tabela + m.chave] || mexeNoCliente(m, cid); });
-      return { a: l[i], g: g, pode: !mudou };
+      var g = l[i].quando.slice(0, 10) === hoje() ? grupoQueCriou("atividades", l[i].id, ROTULOS_REGISTRAR) : null;
+      if (g) return { a: l[i], g: g };
     }
     return null;
   }
-  function mexeNoCliente(m, cid) {
-    var t = m.tabela, x = m.antes || m.depois || {};
-    if (t === "plano") {
-      var antes = valorPlano(m.antes), depois = valorPlano(m.depois);
-      if (!antes || !depois || typeof antes !== "object" || typeof depois !== "object") return false;
-      return [String(cid), "c-" + cid].some(function (k) { return JSON.stringify(antes[k]) !== JSON.stringify(depois[k]); });
-    }
-    if (t === "contatos") return m.chave === cid;
-    if (t === "associacoes") return (x.a_tipo === "contato" && x.a_id === cid) || (x.b_tipo === "contato" && x.b_id === cid);
-    if (DONO_POR_LIGACAO[t]) return associados(DONO_POR_LIGACAO[t], m.chave, "contato").indexOf(cid) >= 0;
-    return x.contato_id === cid;
-  }
   function tirarContato(cid) {
     contato(cid);
-    var x = contatoParaTirar(cid);
-    if (!x || !x.pode) throw new Erro(x ? "Não dá para tirar: esta ficha mudou depois deste registro." : "Nenhum contato registrado hoje nesta ficha.", 409);
+    var x = contatoParaTirar(cid), ficaram;
+    if (!x) throw new Erro("Nenhum contato registrado hoje nesta ficha.", 409);
     var antes = proximoDoCliente(um("contatos", cid));
-    grupo("Contato tirado", function () {
-      reverter(x.g);
-      var par = plano(hoje(), "tirados", {}); par[x.g] = GRUPO.n; definirPlano(hoje(), "tirados", par);
-    });
-    var passo = proximoDoCliente(um("contatos", cid));
+    grupo("Contato tirado", function () { ficaram = reverter(x.g); });
+    var passo = proximoDoCliente(um("contatos", cid)), mudou = passo[0] !== antes[0] || passo[1] !== antes[1];
     return { ok: true, desfazer: true, mensagem: (x.a.resultado === "anotado" ? "Anotação tirada" : "Contato tirado")
-      + (passo[0] && (passo[0] !== antes[0] || passo[1] !== antes[1]) ? ". Voltou o próximo passo: " + passo[0] : "") };
+      + (mudou && passo[0] ? ". Voltou o próximo passo: " + passo[0] : ficaram.indexOf("contatos" + cid) >= 0 && passo[0] ? ". O próximo passo de agora continua" : "") };
   }
   function concluirTarefa(id, b) {
     var a = um("atividades", id); if (!a || a.tipo !== "tarefa") throw new Erro("Tarefa não encontrada.", 404);

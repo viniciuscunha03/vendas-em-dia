@@ -242,33 +242,42 @@ class Registro:
                             "AND g.desfeito=0 ORDER BY d.id DESC LIMIT 1", (self._tabela(tabela), chave)).fetchone()
         return r["grupo"] if r and r["rotulo"] in rotulos else None
 
-    def mudancas(self, onde, args):
-        """As gravações do diário, em ordem, cada uma com a linha antes e depois dela."""
-        saida = []
-        for d in self.db.execute("SELECT d.* FROM diario d JOIN grupos g ON g.id=d.grupo WHERE g.desfeito=0 AND d.tabela<>'__conector__' "
-                                 "AND %s ORDER BY d.id" % onde, args).fetchall():
-            prox = self.db.execute("SELECT antes FROM diario WHERE tabela=? AND chave=? AND id>? ORDER BY id LIMIT 1", (d["tabela"], d["chave"], d["id"])).fetchone()
-            depois = (json.loads(prox["antes"]) if prox["antes"] else None) if prox else self.um(d["tabela"], d["chave"])
-            saida.append({"grupo": d["grupo"], "tabela": d["tabela"], "chave": d["chave"], "antes": json.loads(d["antes"]) if d["antes"] else None, "depois": depois})
-        return saida
+    def _mudancas(self, grupo):
+        """O que o grupo gravou, linha por linha: (tabela, chave, antes, depois). Uma linha gravada duas vezes conta uma."""
+        saida = {}
+        for d in self.db.execute("SELECT * FROM diario WHERE grupo=? AND tabela<>'__conector__' ORDER BY id", (grupo,)).fetchall():
+            saida.setdefault((d["tabela"], d["chave"]), json.loads(d["antes"]) if d["antes"] else None)
+        for (tabela, chave), antes in saida.items():
+            prox = self.db.execute("SELECT antes FROM diario WHERE tabela=? AND chave=? AND grupo>? ORDER BY id LIMIT 1", (tabela, chave, grupo)).fetchone()
+            yield tabela, chave, antes, (json.loads(prox["antes"]) if prox["antes"] else None) if prox else self.um(tabela, chave)
 
     def reverter(self, grupo):
-        """Volta só o que aquele grupo mudou, como gravação nova (entra no Desfazer). Quem chama confere antes que nada mexeu
-        nas mesmas linhas depois. No plano do dia, que é de todos os clientes, volta chave por chave."""
-        for m in reversed(self.mudancas("d.grupo=?", (grupo,))):
-            if m["tabela"] == "plano":
-                base = m["antes"] or m["depois"]
-                antes, depois = (json.loads(x["valor"]) if x else {} for x in (m["antes"], m["depois"]))
-                agora = self.plano(base["data"], base["chave"], {})
-                for k in {k for k in set(antes) | set(depois) if antes.get(k) != depois.get(k)}:
-                    agora.pop(k, None)
-                    if k in antes:
-                        agora[k] = antes[k]
-                self.definir_plano(base["data"], base["chave"], agora)
-            elif m["antes"] is None:
-                self.apagar(m["tabela"], m["chave"])
-            else:
-                self.atualizar(m["tabela"], m["chave"], m["antes"])
+        """Volta o que aquele grupo mudou e ninguém mexeu depois, como gravação nova (entra no Desfazer). Numa linha que já
+        existia, volta só os campos que ele mudou, e só se todos ainda estão como ele deixou; no plano do dia, que é de todos os
+        clientes, chave por chave. O que nasceu nele sai. Devolve as linhas que ficaram como estão."""
+        ficaram = []
+        # o que já existia volta primeiro: o retorno guardado só sai se o próximo passo dele voltou para a ficha
+        for tabela, chave, antes, depois in sorted(self._mudancas(grupo), key=lambda m: m[2] is None and m[0] != "plano"):
+            agora = self.um(tabela, chave)
+            if tabela == "plano":
+                base = antes or depois
+                va, vd, vh = (json.loads(x["valor"]) if x else {} for x in (antes, depois, agora))
+                for k in set(va) | set(vd):
+                    if va.get(k) != vd.get(k) and vh.get(k) == vd.get(k):
+                        vh.pop(k, None)
+                        if k in va:
+                            vh[k] = va[k]
+                self.definir_plano(base["data"], base["chave"], vh)
+            elif antes is None:
+                if not (tabela == "retornos" and agora and ("contatos", agora["contato_id"]) in ficaram):
+                    self.apagar(tabela, chave)
+            elif agora:
+                campos = [k for k in antes if antes[k] != depois[k]]
+                if all(agora[k] == depois[k] for k in campos):
+                    self.atualizar(tabela, chave, {k: antes[k] for k in campos})
+                else:
+                    ficaram.append((tabela, chave))
+        return ficaram
 
     def esquecer(self, tabela, chave):
         """Tira do diário do Desfazer tudo o que guarda uma linha (usado ao apagar uma transcrição de vez)."""

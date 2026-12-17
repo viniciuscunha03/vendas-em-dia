@@ -2,7 +2,7 @@
 """Teste no Chromium, na demonstração, em 390 e 1280 px (descoberta de 16/12, defeito 6, e sobras da usuária de teste).
 
 1. Confirmada a reunião da Aurora, a tela pergunta se ela resolveu o próximo passo de antes; Resolveu troca pela tarefa nova.
-2. Falta levar para a ficha aceita "Não levar nada".
+2. Com tudo desmarcado, a tela só confirma o que ficou; o Falta levar para a ficha aceita "Não levar".
 3. A resposta pronta da Caixa avisa do contato registrado hoje, com o Enviar à vista.
 
 Uso: python3 testes/navegador_passo_da_reuniao.py
@@ -124,15 +124,23 @@ def rodar(b, largo, falhas):
     abrir_revisao(pg, largo)
     pg.evaluate("() => document.querySelectorAll('label.ficha-marca input:checked').forEach(e => e.click())")
     pg.click("[data-k=pos-tudo]")
-    pg.wait_for_selector("[data-k=pos-nao-levar]", timeout=5000)
+    pg.wait_for_selector("[data-k=pos-falta-ficha]", timeout=5000)
     pg.wait_for_timeout(300)
-    conferir("Você não marcou nada para a ficha" in pg.inner_text("[data-k=pos-falta-ficha]"), "depois de desmarcar tudo, ainda diz que falta levar")
-    conferir(a_vista(pg, "[data-k=pos-nao-levar]"), "o Não levar não está à vista sem rolar")
+    tela = pg.inner_text(".feito-tela")
+    conferir("Na ficha ficou só o registro da reunião" in tela and "Ficaram de fora: a etapa sugerida" in tela and "Criado: 4 tarefas" in tela, "nada marcado, a tela não diz o que ficou: " + tela)
+    conferir(not pg.locator("[data-k=pos-nao-levar]").count(), "ela já desmarcou tudo e a tela pergunta de novo")
+    conferir(not pg.locator("[data-k=pos-levar-ficha]").is_visible(), "o bloco da ficha não está dobrado")
+    conferir(a_vista(pg, "[data-k=pos-levar-depois]"), "Levar algo para a ficha não está à vista")
     foto("falta-levar")
+    # a página aberta de novo não lembra o que ela desmarcou: aí o Falta levar aparece, com o Não levar à mão
+    pg.evaluate("MARCAS_POS = {}; atualizar()")
+    pg.wait_for_selector("[data-k=pos-nao-levar]")
+    pg.wait_for_timeout(300)
+    conferir("Falta levar para a ficha" in pg.inner_text(".feito-tela") and a_vista(pg, "[data-k=pos-nao-levar]"), "o Não levar não está à vista sem rolar")
     pg.click("[data-k=pos-nao-levar]")
     pg.wait_for_timeout(400)
-    conferir(not pg.locator("[data-k=pos-falta-ficha]").count(), "o Falta levar para a ficha continua depois do Não levar nada")
-    conferir("Na ficha fica só o registro da reunião" in pg.inner_text("body") and "Criado: 4 tarefas" in pg.inner_text(".feito-tela"), "depois do Não levar, a tela não diz o que ficou")
+    conferir(not pg.locator("[data-k=pos-falta-ficha]").count(), "o Falta levar para a ficha continua depois do Não levar")
+    conferir("Na ficha fica só o registro da reunião" in pg.inner_text("body"), "não diz que nada foi levado")
     c.close()
 
     c = contexto(b, largo)
