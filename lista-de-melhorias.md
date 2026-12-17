@@ -103,7 +103,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 11. Nota baixa e problema aberto viram item no Hoje
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: esperando o Vini na etapa 7, nos consertos de 16/12 e nos de 17/12 (aprovados pelo revisor; detalhe no diário). O que foi feito até 15/12 às 11h27 já foi aprovado em 15/12 às 16h02.
+- Estado: esperando o Vini na etapa 7, nos consertos de 16/12 e nos de 17/12, das duas sessões (aprovados pelo revisor; detalhe no diário). O que foi feito até 15/12 às 11h27 já foi aprovado em 15/12 às 16h02.
 - Objetivo: item 5 da proposta. Nota de 0 a 6 e problema aberto viram item no Hoje com o motivo do cliente e prazo de 2 dias úteis (decisão do Vini em 15/12; antes, 48 horas de expediente). Pesquisa de nota travada no código enquanto houver problema aberto e nunca enviada sem o sim da vendedora.
 - Etapas:
   1. Problema aberto vira item em Tarefas, com prazo (feito 12/12; o prazo é o da etapa 7)
@@ -115,7 +115,9 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   7. Prazo do problema aberto e da nota baixa em 2 dias úteis, no lugar de 48 horas de expediente (decisão do Vini em 15/12 às 16h01; feito 16/12: o dia do registro não conta, vale o dia inteiro, urgente no dia do prazo; feriado não é descontado; a ficha também diz o prazo)
 - Decisões de 12/12 (sessão, o Vini pode mudar): a nota registrada à mão também conta nos 90 dias; registrar a nota não conta como último contato (a ligação feita conta); a nota não se liga sozinha a uma reclamação, porque o painel não sabe qual é.
 - Feito em 17/12: Só anotar não conta como contato; a tela separa tentativa de feito; Fechar o dia diz quem ficou sem próximo passo, quais itens ficam e por quê; confirmar a reunião não apaga o próximo passo que ela não resolveu, nem dá baixa nele; Tirar, foi engano; próximo passo sem data avisa antes de salvar; depois de responder, resolver ou cumprir, a tela pergunta se aquilo resolve o próximo passo; o retorno de hoje aparece depois do problema resolvido.
-- Sobras abertas (17/12): a lista que junta atraso e rascunho não diz que o e-mail é dela por mandar; Ver quais repete os urgentes; confirmar campo a campo conta só as tarefas do último toque; próxima tarefa e combinado parecidos aparecem como duas tarefas.
+- Feito em 17/12, sessão das 10h (aprovado pelo revisor): o e-mail da reunião que falta a Bia mandar diz isso, e Abrir rascunho leva à conversa do cliente certo; rascunho de outro dia avisa quais palavras de data acertar; Fechar o dia avisa à vista do que volta atrasado, não repete os urgentes e diz o item que não estava na lista; a linha do atrasado mostra o que fazer no celular; a reunião confirmada aos poucos mostra tudo o que criou, sem o aviso cobrir o botão.
+- Decisão de 17/12 (sessão, o Vini pode mudar): "Montar a tabela" e "Enviar tabela" seguem como duas tarefas, porque uma reserva tempo na agenda e a outra é o envio.
+- Sobras abertas (17/12, 11h): o aviso do rascunho não diz o dia da reunião; depois de gravar um campo, a frase ainda diz Confirmar tudo; desfazer só o último campo esquece o que o primeiro criou; o Empório Aurora aparece em até quatro linhas no Fechar o dia.
 
 ### 6. Placar do vendedor
 - Agente: sessao (conferido por revisor e usuario-de-teste)
@@ -171,7 +173,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 4. Sala de comando: melhoria contínua
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: esperando o Vini nas etapas 14 e 15 (feitas em 16/12, aprovadas pelo revisor). Etapas 1 a 13 aprovadas pelo Vini em 15/12 às 16h02.
+- Estado: esperando o Vini nas etapas 14 a 18 (feitas em 16/12 e 17/12, aprovadas pelo revisor). Etapas 1 a 13 aprovadas pelo Vini em 15/12 às 16h02.
 - Objetivo: a Sala de comando (`sala-de-comando/`, ver o LEIA-ME de lá) é o painel do Vini: o que espera por ele, o que cada um está fazendo, quanto falta, com pouco texto e sempre verdade. O revisor acrescenta aqui as etapas que sugerir.
 - Decisões que valem: visual com carinhas dos agentes só com pedido do Vini (maquete com 2 estilos); registro não é dividido por dia (as tarefas agendadas gravam em `diario/registro.jsonl`).
 - Etapas:
@@ -190,9 +192,9 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   13. A Sala avisar quando uma linha de nota da usuária no diário não foi entendida (sugestão do revisor em 15/12, 07h36) (feito 15/12, teste_sala.py; avisa também nome de tela que não conhece)
   14. A Sala ler a data de aprovação de cada tela, como em "Funil (desde 11/12)" (sugestão do revisor em 16/12, 04h40) (feito 16/12, teste_sala.py)
   15. Pergunta com três opções virar três botões, e pergunta já respondida não voltar (sugestão do revisor em 16/12, 04h40) (feito 16/12, teste_sala.py: só a proposta mais nova pergunta, então pergunta antiga ainda aberta precisa estar no ESTADO.md)
-  16. Teste que falhou e passou depois, na mesma tarefa, não aparecer como falhando (sugestão do revisor em 17/12, 07h31) (a fazer)
-  17. Tirar a barra 0% de quem não tem etapas (sugestão do revisor em 17/12, 07h31) (a fazer)
-  18. Avisar minuto negativo e nome de agente que não existe no registro (sugestão do revisor em 17/12, 07h31) (a fazer)
+  16. Teste que falhou e passou depois, na mesma tarefa, não aparecer como falhando (sugestão do revisor em 17/12, 07h31) (feito 17/12, teste_sala.py)
+  17. Tirar a barra 0% de quem não tem etapas (sugestão do revisor em 17/12, 07h31) (feito 17/12, teste_sala.py)
+  18. Avisar minuto negativo e nome de agente que não existe no registro (sugestão do revisor em 17/12, 07h31) (feito 17/12, teste_sala.py)
 
 ### 1. Juntar o painel ao agente de vendas com a trava do modo protegido
 - Agente: sessao (conferido por revisor e usuario-de-teste)
@@ -200,7 +202,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 - Objetivo: o `painel/` passa a fazer parte do `agente-de-vendas/` como uma coisa só, e o agente de IA fica proibido de ler o banco local e a pasta privada do painel (mesma trava do modo protegido).
 - Etapas (escritas pela sessão em 17/12, sem mudar nenhum settings.json):
   1. O registro e as transcrições já ligadas moram em `painel/privado/`; a trava do agente só cobre essa pasta quando o painel estiver dentro dele (etapa 4); o da versão antiga muda de lugar sozinho (feito 17/12, test_protegido.py)
-  2. O nome, o telefone e o e-mail do cliente que o painel reconhece saem do pedido de análise antes de ir para o assistente, e voltam aqui no computador (feito 17/12, test_protegido.py)
+  2. O nome, o telefone e o e-mail do cliente que o painel reconhece saem do pedido de análise antes de ir para o assistente, e voltam aqui no computador; também o telefone falado de dois em dois ou com pontos e o nome curto em minúsculas (feito 17/12, test_protegido.py)
   3. Decidir qual tela do dia fica: o Hoje do painel ou a Meu dia do agente, que hoje são duas (pergunta ao Vini no ESTADO.md)
   4. Mudar a pasta `painel/` para dentro do `agente-de-vendas/` e ajustar caminhos, testes, Sala e demonstração
   5. O agente responde aos pedidos de análise do painel (skill pos-reuniao e leitor-de-reunioes), usando as marcas no lugar dos nomes
