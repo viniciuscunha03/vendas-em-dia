@@ -833,8 +833,15 @@ class Painel(Reunioes):
             if (dias < self.regras["dias_proposta_aberta"] and not perto) or not c or self.respondeu_desde(cid, n["etapa_desde"]):
                 continue
             motivo = ("Proposta venceu em %s, sem resposta: reveja antes de cobrar" % u.ddmm(val) if vence is not None and vence < 0
-                      else "Proposta vence %s, sem resposta" % ("hoje" if vence == 0 else "em " + u.ddmm(val)) if perto
+                      else "Proposta de %s vence %s, sem resposta" % (u.dinheiro(n["valor"]), "hoje" if vence == 0 else "em " + u.ddmm(val)) if perto
                       else "Proposta sem resposta há %d dias" % dias)
+            # usuária de teste (18/12, nota 2): perto de vencer, a proposta ficava no meio dos atrasados, depois do atraso
+            # antigo; ela ganha linha própria, urgente no último dia
+            if perto:
+                its.append(item("v-%d" % n["id"], self.nome_cliente(c), motivo, "urgente" if vence == 0 else "hoje", 10,
+                                {"tipo": "contato", "contato_id": cid, "negocio_id": n["id"]}, "", True))
+                usados.add(cid)
+                continue
             if cid in usados:
                 # usuária de teste (18/12): a Aurora já estava no dia por outro motivo e a proposta sumia. Vai na frente do motivo
                 # do item de contato ou de e-mail dela (a linha corta o fim); reunião e tarefa guardam o nome no motivo (revisor),

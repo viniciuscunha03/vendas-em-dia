@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FzjidnDrTqmrsw+Q/iwIVHtLNETOBgfu79hpnxiVc0A='; style-src 'sha256-fV0Ex3E3s61cq+7FdnTfnF+9bjAWumYXbIV/I1uwb8g='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mD/mAgqWgDdgmN6A1FkhV0GOnaZgQDTzu59T5lniXtY='; style-src 'sha256-fV0Ex3E3s61cq+7FdnTfnF+9bjAWumYXbIV/I1uwb8g='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -1902,7 +1902,12 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       var val = c ? validadeEnviada(cid) : "", vence = val ? diasEntre(h, val) : null, perto = vence !== null && vence <= 2 && dias >= 1;  /* igual ao servidor */
       if ((dias < REGRAS.dias_proposta_aberta && !perto) || !c || respondeuDesde(cid, n.etapa_desde)) return;  /* tarefa 18, etapa 3 */
       var motivo = vence !== null && vence < 0 ? "Proposta venceu em " + ddmm(val) + ", sem resposta: reveja antes de cobrar"
-        : perto ? "Proposta vence " + (vence === 0 ? "hoje" : "em " + ddmm(val)) + ", sem resposta" : "Proposta sem resposta há " + dias + " dias";
+        : perto ? "Proposta de " + dinheiro(n.valor) + " vence " + (vence === 0 ? "hoje" : "em " + ddmm(val)) + ", sem resposta" : "Proposta sem resposta há " + dias + " dias";
+      if (perto) {  /* igual ao servidor: linha própria, urgente no último dia */
+        its.push(item("v-" + n.id, nomeCliente(c), motivo, vence === 0 ? "urgente" : "hoje", 10, { tipo: "contato", contato_id: cid, negocio_id: n.id }, "", true));
+        usados[cid] = 1;
+        return;
+      }
       if (usados[cid]) {  /* igual ao servidor: na frente do motivo do item de contato ou e-mail; sem ele, linha própria */
         var alvo = null;
         blocos.some(function (b) { return b.itens.some(function (it) { if (it.acao.contato_id === cid && (it.acao.tipo === "contato" || it.acao.tipo === "email")) { alvo = it; return true; } return false; }); });

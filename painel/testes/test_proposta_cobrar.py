@@ -20,6 +20,10 @@ def propostas(hoje):
     return {i["acao"]["contato_id"]: i["motivo"] for b in hoje["blocos"] if b["id"] == "b-propostas" for i in b["itens"]}
 
 
+def prioridade(hoje, cid):
+    return [i["prioridade"] for b in hoje["blocos"] if b["id"] == "b-propostas" for i in b["itens"] if i["acao"]["contato_id"] == cid]
+
+
 class TestQuemRespondeuNaoECobrado(unittest.TestCase):
     def test_sem_resposta_aparece_aos_7_dias(self):
         p = apoio.painel()
@@ -98,8 +102,17 @@ class TestQuemRespondeuNaoECobrado(unittest.TestCase):
         p = apoio.painel()
         py = [chamar(p, *x)[1] for x in passos]
         self.assertEqual([propostas(py[i]).get(12) for i in (3, 5, 7, 9)],
-                         [None, "Proposta vence em 10/12, sem resposta", "Proposta vence hoje, sem resposta",
+                         [None, "Proposta de R$ 4.860,00 vence em 10/12, sem resposta", "Proposta de R$ 4.860,00 vence hoje, sem resposta",
                           "Proposta venceu em 10/12, sem resposta: reveja antes de cobrar"])
+        self.assertEqual((prioridade(py[5], 12), prioridade(py[7], 12)), (["hoje"], ["urgente"]))
+        # usuária de teste (18/12, nota 2): a Aurora, que já está no dia pelo atraso, ganha linha própria perto de vencer
+        p = apoio.painel()
+        chamar(p, "POST", "/api/clientes/1/proposta/rascunho", corpo)
+        cv = chamar(p, "POST", "/api/clientes/1/proposta/email", {})[1]["conversa_id"]
+        chamar(p, "POST", "/api/caixa/%d/enviar" % cv, {"corpo": "Segue."})
+        chamar(p, "POST", "/api/relogio", {"dias": 3})
+        h = chamar(p, "GET", "/api/hoje")[1]
+        self.assertEqual((propostas(h).get(1), prioridade(h, 1)), ("Proposta de R$ 4.860,00 vence hoje, sem resposta", ["urgente"]))
         if shutil.which("node"):
             js = js_passos(passos)
             for i in (3, 5, 7, 9):

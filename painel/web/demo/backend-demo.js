@@ -560,7 +560,12 @@
       var val = c ? validadeEnviada(cid) : "", vence = val ? diasEntre(h, val) : null, perto = vence !== null && vence <= 2 && dias >= 1;  /* igual ao servidor */
       if ((dias < REGRAS.dias_proposta_aberta && !perto) || !c || respondeuDesde(cid, n.etapa_desde)) return;  /* tarefa 18, etapa 3 */
       var motivo = vence !== null && vence < 0 ? "Proposta venceu em " + ddmm(val) + ", sem resposta: reveja antes de cobrar"
-        : perto ? "Proposta vence " + (vence === 0 ? "hoje" : "em " + ddmm(val)) + ", sem resposta" : "Proposta sem resposta há " + dias + " dias";
+        : perto ? "Proposta de " + dinheiro(n.valor) + " vence " + (vence === 0 ? "hoje" : "em " + ddmm(val)) + ", sem resposta" : "Proposta sem resposta há " + dias + " dias";
+      if (perto) {  /* igual ao servidor: linha própria, urgente no último dia */
+        its.push(item("v-" + n.id, nomeCliente(c), motivo, vence === 0 ? "urgente" : "hoje", 10, { tipo: "contato", contato_id: cid, negocio_id: n.id }, "", true));
+        usados[cid] = 1;
+        return;
+      }
       if (usados[cid]) {  /* igual ao servidor: na frente do motivo do item de contato ou e-mail; sem ele, linha própria */
         var alvo = null;
         blocos.some(function (b) { return b.itens.some(function (it) { if (it.acao.contato_id === cid && (it.acao.tipo === "contato" || it.acao.tipo === "email")) { alvo = it; return true; } return false; }); });
