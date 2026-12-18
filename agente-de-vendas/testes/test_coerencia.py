@@ -265,7 +265,7 @@ class TesteComandosCitados(unittest.TestCase):
     def test_todos_os_scripts_tem_ajuda(self):
         self.assertEqual(sorted(self.ajuda), sorted(["agenda_ics.py", "conhecimento.py", "criar_base.py", "lista_diaria.py",
                                               "painel.py", "painel_config.py", "painel_versoes.py", "pedidos_bling.py", "placar.py",
-                                              "registrar_contato.py", "resumo_periodo.py", "transcricao.py"] + SCRIPTS_DO_MODO_PROTEGIDO
+                                              "registrar_contato.py", "resumo_periodo.py", "transcricao.py", "painel_analise.py"] + SCRIPTS_DO_MODO_PROTEGIDO
                                              + SCRIPTS_DO_MEU_DIA))
 
     def test_opcoes_e_scripts_citados_existem(self):

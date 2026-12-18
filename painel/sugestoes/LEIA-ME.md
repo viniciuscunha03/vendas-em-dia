@@ -41,7 +41,7 @@ Quando a vendedora toca em **Analisar** numa reunião com transcrição, o paine
 
 **Modo protegido** (padrão; `"modo_dados": "simples"` em `config/conectores.json` desliga, por decisão do dono): o nome da loja, o nome da pessoa, telefone, e-mail e site do cliente que o painel reconhece saem dos dois arquivos. No lugar vêm marcas: `{cliente}` é a loja, `{nome_completo}`, `{nome}` e `{sobrenome}` são a pessoa; com número no fim (`{cliente_2}`, `{numero_1}`, `{email_1}`, `{site_1}`) é outro jeito de dizer o mesmo, ou um número. `{numero_1}` pode ser telefone ou uma quantidade parecida: copie a marca, não a interprete. O `google_event_id` vem vazio e o arquivo se chama `conversa.vtt`. Responda com as mesmas marcas ("Oi, {nome}, tudo bem?"): o painel põe tudo de volta, no computador. Não tente descobrir quem é. Quando a resposta chega, o pedido, a cópia e a resposta são apagados do disco.
 
-O agente lê a transcrição (por exemplo com `.claude/agents/leitor-de-reunioes.md`), e grava a resposta em `responder_em`:
+O agente lê a transcrição (por exemplo com `.claude/agents/leitor-de-reunioes.md`), e grava a resposta em `responder_em`. Desde 18/12 (tarefa 1, etapa 5) há um programa para isso, `agente-de-vendas/scripts/painel_analise.py` (`pendentes`, `conferir` e `gravar`): ele recusa marca que não veio no pedido, trecho que aponta para fala que não existe, data impossível e dado escrito por extenso, e só grava o que passou. O agente de vendas ainda não o usa: falta liberar o programa no `.claude/settings.json` dele (decisão do Vini) e a pasta do painel ficar dentro do agente (etapa 4). Formato da resposta:
 
 ```json
 {

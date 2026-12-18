@@ -118,6 +118,29 @@ class TestPedidoAoAssistente(unittest.TestCase):
         self.assertEqual([a["marcas"] for a in p.reg.todos("analises")], [""])
         self.assertEqual((c["resumo"], c["tarefa"]["titulo"], c["email"]["corpo"]), ("Marta pediu a tabela. O número é (11) 98888-7777.", "Mandar a tabela para Empório Aurora", "Oi, Marta!"))
 
+    def test_o_agente_responde_pelo_programa_de_conferencia(self):
+        """Tarefa 1, etapa 5: o agente escreve a resposta com as marcas do pedido; o programa dele recusa marca inventada e
+        trecho que não existe, e só grava o que está certo. O painel põe os nomes de volta."""
+        import importlib.util
+        caminho = os.path.join(os.path.dirname(apoio.RAIZ), "agente-de-vendas", "scripts", "painel_analise.py")
+        spec = importlib.util.spec_from_file_location("painel_analise", caminho)
+        pa = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(pa)
+        p, codigo, _, _ = self.pedir()
+        self.assertEqual([x["codigo"] for x in pa.pendentes(self.raiz)], [codigo])
+        r = {"tipo": "pos_reuniao", "pedido": codigo, "alvo": {"tipo": "evento"}, "origem": "Agente do Claude Code", "fontes": ["Transcrição"],
+             "conteudo": {"resumo": "{nome} passou o número novo, {numero_2}.", "quer": "Tabela.", "objecoes": "", "combinados": [], "etapa": "Em conversa",
+                          "tarefa": {"titulo": "Mandar a tabela para {cliente}", "data": "2026-12-09", "trecho": {"fala": "f9"}}, "email": {"assunto": "Tabela", "corpo": "Oi, {nome}!"}}}
+        problemas = pa.gravar(self.raiz, codigo, r)
+        self.assertTrue(any("{numero_2}" in x for x in problemas) and any("f9" in x for x in problemas), problemas)
+        self.assertIsNone(chamar(p, "GET", "/api/pos/1")[1]["sugestao"])  # nada gravado: o painel segue esperando
+        r["conteudo"]["resumo"] = "{nome} passou o número novo, {numero_1}."
+        r["conteudo"]["tarefa"]["trecho"] = {"fala": "f3"}
+        self.assertEqual(pa.gravar(self.raiz, codigo, r), [])
+        c = chamar(p, "GET", "/api/pos/1")[1]["sugestao"]["conteudo"]
+        self.assertEqual((c["resumo"], c["tarefa"]["titulo"]), ("Marta passou o número novo, (11) 98888-7777.", "Mandar a tabela para Empório Aurora"))
+        self.assertEqual(pa.pendentes(self.raiz), [])  # respondido, o painel apaga o pedido
+
     def test_apagar_e_pedido_solto_nao_deixam_rastro(self):
         p, codigo, _, _ = self.pedir()
         self.assertEqual(p.sug.pedidos_guardados(), [codigo])
