@@ -113,12 +113,13 @@ class TestCondicoes(unittest.TestCase):
         st, r = chamar(self.p, "POST", "/api/clientes/1/proposta/email", {})
         self.assertEqual(st, 200, r)
         cv = chamar(self.p, "GET", "/api/caixa/%d" % r["conversa_id"])[1]
-        self.assertEqual((cv["cliente"]["id"], cv["rascunho_texto"], cv["rascunho_reuniao"]), (1, texto, ""))
+        self.assertEqual((cv["cliente"]["id"], cv["rascunho_texto"], cv["rascunho_reuniao"], cv["rascunho_origem"], cv["assunto"]),
+                         (1, texto, "", "proposta", "Proposta Serra Clara"))  # conversa nova, com o assunto dela (revisor, 18/12)
         self.assertEqual(len(self.p.reg.todos("mensagens")), enviados)  # nada saiu
         st, r = chamar(self.p, "POST", "/api/clientes/1/proposta/email", {})  # não passa por cima do e-mail começado
         self.assertEqual(st, 409, r)
         chamar(self.p, "POST", "/api/desfazer", {})  # o Desfazer tira o rascunho da Caixa
-        self.assertFalse(chamar(self.p, "GET", "/api/caixa/%d" % cv["id"])[1]["rascunho_texto"])
+        self.assertEqual(chamar(self.p, "GET", "/api/caixa/%d" % cv["id"])[0], 404)
 
     def test_item_sem_preco_nao_tem_texto(self):
         chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, itens=[{"codigo": "SC-99", "produto": "Caixa redonda", "quantidade": 3}]))

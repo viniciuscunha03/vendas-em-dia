@@ -102,7 +102,7 @@
     negocios: { valor: 0, etapa_desde: "", criado_em: "", hubspot_id: "" },
     atividades: { titulo: "", corpo: "", quando: "", vence: "", feito: 1, feito_em: "", origem: "painel", resultado: "", hubspot_id: "", gmail_thread_id: "", google_event_id: "", whatsapp_id: "" },
     associacoes: {}, pedidos: { numero: "", situacao: "", itens: "[]" },
-    conversas: { gmail_thread_id: "", assunto: "", categoria: "principal", estado: "precisa", ultima_em: "", outro_nome: "", outro_email: "", rascunho: "", rascunho_dia: "" },
+    conversas: { gmail_thread_id: "", assunto: "", categoria: "principal", estado: "precisa", ultima_em: "", outro_nome: "", outro_email: "", rascunho: "", rascunho_dia: "", origem: "" },
     mensagens: { externo_id: "", de: "", nome: "", quando: "", corpo: "", minha: 0 },
     eventos: { google_event_id: "", titulo: "", local: "", registrado: 0, tipo: "", convite: "" },
     sugestoes: { estado: "nova", gravados: "[]" }, plano: {},
@@ -902,6 +902,7 @@
     r.sugestao = s && s.estado === "nova" && cv.estado === "precisa" ? s : null;
     r.rascunho_texto = cv.rascunho;
     r.rascunho_reuniao = reuniaoDoRascunho(cv, h);
+    r.rascunho_origem = cv.origem === "proposta" ? "proposta" : (cv.rascunho ? "reuniao" : "");
     r.nao_chamar = !!semRespostaPossivel(cv);
     r.falou_hoje = falouDepoisDoEmail(cv);
     return r;
@@ -1616,7 +1617,7 @@
   }
   function conversaPrincipal(cid) {
     var conv = null;
-    (cid ? associados("contato", cid, "conversa") : []).forEach(function (i) { var c = um("conversas", i); if (c && c.categoria === "principal" && (!conv || c.ultima_em > conv.ultima_em)) conv = c; });
+    (cid ? associados("contato", cid, "conversa") : []).forEach(function (i) { var c = um("conversas", i); if (c && c.categoria === "principal" && c.origem !== "proposta" && (!conv || c.ultima_em > conv.ultima_em)) conv = c; });
     return conv;
   }
   function rascunhoDoCliente(cid) { var conv = conversaPrincipal(cid); return conv && conv.rascunho ? conv.id : null; }  /* igual a _rascunho_do_cliente */
@@ -2833,9 +2834,11 @@
     var c = propCliente(cid), p = proposta(cid);
     if (p.falta.length || !p.rascunho) throw new Erro("A proposta ainda não está pronta: guarde e confira o que falta.");
     if (!c.email) throw new Erro("Este cliente não tem e-mail na ficha.");
-    var conv = conversaPrincipal(+cid);
-    if (conv && conv.rascunho) throw new Erro("Já há um e-mail começado para este cliente. Mande ou apague esse antes, na Caixa.", 409);
-    var id; grupo("Proposta levada ao e-mail", function () { id = guardarRascunho(+cid, "Proposta " + F.empresa, p.texto); });
+    associados("contato", +cid, "conversa").forEach(function (i) { var cv = um("conversas", i); if (cv && cv.origem === "proposta" && cv.rascunho) throw new Erro("Já há uma proposta na Caixa esperando você enviar.", 409); });
+    var id; grupo("Proposta levada ao e-mail", function () {
+      id = inserir("conversas", { gmail_thread_id: "", assunto: "Proposta " + F.empresa, categoria: "principal", estado: "precisa", ultima_em: agora(), outro_nome: c.nome, outro_email: c.email, rascunho: p.texto, rascunho_dia: "", origem: "proposta" });
+      associar("conversa", id, "contato", +cid);
+    });
     return { ok: true, mensagem: "Proposta no e-mail, como rascunho. Confira e toque em Enviar", desfazer: true, conversa_id: id };
   }
   function descartarProposta(cid) { contato(cid); S.prefs["proposta:" + cid] = null; return { ok: true, mensagem: "Rascunho da proposta descartado", desfazer: false }; }

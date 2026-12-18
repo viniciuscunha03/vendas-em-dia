@@ -563,3 +563,7 @@
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:45", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi 47b3cf9: data de boleto (15/01/2027) recusada como se fosse chave Pix."}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:47", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir 294aa3b: data no pagamento passa; documento e chave Pix seguem recusados."}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:48", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (294aa3b): chegada, pagamento, validade e o texto da proposta."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:50", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir c489c7a: Levar para o e-mail, como rascunho na Caixa, sem enviar."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:50", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "texto": "Montar a proposta da Aurora até o fim e mandar pelo e-mail na Caixa."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:52", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi c489c7a: rótulo de pós-reunião na proposta, assunto da reunião e aviso cobrindo o Enviar."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:55", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 3: mandou a proposta, mas caiu na conversa da reunião e a ficha não mostra que foi enviada."}

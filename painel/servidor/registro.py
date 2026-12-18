@@ -67,7 +67,9 @@ COLUNAS_NOVAS = [("eventos", "tipo", "TEXT DEFAULT ''"), ("eventos", "convite", 
                  # marcas (tarefa 1): o que saiu do pedido ao assistente, para voltar na resposta; some quando ela chega
                  ("analises", "marcas", "TEXT DEFAULT ''"),
                  # rascunho_dia (sobra de 17/12): o dia da reunião que gerou o rascunho, para o aviso dizer "a reunião foi ontem"
-                 ("conversas", "rascunho_dia", "TEXT DEFAULT ''")]
+                 ("conversas", "rascunho_dia", "TEXT DEFAULT ''"),
+                 # origem (tarefa 18, revisor 18/12): "proposta" é a conversa aberta pela proposta, com assunto próprio
+                 ("conversas", "origem", "TEXT DEFAULT ''")]
 TIPOS_ATIVIDADE = {"anotacao", "reuniao", "ligacao", "email", "whatsapp", "tarefa"}
 GRUPOS_GUARDADOS = 60  # um dia cheio: tirar um contato por engano também depende deles
 

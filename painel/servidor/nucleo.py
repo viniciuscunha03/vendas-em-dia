@@ -409,11 +409,17 @@ class Painel(Reunioes):
             raise Erro("A proposta ainda não está pronta: guarde e confira o que falta.")
         if not c["email"]:
             raise Erro("Este cliente não tem e-mail na ficha.")
-        conv = self._conversa_principal(cid)
-        if conv and conv["rascunho"]:
-            raise Erro("Já há um e-mail começado para este cliente. Mande ou apague esse antes, na Caixa.", 409)
-        with self.reg.grupo("Proposta levada ao e-mail"):  # o Desfazer tira o rascunho da Caixa
-            cvid = self._guardar_rascunho(cid, "Proposta " + self.empresa, p["texto"])
+        for i in self.reg.associados("contato", cid, "conversa"):
+            cv = self.reg.um("conversas", i)
+            if cv and cv["origem"] == "proposta" and cv["rascunho"]:
+                raise Erro("Já há uma proposta na Caixa esperando você enviar.", 409)
+        # revisor (18/12): conversa nova, com o assunto da proposta, e não a resposta da reunião
+        c_ = self.reg.um("contatos", cid)
+        with self.reg.grupo("Proposta levada ao e-mail"):  # o Desfazer tira a conversa da Caixa
+            cvid = self.reg.inserir("conversas", {"gmail_thread_id": "", "assunto": "Proposta " + self.empresa, "categoria": "principal",
+                                                  "estado": "precisa", "ultima_em": self.agora(), "outro_nome": c_["nome"],
+                                                  "outro_email": c_["email"], "rascunho": p["texto"], "rascunho_dia": "", "origem": "proposta"})
+            self.reg.associar("conversa", cvid, "contato", cid)
         return {"ok": True, "mensagem": "Proposta no e-mail, como rascunho. Confira e toque em Enviar", "desfazer": True, "conversa_id": cvid}
 
     def descartar_proposta(self, cid):
@@ -1341,6 +1347,7 @@ class Painel(Reunioes):
         r["sugestao"] = s if s and s["estado"] == "nova" and cv["estado"] == "precisa" else None
         r["rascunho_texto"] = cv["rascunho"]
         r["rascunho_reuniao"] = reuniao_do_rascunho(cv, hoje)
+        r["rascunho_origem"] = "proposta" if cv["origem"] == "proposta" else ("reuniao" if cv["rascunho"] else "")
         r["nao_chamar"] = bool(self._sem_resposta_possivel(cv, msgs))
         r["falou_hoje"] = self._falou_depois_do_email(cv, msgs)
         return r
@@ -2483,7 +2490,8 @@ class Painel(Reunioes):
         conv = None
         for i in self.reg.associados("contato", cid, "conversa") if cid else []:
             c = self.reg.um("conversas", i)
-            if c and c["categoria"] == "principal" and (conv is None or c["ultima_em"] > conv["ultima_em"]):
+            # a conversa da proposta tem assunto próprio: o e-mail da reunião não vai para ela (revisor, 18/12)
+            if c and c["categoria"] == "principal" and c["origem"] != "proposta" and (conv is None or c["ultima_em"] > conv["ultima_em"]):
                 conv = c
         return conv
 

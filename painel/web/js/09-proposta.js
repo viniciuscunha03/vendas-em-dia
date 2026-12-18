@@ -37,7 +37,8 @@ function blocoTexto() {
     /* nada sai daqui: o texto vai para a Caixa como rascunho, e ela envia lá, com o Enviar de sempre */
     botao([icone("email", 18), "Levar para o e-mail"], { "class": "bt contorno", k: "pt-email" }, function () {
       api("POST", "/api/clientes/" + PT.cid + "/proposta/email", {}).then(function (x) {
-        PT.cid = null; location.hash = "#/caixa/" + x.conversa_id; avisar(x.mensagem, x.desfazer);
+        /* revisor (18/12): o aviso flutuante cobria o Enviar no celular; a Caixa já diz "Rascunho da proposta" */
+        PT.cid = null; location.hash = "#/caixa/" + x.conversa_id;
       }, function (e) { PT.erro = e.message; atualizar(); });
     }),
     el("p", { "class": "nota", text: "O e-mail abre na Caixa, para você conferir e enviar." })]);
