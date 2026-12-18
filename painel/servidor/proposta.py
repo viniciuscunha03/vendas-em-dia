@@ -118,7 +118,7 @@ def calcular(itens, frete, tabela, pedido_minimo_centavos=0, frete_centavos=None
 
 
 _DATAS = re.compile(r"\d{1,2}/\d{1,2}/\d{4}|\d{4}-\d{2}-\d{2}")
-_CONTATO = re.compile(r"@|(?<!\d)(?:\d[\s.()/-]?){8,}")  # e-mail, telefone ou chave Pix escritos no pagamento
+_CONTATO = re.compile(r"@|(?<!\d)(?:\d[\s.,()/-]?){8,}")  # auditor (18/12): também com vírgulas ("123,456,789,09")  # e-mail, telefone ou chave Pix escritos no pagamento
 
 
 def condicoes(corpo, hoje, data_valida, limpo):

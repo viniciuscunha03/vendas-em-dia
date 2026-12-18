@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mD/mAgqWgDdgmN6A1FkhV0GOnaZgQDTzu59T5lniXtY='; style-src 'sha256-fV0Ex3E3s61cq+7FdnTfnF+9bjAWumYXbIV/I1uwb8g='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SB5h9A9bP8c89ZTP7TYk4dwFB+dTfiVVb2/QSbdPDf4='; style-src 'sha256-fV0Ex3E3s61cq+7FdnTfnF+9bjAWumYXbIV/I1uwb8g='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -4158,7 +4158,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     c = c && typeof c === "object" ? c : {};
     var chegada = dataValida(c.chegada), validade = dataValida(c.validade);
     var pagamento = limpo(String(c.pagamento || "").split(/\s+/).filter(Boolean).join(" "), 120, false, "pagamento");
-    if (/@|(^|[^\d])(\d[\s.()\/-]?){8,}/.test(pagamento.replace(/\d{1,2}\/\d{1,2}\/\d{4}|\d{4}-\d{2}-\d{2}/g, " "))) throw new Erro("Não ponha documento, telefone, e-mail nem chave Pix no pagamento.");
+    if (/@|(^|[^\d])(\d[\s.,()\/-]?){8,}/.test(pagamento.replace(/\d{1,2}\/\d{1,2}\/\d{4}|\d{4}-\d{2}-\d{2}/g, " "))) throw new Erro("Não ponha documento, telefone, e-mail nem chave Pix no pagamento.");
     if (chegada && chegada < h) throw new Erro("A chegada não pode ser antes de hoje.");
     if (validade && validade < h) throw new Erro("A validade não pode ser antes de hoje.");
     if (validade && validade > maisDias(h, 60)) throw new Erro("A validade vai até 60 dias a partir de hoje.");

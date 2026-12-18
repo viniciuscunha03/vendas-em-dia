@@ -90,7 +90,7 @@ class TestCondicoes(unittest.TestCase):
     def test_datas_e_pagamento_conferidos(self):
         for troca in ({"chegada": "2026-12-01"}, {"validade": "2026-12-06"}, {"validade": "2027-02-06"}, {"chegada": "2026-02-30"}, {"pagamento": "x" * 121},
                       {"pagamento": "Pix na chave 123.456.789-00"}, {"pagamento": "Pix para bia@serraclara.example"}, {"pagamento": "Pix (00) 90000-0001"},
-                      {"pagamento": "Boleto, CNPJ 12.345.678/0001-90"}):
+                      {"pagamento": "Boleto, CNPJ 12.345.678/0001-90"}, {"pagamento": "Pix 123,456,789,09"}):
             st, r = chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, **troca))
             self.assertEqual(st, 400, troca)
         self.assertEqual(chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, validade="2027-02-05"))[0], 200)  # 60 dias
