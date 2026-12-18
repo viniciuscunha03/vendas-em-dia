@@ -17,7 +17,7 @@
   --espera:#8A4B00; --espera-fundo:#FCEFD9;
   --trava:#B0261C; --trava-fundo:#FBE5E2;
   --parado:#4E5563; --parado-fundo:#E6E9EE;
-  --s-construtor:#257de0; --s-designer:#f47230; --s-integracoes:#00b894; --s-revisor:#f2a600; --s-orquestrador:#6b5bd2; --s-sessao:#257de0; --s-usuario-de-teste:#d6336c; --s-vendedora:#d6336c; --s-cliente-lojista:#2f9e44; --s-cliente-consumidor:#0c8599; --s-auditor:#5c677d; --s-clientes:#2f9e44;
+  --s-construtor:#257de0; --s-designer:#f47230; --s-integracoes:#00b894; --s-revisor:#f2a600; --s-orquestrador:#6b5bd2; --s-sessao:#257de0; --s-usuario-de-teste:#d6336c; --s-vendedora:#d6336c; --s-cliente-lojista:#2f9e44; --s-cliente-consumidor:#0c8599; --s-auditor:#5c677d; --s-cfo-de-teste:#2f9e44; --s-clientes:#2f9e44;
   --grade:#E4E7EC; --eixo:#C2C6CE;
   --sombra:0 1px 2px rgba(20,24,40,.06), 0 8px 24px rgba(20,24,40,.06);
   --t1:12px; --t2:14px; --t3:16px; --t4:20px; --t5:28px;
@@ -35,7 +35,7 @@
     --espera:#F4B65A; --espera-fundo:#3A2A12;
     --trava:#FF8A7E; --trava-fundo:#3E1D1A;
     --parado:#B4BAC6; --parado-fundo:#2A2F38;
-    --s-construtor:#338ced; --s-designer:#e76624; --s-integracoes:#00a888; --s-revisor:#d28e05; --s-orquestrador:#8f81ee; --s-sessao:#338ced; --s-usuario-de-teste:#e85a8a; --s-vendedora:#e85a8a; --s-cliente-lojista:#4cc265; --s-cliente-consumidor:#22b8cf; --s-auditor:#94a0b8; --s-clientes:#4cc265;
+    --s-construtor:#338ced; --s-designer:#e76624; --s-integracoes:#00a888; --s-revisor:#d28e05; --s-orquestrador:#8f81ee; --s-sessao:#338ced; --s-usuario-de-teste:#e85a8a; --s-vendedora:#e85a8a; --s-cliente-lojista:#4cc265; --s-cliente-consumidor:#22b8cf; --s-auditor:#94a0b8; --s-cfo-de-teste:#4cc265; --s-clientes:#4cc265;
     --grade:#2C313A; --eixo:#474D58;
     --sombra:none;
   }
@@ -451,18 +451,27 @@ details.bloco{padding:16px 20px}
 .ger-form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--grade)}
 .ger-form textarea{flex:1;min-height:44px;max-height:120px;resize:none;border:1px solid var(--grade);border-radius:10px;padding:10px 12px;font:inherit;font-size:16px;background:var(--fundo);color:var(--tinta)}
 @media (max-width:899px){.ger-botao{bottom:84px;right:14px}.ger-caixa{right:0;left:0;bottom:0;width:100%;max-width:100%;height:min(78vh,620px);border-radius:var(--raio) var(--raio) 0 0;z-index:70}}
+.projetos{display:flex;gap:4px;flex:none}
+.faixa{flex-wrap:wrap}
+@media (max-width:899px){.projetos{width:100%;justify-content:center}.projetos button{flex:1 1 0;min-width:0;padding:0 8px}}
+.projetos button{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid currentColor;background:var(--superficie);color:var(--tinta);font:inherit;font-size:var(--t1);cursor:pointer}
+.projetos button[aria-pressed="true"]{background:var(--destaque);color:var(--destaque-tinta);border-color:var(--destaque);font-weight:600}
 </style>
 </head>
 <body>
 <a class="pular" href="#principal">Pular para o conteúdo</a>
-<div class="faixa" role="status">
-  <span id="faixaTxt">Conectando ao repositório...</span>
+<div class="faixa">
+  <div class="projetos" role="group" aria-label="Qual sistema">
+    <button type="button" data-projeto="vendas" aria-pressed="false">Vendas em Dia</button>
+    <button type="button" data-projeto="financeiro" aria-pressed="false">Financeiro em Dia</button>
+  </div>
+  <span id="faixaTxt" role="status">Conectando ao repositório...</span>
   <button type="button" id="btnAtualizar">Atualizar</button>
   <button type="button" id="btnAjustesTopo" class="so-celular">Ajustes</button>
 </div>
 <div class="app">
   <nav class="lateral" aria-label="Seções">
-    <div class="marca"><strong>Sala de comando</strong><span>Vendas em Dia</span></div>
+    <div class="marca"><strong>Sala de comando</strong><span id="marcaProjeto">Vendas em Dia</span></div>
     <div id="navLateral" style="display:contents"></div>
     <p class="rodape">Teclas <kbd>1</kbd> a <kbd>8</kbd> trocam de tela.</p>
   </nav>
@@ -495,12 +504,24 @@ details.bloco{padding:16px 20px}
 "use strict";
 {
 /* ===================== FONTE: REPOSITÓRIO REAL ===================== */
-const DONO = "viniciuscunha03", REPO = "vendas-em-dia", RAMO = "homologacao", REF = "refs/heads/" + RAMO;
-const SISTEMA_URL = "https://claude.ai/artifact/1MevRyFFHUfVXf6an5yP4S";
+/* Dois sistemas na mesma Sala (pedido do Vini em 18/12 às 13h33): a escolha fica neste navegador. */
+const PROJETOS = {
+  vendas: {repo:"vendas-em-dia", nome:"Vendas em Dia", sistema:"https://claude.ai/artifact/1MevRyFFHUfVXf6an5yP4S", demo:"painel/demo/painel-demo.html",
+    teste:["usuario-de-teste","Usuária de teste","Vive o dia da Bia nas telas que mudaram e dá nota."], extras:[]},
+  financeiro: {repo:"financeiro-em-dia", nome:"Financeiro em Dia", sistema:"https://claude.ai/artifact/MBh9bQ6U495LB9GivHArMR", demo:"demo/painel.html",
+    teste:["usuario-de-teste","Usuário de teste","Vive o Nelson, dono da empresa, nas telas que mudaram e dá nota."],
+    extras:[["cfo-de-teste","CFO de teste","Refaz as contas por fora e aprova ou devolve cada número."]]}
+};
+const PROJ_ID = (() => { try{ const s = localStorage.getItem("sala-projeto"); return PROJETOS[s] ? s : "vendas"; }catch(e){ return "vendas"; } })();
+const PROJ = PROJETOS[PROJ_ID];
+function trocarProjeto(id){ try{ localStorage.setItem("sala-projeto", id); }catch(e){} location.reload(); }
+const DONO = "viniciuscunha03", REPO = PROJ.repo, RAMO = "homologacao", REF = "refs/heads/" + RAMO;
+const SISTEMA_URL = PROJ.sistema;
 const EQUIPE = [
   ["sessao","Sessão de construção","Constrói o sistema: programa, desenha as telas e faz as integrações, com as skills da fábrica."],
   ["revisor","Revisor","Confere cada entrega em código, segurança e usabilidade, e supervisiona esta Sala."],
-  ["usuario-de-teste","Usuária de teste","Vive o dia da Bia nas telas que mudaram e dá nota."],
+  PROJ.teste,
+  ...PROJ.extras,
   ["auditor","Auditor","Confere o dia: relatos, regras, segurança e consumo."]
 ];
 /* Equipe antiga (até 11/12): só para dar nome ao histórico. */
@@ -527,7 +548,7 @@ function agoraMin(){ const p = partesBR(new Date()); return +p.hour*60 + +p.minu
 function agoraTexto(){ const d = new Date(); return fmtData(iso(d)) + " " + hhmm(d); }
 
 /* ===================== ESTADO (só preferências de tela ficam no navegador) ===================== */
-const CHAVE = "sala-de-comando-real-v1";
+const CHAVE = "sala-de-comando-real-v1" + (PROJ_ID === "vendas" ? "" : "-" + PROJ_ID);
 function estadoInicial(){
   return {tarefas: DADOS.tarefas.map(t => ({id:t.id, coluna:t.coluna, feitas:t.feitas, travada:!!t.travada, aprovacao:!!t.aprovacao, entregueEm:t.entregueEm||"", devolvida:false})),
     comentarios: DADOS.comentarios, conversas: DADOS.conversas, extraDiario: [],
@@ -960,7 +981,7 @@ let db = null;
 async function gravarRecado(para, texto){
   if(!db) throw Object.assign(new Error("o armazenamento da Sala não abriu"), {code:"sem_db"});
   const agora = new Date(), id = agora.getTime() + "-" + Math.random().toString(36).slice(2, 6);
-  try{ await db.doc("recados/" + id).set({quando: agora.toISOString(), para, texto: texto.replace(/\r/g, ""), estado: "a ler"}); }
+  try{ await db.doc("recados/" + id).set({quando: agora.toISOString(), para, texto: texto.replace(/\r/g, ""), estado: "a ler", projeto: PROJ_ID}); }
   catch(e){ DIAG["recados (gravar)"] = "erro: " + forma(e && (e.message || e.code || e)); throw e; }
 }
 async function recadosDaSala(){
@@ -968,7 +989,7 @@ async function recadosDaSala(){
   try{
     const snap = await db.collection("recados").orderBy("quando").limit(300).get();
     const porDia = {};
-    snap.docs.forEach(d => { const x = d.data() || {}; const q = new Date(x.quando); if(isNaN(q)) return; const dia = iso(q);
+    snap.docs.forEach(d => { const x = d.data() || {}; if((x.projeto || "vendas") !== PROJ_ID) return; const q = new Date(x.quando); if(isNaN(q)) return; const dia = iso(q);
       (porDia[dia] = porDia[dia] || []).push("## " + hhmm(q) + " para " + nomeDe(String(x.para || "sessao")) + "\n\n" + String(x.texto || "") + "\n\nEstado: " + String(x.estado || "a ler") + "\n"); });
     DIAG["recados (ler)"] = snap.docs.length + " recados na Sala";
     return Object.entries(porDia).map(([dia, secs]) => [dia, "# Recados da Sala\n" + secs.map(s => "\n" + s).join("")]);
@@ -1009,7 +1030,7 @@ function vGeral(){
     el("p", {class:"data", text: capital(dataLonga(HOJE)) + ", " + hhmm(new Date())}),
     el("h1", {id:"h-geral", text: vivaAgora() ? (rodadaFechadaAs() ? "Rodada fechada às " + rodadaFechadaAs() : DADOS.vivaSemRegistro ? "Rodada chamada, sem registro" : "Rodada em andamento") : prox ? "Próxima rodada " + (prox.hoje ? "às " + prox.hora : "em " + fmtData(prox.data) + " às " + prox.hora) : "Sem rodada agendada"}),
     el("p", {class:"linha2", text: vivaAgora() ? (vivaAgora().last_run.fired_at ? (DADOS.vivaSemRegistro ? "Chamada às " : "Começou às ") + hhmm(new Date(vivaAgora().last_run.fired_at)) + "." : DADOS.vivaSemRegistro ? "Chamada há pouco." : "Começou há pouco.") + (DADOS.vivaSemRegistro ? " Nenhum agente anotou trabalho ainda." : "") : prox ? capital(faltamTexto(prox.faltam)) + "." : "Confira as tarefas agendadas em claude.ai/code."}),
-    el("div", {class:"hero-sis"}, [el("a", {class:"btn primario", href:SISTEMA_URL, target:"_blank", rel:"noopener"}, [icone("avancar"), "Abrir o Vendas em Dia"]), (vivaAgora() ? el("a", {class:"btn", href:"https://claude.ai/code/" + String(vivaAgora().last_run.session_id || "").replace(/^cse_/, "session_"), target:"_blank", rel:"noopener"}, [icone("trabalhando"), "Assistir ao vivo"]) : null)])
+    el("div", {class:"hero-sis"}, [el("a", {class:"btn primario", href:SISTEMA_URL, target:"_blank", rel:"noopener"}, [icone("avancar"), "Abrir o " + PROJ.nome]), (vivaAgora() ? el("a", {class:"btn", href:"https://claude.ai/code/" + String(vivaAgora().last_run.session_id || "").replace(/^cse_/, "session_"), target:"_blank", rel:"noopener"}, [icone("trabalhando"), "Assistir ao vivo"]) : null)])
   ]);
   const pos = m => (m/1440*100).toFixed(2) + "%";
   const regua = el("div", {class:"regua", role:"img", "aria-label":"Hoje: agora " + hhmm(new Date()) + (hs.length ? ", rodadas às " + juntarE(hs) : ", sem rodadas hoje") + "."});
@@ -1074,7 +1095,7 @@ function vGeral(){
   });
   s2.appendChild(g);
   const s3 = el("div", {class:"secao"}, [el("div", {class:"titulo-linha"}, [el("h2", {text:"Documentos"})])]);
-  const dd = el("div", {class:"docs"}); dd.appendChild(el("a", {class:"btn primario", href:SISTEMA_URL, target:"_blank", rel:"noopener"}, [icone("avancar"), "Abrir o Vendas em Dia"])); DADOS.docs.forEach(([path, nome]) => dd.appendChild(el("button", {class:"btn", type:"button", onclick:() => abrirDoc(path, nome)}, [icone("diario"), nome])));
+  const dd = el("div", {class:"docs"}); dd.appendChild(el("a", {class:"btn primario", href:SISTEMA_URL, target:"_blank", rel:"noopener"}, [icone("avancar"), "Abrir o " + PROJ.nome])); DADOS.docs.forEach(([path, nome]) => dd.appendChild(el("button", {class:"btn", type:"button", onclick:() => abrirDoc(path, nome)}, [icone("diario"), nome])));
   if(!DADOS.docsExtrasLidos) dd.appendChild(el("button", {class:"btn", type:"button", onclick:(ev) => carregarDocsExtras(ev.currentTarget)}, [icone("mais"), "Cenários"]));
   s3.appendChild(dd);
   v.append(hero, sec, s2, s3);
@@ -1128,18 +1149,18 @@ async function abrirSistema(rota){
   const info = el("span", {class:"miudo", text:"Carregando a versão mais recente..."});
   const corpo = el("div", {}, [el("p", {class:"carregando", style:"padding:24px", text:"Lendo a demonstração no repositório..."})]);
   const recarregar = async () => { corpo.textContent = ""; corpo.appendChild(el("p", {class:"carregando", style:"padding:24px", text:"Lendo a demonstração no repositório..."}));
-    const r = await arquivo("painel/demo/painel-demo.html");
+    const r = await arquivo(PROJ.demo);
     corpo.textContent = "";
     if(!r.texto || !/<html|<!doctype/i.test(r.texto)){ corpo.appendChild(el("p", {class:"carregando", style:"padding:24px", text:"Não consegui ler a demonstração agora. Toque em Recarregar."})); info.textContent = ""; return; }
-    const f = el("iframe", {title:"Vendas em Dia, demonstração", sandbox:"allow-scripts allow-same-origin allow-forms allow-modals"});
+    const f = el("iframe", {title:PROJ.nome + ", demonstração", sandbox:"allow-scripts allow-same-origin allow-forms allow-modals"});
     f.srcdoc = r.texto; if(rota) f.addEventListener("load", () => { try{ f.contentWindow.location.hash = rota; }catch(e){} }, {once:true}); corpo.appendChild(f);
     info.textContent = "Versão do repositório, lida às " + hhmm(new Date()) + ". Dados fictícios; o que você fizer fica só neste navegador.";
   };
   d.appendChild(el("div", {class:"sis-topo"}, [
     el("button", {class:"voltar", type:"button", id:"dlgSisFechar", "aria-label":"Voltar para a Sala de comando", onclick:() => d.close()}, [icone("voltar"), "Sala de comando"]),
-    el("h2", {id:"dlgSisTitulo", text:"Vendas em Dia, homologação"}), info,
+    el("h2", {id:"dlgSisTitulo", text:PROJ.nome + ", homologação"}), info,
     el("button", {class:"btn", type:"button", onclick:recarregar, text:"Recarregar"}),
-    el("a", {class:"btn fantasma", href:"https://github.com/" + DONO + "/" + REPO + "/blob/" + RAMO + "/painel/demo/painel-demo.html", target:"_blank", rel:"noopener", text:"Ver no GitHub"})
+    el("a", {class:"btn fantasma", href:"https://github.com/" + DONO + "/" + REPO + "/blob/" + RAMO + "/" + PROJ.demo, target:"_blank", rel:"noopener", text:"Ver no GitHub"})
   ]));
   d.appendChild(corpo);
   if(!d.open) d.showModal(); document.getElementById("dlgSisFechar").focus();
@@ -1326,7 +1347,7 @@ function contextoAgente(ag){
   const a = agente(ag), corta = (s, n) => (s || "").length > n ? s.slice(-n) : (s || "");
   const reg = DADOS.registroBruto.slice(-40).map(r => JSON.stringify(r)).join("\n");
   const conv = (DADOS.conversas[ag] || []).slice(-10).map(m => (m[0] === "voce" ? "Vini" : m[0] === "sistema" ? "Sistema" : a.nome) + " (" + m[1] + "): " + m[3]).join("\n");
-  return "Você é o agente " + a.nome + " (" + a.papel + ") da equipe de agentes que constrói o protótipo Vendas em Dia, da Lumina. Quem pergunta é o Vini, dono do produto. Ele não é programador e quer respostas curtas.\n\n"
+  return "Você é o agente " + a.nome + " (" + a.papel + ") da equipe de agentes que constrói o protótipo " + PROJ.nome + ", da Lumina. Quem pergunta é o Vini, dono do produto. Ele não é programador e quer respostas curtas.\n\n"
     + "Regras da resposta: no máximo 4 linhas; português do Brasil simples, sem jargão, sem travessões e sem emoji; use só os dados abaixo, lidos agora do repositório; se a resposta não estiver neles, diga isso em uma linha e sugira mandar como recado, que a equipe responde na próxima sessão. Você só consulta: não prometa fazer nada agora. Se precisar de uma decisão do Vini, escreva no formato: Pergunta? Opções: A ou B. Recomendamos: A, porque (até 10 palavras).\n\n"
     + "Agora: " + capital(dataLonga(HOJE)) + ", " + hhmm(new Date()) + ".\n\n"
     + "=== Lista de melhorias ===\n" + corta(DADOS.listaMd, 16000) + "\n\n"
@@ -1388,7 +1409,7 @@ function errosDoRegistro(registro, dia){
   return [neg.length ? neg.length + (neg.length > 1 ? " linhas" : " linha") + " com minutos negativos" : "",
     estranhos.length ? (estranhos.length > 1 ? "agentes que não existem: " : "agente que não existe: ") + estranhos.map(a => a.slice(0, 40)).join(", ") : ""].filter(Boolean);
 }
-window.SALA_TESTE = { isoDeDdmm, revisorComEspera, separarOpcoes, ultimosTestes, classeTeste, errosDoRegistro };  /* só para o teste_sala.py conferir a virada do ano */
+window.SALA_TESTE = { isoDeDdmm, revisorComEspera, separarOpcoes, ultimosTestes, classeTeste, errosDoRegistro, recadosDaSala: () => recadosDaSala(), gravarRecado: (p, t) => gravarRecado(p, t) };  /* só para o teste_sala.py conferir a virada do ano */
 function telasProduto(){
   /* Situação de cada tela em duas linhas fixas da tarefa 14 (sugestão do revisor em 11/12, 16h13):
      "- Telas aprovadas pelo Vini em DD/MM: Início, Tarefas, ..." e "- Telas com mudança nova esperando o Vini: Agenda, ...". */
@@ -1756,7 +1777,7 @@ function vAjustes(){
   const ul = el("ol", {class:"backlog"});
   DADOS.rodadas.forEach(r => { const prox = r.enabled && r.next_run_at ? new Date(r.next_run_at) : null, u = r.last_run;
     const st = u ? (/SUCCEEDED/.test(u.status) ? "última deu certo" : /FAILED/.test(u.status) ? "última falhou" : "rodando ou na fila") : "ainda não rodou";
-    ul.appendChild(el("li", {}, [el("span", {class:"t"}, [el("strong", {text:r.name.replace(/^Vendas em Dia:\s*/, "")}), el("span", {class:"miudo", style:"display:block", text:(prox ? "Próxima: " + fmtData(iso(prox)) + " às " + hhmm(prox) : "Sem próxima") + ". " + capital(st) + "."})])])); });
+    ul.appendChild(el("li", {}, [el("span", {class:"t"}, [el("strong", {text:r.name.replace(new RegExp("^" + PROJ.nome + ":\\s*"), "")}), el("span", {class:"miudo", style:"display:block", text:(prox ? "Próxima: " + fmtData(iso(prox)) + " às " + hhmm(prox) : "Sem próxima") + ". " + capital(st) + "."})])])); });
   if(!DADOS.rodadas.length) ul.appendChild(el("li", {}, [el("span", {class:"t", text:"Não consegui ler as tarefas agendadas. Confira se a conexão Claude Code Remote está ligada para esta página."})]));
   h.appendChild(ul); h.appendChild(el("p", {class:"miudo", style:"margin-top:10px"}, ["Para ver uma rodada ao vivo: ", el("a", {href:"https://claude.ai/code", target:"_blank", rel:"noopener", text:"claude.ai/code"}), "."]));
   v.appendChild(h);
@@ -1790,11 +1811,11 @@ function vAjustes(){
       pronta (a Gestão e as perguntas precisam deles). Cenários só quando o Vini pede.
    4. A última leitura fica guardada neste navegador e aparece na hora, enquanto a nova chega. */
 let carregando = false, ULTIMO = null;
-const CHAVE_DADOS = "sala-de-comando-dados-v1";
+const CHAVE_DADOS = "sala-de-comando-dados-v1" + (PROJ_ID === "vendas" ? "" : "-" + PROJ_ID);
 const ontem = () => somaDias(HOJE, -1);
 function textosDoRegistro(txt){ return String(txt || "").split("\n").map(s => { try{ return JSON.parse(s); }catch(e){ return null; } }).filter(Boolean); }
 async function lerCommits(){ try{ const d = dados(await chamar("github", "list_commits", {owner:DONO, repo:REPO, sha:RAMO, perPage:12, fields:["sha","html_url","commit"]})); return Array.isArray(d) ? d : (d && (d.commits || d.items || d.data)) || []; }catch(e){ return []; } }
-async function lerRodadas(){ try{ const j = dados(await chamar("Claude Code Remote", "list_triggers", {limit:50, include_completed:true})) || {}; return (Array.isArray(j) ? j : (j.data || j.triggers || [])).filter(r => /^Vendas em Dia/.test(r.name) && (r.enabled || r.last_run)).sort((a,b) => String(a.next_run_at).localeCompare(String(b.next_run_at))); }catch(e){ return []; } }
+async function lerRodadas(){ try{ const j = dados(await chamar("Claude Code Remote", "list_triggers", {limit:50, include_completed:true})) || {}; return (Array.isArray(j) ? j : (j.data || j.triggers || [])).filter(r => String(r.name || "").startsWith(PROJ.nome) && (r.enabled || r.last_run)).sort((a,b) => String(a.next_run_at).localeCompare(String(b.next_run_at))); }catch(e){ return []; } }
 async function lerPrs(){ try{ const d = dados(await chamar("github", "list_pull_requests", {owner:DONO, repo:REPO, state:"open", fields:["number","title","state","html_url"]})); return Array.isArray(d) ? d : (d && (d.pull_requests || d.items || d.data)) || []; }catch(e){ return []; } }
 async function lerTextos(){
   const dias = [HOJE, ontem()];
@@ -1886,6 +1907,10 @@ document.getElementById("dlgAgente").addEventListener("close", () => { if(!algum
 document.getElementById("dlgSistema").addEventListener("close", () => { if(!algumAberto() && sisUltimoFoco && document.contains(sisUltimoFoco)) sisUltimoFoco.focus(); });
 document.getElementById("dlgDoc").addEventListener("close", () => { if(!algumAberto() && docUltimoFoco && document.contains(docUltimoFoco)) docUltimoFoco.focus(); });
 document.getElementById("btnAtualizar").addEventListener("click", () => atualizar(true));
+document.getElementById("marcaProjeto").textContent = PROJ.nome;
+document.title = "Sala de comando | " + PROJ.nome;
+document.querySelectorAll(".projetos button").forEach(b => { b.setAttribute("aria-pressed", String(b.dataset.projeto === PROJ_ID));
+  b.addEventListener("click", () => { if(b.dataset.projeto !== PROJ_ID) trocarProjeto(b.dataset.projeto); }); });
 document.getElementById("btnAjustesTopo").addEventListener("click", () => irPara("ajustes"));
 document.addEventListener("keydown", (e) => { if(e.ctrlKey || e.metaKey || e.altKey || algumAberto()) return; const alvo = e.target; if(alvo && alvo.closest("input,textarea,select,[contenteditable]")) return; const n = Number(e.key); if(n >= 1 && n <= VISTAS.length){ e.preventDefault(); irPara(VISTAS[n-1][0]); } });
 const inicial = (location.hash || "").slice(1);
@@ -1906,7 +1931,7 @@ async function gerContexto(){
   const fim = (t, n) => (t || "").length > n ? "[cortado]\n" + (t || "").slice(-n) : (t || "");
   GER.ctx = "Você é o gerente da fábrica de sistemas da Lumina, na caixa Gerente da Sala de comando. Siga a skill abaixo. Responda em até 5 linhas, começando pela resposta, em português do Brasil simples, sem jargão, sem travessão e sem emoji. Use só os arquivos abaixo, lidos agora do repositório; se a resposta não estiver neles, diga isso em uma linha. Você pode propor UMA ação por resposta, que só acontece quando o Vini tocar em Confirmar. Para propor, termine a resposta com uma linha sozinha, exatamente assim: AÇÃO: seguida de um JSON numa linha só. Ações possíveis: {\"tipo\":\"chamar_sessao\",\"pedido\":\"o pedido do Vini, completo e claro\"} para trabalho que exige construir, testar ou olhar telas (uma sessão completa começa agora, dura até 2 horas e consome o plano dele); {\"tipo\":\"pausar\",\"sessao\":\"madrugada\" ou \"manha\"}; {\"tipo\":\"religar\",\"sessao\":\"madrugada\" ou \"manha\"}; {\"tipo\":\"aprovar\",\"tarefa\":N}; {\"tipo\":\"devolver\",\"tarefa\":N,\"motivo\":\"...\"}; {\"tipo\":\"ordem\",\"texto\":\"a nova ordem das tarefas, como o Vini disse\"}; {\"tipo\":\"recado\",\"texto\":\"...\"}. Proponha ação só quando o Vini pedir que algo aconteça; para pergunta, só responda. Na resposta, diga em uma linha o que a ação vai fazer. Não proponha ação para mudar regra da fábrica, skills, agentes, horários fixos ou para gastar dinheiro: isso é na conversa com o gerente no Claude. Decisão para o Vini, no formato: Pergunta? Opções: A ou B. Recomendamos: A, porque (até 10 palavras).\n\n"
     + "Agora: " + capital(dataLonga(HOJE)) + ", " + hhmm(new Date()) + ".\n\n"
-    + "=== Sessões agendadas agora ===\n" + ((DADOS.rodadas || []).filter(r => /Vendas em Dia/.test(r.name || "")).map(r => "- " + r.name + ": " + (r.enabled ? "ativa" : "pausada") + (r.next_run_at && r.enabled ? ", próxima " + new Date(r.next_run_at).toLocaleString("pt-BR", {timeZone:"America/Sao_Paulo"}) : "")).join("\n") || "(sem leitura)") + "\n\n"
+    + "=== Sessões agendadas agora ===\n" + ((DADOS.rodadas || []).filter(r => String(r.name || "").includes(PROJ.nome)).map(r => "- " + r.name + ": " + (r.enabled ? "ativa" : "pausada") + (r.next_run_at && r.enabled ? ", próxima " + new Date(r.next_run_at).toLocaleString("pt-BR", {timeZone:"America/Sao_Paulo"}) : "")).join("\n") || "(sem leitura)") + "\n\n"
     + "=== Skill do gerente ===\n" + corta(skill.texto, 6000) + "\n\n"
     + "=== Estado da fábrica (ESTADO.md) ===\n" + corta(est.texto, 8000) + "\n\n"
     + "=== Caderno do gerente (GERENTE.md) ===\n" + corta(caderno.texto, 40000) + "\n\n"

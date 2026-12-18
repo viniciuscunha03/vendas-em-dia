@@ -7,10 +7,17 @@ Painel do Vini para acompanhar os agentes. É uma página publicada no claude.ai
 - Quem muda: a **sessão de construção** (skill `design-usabilidade`). Quem testa e sugere: **revisor**.
 - Caixa **Gerente** (botão no canto, desde 11/12): responde na hora lendo `.claude/skills/gerente/SKILL.md`, `GERENTE.md`, `ESTADO.md`, a lista e o diário de hoje; propõe ações (chamar sessão sob demanda `trig_01PvrZfSt5dgyRoZF4Cahpuh`, pausar ou religar as sessões, aprovar, devolver, ordem, recado) que só acontecem com o clique do Vini em Confirmar, e cada uma grava um recado de registro para a sessão. Desde 11/12, 16h42. Teste: `python3 sala-de-comando/testes/teste_gerente.py`.
 
+## Dois sistemas (desde 18/12, pedido do Vini às 13h33)
+
+- O seletor no topo troca entre Vendas em Dia e Financeiro em Dia. A escolha fica no navegador (`sala-projeto`), e a página relê tudo do repositório do sistema escolhido (`PROJETOS` no código).
+- Recados novos levam o campo `projeto` ("vendas" ou "financeiro"); recado sem o campo é do Vendas em Dia. Cada sistema só vê os seus.
+- Sessões agendadas: cada sistema mostra só as que começam com o nome dele.
+- Teste: `python3 sala-de-comando/testes/teste_projetos.py` (lê o repositório do Financeiro em `../financeiro-em-dia` se existir).
+
 ## Como mudar
 
 1. Mude `sala-de-comando/index.html` no ramo `homologacao`.
-2. Rode `python3 sala-de-comando/testes/teste_sala.py`, `python3 sala-de-comando/testes/teste_gerente.py` e `python3 sala-de-comando/testes/medir_velocidade.py` (mede o tempo de abrir com os arquivos reais e falha se, sem commit novo, a Sala baixar arquivos a cada minuto). Ele abre a página com GitHub e tarefas agendadas falsos, no tamanho de computador e de celular, e falha se houver erro de script. Olhe as capturas em `/tmp/sala-*.png`.
+2. Rode `python3 sala-de-comando/testes/teste_sala.py`, `python3 sala-de-comando/testes/teste_projetos.py`, `python3 sala-de-comando/testes/teste_gerente.py` e `python3 sala-de-comando/testes/medir_velocidade.py` (mede o tempo de abrir com os arquivos reais e falha se, sem commit novo, a Sala baixar arquivos a cada minuto). Ele abre a página com GitHub e tarefas agendadas falsos, no tamanho de computador e de celular, e falha se houver erro de script. Olhe as capturas em `/tmp/sala-*.png`.
 3. Publique o arquivo como `index.html` no artefato de slug `63a5e9af-dc89-4576-9a8a-0f58c4b3eb12`, com a ferramenta de publicar artefato a partir de arquivo e a versão atual dele como base. Se a sessão não tiver essa ferramenta, registre no diário que a Sala publicada ficou desatualizada.
 4. Antes de publicar, confira que a versão publicada é a mesma do repositório (alguém pode ter publicado direto). Se não for, traga a publicada para o repositório primeiro e refaça a mudança em cima dela.
 
