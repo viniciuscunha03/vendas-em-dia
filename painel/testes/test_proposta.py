@@ -68,6 +68,38 @@ class TestContas(unittest.TestCase):
                                  {"codigo": "SC-99", "produto": "Caixa redonda", "quantidade": 3, "sem_preco": True}])
 
 
+COMPLETA = {"itens": [{"codigo": "SC-03", "quantidade": 1000}, {"codigo": "SC-04", "quantidade": 1000}], "frete": "60,00",
+            "chegada": "2026-12-15", "pagamento": "Boleto em 28 dias", "validade": "2026-12-14"}
+
+
+class TestCondicoes(unittest.TestCase):
+    def setUp(self):
+        self.p = apoio.painel()
+
+    def test_texto_so_com_tudo_preenchido(self):
+        chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento=""))
+        r = chamar(self.p, "GET", "/api/clientes/1/proposta")[1]
+        self.assertEqual((r["falta"], r["texto"]), (["Falta a forma de pagamento."], ""))
+        chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", COMPLETA)
+        r = chamar(self.p, "GET", "/api/clientes/1/proposta")[1]
+        self.assertEqual(r["falta"], [])
+        self.assertEqual(r["texto"], "Oi, Marta!\n\nSegue a proposta da Serra Clara:\n- 1.000 Caixa para presente, R$ 4,80 cada: R$ 4.800,00\n"
+                         "- 1.000 Papel de seda, R$ 0,35 cada: R$ 350,00\nFrete: R$ 60,00\nTotal: R$ 5.210,00\n\nChegada: até 15/12/2026.\n"
+                         "Pagamento: Boleto em 28 dias.\nProposta válida até 14/12/2026.\n\nBia, Serra Clara")
+
+    def test_datas_e_pagamento_conferidos(self):
+        for troca in ({"chegada": "2026-12-01"}, {"validade": "2026-12-06"}, {"validade": "2027-02-06"}, {"chegada": "2026-02-30"}, {"pagamento": "x" * 121}):
+            st, r = chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, **troca))
+            self.assertEqual(st, 400, troca)
+        self.assertEqual(chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, validade="2027-02-05"))[0], 200)  # 60 dias
+
+    def test_item_sem_preco_nao_tem_texto(self):
+        chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, itens=[{"codigo": "SC-99", "produto": "Caixa redonda", "quantidade": 3}]))
+        r = chamar(self.p, "GET", "/api/clientes/1/proposta")[1]
+        self.assertEqual(r["texto"], "")
+        self.assertIn("Caixa redonda não tem preço", r["falta"][0])
+
+
 class TestNoPainel(unittest.TestCase):
     def setUp(self):
         self.p = apoio.painel()
@@ -126,7 +158,10 @@ class TestIgualNaDemonstracao(unittest.TestCase):
                   ["POST", "/api/clientes/1/proposta/calcular", {"itens": [{"codigo": "SC-02", "quantidade": "1_000"}]}],
                   ["POST", "/api/clientes/1/proposta/calcular", {"itens": [{"codigo": "SC-02", "quantidade": 1}], "frete": "1e999999"}],
                   ["POST", "/api/clientes/1/proposta/rascunho", {"itens": [{"codigo": "SC-03", "quantidade": 250}], "frete": "1.045,50"}],
-                  ["GET", "/api/clientes/1/proposta"], ["POST", "/api/clientes/1/proposta/descartar", {}], ["GET", "/api/clientes/1/proposta"]]
+                  ["GET", "/api/clientes/1/proposta"], ["POST", "/api/clientes/1/proposta/descartar", {}], ["GET", "/api/clientes/1/proposta"],
+                  ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, validade="2027-03-01")],
+                  ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, chegada="2026-12-01")],
+                  ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="  Boleto   em 28 dias. ")], ["GET", "/api/clientes/1/proposta"]]
         p = apoio.painel()
         py = [chamar(p, *x)[1] for x in passos]
         for x, a, b in zip(passos, py, js_passos(passos)):

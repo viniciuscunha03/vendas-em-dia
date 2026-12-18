@@ -3709,11 +3709,34 @@ var PT = { cid: null, itens: [], frete: "", conta: null, erro: "" };
 
 function ptRecomecar(cid, p) {
   PT = { cid: cid, itens: p.itens.map(function (i) { return { codigo: i.codigo, produto: i.produto, quantidade: String(i.quantidade) }; }),
-    frete: p.conta.frete ? p.conta.frete_rotulo.replace("R$ ", "") : "", conta: p.conta, erro: "", produtos: p.produtos, tabela: p.tabela_em_rotulo, rascunho: p.rascunho };
+    frete: p.conta.frete ? p.conta.frete_rotulo.replace("R$ ", "") : "", conta: p.conta, erro: "", produtos: p.produtos, tabela: p.tabela_em_rotulo, rascunho: p.rascunho,
+    cond: { chegada: p.condicoes.chegada, pagamento: p.condicoes.pagamento, validade: p.condicoes.validade }, falta: p.falta, texto: p.texto };
 }
 function quandoRascunho(r) { return /^\d{2}:\d{2}$/.test(r) ? "às " + r : /^\d/.test(r) ? "em " + r : r.toLowerCase(); }
 function semPreco(c) { return (c.itens || []).filter(function (x) { return x.preco == null; }).length; }
-function ptCorpo() { return { itens: PT.itens.map(function (i) { return { codigo: i.codigo, produto: i.produto, quantidade: i.quantidade }; }), frete: PT.frete }; }
+function ptCorpo() {
+  return { itens: PT.itens.map(function (i) { return { codigo: i.codigo, produto: i.produto, quantidade: i.quantidade }; }), frete: PT.frete,
+    chegada: PT.cond.chegada, pagamento: PT.cond.pagamento, validade: PT.cond.validade };
+}
+/* parte 3: chegada, pagamento e validade, e o texto que o cliente vai ler, do rascunho guardado */
+function blocoCondicoes() {
+  function data(k, rot) {
+    var i = el("input", { type: "date", k: "pt-" + k, value: PT.cond[k] });
+    i.addEventListener("change", function () { PT.cond[k] = i.value; PT.mudou = true; atualizar(); });
+    return campo(rot, i);
+  }
+  var pag = el("input", { type: "text", k: "pt-pagamento", value: PT.cond.pagamento, maxlength: "120", placeholder: "Ex.: boleto em 28 dias", autocomplete: "off" });
+  pag.addEventListener("change", function () { PT.cond.pagamento = pag.value; PT.mudou = true; atualizar(); });
+  return el("section", { "class": "bloco-f pt-cond", "aria-label": "Condições" }, [el("h2", { text: "Condições" }),
+    data("chegada", "Chega até"), campo("Pagamento", pag), data("validade", "Vale até")]);
+}
+function blocoTexto() {
+  if (PT.mudou) return el("p", { "class": "nota", k: "pt-texto-guardar", text: "Guarde o rascunho para ver o texto que o cliente vai ler." });
+  if (!PT.texto) return PT.falta && PT.falta.length ? el("section", { "class": "bloco-f", k: "pt-falta", "aria-label": "O que falta" }, [el("h2", { text: "Para ficar pronta" }),
+    el("ul", { "class": "pt-falta" }, PT.falta.map(function (t) { return el("li", { text: t }); }))]) : null;
+  return el("section", { "class": "bloco-f", "aria-label": "Como o cliente vai ler" }, [el("h2", { text: "Como o cliente vai ler" }),
+    el("p", { "class": "pt-texto", k: "pt-texto", text: PT.texto })]);
+}
 function ptRecalcular() {
   return api("POST", "/api/clientes/" + PT.cid + "/proposta/calcular", ptCorpo()).then(function (c) { PT.conta = c; PT.erro = ""; },
     function (e) { PT.erro = e.message; }).then(atualizar);
@@ -3774,6 +3797,7 @@ function telaProposta(f) {
       c.trava.length ? el("div", { "class": "pt-trava", k: "pt-trava", role: "status" }, [el("b", { text: "Ainda não dá para enviar:" }),
         el("ul", null, c.trava.map(function (t) { return el("li", { text: t }); }))]) : null,
       c.avisos.length ? el("p", { "class": "pt-aviso", k: "pt-aviso", text: c.avisos.join(" ") }) : null]),
+    blocoCondicoes(), blocoTexto(),
     el("div", { "class": "pe-fixo" }, [
       /* revisor (18/12): no computador o total ficava abaixo da dobra; ele mora no pé, sempre à vista */
       /* revisor (18/12): com item sem preço, o total não pode parecer completo */
@@ -3782,7 +3806,7 @@ function telaProposta(f) {
       el("p", { "class": "pe-diz", text: "Guardar não envia nada ao cliente." }),
       botao("Guardar rascunho", { "class": "bt cheio", k: "pt-guardar" }, function () {
         api("POST", "/api/clientes/" + PT.cid + "/proposta/rascunho", ptCorpo()).then(function (x) {
-          PT.conta = x.conta; PT.erro = ""; PT.mudou = false; PT.rascunho = { salvo_em_rotulo: "agora" }; avisar(x.mensagem, false); return atualizar();
+          PT.cid = null; avisar(x.mensagem, false); return atualizar();  /* lê de novo: o texto e o que falta vêm do guardado */
         }, function (e) { PT.erro = e.message; atualizar(); });
       }),
       PT.rascunho ? botao("Descartar rascunho", { "class": "bt quieto", k: "pt-descartar" }, function () {

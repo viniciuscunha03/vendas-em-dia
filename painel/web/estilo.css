@@ -1310,3 +1310,6 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
   .pt-valor{grid-area:valor}
   .pt-item > .bt{grid-area:tirar}
 }
+.pt-cond input{max-width:320px}
+.pt-falta{margin-left:var(--e4)}
+.pt-texto{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--fundo);border-radius:calc(var(--raio) - 4px);padding:var(--e3)}

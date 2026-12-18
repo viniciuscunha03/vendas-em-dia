@@ -114,3 +114,52 @@ def calcular(itens, frete, tabela, pedido_minimo_centavos=0, frete_centavos=None
     return {"itens": linhas, "subtotal": subtotal, "subtotal_rotulo": rotulo(subtotal), "frete": frete_c, "frete_rotulo": rotulo(frete_c),
             "total": subtotal + frete_c, "total_rotulo": rotulo(subtotal + frete_c), "tabela_em": (tabela or {}).get("em", ""),
             "trava": trava, "avisos": avisos}
+
+
+def condicoes(corpo, hoje, data_valida):
+    """Chegada, pagamento e validade (parte 3). Vazio pode ficar no rascunho; data passada ou impossível, não.
+    A validade vai até 60 dias: proposta longa demais vira preço velho (descoberta de 16/12: vencida não é cobrada)."""
+    corpo = corpo if isinstance(corpo, dict) else {}
+    chegada = data_valida(corpo.get("chegada"))
+    validade = data_valida(corpo.get("validade"))
+    pagamento = " ".join(str(corpo.get("pagamento") or "").split())
+    if len(pagamento) > 120:
+        raise Erro("Pagamento: até 120 letras.")
+    if chegada and chegada < hoje:
+        raise Erro("A chegada não pode ser antes de hoje.")
+    if validade and validade < hoje:
+        raise Erro("A validade não pode ser antes de hoje.")
+    if validade and validade > _mais_60(hoje):
+        raise Erro("A validade vai até 60 dias a partir de hoje.")
+    return {"chegada": chegada, "pagamento": pagamento, "validade": validade}
+
+
+def _mais_60(hoje):
+    from datetime import date, timedelta
+    return (date.fromisoformat(hoje) + timedelta(days=60)).isoformat()
+
+
+def faltam(conta, cond):
+    """O que falta para a proposta poder sair: a trava da conta e as condições em branco."""
+    f = list(conta["trava"])
+    for k, nome in (("chegada", "a data de chegada"), ("pagamento", "a forma de pagamento"), ("validade", "até quando vale")):
+        if not cond.get(k):
+            f.append("Falta " + nome + ".")
+    return f
+
+
+def _dm(d):
+    return "%s/%s/%s" % (d[8:10], d[5:7], d[0:4])
+
+
+def texto(pessoa, empresa, vendedor, conta, cond):
+    """O texto que o cliente vai ler, igual ao que ela confere na tela. Só com a proposta completa."""
+    nome = (pessoa or "").split()[0] if (pessoa or "").split() else ""
+    linhas = ["Oi%s!" % (", " + nome if nome else ""), "", "Segue a proposta da %s:" % empresa]
+    for x in conta["itens"]:
+        linhas.append("- %s %s, %s cada: %s" % ("{:,}".format(x["quantidade"]).replace(",", "."), x["produto"], x["preco_rotulo"], x["valor_rotulo"]))
+    if conta["frete"]:
+        linhas.append("Frete: " + conta["frete_rotulo"])
+    linhas += ["Total: " + conta["total_rotulo"], "", "Chegada: até %s." % _dm(cond["chegada"]), "Pagamento: %s." % cond["pagamento"].rstrip("."),
+               "Proposta válida até %s." % _dm(cond["validade"]), "", "%s, %s" % (vendedor, empresa)]
+    return "\n".join(linhas)

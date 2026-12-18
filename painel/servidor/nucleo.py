@@ -365,15 +365,21 @@ class Painel(Reunioes):
         da tabela de agora e a conta."""
         self._cliente_para_proposta(cid)
         tabela = self._tabela_de_precos()
+        c = self.contato(cid)
         rasc = self.reg.pref("proposta:%d" % cid)
+        cond = {"chegada": "", "pagamento": "", "validade": ""}
         if rasc:
             itens, frete = rasc["itens"], rasc["frete"]
+            cond.update({k: v for k, v in rasc.get("condicoes", {}).items() if k in cond})
         else:
             ps = [{"data": p["data"], "itens": json.loads(p["itens"])} for p in self.pedidos_de(cid)]
             itens, frete = prop.itens_sugeridos(ps, tabela, self.hoje(), u.dias_entre), 0
         conta = prop.calcular(itens, None, tabela, self.regras.get("pedido_minimo_centavos", 0), frete_centavos=frete)
+        falta = prop.faltam(conta, cond)
         return {"cliente_id": cid, "itens": itens, "conta": conta, "tabela_em_rotulo": u.ddmmaaaa(tabela["em"]) if tabela.get("em") else "",
                 "rascunho": {"salvo_em_rotulo": u.rotulo_quando(rasc["salvo_em"], self.hoje())} if rasc else None,
+                "condicoes": cond, "falta": falta,
+                "texto": "" if falta else prop.texto(c["nome"], self.empresa, self.vendedor, conta, cond),
                 "produtos": [{"codigo": i["codigo"], "produto": i["produto"], "preco_rotulo": prop.rotulo(i["preco_centavos"])}
                              for i in tabela.get("itens", [])]}
 
@@ -389,8 +395,9 @@ class Painel(Reunioes):
         self._cliente_para_proposta(cid)
         corpo = corpo if isinstance(corpo, dict) else {}
         conta = prop.calcular(corpo.get("itens") or [], corpo.get("frete"), self._tabela_de_precos(), self.regras.get("pedido_minimo_centavos", 0))
+        cond = prop.condicoes(corpo, self.hoje(), u.data_valida)
         itens = [{"codigo": x["codigo"], "produto": x["produto"], "quantidade": x["quantidade"]} for x in conta["itens"]]
-        self.reg.definir_pref("proposta:%d" % cid, {"itens": itens, "frete": conta["frete"], "salvo_em": self.agora()})
+        self.reg.definir_pref("proposta:%d" % cid, {"itens": itens, "frete": conta["frete"], "condicoes": cond, "salvo_em": self.agora()})
         return {"ok": True, "mensagem": "Rascunho da proposta guardado. Nada foi enviado", "desfazer": False, "conta": conta}
 
     def descartar_proposta(self, cid):

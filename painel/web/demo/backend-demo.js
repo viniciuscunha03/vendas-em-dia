@@ -2782,21 +2782,48 @@
     return { itens: linhas, subtotal: sub, subtotal_rotulo: propRotulo(sub), frete: fc, frete_rotulo: propRotulo(fc), total: sub + fc, total_rotulo: propRotulo(sub + fc),
       tabela_em: tab.em || "", trava: trava, avisos: avisos };
   }
+  function propCondicoes(c, h) {  /* igual a proposta.condicoes */
+    c = c && typeof c === "object" ? c : {};
+    var chegada = dataValida(c.chegada), validade = dataValida(c.validade), pagamento = String(c.pagamento || "").split(/\s+/).filter(Boolean).join(" ");
+    if (pagamento.length > 120) throw new Erro("Pagamento: até 120 letras.");
+    if (chegada && chegada < h) throw new Erro("A chegada não pode ser antes de hoje.");
+    if (validade && validade < h) throw new Erro("A validade não pode ser antes de hoje.");
+    if (validade && validade > maisDias(h, 60)) throw new Erro("A validade vai até 60 dias a partir de hoje.");
+    return { chegada: chegada, pagamento: pagamento, validade: validade };
+  }
+  function propFaltam(conta, cond) {  /* igual a proposta.faltam */
+    var f = conta.trava.slice();
+    [["chegada", "a data de chegada"], ["pagamento", "a forma de pagamento"], ["validade", "até quando vale"]].forEach(function (k) { if (!cond[k[0]]) f.push("Falta " + k[1] + "."); });
+    return f;
+  }
+  function propTexto(pessoa, conta, cond) {  /* igual a proposta.texto */
+    var nome = String(pessoa || "").split(/\s+/).filter(Boolean)[0] || "";
+    var l = ["Oi" + (nome ? ", " + nome : "") + "!", "", "Segue a proposta da " + F.empresa + ":"];
+    conta.itens.forEach(function (x) { l.push("- " + String(x.quantidade).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " " + x.produto + ", " + x.preco_rotulo + " cada: " + x.valor_rotulo); });
+    if (conta.frete) l.push("Frete: " + conta.frete_rotulo);
+    l.push("Total: " + conta.total_rotulo, "", "Chegada: até " + ddmmaaaa(cond.chegada) + ".", "Pagamento: " + cond.pagamento.replace(/\.+$/, "") + ".",
+      "Proposta válida até " + ddmmaaaa(cond.validade) + ".", "", F.vendedor + ", " + F.empresa);
+    return l.join("\n");
+  }
   function propCliente(cid) { var c = contato(cid); if (naoChamarDe(c)) throw new Erro("Este cliente pediu para não ser chamado: sem proposta.", 409); return c; }
   function proposta(cid) {  /* igual a nucleo.proposta */
-    propCliente(cid);
-    var tab = propTabela(), rasc = pref("proposta:" + cid, null), itens, frete;
-    if (rasc) { itens = rasc.itens; frete = rasc.frete; } else { itens = propSugeridos(cid, tab, hoje()); frete = 0; }
+    var c = propCliente(cid);
+    var tab = propTabela(), rasc = pref("proposta:" + cid, null), itens, frete, cond = { chegada: "", pagamento: "", validade: "" };
+    if (rasc) { itens = rasc.itens; frete = rasc.frete; Object.keys(cond).forEach(function (k) { if (rasc.condicoes && rasc.condicoes[k]) cond[k] = rasc.condicoes[k]; }); }
+    else { itens = propSugeridos(cid, tab, hoje()); frete = 0; }
     var conta = propCalcular(itens, null, tab, REGRAS.pedido_minimo_centavos || 0, frete);
+    var falta = propFaltam(conta, cond);
     return { cliente_id: +cid, itens: itens, conta: conta, tabela_em_rotulo: tab.em ? ddmmaaaa(tab.em) : "",
       rascunho: rasc ? { salvo_em_rotulo: rotuloQuando(rasc.salvo_em, hoje()) } : null,
+      condicoes: cond, falta: falta, texto: falta.length ? "" : propTexto(c.nome, conta, cond),
       produtos: (tab.itens || []).map(function (i) { return { codigo: i.codigo, produto: i.produto, preco_rotulo: propRotulo(i.preco_centavos) }; }) };
   }
   function calcularProposta(cid, c) { propCliente(cid); c = c && typeof c === "object" ? c : {}; return propCalcular(c.itens || [], c.frete, propTabela(), REGRAS.pedido_minimo_centavos || 0); }
   function guardarProposta(cid, c) {
     propCliente(cid); c = c && typeof c === "object" ? c : {};
     var conta = propCalcular(c.itens || [], c.frete, propTabela(), REGRAS.pedido_minimo_centavos || 0);
-    S.prefs["proposta:" + cid] = { itens: conta.itens.map(function (x) { return { codigo: x.codigo, produto: x.produto, quantidade: x.quantidade }; }), frete: conta.frete, salvo_em: agora() };
+    var cond = propCondicoes(c, hoje());
+    S.prefs["proposta:" + cid] = { itens: conta.itens.map(function (x) { return { codigo: x.codigo, produto: x.produto, quantidade: x.quantidade }; }), frete: conta.frete, condicoes: cond, salvo_em: agora() };
     return { ok: true, mensagem: "Rascunho da proposta guardado. Nada foi enviado", desfazer: false, conta: conta };
   }
   function descartarProposta(cid) { contato(cid); S.prefs["proposta:" + cid] = null; return { ok: true, mensagem: "Rascunho da proposta descartado", desfazer: false }; }
