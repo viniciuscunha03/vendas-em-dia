@@ -569,3 +569,5 @@
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:55", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 3: mandou a proposta, mas caiu na conversa da reunião e a ficha não mostra que foi enviada."}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:57", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir: a proposta abre conversa nova com o próprio assunto, rótulo certo e Enviar à vista."}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:59", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi cf950d7: a proposta levada à Caixa fica presa no celular, sem desfazer nem trocar."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:01", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir bfc9459: levar de novo troca o texto da proposta que ainda não saiu."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:02", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (bfc9459): tarefa 18, etapa 1 inteira, da ficha ao rascunho na Caixa."}
