@@ -25,7 +25,7 @@ class TestQuemRespondeuNaoECobrado(unittest.TestCase):
         p = apoio.painel()
         mandar(p)
         chamar(p, "POST", "/api/relogio", {"dias": 7})
-        self.assertEqual(propostas(chamar(p, "GET", "/api/hoje")[1]).get(12), "Proposta enviada há 7 dias, sem resposta")
+        self.assertEqual(propostas(chamar(p, "GET", "/api/hoje")[1]).get(12), "Proposta sem resposta há 7 dias")
 
     def test_respondeu_nao_aparece(self):
         p = apoio.painel()
@@ -87,6 +87,23 @@ class TestQuemRespondeuNaoECobrado(unittest.TestCase):
             py = [chamar(p, *x)[1] for x in passos]
             js = js_passos(passos)
             self.assertEqual((py[3], py[5]), (js[3], js[5]))
+
+    def test_lembra_antes_de_vencer_e_pede_revisao_depois(self):
+        """Etapa 3: lembra aos 7 dias ou até 2 dias antes de vencer, o que vier primeiro; vencida, pede para rever antes de cobrar."""
+        corpo = dict(PROPOSTA, chegada="2026-12-08", validade="2026-12-10")
+        passos = [["POST", "/api/clientes/12/proposta/rascunho", corpo], ["POST", "/api/clientes/12/proposta/email", {}],
+                  ["POST", "/api/caixa/13/enviar", {"corpo": "Segue a proposta."}], ["GET", "/api/hoje"],
+                  ["POST", "/api/relogio", {"dias": 1}], ["GET", "/api/hoje"], ["POST", "/api/relogio", {"dias": 3}], ["GET", "/api/hoje"],
+                  ["POST", "/api/relogio", {"dias": 4}], ["GET", "/api/hoje"]]
+        p = apoio.painel()
+        py = [chamar(p, *x)[1] for x in passos]
+        self.assertEqual([propostas(py[i]).get(12) for i in (3, 5, 7, 9)],
+                         [None, "Proposta vence em 10/12, sem resposta", "Proposta vence hoje, sem resposta",
+                          "Proposta venceu em 10/12, sem resposta: reveja antes de cobrar"])
+        if shutil.which("node"):
+            js = js_passos(passos)
+            for i in (3, 5, 7, 9):
+                self.assertEqual(py[i], js[i], passos[i])
 
     def test_bistro_que_ja_respondeu(self):
         """O caso da descoberta: o Bistrô escreveu sobre a proposta; respondido, no dia seguinte ela não é mandada cobrar."""

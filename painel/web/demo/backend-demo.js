@@ -102,7 +102,7 @@
     negocios: { valor: 0, etapa_desde: "", criado_em: "", hubspot_id: "" },
     atividades: { titulo: "", corpo: "", quando: "", vence: "", feito: 1, feito_em: "", origem: "painel", resultado: "", hubspot_id: "", gmail_thread_id: "", google_event_id: "", whatsapp_id: "" },
     associacoes: {}, pedidos: { numero: "", situacao: "", itens: "[]" },
-    conversas: { gmail_thread_id: "", assunto: "", categoria: "principal", estado: "precisa", ultima_em: "", outro_nome: "", outro_email: "", rascunho: "", rascunho_dia: "", origem: "", proposta_centavos: 0 },
+    conversas: { gmail_thread_id: "", assunto: "", categoria: "principal", estado: "precisa", ultima_em: "", outro_nome: "", outro_email: "", rascunho: "", rascunho_dia: "", origem: "", proposta_centavos: 0, proposta_validade: "" },
     mensagens: { externo_id: "", de: "", nome: "", quando: "", corpo: "", minha: 0 },
     eventos: { google_event_id: "", titulo: "", local: "", registrado: 0, tipo: "", convite: "" },
     sugestoes: { estado: "nova", gravados: "[]" }, plano: {},
@@ -317,6 +317,15 @@
   function resumoCliente(cid) { if (!cid) return null; var c = um("contatos", cid); return c ? { id: c.id, nome: nomeCliente(c), pessoa: c.nome } : null; }
   function pedidosDe(cid) { return associados("contato", cid, "pedido").map(function (i) { return um("pedidos", i); }).filter(Boolean).sort(porChaves("data")); }
   function ultimoPedido(cid) { var p = pedidosDe(cid); return p.length ? p[p.length - 1] : null; }
+  function validadeEnviada(cid) {  /* igual a _validade_enviada */
+    var melhor = "", val = "";
+    associados("contato", cid, "conversa").forEach(function (i) {
+      var cv = um("conversas", i); if (!cv || cv.origem !== "proposta") return;
+      var ms = todos("mensagens", function (m) { return m.conversa_id === cv.id && m.minha; }, porChaves("quando", "id"));
+      if (ms.length && ms[ms.length - 1].quando > melhor) { melhor = ms[ms.length - 1].quando; val = cv.proposta_validade; }
+    });
+    return val;
+  }
   function respondeuDesde(cid, desde) {  /* igual a respondeu_desde */
     if (atividadesDe(cid).some(function (a) { return a.resultado === "respondeu" && String(a.quando).slice(0, 10) >= desde; })) return true;
     return associados("contato", cid, "conversa").some(function (i) {
@@ -548,15 +557,18 @@
     todos("negocios", function (n) { return n.etapa === "Proposta enviada" || n.etapa === "Oferta enviada"; }, porChaves("etapa_desde", "id")).forEach(function (n) {
       var dias = diasEntre(n.etapa_desde, h), cid = primeiro("negocio", n.id, "contato");
       var c = livres[cid]; /* só quem pode ser chamado (igual ao servidor) */
-      if (dias < REGRAS.dias_proposta_aberta || !c || respondeuDesde(cid, n.etapa_desde)) return;  /* tarefa 18, etapa 3 */
+      var val = c ? validadeEnviada(cid) : "", vence = val ? diasEntre(h, val) : null, perto = vence !== null && vence <= 2 && dias >= 1;  /* igual ao servidor */
+      if ((dias < REGRAS.dias_proposta_aberta && !perto) || !c || respondeuDesde(cid, n.etapa_desde)) return;  /* tarefa 18, etapa 3 */
+      var motivo = vence !== null && vence < 0 ? "Proposta venceu em " + ddmm(val) + ", sem resposta: reveja antes de cobrar"
+        : perto ? "Proposta vence " + (vence === 0 ? "hoje" : "em " + ddmm(val)) + ", sem resposta" : "Proposta sem resposta há " + dias + " dias";
       if (usados[cid]) {  /* igual ao servidor: na frente do motivo do item de contato ou e-mail; sem ele, linha própria */
         var alvo = null;
         blocos.some(function (b) { return b.itens.some(function (it) { if (it.acao.contato_id === cid && (it.acao.tipo === "contato" || it.acao.tipo === "email")) { alvo = it; return true; } return false; }); });
-        if (alvo) { if (alvo.motivo.indexOf("Proposta sem resposta") !== 0) alvo.motivo = "Proposta sem resposta há " + dias + " dias. " + alvo.motivo; return; }
+        if (alvo) { if (alvo.motivo.indexOf("Proposta ") !== 0) alvo.motivo = motivo + ". " + alvo.motivo; return; }
       }
       {
         usados[cid] = 1;
-        its.push(item("c-" + cid, nomeCliente(c), "Proposta enviada há " + dias + " dias, sem resposta", "hoje", 10, { tipo: "contato", contato_id: cid, negocio_id: n.id }, "", true));
+        its.push(item("c-" + cid, nomeCliente(c), motivo, "hoje", 10, { tipo: "contato", contato_id: cid, negocio_id: n.id }, "", true));
       }
     });
     bloco("b-propostas", "proposta_aberta", "Propostas em aberto", minutos("15:00"), its);
@@ -2878,11 +2890,11 @@
     if (!c.email) throw new Erro("Este cliente não tem e-mail na ficha.");
     var ja = associados("contato", +cid, "conversa").map(function (i) { return um("conversas", i); }).filter(function (cv) { return cv && cv.origem === "proposta" && cv.rascunho; })[0];
     if (ja) {  /* igual ao servidor: levar de novo troca o texto */
-      grupo("Proposta trocada no e-mail", function () { atualizar("conversas", ja.id, { rascunho: p.texto, proposta_centavos: p.conta.total }); });
+      grupo("Proposta trocada no e-mail", function () { atualizar("conversas", ja.id, { rascunho: p.texto, proposta_centavos: p.conta.total, proposta_validade: p.condicoes.validade }); });
       return { ok: true, mensagem: "Proposta trocada na Caixa. Confira e toque em Enviar", desfazer: true, conversa_id: ja.id };
     }
     var id; grupo("Proposta levada ao e-mail", function () {
-      id = inserir("conversas", { gmail_thread_id: "", assunto: "Proposta " + F.empresa, categoria: "principal", estado: "precisa", ultima_em: agora(), outro_nome: c.nome, outro_email: c.email, rascunho: p.texto, rascunho_dia: "", origem: "proposta", proposta_centavos: p.conta.total });
+      id = inserir("conversas", { gmail_thread_id: "", assunto: "Proposta " + F.empresa, categoria: "principal", estado: "precisa", ultima_em: agora(), outro_nome: c.nome, outro_email: c.email, rascunho: p.texto, rascunho_dia: "", origem: "proposta", proposta_centavos: p.conta.total, proposta_validade: p.condicoes.validade });
       associar("conversa", id, "contato", +cid);
     });
     return { ok: true, mensagem: "Proposta no e-mail, como rascunho. Confira e toque em Enviar", desfazer: true, conversa_id: id };

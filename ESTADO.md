@@ -1,36 +1,37 @@
 # Estado da fábrica: Vendas em Dia
 
-Última atualização: 17/12/2026, 11h31, no fechamento da sessão das 10h (ajustes). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
+Última atualização: 18/12/2026, no fechamento da sessão das 04h (fecha o dia). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
 
 ## Esperando o Vini (aprovar ou devolver na Sala)
 
-- Tarefa 11: o que está pronto desde 16/12 (não cobrar quem pediu para não ser chamado, prazo de 2 dias úteis, e-mail da ficha) e o de 17/12: só conta como contato o que foi contato; a reunião não apaga o próximo passo; Tirar, foi engano; próximo passo sem data avisa. Da sessão das 10h: o painel diz quando falta a Bia mandar o e-mail e abre o rascunho no cliente certo; Fechar o dia avisa do que volta atrasado; a reunião confirmada aos poucos mostra tudo o que criou. Telas: Início, Tarefas, Clientes, Caixa de entrada, Reuniões e Números do mês.
-- Tarefa 1, etapas 1, 2 e 7: registro e transcrições em `painel/privado/`; nome, telefone e e-mail que o painel reconhece saem antes da análise (agora também telefone falado ou com pontos e nome curto); uma régua só de cliente ativo.
-- Tarefa 4, etapas 14 a 18 (Sala).
-- Descoberta do Envio de Proposta, 8 itens: `descoberta/2026-12-16/proposta.md`. Nada entra na lista sem o sim dele.
-- Fábrica nova no main: ele disse sim em 15/12 às 16h01, mas NÃO foi feito. A tarefa agendada e o CLAUDE.md proíbem enviar ao main. Combinar numa conversa com ele.
+- Tarefa 18, Envio de Proposta: etapas 1, 2 e 5 e a primeira parte da 3. Na ficha, Montar proposta (preço da tabela, frete, chegada, pagamento, validade, texto do cliente); Levar para o e-mail deixa a proposta na Caixa para ela enviar; enviada, o Funil recebe o valor e o próximo passo vira Acompanhar a proposta; quem respondeu não é cobrado; quantidade muito acima do giro só avisa. Telas: Clientes, Caixa de entrada, Tarefas.
+- Tarefa 11: sobras de 17/12 (rascunho diz quando foi a reunião; Confirmar o resto; Fechar o dia com cada cliente numa linha, abrindo pelo começo; Caixa mostra o rascunho por mandar). Telas: Tarefas, Reuniões, Caixa de entrada.
+- Tarefa 1: reforço da etapa 2 (telefone com vírgula sai antes da análise) e a primeira parte da etapa 5 (programa que confere a análise do assistente).
+- Já aprovado por você em 17/12 e ainda fora do main, porque o main está parado: tarefas 11, 4 (etapas 14 a 18) e 1 (etapas 1, 2 e 7).
+- Fábrica nova no main: você disse sim em 15/12 às 16h01, mas NÃO foi feito. A tarefa agendada proíbe enviar ao main. Combinar numa conversa.
 
 ## Em andamento e onde parou
 
-- Tarefa 1: a etapa 3 é uma pergunta ao Vini (abaixo, na fila); a 4 depende dela. A 5 só foi estudada, nada construído: a ideia é um programa em `agente-de-vendas/scripts/` que entrega o pedido do painel ao agente e confere a resposta (marcas, datas, trechos) antes de gravar em `sugestoes/entrada/`. O formato está em `painel/sugestoes/LEIA-ME.md`.
-- Tarefa 12: falta só a etapa 8 (Bling real, depende da tarefa 1 e da conta de teste).
-- Demonstração atualizada às 11h29 (versão 1797517744-b4e0) e Sala às 11h02 (versão 1797516157-78e1), as duas com tudo acima.
+- Tarefa 18: falta na etapa 1 o WhatsApp e o desconto (teto do dono); na etapa 3, o limite de 3 cobranças e lembrar antes de vencer (a usuária de teste deu nota 1 a Tarefas por isso, antes da correção da linha do cliente; testar de novo); etapas 4, 6, 7 e 8 não começaram.
+- Tarefa 1: etapas 3 e 4 e o resto da 5 dependem de perguntas abaixo; a 6 não começou.
+- Tarefa 12: falta só a etapa 8 (Bling real).
+- Demonstração atualizada às 06h37 (versão 1797586644-65fe). A Sala não mudou.
 
 ## Sobras abertas (idade em sessões)
 
-- Resolver o problema e cumprir o combinado ainda parecem a mesma pergunta duas vezes (4; decisão da sessão: o painel pergunta, não adivinha; fica assim).
-- Retorno que não coube na lista de hoje pode demorar um dia a mais para aparecer (Bela Casa, 08/12); o fechamento avisa (1).
-- O aviso do rascunho não diz o dia da reunião ("a reunião foi ontem") (0).
-- Depois de gravar um campo, o botão diz Confirmar o resto e a frase acima ainda diz Confirmar tudo; desfazer só o último campo esquece o que o primeiro criou (0).
-- O Empório Aurora aparece em até quatro linhas no Fechar o dia (0).
-- Proteção antes da análise: "caixas de dez, vinte, trinta e quarenta" vira marca de telefone (o valor volta na resposta); "11 98888,7777" e apelido ainda passam (0).
-- Só anotar gravado antes de 17/12 segue contando como contato: não dá para separar (fica assim).
+- Proposta: o texto não lembra a entrega atrasada da Aurora; validade antes da chegada não avisa; frete zero não diz se é grátis (0).
+- Proposta: rascunho guardado depois de levar ao e-mail e antes de enviar abre como proposta, mas a ficha diz Montar outra; mudança feita à mão na Caixa some se ela levar de novo (o Desfazer recupera) (0).
+- Proposta sem resposta: e-mail do cliente no mesmo dia, antes do envio, conta como resposta; test_proposta_cobrar depende dos números 12 e 13 dos dados (0).
+- Campos de data aparecem mês antes do dia no navegador de teste: a confirmar no celular do Vini (0).
+- No computador, o relógio do menu da demonstração não muda quando o dia anda (0).
+- Resolver o problema e cumprir o combinado ainda parecem a mesma pergunta duas vezes (fica assim, decisão de 17/12).
+- Só anotar gravado antes de 17/12 segue contando como contato (fica assim).
 
 ## Próximo objetivo
 
 1. Recados do Vini na Sala (devolução primeiro).
-2. Se ele aprovar o Envio de Proposta: pôr na lista e perguntar em que lugar entra.
-3. Senão, tarefa 1, etapa 5, pela ideia acima; antes, as sobras curtas da reunião. Não mexer em nenhum settings.json.
+2. Tarefa 18, etapa 3: lembrar antes de vencer, limite de 3 cobranças, motivo novo a cada contato; testar Tarefas de novo com a usuária de teste.
+3. Depois, as sobras da proposta acima. Não mexer em nenhum settings.json.
 
 ## Perguntas ao Vini
 
@@ -38,6 +39,8 @@
 2. Qual tela do dia fica? Opções: A Tarefas do painel ou B Meu dia do agente. Recomendamos: A, porque já junta e-mail, agenda e ficha.
 3. O assistente pode usar o programa que confere a análise da reunião? Opções: A sim ou B ainda não. Recomendamos: A, porque nada errado chega ao painel.
 
+Na fila, quando abrir vaga: qual é o teto de desconto do dono na proposta (até lá, sem desconto).
+
 Pendente dele, sem pressa: autorizar a conta Google de teste (`painel/docs/conectar-google-teste.md`).
 
-Regras que seguem: enviar ao GitHub só depois da resposta do revisor; nada de hora que ainda não chegou; gravar o registro na hora de cada resposta; antes de entregar tela, rodar testes/navegador_todos.py (4 a 8 minutos) numa cópia à parte (git worktree); teste de navegador não gera a demonstração sozinho, rode ferramentas/gerar_demo.py antes; mexeu na lista, rodar de novo o teste da Sala. Publicar exige copiar o arquivo para a pasta de rascunho da sessão.
+Regras que seguem: enviar ao GitHub só depois da resposta do revisor; nada de hora que ainda não chegou; gravar o registro na hora de cada resposta; antes de entregar tela, rodar testes/navegador_todos.py numa cópia à parte (git worktree); rode ferramentas/gerar_demo.py antes do navegador; mexeu na lista, rodar de novo o teste da Sala. Publicar exige copiar o arquivo para a pasta de rascunho da sessão.

@@ -427,7 +427,8 @@ class Painel(Reunioes):
             cv = self.reg.um("conversas", i)
             if cv and cv["origem"] == "proposta" and cv["rascunho"]:
                 with self.reg.grupo("Proposta trocada no e-mail"):
-                    self.reg.atualizar("conversas", cv["id"], {"rascunho": p["texto"], "proposta_centavos": p["conta"]["total"]})
+                    self.reg.atualizar("conversas", cv["id"], {"rascunho": p["texto"], "proposta_centavos": p["conta"]["total"],
+                                                                "proposta_validade": p["condicoes"]["validade"]})
                 return {"ok": True, "mensagem": "Proposta trocada na Caixa. Confira e toque em Enviar", "desfazer": True, "conversa_id": cv["id"]}
         # revisor (18/12): conversa nova, com o assunto da proposta, e não a resposta da reunião
         c_ = self.reg.um("contatos", cid)
@@ -435,7 +436,7 @@ class Painel(Reunioes):
             cvid = self.reg.inserir("conversas", {"gmail_thread_id": "", "assunto": "Proposta " + self.empresa, "categoria": "principal",
                                                   "estado": "precisa", "ultima_em": self.agora(), "outro_nome": c_["nome"],
                                                   "outro_email": c_["email"], "rascunho": p["texto"], "rascunho_dia": "", "origem": "proposta",
-                                                  "proposta_centavos": p["conta"]["total"]})
+                                                  "proposta_centavos": p["conta"]["total"], "proposta_validade": p["condicoes"]["validade"]})
             self.reg.associar("conversa", cvid, "contato", cid)
         return {"ok": True, "mensagem": "Proposta no e-mail, como rascunho. Confira e toque em Enviar", "desfazer": True, "conversa_id": cvid}
 
@@ -824,20 +825,27 @@ class Painel(Reunioes):
             dias = u.dias_entre(n["etapa_desde"], hoje)
             cid = self.reg.primeiro("negocio", n["id"], "contato")
             c = livres.get(cid)
-            # tarefa 18, etapa 3 (descoberta de 16/12, Bistrô): quem já respondeu depois da proposta não aparece para cobrar
-            if dias < self.regras["dias_proposta_aberta"] or not c or self.respondeu_desde(cid, n["etapa_desde"]):
+            # tarefa 18, etapa 3 (descoberta de 16/12, Bistrô): quem já respondeu depois da proposta não aparece para cobrar.
+            # Lembra aos 7 dias ou antes de vencer (até 2 dias antes), o que vier primeiro; vencida, pede para rever antes de cobrar
+            val = self._validade_enviada(cid) if c else ""
+            vence = u.dias_entre(hoje, val) if val else None
+            perto = vence is not None and vence <= 2 and dias >= 1
+            if (dias < self.regras["dias_proposta_aberta"] and not perto) or not c or self.respondeu_desde(cid, n["etapa_desde"]):
                 continue
+            motivo = ("Proposta venceu em %s, sem resposta: reveja antes de cobrar" % u.ddmm(val) if vence is not None and vence < 0
+                      else "Proposta vence %s, sem resposta" % ("hoje" if vence == 0 else "em " + u.ddmm(val)) if perto
+                      else "Proposta sem resposta há %d dias" % dias)
             if cid in usados:
                 # usuária de teste (18/12): a Aurora já estava no dia por outro motivo e a proposta sumia. Vai na frente do motivo
                 # do item de contato ou de e-mail dela (a linha corta o fim); reunião e tarefa guardam o nome no motivo (revisor),
                 # então sem um desses, a proposta ganha a própria linha
                 alvo = next((i_ for b_ in blocos for i_ in b_["itens"] if i_["acao"].get("contato_id") == cid and i_["acao"]["tipo"] in ("contato", "email")), None)
                 if alvo:
-                    if not alvo["motivo"].startswith("Proposta sem resposta"):
-                        alvo["motivo"] = "Proposta sem resposta há %d dias. %s" % (dias, alvo["motivo"])
+                    if not alvo["motivo"].startswith("Proposta "):
+                        alvo["motivo"] = "%s. %s" % (motivo, alvo["motivo"])
                     continue
             usados.add(cid)
-            its.append(item("c-%d" % cid, self.nome_cliente(c), "Proposta enviada há %d dias, sem resposta" % dias, "hoje", 10,
+            its.append(item("c-%d" % cid, self.nome_cliente(c), motivo, "hoje", 10,
                             {"tipo": "contato", "contato_id": cid, "negocio_id": n["id"]}, "", True))
         bloco("b-propostas", "proposta_aberta", "Propostas em aberto", u.minutos("15:00"), its)
 
@@ -1462,6 +1470,17 @@ class Painel(Reunioes):
         passo = self.proximo_do_cliente(c)[0] or ""
         if re.match(r"\s*(enviar|mandar)\b.*\bproposta\b", passo, re.I):
             self.mudar_proximo_do_cliente(cid, "Acompanhar a proposta de " + u.ddmm(self.hoje()), u.mais_dias(self.hoje(), self.regras["dias_proposta_aberta"]))
+
+    def _validade_enviada(self, cid):
+        """Até quando vale a última proposta enviada ao cliente (vazio se nenhuma). Igual na demonstração (validadeEnviada)."""
+        melhor, val = "", ""
+        for i in self.reg.associados("contato", cid, "conversa"):
+            cv = self.reg.um("conversas", i)
+            if cv and cv["origem"] == "proposta":
+                ms = [m["quando"] for m in self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id") if m["minha"]]
+                if ms and ms[-1] > melhor:
+                    melhor, val = ms[-1], cv["proposta_validade"]
+        return val
 
     def _proposta_da_ficha(self, cid):
         """O que a ficha diz da proposta: o rascunho guardado e o último envio. Rascunho mais novo que o envio é proposta nova."""
