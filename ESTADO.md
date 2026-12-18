@@ -15,7 +15,7 @@
 - Tarefa 18: falta na etapa 1 o WhatsApp e o desconto (teto do dono); na etapa 3, o limite de 3 cobranças, o motivo novo a cada contato e a vencida ter só "Rever proposta"; etapas 4, 6, 7 e 8 não começaram.
 - Tarefa 1: etapas 3 e 4 e o resto da 5 dependem de perguntas abaixo; a 6 não começou.
 - Tarefa 12: falta só a etapa 8 (Bling real).
-- Demonstração atualizada às 06h51 (versão 1797587465-7a57), com tudo acima. A Sala não mudou.
+- Demonstração atualizada às 07h09 (versão 1797588550-5167), com tudo acima. A Sala não mudou.
 
 ## Sobras abertas (idade em sessões)
 
