@@ -1505,18 +1505,19 @@ class Painel(Reunioes):
             self.mudar_proximo_do_cliente(cid, "Acompanhar a proposta de " + u.ddmm(self.hoje()), u.mais_dias(self.hoje(), self.regras["dias_proposta_aberta"]))
 
     def _cobrancas_da_proposta(self, cid, desde, hoje):
-        """Quantas vezes ela cobrou a proposta enviada em `desde`, antes de hoje (a de hoje não muda a linha do dia), e o dia
+        """Em quantos dias ela cobrou a proposta enviada em `desde`, antes de hoje (a de hoje não muda a linha do dia), e o dia
         da última cobrança ou do "Esperar mais". Contato do próprio dia do envio é o envio. Igual na demonstração (cobrancasDaProposta)."""
-        feitas, ultima = 0, ""
+        dias, ultima = set(), ""
         for a in self.atividades_de(cid):
             dia = a["quando"][:10]
             if not desde < dia < hoje:
                 continue
-            if e_contato(a):
-                feitas, ultima = feitas + 1, dia
+            if e_contato(a):  # revisor (18/12): Mandei no WhatsApp e Sem resposta no mesmo dia são uma cobrança só
+                dias.add(dia)
+                ultima = dia
             elif a["titulo"] == ESPERAR_PROPOSTA:
                 ultima = dia
-        return feitas, ultima
+        return len(dias), ultima
 
     def _validade_enviada(self, cid):
         """Até quando vale a última proposta enviada ao cliente (vazio se nenhuma). Igual na demonstração (validadeEnviada)."""

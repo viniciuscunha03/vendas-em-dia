@@ -188,6 +188,38 @@ class TestCobrancaComLimite(unittest.TestCase):
                 if x[0] == "GET":
                     self.assertEqual(a[1], b, x)
 
+    def test_dois_registros_no_mesmo_dia_sao_uma_cobranca(self):
+        """Revisor (18/12): Mandei no WhatsApp e Sem resposta no mesmo dia contavam 2; no dia 14 já dizia Última cobrança."""
+        passos = [["POST", "/api/clientes/12/proposta/rascunho", self.LONGA], ["POST", "/api/clientes/12/proposta/email", {}],
+                  ["POST", "/api/caixa/13/enviar", {"corpo": "Segue a proposta."}], ["POST", "/api/relogio", {"dias": 7}], ["GET", "/api/hoje"],
+                  ["POST", "/api/clientes/12/whatsapp", {"texto": "Oi, Marta! Conseguiu ver a proposta?"}],
+                  ["POST", "/api/hoje", {"estados": {"c-12": "sem_resposta"}}], ["POST", "/api/relogio", {"dias": 14}], ["GET", "/api/hoje"]]
+        p = apoio.painel()
+        py = [chamar(p, *x) for x in passos]
+        self.assertEqual([r[0] for r in py[5:7]], [200, 200])
+        self.assertEqual(propostas(py[8][1]).get(12), "Proposta sem resposta há 14 dias. " + self.NOVA)
+        if shutil.which("node"):
+            self.assertEqual(py[8][1], js_passos(passos)[8])
+
+    def test_esperar_mais_volta_no_prazo(self):
+        """Sobra do revisor: com prazo de 3 dias, Esperar mais tira a decisão por 3 dias, e ela volta no terceiro."""
+        p = apoio.painel()
+        p.regras["dias_proposta_aberta"] = 3
+        mandar(p)
+        for dia in (3, 6, 9):
+            chamar(p, "POST", "/api/relogio", {"dias": dia})
+            chamar(p, "GET", "/api/hoje")
+            self.assertEqual(chamar(p, "POST", "/api/hoje", {"estados": {"c-12": "sem_resposta"}})[0], 200, dia)
+        vistos = []
+        for dia in (12, 13, 14, 15):
+            chamar(p, "POST", "/api/relogio", {"dias": dia})
+            h = chamar(p, "GET", "/api/hoje")[1]
+            vistos.append(propostas(h).get(12))
+            if dia == 12:
+                chamar(p, "POST", "/api/hoje", {"estados": {"v-%d" % self.nid: "feito"}})
+        decidir = "Encerrar a proposta? 3 cobranças sem resposta"
+        self.assertEqual(vistos, [decidir, None, None, decidir])
+
     def test_encerrar_tira_do_dia(self):
         p = apoio.painel()
         for x in self.passos()[:-4]:

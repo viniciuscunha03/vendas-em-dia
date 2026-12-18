@@ -2,7 +2,8 @@
 """Teste no Chromium, na demonstração, em 390 e 1280 px: tarefa 18, etapa 3 (acompanhamento com limite).
 
 1. Proposta vencida, em Tarefas: a linha leva para rever a proposta, nunca para marcar como feita.
-2. Depois de 3 cobranças sem resposta: a linha pergunta se encerra; a caixa da linha é "Esperar mais" e diz quando volta.
+2. A caixa da linha abre as saídas (Cobrei, sem resposta ou Respondeu; Encerrar ou Esperar mais; Rever ou Encerrar), nunca decide sozinha.
+   Depois de 3 cobranças sem resposta, a linha pergunta se encerra.
 3. No cartão Agora, a decisão tem Encerrar, Esperar mais e Depois, sem "Sem resposta"; a vencida tem Rever proposta.
 4. Nada cortado e sem erro na página.
 
@@ -65,20 +66,30 @@ def rodar(b, largo, falhas):
     iid = "v-%d" % nid
     marca = pg.locator("[data-k='marca:%s']" % iid)
     conferir(marca.get_attribute("role") is None, "a vencida ainda se marca como feita")
-    conferir("Rever a proposta" in (marca.get_attribute("aria-label") or ""), "a caixa da vencida não diz Rever a proposta")
+    conferir(marca.get_attribute("aria-haspopup") == "dialog", "a caixa da vencida não abre as saídas")
     linha = pg.inner_text("#itens-b-propostas")
     conferir("venceu em 10/12" in linha and "reveja" in linha, "a linha da vencida: " + linha)
     conferir(not cortes(pg), "cortado: %s" % cortes(pg))
     if FOTOS:
         pg.screenshot(path="%s/proposta-vencida-%s.png" % (FOTOS, nome))
-    marca.click()
-    pg.wait_for_function("() => location.hash === '#/proposta/12'")
-    pg.evaluate("() => { location.hash = '#/hoje'; }")
-    pg.wait_for_selector("[data-k=topo-fechar]")
     pg.evaluate(AGORA, iid)
     textos = pg.evaluate("() => [...document.querySelectorAll('#agora-teste .agora-botoes button')].map(b => b.textContent)")
-    conferir(textos == ["Rever proposta", "Depois"], "botões da vencida: %s" % textos)
+    conferir(textos == ["Rever proposta", "Encerrar", "Depois"], "botões da vencida: %s" % textos)
     conferir(not pg.locator("#agora-teste [data-k=ag-msg]").count(), "a vencida oferece mensagem pronta para cobrar")
+    pg.evaluate("() => document.getElementById('agora-teste').remove()")
+    # revisor (18/12): a caixa abre Rever ou Encerrar; Rever leva à proposta, Encerrar tira do dia
+    marca.click()
+    pg.wait_for_selector("[data-k=pr-encerrar]")
+    conferir(pg.locator("[data-k=pr-rever]").count() == 1, "a folha da vencida sem Rever a proposta")
+    pg.wait_for_timeout(500)
+    if FOTOS:
+        pg.screenshot(path="%s/proposta-vencida-folha-%s.png" % (FOTOS, nome))
+    pg.click("[data-k=pr-rever]")
+    pg.wait_for_function("() => location.hash === '#/proposta/12'")
+    abrir_bloco(pg)
+    pg.click("[data-k='marca:%s']" % iid)
+    pg.click("[data-k=pr-encerrar]")
+    pg.wait_for_function("() => !H.D.todos.some(i => i.acao.tipo === 'rever_proposta')")
     conferir(not erros and not fora, "erros na página: %s %s" % (erros, fora))
     c.close()
 
@@ -89,7 +100,17 @@ def rodar(b, largo, falhas):
     pg.goto(DEMO + "#/hoje")
     pg.wait_for_selector("[data-k=topo-fechar]")
     nid = pg.evaluate(ENVIAR, "2027-01-30")
-    for dia in (7, 14, 21):
+    # usuária de teste (18/12): a caixa da linha não faz "Respondeu" sozinha; Sem resposta faz lembrar de novo
+    pg.evaluate(RELOGIO, 7)
+    abrir_bloco(pg)
+    pg.click("[data-k='marca:c-12']")
+    pg.wait_for_selector("[data-k=pr-respondeu]")
+    pg.wait_for_timeout(500)
+    if FOTOS:
+        pg.screenshot(path="%s/proposta-cobrar-folha-%s.png" % (FOTOS, nome))
+    pg.click("[data-k=pr-sem]")
+    pg.wait_for_function("() => H.D.todos.some(i => i.id === 'c-12' && i.estado === 'sem_resposta')")
+    for dia in (14, 21):
         pg.evaluate(RELOGIO, dia)
         pg.evaluate(COBRAR)
     pg.evaluate(RELOGIO, 28)
@@ -107,9 +128,9 @@ def rodar(b, largo, falhas):
     conferir(all(h >= 44 for h in alvos), "botão menor que 44 px: %s" % alvos)
     conferir(not cortes(pg), "cortado no cartão: %s" % cortes(pg))
     pg.evaluate("() => document.getElementById('agora-teste').remove()")
-    marca = pg.locator("[data-k='marca:%s']" % iid)
-    conferir("Esperar mais" in (marca.get_attribute("aria-label") or ""), "a caixa da decisão não diz Esperar mais")
-    marca.click()
+    pg.click("[data-k='marca:%s']" % iid)
+    pg.wait_for_selector("[data-k=pr-encerrar]")
+    pg.click("[data-k=pr-esperar]")
     pg.wait_for_function("() => /volta a aparecer em 7 dias/.test(document.body.textContent)")
     pg.evaluate(RELOGIO, 30)
     pg.evaluate("() => { location.hash = '#/hoje'; }")

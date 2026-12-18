@@ -320,11 +320,12 @@
   function pedidosDe(cid) { return associados("contato", cid, "pedido").map(function (i) { return um("pedidos", i); }).filter(Boolean).sort(porChaves("data")); }
   function ultimoPedido(cid) { var p = pedidosDe(cid); return p.length ? p[p.length - 1] : null; }
   function cobrancasDaProposta(cid, desde, h) {  /* igual a _cobrancas_da_proposta */
-    var r = { feitas: 0, ultima: "" };
+    var r = { feitas: 0, ultima: "" }, dias = {};
     atividadesDe(cid).forEach(function (a) {
       var dia = a.quando.slice(0, 10);
       if (!(desde < dia && dia < h)) return;
-      if (eContato(a)) { r.feitas += 1; r.ultima = dia; } else if (a.titulo === ESPERAR_PROPOSTA) r.ultima = dia;
+      if (eContato(a)) { if (!dias[dia]) r.feitas += 1; dias[dia] = 1; r.ultima = dia; }  /* uma cobrança por dia (igual ao servidor) */
+      else if (a.titulo === ESPERAR_PROPOSTA) r.ultima = dia;
     });
     return r;
   }

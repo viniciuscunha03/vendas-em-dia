@@ -91,6 +91,7 @@ function abrirItem(it) {
   else if (a.tipo === "cobranca") folhaCobranca(a.combinado_id);
   else if (a.tipo === "fechar") folhaFecharDia();
   else if (a.tipo === "rever_proposta") location.hash = "#/proposta/" + a.contato_id;
+  else if (a.tipo === "decidir_proposta") folhaProposta(it);
   else if (a.tipo === "evento" && !a.contato_id) location.hash = "#/agenda";
   else if (a.contato_id) location.hash = "#/clientes/" + a.contato_id;
   else location.hash = "#/agenda";
@@ -106,6 +107,23 @@ function pedirItem(D, it, minutos, rotulo) {
   o[chave] = minutos; m[chave] = Date.now() % 1000000000;
   return agir("POST", "/api/hoje", { pede: o, mov: m, rotulo: rotulo });
 }
+
+/* tarefa 18, etapa 3 (revisor e usuária de teste, 18/12): a caixa da linha da proposta não decide sozinha. Marcar fazia
+   "Respondeu" e a proposta sumia de vez; na pergunta "Encerrar?", fazia Esperar mais. Ela abre as duas saídas, com o nome */
+function encerrarProposta(it) {
+  return agir("POST", "/api/negocios/" + it.acao.negocio_id + "/etapa", { etapa: "Encerrado" });
+}
+function folhaProposta(it) {
+  var t = it.acao.tipo, ops;
+  function ir(fn) { return function () { fecharFolha(); fn(); }; }
+  var encerrar = opcao("Encerrar", "Sai das propostas em aberto", ir(function () { encerrarProposta(it); }), { k: "pr-encerrar" });
+  if (t === "decidir_proposta") ops = [encerrar, opcao("Esperar mais", "Lembra de novo em uma semana", ir(function () { marcar(it.id, "feito", "Esperar mais: " + it.titulo); }), { k: "pr-esperar" })];
+  else if (t === "rever_proposta") ops = [opcao("Rever", "Montar com validade nova", ir(function () { abrirItem(it); }), { k: "pr-rever" }), encerrar];
+  else ops = [opcao("Sem resposta", "Lembra de novo em uma semana", ir(function () { marcar(it.id, "sem_resposta", "Sem resposta: " + it.titulo); }), { k: "pr-sem" }),
+    opcao("Respondeu", "Não pede para cobrar mais", ir(function () { marcar(it.id, "feito", "Respondeu: " + it.titulo); }), { k: "pr-respondeu" })];
+  abrirFolha(it.titulo, [el("p", { "class": "motivo", text: it.motivo }), el("div", { "class": "opcoes" }, ops)]);
+}
+function daProposta(it) { return it.acao.tipo === "rever_proposta" || it.acao.tipo === "decidir_proposta" || (it.acao.tipo === "contato" && !!it.acao.negocio_id); }
 
 function folhaDepois(D, it) {
   var tarde = Math.max(D.J.a1 || 13 * 60, teto(D.agoraM + 30));
@@ -374,8 +392,14 @@ function cartaoAgora(D, p) {
   } else if (a.tipo === "decidir_proposta") {
     /* tarefa 18, etapa 3 (descoberta de 16/12): depois de 3 cobranças sem resposta, ela decide; não há um quarto "Sem resposta" */
     botoes = el("div", { "class": "agora-botoes" }, [
-      botao("Encerrar", { "class": "bt cheio", k: "ag-encerrar" }, function () { saiE(card, function () { H.entra = true; agir("POST", "/api/negocios/" + a.negocio_id + "/etapa", { etapa: "Encerrado" }); }); }),
+      botao("Encerrar", { "class": "bt cheio", k: "ag-encerrar" }, function () { saiE(card, function () { H.entra = true; encerrarProposta(it); }); }),
       botao("Esperar mais", { k: "ag-esperar" }, function () { baixa("feito", "Esperar mais: " + it.titulo); }),
+      botao("Depois", { k: "ag-depois" }, function () { folhaDepois(D, it); })
+    ]);
+  } else if (a.tipo === "rever_proposta") {  /* revisor (18/12): quem não quer renovar encerra aqui mesmo */
+    botoes = el("div", { "class": "agora-botoes" }, [
+      botao("Rever proposta", { "class": "bt cheio", k: "ag-rever" }, function () { abrirItem(it); }),
+      botao("Encerrar", { k: "ag-encerrar" }, function () { saiE(card, function () { H.entra = true; encerrarProposta(it); }); }),
       botao("Depois", { k: "ag-depois" }, function () { folhaDepois(D, it); })
     ]);
   } else if (a.tipo === "contato") {
@@ -387,7 +411,6 @@ function cartaoAgora(D, p) {
   } else {
     var principal = { email: [it.rascunho ? "Abrir rascunho" : "Responder", function () { abrirItem(it); }], pos: ["Registrar reunião", function () { abrirItem(it); }],
       fechar: ["Fechar o dia", folhaFecharDia],
-      rever_proposta: ["Rever proposta", function () { abrirItem(it); }],
       problema: ["Resolvido", function () { baixa("feito", "Resolvido: " + it.titulo); }],
       /* tarefa 11, etapa 6: abre a mensagem pronta das duas perguntas; o registro só sai no Mandei */
       pedir_nota: ["Pedir a nota", function () { folhaWhatsApp(a.contato_id, true); }],
@@ -418,14 +441,14 @@ function cartaoAgora(D, p) {
 
 function caixaMarca(it, fixo) {
   var sim = it.estado !== "pendente", tentou = soTentou(it);
-  var nota = it.acao.tipo === "pedir_nota", rever = it.acao.tipo === "rever_proposta";
+  var nota = it.acao.tipo === "pedir_nota", rever = it.acao.tipo === "rever_proposta", folha = daProposta(it) && !sim;
   /* usuária de teste (13/12, duas vezes): marcar "Mandar a tabela" avisava "Respondeu", e ela não respondeu nada; o aviso diz Feito */
-  var nome = (nota ? (sim ? "Nota já pedida hoje: " : "Pedir a nota: ") : it.acao.tipo === "cobranca" ? "Cobrado: " : it.acao.tipo === "problema" ? "Resolvido: " : it.acao.tipo === "decidir_proposta" ? "Esperar mais: " : rever ? "Rever a proposta: " : "Feito: ") + it.titulo;
+  var nome = (nota ? (sim ? "Nota já pedida hoje: " : "Pedir a nota: ") : it.acao.tipo === "cobranca" ? "Cobrado: " : it.acao.tipo === "problema" ? "Resolvido: " : folha ? "Cobrança da proposta: " : "Feito: ") + it.titulo;
   /* revisor e usuária de teste (13/12): pedir a nota só conta com o Mandei; a caixa abre a mensagem pronta (botão, não caixa de marcar) */
-  return el("button", { type: "button", "class": "marca" + (sim ? " sim" : "") + (rever ? " abre" : ""), role: nota || rever ? null : "checkbox", "aria-checked": nota || rever ? null : (sim ? "true" : "false"), "aria-label": tentou ? "Tentou contato: " + it.titulo : nome, k: "marca:" + it.id,
+  return el("button", { type: "button", "class": "marca" + (sim ? " sim" : "") + (rever ? " abre" : ""), role: nota || folha ? null : "checkbox", "aria-checked": nota || folha ? null : (sim ? "true" : "false"), "aria-haspopup": folha ? "dialog" : null, "aria-label": tentou ? "Tentou contato: " + it.titulo : nome, k: "marca:" + it.id,
     on: { click: function () {
       if (nota) { if (sim) avisar("Nota já pedida hoje", false); else folhaWhatsApp(it.acao.contato_id, true); return; }
-      if (rever) { abrirItem(it); return; }  /* tarefa 18, etapa 3: a vencida não se marca como feita, se revê */
+      if (folha) { folhaProposta(it); return; }
       marcar(it.id, sim ? "pendente" : "feito", sim ? "Voltou para a lista: " + it.titulo : nome); } } }, el("i", null, icone(tentou ? "tel" : rever ? "nota" : "check", 20)));
 }
 /* usuária de teste (17/12): o e-mail por mandar junto do retorno atrasado são duas coisas a fazer, e a linha mostra as duas (inteiro).
