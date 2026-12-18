@@ -577,3 +577,5 @@
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:07", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 4: mandou e viu na ficha e no Funil; queria o valor junto da frase Proposta enviada."}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:09", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir: o Funil recebe o total do e-mail que saiu; a ficha diz o valor."}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:10", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (c3fbd92): etapa 2, enviou e o painel sabe, com o valor exato do e-mail."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:16", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir 32da1ca: quem respondeu depois da proposta não é mandado cobrar."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:17", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (32da1ca): quem respondeu depois da proposta não é cobrado."}
