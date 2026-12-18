@@ -35,6 +35,23 @@ class TestQuemRespondeuNaoECobrado(unittest.TestCase):
         chamar(p, "POST", "/api/relogio", {"dias": 7})
         self.assertNotIn(12, propostas(chamar(p, "GET", "/api/hoje")[1]))
 
+    def test_cliente_que_ja_esta_no_dia_leva_a_proposta_no_motivo(self):
+        """Usuária de teste (18/12): a Aurora estava no dia pelo problema e pelo retorno, e a proposta sem resposta sumia."""
+        p = apoio.painel()
+        corpo = dict(PROPOSTA)
+        chamar(p, "POST", "/api/clientes/1/proposta/rascunho", corpo)
+        cv = chamar(p, "POST", "/api/clientes/1/proposta/email", {})[1]["conversa_id"]
+        chamar(p, "POST", "/api/caixa/%d/enviar" % cv, {"corpo": "Segue a proposta."})
+        chamar(p, "POST", "/api/relogio", {"dias": 7})
+        h = chamar(p, "GET", "/api/hoje")[1]
+        motivos = [i["motivo"] for b in h["blocos"] for i in b["itens"] if i["acao"].get("contato_id") == 1]
+        self.assertEqual(sum(m.startswith("Proposta sem resposta há 7 dias. ") for m in motivos), 1, motivos)
+        if shutil.which("node"):
+            passos = [["POST", "/api/clientes/1/proposta/rascunho", corpo], ["POST", "/api/clientes/1/proposta/email", {}],
+                      ["POST", "/api/caixa/13/enviar", {"corpo": "Segue a proposta."}], ["POST", "/api/relogio", {"dias": 7}], ["GET", "/api/hoje"]]
+            p = apoio.painel()
+            self.assertEqual([chamar(p, *x)[1] for x in passos][-1], js_passos(passos)[-1])
+
     def test_bistro_que_ja_respondeu(self):
         """O caso da descoberta: o Bistrô escreveu sobre a proposta; respondido, no dia seguinte ela não é mandada cobrar."""
         p = apoio.painel()

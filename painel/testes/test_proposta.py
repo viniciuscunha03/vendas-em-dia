@@ -177,7 +177,7 @@ class TestNoPainel(unittest.TestCase):
     def test_giro_so_avisa(self):
         """Etapa 5: a Aurora gira 100 caixas por mês; 1.000 avisa, 300 não, e a quantidade nunca muda."""
         c = chamar(self.p, "POST", "/api/clientes/1/proposta/calcular", {"itens": [{"codigo": "SC-03", "quantidade": 1000}, {"codigo": "SC-02", "quantidade": 300}]})[1]
-        self.assertEqual(c["giro"], {"SC-03": "1.000 é mais de 3 vezes o que o cliente gira: 100 por mês. Se fizer sentido, ofereça menos ou entrega dividida."})
+        self.assertEqual(c["giro"], {"SC-03": "1.000 é 10 vezes o que o cliente gira: 100 por mês. Se fizer sentido, ofereça menos ou entrega dividida."})
         self.assertEqual([x["quantidade"] for x in c["itens"]], [1000, 300])
         self.assertEqual(chamar(self.p, "GET", "/api/clientes/1/proposta")[1]["conta"]["giro"], {})
 

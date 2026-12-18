@@ -388,8 +388,9 @@ class Painel(Reunioes):
         que o cliente gira por mês (decisão da sessão de 18/12; a Aurora pediu 1.000 caixas e gira 100). Igual na demonstração."""
         ps = [{"data": p["data"], "itens": json.loads(p["itens"])} for p in self.pedidos_de(cid)]
         giro_ = {g["produto"]: g for g in giro.giro_por_produto(ps, self.hoje(), u.dias_entre) if g["por_mes"]}
-        conta["giro"] = {x["codigo"]: "%s é mais de 3 vezes o que o cliente gira: %s. Se fizer sentido, ofereça menos ou entrega dividida."
-                         % (giro.numero_rotulo(x["quantidade"]), giro_[x["produto"]]["por_mes_rotulo"])
+        # usuária de teste (18/12): "mais de 3 vezes" diminuía o tamanho; a frase diz quantas vezes
+        conta["giro"] = {x["codigo"]: "%s é %d vezes o que o cliente gira: %s. Se fizer sentido, ofereça menos ou entrega dividida."
+                         % (giro.numero_rotulo(x["quantidade"]), int(x["quantidade"] // giro_[x["produto"]]["por_mes"]), giro_[x["produto"]]["por_mes_rotulo"])
                          for x in conta["itens"] if x["produto"] in giro_ and x["quantidade"] > 3 * giro_[x["produto"]]["por_mes"]}
         return conta
 
@@ -408,7 +409,7 @@ class Painel(Reunioes):
         cond = prop.condicoes(corpo, self.hoje(), u.data_valida, u.limpo)
         itens = [{"codigo": x["codigo"], "produto": x["produto"], "quantidade": x["quantidade"]} for x in conta["itens"]]
         self.reg.definir_pref("proposta:%d" % cid, {"itens": itens, "frete": conta["frete"], "condicoes": cond, "salvo_em": self.agora()})
-        return {"ok": True, "mensagem": "Rascunho da proposta guardado. Nada foi enviado", "desfazer": False, "conta": conta}
+        return {"ok": True, "mensagem": "Rascunho da proposta guardado. Nada foi enviado", "desfazer": False, "conta": self._giro_na_proposta(cid, conta)}
 
     def proposta_para_email(self, cid):
         """Leva o texto da proposta guardada para o e-mail do cliente, como rascunho na Caixa. Quem envia é ela, lá,
@@ -822,10 +823,22 @@ class Painel(Reunioes):
             cid = self.reg.primeiro("negocio", n["id"], "contato")
             c = livres.get(cid)
             # tarefa 18, etapa 3 (descoberta de 16/12, Bistrô): quem já respondeu depois da proposta não aparece para cobrar
-            if dias >= self.regras["dias_proposta_aberta"] and c and cid not in usados and not self.respondeu_desde(cid, n["etapa_desde"]):
-                usados.add(cid)
-                its.append(item("c-%d" % cid, self.nome_cliente(c), "Proposta enviada há %d dias, sem resposta" % dias, "hoje", 10,
-                                {"tipo": "contato", "contato_id": cid, "negocio_id": n["id"]}, "", True))
+            if dias < self.regras["dias_proposta_aberta"] or not c or self.respondeu_desde(cid, n["etapa_desde"]):
+                continue
+            if cid in usados:
+                # usuária de teste (18/12): a Aurora já estava no dia por outro motivo e a proposta sumia; ela entra no motivo
+                for b_ in blocos:
+                    for it_ in b_["itens"]:
+                        if it_["acao"].get("contato_id") == cid and not it_["motivo"].startswith("Proposta sem resposta"):
+                            it_["motivo"] = "Proposta sem resposta há %d dias. %s" % (dias, it_["motivo"])  # na frente: a linha corta o fim
+                            break
+                    else:
+                        continue
+                    break
+                continue
+            usados.add(cid)
+            its.append(item("c-%d" % cid, self.nome_cliente(c), "Proposta enviada há %d dias, sem resposta" % dias, "hoje", 10,
+                            {"tipo": "contato", "contato_id": cid, "negocio_id": n["id"]}, "", True))
         bloco("b-propostas", "proposta_aberta", "Propostas em aberto", u.minutos("15:00"), its)
 
         # 6b. tarefa 11, etapa 6: pedir a nota poucos dias depois do pedido atendido, só para quem pode receber o pedido

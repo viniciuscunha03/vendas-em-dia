@@ -581,3 +581,7 @@
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:17", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (32da1ca): quem respondeu depois da proposta não é cobrado."}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:19", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir 2d0d926: Montar proposta logo depois das ações na ficha."}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:20", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (2d0d926): Montar proposta logo depois das ações."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:21", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir e2783a3: na proposta, quantidade muito acima do giro só avisa."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:21", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "texto": "Montar a proposta de Natal da Aurora com o aviso do giro e mandar; ver a ficha, o Funil e Tarefas na semana seguinte."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:23", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (e2783a3): aviso do giro na proposta, sem mudar o número."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:26", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Proposta nota 4; Tarefas nota 1: uma semana depois a proposta da Aurora não aparece para cobrar e ninguém avisa que vence."}
