@@ -111,6 +111,16 @@ def motivo_atraso(data, passo):
     return "Retorno combinado para " + u.ddmm(data) + (": " + passo if passo else "")
 
 
+def reuniao_do_rascunho(cv, hoje):
+    """Quando foi a reunião do rascunho: "hoje", "ontem, 17/12" ou "em 15/12"; vazio se não se sabe (sobra de 17/12).
+    Igual na demonstração (reuniaoDoRascunho)."""
+    dia = cv["rascunho_dia"] if cv["rascunho"] else ""
+    if not dia:
+        return ""
+    n = u.dias_entre(dia, hoje)
+    return "hoje" if n <= 0 else ("ontem, " if n == 1 else "em ") + u.ddmm(dia)
+
+
 def falta_mandar(cv):
     """Motivo do e-mail que ela ainda não mandou (o rascunho da reunião). Igual na demonstração (faltaMandar)."""
     return "Falta você mandar o e-mail: " + cv["assunto"]
@@ -1250,6 +1260,7 @@ class Painel(Reunioes):
         s = self.sugestao("resposta_email", "conversa", cv["id"])
         r["sugestao"] = s if s and s["estado"] == "nova" and cv["estado"] == "precisa" else None
         r["rascunho_texto"] = cv["rascunho"]
+        r["rascunho_reuniao"] = reuniao_do_rascunho(cv, hoje)
         r["nao_chamar"] = bool(self._sem_resposta_possivel(cv, msgs))
         r["falou_hoje"] = self._falou_depois_do_email(cv, msgs)
         return r
@@ -2350,7 +2361,7 @@ class Painel(Reunioes):
                     v = v or {}
                     assunto = u.limpo(v.get("assunto"), 160, True, "assunto")
                     texto = u.limpo(v.get("corpo"), 5000, True, "texto do e-mail")
-                    self._guardar_rascunho(cid, assunto, texto)
+                    self._guardar_rascunho(cid, assunto, texto, ev["inicio"][:10])
                 ja.add(q)
             if s:
                 self.reg.atualizar("sugestoes", s["id"], {"gravados": json.dumps(sorted(ja)),
@@ -2395,15 +2406,15 @@ class Painel(Reunioes):
                 conv = c
         return conv
 
-    def _guardar_rascunho(self, cid, assunto, texto):
+    def _guardar_rascunho(self, cid, assunto, texto, dia=""):
         conv = self._conversa_principal(cid)
         if conv:
-            self.reg.atualizar("conversas", conv["id"], {"rascunho": texto, "estado": "precisa"})
+            self.reg.atualizar("conversas", conv["id"], {"rascunho": texto, "estado": "precisa", "rascunho_dia": dia})
             return conv["id"]
         c = self.reg.um("contatos", cid) if cid else None
         cvid = self.reg.inserir("conversas", {"gmail_thread_id": "", "assunto": assunto, "categoria": "principal", "estado": "precisa",
                                               "ultima_em": self.agora(), "outro_nome": c["nome"] if c else "",
-                                              "outro_email": c["email"] if c else "", "rascunho": texto})
+                                              "outro_email": c["email"] if c else "", "rascunho": texto, "rascunho_dia": dia})
         if cid:
             self.reg.associar("conversa", cvid, "contato", cid)
         return cvid

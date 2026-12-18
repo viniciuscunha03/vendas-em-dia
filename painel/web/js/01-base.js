@@ -157,11 +157,15 @@ function agir(metodo, caminho, corpo, depois) {
   }, function (e) { avisar(e.message, false); throw e; });
 }
 function desfazer() {
+  var desfeita = ULTIMA_GRAVACAO;
   return api("POST", "/api/desfazer", {}).then(function (r) {
     /* usuária de teste (11/12, 15h36): depois do Desfazer, o quadro "Entrou agora" não pode seguir listando o que saiu */
     if (typeof FICHA_ENTROU !== "undefined") FICHA_ENTROU = null;
     FEITO_LEVADO = null;
-    PASSO_POS = null; CRIADO_POS = null;  /* desfeita a reunião, nada do que ela criou continua na tela (revisor, 17/12) */
+    /* desfeita a reunião, nada do que ela criou continua na tela (revisor, 17/12); desfeito só o último campo confirmado,
+       a tela volta ao que os toques de antes criaram (sobra de 17/12) */
+    var volta = DESFAZ_POS && DESFAZ_POS.caminho === desfeita ? DESFAZ_POS : null;
+    PASSO_POS = volta ? volta.passo : null; CRIADO_POS = volta ? volta.criado : null; DESFAZ_POS = null;
     CUMPRIR = null; /* revisor (15/12): desfeito o Resolvido, a pergunta do combinado também sai */
     avisar(r.mensagem, false);
     return atualizar();

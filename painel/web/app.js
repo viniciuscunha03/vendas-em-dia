@@ -158,11 +158,15 @@ function agir(metodo, caminho, corpo, depois) {
   }, function (e) { avisar(e.message, false); throw e; });
 }
 function desfazer() {
+  var desfeita = ULTIMA_GRAVACAO;
   return api("POST", "/api/desfazer", {}).then(function (r) {
     /* usuária de teste (11/12, 15h36): depois do Desfazer, o quadro "Entrou agora" não pode seguir listando o que saiu */
     if (typeof FICHA_ENTROU !== "undefined") FICHA_ENTROU = null;
     FEITO_LEVADO = null;
-    PASSO_POS = null; CRIADO_POS = null;  /* desfeita a reunião, nada do que ela criou continua na tela (revisor, 17/12) */
+    /* desfeita a reunião, nada do que ela criou continua na tela (revisor, 17/12); desfeito só o último campo confirmado,
+       a tela volta ao que os toques de antes criaram (sobra de 17/12) */
+    var volta = DESFAZ_POS && DESFAZ_POS.caminho === desfeita ? DESFAZ_POS : null;
+    PASSO_POS = volta ? volta.passo : null; CRIADO_POS = volta ? volta.criado : null; DESFAZ_POS = null;
     CUMPRIR = null; /* revisor (15/12): desfeito o Resolvido, a pergunta do combinado também sai */
     avisar(r.mensagem, false);
     return atualizar();
@@ -822,15 +826,45 @@ function oQueEspera(it) {
   if (t === "tarefa") return it.motivo || "";
   return "";
 }
+/* sobra de 17/12: o mesmo cliente aparecia em até quatro linhas no Fechar o dia. Cada lista junta os itens de um cliente numa
+   linha só, com o nome dele e o que fica de cada um */
+function nomeDoItem(it) {
+  var t = it.acao.tipo;
+  if (t === "tarefa") return it.motivo || it.titulo;
+  if (t === "pos") return String(it.motivo || "").split(",")[0] || it.titulo;
+  if (t === "problema") return it.titulo.replace(/^Resolver o problema de /, "");
+  return it.titulo;
+}
+function oQueFica(it) {
+  var t = it.acao.tipo;
+  if (t === "tarefa") return it.titulo;
+  if (t === "problema") return "problema aberto";
+  if (t === "pos") return "registrar a reunião";
+  return "";
+}
+function porCliente(its, linha) {
+  var grupos = [], de = {};
+  its.forEach(function (it) {
+    var cid = it.acao.contato_id;
+    if (cid && de[cid]) { de[cid].push(it); return; }
+    var g = [it]; grupos.push(g); if (cid) de[cid] = g;
+  });
+  return grupos.map(function (g) {
+    if (g.length === 1) return linha(g[0]);
+    return [nomeDoItem(g[0]), g.map(function (it) {
+      var o = oQueFica(it), e = o && /de atraso$/.test(it.selo || "") ? " (" + esperaDe(it) + ")" : "";
+      o = o ? o + e : linha(it)[1] || "";
+      return o.charAt(0).toLowerCase() + o.slice(1); }).join("; ")];
+  });
+}
 /* os urgentes que vão ficar para amanhã, em destaque antes de confirmar (não bloqueia o fechamento) */
 function urgentesQueFicam(r) {
   var urg = r.ficam.filter(function (it) { return it.prioridade === "urgente"; });
   if (!urg.length) return null;
   return el("section", { "class": "ficam-urg", "aria-label": "Urgentes que ficam para amanhã" }, [
     el("p", { "class": "ficam-tit" }, [selo("urgente", plural(urg.length, "urgente fica", "urgentes ficam") + " para amanhã")]),
-    el("ul", null, urg.map(function (it) {
-      var o = oQueEspera(it);
-      return el("li", null, [el("b", { text: it.titulo }), el("span", { "class": "m", text: (o ? o + ", " : "") + esperaDe(it) })]);
+    el("ul", null, porCliente(urg, function (it) { var o = oQueEspera(it); return [it.titulo, (o ? o + ", " : "") + esperaDe(it)]; }).map(function (x) {
+      return el("li", null, [el("b", { text: x[0] }), el("span", { "class": "m", text: x[1] })]);
     }))
   ]);
 }
@@ -862,13 +896,17 @@ var JUNTOS = { cliente_parado: "Clientes parados", pedir_nota: "Pedir a nota" };
 function quaisFicam(D, r) {
   var outros = r.ficam.filter(function (it) { return it.prioridade !== "urgente" && !emailDeQuemContatou(it); }), acima = r.ficam.length - outros.length, linhas = [], juntos = {};
   if (!outros.length) return null;
+  var soltos = [];
   outros.forEach(function (it) {
     var b = it.id && D.blocoDe(it), nome = b && JUNTOS[b.categoria];
     if (nome && juntos[nome]) { juntos[nome].push(it.titulo); return; }
     if (nome) { juntos[nome] = [it.titulo]; linhas.push([nome, juntos[nome]]); return; }
-    /* o motivo do item diz de quem é e por quê; retorno combinado não vale para todo mundo (revisor, 17/12) */
-    linhas.push([it.titulo, it.segue ? "Retorno: " + it.segue : it.acao.tipo === "email" && !it.rascunho ? "E-mail: " + it.motivo : it.motivo]);
+    soltos.push(it);
   });
+  /* o motivo do item diz de quem é e por quê; retorno combinado não vale para todo mundo (revisor, 17/12) */
+  linhas = porCliente(soltos, function (it) {
+    return [it.titulo, it.segue ? "Retorno: " + it.segue : it.acao.tipo === "email" && !it.rascunho ? "E-mail: " + it.motivo : it.motivo];
+  }).concat(linhas);
   var dobra = el("details", { "class": "dobra quais-ficam" }, [
     el("summary", { k: "fechar-quais" }, acima ? "Ver " + (outros.length > 1 ? "os outros " + outros.length : "o outro") : "Ver quais"),
     el("ul", null, linhas.map(function (x) {
@@ -1402,7 +1440,9 @@ function diasNoTexto(t) {
     .map(function (d) { return "\u201c" + d + "\u201d"; }).join(" e ");
 }
 function telaConversa(c, proxima) {
-  var dias = c.sugestao ? "" : diasNoTexto(c.rascunho_texto), avisoDias = dias ? " Se a reunião não foi hoje, acerte no texto: " + dias + "." : "";
+  /* sobra de 17/12: o aviso diz quando foi a reunião ("ontem, 17/12"); reunião de hoje não pede acerto */
+  var quando = c.rascunho_reuniao || "", dias = c.sugestao || quando === "hoje" ? "" : diasNoTexto(c.rascunho_texto);
+  var avisoDias = !dias ? "" : quando ? " A reunião foi " + quando + ": acerte no texto " + dias + "." : " Se a reunião não foi hoje, acerte no texto: " + dias + ".";
   /* tarefa 14: no celular, a resposta (sugestão e Enviar) aparece sem rolar: só a última mensagem aberta
      (as anteriores num toque) e a caixa de texto um pouco menor */
   var celular = !window.matchMedia("(min-width:900px)").matches;
@@ -2437,6 +2477,8 @@ var PE_PESSOAL = null;
 /* usuária de teste (16/12): a frase era comprida; saiu a repetição, ficou a promessa do lado pessoal */
 var PE_DIZ = "Confirmar tudo grava a revisão, com as tarefas e sem enviar nada ao cliente, e leva à ficha o marcado; o lado pessoal só se marcar. Levar para a ficha não confirma as tarefas.";
 var PE_DIZ_SO = "Confirmar tudo grava a revisão inteira, com as tarefas e sem enviar nada ao cliente.";
+/* sobra de 17/12: com um campo já gravado, o botão diz Confirmar o resto e a frase acima dele diz o mesmo */
+function peDiz(frase, resto) { return resto ? frase.replace(/^Confirmar tudo grava a revisão( inteira)?/, "Confirmar o resto grava o que falta da revisão") : frase; }
 /* usuária de teste (12/12, 11h): marcou o lado pessoal, tocou Confirmar tudo e as caixas voltaram desmarcadas.
    As marcas desta reunião ficam guardadas enquanto a página está aberta, para a tela seguinte mostrar o que ela marcou. */
 var MARCAS_POS = {};
@@ -2500,7 +2542,7 @@ function blocoFicha(f, id, cliente, gravados, comBotao) {
   var sec = el("section", { "class": "papel ficha-sugere", "aria-label": "Para conferir na ficha", k: "pos-ficha-sugere" }, [
     el("h2", { "class": "rot", text: "Para conferir na ficha do cliente" }),
     el("p", { "class": "nota", k: "pos-ficha-nota", text: levada ? "Já levado para a ficha." : comBotao ? "Marque o que vai para a ficha. O lado pessoal só entra se você marcar."
-      : "Marque o que vai para a ficha. Vai junto no Confirmar tudo; o lado pessoal só entra se você marcar." }),
+      : "Marque o que vai para a ficha. Vai junto no " + ((gravados || []).length ? "Confirmar o resto" : "Confirmar tudo") + "; o lado pessoal só entra se você marcar." }),
     f.etapa ? grupo("Etapa", "etapa", ["Está em " + f.etapa.atual + ". A conversa sugere " + f.etapa.sugerida + "."], "ficha-etapa") : null,
     f.tarefa_antiga ? el("div", { "class": "ficha-grupo", k: "ficha-tarefa-antiga" }, [
       el("b", { text: (f.tarefa_antiga.outras || []).length ? "Tarefas que já estavam abertas" : "Tarefa que já estava aberta" }),
@@ -2555,7 +2597,7 @@ function somarCriado(id, antes, agora) {
     dias.length ? plural(t.cobrancas.length, "cobrança", "cobranças") + " em " + dias.join(", ") : ""].filter(Boolean).join(", ");
   return t;
 }
-var PASSO_POS = null, CRIADO_POS = null;  /* o que a confirmação criou, para a tela Reunião registrada não mudar de frase a cada toque */
+var PASSO_POS = null, CRIADO_POS = null, DESFAZ_POS = null;  /* o que a confirmação criou, para a tela Reunião registrada não mudar de frase a cada toque */
 function perguntaPasso(id, passoAgora) {
   /* revisor (17/12): só enquanto o passo da ficha ainda é aquele; o que ela escreveu depois não se apaga */
   var p = PASSO_POS && PASSO_POS.id === id && PASSO_POS.texto === passoAgora ? PASSO_POS : null;
@@ -2661,6 +2703,8 @@ TELAS.pos = function (args) {
       api("POST", "/api/pos/" + id + "/confirmar", corpo).then(function (x) {
         /* confirmando campo a campo, a tela contava só o que o último toque criou (usuária de teste, 17/12) */
         var antes = CRIADO_POS && CRIADO_POS.id === id ? CRIADO_POS : null;
+        /* sobra de 17/12: desfazer só o último campo apagava da tela o que os toques de antes criaram; o Desfazer volta um passo */
+        DESFAZ_POS = { caminho: "/api/pos/" + id + "/confirmar", criado: CRIADO_POS, passo: PASSO_POS };
         if (x.criado && x.criado.frase) CRIADO_POS = somarCriado(id, antes, x.criado);
         if (pend.indexOf("tarefa") >= 0) PASSO_POS = x.cumprir && r.cliente ? { id: id, cid: r.cliente.id, texto: x.cumprir.texto, depois: x.cumprir.depois } : null;
         if (x.ficha_entrou && x.ficha_entrou.length && r.cliente) FICHA_ENTROU = { cid: r.cliente.id, itens: x.ficha_entrou };  /* Ver ficha mostra o que entrou */
@@ -2816,6 +2860,7 @@ TELAS.pos = function (args) {
       origem = el("p", { "class": "origem-caixa" }, [icone("sugestao", 18), el("span", { "class": "txt", text: "Sem sugestão do assistente. Escreva o que foi combinado e confirme." })]);
     }
     var linhas = r.campos.map(linhaRevisao);
+    var nomeTudo = todos.length && gravados.length ? "Confirmar o resto" : "Confirmar tudo";
     var fichaBloco = blocoFicha(r.ficha, id, r.cliente, gravados, false), levarPe = LEVAR_FICHA, pePessoal = PE_PESSOAL, marcasFicha = MARCAS_FICHA;
     /* rodada das 11h de 11/12 (vendedora, 10h21: "Confirmar tudo parece não fazer nada, o aviso fica muito abaixo"):
        o que falta para Confirmar tudo aparece no pé, junto do botão, e o toque leva ao campo. Mesmas regras do servidor. */
@@ -2861,16 +2906,16 @@ TELAS.pos = function (args) {
         on: { click: function () { POS.salvar(); RE.volta = { id: id, href: "#/pos/" + id, rot: "Sugestão" }; } } }) : null,
       el("ul", { "class": "revisao", "aria-label": "Revisão da reunião" }, linhas),
       fichaBloco,
-      naoBate ? el("p", { "class": "conf-desligado", id: "pos-tudo-motivo", k: "pos-tudo-motivo", text: "Confirmar tudo desligado: " + r.conferencia.motivos[0] }) : null,
+      naoBate ? el("p", { "class": "conf-desligado", id: "pos-tudo-motivo", k: "pos-tudo-motivo", text: nomeTudo + " desligado: " + r.conferencia.motivos[0] }) : null,
       el("div", { "class": "pe-fixo" + (levarPe ? " com-ficha" : "") }, [
         /* rodada das 6h de 11/12 (vendedora, 05h: "o pé não diz se Levar para a ficha também confirma as tarefas") */
         levarPe ? pePessoal : null,
-        el("p", { "class": "pe-diz", k: "pos-pe-diz", id: "pos-pe-diz", text: levarPe ? PE_DIZ : PE_DIZ_SO }),
+        el("p", { "class": "pe-diz", k: "pos-pe-diz", id: "pos-pe-diz", text: peDiz(levarPe ? PE_DIZ : PE_DIZ_SO, nomeTudo !== "Confirmar tudo") }),
         peFalta,
         erro,
         /* sessão das 13h30 de 11/12 (usuária de teste: "Confirmar tudo (6) com 5 combinados, não sei o que é o 6"):
            o número contava partes da revisão, não combinados; com parte já gravada, o botão diz que grava o resto */
-        botao(todos.length && gravados.length ? "Confirmar o resto" : "Confirmar tudo", { "class": "bt cheio", k: "pos-tudo", disabled: todos.length && !naoBate ? null : true,
+        botao(nomeTudo, { "class": "bt cheio", k: "pos-tudo", disabled: todos.length && !naoBate ? null : true,
           "aria-describedby": naoBate ? "pos-tudo-motivo" : "pos-pe-diz" }, tocarTudo),
         levarPe ? botao("Levar para a ficha", { "class": "bt contorno", k: "pos-levar-pe", disabled: naoBate ? true : null,
           "aria-describedby": naoBate ? "pos-tudo-motivo" : "pos-pe-diz" }, function (ev) { if (!naoBate) levarPe(ev && ev.currentTarget); }) : null,

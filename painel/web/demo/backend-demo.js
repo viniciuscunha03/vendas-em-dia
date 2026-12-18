@@ -102,7 +102,7 @@
     negocios: { valor: 0, etapa_desde: "", criado_em: "", hubspot_id: "" },
     atividades: { titulo: "", corpo: "", quando: "", vence: "", feito: 1, feito_em: "", origem: "painel", resultado: "", hubspot_id: "", gmail_thread_id: "", google_event_id: "", whatsapp_id: "" },
     associacoes: {}, pedidos: { numero: "", situacao: "", itens: "[]" },
-    conversas: { gmail_thread_id: "", assunto: "", categoria: "principal", estado: "precisa", ultima_em: "", outro_nome: "", outro_email: "", rascunho: "" },
+    conversas: { gmail_thread_id: "", assunto: "", categoria: "principal", estado: "precisa", ultima_em: "", outro_nome: "", outro_email: "", rascunho: "", rascunho_dia: "" },
     mensagens: { externo_id: "", de: "", nome: "", quando: "", corpo: "", minha: 0 },
     eventos: { google_event_id: "", titulo: "", local: "", registrado: 0, tipo: "", convite: "" },
     sugestoes: { estado: "nova", gravados: "[]" }, plano: {},
@@ -745,6 +745,12 @@
     if (volta.tarefa) { atualizar("atividades", volta.tarefa, { feito: 0 }); tarefaMudou(volta.tarefa, false); }
     return !contatadoHoje(cid);
   }
+  function reuniaoDoRascunho(cv, h) {  /* igual a reuniao_do_rascunho */
+    var dia = cv.rascunho ? cv.rascunho_dia || "" : "";
+    if (!dia) return "";
+    var n = diasEntre(dia, h);
+    return n <= 0 ? "hoje" : (n === 1 ? "ontem, " : "em ") + ddmm(dia);
+  }
   function faltaMandar(cv) { return "Falta você mandar o e-mail: " + cv.assunto; }  /* igual a falta_mandar */
   function soRascunho(cv) {  /* igual a _so_rascunho */
     var ms = todos("mensagens", function (m) { return m.conversa_id === cv.id; }, porChaves("quando", "id"));
@@ -892,6 +898,7 @@
     var s = sugestao("resposta_email", "conversa", cv.id);
     r.sugestao = s && s.estado === "nova" && cv.estado === "precisa" ? s : null;
     r.rascunho_texto = cv.rascunho;
+    r.rascunho_reuniao = reuniaoDoRascunho(cv, h);
     r.nao_chamar = !!semRespostaPossivel(cv);
     r.falou_hoje = falouDepoisDoEmail(cv);
     return r;
@@ -1480,7 +1487,7 @@
         } else if (q === "email") {
           v = v || {};
           var as = limpo(v.assunto, 160, true, "assunto"), co = limpo(v.corpo, 5000, true, "texto do e-mail");
-          guardarRascunho(cid, as, co);
+          guardarRascunho(cid, as, co, ev.inicio.slice(0, 10));
         }
         ja[q] = 1;
       });
@@ -1609,11 +1616,11 @@
     return conv;
   }
   function rascunhoDoCliente(cid) { var conv = conversaPrincipal(cid); return conv && conv.rascunho ? conv.id : null; }  /* igual a _rascunho_do_cliente */
-  function guardarRascunho(cid, assunto, texto) {
+  function guardarRascunho(cid, assunto, texto, dia) {
     var conv = conversaPrincipal(cid);
-    if (conv) { atualizar("conversas", conv.id, { rascunho: texto, estado: "precisa" }); return conv.id; }
+    if (conv) { atualizar("conversas", conv.id, { rascunho: texto, estado: "precisa", rascunho_dia: dia || "" }); return conv.id; }
     var c = cid ? um("contatos", cid) : null;
-    var id = inserir("conversas", { gmail_thread_id: "", assunto: assunto, categoria: "principal", estado: "precisa", ultima_em: agora(), outro_nome: c ? c.nome : "", outro_email: c ? c.email : "", rascunho: texto });
+    var id = inserir("conversas", { gmail_thread_id: "", assunto: assunto, categoria: "principal", estado: "precisa", ultima_em: agora(), outro_nome: c ? c.nome : "", outro_email: c ? c.email : "", rascunho: texto, rascunho_dia: dia || "" });
     if (cid) associar("conversa", id, "contato", cid);
     return id;
   }

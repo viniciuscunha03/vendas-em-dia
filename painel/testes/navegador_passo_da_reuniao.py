@@ -110,6 +110,9 @@ def rodar(b, largo, falhas):
     pg.wait_for_timeout(400)
     conferir(pg.locator("#torrada").is_visible() and a_vista(pg, "[data-k=pos-tudo]") and a_vista(pg, "#torrada"), "o aviso do campo gravado cobre o Confirmar o resto")
     foto("campo-gravado")
+    # sobra de 17/12: com um campo gravado, a frase acima do botão diz Confirmar o resto, como o botão
+    diz = pg.inner_text("[data-k=pos-pe-diz]")
+    conferir(diz.startswith("Confirmar o resto") and pg.inner_text("[data-k=pos-tudo]").strip() == "Confirmar o resto", "a frase do pé não acompanha o botão: " + diz)
     pg.click("[data-k=pos-tudo]")
     pg.wait_for_selector(".feito-tela")
     pg.wait_for_timeout(300)
@@ -118,6 +121,16 @@ def rodar(b, largo, falhas):
     tarefas = [x for x in pg.locator(".criados .m").all_inner_texts() if "arefa" in x and "Cobrança" not in x]
     conferir("Criado: 3 tarefas, 2 eventos na agenda, 1 cobrança em 10/12." in frase and len(tarefas) == 3, "a frase não soma os toques: %s, %s" % (frase, tarefas))
     conferir(pg.locator("[data-k=pos-passo-sim]").count() == 1, "confirmando campo a campo, a pergunta do próximo passo some")
+    # sobra de 17/12: desfazer só o último toque e confirmar de novo não esquece o que o primeiro campo criou
+    pg.evaluate("desfazer()")
+    pg.wait_for_selector("[data-k=pos-tudo]")
+    pg.wait_for_timeout(300)
+    pg.click("[data-k=pos-tudo]")
+    pg.wait_for_selector(".feito-tela")
+    pg.wait_for_timeout(300)
+    frase = pg.inner_text(".feito-tela .nota")
+    conferir("Criado: 3 tarefas, 2 eventos na agenda, 1 cobrança em 10/12." in frase and pg.locator("[data-k=pos-passo-sim]").count() == 1,
+             "depois de desfazer o último toque e confirmar de novo, a tela esqueceu o primeiro: " + frase)
     # revisor (17/12): desfeita a reunião e marcada como feita, a tela não pode dizer que criou tarefas
     pg.evaluate("desfazer().then(desfazer)")
     pg.wait_for_selector("[data-k=pos-descartar]")

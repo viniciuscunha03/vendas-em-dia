@@ -173,6 +173,18 @@ class TestManhaSeguinte(unittest.TestCase):
         self.pedir(["POST", "/api/caixa/%d/enviar" % pos["rascunho_id"], {"corpo": "Oi, Marta."}])
         self.assertIsNone(self.pedir(["GET", "/api/pos/1"])["rascunho_id"])  # enviado, o botão some
 
+    def test_rascunho_diz_quando_foi_a_reuniao(self):
+        """Sobra de 17/12: no dia seguinte, o aviso do rascunho diz "a reunião foi ontem"; no dia, não pede acerto."""
+        conteudo = self.pedir(*AURORA_PRONTA)["sugestao"]["conteudo"]
+        pos = self.pedir(["POST", "/api/pos/1/confirmar", {"campos": conteudo, "quais": ["resumo", "email"], "encerrar": True}], ["GET", "/api/pos/1"])
+        ver = ["GET", "/api/caixa/%d" % pos["rascunho_id"]]
+        self.assertEqual(self.pedir(ver)["rascunho_reuniao"], "hoje")
+        self.assertEqual(self.pedir(AMANHA, ver)["rascunho_reuniao"], "ontem, 07/12")
+        self.assertEqual(self.pedir(["POST", "/api/relogio", {"dias": 2}], ver)["rascunho_reuniao"], "em 07/12")
+        if shutil.which("node"):
+            passos = list(AURORA_PRONTA) + [["POST", "/api/pos/1/confirmar", {"campos": conteudo, "quais": ["resumo", "email"], "encerrar": True}], ver, AMANHA, ver]
+            self.assertEqual([x.get("rascunho_reuniao") for x in js_passos(passos) if "rascunho_reuniao" in x], ["hoje", "ontem, 07/12"])
+
     def test_passo_feito_pergunta_o_combinado(self):
         self.assertEqual(self.pedir(["POST", "/api/clientes/1/proximo", {"feito": True}])["cumprir"]["texto"], "Verificar a entrega atrasada e dar retorno")
         self.assertNotIn("cumprir", self.pedir(["POST", "/api/clientes/4/proximo", {"feito": True}]))

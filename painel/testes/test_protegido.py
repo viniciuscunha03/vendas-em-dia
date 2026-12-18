@@ -30,6 +30,8 @@ SAI = [(AURORA, "MARTA, a aurora, o emporio  aurora e o @emporioaurora fecharam.
        # auditor (17/12): falado de dois em dois, escrito com ponto de milhar e nome curto em minúsculas passavam
        (AURORA, "Liga no onze, noventa e oito, oitenta e oito, setenta e sete, setenta e sete.", ["noventa e oito", "setenta e sete"]),
        (AURORA, "Meu número é 11.988.887.777 ou 988.887.777.", ["988.887", "887.777"]),
+       # sobra de 17/12: com vírgula no lugar do traço, o telefone passava como número decimal
+       (AURORA, "Zap 11 98888,7777, fixo 3222,1234 ou 988.887,7777.", ["98888", "7777", "3222", "1234", "988.887"]),
        (("Cantina da Gio", "Gio Reis"), "falei com a gio e a cantina da gio fechou; a dona Reis ligou", ["gio", "Reis"]),
        (AURORA, "a lins confirmou; liga no onze; noventa e oito; oitenta e oito; setenta e sete", ["lins", "noventa"]),
        # revisor (17/12): o primeiro nome curto sai sempre, mesmo quando é palavra do dia a dia
@@ -41,7 +43,7 @@ SAI = [(AURORA, "MARTA, a aurora, o emporio  aurora e o @emporioaurora fecharam.
        (("Camila Duarte", "Camila Duarte"), "Camila Duarte; a Camila; dona Duarte", ["Camila", "Duarte"])]
 FICA = [(AURORA, "De 1000 a 2000 caixas, R$ 4.800,00, 2026-12-07 às 10:30, 07-12-2026, 10/12/2026, 1.200.300, 12.345.678 e 250,50."),
         (AURORA, "Martas e auroral. Duas ou três caixas, o empório dela."), (("Mercado Sol", "Rosa Reis"), "Dia de sol, sacola rosa."), (("Mercado Sol", "Rosa Reis"), "daqui a três reis, sol e rosa"), (("Casa Vale", "Ana Dias"), "Em dez dias, vale vinte e cinco, trinta ou quarenta e duas caixas."),
-        (AURORA, "Cento e vinte e cinco caixas a dois reais e cinquenta e três centavos, dia dez às quinze."), (("Padaria Dois Irmãos", "Ana Prado"), "Quero dois mil sacos, dois reais cada."),
+        (AURORA, "Caixas de 10, 20, 30 e 40; R$ 1500,00 e 2,5 kg; 1.250,75 ou 3,125 litros."), (AURORA, "Cento e vinte e cinco caixas a dois reais e cinquenta e três centavos, dia dez às quinze."), (("Padaria Dois Irmãos", "Ana Prado"), "Quero dois mil sacos, dois reais cada."),
         (("Mercado Três Irmãos", "Ana Prado"), "três caixas até dia três"), (("Loja As Marias", "Ana Prado"), "as caixas e as sacolas"), (("", ""), "Oi."), (AURORA, "")]
 
 

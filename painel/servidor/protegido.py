@@ -13,14 +13,16 @@ from . import util as u
 
 _EMAIL = re.compile(r"[^\s<>,;\"(){}@]{1,64}@[^\s<>,;\"(){}@]{1,120}\.[a-z]{2,20}", re.I)
 _SITE = re.compile(r"(?:https?://|\bwww\.)[^\s{}]+|(?<![a-z0-9-])[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){0,4}\.(?:com|net|org)(?:\.br)?\b[^\s{}]*", re.I)
-_NUMEROS = re.compile("(?<![0-9])[+]?[(]?[0-9](?:[ .()/\u2013\u2014-]{0,2}[0-9]){7,40}(?![0-9])")
+# a vírgula só vale colada aos dois lados ("98888,7777"): "10, 20, 30" segue legível
+_NUMEROS = re.compile("(?<![0-9])[+]?[(]?[0-9](?:(?:[ .()/\u2013\u2014-]{0,2}|,)[0-9]){7,40}(?![0-9])")
 # o telefone falado: algarismo por algarismo ("nove, oito, oito") ou de dois em dois ("noventa e oito, oitenta e oito")
 _ALGARISMO = r"(?:zero|uma?|dois|duas|tr[eê]s|quatro|cinco|seis|meia|sete|oito|nove)"
 _DOIS = r"(?:dez|onze|doze|treze|quatorze|catorze|quinze|dezesseis|dezessete|dezoito|dezenove|(?:vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa)(?:\s+e\s+" + _ALGARISMO + r"\b)?)"
 _FALADO = re.compile(r"\b(?:" + _DOIS + "|" + _ALGARISMO + r")\b(?:[\s,;.-]+(?:e\s+)?(?:" + _DOIS + "|" + _ALGARISMO + r")\b){3,}", re.I)
 _PARTE_FALADA = re.compile(r"\b(?:(" + _DOIS + r")|" + _ALGARISMO + r")\b", re.I)
-# data, hora, dinheiro e milhar (até 99 milhões: com mais algarismos é telefone escrito com ponto) ficam legíveis: a busca de telefone só olha o que sobra entre eles
-_FICA = re.compile(r"((?<!\d)(?<!\d\.)(?:\d{4}-\d{2}-\d{2}|\d{1,2}([/.-])\d{1,2}\2\d{4}|\d{1,2}:\d{2}(?::\d{2})?|(?:\d{1,2}(?:\.\d{3}){2}|\d{1,3}\.\d{3})(?:,\d+)?|\d+,\d+)(?![\d]|[.-]\d))")
+# data, hora, dinheiro e milhar (até 99 milhões: com mais algarismos é telefone escrito com ponto; decimal com até 3 casas,
+# porque "98888,7777" é telefone) ficam legíveis: a busca de telefone só olha o que sobra entre eles
+_FICA = re.compile(r"((?<!\d)(?<!\d\.)(?:\d{4}-\d{2}-\d{2}|\d{1,2}([/.-])\d{1,2}\2\d{4}|\d{1,2}:\d{2}(?::\d{2})?|(?:\d{1,2}(?:\.\d{3}){2}|\d{1,3}\.\d{3})(?:,\d{1,3})?|\d{1,6},\d{1,3})(?![\d]|[.,-]\d))")
 _MARCA = re.compile(r"\{([a-z_]+?)(_\d+)?\}", re.I)
 _TIPOS_DE_MARCA = {"cliente", "nome", "nome_completo", "sobrenome", "numero", "email", "site"}
 _LIGACOES = {"da", "de", "do", "das", "dos", "e", "a", "o"}

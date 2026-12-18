@@ -214,15 +214,45 @@ function oQueEspera(it) {
   if (t === "tarefa") return it.motivo || "";
   return "";
 }
+/* sobra de 17/12: o mesmo cliente aparecia em até quatro linhas no Fechar o dia. Cada lista junta os itens de um cliente numa
+   linha só, com o nome dele e o que fica de cada um */
+function nomeDoItem(it) {
+  var t = it.acao.tipo;
+  if (t === "tarefa") return it.motivo || it.titulo;
+  if (t === "pos") return String(it.motivo || "").split(",")[0] || it.titulo;
+  if (t === "problema") return it.titulo.replace(/^Resolver o problema de /, "");
+  return it.titulo;
+}
+function oQueFica(it) {
+  var t = it.acao.tipo;
+  if (t === "tarefa") return it.titulo;
+  if (t === "problema") return "problema aberto";
+  if (t === "pos") return "registrar a reunião";
+  return "";
+}
+function porCliente(its, linha) {
+  var grupos = [], de = {};
+  its.forEach(function (it) {
+    var cid = it.acao.contato_id;
+    if (cid && de[cid]) { de[cid].push(it); return; }
+    var g = [it]; grupos.push(g); if (cid) de[cid] = g;
+  });
+  return grupos.map(function (g) {
+    if (g.length === 1) return linha(g[0]);
+    return [nomeDoItem(g[0]), g.map(function (it) {
+      var o = oQueFica(it), e = o && /de atraso$/.test(it.selo || "") ? " (" + esperaDe(it) + ")" : "";
+      o = o ? o + e : linha(it)[1] || "";
+      return o.charAt(0).toLowerCase() + o.slice(1); }).join("; ")];
+  });
+}
 /* os urgentes que vão ficar para amanhã, em destaque antes de confirmar (não bloqueia o fechamento) */
 function urgentesQueFicam(r) {
   var urg = r.ficam.filter(function (it) { return it.prioridade === "urgente"; });
   if (!urg.length) return null;
   return el("section", { "class": "ficam-urg", "aria-label": "Urgentes que ficam para amanhã" }, [
     el("p", { "class": "ficam-tit" }, [selo("urgente", plural(urg.length, "urgente fica", "urgentes ficam") + " para amanhã")]),
-    el("ul", null, urg.map(function (it) {
-      var o = oQueEspera(it);
-      return el("li", null, [el("b", { text: it.titulo }), el("span", { "class": "m", text: (o ? o + ", " : "") + esperaDe(it) })]);
+    el("ul", null, porCliente(urg, function (it) { var o = oQueEspera(it); return [it.titulo, (o ? o + ", " : "") + esperaDe(it)]; }).map(function (x) {
+      return el("li", null, [el("b", { text: x[0] }), el("span", { "class": "m", text: x[1] })]);
     }))
   ]);
 }
@@ -254,13 +284,17 @@ var JUNTOS = { cliente_parado: "Clientes parados", pedir_nota: "Pedir a nota" };
 function quaisFicam(D, r) {
   var outros = r.ficam.filter(function (it) { return it.prioridade !== "urgente" && !emailDeQuemContatou(it); }), acima = r.ficam.length - outros.length, linhas = [], juntos = {};
   if (!outros.length) return null;
+  var soltos = [];
   outros.forEach(function (it) {
     var b = it.id && D.blocoDe(it), nome = b && JUNTOS[b.categoria];
     if (nome && juntos[nome]) { juntos[nome].push(it.titulo); return; }
     if (nome) { juntos[nome] = [it.titulo]; linhas.push([nome, juntos[nome]]); return; }
-    /* o motivo do item diz de quem é e por quê; retorno combinado não vale para todo mundo (revisor, 17/12) */
-    linhas.push([it.titulo, it.segue ? "Retorno: " + it.segue : it.acao.tipo === "email" && !it.rascunho ? "E-mail: " + it.motivo : it.motivo]);
+    soltos.push(it);
   });
+  /* o motivo do item diz de quem é e por quê; retorno combinado não vale para todo mundo (revisor, 17/12) */
+  linhas = porCliente(soltos, function (it) {
+    return [it.titulo, it.segue ? "Retorno: " + it.segue : it.acao.tipo === "email" && !it.rascunho ? "E-mail: " + it.motivo : it.motivo];
+  }).concat(linhas);
   var dobra = el("details", { "class": "dobra quais-ficam" }, [
     el("summary", { k: "fechar-quais" }, acima ? "Ver " + (outros.length > 1 ? "os outros " + outros.length : "o outro") : "Ver quais"),
     el("ul", null, linhas.map(function (x) {

@@ -68,7 +68,9 @@ function diasNoTexto(t) {
     .map(function (d) { return "\u201c" + d + "\u201d"; }).join(" e ");
 }
 function telaConversa(c, proxima) {
-  var dias = c.sugestao ? "" : diasNoTexto(c.rascunho_texto), avisoDias = dias ? " Se a reunião não foi hoje, acerte no texto: " + dias + "." : "";
+  /* sobra de 17/12: o aviso diz quando foi a reunião ("ontem, 17/12"); reunião de hoje não pede acerto */
+  var quando = c.rascunho_reuniao || "", dias = c.sugestao || quando === "hoje" ? "" : diasNoTexto(c.rascunho_texto);
+  var avisoDias = !dias ? "" : quando ? " A reunião foi " + quando + ": acerte no texto " + dias + "." : " Se a reunião não foi hoje, acerte no texto: " + dias + ".";
   /* tarefa 14: no celular, a resposta (sugestão e Enviar) aparece sem rolar: só a última mensagem aberta
      (as anteriores num toque) e a caixa de texto um pouco menor */
   var celular = !window.matchMedia("(min-width:900px)").matches;

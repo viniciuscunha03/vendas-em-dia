@@ -108,7 +108,7 @@ def rodar(b, largo, falhas):
     conferir(soma[0] == soma[1] and "%d itens passam para amanhã" % soma[1] in texto, "a conta do Ver quais não bate: %s" % soma)
     quais = pg.inner_text(".quais-ficam")
     conferir("Casa Pimenta" not in pg.inner_text(".ficam-urg") and not [x for x in pg.locator(".ficam-urg li b").all_inner_texts() if x in quais], "o Ver quais repete os urgentes: " + quais)
-    conferir("Clientes parados" in quais and "Sem pedido há" not in quais and "Não estava na lista de hoje. Próximo passo: Dar retorno sobre a entrega atrasada" in quais, "o Ver quais não diz o motivo de cada um: " + quais)
+    conferir("Clientes parados" in quais and "Sem pedido há" not in quais and "não estava na lista de hoje. próximo passo: dar retorno sobre a entrega atrasada" in quais.lower(), "o Ver quais não diz o motivo de cada um: " + quais)
     pg.locator(".quais-ficam").scroll_into_view_if_needed()
     foto("fechar")
     pg.keyboard.press("Escape")
@@ -168,6 +168,7 @@ def rodar(b, largo, falhas):
     pg.click("[data-k=pos-rascunho]")
     pg.wait_for_selector("[data-k=conv-rascunho]")
     conferir("Empório Aurora" in pg.inner_text("main") or "Marta" in pg.inner_text("main"), "Abrir rascunho abriu a conversa de outro cliente")
+    conferir(not pg.locator("[data-k=conv-dia]").count(), "no dia da reunião, o rascunho pede para acertar hoje e amanhã")
     foto("rascunho")
     ir("#/hoje", "[data-k=topo-fechar]")
     pg.click("[data-k=topo-fechar]")
@@ -190,13 +191,27 @@ def rodar(b, largo, falhas):
     pg.click("#itens-b-atrasados button:has-text('Falta você mandar')")
     pg.wait_for_selector("[data-k=conv-dia]")
     dia = pg.evaluate("() => { var e = document.querySelector('[data-k=conv-dia]'), b = document.querySelector('[data-k=enviar]').getBoundingClientRect(); return [e.textContent, e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1, b.bottom <= innerHeight]; }")
-    conferir(dia == ["Se a reunião não foi hoje, acerte no texto: \u201choje\u201d e \u201camanhã\u201d.", True, True], "o aviso do rascunho de outro dia: %s" % dia)
+    # sobra de 17/12: o aviso diz quando foi a reunião
+    conferir(dia == ["A reunião foi ontem, 07/12: acerte no texto \u201choje\u201d e \u201camanhã\u201d.", True, True], "o aviso do rascunho de outro dia: %s" % dia)
     foto("rascunho-dia-seguinte")
     # ligou antes de mandar: o aviso do contato não esconde o das palavras de data
     pg.evaluate("() => { window.BackendDemo.tratarSincrono('POST', '/api/clientes/1/registrar', {tipo: 'ligacao', resultado: 'respondeu', texto: 'Falamos'}); return atualizar(); }")
     pg.wait_for_selector("[data-k=conv-falou]")
-    conferir("acerte no texto: \u201choje\u201d" in pg.inner_text("[data-k=conv-falou]"), "depois da ligação, o aviso das palavras de data some")
+    conferir("A reunião foi ontem, 07/12: acerte no texto \u201choje\u201d" in pg.inner_text("[data-k=conv-falou]"), "depois da ligação, o aviso das palavras de data some")
     conferir(pg.locator("[data-k=enviar]").bounding_box()["y"] < 844 if not largo else True, "o Enviar saiu da tela")
+    # sobra de 17/12: no Fechar o dia, cada lista mostra o cliente numa linha só, com o que fica de cada item
+    ir("#/hoje", "[data-k=topo-fechar]")
+    pg.click("[data-k=topo-fechar]")
+    pg.click("[data-k=fechar-quais]")
+    pg.wait_for_timeout(300)
+    for lista in (".ficam-urg li", ".quais-ficam li"):
+        nomes = [x.split("\n")[0] for x in pg.locator("#folha " + lista).all_inner_texts()]
+        repetidos = sorted({n for n in nomes if nomes.count(n) > 1})
+        conferir(not repetidos, "cliente repetido em %s: %s" % (lista, repetidos))
+    aurora = [x for x in pg.locator("#folha .ficam-urg li").all_inner_texts() if x.startswith("Empório Aurora")]
+    conferir(len(aurora) == 1 and "problema aberto; conferir prazo de entrega" in aurora[0], "a linha da Aurora não junta o que fica: %s" % aurora)
+    foto("fechar-por-cliente")
+    pg.keyboard.press("Escape")
     c.close()
 
 
