@@ -173,7 +173,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 4. Sala de comando: melhoria contínua
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: em construção. Etapas 1 a 18 aprovadas pelo Vini (14 a 18 em 17/12 às 15h45, recado na Sala; a ida ao main espera, porque o main está parado). Etapas novas vêm da supervisão do revisor.
+- Estado: em construção. Etapas 1 a 18 aprovadas pelo Vini (14 a 18 em 17/12 às 15h45, recado na Sala; a ida ao main espera, porque o main está parado). Etapas 19 a 21 a fazer (supervisão de 18/12).
 - Objetivo: a Sala de comando (`sala-de-comando/`, ver o LEIA-ME de lá) é o painel do Vini: o que espera por ele, o que cada um está fazendo, quanto falta, com pouco texto e sempre verdade. O revisor acrescenta aqui as etapas que sugerir.
 - Decisões que valem: visual com carinhas dos agentes só com pedido do Vini (maquete com 2 estilos); registro não é dividido por dia (as tarefas agendadas gravam em `diario/registro.jsonl`).
 - Etapas:
@@ -195,6 +195,9 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   16. Teste que falhou e passou depois, na mesma tarefa, não aparecer como falhando (sugestão do revisor em 17/12, 07h31) (feito 17/12, teste_sala.py)
   17. Tirar a barra 0% de quem não tem etapas (sugestão do revisor em 17/12, 07h31) (feito 17/12, teste_sala.py)
   18. Avisar minuto negativo e nome de agente que não existe no registro (sugestão do revisor em 17/12, 07h31) (feito 17/12, teste_sala.py)
+  19. Pergunta respondida por recado na Sala sai de Esperando você, mesmo que o diário não marque a resposta (sugestão do revisor em 18/12, 07h01)
+  20. Fora de rodada aberta, o topo diz "Rodada fechada às HH:MM", e não "em andamento" (sugestão do revisor em 18/12, 07h01)
+  21. O andamento da tarefa vem das etapas marcadas na lista, e não do número que o agente escreveu no registro (sugestão do revisor em 18/12, 07h01)
 
 ### 1. Juntar o painel ao agente de vendas com a trava do modo protegido
 - Agente: sessao (conferido por revisor e usuario-de-teste)
@@ -218,7 +221,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 ### 18. Envio de Proposta
 - Origem: descoberta de 16/12 (`descoberta/2026-12-16/proposta.md`); o Vini disse sim aos 8 itens em 17/12 às 15h44 (recado na Sala)
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: esperando o Vini nas etapas 1, 2 e 5 e em duas partes da 3 (18/12, aprovadas pelo revisor: Montar proposta na ficha, com rascunho, condições, o texto do cliente e Levar para o e-mail; enviada pela Caixa, o negócio vai para Proposta enviada com o valor do e-mail e a ficha diz quando saiu). Em que lugar da lista entra é pergunta ao Vini (ESTADO.md); até a resposta, fica no fim, e a sessão de 18/12 começou por ela porque as tarefas acima estão travadas em perguntas ou entregues.
+- Estado: esperando o Vini nas etapas 1, 2 e 5 e em três partes da 3 (18/12, aprovadas pelo revisor: Montar proposta na ficha, com rascunho, condições, o texto do cliente e Levar para o e-mail; enviada pela Caixa, o negócio vai para Proposta enviada com o valor do e-mail e a ficha diz quando saiu). Em que lugar da lista entra é pergunta ao Vini (ESTADO.md); até a resposta, fica no fim. A sessão de 18/12 começou por ela sem a resposta (decisão da sessão; o auditor apontou que a 15 e a 12 seguem em construção).
 - Objetivo: a Bia monta, envia e acompanha a proposta dentro do painel, e o painel sabe o que foi enviado.
 - Decisões do Vini (17/12, recados na Sala): a proposta é montada no painel, não no Bling; a Bia pode dar desconto até um teto do dono, e acima dele o dono decide.
 - Etapas (os 8 itens da proposta, na ordem dela):
