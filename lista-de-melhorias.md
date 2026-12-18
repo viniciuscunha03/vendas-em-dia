@@ -218,11 +218,11 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 ### 18. Envio de Proposta
 - Origem: descoberta de 16/12 (`descoberta/2026-12-16/proposta.md`); o Vini disse sim aos 8 itens em 17/12 às 15h44 (recado na Sala)
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: a fazer. Em que lugar da lista entra é pergunta ao Vini (ESTADO.md); até a resposta, fica no fim.
+- Estado: em construção. Em que lugar da lista entra é pergunta ao Vini (ESTADO.md); até a resposta, fica no fim, e a sessão de 18/12 começou por ela porque as tarefas acima estão travadas em perguntas ou entregues.
 - Objetivo: a Bia monta, envia e acompanha a proposta dentro do painel, e o painel sabe o que foi enviado.
 - Decisões do Vini (17/12, recados na Sala): a proposta é montada no painel, não no Bling; a Bia pode dar desconto até um teto do dono, e acima dele o dono decide.
 - Etapas (os 8 itens da proposta, na ordem dela):
-  1. Montar a proposta na ficha: itens, quantidade, preço da tabela fictícia com data, frete, total, chegada, pagamento e validade, com rascunho; nada sai sem o sim dela (grande, em 3 partes)
+  1. Montar a proposta na ficha: itens, quantidade, preço da tabela fictícia com data, frete, total, chegada, pagamento e validade, com rascunho; nada sai sem o sim dela (grande, em 3 partes). Parte 1 feita em 18/12: a conta, sem tela (`painel/servidor/proposta.py`, tabela de preços no Bling simulado, pedido mínimo fictício de R$ 300,00, test_proposta.py). Parte 2: a tela na ficha, com rascunho, e a demonstração. Parte 3: chegada, pagamento, validade e o envio
   2. Enviou, o painel sabe: entra no Funil com o valor certo e quem já respondeu nunca aparece como cobrar
   3. Acompanhamento com limite: antes de vencer ou aos 7 dias, no máximo 3 sem resposta
   4. Propostas em aberto numa lista só

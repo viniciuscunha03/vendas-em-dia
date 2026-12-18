@@ -8,7 +8,8 @@ sem desconto). Regras da descoberta de 16/12 (descoberta/2026-12-16/proposta.md)
   - contas em centavos inteiros, nunca em ponto flutuante.
 Funções puras: recebem a tabela e os pedidos e devolvem o resultado; quem lê o Bling e o registro é o nucleo.
 """
-from decimal import Decimal, InvalidOperation
+import re
+from decimal import Decimal
 
 from .util import Erro
 
@@ -21,22 +22,19 @@ def centavos(valor):
     """Reais (número ou texto "1.234,56" ou "1234.56") em centavos inteiros. Valor estranho é erro, nunca zero calado."""
     if isinstance(valor, bool):
         raise Erro("Valor inválido.")
-    if isinstance(valor, int):
-        return valor * 100
     texto = str(valor if valor is not None else "").strip().replace("R$", "").strip()
     if "," in texto:
         texto = texto.replace(".", "").replace(",", ".")
-    try:
-        d = Decimal(texto)
-    except InvalidOperation:
-        raise Erro("Valor inválido: use reais, como 25,00.")
-    if not d.is_finite() or d < 0 or d.as_tuple().exponent < -2:
+    # revisor (18/12): só algarismos e um ponto; "1e999999" quebrava a conta, e número negativo virava desconto escondido
+    if not re.fullmatch(r"\d{1,12}(\.\d{1,2})?", texto):
         raise Erro("Valor inválido: use reais com até dois centavos, como 25,90.")
-    return int(d * 100)
+    return int(Decimal(texto) * 100)
 
 
 def rotulo(cent):
-    """Centavos em "R$ 1.234,56"."""
+    """Centavos em "R$ 1.234,56". Nesta conta nada é negativo: negativo é erro, não rótulo errado."""
+    if int(cent) < 0:
+        raise Erro("Valor negativo na proposta.")
     inteiro, resto = divmod(int(cent), 100)
     return "R$ %s,%02d" % ("{:,}".format(inteiro).replace(",", "."), resto)
 

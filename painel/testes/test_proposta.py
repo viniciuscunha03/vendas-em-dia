@@ -47,10 +47,15 @@ class TestContas(unittest.TestCase):
                       [{"codigo": "SC-03", "quantidade": 2_000_000}], "SC-03", [{"codigo": "SC-03", "quantidade": 1}] * 31):
             with self.assertRaises(Erro, msg=repr(itens)[:60]):
                 prop.calcular(itens, 0, TABELA)
-        for frete in ("-1", "abc", "1,234", "NaN", "Infinity", True, "200000,00"):
+        for frete in ("-1", "abc", "1,234", "NaN", "Infinity", True, "200000,00", -40, -0.5, "1e999999", 1e300, "1_000"):
             with self.assertRaises(Erro, msg=repr(frete)):
                 prop.calcular([{"codigo": "SC-03", "quantidade": 1}], frete, TABELA)
         self.assertEqual([prop.centavos(x) for x in ("1.234,56", "1234.56", 25, "R$ 0,10", "0")], [123456, 123456, 2500, 10, 0])
+
+    def test_rotulo_nao_aceita_negativo(self):
+        self.assertEqual(prop.rotulo(123456), "R$ 1.234,56")
+        with self.assertRaises(Erro):
+            prop.rotulo(-4050)
 
     def test_itens_que_o_cliente_compra(self):
         pedidos = [{"data": "2025-11-01", "itens": [{"codigo": "SC-09", "produto": "Saco", "quantidade": 9}]},  # mais de um ano: fica fora
@@ -79,6 +84,8 @@ class TestNoPainel(unittest.TestCase):
         self.assertEqual((st, c["total_rotulo"]), (200, "R$ 4.880,00"))
         self.assertEqual(chamar(self.p, "GET", "/api/clientes/1")[1], antes)
         self.assertEqual(chamar(self.p, "POST", "/api/clientes/1/proposta/calcular", {"itens": [{"codigo": "SC-03", "quantidade": -1}]})[0], 400)
+        for frete in ("1e999999", -40):  # revisor (18/12): a rota responde 400, não quebra nem desconta
+            self.assertEqual(chamar(self.p, "POST", "/api/clientes/1/proposta/calcular", {"itens": [{"codigo": "SC-03", "quantidade": 1}], "frete": frete})[0], 400)
 
     def test_quem_pediu_para_nao_ser_chamado_nao_recebe_proposta(self):
         nao = [c for c in self.p.reg.todos("contatos") if self.p.nao_chamar(c)]
