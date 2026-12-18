@@ -579,3 +579,5 @@
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:10", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (c3fbd92): etapa 2, enviou e o painel sabe, com o valor exato do e-mail."}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:16", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir 32da1ca: quem respondeu depois da proposta não é mandado cobrar."}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:17", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (32da1ca): quem respondeu depois da proposta não é cobrado."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:19", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir 2d0d926: Montar proposta logo depois das ações na ficha."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:20", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (2d0d926): Montar proposta logo depois das ações."}
