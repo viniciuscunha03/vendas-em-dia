@@ -16,6 +16,7 @@ lista=lista.replace("### 14. ","### 14x. ",1)+("\n### 14. Redesenho de teste\n- 
  "- Telas com mudança nova esperando o Vini: Números do mês, Conexões.\n"
  "- Rodada de teste: nota da vendedora para Agenda: 4\n"
  "\n### 97. Construção com parte esperando\n- Agente: sessao\n- Estado: em construção (a parte 1 está esperando o Vini)\n- Objetivo: teste.\n"
+ "\n### 91. Etapas marcadas na lista\n- Agente: sessao\n- Estado: em construção.\n- Objetivo: teste.\n- Etapas (escritas em 18/12):\n  1. Primeira (feito 18/12: pronta)\n  2. Segunda, em partes. Falta: o resto\n  3. Terceira: feita em 17/12\n"
  "\n### 96. Construção com histórico\n- Agente: sessao\n- Estado: em construção (falta a etapa 2). Antes: esperando o Vini na etapa 1.\n- Objetivo: teste.\n"
  "\n### 95. Faltas com espera\n- Agente: sessao\n- Estado: em construção desde 08/12. Faltam as etapas 5 e 7; a 12 (feita em 08/12) espera o revisor. Etapas 4 e 6 aprovadas.\n- Objetivo: teste.\n"
  "\n### 94. Falta com parêntese\n- Agente: sessao\n- Estado: em construção. Mudanças aprovadas pelo Vini em 11/12. Falta o item 2 e as sobras (e-mail em branco, Agenda). (histórico em outro arquivo)\n- Objetivo: teste.\n"
@@ -31,7 +32,9 @@ HOJE=datetime.datetime.now(BR).date().isoformat()
 def linha(rod,ag,tar,feitas,total,hora,mins,ini): return json.dumps({"data":HOJE,"rodada":rod,"agente":ag,"tarefa":tar,"etapas_concluidas":feitas,"etapas_total":total,"hora":hora,"agora":"Passo "+str(feitas)+" de "+ag,"testes":"passando","entregou":False,"inicio":ini,"fim":None,"minutos":mins,"travado":None})
 reg_hoje=[
  # Item 12 (revisor, 10/12): o andamento da tarefa vem de quem a constrói; a linha do revisor (2 de 2) não pode virar "2 de 2 etapas"
- linha("9h","sessao",96,1,3,"09:10",0,"09:10"),linha("9h","revisor",96,2,2,"09:30",0,"09:30"),
+ linha("9h","sessao",96,1,3,"09:10",0,"09:10"),
+ # Tarefa 4, etapa 21 (revisor, 18/12): a 91 tem 2 etapas marcadas na lista; o registro diz 1 de 8, e vale a lista
+ linha("9h","sessao",91,1,8,"09:12",0,"09:12"),linha("9h","revisor",96,2,2,"09:30",0,"09:30"),
  linha("11h","sessao",14,0,3,"11:04",0,"11:04"),linha("11h","sessao",14,1,3,"11:10",6,"11:04"),linha("11h","sessao",14,3,3,"11:25",21,"11:04"),
  linha("11h","revisor",4,0,2,"11:04",0,"11:04"),linha("11h","revisor",4,2,2,"11:20",16,"11:04"),
  # C1 item 12: segundo trecho do revisor na mesma rodada (outro início) soma aos minutos
@@ -153,6 +156,10 @@ async def main():
     and96 = await pg.evaluate("(document.querySelector('#dlgTarefa .andamento .rot') || {}).textContent || ''"); print("andamento da tarefa 96:", and96)
     await pg.keyboard.press("Escape"); await pg.wait_for_timeout(200)
     assert and96.startswith("1 de 3 etapas"), "andamento da tarefa veio da linha do revisor, não de quem constrói: %s" % and96
+    await pg.evaluate("[...document.querySelectorAll('#vista-tarefas article.ct .abrir')].find(b => b.textContent.startsWith('91.')).click()"); await pg.wait_for_timeout(200)
+    and91 = await pg.evaluate("[(document.querySelector('#dlgTarefa .andamento .rot') || {}).textContent || '', [...document.querySelectorAll('#dlgTarefa .etapas li')].map(l => l.className + ':' + ((l.querySelector('span:not(.marca-e)') || {}).textContent || ''))]"); print("andamento da tarefa 91:", and91)
+    await pg.keyboard.press("Escape"); await pg.wait_for_timeout(200)
+    assert and91[0].startswith("2 de 3 etapas") and and91[1] == ["feita:18/12", "atual:Em andamento", "feita:17/12"], "andamento da 91 não veio das etapas marcadas na lista: %s" % and91
     await pg.evaluate("location.hash='#geral'"); await pg.wait_for_timeout(400)
     espera = await pg.inner_text("#vista-geral")
     assert await pg.inner_text("#h-geral") == "Rodada em andamento", "há rodada em andamento e o topo diz outra coisa"
@@ -377,7 +384,7 @@ async def main():
     assert all(x in bts for x in ("Preço", "Prazo", "Desconto")), "três opções deviam ser três botões: %s" % bts
     assert "Aprovada por você em 02/12" in sit14["Funil"] and "Aprovada por você em 10/12" in sit14["Início"], "data de cada tela: %s" % sit14
     assert "fora da lista: a conferir" in sit14["Conexões"], "mexida depois da data dela devia ficar a conferir: %s" % sit14["Conexões"]
-    assert "entregas" not in tres and "5 tarefas andaram" in tres.replace("\n"," "), "números do topo errados: %s" % tres
+    assert "entregas" not in tres and "6 tarefas andaram" in tres.replace("\n"," "), "números do topo errados: %s" % tres
     assert len(sit_real) == 10 and not any("Sem situação escrita" in s for s in sit_real), "com a lista real, alguma tela ficou sem situação: %s" % sit_real
     # C3 (5), 11/12: lista numerada e linha sem "quem:" também são plano (antes sumiam e a tela dizia que não havia plano)
     dn = "# Diário\n\n### De onde a rodada das 6h continua\n\n1. Item (3) da ordem do Vini, próxima tela: Reuniões, depois Funil.\n2. Cada agente usa nome próprio nos scripts.\n- Tarefa 16 (construtor): pé da revisão dizendo o que cada botão faz; Confirmar do lado pessoal também no quadro Entrou agora; contador de Tarefas igual no ícone e no Início (16 contra 15). Depois o item 2.\n  - detalhe recuado não é item\n\n### Para o Vini\n\n- Nenhuma pergunta.\n"

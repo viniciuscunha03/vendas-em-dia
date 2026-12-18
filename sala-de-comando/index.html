@@ -688,8 +688,8 @@ function lerLista(txt){
     const campo = k => ((p.match(new RegExp("^- " + k + ":\\s*(.*)$", "mi")) || [])[1] || "").trim();
     const estadoTxt = campo("Estado").toLowerCase();
     let etapas = [];
-    const bloco = p.split(/^- Etapas:.*$/m)[1];
-    if(bloco) etapas = bloco.split("\n").map(s => s.match(/^\s+(?:[-*]|\d+\.)\s+(?:\[[ xX]\]\s*)?(.*)/)).filter(Boolean).map(x => [x[1], "", ""]);
+    const bloco = p.split(/^- Etapas\b.*$/m)[1];
+    if(bloco) etapas = bloco.split("\n").map(s => s.match(/^\s+(?:[-*]|\d+\.)\s+(\[[ xX]\]\s*)?(.*)/)).filter(Boolean).map(x => [x[2], "", "", /x/i.test(x[1] || "") || etapaFeita(x[2])]);
     tarefas.push({n:+m[1], id:"t" + m[1], titulo:m[2].trim(), agenteTxt:campo("Agente"), agente:agenteDoTexto(campo("Agente")), estadoTxt, estadoOrig:campo("Estado"), coluna:ESTADO_COL(estadoTxt), travada:estadoPrincipal(estadoTxt) === "travada", objetivo:campo("Objetivo"), pergunta:campo("Pergunta ao Vini"), etapas});
   });
   return {tarefas, ritmo};
@@ -702,6 +702,10 @@ function horarioDoCron(c, proxima){ const m = String(c||"").match(/^(CRON_TZ=\S+
   const utc = px.toISOString().slice(11, 16);
   if(!hs.includes(utc) || hs.includes(hhmm(px))) return hs;
   return hs.map(h => hhmm(new Date(HOJE + "T" + h + ":00Z"))).sort(); }
+/* Tarefa 4, etapa 21 (revisor, 18/12): o andamento vem das etapas marcadas na lista ("feito 18/12", "(feita", "[x]"), não do
+   número que o agente escreveu no registro (a tarefa 18 aparecia com 2 de 8, e eram 3). Etapa com "Falta" ainda não acabou. */
+function etapaFeita(txt){ return /(^|[(:;]\s*)(feit[oa]s?|pront[oa]s?)\b/i.test(txt) && !/\bfalta\b/i.test(txt); }
+function dataDaEtapa(txt){ const m = String(txt).match(/\b(?:feit[oa]s?|pront[oa]s?)\s+(?:em\s+)?(\d{1,2}\/\d{1,2})/i); return m ? m[1] : ""; }
 function montar(lista, registro, diarios, recados, prs, rodadas){
   const {tarefas, ritmo} = lerLista(lista);
   const reg = registro.filter(r => r && r.agente).map(r => Object.assign({}, r, {agente: /^cliente-/.test(r.agente) ? "clientes" : r.agente === "supervisor-sala" ? "revisor" : r.agente}));
@@ -720,10 +724,12 @@ function montar(lista, registro, diarios, recados, prs, rodadas){
     const quem = obra.length ? obra : citados, rsObra = rs.filter(r => !quem.length || quem.includes(r.agente)), uo = rsObra[rsObra.length - 1];
     const min = reg.reduce((s, r, i) => s + (+r.tarefa === t.n ? minR(r, i) : 0), 0);
     const total = uo && +uo.etapas_total ? +uo.etapas_total : t.etapas.length;
-    let etapas = t.etapas.slice(); while(etapas.length < total) etapas.push(["Etapa " + (etapas.length + 1), "", ""]);
+    const marcadas = t.etapas.some(e => e[3]);
+    let etapas = t.etapas.map(e => e.slice()); while(!marcadas && etapas.length < total) etapas.push(["Etapa " + (etapas.length + 1), "", "", false]);
     let feitas = uo ? Math.min(+uo.etapas_concluidas || 0, etapas.length) : 0;
-    if(t.coluna === "entregue") feitas = etapas.length;
-    for(let i = 0; i < feitas; i++){ etapas[i][1] = uo ? uo.agente : t.agente; etapas[i][2] = uo ? fmtData(uo.data) + " " + (uo.fim || "") : ""; }
+    if(t.coluna === "entregue") etapas.forEach(e => { e[3] = true; });
+    if(marcadas || t.coluna === "entregue"){ feitas = etapas.filter(e => e[3]).length; etapas.forEach(e => { if(e[3]){ e[1] = ""; e[2] = dataDaEtapa(e[0]); } }); }
+    else { etapas.forEach((e, i) => { e[3] = i < feitas; }); for(let i = 0; i < feitas; i++){ etapas[i][1] = uo ? uo.agente : t.agente; etapas[i][2] = uo ? fmtData(uo.data) + " " + (uo.fim || "") : ""; } }
     /* Tarefa 4, etapa 16 (revisor, 17/12): vale o último resultado de teste da tarefa; o que falhou e passou depois não fica como falhando */
     const ut = rs.filter(r => classeTeste(r.testes)).pop(), est = ut ? classeTeste(ut.testes) : "semrodar";
     const testes = {estado:est, ok:0, total:0, detalhe: est === "falhando" ? [String(ut.testes)] : []};
@@ -1239,10 +1245,11 @@ function montarDialogo(id){
       el("div", {class:"botoes"}, [el("button", {class:"btn primario", type:"button", onclick:() => { fecharTarefa(); estado.ui.agenteConversa = t.agente || "sessao"; estado.ui.modo = "pedido"; estado.ui.tarefaPedido = id; irPara("conversa"); }, text:"Responder a " + nomeDe(t.agente || "sessao")})])]));
   }
   const ol = el("ol", {class:"etapas"});
+  const feita = (e, i) => e[3] !== undefined ? !!e[3] : i < ts.feitas, prox = t.etapas.findIndex((e, i) => !feita(e, i));
   t.etapas.forEach((e, i) => { let cls = "pendente", marca = String(i+1), quando = "";
-    if(i < ts.feitas){ cls = "feita"; marca = null; quando = (e[1] ? nomeDe(e[1]) : "") + (e[2] ? ", " + e[2] : ""); }
-    else if(i === ts.feitas && ts.travada){ cls = "travada"; quando = "Esperando você"; }
-    else if(i === ts.feitas && (ts.coluna === "construcao" || ts.coluna === "revisao")){ cls = "atual"; quando = "Em andamento"; }
+    if(feita(e, i)){ cls = "feita"; marca = null; quando = [e[1] ? nomeDe(e[1]) : "", e[2]].filter(Boolean).join(", "); }
+    else if(i === prox && ts.travada){ cls = "travada"; quando = "Esperando você"; }
+    else if(i === prox && (ts.coluna === "construcao" || ts.coluna === "revisao")){ cls = "atual"; quando = "Em andamento"; }
     const m = el("span", {class:"marca-e", "aria-hidden":"true"}); if(marca) m.textContent = marca; else m.appendChild(icone("check","p"));
     ol.appendChild(el("li", {class:cls}, [m, el("div", {}, [el("strong", {text:e[0]}), quando ? el("span", {text:quando}) : null])])); });
   corpo.appendChild(el("div", {}, [el("h3", {text:"Etapas"}), t.etapas.length ? ol : el("p", {class:"discreto", text:"O agente escreve as etapas quando começa a tarefa."})]));
