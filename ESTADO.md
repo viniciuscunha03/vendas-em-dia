@@ -36,6 +36,7 @@
 
 1. Em que lugar da lista entra o Envio de Proposta (tarefa 18)? Opções: A antes da tarefa 1 ou B depois dela. Recomendamos: A, porque a Bia usa todo dia.
 2. Qual tela do dia fica? Opções: A Tarefas do painel ou B Meu dia do agente. Recomendamos: A, porque já junta e-mail, agenda e ficha.
+3. O assistente pode usar o programa que confere a análise da reunião? Opções: A sim ou B ainda não. Recomendamos: A, porque nada errado chega ao painel.
 
 Pendente dele, sem pressa: autorizar a conta Google de teste (`painel/docs/conectar-google-teste.md`).
 
