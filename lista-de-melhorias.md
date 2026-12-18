@@ -56,7 +56,7 @@ Horário de Brasília. Fábrica nova desde 11/12 às 12h51 (decisão do Vini): u
 - Estado: entregue (aprovada pelo Vini em 11/12 às 16h28, recado na Sala) (histórico em arquivo/lista-de-melhorias-ate-2026-12-12.md)
 - Objetivo: o painel inteiro com o design system novo (bloco DESIGN SYSTEM de `painel/web/estilo.css`, explicado em `painel/web/css/LEIA-ME-design.md`), tema claro e escuro, celular primeiro.
 - Telas aprovadas pelo Vini em 17/12: Início, Tarefas, Caixa de entrada, Agenda (desde 15/12), Reuniões, Clientes, Funil (desde 11/12), Bem-estar (desde 15/12), Números do mês, Conexões (desde 11/12).
-- Telas com mudança nova esperando o Vini: Tarefas, Reuniões, Caixa de entrada.
+- Telas com mudança nova esperando o Vini: Tarefas, Reuniões, Caixa de entrada, Clientes.
 
 ### 17. Descoberta de 16/12: Envio de Proposta
 - Origem: pedido do Vini em 15/12 às 16h08
@@ -218,11 +218,11 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 ### 18. Envio de Proposta
 - Origem: descoberta de 16/12 (`descoberta/2026-12-16/proposta.md`); o Vini disse sim aos 8 itens em 17/12 às 15h44 (recado na Sala)
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: em construção. Em que lugar da lista entra é pergunta ao Vini (ESTADO.md); até a resposta, fica no fim, e a sessão de 18/12 começou por ela porque as tarefas acima estão travadas em perguntas ou entregues.
+- Estado: esperando o Vini na etapa 1, partes 1 e 2 (18/12, aprovadas pelo revisor: Montar proposta na ficha, com rascunho, sem envio). Em que lugar da lista entra é pergunta ao Vini (ESTADO.md); até a resposta, fica no fim, e a sessão de 18/12 começou por ela porque as tarefas acima estão travadas em perguntas ou entregues.
 - Objetivo: a Bia monta, envia e acompanha a proposta dentro do painel, e o painel sabe o que foi enviado.
 - Decisões do Vini (17/12, recados na Sala): a proposta é montada no painel, não no Bling; a Bia pode dar desconto até um teto do dono, e acima dele o dono decide.
 - Etapas (os 8 itens da proposta, na ordem dela):
-  1. Montar a proposta na ficha: itens, quantidade, preço da tabela fictícia com data, frete, total, chegada, pagamento e validade, com rascunho; nada sai sem o sim dela (grande, em 3 partes). Parte 1 feita em 18/12: a conta, sem tela (`painel/servidor/proposta.py`, tabela de preços no Bling simulado, pedido mínimo fictício de R$ 300,00, test_proposta.py). Parte 2: a tela na ficha, com rascunho, e a demonstração. Parte 3: chegada, pagamento, validade e o envio
+  1. Montar a proposta na ficha: itens, quantidade, preço da tabela fictícia com data, frete, total, chegada, pagamento e validade, com rascunho; nada sai sem o sim dela (grande, em 3 partes). Parte 1 feita em 18/12: a conta (`painel/servidor/proposta.py`, tabela de preços no Bling simulado, pedido mínimo fictício de R$ 300,00, test_proposta.py). Parte 2 feita em 18/12: botão Montar proposta na ficha (Continuar a proposta quando há rascunho), tela `#/proposta/N`, rascunho guardado, servidor e demonstração iguais, navegador_proposta.py. Parte 3: chegada, pagamento, validade, desconto até o teto do dono e o envio; o rascunho entra no pedido de exclusão do cliente
   2. Enviou, o painel sabe: entra no Funil com o valor certo e quem já respondeu nunca aparece como cobrar
   3. Acompanhamento com limite: antes de vencer ou aos 7 dias, no máximo 3 sem resposta
   4. Propostas em aberto numa lista só

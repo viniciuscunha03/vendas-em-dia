@@ -553,3 +553,5 @@
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:31", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 4: montou a de Natal da Aurora; o botão passa despercebido e a ficha não diz que há rascunho."}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:34", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir 9388d63: total no pé, por unidade, mudança não guardada, ficha diz que há proposta começada."}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:35", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi 9388d63: com item sem preço, o total do pé parece completo."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:36", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir b45e4b6: total do pé diz que falta preço."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:36", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (b45e4b6): Montar proposta, partes 1 e 2, pronta para o Vini ver."}
