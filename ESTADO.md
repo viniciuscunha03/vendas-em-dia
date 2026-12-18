@@ -34,11 +34,8 @@
 
 ## Perguntas ao Vini
 
-1. Entram na lista os 8 itens do Envio de Proposta? Opções: A todos ou B só os itens 1 a 6. Recomendamos: A, porque o 7 evita vergonha e o 8 fica por último.
-2. Onde a Bia monta a proposta? Opções: A no painel ou B no Bling. Recomendamos: A, porque o painel junta giro, história e acompanhamento.
-3. A Bia pode dar desconto na proposta? Opções: A até um teto do dono ou B nunca. Recomendamos: A, porque acima do teto o dono decide.
-
-Na fila, quando abrir vaga (tarefa 1, etapa 3): qual tela do dia fica, Tarefas do painel ou a Meu dia do agente. Vamos recomendar a do painel, que já junta e-mail, agenda e ficha.
+1. Em que lugar da lista entra o Envio de Proposta (tarefa 18)? Opções: A antes da tarefa 1 ou B depois dela. Recomendamos: A, porque a Bia usa todo dia.
+2. Qual tela do dia fica? Opções: A Tarefas do painel ou B Meu dia do agente. Recomendamos: A, porque já junta e-mail, agenda e ficha.
 
 Pendente dele, sem pressa: autorizar a conta Google de teste (`painel/docs/conectar-google-teste.md`).
 

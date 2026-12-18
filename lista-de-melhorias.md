@@ -55,13 +55,13 @@ Horário de Brasília. Fábrica nova desde 11/12 às 12h51 (decisão do Vini): u
 - Agente: sessao (conferido por revisor e usuario-de-teste)
 - Estado: entregue (aprovada pelo Vini em 11/12 às 16h28, recado na Sala) (histórico em arquivo/lista-de-melhorias-ate-2026-12-12.md)
 - Objetivo: o painel inteiro com o design system novo (bloco DESIGN SYSTEM de `painel/web/estilo.css`, explicado em `painel/web/css/LEIA-ME-design.md`), tema claro e escuro, celular primeiro.
-- Telas aprovadas pelo Vini em 15/12: Início, Tarefas, Caixa de entrada, Agenda, Reuniões, Clientes, Funil (desde 11/12), Bem-estar, Números do mês, Conexões (desde 11/12).
-- Telas com mudança nova esperando o Vini: Início, Tarefas, Clientes, Caixa de entrada, Reuniões, Números do mês.
+- Telas aprovadas pelo Vini em 17/12: Início, Tarefas, Caixa de entrada, Agenda (desde 15/12), Reuniões, Clientes, Funil (desde 11/12), Bem-estar (desde 15/12), Números do mês, Conexões (desde 11/12).
+- Telas com mudança nova esperando o Vini:
 
 ### 17. Descoberta de 16/12: Envio de Proposta
 - Origem: pedido do Vini em 15/12 às 16h08
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: entregue (descoberta sem código, aprovada pelo revisor em 16/12 às 04h30). Os 8 itens da proposta só entram nesta lista com o sim do Vini.
+- Estado: entregue (descoberta sem código, aprovada pelo revisor em 16/12 às 04h30). O Vini disse sim aos 8 itens em 17/12 às 15h44: viraram a tarefa 18.
 - Objetivo: `descoberta/2026-12-16/proposta.md`, com o que construir, em ordem, e as 3 perguntas ao Vini.
 
 ### 0. Descoberta de 08/12: o que construir no painel
@@ -103,7 +103,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 11. Nota baixa e problema aberto viram item no Hoje
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: esperando o Vini na etapa 7, nos consertos de 16/12 e nos de 17/12, das duas sessões (aprovados pelo revisor; detalhe no diário). O que foi feito até 15/12 às 11h27 já foi aprovado em 15/12 às 16h02.
+- Estado: entregue (aprovada pelo Vini em 17/12 às 15h45, recado na Sala, com a etapa 7 e os consertos de 16/12 e 17/12; a ida ao main espera, porque o main está parado). As sobras abertas abaixo seguem.
 - Objetivo: item 5 da proposta. Nota de 0 a 6 e problema aberto viram item no Hoje com o motivo do cliente e prazo de 2 dias úteis (decisão do Vini em 15/12; antes, 48 horas de expediente). Pesquisa de nota travada no código enquanto houver problema aberto e nunca enviada sem o sim da vendedora.
 - Etapas:
   1. Problema aberto vira item em Tarefas, com prazo (feito 12/12; o prazo é o da etapa 7)
@@ -173,7 +173,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 4. Sala de comando: melhoria contínua
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: esperando o Vini nas etapas 14 a 18 (feitas em 16/12 e 17/12, aprovadas pelo revisor). Etapas 1 a 13 aprovadas pelo Vini em 15/12 às 16h02.
+- Estado: em construção. Etapas 1 a 18 aprovadas pelo Vini (14 a 18 em 17/12 às 15h45, recado na Sala; a ida ao main espera, porque o main está parado). Etapas novas vêm da supervisão do revisor.
 - Objetivo: a Sala de comando (`sala-de-comando/`, ver o LEIA-ME de lá) é o painel do Vini: o que espera por ele, o que cada um está fazendo, quanto falta, com pouco texto e sempre verdade. O revisor acrescenta aqui as etapas que sugerir.
 - Decisões que valem: visual com carinhas dos agentes só com pedido do Vini (maquete com 2 estilos); registro não é dividido por dia (as tarefas agendadas gravam em `diario/registro.jsonl`).
 - Etapas:
@@ -198,7 +198,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 1. Juntar o painel ao agente de vendas com a trava do modo protegido
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: esperando o Vini nas etapas 1, 2 e 7 (feitas em 17/12, aprovadas pelo revisor). A etapa 3 é uma pergunta a ele, e a 4 depende dela. A 5 e a 6 ainda não começaram.
+- Estado: em construção. Etapas 1, 2 e 7 aprovadas pelo Vini em 17/12 às 15h45 (recado na Sala; a ida ao main espera). A etapa 3 é uma pergunta a ele, e a 4 depende dela. A 5 e a 6 ainda não começaram.
 - Objetivo: o `painel/` passa a fazer parte do `agente-de-vendas/` como uma coisa só, e o agente de IA fica proibido de ler o banco local e a pasta privada do painel (mesma trava do modo protegido).
 - Etapas (escritas pela sessão em 17/12, sem mudar nenhum settings.json):
   1. O registro e as transcrições já ligadas moram em `painel/privado/`; a trava do agente só cobre essa pasta quando o painel estiver dentro dele (etapa 4); o da versão antiga muda de lugar sozinho (feito 17/12, test_protegido.py)
@@ -214,3 +214,19 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 - Estado: entregue (aprovada pelo Vini em 08/12 às 17h37, pedido de aprovação #1; o primeiro uso real depende do Vini seguir painel/docs/conectar-google-teste.md)
 - Objetivo: adaptador real de Google Agenda e de envio pelo Gmail, testado contra servidor falso, com o passo a passo de autorização para o Vini fazer numa conta de teste.
 - Resposta do Vini (08/12, 14h14): usar a conta boletobom.boletopago@gmail.com. É Gmail comum, não Workspace: o app fica como "Externo" em modo de teste, e a autorização expira a cada 7 dias (ver painel/docs/conexoes.md). Quem autoriza é o Vini; nenhuma senha ou token entra no repositório.
+
+### 18. Envio de Proposta
+- Origem: descoberta de 16/12 (`descoberta/2026-12-16/proposta.md`); o Vini disse sim aos 8 itens em 17/12 às 15h44 (recado na Sala)
+- Agente: sessao (conferido por revisor e usuario-de-teste)
+- Estado: a fazer. Em que lugar da lista entra é pergunta ao Vini (ESTADO.md); até a resposta, fica no fim.
+- Objetivo: a Bia monta, envia e acompanha a proposta dentro do painel, e o painel sabe o que foi enviado.
+- Decisões do Vini (17/12, recados na Sala): a proposta é montada no painel, não no Bling; a Bia pode dar desconto até um teto do dono, e acima dele o dono decide.
+- Etapas (os 8 itens da proposta, na ordem dela):
+  1. Montar a proposta na ficha: itens, quantidade, preço da tabela fictícia com data, frete, total, chegada, pagamento e validade, com rascunho; nada sai sem o sim dela (grande, em 3 partes)
+  2. Enviou, o painel sabe: entra no Funil com o valor certo e quem já respondeu nunca aparece como cobrar
+  3. Acompanhamento com limite: antes de vencer ou aos 7 dias, no máximo 3 sem resposta
+  4. Propostas em aberto numa lista só
+  5. Quantidade pelo giro: só avisa, nunca muda o número
+  6. Aceita ou recusada, com motivo em um toque e valor final
+  7. Mensagem pronta que lê a história do cliente
+  8. Preço e estoque do Bling, só leitura (depende da tarefa 1 e da conta de teste)
