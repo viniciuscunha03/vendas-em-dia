@@ -226,7 +226,7 @@ function nomeDoItem(it) {
 function oQueFica(it) {
   var t = it.acao.tipo;
   if (t === "tarefa") return it.titulo;
-  if (t === "problema") return "Problema aberto";
+  if (t === "problema") return "Problema aberto" + (it.motivo ? ": " + it.motivo.charAt(0).toLowerCase() + it.motivo.slice(1).replace(/\.$/, "") : "");
   if (t === "pos") return "Registrar a reunião de " + (String(it.motivo || "").split(", ")[1] || "");
   return "";
 }

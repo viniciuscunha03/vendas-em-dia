@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7OJREPNXkhOF3uu4vUcW+RzPR3Igq7tX/zxMDxmdm48='; style-src 'sha256-jvKGvwOeZ8kJrK5f4CBOiJWdvbmhU9wM7v+V1nG6uMw='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6Hzwa/1pZ9+ZilTzLAz1ZopJ4l5+HlxSkp3IwA1Ce0M='; style-src 'sha256-DXR+eJAG35qfIou8PyjZroFlspvKHwHsKAutS5UOLXQ='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -957,11 +957,11 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
 .ini-agora > *{width:100%}
 .cumprir-junto[data-k=cumprir-fora]{background:var(--papel);margin-bottom:0}
 .ficam-urg .ficam-tit{margin-bottom:var(--e1)}
-.ficam-urg .selo.urgente{background:transparent;padding-left:0;font-size:var(--t-corpo);font-weight:var(--p-forte)}
+.ficam-urg .selo.urgente{background:transparent;padding-left:0;font-size:var(--t-corpo);font-weight:var(--p-forte);white-space:normal;align-items:flex-start}
 .ficam-urg ul{list-style:none;display:grid;gap:var(--e1)}
 .ficam-urg li{display:grid;min-height:32px}
 .ficam-urg li b{font-weight:var(--p-forte);color:var(--tinta)}
-.ficam-urg li .m{font-size:var(--t-meta);color:var(--tinta)}
+.ficam-urg li .m{font-size:var(--t-meta);color:var(--tinta);white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
 /* com o dia fechado, os nomes ficam sem o quadro vermelho: é lembrete para amanhã, não cobrança */
 .contatou-email{margin:0 0 var(--e3)}
 .contatou-email ul{list-style:none}
@@ -4976,7 +4976,7 @@ function nomeDoItem(it) {
 function oQueFica(it) {
   var t = it.acao.tipo;
   if (t === "tarefa") return it.titulo;
-  if (t === "problema") return "Problema aberto";
+  if (t === "problema") return "Problema aberto" + (it.motivo ? ": " + it.motivo.charAt(0).toLowerCase() + it.motivo.slice(1).replace(/\.$/, "") : "");
   if (t === "pos") return "Registrar a reunião de " + (String(it.motivo || "").split(", ")[1] || "");
   return "";
 }

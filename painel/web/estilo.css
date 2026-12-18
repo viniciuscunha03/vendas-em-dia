@@ -947,11 +947,11 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
 .ini-agora > *{width:100%}
 .cumprir-junto[data-k=cumprir-fora]{background:var(--papel);margin-bottom:0}
 .ficam-urg .ficam-tit{margin-bottom:var(--e1)}
-.ficam-urg .selo.urgente{background:transparent;padding-left:0;font-size:var(--t-corpo);font-weight:var(--p-forte)}
+.ficam-urg .selo.urgente{background:transparent;padding-left:0;font-size:var(--t-corpo);font-weight:var(--p-forte);white-space:normal;align-items:flex-start}
 .ficam-urg ul{list-style:none;display:grid;gap:var(--e1)}
 .ficam-urg li{display:grid;min-height:32px}
 .ficam-urg li b{font-weight:var(--p-forte);color:var(--tinta)}
-.ficam-urg li .m{font-size:var(--t-meta);color:var(--tinta)}
+.ficam-urg li .m{font-size:var(--t-meta);color:var(--tinta);white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
 /* com o dia fechado, os nomes ficam sem o quadro vermelho: é lembrete para amanhã, não cobrança */
 .contatou-email{margin:0 0 var(--e3)}
 .contatou-email ul{list-style:none}

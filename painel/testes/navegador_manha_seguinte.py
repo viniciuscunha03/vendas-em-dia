@@ -216,7 +216,11 @@ def rodar(b, largo, falhas):
     repetidos = sorted({n for n in nomes if nomes.count(n) > 1})
     conferir(not repetidos, "cliente repetido no Fechar o dia: %s" % repetidos)
     aurora = [x for x in pg.locator("#folha .ficam-urg li").all_inner_texts() if x.startswith("Empório Aurora")]
-    conferir(len(aurora) == 1 and "Problema aberto\nConferir prazo de entrega" in aurora[0], "a linha da Aurora não junta o que fica: %s" % aurora)
+    conferir(len(aurora) == 1 and "\nConferir prazo de entrega" in aurora[0], "a linha da Aurora não junta o que fica: %s" % aurora)
+    # revisor (18/12): no celular, título e linhas dos urgentes quebram a linha, sem corte nem reticências
+    cortes = pg.evaluate("() => [...document.querySelectorAll('#folha .ficam-urg .ficam-tit, #folha .ficam-urg .selo, #folha .ficam-urg li .m, #folha .ficam-urg li b')].filter(e => e.scrollWidth > e.clientWidth + 1 || getComputedStyle(e).textOverflow === 'ellipsis').map(e => e.textContent)")
+    conferir(not cortes, "linhas cortadas nos urgentes: %s" % cortes)
+    conferir("Problema aberto: entrega atrasada em 27/11" in aurora[0] if aurora else False, "o problema da Aurora não diz o que é: %s" % aurora)
     foto("fechar-por-cliente")
     pg.keyboard.press("Escape")
     c.close()
