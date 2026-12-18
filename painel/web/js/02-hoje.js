@@ -90,6 +90,7 @@ function abrirItem(it) {
   else if (a.tipo === "pos" || a.tipo === "preparar") location.hash = "#/reunioes/" + a.evento_id;
   else if (a.tipo === "cobranca") folhaCobranca(a.combinado_id);
   else if (a.tipo === "fechar") folhaFecharDia();
+  else if (a.tipo === "rever_proposta") location.hash = "#/proposta/" + a.contato_id;
   else if (a.tipo === "evento" && !a.contato_id) location.hash = "#/agenda";
   else if (a.contato_id) location.hash = "#/clientes/" + a.contato_id;
   else location.hash = "#/agenda";
@@ -370,6 +371,13 @@ function cartaoAgora(D, p) {
       botao("Chegou", { k: "ag-chegou" }, function () { saiE(card, function () { H.entra = true; agir("POST", "/api/combinados/" + a.combinado_id, { cumprido: true }); }); }),
       botao("Depois", { k: "ag-depois" }, function () { folhaDepois(D, it); })
     ]);
+  } else if (a.tipo === "decidir_proposta") {
+    /* tarefa 18, etapa 3 (descoberta de 16/12): depois de 3 cobranças sem resposta, ela decide; não há um quarto "Sem resposta" */
+    botoes = el("div", { "class": "agora-botoes" }, [
+      botao("Encerrar", { "class": "bt cheio", k: "ag-encerrar" }, function () { saiE(card, function () { H.entra = true; agir("POST", "/api/negocios/" + a.negocio_id + "/etapa", { etapa: "Encerrado" }); }); }),
+      botao("Esperar mais", { k: "ag-esperar" }, function () { baixa("feito", "Esperar mais: " + it.titulo); }),
+      botao("Depois", { k: "ag-depois" }, function () { folhaDepois(D, it); })
+    ]);
   } else if (a.tipo === "contato") {
     botoes = el("div", { "class": "agora-botoes" }, [
       botao("Respondeu", { "class": "bt cheio", k: "ag-respondeu" }, function () { baixa("feito", "Respondeu: " + it.titulo); }),
@@ -379,6 +387,7 @@ function cartaoAgora(D, p) {
   } else {
     var principal = { email: [it.rascunho ? "Abrir rascunho" : "Responder", function () { abrirItem(it); }], pos: ["Registrar reunião", function () { abrirItem(it); }],
       fechar: ["Fechar o dia", folhaFecharDia],
+      rever_proposta: ["Rever proposta", function () { abrirItem(it); }],
       problema: ["Resolvido", function () { baixa("feito", "Resolvido: " + it.titulo); }],
       /* tarefa 11, etapa 6: abre a mensagem pronta das duas perguntas; o registro só sai no Mandei */
       pedir_nota: ["Pedir a nota", function () { folhaWhatsApp(a.contato_id, true); }],
@@ -409,14 +418,15 @@ function cartaoAgora(D, p) {
 
 function caixaMarca(it, fixo) {
   var sim = it.estado !== "pendente", tentou = soTentou(it);
-  var nota = it.acao.tipo === "pedir_nota";
+  var nota = it.acao.tipo === "pedir_nota", rever = it.acao.tipo === "rever_proposta";
   /* usuária de teste (13/12, duas vezes): marcar "Mandar a tabela" avisava "Respondeu", e ela não respondeu nada; o aviso diz Feito */
-  var nome = (nota ? (sim ? "Nota já pedida hoje: " : "Pedir a nota: ") : it.acao.tipo === "cobranca" ? "Cobrado: " : it.acao.tipo === "problema" ? "Resolvido: " : "Feito: ") + it.titulo;
+  var nome = (nota ? (sim ? "Nota já pedida hoje: " : "Pedir a nota: ") : it.acao.tipo === "cobranca" ? "Cobrado: " : it.acao.tipo === "problema" ? "Resolvido: " : it.acao.tipo === "decidir_proposta" ? "Esperar mais: " : rever ? "Rever a proposta: " : "Feito: ") + it.titulo;
   /* revisor e usuária de teste (13/12): pedir a nota só conta com o Mandei; a caixa abre a mensagem pronta (botão, não caixa de marcar) */
-  return el("button", { type: "button", "class": "marca" + (sim ? " sim" : ""), role: nota ? null : "checkbox", "aria-checked": nota ? null : (sim ? "true" : "false"), "aria-label": tentou ? "Tentou contato: " + it.titulo : nome, k: "marca:" + it.id,
+  return el("button", { type: "button", "class": "marca" + (sim ? " sim" : "") + (rever ? " abre" : ""), role: nota || rever ? null : "checkbox", "aria-checked": nota || rever ? null : (sim ? "true" : "false"), "aria-label": tentou ? "Tentou contato: " + it.titulo : nome, k: "marca:" + it.id,
     on: { click: function () {
       if (nota) { if (sim) avisar("Nota já pedida hoje", false); else folhaWhatsApp(it.acao.contato_id, true); return; }
-      marcar(it.id, sim ? "pendente" : "feito", sim ? "Voltou para a lista: " + it.titulo : nome); } } }, el("i", null, icone(tentou ? "tel" : "check", 20)));
+      if (rever) { abrirItem(it); return; }  /* tarefa 18, etapa 3: a vencida não se marca como feita, se revê */
+      marcar(it.id, sim ? "pendente" : "feito", sim ? "Voltou para a lista: " + it.titulo : nome); } } }, el("i", null, icone(tentou ? "tel" : rever ? "nota" : "check", 20)));
 }
 /* usuária de teste (17/12): o e-mail por mandar junto do retorno atrasado são duas coisas a fazer, e a linha mostra as duas (inteiro).
    No celular, "1 dia de atraso. Retorno combinado para 07/12:" ocupava a linha e cortava o que fazer */
@@ -427,7 +437,7 @@ function linhaItem(D, it) {
       el("span", { "class": "txt" }, [el("span", { "class": "t", text: it.titulo }),
         /* 11/12 (vendedora, 04h18): no celular a linha do retorno atrasado quebra em 2 linhas e não corta antes da data */
         /* 12/12 (revisor, 05h36): com os dois tempos de espera, a linha também quebra em 2, sem perder o assunto */
-        el("span", { "class": "m" + (/(^|\. )Retorno combinado/.test(it.motivo || "") || / do seu horário$/.test(it.selo || "") || it.acao.tipo === "problema" ? " m2" : "") + (it.rascunho ? " inteiro" : "") }, [soTentou(it) ? "Tentou contato. " : it.selo && it.estado === "pendente" ? it.selo + ". " : "", motivoNaLinha(it)])]), icone("seta", 18)]),
+        el("span", { "class": "m" + (/(^|\. )Retorno combinado/.test(it.motivo || "") || / do seu horário$/.test(it.selo || "") || it.acao.tipo === "problema" || it.acao.negocio_id ? " m2" : "") + (it.rascunho ? " inteiro" : "") }, [soTentou(it) ? "Tentou contato. " : it.selo && it.estado === "pendente" ? it.selo + ". " : "", motivoNaLinha(it)])]), icone("seta", 18)]),
     caixaMarca(it)
   ]);
 }

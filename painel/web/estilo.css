@@ -249,6 +249,8 @@ button.h{border-radius:var(--raio);width:100%;text-align:right}
 .marca{width:var(--alvo);height:var(--alvo);display:grid;place-items:center;flex:none;border-radius:var(--raio);position:relative}
 .marca i{width:26px;height:26px;border:2px solid var(--campo);border-radius:8px;display:grid;place-items:center;color:transparent;transition:background var(--rapido),border-color var(--rapido)}
 .marca.sim i{background:var(--feito);border-color:var(--feito);color:var(--papel)}
+/* tarefa 18, etapa 3: a proposta vencida não se marca, abre para rever */
+.marca.abre i{border-color:transparent;color:var(--destaque)}
 .marca i svg{width:18px;height:18px}
 .toca{display:flex;align-items:center;gap:var(--e1);flex:1;min-width:0;min-height:var(--alvo);border-radius:var(--raio)}
 .toca .txt{flex:1;min-width:0}

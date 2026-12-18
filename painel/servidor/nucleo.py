@@ -26,6 +26,10 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONTATO_CATS = {"retorno_vencido", "retorno_hoje", "cliente_parado", "proposta_aberta"}
 TIPOS_CONTATO = {"ligacao", "whatsapp", "email", "reuniao", "anotacao"}
 # gravações do painel que não são conversa com o cliente: a nota e o problema registrados, a espera que continua e Só anotar
+# tarefa 18, etapa 3 (descoberta de 16/12): no máximo 3 cobranças sem resposta; cada uma pede uma novidade, não "viu a proposta?"
+LIMITE_COBRANCAS = 3
+COBRANCA_NOVA = {1: ". Segunda cobrança: leve uma novidade, como prazo ou frete", 2: ". Última cobrança: leve uma novidade, como prazo ou frete"}
+ESPERAR_PROPOSTA = "Proposta: esperar mais o cliente"
 NAO_E_CONVERSA = {"nota", "detrator", "problema", "resp_nao", "resp_depois", "anotado"}
 PASSO = ("proximo_passo", "proximo_data", "proximo_desde")
 ROTULOS_REGISTRAR = ("Contato registrado", "Anotado na ficha")  # os grupos do Desfazer que Tirar, foi engano pode voltar
@@ -825,16 +829,30 @@ class Painel(Reunioes):
             dias = u.dias_entre(n["etapa_desde"], hoje)
             cid = self.reg.primeiro("negocio", n["id"], "contato")
             c = livres.get(cid)
-            # tarefa 18, etapa 3 (descoberta de 16/12, Bistrô): quem já respondeu depois da proposta não aparece para cobrar.
-            # Lembra aos 7 dias ou antes de vencer (até 2 dias antes), o que vier primeiro; vencida, pede para rever antes de cobrar
-            val = self._validade_enviada(cid) if c else ""
-            vence = u.dias_entre(hoje, val) if val else None
-            perto = vence is not None and vence <= 2 and dias >= 1
-            if (dias < self.regras["dias_proposta_aberta"] and not perto) or not c or self.respondeu_desde(cid, n["etapa_desde"]):
+            if not c or self.respondeu_desde(cid, n["etapa_desde"]):
                 continue
-            motivo = ("Proposta venceu em %s, sem resposta: reveja antes de cobrar" % u.ddmm(val) if vence is not None and vence < 0
-                      else "Proposta de %s vence %s, sem resposta" % (u.dinheiro(n["valor"]), "hoje" if vence == 0 else "em " + u.ddmm(val)) if perto
-                      else "Proposta sem resposta há %d dias" % dias)
+            # tarefa 18, etapa 3 (descoberta de 16/12, Bistrô): quem já respondeu depois da proposta não aparece para cobrar.
+            # Lembra aos 7 dias da proposta ou da última cobrança, ou uma vez até 2 dias antes de vencer; no máximo 3 cobranças
+            # sem resposta, cada uma pedindo uma novidade, e então pergunta se encerra; vencida, só pede para rever
+            val = self._validade_enviada(cid)
+            vence = u.dias_entre(hoje, val) if val else None
+            feitas, ultima = self._cobrancas_da_proposta(cid, n["etapa_desde"], hoje)
+            vencida = vence is not None and vence < 0
+            perto = vence is not None and vence <= 2 and dias >= 1 and (vencida or ultima < u.mais_dias(val, -2))
+            if u.dias_entre(ultima or n["etapa_desde"], hoje) < self.regras["dias_proposta_aberta"] and not perto:
+                continue
+            if vencida:
+                its.append(item("v-%d" % n["id"], self.nome_cliente(c), "Proposta venceu em %s: reveja antes de cobrar" % u.ddmm(val),
+                                "hoje", 5, {"tipo": "rever_proposta", "contato_id": cid, "negocio_id": n["id"]}))
+                usados.add(cid)
+                continue
+            if feitas >= LIMITE_COBRANCAS:
+                its.append(item("v-%d" % n["id"], self.nome_cliente(c), "Encerrar a proposta? %d cobranças sem resposta" % feitas,
+                                "hoje", 3, {"tipo": "decidir_proposta", "contato_id": cid, "negocio_id": n["id"]}))
+                usados.add(cid)
+                continue
+            motivo = ("Proposta de %s vence %s, sem resposta" % (u.dinheiro(n["valor"]), "hoje" if vence == 0 else "em " + u.ddmm(val)) if perto
+                      else "Proposta sem resposta há %d dias" % dias) + COBRANCA_NOVA.get(feitas, "")
             # usuária de teste (18/12, nota 2): perto de vencer, a proposta ficava no meio dos atrasados, depois do atraso
             # antigo; ela ganha linha própria, urgente no último dia
             if perto:
@@ -1112,6 +1130,10 @@ class Painel(Reunioes):
                     if est in ("feito", "sem_resposta") and itens[iid]["acao"]["tipo"] == "pedir_nota":
                         # revisor (13/12): pedir a nota só conta com o Mandei, também aqui no servidor
                         raise Erro("O pedido da nota só conta quando você toca em Mandei.")
+                    if est in ("feito", "sem_resposta") and itens[iid]["acao"]["tipo"] == "rever_proposta" or \
+                            est == "sem_resposta" and itens[iid]["acao"]["tipo"] == "decidir_proposta":
+                        # tarefa 18, etapa 3: a vencida não é cobrada; depois de 3, ela decide, não cobra de novo
+                        raise Erro("Esta proposta não é para cobrar: reveja ou decida antes.")
                     atual[iid] = est
                     if itens[iid]["acao"]["tipo"] == "contato" and est == "pendente" and self._voltar_contato(itens[iid]["acao"]["contato_id"]):
                         del atual[iid]
@@ -1147,6 +1169,10 @@ class Painel(Reunioes):
                                 "Marcado em Tarefas: " + it["motivo"], a["contato_id"], a.get("negocio_id"),
                                 resultado="respondeu" if est == "feito" else "sem_resposta")
             return self._cumprir_retorno(a["contato_id"]) if est == "feito" else ""
+        if a["tipo"] == "decidir_proposta" and est == "feito":  # tarefa 18, etapa 3: "Esperar mais" volta a lembrar em 7 dias
+            self.nova_atividade("anotacao", ESPERAR_PROPOSTA, "Marcado em Tarefas: " + it["motivo"], a["contato_id"], a.get("negocio_id"),
+                                resultado="anotado")
+            return ". A proposta volta a aparecer em %d dias" % self.regras["dias_proposta_aberta"]
         if a["tipo"] == "contato" and est == "pendente" and self._contatado_hoje(a["contato_id"]):
             # usuária de teste (16/12): "Voltou para a lista me fez acreditar que estava tudo desfeito"
             return ". O contato de hoje continua na ficha: se foi engano, tire na linha do tempo"
@@ -1477,6 +1503,20 @@ class Painel(Reunioes):
         passo = self.proximo_do_cliente(c)[0] or ""
         if re.match(r"\s*(enviar|mandar)\b.*\bproposta\b", passo, re.I):
             self.mudar_proximo_do_cliente(cid, "Acompanhar a proposta de " + u.ddmm(self.hoje()), u.mais_dias(self.hoje(), self.regras["dias_proposta_aberta"]))
+
+    def _cobrancas_da_proposta(self, cid, desde, hoje):
+        """Quantas vezes ela cobrou a proposta enviada em `desde`, antes de hoje (a de hoje não muda a linha do dia), e o dia
+        da última cobrança ou do "Esperar mais". Contato do próprio dia do envio é o envio. Igual na demonstração (cobrancasDaProposta)."""
+        feitas, ultima = 0, ""
+        for a in self.atividades_de(cid):
+            dia = a["quando"][:10]
+            if not desde < dia < hoje:
+                continue
+            if e_contato(a):
+                feitas, ultima = feitas + 1, dia
+            elif a["titulo"] == ESPERAR_PROPOSTA:
+                ultima = dia
+        return feitas, ultima
 
     def _validade_enviada(self, cid):
         """Até quando vale a última proposta enviada ao cliente (vazio se nenhuma). Igual na demonstração (validadeEnviada)."""

@@ -7,6 +7,8 @@
   var F = window.DADOS_FICTICIOS;
   var CAMPOS_POS = ["resumo", "quer", "objecoes", "combinados", "etapa", "tarefa", "email"];
   var TIPOS_CONTATO = { ligacao: 1, whatsapp: 1, email: 1, reuniao: 1, anotacao: 1 }, NAO_E_CONVERSA = { nota: 1, detrator: 1, problema: 1, resp_nao: 1, resp_depois: 1, anotado: 1 };
+  /* tarefa 18, etapa 3 (igual ao servidor): no máximo 3 cobranças sem resposta, cada uma pedindo uma novidade */
+  var LIMITE_COBRANCAS = 3, COBRANCA_NOVA = { 1: ". Segunda cobrança: leve uma novidade, como prazo ou frete", 2: ". Última cobrança: leve uma novidade, como prazo ou frete" }, ESPERAR_PROPOSTA = "Proposta: esperar mais o cliente";
   /* ativo há menos de 60 dias, parado há 60 ou mais (igual ao servidor, pedido_recente) */
   function pedidoRecente(data, dia) { var x = diasEntre(data, dia); return x >= 0 && x < REGRAS.dias_parado; }
   function soTentouHoje(l) { return !!l.length && l[l.length - 1].resultado === "sem_resposta" && !l.some(function (a) { return a.resultado === "respondeu"; }); }
@@ -317,6 +319,15 @@
   function resumoCliente(cid) { if (!cid) return null; var c = um("contatos", cid); return c ? { id: c.id, nome: nomeCliente(c), pessoa: c.nome } : null; }
   function pedidosDe(cid) { return associados("contato", cid, "pedido").map(function (i) { return um("pedidos", i); }).filter(Boolean).sort(porChaves("data")); }
   function ultimoPedido(cid) { var p = pedidosDe(cid); return p.length ? p[p.length - 1] : null; }
+  function cobrancasDaProposta(cid, desde, h) {  /* igual a _cobrancas_da_proposta */
+    var r = { feitas: 0, ultima: "" };
+    atividadesDe(cid).forEach(function (a) {
+      var dia = a.quando.slice(0, 10);
+      if (!(desde < dia && dia < h)) return;
+      if (eContato(a)) { r.feitas += 1; r.ultima = dia; } else if (a.titulo === ESPERAR_PROPOSTA) r.ultima = dia;
+    });
+    return r;
+  }
   function validadeEnviada(cid) {  /* igual a _validade_enviada */
     var melhor = "", val = "";
     associados("contato", cid, "conversa").forEach(function (i) {
@@ -557,10 +568,22 @@
     todos("negocios", function (n) { return n.etapa === "Proposta enviada" || n.etapa === "Oferta enviada"; }, porChaves("etapa_desde", "id")).forEach(function (n) {
       var dias = diasEntre(n.etapa_desde, h), cid = primeiro("negocio", n.id, "contato");
       var c = livres[cid]; /* só quem pode ser chamado (igual ao servidor) */
-      var val = c ? validadeEnviada(cid) : "", vence = val ? diasEntre(h, val) : null, perto = vence !== null && vence <= 2 && dias >= 1;  /* igual ao servidor */
-      if ((dias < REGRAS.dias_proposta_aberta && !perto) || !c || respondeuDesde(cid, n.etapa_desde)) return;  /* tarefa 18, etapa 3 */
-      var motivo = vence !== null && vence < 0 ? "Proposta venceu em " + ddmm(val) + ", sem resposta: reveja antes de cobrar"
-        : perto ? "Proposta de " + dinheiro(n.valor) + " vence " + (vence === 0 ? "hoje" : "em " + ddmm(val)) + ", sem resposta" : "Proposta sem resposta há " + dias + " dias";
+      if (!c || respondeuDesde(cid, n.etapa_desde)) return;  /* tarefa 18, etapa 3 */
+      /* igual ao servidor: 7 dias da proposta ou da última cobrança, uma vez perto de vencer, no máximo 3 cobranças */
+      var val = validadeEnviada(cid), vence = val ? diasEntre(h, val) : null, cob = cobrancasDaProposta(cid, n.etapa_desde, h);
+      var vencida = vence !== null && vence < 0, perto = vence !== null && vence <= 2 && dias >= 1 && (vencida || cob.ultima < maisDias(val, -2));
+      if (diasEntre(cob.ultima || n.etapa_desde, h) < REGRAS.dias_proposta_aberta && !perto) return;
+      if (vencida) {
+        its.push(item("v-" + n.id, nomeCliente(c), "Proposta venceu em " + ddmm(val) + ": reveja antes de cobrar", "hoje", 5, { tipo: "rever_proposta", contato_id: cid, negocio_id: n.id }));
+        usados[cid] = 1;
+        return;
+      }
+      if (cob.feitas >= LIMITE_COBRANCAS) {
+        its.push(item("v-" + n.id, nomeCliente(c), "Encerrar a proposta? " + cob.feitas + " cobranças sem resposta", "hoje", 3, { tipo: "decidir_proposta", contato_id: cid, negocio_id: n.id }));
+        usados[cid] = 1;
+        return;
+      }
+      var motivo = (perto ? "Proposta de " + dinheiro(n.valor) + " vence " + (vence === 0 ? "hoje" : "em " + ddmm(val)) + ", sem resposta" : "Proposta sem resposta há " + dias + " dias") + (COBRANCA_NOVA[cob.feitas] || "");
       if (perto) {  /* igual ao servidor: linha própria, urgente no último dia */
         its.push(item("v-" + n.id, nomeCliente(c), motivo, vence === 0 ? "urgente" : "hoje", 10, { tipo: "contato", contato_id: cid, negocio_id: n.id }, "", true));
         usados[cid] = 1;
@@ -719,6 +742,7 @@
           var e = ests[iid];
           if (["pendente", "feito", "sem_resposta", "amanha"].indexOf(e) < 0 || !itens[iid]) throw new Erro("Ação desconhecida.");
           if ((e === "feito" || e === "sem_resposta") && itens[iid].acao.tipo === "pedir_nota") throw new Erro("O pedido da nota só conta quando você toca em Mandei.");  /* igual ao servidor */
+          if ((e === "feito" || e === "sem_resposta") && itens[iid].acao.tipo === "rever_proposta" || e === "sem_resposta" && itens[iid].acao.tipo === "decidir_proposta") throw new Erro("Esta proposta não é para cobrar: reveja ou decida antes.");  /* igual ao servidor */
           atual[iid] = e;
           if (itens[iid].acao.tipo === "contato" && e === "pendente" && voltarContato(itens[iid].acao.contato_id)) delete atual[iid];
           var extra = efeitoDoEstado(itens[iid], e) || "";
@@ -795,6 +819,10 @@
     if (a.tipo === "contato" && (e === "feito" || e === "sem_resposta")) {
       novaAtividade("anotacao", e === "feito" ? "Respondeu" : "Sem resposta", "Marcado em Tarefas: " + it.motivo, a.contato_id, a.negocio_id, { resultado: e === "feito" ? "respondeu" : "sem_resposta" });
       return e === "feito" ? cumprirRetorno(a.contato_id) : "";
+    }
+    if (a.tipo === "decidir_proposta" && e === "feito") {  /* igual ao servidor: Esperar mais volta a lembrar em 7 dias */
+      novaAtividade("anotacao", ESPERAR_PROPOSTA, "Marcado em Tarefas: " + it.motivo, a.contato_id, a.negocio_id, { resultado: "anotado" });
+      return ". A proposta volta a aparecer em " + REGRAS.dias_proposta_aberta + " dias";
     }
     if (a.tipo === "contato" && e === "pendente" && contatadoHoje(a.contato_id)) return ". O contato de hoje continua na ficha: se foi engano, tire na linha do tempo";
     if (a.tipo === "tarefa") { atualizar("atividades", a.atividade_id, { feito: e === "feito" ? 1 : 0 }); tarefaMudou(a.atividade_id, e === "feito"); }

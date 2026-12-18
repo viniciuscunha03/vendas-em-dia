@@ -103,7 +103,7 @@ class TestQuemRespondeuNaoECobrado(unittest.TestCase):
         py = [chamar(p, *x)[1] for x in passos]
         self.assertEqual([propostas(py[i]).get(12) for i in (3, 5, 7, 9)],
                          [None, "Proposta de R$ 4.860,00 vence em 10/12, sem resposta", "Proposta de R$ 4.860,00 vence hoje, sem resposta",
-                          "Proposta venceu em 10/12, sem resposta: reveja antes de cobrar"])
+                          "Proposta venceu em 10/12: reveja antes de cobrar"])
         self.assertEqual((prioridade(py[5], 12), prioridade(py[7], 12)), (["hoje"], ["urgente"]))
         # usuária de teste (18/12, nota 2): a Aurora, que já está no dia pelo atraso, ganha linha própria perto de vencer
         p = apoio.painel()
@@ -136,6 +136,88 @@ class TestQuemRespondeuNaoECobrado(unittest.TestCase):
         self.assertIn(12, propostas(py[4]))
         for x, a, b in zip(passos, py, js_passos(passos)):
             self.assertEqual(a, b, x)
+
+
+def itens_proposta(hoje):
+    return {i["acao"]["contato_id"]: i for b in hoje["blocos"] if b["id"] == "b-propostas" for i in b["itens"]}
+
+
+class TestCobrancaComLimite(unittest.TestCase):
+    """Tarefa 18, etapa 3 (descoberta de 16/12): no máximo 3 cobranças sem resposta, cada uma pedindo uma novidade; depois,
+    ela decide se encerra. A vencida não é cobrada, é revista."""
+    LONGA = dict(PROPOSTA, validade="2027-01-30")
+    NOVA = "Segunda cobrança: leve uma novidade, como prazo ou frete"
+    ULTIMA = "Última cobrança: leve uma novidade, como prazo ou frete"
+
+    def passos(self):
+        def dia(n, *extra):
+            return [["POST", "/api/relogio", {"dias": n}], ["GET", "/api/hoje"]] + list(extra)
+        sem = ["POST", "/api/hoje", {"estados": {"c-12": "sem_resposta"}}]
+        return ([["POST", "/api/clientes/12/proposta/rascunho", self.LONGA], ["POST", "/api/clientes/12/proposta/email", {}],
+                 ["POST", "/api/caixa/13/enviar", {"corpo": "Segue a proposta."}]]
+                + dia(7, sem, ["GET", "/api/hoje"]) + dia(8) + dia(14, sem) + dia(20) + dia(21, sem) + dia(28)
+                + [["POST", "/api/hoje", {"estados": {"v-%d" % self.nid: "sem_resposta"}}],
+                   ["POST", "/api/hoje", {"estados": {"v-%d" % self.nid: "feito"}}]] + dia(30))
+
+    def setUp(self):
+        p = apoio.painel()
+        mandar(p)
+        self.nid = chamar(p, "GET", "/api/clientes/12")[1]["negocios"][0]["id"]
+
+    def test_tres_cobrancas_e_a_decisao(self):
+        p = apoio.painel()
+        passos = self.passos()
+        py = [chamar(p, *x) for x in passos]
+        hoje = [r[1] for x, r in zip(passos, py) if x[1] == "/api/hoje" and x[0] == "GET"]
+        linhas = [itens_proposta(h).get(12) for h in hoje]
+        motivos = [l and l["motivo"] for l in linhas]
+        self.assertEqual(motivos[0], "Proposta sem resposta há 7 dias")
+        self.assertEqual(motivos[1], "Proposta sem resposta há 7 dias", "a cobrança de hoje não muda a linha do dia")
+        self.assertIsNone(motivos[2], "no dia seguinte à cobrança, não pede de novo")
+        self.assertEqual(motivos[3], "Proposta sem resposta há 14 dias. " + self.NOVA)
+        self.assertIsNone(motivos[4])
+        self.assertEqual(motivos[5], "Proposta sem resposta há 21 dias. " + self.ULTIMA)
+        self.assertEqual(motivos[6], "Encerrar a proposta? 3 cobranças sem resposta")
+        self.assertEqual((linhas[6]["acao"]["tipo"], linhas[6]["mensagem"]), ("decidir_proposta", False))
+        quarta = [r for x, r in zip(passos, py) if x[1] == "/api/hoje" and x[0] == "POST"][-2]
+        self.assertEqual(quarta[0], 400, "não há quarta cobrança")
+        self.assertIsNone(motivos[7], "Esperar mais: volta só em 7 dias (o relógio de teste vai até 30)")
+        if shutil.which("node"):
+            js = js_passos(passos)
+            for x, a, b in zip(passos, py, js):
+                if x[0] == "GET":
+                    self.assertEqual(a[1], b, x)
+
+    def test_encerrar_tira_do_dia(self):
+        p = apoio.painel()
+        for x in self.passos()[:-4]:
+            chamar(p, *x)
+        self.assertEqual(chamar(p, "POST", "/api/negocios/%d/etapa" % self.nid, {"etapa": "Encerrado"})[0], 200)
+        self.assertNotIn(12, propostas(chamar(p, "GET", "/api/hoje")[1]))
+
+    def test_vencida_so_pede_para_rever(self):
+        corpo = dict(PROPOSTA, chegada="2026-12-08", validade="2026-12-10")
+        passos = [["POST", "/api/clientes/12/proposta/rascunho", corpo], ["POST", "/api/clientes/12/proposta/email", {}],
+                  ["POST", "/api/caixa/13/enviar", {"corpo": "Segue a proposta."}], ["POST", "/api/relogio", {"dias": 4}], ["GET", "/api/hoje"],
+                  ["POST", "/api/hoje", {"estados": {"v-%d" % self.nid: "sem_resposta"}}], ["POST", "/api/hoje", {"estados": {"v-%d" % self.nid: "feito"}}]]
+        p = apoio.painel()
+        py = [chamar(p, *x) for x in passos]
+        it = itens_proposta(py[4][1])[12]
+        self.assertEqual((it["acao"]["tipo"], it["mensagem"], it["motivo"]),
+                         ("rever_proposta", False, "Proposta venceu em 10/12: reveja antes de cobrar"))
+        self.assertEqual((py[5][0], py[6][0]), (400, 400))
+        if shutil.which("node"):
+            self.assertEqual(py[4][1], js_passos(passos)[4])
+
+    def test_cobrou_perto_de_vencer_nao_repete(self):
+        """Uma vez só perto de vencer: cobrou no dia 9 (vence dia 11), no dia 10 a linha não volta."""
+        corpo = dict(PROPOSTA, chegada="2026-12-08", validade="2026-12-11")
+        p = apoio.painel()
+        for x in ([["POST", "/api/clientes/12/proposta/rascunho", corpo], ["POST", "/api/clientes/12/proposta/email", {}],
+                   ["POST", "/api/caixa/13/enviar", {"corpo": "Segue."}], ["POST", "/api/relogio", {"dias": 2}], ["GET", "/api/hoje"],
+                   ["POST", "/api/hoje", {"estados": {"v-%d" % self.nid: "sem_resposta"}}], ["POST", "/api/relogio", {"dias": 3}]]):
+            chamar(p, *x)
+        self.assertNotIn(12, propostas(chamar(p, "GET", "/api/hoje")[1]))
 
 
 if __name__ == "__main__":
