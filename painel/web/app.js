@@ -876,7 +876,8 @@ function urgentesQueFicam(r) {
   its.sort(function (a, b) { return (b.prioridade === "urgente") - (a.prioridade === "urgente"); });
   var linhas = porCliente(its, true);
   return el("section", { "class": "ficam-urg", "aria-label": "Urgentes que ficam para amanhã" }, [
-    el("p", { "class": "ficam-tit" }, [selo("urgente", plural(n, "urgente", "urgentes") + (linhas.length < n ? " de " + plural(linhas.length, "cliente", "clientes") : "") + (n > 1 ? " ficam" : " fica") + " para amanhã")]),
+    /* usuária de teste (18/12): "13 urgentes" e mais os outros não davam o total; a linha é por cliente, o título conta clientes */
+    el("p", { "class": "ficam-tit" }, [selo("urgente", plural(linhas.length, "cliente com urgente fica", "clientes com urgente ficam") + " para amanhã")]),
     el("ul", null, linhas.map(linhaQueFica))
   ]);
 }
@@ -1444,15 +1445,16 @@ function descansarToque() {
   setTimeout(function () { document.body.classList.remove("sem-toque"); }, 800);
 }
 /* usuária de teste (17/12): no dia seguinte o rascunho da reunião ainda dizia "conversa de hoje" e fotos "até amanhã" */
-function diasNoTexto(t) {
-  return ["ontem", "hoje", "amanhã"].filter(function (d) { return new RegExp("(^|[^a-zà-ú])" + d + "(?![a-zà-ú])", "i").test(t || ""); })
+function diasNoTexto(t, certo) {
+  return ["ontem", "hoje", "amanhã"].filter(function (d) { return d !== certo; }).filter(function (d) { return new RegExp("(^|[^a-zà-ú])" + d + "(?![a-zà-ú])", "i").test(t || ""); })
     .map(function (d) { return "\u201c" + d + "\u201d"; }).join(" e ");
 }
 function telaConversa(c, proxima) {
   /* sobra de 17/12: o aviso diz quando foi a reunião ("ontem, 17/12"); reunião de hoje não pede acerto */
   var quando = c.rascunho_reuniao || "";
   function avisoDoDia(txt) {
-    var dias = c.sugestao || quando === "hoje" ? "" : diasNoTexto(txt);
+    /* usuária de teste (18/12): trocou "hoje" por "ontem" e o aviso pediu para acertar "ontem"; com a reunião de ontem, ontem está certo */
+    var dias = c.sugestao || quando === "hoje" ? "" : diasNoTexto(txt, /^ontem/.test(quando) ? "ontem" : "");
     return !dias ? "" : quando ? " A reunião foi " + quando + ": acerte no texto " + dias + "." : " Se a reunião não foi hoje, acerte no texto: " + dias + ".";
   }
   var avisoDias = avisoDoDia(c.rascunho_texto);

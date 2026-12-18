@@ -264,7 +264,8 @@ function urgentesQueFicam(r) {
   its.sort(function (a, b) { return (b.prioridade === "urgente") - (a.prioridade === "urgente"); });
   var linhas = porCliente(its, true);
   return el("section", { "class": "ficam-urg", "aria-label": "Urgentes que ficam para amanhã" }, [
-    el("p", { "class": "ficam-tit" }, [selo("urgente", plural(n, "urgente", "urgentes") + (linhas.length < n ? " de " + plural(linhas.length, "cliente", "clientes") : "") + (n > 1 ? " ficam" : " fica") + " para amanhã")]),
+    /* usuária de teste (18/12): "13 urgentes" e mais os outros não davam o total; a linha é por cliente, o título conta clientes */
+    el("p", { "class": "ficam-tit" }, [selo("urgente", plural(linhas.length, "cliente com urgente fica", "clientes com urgente ficam") + " para amanhã")]),
     el("ul", null, linhas.map(linhaQueFica))
   ]);
 }

@@ -181,7 +181,10 @@ class TestManhaSeguinte(unittest.TestCase):
         self.assertEqual(self.pedir(ver)["rascunho_reuniao"], "hoje")
         # usuária de teste (18/12): na lista da Caixa, a linha mostra o e-mail por mandar, não a mensagem antiga
         linhas = [c for g in self.pedir(["GET", "/api/caixa"])["grupos"] for c in g["conversas"] if c["id"] == pos["rascunho_id"]]
-        self.assertTrue(linhas[0]["trecho"].startswith("Rascunho: " + conteudo["email"]["corpo"][:20]), linhas[0]["trecho"])
+        self.assertTrue(linhas[0]["trecho"].startswith(conteudo["email"]["corpo"][:20]) and linhas[0]["rascunho"], linhas[0])
+        self.assertEqual(linhas[0]["quando_rotulo"], "Hoje")  # o dia do rascunho, não o da mensagem antiga (revisor, 18/12)
+        linhas = [c for g in self.pedir(AMANHA, ["GET", "/api/caixa"])["grupos"] for c in g["conversas"] if c["id"] == pos["rascunho_id"]]
+        self.assertEqual(linhas[0]["quando_rotulo"], "Ontem")
         self.assertEqual(self.pedir(AMANHA, ver)["rascunho_reuniao"], "ontem, 07/12")
         self.assertEqual(self.pedir(["POST", "/api/relogio", {"dias": 2}], ver)["rascunho_reuniao"], "em 07/12")
         if shutil.which("node"):

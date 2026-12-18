@@ -1221,12 +1221,15 @@ class Painel(Reunioes):
         msgs = self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id")
         ult = msgs[-1] if msgs else None
         trecho = (ult["corpo"] if ult else "").replace("\n", " ")
-        if self._so_rascunho(cv):  # usuária de teste (18/12): a linha mostrava a mensagem antiga, não o e-mail que falta mandar
-            ult, trecho = None, "Rascunho: " + cv["rascunho"].replace("\n", " ")
+        so_rascunho = self._so_rascunho(cv)
+        if so_rascunho:  # usuária de teste (18/12): a linha mostrava a mensagem antiga, não o e-mail que falta mandar (o selo diz Rascunho)
+            ult, trecho = None, cv["rascunho"].replace("\n", " ")
         r = {"id": cv["id"], "assunto": cv["assunto"], "de": cli["nome"] if cli else (cv["outro_nome"] or cv["outro_email"]),
              "cliente": cli, "trecho": (("Você: " if ult and ult["minha"] else "") + trecho)[:110],
              "quando": cv["ultima_em"], "quando_rotulo": u.rotulo_quando(cv["ultima_em"], hoje),
              "rascunho": bool(cv["rascunho"]), "estado": cv["estado"]}
+        if so_rascunho and cv["rascunho_dia"]:  # o dia do rascunho, não o da mensagem antiga (revisor, 18/12)
+            r["quando_rotulo"] = "Hoje" if cv["rascunho_dia"] == hoje else u.rotulo_quando(cv["rascunho_dia"], hoje)
         if cv["estado"] == "precisa":  # tarefa 10: quanto tempo espera, só em horas de expediente
             desde, seguidas = esp_.da_conversa(msgs)  # sem mensagem do cliente (só rascunho meu): sem espera
             r["espera"] = esp_.espera(desde, self.agora(), self.jornada) if seguidas else None

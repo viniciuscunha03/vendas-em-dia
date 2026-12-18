@@ -197,6 +197,9 @@ def rodar(b, largo, falhas):
     # sobra de 17/12: o aviso diz quando foi a reunião
     conferir(dia == ["A reunião foi ontem, 07/12: acerte no texto \u201choje\u201d e \u201camanhã\u201d.", True, True], "o aviso do rascunho de outro dia: %s" % dia)
     foto("rascunho-dia-seguinte")
+    # usuária de teste (18/12): com a reunião de ontem, "ontem" está certo e não é cobrado
+    pg.fill("[data-k=resposta]", "Oi, Marta. Obrigada pela conversa de ontem; seguem as fotos até sexta.")
+    conferir(pg.locator("[data-k=conv-dia]").is_hidden(), "o aviso pede para acertar ontem, que está certo")
     # usuária de teste (18/12): acertadas as palavras de data, o aviso some
     pg.fill("[data-k=resposta]", "Oi, Marta. Conforme combinamos na reunião, seguem as fotos até sexta.")
     conferir(pg.locator("[data-k=conv-dia]").is_hidden(), "o aviso das palavras de data continua depois de acertar o texto")
