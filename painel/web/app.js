@@ -1993,7 +1993,9 @@ function blocoPorQue(f, escreveu) {
     /* etapas 3 e 4 (usuária de teste, 12/12 10h20): pedir e registrar juntos, sob "Nota do cliente"; a trava aparece antes de tocar */
     blocoNotaCliente(f),
     f.nao_chamar ? el("p", { "class": "nota", k: "f-nao-chamar-nota", text: "Ligação, WhatsApp e e-mail ficam desligados." }) : null,
-    pr ? link([icone("reuniao", 18), "Preparar a reunião de " + pr.data_rotulo + ", " + pr.inicio], "#/reunioes/" + pr.id, { "class": "bt quieto pequeno", k: "f-preparar" }) : null]);
+    pr ? link([icone("reuniao", 18), "Preparar a reunião de " + pr.data_rotulo + ", " + pr.inicio], "#/reunioes/" + pr.id, { "class": "bt quieto pequeno", k: "f-preparar" }) : null,
+    /* tarefa 18: montar a proposta a partir da ficha; quem pediu para não ser chamado não recebe proposta */
+    f.nao_chamar ? null : link([icone("pedido", 18), "Montar proposta"], "#/proposta/" + f.id, { "class": "bt quieto pequeno", k: "f-proposta" })]);
 }
 /* pedidos dentro de Antes de ligar: total do ano e os anteriores ao último (o último já está no alto do bloco) */
 function pedidosAntes(f, bloco) {
@@ -3694,3 +3696,89 @@ TELAS["bem-estar"] = function () {
     ])];
   });
 };
+
+/* ---- 09-proposta.js ---- */
+/* ------------------------------------------------------------------ proposta (tarefa 18, etapa 1, segunda parte)
+   Decisões do Vini (17/12): a proposta é montada no painel; desconto só até um teto do dono (ainda sem valor: sem desconto).
+   A Bia ajusta itens, quantidades e frete; o preço vem sempre da tabela, com a data dela; item sem preço trava; abaixo do
+   pedido mínimo, só avisa. Daqui nada sai para o cliente: o envio é a terceira parte. Problema aberto aparece no alto,
+   porque resolver vem antes de vender (descoberta de 16/12). */
+var PT = { cid: null, itens: [], frete: "", conta: null, erro: "" };
+
+function ptRecomecar(cid, p) {
+  PT = { cid: cid, itens: p.itens.map(function (i) { return { codigo: i.codigo, produto: i.produto, quantidade: String(i.quantidade) }; }),
+    frete: p.conta.frete ? p.conta.frete_rotulo.replace("R$ ", "") : "", conta: p.conta, erro: "", produtos: p.produtos, tabela: p.tabela_em_rotulo, rascunho: p.rascunho };
+}
+function quandoRascunho(r) { return /^\d{2}:\d{2}$/.test(r) ? "às " + r : /^\d/.test(r) ? "em " + r : r.toLowerCase(); }
+function ptCorpo() { return { itens: PT.itens.map(function (i) { return { codigo: i.codigo, produto: i.produto, quantidade: i.quantidade }; }), frete: PT.frete }; }
+function ptRecalcular() {
+  return api("POST", "/api/clientes/" + PT.cid + "/proposta/calcular", ptCorpo()).then(function (c) { PT.conta = c; PT.erro = ""; },
+    function (e) { PT.erro = e.message; }).then(atualizar);
+}
+
+TELAS.proposta = function (args) {
+  var cid = parseInt(args[0], 10);
+  var inicio = PT.cid === cid ? Promise.resolve() : api("GET", "/api/clientes/" + cid + "/proposta").then(function (p) { ptRecomecar(cid, p); });
+  return Promise.all([inicio, api("GET", "/api/clientes/" + cid)]).then(function (x) { return telaProposta(x[1]); });
+};
+
+function linhaItemProposta(it, i) {
+  var conta = PT.conta && PT.conta.itens[i] && PT.conta.itens[i].codigo === it.codigo ? PT.conta.itens[i] : null;
+  var qtd = el("input", { type: "text", inputmode: "numeric", k: "pt-q:" + it.codigo, value: it.quantidade, "class": "pt-qtd",
+    "aria-label": "Quantidade de " + it.produto, autocomplete: "off" });
+  qtd.addEventListener("change", function () { PT.itens[i].quantidade = qtd.value.trim(); ptRecalcular(); });
+  var sem = conta && conta.preco == null;
+  return el("li", { "class": "pt-item" + (sem ? " sem-preco" : ""), k: "pt-item:" + it.codigo }, [
+    el("div", { "class": "pt-nome" }, [el("b", { text: it.produto }),
+      el("span", { "class": "m", text: sem ? "Sem preço na tabela" : conta ? conta.preco_rotulo + " a " + (conta.unidade || "unidade") : "" })]),
+    qtd,
+    el("span", { "class": "pt-valor", text: conta && conta.valor_rotulo ? conta.valor_rotulo : "" }),
+    botao("Tirar", { "class": "bt quieto pequeno", k: "pt-tirar:" + it.codigo, "aria-label": "Tirar " + it.produto },
+      function () { PT.itens.splice(i, 1); ptRecalcular(); })]);
+}
+
+function telaProposta(f) {
+  var c = PT.conta || { itens: [], trava: [], avisos: [] };
+  var cab = topo("Proposta", el("p", { "class": "sub-topo", text: f.nome + (f.pessoa && f.pessoa !== f.nome ? ", " + f.pessoa : "") }),
+    { href: "#/clientes/" + f.id, rot: "Ficha" });
+  var ja = {}; PT.itens.forEach(function (i) { ja[i.codigo] = 1; });
+  var faltam = (PT.produtos || []).filter(function (p) { return !ja[p.codigo]; });
+  var escolha = el("select", { k: "pt-produto", "aria-label": "Produto para acrescentar" },
+    [el("option", { value: "", text: "Outro produto" })].concat(faltam.map(function (p) { return el("option", { value: p.codigo, text: p.produto + ", " + p.preco_rotulo }); })));
+  var frete = el("input", { type: "text", inputmode: "decimal", k: "pt-frete", value: PT.frete, placeholder: "0,00", autocomplete: "off" });
+  frete.addEventListener("change", function () { PT.frete = frete.value.trim(); ptRecalcular(); });
+  var p = f.problema_aberto;
+  return [cab, el("main", { "class": "pt-main" }, [
+    p && p.texto ? el("div", { "class": "prob-f", k: "pt-problema" }, [el("p", { "class": "r" }, [icone("alerta", 14), el("span", { text: "Problema aberto: resolva antes de vender" })]),
+      el("p", { "class": "tx-prob", text: p.texto })]) : null,
+    el("p", { "class": "nota", k: "pt-origem", text: (PT.tabela ? "Preços da tabela de " + PT.tabela + ". " : "Sem tabela de preços. ") +
+      (PT.rascunho ? "Rascunho guardado " + quandoRascunho(PT.rascunho.salvo_em_rotulo) + "." : "Começa pelo que o cliente compra.") }),
+    el("section", { "class": "bloco-f", "aria-label": "Itens da proposta" }, [
+      el("h2", { text: "Itens" }),
+      PT.itens.length ? el("ul", { "class": "pt-itens" }, PT.itens.map(linhaItemProposta)) : el("p", { "class": "nota", text: "Nenhum item ainda." }),
+      faltam.length ? el("div", { "class": "pt-mais" }, [escolha, botao("Acrescentar", { "class": "bt quieto", k: "pt-acrescentar" }, function () {
+        var pr = faltam.filter(function (x) { return x.codigo === escolha.value; })[0];
+        if (!pr) { escolha.focus(); return; }
+        PT.itens.push({ codigo: pr.codigo, produto: pr.produto, quantidade: "1" }); ptRecalcular();
+      })]) : null]),
+    el("section", { "class": "bloco-f pt-conta", "aria-label": "Total da proposta" }, [
+      campo("Frete (R$)", frete),
+      el("dl", { "class": "pt-soma" }, [el("dt", { text: "Itens" }), el("dd", { k: "pt-subtotal", text: c.subtotal_rotulo || "" }),
+        el("dt", { text: "Frete" }), el("dd", { text: c.frete_rotulo || "" }),
+        el("dt", { "class": "pt-total", text: "Total" }), el("dd", { "class": "pt-total", k: "pt-total", text: c.total_rotulo || "" })]),
+      PT.erro ? el("p", { "class": "erro-campo", role: "alert", k: "pt-erro", text: PT.erro }) : null,
+      c.trava.length ? el("div", { "class": "pt-trava", k: "pt-trava", role: "status" }, [el("b", { text: "Ainda não dá para enviar:" }),
+        el("ul", null, c.trava.map(function (t) { return el("li", { text: t }); }))]) : null,
+      c.avisos.length ? el("p", { "class": "pt-aviso", k: "pt-aviso", text: c.avisos.join(" ") }) : null]),
+    el("div", { "class": "pe-fixo" }, [
+      el("p", { "class": "pe-diz", text: "Guardar não envia nada ao cliente. O envio vem numa próxima versão." }),
+      botao("Guardar rascunho", { "class": "bt cheio", k: "pt-guardar" }, function () {
+        api("POST", "/api/clientes/" + PT.cid + "/proposta/rascunho", ptCorpo()).then(function (x) {
+          PT.conta = x.conta; PT.erro = ""; PT.rascunho = { salvo_em_rotulo: "agora" }; avisar(x.mensagem, false); return atualizar();
+        }, function (e) { PT.erro = e.message; atualizar(); });
+      }),
+      PT.rascunho ? botao("Descartar rascunho", { "class": "bt quieto", k: "pt-descartar" }, function () {
+        api("POST", "/api/clientes/" + PT.cid + "/proposta/descartar", {}).then(function (x) { PT.cid = null; avisar(x.mensagem, false); return atualizar(); });
+      }) : null])
+  ])];
+}

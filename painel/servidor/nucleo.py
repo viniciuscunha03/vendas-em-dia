@@ -361,13 +361,19 @@ class Painel(Reunioes):
         return c
 
     def proposta(self, cid):
-        """O ponto de partida da proposta: os itens que o cliente compra, com o preço da tabela, e a conta."""
+        """O ponto de partida da proposta: o rascunho guardado ou, sem ele, os itens que o cliente compra; com o preço
+        da tabela de agora e a conta."""
         self._cliente_para_proposta(cid)
         tabela = self._tabela_de_precos()
-        ps = [{"data": p["data"], "itens": json.loads(p["itens"])} for p in self.pedidos_de(cid)]
-        itens = prop.itens_sugeridos(ps, tabela, self.hoje(), u.dias_entre)
-        conta = prop.calcular(itens, 0, tabela, self.regras.get("pedido_minimo_centavos", 0))
+        rasc = self.reg.pref("proposta:%d" % cid)
+        if rasc:
+            itens, frete = rasc["itens"], rasc["frete"]
+        else:
+            ps = [{"data": p["data"], "itens": json.loads(p["itens"])} for p in self.pedidos_de(cid)]
+            itens, frete = prop.itens_sugeridos(ps, tabela, self.hoje(), u.dias_entre), 0
+        conta = prop.calcular(itens, None, tabela, self.regras.get("pedido_minimo_centavos", 0), frete_centavos=frete)
         return {"cliente_id": cid, "itens": itens, "conta": conta, "tabela_em_rotulo": u.ddmmaaaa(tabela["em"]) if tabela.get("em") else "",
+                "rascunho": {"salvo_em_rotulo": u.rotulo_quando(rasc["salvo_em"], self.hoje())} if rasc else None,
                 "produtos": [{"codigo": i["codigo"], "produto": i["produto"], "preco_rotulo": prop.rotulo(i["preco_centavos"])}
                              for i in tabela.get("itens", [])]}
 
@@ -377,6 +383,20 @@ class Painel(Reunioes):
         corpo = corpo if isinstance(corpo, dict) else {}
         return prop.calcular(corpo.get("itens") or [], corpo.get("frete"), self._tabela_de_precos(),
                              self.regras.get("pedido_minimo_centavos", 0))
+
+    def guardar_proposta(self, cid, corpo):
+        """Guarda o rascunho da proposta (fora do Desfazer: é rascunho, como o texto de um e-mail). Não envia nada."""
+        self._cliente_para_proposta(cid)
+        corpo = corpo if isinstance(corpo, dict) else {}
+        conta = prop.calcular(corpo.get("itens") or [], corpo.get("frete"), self._tabela_de_precos(), self.regras.get("pedido_minimo_centavos", 0))
+        itens = [{"codigo": x["codigo"], "produto": x["produto"], "quantidade": x["quantidade"]} for x in conta["itens"]]
+        self.reg.definir_pref("proposta:%d" % cid, {"itens": itens, "frete": conta["frete"], "salvo_em": self.agora()})
+        return {"ok": True, "mensagem": "Rascunho da proposta guardado. Nada foi enviado", "desfazer": False, "conta": conta}
+
+    def descartar_proposta(self, cid):
+        self.contato(cid)
+        self.reg.definir_pref("proposta:%d" % cid, None)
+        return {"ok": True, "mensagem": "Rascunho da proposta descartado", "desfazer": False}
 
     def ultimo_pedido(self, cid):
         ps = self.pedidos_de(cid)

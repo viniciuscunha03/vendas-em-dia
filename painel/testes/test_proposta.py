@@ -2,6 +2,7 @@
 
 Decisões do Vini em 17/12: a proposta é montada no painel; desconto só até um teto do dono (sem valor ainda: sem desconto).
 Regras da descoberta de 16/12: preço só da tabela, item sem preço trava, abaixo do pedido mínimo avisa, contas em centavos."""
+import shutil
 import unittest
 
 from servidor import proposta as prop
@@ -9,6 +10,7 @@ from servidor import util as u
 from servidor.util import Erro
 from testes import apoio
 from testes.apoio import chamar
+from testes.test_ficha_combinado import js_passos
 
 TABELA = {"em": "2026-12-01", "itens": [{"codigo": "SC-02", "produto": "Sacola de papel com alça", "unidade": "un", "preco_centavos": 240},
                                          {"codigo": "SC-03", "produto": "Caixa para presente", "unidade": "un", "preco_centavos": 480},
@@ -94,10 +96,41 @@ class TestNoPainel(unittest.TestCase):
             st, r = chamar(self.p, "GET" if rota.endswith("proposta") else "POST", rota % nao[0]["id"], {"itens": []})
             self.assertEqual(st, 409, r)
 
+    def test_rascunho_guardado_volta_e_sai(self):
+        corpo = {"itens": [{"codigo": "SC-03", "quantidade": 250}, {"codigo": "SC-99", "produto": "Caixa redonda", "quantidade": 3}], "frete": "45,50"}
+        st, r = chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", corpo)
+        self.assertEqual((st, r["desfazer"], r["conta"]["frete"]), (200, False, 4550))
+        self.assertIn("Nada foi enviado", r["mensagem"])
+        p = chamar(self.p, "GET", "/api/clientes/1/proposta")[1]
+        self.assertEqual([(i["codigo"], i["quantidade"]) for i in p["itens"]], [("SC-03", 250), ("SC-99", 3)])
+        self.assertEqual((p["conta"]["frete_rotulo"], p["conta"]["total_rotulo"], len(p["conta"]["trava"])), ("R$ 45,50", "R$ 1.245,50", 1))
+        self.assertTrue(p["rascunho"]["salvo_em_rotulo"])
+        self.assertEqual(chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", dict(corpo, frete="-1"))[0], 400)  # recusado, o guardado fica
+        self.assertEqual(chamar(self.p, "GET", "/api/clientes/1/proposta")[1]["conta"]["frete"], 4550)
+        chamar(self.p, "POST", "/api/clientes/1/proposta/descartar", {})
+        p = chamar(self.p, "GET", "/api/clientes/1/proposta")[1]
+        self.assertEqual((p["rascunho"], [i["codigo"] for i in p["itens"]]), (None, ["SC-02", "SC-03", "SC-09"]))
+
     def test_sem_tabela_tudo_trava(self):
         self.p.con["pedidos"]._tabela = {"em": "", "itens": []}
         r = chamar(self.p, "GET", "/api/clientes/1/proposta")[1]
         self.assertTrue(all(i["sem_preco"] for i in r["itens"]) and len(r["conta"]["trava"]) == 3, r["conta"])
+
+
+class TestIgualNaDemonstracao(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "Node não instalado")
+    def test_mesmas_respostas(self):
+        passos = [["GET", "/api/clientes/1/proposta"], ["GET", "/api/clientes/2/proposta"],
+                  ["POST", "/api/clientes/1/proposta/calcular", {"itens": [{"codigo": "SC-04", "quantidade": 3}, {"codigo": "SC-99", "produto": "X", "quantidade": "7"}], "frete": "25,9"}],
+                  ["POST", "/api/clientes/1/proposta/calcular", {"itens": [{"codigo": "SC-02", "quantidade": 100}], "frete": 0}],
+                  ["POST", "/api/clientes/1/proposta/calcular", {"itens": [{"codigo": "SC-02", "quantidade": "1_000"}]}],
+                  ["POST", "/api/clientes/1/proposta/calcular", {"itens": [{"codigo": "SC-02", "quantidade": 1}], "frete": "1e999999"}],
+                  ["POST", "/api/clientes/1/proposta/rascunho", {"itens": [{"codigo": "SC-03", "quantidade": 250}], "frete": "1.045,50"}],
+                  ["GET", "/api/clientes/1/proposta"], ["POST", "/api/clientes/1/proposta/descartar", {}], ["GET", "/api/clientes/1/proposta"]]
+        p = apoio.painel()
+        py = [chamar(p, *x)[1] for x in passos]
+        for x, a, b in zip(passos, py, js_passos(passos)):
+            self.assertEqual(a, b, x)
 
 
 if __name__ == "__main__":

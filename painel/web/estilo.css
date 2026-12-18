@@ -1283,3 +1283,29 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
   .aba .rot{font-size:11px;letter-spacing:-.04em}
   .conta-nav{left:calc(50% + 2px);padding:0 4px}
 }
+/* tarefa 18: proposta. Uma coluna; no celular, produto em cima e quantidade, valor e Tirar na linha de baixo */
+.pt-main{display:grid;gap:var(--e3);max-width:760px}
+.pt-itens{list-style:none;display:grid;gap:var(--e2)}
+.pt-item{display:grid;grid-template-columns:minmax(0,1fr) 96px auto auto;align-items:center;gap:var(--e2);padding:var(--e2) 0;border-top:1px solid var(--traco)}
+.pt-item:first-child{border-top:0}
+.pt-nome{display:grid;min-width:0}
+.pt-nome .m{white-space:normal}
+.pt-item.sem-preco .pt-nome .m{color:var(--aviso)}
+.pt-qtd{min-height:var(--alvo);font-size:var(--t-corpo);text-align:right;width:100%}
+.pt-valor{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;min-width:84px}
+.pt-mais{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--e2)}
+.pt-mais select{min-height:var(--alvo);font-size:var(--t-corpo);min-width:0}
+.pt-conta input{min-height:var(--alvo);font-size:var(--t-corpo);max-width:160px}
+.pt-soma{display:grid;grid-template-columns:1fr auto;gap:var(--e1) var(--e3);font-variant-numeric:tabular-nums}
+.pt-soma dd{text-align:right}
+.pt-soma .pt-total{font-weight:var(--p-forte);font-size:var(--t-item)}
+.pt-trava{background:var(--aviso-fundo);color:var(--tinta);border-radius:calc(var(--raio) - 4px);padding:var(--e2) var(--e3)}
+.pt-trava ul{margin:var(--e1) 0 0 var(--e4)}
+.pt-aviso{color:var(--aviso)}
+@media (max-width:899px){
+  .pt-item{grid-template-columns:104px minmax(0,1fr) auto;grid-template-areas:"nome nome nome" "qtd valor tirar"}
+  .pt-nome{grid-area:nome}
+  .pt-qtd{grid-area:qtd}
+  .pt-valor{grid-area:valor}
+  .pt-item > .bt{grid-area:tirar}
+}

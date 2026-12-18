@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""Teste no Chromium, na demonstração, em 390 e 1280 px: tarefa 18, etapa 1, segunda parte (montar a proposta na ficha).
+
+1. Da ficha da Aurora, Montar proposta abre com o que ela compra, o preço da tabela com a data e o total certo.
+2. O problema aberto aparece no alto: resolver vem antes de vender.
+3. Mudar a quantidade, acrescentar e tirar produto e pôr frete refazem a conta; valor estranho mostra o erro, sem quebrar.
+4. Produto sem preço trava (diz o que falta); abaixo do pedido mínimo só avisa.
+5. Guardar rascunho guarda e volta igual; nada é enviado; Descartar volta ao começo.
+6. Nada cortado: valores, nomes e o botão cabem na tela. Quem pediu para não ser chamado não tem o botão.
+
+Uso: python3 testes/navegador_proposta.py
+"""
+import os
+import sys
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, RAIZ)
+sys.path.insert(0, os.path.join(RAIZ, "ferramentas"))
+
+from playwright.sync_api import sync_playwright  # noqa: E402
+
+from testes.navegador import DEMO, contexto, vigiar  # noqa: E402
+
+FOTOS = os.environ.get("FOTOS")
+
+
+def rodar(b, largo, falhas):
+    nome = "1280" if largo else "390"
+    c = contexto(b, largo)
+    pg = c.new_page()
+    erros, fora = vigiar(pg, "file://")
+
+    def conferir(certo, frase):
+        if not certo:
+            falhas.append("%s: %s" % (nome, frase))
+
+    def total():
+        return pg.inner_text("[data-k=pt-total]")
+
+    def mudar(k, valor):
+        pg.fill("[data-k='%s']" % k, valor)
+        pg.keyboard.press("Tab")
+        pg.wait_for_timeout(300)
+
+    pg.goto(DEMO + "#/clientes/1")
+    pg.wait_for_selector("[data-k=f-proposta]")
+    pg.click("[data-k=f-proposta]")
+    pg.wait_for_selector("[data-k=pt-total]")
+    conferir(total() == "R$ 1.425,00", "o total inicial da Aurora: " + total())
+    conferir("tabela de 01/12/2026" in pg.inner_text("[data-k=pt-origem]"), "a tela não diz a data da tabela")
+    conferir(pg.locator("[data-k=pt-problema]").count() == 1, "o problema aberto da Aurora não aparece no alto")
+    conferir(pg.locator("[data-k=pt-aviso]").count() == 0 and pg.locator("[data-k=pt-trava]").count() == 0, "a proposta da Aurora já começa com aviso")
+    if FOTOS:
+        pg.screenshot(path="%s/proposta-%s.png" % (FOTOS, nome))
+
+    mudar("pt-q:SC-03", "1000")
+    conferir(total() == "R$ 5.745,00", "mudar a quantidade não refez a conta: " + total())
+    pg.select_option("[data-k=pt-produto]", "SC-04")
+    pg.click("[data-k=pt-acrescentar]")
+    pg.wait_for_timeout(300)
+    mudar("pt-frete", "abc")
+    conferir(pg.locator("[data-k=pt-erro]").count() == 1 and total() == "R$ 5.745,35", "frete estranho não mostrou o erro ou mudou o total")
+    mudar("pt-frete", "80,00")
+    conferir(pg.locator("[data-k=pt-erro]").count() == 0 and total() == "R$ 5.825,35", "o frete não entrou no total: " + total())
+
+    # cortes no celular e no computador
+    cortes = pg.evaluate("() => [...document.querySelectorAll('.pt-item b, .pt-item .m, .pt-valor, .pt-soma dd, [data-k=pt-guardar]')]"
+                         ".filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)")
+    conferir(not cortes, "cortado na proposta: %s" % cortes)
+    alvos = pg.evaluate("() => [...document.querySelectorAll('.pt-item input, .pt-item button, [data-k=pt-guardar], [data-k=pt-acrescentar]')]"
+                        ".filter(e => e.getBoundingClientRect().height < 44).map(e => e.dataset.k)")
+    conferir(not alvos, "toque menor que 44 px: %s" % alvos)
+
+    # guardar e voltar: igual; recomeçar a tela lê do rascunho
+    pg.click("[data-k=pt-guardar]")
+    pg.wait_for_timeout(300)
+    conferir("Nada foi enviado" in pg.inner_text("#torrada"), "o aviso de guardar não diz que nada foi enviado")
+    pg.evaluate("() => { PT.cid = null; location.hash = '#/clientes/1'; }")
+    pg.wait_for_selector("[data-k=f-proposta]")
+    pg.click("[data-k=f-proposta]")
+    pg.wait_for_selector("[data-k=pt-total]")
+    conferir(total() == "R$ 5.825,35" and "Rascunho guardado" in pg.inner_text("[data-k=pt-origem]"), "o rascunho não voltou igual: " + total())
+
+    # pouco: abaixo do mínimo só avisa; tirar tudo trava
+    for cod in ("SC-02", "SC-03", "SC-09"):
+        pg.click("[data-k='pt-tirar:%s']" % cod)
+        pg.wait_for_timeout(250)
+    conferir("Abaixo do pedido mínimo" in pg.inner_text("[data-k=pt-aviso]") and pg.locator("[data-k=pt-trava]").count() == 0, "abaixo do mínimo não avisou só")
+    pg.click("[data-k='pt-tirar:SC-04']")
+    pg.wait_for_timeout(250)
+    conferir("nenhum item" in pg.inner_text("[data-k=pt-trava]"), "sem itens, a proposta não diz que trava")
+    pg.click("[data-k=pt-descartar]")
+    pg.wait_for_timeout(300)
+    conferir(total() == "R$ 1.425,00", "descartar não voltou ao começo: " + total())
+
+    # produto sem preço na tabela trava e diz qual
+    pg.evaluate("() => { PT.itens.push({codigo: 'SC-99', produto: 'Caixa redonda', quantidade: '3'}); return ptRecalcular(); }")
+    pg.wait_for_selector("[data-k=pt-trava]")
+    conferir("Caixa redonda não tem preço na tabela" in pg.inner_text("[data-k=pt-trava]"), "item sem preço não travou")
+
+    # quem pediu para não ser chamado não tem o botão
+    nao = pg.evaluate("async () => (await api('GET', '/api/clientes')).clientes.filter(x => x.nao_chamar).map(x => x.id)")
+    if nao:
+        pg.evaluate("i => { location.hash = '#/clientes/' + i; }", nao[0])
+        pg.wait_for_selector("[data-k=f-registrar]")
+        conferir(pg.locator("[data-k=f-proposta]").count() == 0, "quem pediu para não ser chamado tem Montar proposta")
+    conferir(not erros, "erros no console: %s" % erros)
+    conferir(not fora, "pedidos para fora: %s" % fora)
+    c.close()
+
+
+def main():
+    import gerar_demo
+    gerar_demo.gerar()
+    falhas = []
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        for largo in (False, True):
+            rodar(b, largo, falhas)
+        b.close()
+    for f in falhas:
+        print(f)
+    if falhas:
+        sys.exit(1)
+    print("Proposta: tudo certo")
+
+
+if __name__ == "__main__":
+    main()

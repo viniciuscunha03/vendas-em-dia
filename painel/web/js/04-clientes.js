@@ -192,7 +192,9 @@ function blocoPorQue(f, escreveu) {
     /* etapas 3 e 4 (usuária de teste, 12/12 10h20): pedir e registrar juntos, sob "Nota do cliente"; a trava aparece antes de tocar */
     blocoNotaCliente(f),
     f.nao_chamar ? el("p", { "class": "nota", k: "f-nao-chamar-nota", text: "Ligação, WhatsApp e e-mail ficam desligados." }) : null,
-    pr ? link([icone("reuniao", 18), "Preparar a reunião de " + pr.data_rotulo + ", " + pr.inicio], "#/reunioes/" + pr.id, { "class": "bt quieto pequeno", k: "f-preparar" }) : null]);
+    pr ? link([icone("reuniao", 18), "Preparar a reunião de " + pr.data_rotulo + ", " + pr.inicio], "#/reunioes/" + pr.id, { "class": "bt quieto pequeno", k: "f-preparar" }) : null,
+    /* tarefa 18: montar a proposta a partir da ficha; quem pediu para não ser chamado não recebe proposta */
+    f.nao_chamar ? null : link([icone("pedido", 18), "Montar proposta"], "#/proposta/" + f.id, { "class": "bt quieto pequeno", k: "f-proposta" })]);
 }
 /* pedidos dentro de Antes de ligar: total do ano e os anteriores ao último (o último já está no alto do bloco) */
 function pedidosAntes(f, bloco) {

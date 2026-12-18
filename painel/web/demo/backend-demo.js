@@ -2717,6 +2717,88 @@
   }
 
   /* ------------------------------------------------------------ rotas (iguais a servidor/api.py) */
+
+  /* ------------------------------------------------------------ proposta (tarefa 18), igual a servidor/proposta.py */
+  var PROP = { MAX_ITENS: 30, MAX_QUANTIDADE: 1000000, MAX_FRETE: 10000000 };
+  function propCentavos(v) {  /* igual a proposta.centavos */
+    if (typeof v === "boolean") throw new Erro("Valor inválido.");
+    var t = String(v == null ? "" : v).trim().replace("R$", "").trim();
+    if (t.indexOf(",") >= 0) t = t.replace(/\./g, "").replace(",", ".");
+    if (!/^\d{1,12}(\.\d{1,2})?$/.test(t)) throw new Erro("Valor inválido: use reais com até dois centavos, como 25,90.");
+    var p = t.split("."); return parseInt(p[0], 10) * 100 + (p[1] ? parseInt((p[1] + "0").slice(0, 2), 10) : 0);
+  }
+  function propRotulo(c) {  /* igual a proposta.rotulo */
+    if (c < 0) throw new Erro("Valor negativo na proposta.");
+    var i = Math.floor(c / 100), r = c % 100;
+    return "R$ " + String(i).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "," + (r < 10 ? "0" : "") + r;
+  }
+  function propTabela() { return (F.bling && F.bling.tabela_de_precos) || { em: "", itens: [] }; }
+  function propPorCodigo(tab) { var m = {}; (tab.itens || []).forEach(function (i) { if (i.codigo) m[String(i.codigo)] = i; }); return m; }
+  function propSugeridos(cid, tab, h) {  /* igual a proposta.itens_sugeridos */
+    var precos = propPorCodigo(tab), vistos = {}, saida = [];
+    pedidosDe(cid).slice().sort(function (a, b) { return a.data < b.data ? 1 : a.data > b.data ? -1 : 0; }).forEach(function (p) {
+      if (diasEntre(p.data, h) > 365) return;
+      JSON.parse(p.itens || "[]").forEach(function (it) {
+        var cod = String(it.codigo || ""); if (!cod || vistos[cod]) return; vistos[cod] = 1;
+        var q = Math.round(Number(it.quantidade || 0));
+        saida.push({ codigo: cod, produto: (precos[cod] || it).produto || "", quantidade: Math.max(q, 1), sem_preco: !precos[cod] });
+      });
+    });
+    return saida;
+  }
+  function propQuantidade(v) {
+    if (typeof v === "boolean") throw new Erro("Quantidade inválida.");
+    var s = String(v == null ? "" : v).trim();
+    if (!/^[+-]?\d+$/.test(s)) throw new Erro("Quantidade inválida: use um número inteiro, como 100.");
+    var q = parseInt(s, 10);
+    if (q < 1 || q > PROP.MAX_QUANTIDADE) throw new Erro("Quantidade inválida: de 1 a 1.000.000.");
+    return q;
+  }
+  function propCalcular(itens, frete, tab, minimo, freteCentavos) {  /* igual a proposta.calcular */
+    if (!Array.isArray(itens) || itens.length > PROP.MAX_ITENS) throw new Erro("Itens inválidos: no máximo " + PROP.MAX_ITENS + ".");
+    var precos = propPorCodigo(tab), linhas = [], trava = [], vistos = {};
+    itens.forEach(function (it) {
+      if (!it || typeof it !== "object" || Array.isArray(it)) throw new Erro("Item inválido.");
+      var cod = String(it.codigo || "").trim().slice(0, 40);
+      if (!cod) throw new Erro("Item sem código.");
+      if (vistos[cod]) throw new Erro("O item " + cod + " aparece duas vezes: junte as quantidades.");
+      vistos[cod] = 1;
+      var q = propQuantidade(it.quantidade), t = precos[cod];
+      if (!t) {
+        var nome = String(it.produto || cod).slice(0, 80);
+        trava.push(nome + " não tem preço na tabela: tire o item ou peça o preço ao dono.");
+        linhas.push({ codigo: cod, produto: nome, quantidade: q, unidade: "", preco: null, preco_rotulo: "sem preço", valor: null, valor_rotulo: "" });
+        return;
+      }
+      var pr = t.preco_centavos;
+      linhas.push({ codigo: cod, produto: t.produto, quantidade: q, unidade: t.unidade || "", preco: pr, preco_rotulo: propRotulo(pr), valor: q * pr, valor_rotulo: propRotulo(q * pr) });
+    });
+    if (!linhas.length) trava.push("A proposta não tem nenhum item.");
+    var fc = freteCentavos != null ? freteCentavos : propCentavos(frete != null && frete !== "" ? frete : 0);
+    if (fc > PROP.MAX_FRETE) throw new Erro("Frete alto demais: confira o valor.");
+    var sub = linhas.reduce(function (s, x) { return s + (x.valor == null ? 0 : x.valor); }, 0), avisos = [];
+    if (linhas.length && !trava.length && minimo && sub < minimo) avisos.push("Abaixo do pedido mínimo da empresa (" + propRotulo(minimo) + "): faltam " + propRotulo(minimo - sub) + ".");
+    return { itens: linhas, subtotal: sub, subtotal_rotulo: propRotulo(sub), frete: fc, frete_rotulo: propRotulo(fc), total: sub + fc, total_rotulo: propRotulo(sub + fc),
+      tabela_em: tab.em || "", trava: trava, avisos: avisos };
+  }
+  function propCliente(cid) { var c = contato(cid); if (naoChamarDe(c)) throw new Erro("Este cliente pediu para não ser chamado: sem proposta.", 409); return c; }
+  function proposta(cid) {  /* igual a nucleo.proposta */
+    propCliente(cid);
+    var tab = propTabela(), rasc = pref("proposta:" + cid, null), itens, frete;
+    if (rasc) { itens = rasc.itens; frete = rasc.frete; } else { itens = propSugeridos(cid, tab, hoje()); frete = 0; }
+    var conta = propCalcular(itens, null, tab, REGRAS.pedido_minimo_centavos || 0, frete);
+    return { cliente_id: +cid, itens: itens, conta: conta, tabela_em_rotulo: tab.em ? ddmmaaaa(tab.em) : "",
+      rascunho: rasc ? { salvo_em_rotulo: rotuloQuando(rasc.salvo_em, hoje()) } : null,
+      produtos: (tab.itens || []).map(function (i) { return { codigo: i.codigo, produto: i.produto, preco_rotulo: propRotulo(i.preco_centavos) }; }) };
+  }
+  function calcularProposta(cid, c) { propCliente(cid); c = c && typeof c === "object" ? c : {}; return propCalcular(c.itens || [], c.frete, propTabela(), REGRAS.pedido_minimo_centavos || 0); }
+  function guardarProposta(cid, c) {
+    propCliente(cid); c = c && typeof c === "object" ? c : {};
+    var conta = propCalcular(c.itens || [], c.frete, propTabela(), REGRAS.pedido_minimo_centavos || 0);
+    S.prefs["proposta:" + cid] = { itens: conta.itens.map(function (x) { return { codigo: x.codigo, produto: x.produto, quantidade: x.quantidade }; }), frete: conta.frete, salvo_em: agora() };
+    return { ok: true, mensagem: "Rascunho da proposta guardado. Nada foi enviado", desfazer: false, conta: conta };
+  }
+  function descartarProposta(cid) { contato(cid); S.prefs["proposta:" + cid] = null; return { ok: true, mensagem: "Rascunho da proposta descartado", desfazer: false }; }
   var ROTAS = [
     ["GET", /^\/api\/inicio$/, function (q) { return inicio(); }],
     ["GET", /^\/api\/contadores$/, function () { return contadores(); }],
@@ -2742,6 +2824,10 @@
     ["POST", /^\/api\/clientes\/(\d+)\/email$/, function (q, c, i) { return emailNovo(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/proximo$/, function (q, c, i) { return mudarProximo(i, c); }],
     ["GET", /^\/api\/clientes\/(\d+)\/whatsapp$/, function (q, c, i) { return whatsapp(i); }],
+    ["GET", /^\/api\/clientes\/(\d+)\/proposta$/, function (q, c, i) { return proposta(i); }],
+    ["POST", /^\/api\/clientes\/(\d+)\/proposta\/calcular$/, function (q, c, i) { return calcularProposta(i, c); }],
+    ["POST", /^\/api\/clientes\/(\d+)\/proposta\/rascunho$/, function (q, c, i) { return guardarProposta(i, c); }],
+    ["POST", /^\/api\/clientes\/(\d+)\/proposta\/descartar$/, function (q, c, i) { return descartarProposta(i); }],
     ["POST", /^\/api\/clientes\/(\d+)\/whatsapp\/abrir$/, function (q, c, i) { return whatsappAbrir(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/whatsapp$/, function (q, c, i) { return whatsappMandei(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/escreveu$/, function (q, c, i) { return clienteEscreveu(i, c); }],

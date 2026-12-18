@@ -65,16 +65,18 @@ def itens_sugeridos(pedidos, tabela, hoje, dias_entre):
 def _quantidade(v):
     if isinstance(v, bool):
         raise Erro("Quantidade inválida.")
-    try:
-        q = int(str(v).strip())
-    except (TypeError, ValueError):
+    if isinstance(v, float) and v.is_integer():
+        v = int(v)
+    s = str(v if v is not None else "").strip()
+    if not re.fullmatch(r"[+-]?[0-9]{1,9}", s):  # igual à demonstração: "1_000" e "2.5" não passam
         raise Erro("Quantidade inválida: use um número inteiro, como 100.")
+    q = int(s)
     if not 1 <= q <= MAX_QUANTIDADE:
         raise Erro("Quantidade inválida: de 1 a 1.000.000.")
     return q
 
 
-def calcular(itens, frete, tabela, pedido_minimo_centavos=0):
+def calcular(itens, frete, tabela, pedido_minimo_centavos=0, frete_centavos=None):
     """Confere e soma a proposta. Devolve {itens, subtotal, frete, total (centavos e rótulos), tabela_em, trava, avisos}.
     `trava` lista o que impede enviar (item sem preço, nenhum item); `avisos` lista o que só avisa (abaixo do mínimo)."""
     if not isinstance(itens, list) or len(itens) > MAX_ITENS:
@@ -102,7 +104,7 @@ def calcular(itens, frete, tabela, pedido_minimo_centavos=0):
                        "preco": preco, "preco_rotulo": rotulo(preco), "valor": q * preco, "valor_rotulo": rotulo(q * preco)})
     if not linhas:
         trava.append("A proposta não tem nenhum item.")
-    frete_c = centavos(frete if frete not in (None, "") else 0)
+    frete_c = int(frete_centavos) if frete_centavos is not None else centavos(frete if frete not in (None, "") else 0)
     if frete_c > MAX_FRETE_CENTAVOS:
         raise Erro("Frete alto demais: confira o valor.")
     subtotal = sum(x["valor"] for x in linhas if x["valor"] is not None)
