@@ -4,7 +4,7 @@
 
 ## Esperando o Vini (aprovar ou devolver na Sala)
 
-- Tarefa 18, Envio de Proposta: etapas 1, 2 e 5 e a primeira parte da 3. Na ficha, Montar proposta (preço da tabela, frete, chegada, pagamento, validade, texto do cliente); Levar para o e-mail deixa a proposta na Caixa para ela enviar; enviada, o Funil recebe o valor e o próximo passo vira Acompanhar a proposta; quem respondeu não é cobrado; quantidade muito acima do giro só avisa. Telas: Clientes, Caixa de entrada, Tarefas.
+- Tarefa 18, Envio de Proposta: etapas 1, 2 e 5 e a primeira parte da 3. Na ficha, Montar proposta (preço da tabela, frete, chegada, pagamento, validade, texto do cliente); Levar para o e-mail deixa a proposta na Caixa para ela enviar; enviada, o Funil recebe o valor e o próximo passo vira Acompanhar a proposta; quem respondeu não é cobrado; a proposta sem resposta volta aos 7 dias ou 2 dias antes de vencer; quantidade muito acima do giro só avisa. Telas: Clientes, Caixa de entrada, Tarefas.
 - Tarefa 11: sobras de 17/12 (rascunho diz quando foi a reunião; Confirmar o resto; Fechar o dia com cada cliente numa linha, abrindo pelo começo; Caixa mostra o rascunho por mandar). Telas: Tarefas, Reuniões, Caixa de entrada.
 - Tarefa 1: reforço da etapa 2 (telefone com vírgula sai antes da análise) e a primeira parte da etapa 5 (programa que confere a análise do assistente).
 - Já aprovado por você em 17/12 e ainda fora do main, porque o main está parado: tarefas 11, 4 (etapas 14 a 18) e 1 (etapas 1, 2 e 7).
@@ -12,7 +12,7 @@
 
 ## Em andamento e onde parou
 
-- Tarefa 18: falta na etapa 1 o WhatsApp e o desconto (teto do dono); na etapa 3, o limite de 3 cobranças e lembrar antes de vencer (a usuária de teste deu nota 1 a Tarefas por isso, antes da correção da linha do cliente; testar de novo); etapas 4, 6, 7 e 8 não começaram.
+- Tarefa 18: falta na etapa 1 o WhatsApp e o desconto (teto do dono); na etapa 3, o limite de 3 cobranças, o motivo novo a cada contato e a vencida ter só "Rever proposta"; etapas 4, 6, 7 e 8 não começaram.
 - Tarefa 1: etapas 3 e 4 e o resto da 5 dependem de perguntas abaixo; a 6 não começou.
 - Tarefa 12: falta só a etapa 8 (Bling real).
 - Demonstração atualizada às 06h37 (versão 1797586644-65fe). A Sala não mudou.
@@ -30,7 +30,7 @@
 ## Próximo objetivo
 
 1. Recados do Vini na Sala (devolução primeiro).
-2. Tarefa 18, etapa 3: lembrar antes de vencer, limite de 3 cobranças, motivo novo a cada contato; testar Tarefas de novo com a usuária de teste.
+2. Tarefa 18, etapa 3: limite de 3 cobranças, motivo novo a cada contato, vencida só com Rever proposta.
 3. Depois, as sobras da proposta acima. Não mexer em nenhum settings.json.
 
 ## Perguntas ao Vini

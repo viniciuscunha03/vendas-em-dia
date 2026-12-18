@@ -591,3 +591,5 @@
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:33", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (c7f0524): proposta sem resposta aparece na linha certa; giro diz quantas vezes."}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:35", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir: enviada a proposta, Enviar a proposta vira Acompanhar a proposta em 7 dias."}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:36", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (d5aaf82): enviada a proposta, o próximo passo vira acompanhar em 7 dias."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:42", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir 870905d: lembrar antes de a proposta vencer e pedir revisão da vencida."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:43", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (870905d): lembra antes de vencer e pede revisão da vencida."}
