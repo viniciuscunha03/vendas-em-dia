@@ -103,6 +103,7 @@ def rodar(b, largo, falhas):
     pg.evaluate("() => { PT.itens.push({codigo: 'SC-99', produto: 'Caixa redonda', quantidade: '3'}); return ptRecalcular(); }")
     pg.wait_for_selector("[data-k=pt-trava]")
     conferir("Caixa redonda não tem preço na tabela" in pg.inner_text("[data-k=pt-trava]"), "item sem preço não travou")
+    conferir(pg.inner_text("[data-k=pt-total-rot]") == "Total, falta preço de 1 item", "o total do pé parece completo com item sem preço")
 
     # quem pediu para não ser chamado não tem o botão
     nao = pg.evaluate("async () => (await api('GET', '/api/clientes')).clientes.filter(x => x.nao_chamar).map(x => x.id)")

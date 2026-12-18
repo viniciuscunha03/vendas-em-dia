@@ -10,6 +10,7 @@ function ptRecomecar(cid, p) {
     frete: p.conta.frete ? p.conta.frete_rotulo.replace("R$ ", "") : "", conta: p.conta, erro: "", produtos: p.produtos, tabela: p.tabela_em_rotulo, rascunho: p.rascunho };
 }
 function quandoRascunho(r) { return /^\d{2}:\d{2}$/.test(r) ? "às " + r : /^\d/.test(r) ? "em " + r : r.toLowerCase(); }
+function semPreco(c) { return (c.itens || []).filter(function (x) { return x.preco == null; }).length; }
 function ptCorpo() { return { itens: PT.itens.map(function (i) { return { codigo: i.codigo, produto: i.produto, quantidade: i.quantidade }; }), frete: PT.frete }; }
 function ptRecalcular() {
   return api("POST", "/api/clientes/" + PT.cid + "/proposta/calcular", ptCorpo()).then(function (c) { PT.conta = c; PT.erro = ""; },
@@ -73,7 +74,9 @@ function telaProposta(f) {
       c.avisos.length ? el("p", { "class": "pt-aviso", k: "pt-aviso", text: c.avisos.join(" ") }) : null]),
     el("div", { "class": "pe-fixo" }, [
       /* revisor (18/12): no computador o total ficava abaixo da dobra; ele mora no pé, sempre à vista */
-      el("p", { "class": "pt-pe-total" }, [el("span", { text: "Total " }), el("b", { k: "pt-total", text: c.total_rotulo || "" })]),
+      /* revisor (18/12): com item sem preço, o total não pode parecer completo */
+      el("p", { "class": "pt-pe-total" }, [el("span", { k: "pt-total-rot", text: semPreco(c) ? "Total, falta preço de " + plural(semPreco(c), "item", "itens") : "Total" }),
+        el("b", { k: "pt-total", text: c.total_rotulo || "" })]),
       el("p", { "class": "pe-diz", text: "Guardar não envia nada ao cliente." }),
       botao("Guardar rascunho", { "class": "bt cheio", k: "pt-guardar" }, function () {
         api("POST", "/api/clientes/" + PT.cid + "/proposta/rascunho", ptCorpo()).then(function (x) {
