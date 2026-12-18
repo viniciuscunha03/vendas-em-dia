@@ -561,3 +561,5 @@
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:42", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 3: montou e leu; não mandaria o texto como está (frio, esquece a entrega atrasada, sem plural)."}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:44", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir a correção: proposta vencida não fica pronta; pagamento sem documento, telefone, e-mail ou Pix."}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:45", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi 47b3cf9: data de boleto (15/01/2027) recusada como se fosse chave Pix."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:47", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir 294aa3b: data no pagamento passa; documento e chave Pix seguem recusados."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:48", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (294aa3b): chegada, pagamento, validade e o texto da proposta."}
