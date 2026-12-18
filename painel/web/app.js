@@ -702,8 +702,7 @@ function abrirItem(it) {
   else if (a.tipo === "pos" || a.tipo === "preparar") location.hash = "#/reunioes/" + a.evento_id;
   else if (a.tipo === "cobranca") folhaCobranca(a.combinado_id);
   else if (a.tipo === "fechar") folhaFecharDia();
-  else if (a.tipo === "rever_proposta") location.hash = "#/proposta/" + a.contato_id;
-  else if (a.tipo === "decidir_proposta") folhaProposta(it);
+  else if (a.tipo === "decidir_proposta" || a.tipo === "rever_proposta") folhaProposta(it);  /* usuária de teste (18/12): a vencida também mostra o Encerrar */
   else if (a.tipo === "evento" && !a.contato_id) location.hash = "#/agenda";
   else if (a.contato_id) location.hash = "#/clientes/" + a.contato_id;
   else location.hash = "#/agenda";
@@ -729,11 +728,12 @@ function folhaProposta(it) {
   var t = it.acao.tipo, ops;
   function ir(fn) { return function () { fecharFolha(); fn(); }; }
   var encerrar = opcao("Encerrar", "Sai das propostas em aberto", ir(function () { encerrarProposta(it); }), { k: "pr-encerrar" });
-  if (t === "decidir_proposta") ops = [encerrar, opcao("Esperar mais", "Lembra de novo em uma semana", ir(function () { marcar(it.id, "feito", "Esperar mais: " + it.titulo); }), { k: "pr-esperar" })];
-  else if (t === "rever_proposta") ops = [opcao("Rever", "Montar com validade nova", ir(function () { abrirItem(it); }), { k: "pr-rever" }), encerrar];
-  else ops = [opcao("Sem resposta", "Lembra de novo em uma semana", ir(function () { marcar(it.id, "sem_resposta", "Sem resposta: " + it.titulo); }), { k: "pr-sem" }),
-    opcao("Respondeu", "Não pede para cobrar mais", ir(function () { marcar(it.id, "feito", "Respondeu: " + it.titulo); }), { k: "pr-respondeu" })];
-  abrirFolha(it.titulo, [el("p", { "class": "motivo", text: it.motivo }), el("div", { "class": "opcoes" }, ops)]);
+  if (t === "decidir_proposta") ops = [encerrar, opcao("Esperar mais", "Lembra em uma semana", ir(function () { marcar(it.id, "feito", "Esperar mais: " + it.titulo); }), { k: "pr-esperar" })];
+  else if (t === "rever_proposta") ops = [opcao("Rever", "Montar com validade nova", ir(function () { location.hash = "#/proposta/" + it.acao.contato_id; }), { k: "pr-rever" }), encerrar];
+  else ops = [opcao("Cobrei, sem resposta", null, ir(function () { marcar(it.id, "sem_resposta", "Sem resposta: " + it.titulo); }), { k: "pr-sem" }),
+    opcao("Respondeu", null, ir(function () { marcar(it.id, "feito", "Respondeu: " + it.titulo); }), { k: "pr-respondeu" })];
+  var nota = t === "contato" ? "Sem resposta, a proposta volta em uma semana. Respondeu, ela sai da cobrança." : "";
+  abrirFolha(it.titulo, [el("p", { "class": "motivo", text: it.motivo }), nota ? el("p", { "class": "nota", text: nota }) : null, el("div", { "class": "opcoes" }, ops)]);
 }
 function daProposta(it) { return it.acao.tipo === "rever_proposta" || it.acao.tipo === "decidir_proposta" || (it.acao.tipo === "contato" && !!it.acao.negocio_id); }
 
@@ -1010,7 +1010,7 @@ function cartaoAgora(D, p) {
     ]);
   } else if (a.tipo === "rever_proposta") {  /* revisor (18/12): quem não quer renovar encerra aqui mesmo */
     botoes = el("div", { "class": "agora-botoes" }, [
-      botao("Rever proposta", { "class": "bt cheio", k: "ag-rever" }, function () { abrirItem(it); }),
+      botao("Rever proposta", { "class": "bt cheio", k: "ag-rever" }, function () { location.hash = "#/proposta/" + a.contato_id; }),
       botao("Encerrar", { k: "ag-encerrar" }, function () { saiE(card, function () { H.entra = true; encerrarProposta(it); }); }),
       botao("Depois", { k: "ag-depois" }, function () { folhaDepois(D, it); })
     ]);

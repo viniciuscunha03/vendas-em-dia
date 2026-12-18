@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RdXfINfCcwDrDy6gSITLkGhOjrNwB6dmTwvR4H3zQEc='; style-src 'sha256-O2StG/pRiy3ShqWG1Q2drtxE1uLFLlEp8MX26Y+T/p8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-e1CYc/0+VVQ419r8nok2OJ+QnGRj+G7T2fHpJ21otno='; style-src 'sha256-O2StG/pRiy3ShqWG1Q2drtxE1uLFLlEp8MX26Y+T/p8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -1937,7 +1937,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       if (usados[cid]) {  /* igual ao servidor: na frente do motivo do item de contato ou e-mail; sem ele, linha própria */
         var alvo = null;
         blocos.some(function (b) { return b.itens.some(function (it) { if (it.acao.contato_id === cid && (it.acao.tipo === "contato" || it.acao.tipo === "email")) { alvo = it; return true; } return false; }); });
-        if (alvo) { if (alvo.motivo.indexOf("Proposta ") !== 0) alvo.motivo = motivo + ". " + alvo.motivo; return; }
+        if (alvo) { if (alvo.motivo.indexOf("Proposta ") !== 0) alvo.motivo = motivo + ". " + alvo.motivo; if (alvo.acao.tipo === "contato") alvo.acao.negocio_id = n.id; return; }
       }
       {
         usados[cid] = 1;
@@ -5098,8 +5098,7 @@ function abrirItem(it) {
   else if (a.tipo === "pos" || a.tipo === "preparar") location.hash = "#/reunioes/" + a.evento_id;
   else if (a.tipo === "cobranca") folhaCobranca(a.combinado_id);
   else if (a.tipo === "fechar") folhaFecharDia();
-  else if (a.tipo === "rever_proposta") location.hash = "#/proposta/" + a.contato_id;
-  else if (a.tipo === "decidir_proposta") folhaProposta(it);
+  else if (a.tipo === "decidir_proposta" || a.tipo === "rever_proposta") folhaProposta(it);  /* usuária de teste (18/12): a vencida também mostra o Encerrar */
   else if (a.tipo === "evento" && !a.contato_id) location.hash = "#/agenda";
   else if (a.contato_id) location.hash = "#/clientes/" + a.contato_id;
   else location.hash = "#/agenda";
@@ -5125,11 +5124,12 @@ function folhaProposta(it) {
   var t = it.acao.tipo, ops;
   function ir(fn) { return function () { fecharFolha(); fn(); }; }
   var encerrar = opcao("Encerrar", "Sai das propostas em aberto", ir(function () { encerrarProposta(it); }), { k: "pr-encerrar" });
-  if (t === "decidir_proposta") ops = [encerrar, opcao("Esperar mais", "Lembra de novo em uma semana", ir(function () { marcar(it.id, "feito", "Esperar mais: " + it.titulo); }), { k: "pr-esperar" })];
-  else if (t === "rever_proposta") ops = [opcao("Rever", "Montar com validade nova", ir(function () { abrirItem(it); }), { k: "pr-rever" }), encerrar];
-  else ops = [opcao("Sem resposta", "Lembra de novo em uma semana", ir(function () { marcar(it.id, "sem_resposta", "Sem resposta: " + it.titulo); }), { k: "pr-sem" }),
-    opcao("Respondeu", "Não pede para cobrar mais", ir(function () { marcar(it.id, "feito", "Respondeu: " + it.titulo); }), { k: "pr-respondeu" })];
-  abrirFolha(it.titulo, [el("p", { "class": "motivo", text: it.motivo }), el("div", { "class": "opcoes" }, ops)]);
+  if (t === "decidir_proposta") ops = [encerrar, opcao("Esperar mais", "Lembra em uma semana", ir(function () { marcar(it.id, "feito", "Esperar mais: " + it.titulo); }), { k: "pr-esperar" })];
+  else if (t === "rever_proposta") ops = [opcao("Rever", "Montar com validade nova", ir(function () { location.hash = "#/proposta/" + it.acao.contato_id; }), { k: "pr-rever" }), encerrar];
+  else ops = [opcao("Cobrei, sem resposta", null, ir(function () { marcar(it.id, "sem_resposta", "Sem resposta: " + it.titulo); }), { k: "pr-sem" }),
+    opcao("Respondeu", null, ir(function () { marcar(it.id, "feito", "Respondeu: " + it.titulo); }), { k: "pr-respondeu" })];
+  var nota = t === "contato" ? "Sem resposta, a proposta volta em uma semana. Respondeu, ela sai da cobrança." : "";
+  abrirFolha(it.titulo, [el("p", { "class": "motivo", text: it.motivo }), nota ? el("p", { "class": "nota", text: nota }) : null, el("div", { "class": "opcoes" }, ops)]);
 }
 function daProposta(it) { return it.acao.tipo === "rever_proposta" || it.acao.tipo === "decidir_proposta" || (it.acao.tipo === "contato" && !!it.acao.negocio_id); }
 
@@ -5406,7 +5406,7 @@ function cartaoAgora(D, p) {
     ]);
   } else if (a.tipo === "rever_proposta") {  /* revisor (18/12): quem não quer renovar encerra aqui mesmo */
     botoes = el("div", { "class": "agora-botoes" }, [
-      botao("Rever proposta", { "class": "bt cheio", k: "ag-rever" }, function () { abrirItem(it); }),
+      botao("Rever proposta", { "class": "bt cheio", k: "ag-rever" }, function () { location.hash = "#/proposta/" + a.contato_id; }),
       botao("Encerrar", { k: "ag-encerrar" }, function () { saiE(card, function () { H.entra = true; encerrarProposta(it); }); }),
       botao("Depois", { k: "ag-depois" }, function () { folhaDepois(D, it); })
     ]);

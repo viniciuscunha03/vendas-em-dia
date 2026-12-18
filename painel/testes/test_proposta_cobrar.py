@@ -220,6 +220,23 @@ class TestCobrancaComLimite(unittest.TestCase):
         decidir = "Encerrar a proposta? 3 cobranças sem resposta"
         self.assertEqual(vistos, [decidir, None, None, decidir])
 
+    def test_linha_juntada_tambem_pergunta(self):
+        """Revisor (18/12): na Aurora, a proposta vai na frente do retorno; a linha leva o negócio, para a caixa perguntar em vez
+        de marcar Respondeu, e Sem resposta nela faz a proposta voltar como segunda cobrança."""
+        passos = [["POST", "/api/clientes/1/proposta/rascunho", self.LONGA], ["POST", "/api/clientes/1/proposta/email", {}],
+                  ["POST", "/api/caixa/13/enviar", {"corpo": "Segue a proposta."}], ["POST", "/api/relogio", {"dias": 7}], ["GET", "/api/hoje"],
+                  ["POST", "/api/hoje", {"estados": {"c-1": "sem_resposta"}}], ["POST", "/api/relogio", {"dias": 14}], ["GET", "/api/hoje"]]
+        p = apoio.painel()
+        py = [chamar(p, *x) for x in passos]
+        linha = [i for b in py[4][1]["blocos"] for i in b["itens"] if i["id"] == "c-1"][0]
+        self.assertTrue(linha["motivo"].startswith("Proposta sem resposta há 7 dias. "), linha["motivo"])
+        self.assertTrue(linha["acao"].get("negocio_id"), linha["acao"])
+        motivos = [i["motivo"] for b in py[7][1]["blocos"] for i in b["itens"] if i["acao"].get("contato_id") == 1]
+        self.assertTrue(any(self.NOVA in m for m in motivos), motivos)
+        if shutil.which("node"):
+            js = js_passos(passos)
+            self.assertEqual((py[4][1], py[7][1]), (js[4], js[7]))
+
     def test_encerrar_tira_do_dia(self):
         p = apoio.painel()
         for x in self.passos()[:-4]:

@@ -593,7 +593,7 @@
       if (usados[cid]) {  /* igual ao servidor: na frente do motivo do item de contato ou e-mail; sem ele, linha própria */
         var alvo = null;
         blocos.some(function (b) { return b.itens.some(function (it) { if (it.acao.contato_id === cid && (it.acao.tipo === "contato" || it.acao.tipo === "email")) { alvo = it; return true; } return false; }); });
-        if (alvo) { if (alvo.motivo.indexOf("Proposta ") !== 0) alvo.motivo = motivo + ". " + alvo.motivo; return; }
+        if (alvo) { if (alvo.motivo.indexOf("Proposta ") !== 0) alvo.motivo = motivo + ". " + alvo.motivo; if (alvo.acao.tipo === "contato") alvo.acao.negocio_id = n.id; return; }
       }
       {
         usados[cid] = 1;

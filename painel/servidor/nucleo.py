@@ -868,6 +868,8 @@ class Painel(Reunioes):
                 if alvo:
                     if not alvo["motivo"].startswith("Proposta "):
                         alvo["motivo"] = "%s. %s" % (motivo, alvo["motivo"])
+                    if alvo["acao"]["tipo"] == "contato":  # revisor (18/12): a caixa dessa linha também pergunta, não marca Respondeu
+                        alvo["acao"]["negocio_id"] = n["id"]
                     continue
             usados.add(cid)
             its.append(item("c-%d" % cid, self.nome_cliente(c), motivo, "hoje", 10,
