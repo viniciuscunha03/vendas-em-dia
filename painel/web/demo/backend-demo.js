@@ -867,6 +867,7 @@
     var msgs = todos("mensagens", function (m) { return m.conversa_id === cv.id; }, porChaves("quando", "id"));
     var ult = msgs.length ? msgs[msgs.length - 1] : null;
     var trecho = (ult ? ult.corpo : "").replace(/\n/g, " ");
+    if (soRascunho(cv)) { ult = null; trecho = "Rascunho: " + cv.rascunho.replace(/\n/g, " "); }  /* igual ao servidor (usuária de teste, 18/12) */
     var r = { id: cv.id, assunto: cv.assunto, de: cli ? cli.nome : (cv.outro_nome || cv.outro_email), cliente: cli, trecho: ((ult && ult.minha ? "Você: " : "") + trecho).slice(0, 110),
       quando: cv.ultima_em, quando_rotulo: rotuloQuando(cv.ultima_em, h), rascunho: !!cv.rascunho, estado: cv.estado };
     if (cv.estado === "precisa") {  /* tarefa 10: quanto tempo espera, só em horas de expediente */

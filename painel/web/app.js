@@ -942,6 +942,8 @@ function folhaFecharDia() {
       agir("POST", "/api/hoje", { estados: e, fechado: hh(D.agoraM), rotulo: "Dia fechado" });
     })
   ]);
+  /* usuária de teste (18/12): o foco no Fechar o dia, lá embaixo, abria a folha rolada para o fim; ela começa pelo que fez */
+  FOLHA.scrollTop = 0;
 }
 function folhaPrioridades(p) {
   abrirFolha("Prioridades sugeridas", [

@@ -179,10 +179,16 @@ class TestManhaSeguinte(unittest.TestCase):
         pos = self.pedir(["POST", "/api/pos/1/confirmar", {"campos": conteudo, "quais": ["resumo", "email"], "encerrar": True}], ["GET", "/api/pos/1"])
         ver = ["GET", "/api/caixa/%d" % pos["rascunho_id"]]
         self.assertEqual(self.pedir(ver)["rascunho_reuniao"], "hoje")
+        # usuária de teste (18/12): na lista da Caixa, a linha mostra o e-mail por mandar, não a mensagem antiga
+        linhas = [c for g in self.pedir(["GET", "/api/caixa"])["grupos"] for c in g["conversas"] if c["id"] == pos["rascunho_id"]]
+        self.assertTrue(linhas[0]["trecho"].startswith("Rascunho: " + conteudo["email"]["corpo"][:20]), linhas[0]["trecho"])
         self.assertEqual(self.pedir(AMANHA, ver)["rascunho_reuniao"], "ontem, 07/12")
         self.assertEqual(self.pedir(["POST", "/api/relogio", {"dias": 2}], ver)["rascunho_reuniao"], "em 07/12")
         if shutil.which("node"):
             passos = list(AURORA_PRONTA) + [["POST", "/api/pos/1/confirmar", {"campos": conteudo, "quais": ["resumo", "email"], "encerrar": True}], ver, AMANHA, ver]
+            caixa = list(AURORA_PRONTA) + [["POST", "/api/pos/1/confirmar", {"campos": conteudo, "quais": ["resumo", "email"], "encerrar": True}], ["GET", "/api/caixa"]]
+            self.p = apoio.painel()
+            self.assertEqual(self.pedir(*caixa), js_passos(caixa)[-1])
             self.assertEqual([x.get("rascunho_reuniao") for x in js_passos(passos) if "rascunho_reuniao" in x], ["hoje", "ontem, 07/12"])
 
     def test_passo_feito_pergunta_o_combinado(self):

@@ -210,6 +210,8 @@ def rodar(b, largo, falhas):
     # sobra de 17/12: no Fechar o dia, cada lista mostra o cliente numa linha só, com o que fica de cada item
     ir("#/hoje", "[data-k=topo-fechar]")
     pg.click("[data-k=topo-fechar]")
+    pg.wait_for_timeout(300)
+    conferir(pg.evaluate("() => document.getElementById('folha').scrollTop") == 0, "o Fechar o dia abre rolado para o fim")
     pg.click("[data-k=fechar-quais]")
     pg.wait_for_timeout(300)
     nomes = pg.locator("#folha .ficam-urg li b, #folha .quais-ficam li b").all_inner_texts()

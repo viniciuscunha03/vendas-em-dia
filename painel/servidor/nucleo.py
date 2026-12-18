@@ -1221,6 +1221,8 @@ class Painel(Reunioes):
         msgs = self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id")
         ult = msgs[-1] if msgs else None
         trecho = (ult["corpo"] if ult else "").replace("\n", " ")
+        if self._so_rascunho(cv):  # usuária de teste (18/12): a linha mostrava a mensagem antiga, não o e-mail que falta mandar
+            ult, trecho = None, "Rascunho: " + cv["rascunho"].replace("\n", " ")
         r = {"id": cv["id"], "assunto": cv["assunto"], "de": cli["nome"] if cli else (cv["outro_nome"] or cv["outro_email"]),
              "cliente": cli, "trecho": (("Você: " if ult and ult["minha"] else "") + trecho)[:110],
              "quando": cv["ultima_em"], "quando_rotulo": u.rotulo_quando(cv["ultima_em"], hoje),
