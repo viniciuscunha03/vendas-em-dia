@@ -32,6 +32,8 @@ SAI = [(AURORA, "MARTA, a aurora, o emporio  aurora e o @emporioaurora fecharam.
        (AURORA, "Meu número é 11.988.887.777 ou 988.887.777.", ["988.887", "887.777"]),
        # sobra de 17/12: com vírgula no lugar do traço, o telefone passava como número decimal
        (AURORA, "Zap 11 98888,7777, fixo 3222,1234 ou 988.887,7777.", ["98888", "7777", "3222", "1234", "988.887"]),
+       # auditor (18/12): CNPJ com pontos e barra e telefone com vírgula e espaço passavam
+       (AURORA, "CNPJ 12.345.678/0001-90, CPF 123.456.789-09 e zap 11 98888, 7777.", ["12.345", "0001", "456.789", "98888", "7777"]),
        (("Cantina da Gio", "Gio Reis"), "falei com a gio e a cantina da gio fechou; a dona Reis ligou", ["gio", "Reis"]),
        (AURORA, "a lins confirmou; liga no onze; noventa e oito; oitenta e oito; setenta e sete", ["lins", "noventa"]),
        # revisor (17/12): o primeiro nome curto sai sempre, mesmo quando é palavra do dia a dia

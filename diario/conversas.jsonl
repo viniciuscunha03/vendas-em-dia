@@ -597,3 +597,5 @@
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:45", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 2: achou a proposta no meio dos atrasados, depois do atraso da entrega; no último dia nada destaca."}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:48", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir 381ea30: proposta perto de vencer com linha própria, valor e urgente no último dia."}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:49", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (381ea30): proposta perto de vencer com linha própria e valor."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 4, "hora": "06:52", "de": "sessao", "para": "auditor", "tipo": "pedido", "texto": "Auditar o dia de 18/12: verdade dos relatos, regras, segurança, fidelidade ao produto e consumo."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 4, "hora": "06:52", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Supervisão da Sala de comando com os arquivos de agora."}

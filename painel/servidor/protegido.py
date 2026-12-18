@@ -23,6 +23,10 @@ _PARTE_FALADA = re.compile(r"\b(?:(" + _DOIS + r")|" + _ALGARISMO + r")\b", re.I
 # data, hora, dinheiro e milhar (até 99 milhões: com mais algarismos é telefone escrito com ponto; decimal com até 3 casas,
 # porque "98888,7777" é telefone) ficam legíveis: a busca de telefone só olha o que sobra entre eles
 _FICA = re.compile(r"((?<!\d)(?<!\d\.)(?:\d{4}-\d{2}-\d{2}|\d{1,2}([/.-])\d{1,2}\2\d{4}|\d{1,2}:\d{2}(?::\d{2})?|(?:\d{1,2}(?:\.\d{3}){2}|\d{1,3}\.\d{3})(?:,\d{1,3})?|\d{1,6},\d{1,3})(?![\d]|[.,-]\d))")
+# auditor (18/12): CPF e CNPJ com pontos e barra ("12.345.678/0001-90") e telefone com vírgula e espaço ("98888, 7777")
+# passavam; saem antes de tudo, como número. O mesmo padrão de documento do painel (util._DOC)
+_DOCUMENTO = re.compile(r"(?<!\d)(\d{3}\.?\d{3}\.?\d{3}-?\d{2}|\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2})(?!\d)")
+_FONE_VIRGULA = re.compile(r"(?<!\d)(?:\(?\d{2}\)?\s?)?\d{4,5},\s?\d{4}(?!\d)")
 _MARCA = re.compile(r"\{([a-z_]+?)(_\d+)?\}", re.I)
 _TIPOS_DE_MARCA = {"cliente", "nome", "nome_completo", "sobrenome", "numero", "email", "site"}
 _LIGACOES = {"da", "de", "do", "das", "dos", "e", "a", "o"}
@@ -101,6 +105,8 @@ class Protecao:
         texto = unicodedata.normalize("NFC", str(texto or ""))
         for padrao, tipo in ((_EMAIL, "email"), (_SITE, "site")):
             texto = padrao.sub(lambda m: self._marca(tipo, m.group(0)), texto)
+        for padrao in (_DOCUMENTO, _FONE_VIRGULA):
+            texto = padrao.sub(lambda m: self._marca("numero", m.group(0)), texto)
         texto = _FALADO.sub(lambda m: self._marca("numero", m.group(0)) if _algarismos_falados(m.group(0)) >= 7 else m.group(0), texto)
         partes, fim = [], 0
         for fica in [*_FICA.finditer(texto), None]:
