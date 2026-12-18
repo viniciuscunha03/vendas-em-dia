@@ -571,3 +571,7 @@
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:59", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi cf950d7: a proposta levada à Caixa fica presa no celular, sem desfazer nem trocar."}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:01", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir bfc9459: levar de novo troca o texto da proposta que ainda não saiu."}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:02", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (bfc9459): tarefa 18, etapa 1 inteira, da ficha ao rascunho na Caixa."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:05", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir a etapa 2: enviou, o painel sabe (negócio, ficha, sem pergunta do atraso)."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:05", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "texto": "Mandar a proposta da Aurora e conferir a ficha e o Funil depois."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:06", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi c2d820b: o valor no Funil vinha do rascunho de agora, não do e-mail que saiu."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:07", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 4: mandou e viu na ficha e no Funil; queria o valor junto da frase Proposta enviada."}

@@ -149,7 +149,7 @@ def rodar(b, largo, falhas):
     conferir(pg.locator("[data-k=conv-passo-sim]").count() == 0 and "resolve o próximo passo" not in pg.inner_text("main").lower(), "depois de mandar a proposta, pergunta se resolveu o atraso")
     pg.evaluate("() => { location.hash = '#/clientes/1'; }")
     pg.wait_for_selector("[data-k=f-proposta-enviada]")
-    conferir(pg.inner_text("[data-k=f-proposta-enviada]") == "Proposta enviada em 07/12." and pg.inner_text("[data-k=f-proposta]") == "Montar outra proposta",
+    conferir(pg.inner_text("[data-k=f-proposta-enviada]") == "Proposta de R$ 4.860,00 enviada em 07/12." and pg.inner_text("[data-k=f-proposta]") == "Montar outra proposta",
              "a ficha não diz que a proposta saiu: %s" % pg.inner_text("[data-k=f-proposta]"))
     conferir("4.860" in pg.inner_text("main"), "o valor da proposta não aparece na ficha")
     # quem pediu para não ser chamado não tem o botão

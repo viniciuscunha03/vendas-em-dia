@@ -414,14 +414,15 @@ class Painel(Reunioes):
             cv = self.reg.um("conversas", i)
             if cv and cv["origem"] == "proposta" and cv["rascunho"]:
                 with self.reg.grupo("Proposta trocada no e-mail"):
-                    self.reg.atualizar("conversas", cv["id"], {"rascunho": p["texto"]})
+                    self.reg.atualizar("conversas", cv["id"], {"rascunho": p["texto"], "proposta_centavos": p["conta"]["total"]})
                 return {"ok": True, "mensagem": "Proposta trocada na Caixa. Confira e toque em Enviar", "desfazer": True, "conversa_id": cv["id"]}
         # revisor (18/12): conversa nova, com o assunto da proposta, e não a resposta da reunião
         c_ = self.reg.um("contatos", cid)
         with self.reg.grupo("Proposta levada ao e-mail"):  # o Desfazer tira a conversa da Caixa
             cvid = self.reg.inserir("conversas", {"gmail_thread_id": "", "assunto": "Proposta " + self.empresa, "categoria": "principal",
                                                   "estado": "precisa", "ultima_em": self.agora(), "outro_nome": c_["nome"],
-                                                  "outro_email": c_["email"], "rascunho": p["texto"], "rascunho_dia": "", "origem": "proposta"})
+                                                  "outro_email": c_["email"], "rascunho": p["texto"], "rascunho_dia": "", "origem": "proposta",
+                                                  "proposta_centavos": p["conta"]["total"]})
             self.reg.associar("conversa", cvid, "contato", cid)
         return {"ok": True, "mensagem": "Proposta no e-mail, como rascunho. Confira e toque em Enviar", "desfazer": True, "conversa_id": cvid}
 
@@ -1400,24 +1401,20 @@ class Painel(Reunioes):
             if s:
                 self.reg.atualizar("sugestoes", s["id"], {"estado": "confirmada"})
             if cv["origem"] == "proposta" and cli:
-                self._proposta_enviada(cli)
+                self._proposta_enviada(cli, cv["proposta_centavos"])
         r = {"ok": True, "mensagem": "E-mail enviado (simulação)" if self.con["email"].estado == "simulado" else "E-mail enviado", "desfazer": True}
         # usuária de teste (18/12): mandar a proposta não resolve o atraso; a pergunta do próximo passo não cabe aqui
         passo = self._passo_vencido(cli) if cli and cv["origem"] != "proposta" else ""
         return dict(r, cumprir={"passo": True, "texto": passo}) if passo else r
 
-    def _proposta_enviada(self, cid):
+    def _proposta_enviada(self, cid, centavos):
         """Tarefa 18, etapa 2: a proposta saiu, o painel sabe. O negócio aberto do cliente (ou um novo) vai para
         Proposta enviada (Oferta enviada no roteiro do consumidor) com o valor da proposta. Dentro do passo do envio:
         o Desfazer do e-mail desfaz isto junto."""
         c = self.reg.um("contatos", cid)
-        rasc = self.reg.pref("proposta:%d" % cid)
-        if not rasc:
-            return
-        conta = prop.calcular(rasc["itens"], None, self._tabela_de_precos(), 0, frete_centavos=rasc["frete"])
         funil = c["roteiro"] if c["roteiro"] in self.funis else "lojistas"
         etapa = "Oferta enviada" if funil == "consumidor" else "Proposta enviada"
-        valor = conta["total"] / 100
+        valor = centavos / 100  # o total do e-mail que saiu, não o do rascunho de agora (revisor, 18/12)
         abertos = [n for n in (self.reg.um("negocios", i) for i in self.reg.associados("contato", cid, "negocio"))
                    if n and n["etapa"] not in ("Encerrado", "Ativo", "Comprou")]
         if abertos:
@@ -1431,15 +1428,16 @@ class Painel(Reunioes):
     def _proposta_da_ficha(self, cid):
         """O que a ficha diz da proposta: o rascunho guardado e o último envio. Rascunho mais novo que o envio é proposta nova."""
         rasc = self.reg.pref("proposta:%d" % cid)
-        enviada = ""
+        enviada, valor = "", 0
         for i in self.reg.associados("contato", cid, "conversa"):
             cv = self.reg.um("conversas", i)
             if cv and cv["origem"] == "proposta":
                 ms = [m for m in self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id") if m["minha"]]
                 if ms and ms[-1]["quando"] > enviada:
-                    enviada = ms[-1]["quando"]
+                    enviada, valor = ms[-1]["quando"], cv["proposta_centavos"]
         nova = bool(rasc) and (not enviada or rasc["salvo_em"] > enviada)
-        return {"rascunho": u.ddmm(rasc["salvo_em"]) if nova else "", "enviada": u.ddmm(enviada) if enviada else ""}
+        return {"rascunho": u.ddmm(rasc["salvo_em"]) if nova else "", "enviada": u.ddmm(enviada) if enviada else "",
+                "valor_rotulo": prop.rotulo(valor) if enviada else ""}
 
     def _passo_vencido(self, cid):
         """Usuária de teste (17/12): respondeu o e-mail da Loja Ninho e, no dia seguinte, foi cobrada do retorno que era aquele

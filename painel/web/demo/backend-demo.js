@@ -102,7 +102,7 @@
     negocios: { valor: 0, etapa_desde: "", criado_em: "", hubspot_id: "" },
     atividades: { titulo: "", corpo: "", quando: "", vence: "", feito: 1, feito_em: "", origem: "painel", resultado: "", hubspot_id: "", gmail_thread_id: "", google_event_id: "", whatsapp_id: "" },
     associacoes: {}, pedidos: { numero: "", situacao: "", itens: "[]" },
-    conversas: { gmail_thread_id: "", assunto: "", categoria: "principal", estado: "precisa", ultima_em: "", outro_nome: "", outro_email: "", rascunho: "", rascunho_dia: "", origem: "" },
+    conversas: { gmail_thread_id: "", assunto: "", categoria: "principal", estado: "precisa", ultima_em: "", outro_nome: "", outro_email: "", rascunho: "", rascunho_dia: "", origem: "", proposta_centavos: 0 },
     mensagens: { externo_id: "", de: "", nome: "", quando: "", corpo: "", minha: 0 },
     eventos: { google_event_id: "", titulo: "", local: "", registrado: 0, tipo: "", convite: "" },
     sugestoes: { estado: "nova", gravados: "[]" }, plano: {},
@@ -934,7 +934,7 @@
       atualizar("conversas", cv.id, { estado: "aguardando", ultima_em: agora(), rascunho: "", gmail_thread_id: cv.gmail_thread_id || env.thread_id });
       novaAtividade("email", "E-mail: " + cv.assunto, texto, cli, null, { origem: "gmail", externos: { gmail_thread_id: env.thread_id } });
       var s = achar("sugestoes", { chave: "resposta_email:conversa:" + cv.id }); if (s) atualizar("sugestoes", s.id, { estado: "confirmada" });
-      if (cv.origem === "proposta" && cli) propostaEnviada(cli);
+      if (cv.origem === "proposta" && cli) propostaEnviada(cli, cv.proposta_centavos);
     });
     var r = { ok: true, mensagem: "E-mail enviado (simulação)", desfazer: true }, passo = cli && cv.origem !== "proposta" ? passoVencido(cli) : "";
     return passo ? Object.assign(r, { cumprir: { passo: true, texto: passo } }) : r;
@@ -2809,11 +2809,9 @@
       "Proposta válida até " + ddmmaaaa(cond.validade) + ".", "", F.vendedor + ", " + F.empresa);
     return l.join("\n");
   }
-  function propostaEnviada(cid) {  /* igual a nucleo._proposta_enviada */
-    var c = um("contatos", cid), rasc = pref("proposta:" + cid, null);
-    if (!rasc) return;
-    var conta = propCalcular(rasc.itens, null, propTabela(), 0, rasc.frete);
-    var funil = FUNIS[c.roteiro] ? c.roteiro : "lojistas", etapa = funil === "consumidor" ? "Oferta enviada" : "Proposta enviada", valor = conta.total / 100;
+  function propostaEnviada(cid, centavos) {  /* igual a nucleo._proposta_enviada */
+    var c = um("contatos", cid);
+    var funil = FUNIS[c.roteiro] ? c.roteiro : "lojistas", etapa = funil === "consumidor" ? "Oferta enviada" : "Proposta enviada", valor = centavos / 100;
     var abertos = associados("contato", cid, "negocio").map(function (i) { return um("negocios", i); }).filter(function (n) { return n && ["Encerrado", "Ativo", "Comprou"].indexOf(n.etapa) < 0; });
     if (abertos.length) {
       var n = abertos.slice().sort(porChaves("-etapa_desde", "-id"))[0];
@@ -2824,14 +2822,14 @@
     }
   }
   function propostaDaFicha(cid) {  /* igual a nucleo._proposta_da_ficha */
-    var rasc = pref("proposta:" + cid, null), enviada = "";
+    var rasc = pref("proposta:" + cid, null), enviada = "", valor = 0;
     associados("contato", cid, "conversa").forEach(function (i) {
       var cv = um("conversas", i); if (!cv || cv.origem !== "proposta") return;
       var ms = todos("mensagens", function (m) { return m.conversa_id === cv.id && m.minha; }, porChaves("quando", "id"));
-      if (ms.length && ms[ms.length - 1].quando > enviada) enviada = ms[ms.length - 1].quando;
+      if (ms.length && ms[ms.length - 1].quando > enviada) { enviada = ms[ms.length - 1].quando; valor = cv.proposta_centavos; }
     });
     var nova = !!rasc && (!enviada || rasc.salvo_em > enviada);
-    return { rascunho: nova ? ddmm(rasc.salvo_em) : "", enviada: enviada ? ddmm(enviada) : "" };
+    return { rascunho: nova ? ddmm(rasc.salvo_em) : "", enviada: enviada ? ddmm(enviada) : "", valor_rotulo: enviada ? propRotulo(valor) : "" };
   }
   function propCliente(cid) { var c = contato(cid); if (naoChamarDe(c)) throw new Erro("Este cliente pediu para não ser chamado: sem proposta.", 409); return c; }
   function proposta(cid) {  /* igual a nucleo.proposta */
@@ -2860,11 +2858,11 @@
     if (!c.email) throw new Erro("Este cliente não tem e-mail na ficha.");
     var ja = associados("contato", +cid, "conversa").map(function (i) { return um("conversas", i); }).filter(function (cv) { return cv && cv.origem === "proposta" && cv.rascunho; })[0];
     if (ja) {  /* igual ao servidor: levar de novo troca o texto */
-      grupo("Proposta trocada no e-mail", function () { atualizar("conversas", ja.id, { rascunho: p.texto }); });
+      grupo("Proposta trocada no e-mail", function () { atualizar("conversas", ja.id, { rascunho: p.texto, proposta_centavos: p.conta.total }); });
       return { ok: true, mensagem: "Proposta trocada na Caixa. Confira e toque em Enviar", desfazer: true, conversa_id: ja.id };
     }
     var id; grupo("Proposta levada ao e-mail", function () {
-      id = inserir("conversas", { gmail_thread_id: "", assunto: "Proposta " + F.empresa, categoria: "principal", estado: "precisa", ultima_em: agora(), outro_nome: c.nome, outro_email: c.email, rascunho: p.texto, rascunho_dia: "", origem: "proposta" });
+      id = inserir("conversas", { gmail_thread_id: "", assunto: "Proposta " + F.empresa, categoria: "principal", estado: "precisa", ultima_em: agora(), outro_nome: c.nome, outro_email: c.email, rascunho: p.texto, rascunho_dia: "", origem: "proposta", proposta_centavos: p.conta.total });
       associar("conversa", id, "contato", +cid);
     });
     return { ok: true, mensagem: "Proposta no e-mail, como rascunho. Confira e toque em Enviar", desfazer: true, conversa_id: id };
