@@ -1996,7 +1996,9 @@ function blocoPorQue(f, escreveu) {
     pr ? link([icone("reuniao", 18), "Preparar a reunião de " + pr.data_rotulo + ", " + pr.inicio], "#/reunioes/" + pr.id, { "class": "bt quieto pequeno", k: "f-preparar" }) : null,
     /* tarefa 18: montar a proposta a partir da ficha; quem pediu para não ser chamado não recebe proposta */
     /* usuária de teste (18/12): passava despercebido e a ficha não dizia que havia rascunho */
-    f.nao_chamar ? null : link([icone("nota", 18), f.proposta_rascunho ? "Continuar a proposta de " + f.proposta_rascunho : "Montar proposta"], "#/proposta/" + f.id,
+    /* tarefa 18, etapa 2 (usuária de teste, 18/12): a ficha diz quando a proposta saiu */
+    f.proposta && f.proposta.enviada ? el("p", { "class": "nota", k: "f-proposta-enviada", text: "Proposta enviada em " + f.proposta.enviada + "." }) : null,
+    f.nao_chamar ? null : link([icone("nota", 18), f.proposta && f.proposta.rascunho ? "Continuar a proposta de " + f.proposta.rascunho : f.proposta && f.proposta.enviada ? "Montar outra proposta" : "Montar proposta"], "#/proposta/" + f.id,
       { "class": "bt contorno pequeno", k: "f-proposta" })]);
 }
 /* pedidos dentro de Antes de ligar: total do ano e os anteriores ao último (o último já está no alto do bloco) */

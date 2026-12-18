@@ -1399,9 +1399,47 @@ class Painel(Reunioes):
             s = self.reg.achar("sugestoes", chave="resposta_email:conversa:%d" % cv["id"])
             if s:
                 self.reg.atualizar("sugestoes", s["id"], {"estado": "confirmada"})
+            if cv["origem"] == "proposta" and cli:
+                self._proposta_enviada(cli)
         r = {"ok": True, "mensagem": "E-mail enviado (simulação)" if self.con["email"].estado == "simulado" else "E-mail enviado", "desfazer": True}
-        passo = self._passo_vencido(cli) if cli else ""
+        # usuária de teste (18/12): mandar a proposta não resolve o atraso; a pergunta do próximo passo não cabe aqui
+        passo = self._passo_vencido(cli) if cli and cv["origem"] != "proposta" else ""
         return dict(r, cumprir={"passo": True, "texto": passo}) if passo else r
+
+    def _proposta_enviada(self, cid):
+        """Tarefa 18, etapa 2: a proposta saiu, o painel sabe. O negócio aberto do cliente (ou um novo) vai para
+        Proposta enviada (Oferta enviada no roteiro do consumidor) com o valor da proposta. Dentro do passo do envio:
+        o Desfazer do e-mail desfaz isto junto."""
+        c = self.reg.um("contatos", cid)
+        rasc = self.reg.pref("proposta:%d" % cid)
+        if not rasc:
+            return
+        conta = prop.calcular(rasc["itens"], None, self._tabela_de_precos(), 0, frete_centavos=rasc["frete"])
+        funil = c["roteiro"] if c["roteiro"] in self.funis else "lojistas"
+        etapa = "Oferta enviada" if funil == "consumidor" else "Proposta enviada"
+        valor = conta["total"] / 100
+        abertos = [n for n in (self.reg.um("negocios", i) for i in self.reg.associados("contato", cid, "negocio"))
+                   if n and n["etapa"] not in ("Encerrado", "Ativo", "Comprou")]
+        if abertos:
+            n = max(abertos, key=lambda x: (x["etapa_desde"], x["id"]))
+            self.reg.atualizar("negocios", n["id"], {"valor": valor, "etapa": etapa, "etapa_desde": self.hoje()})
+        else:
+            nid = self.reg.inserir("negocios", {"titulo": "Proposta de " + u.ddmm(self.hoje()), "valor": valor, "funil": funil, "etapa": etapa,
+                                                "etapa_desde": self.hoje(), "criado_em": self.hoje(), "hubspot_id": ""})
+            self.reg.associar("contato", cid, "negocio", nid)
+
+    def _proposta_da_ficha(self, cid):
+        """O que a ficha diz da proposta: o rascunho guardado e o último envio. Rascunho mais novo que o envio é proposta nova."""
+        rasc = self.reg.pref("proposta:%d" % cid)
+        enviada = ""
+        for i in self.reg.associados("contato", cid, "conversa"):
+            cv = self.reg.um("conversas", i)
+            if cv and cv["origem"] == "proposta":
+                ms = [m for m in self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id") if m["minha"]]
+                if ms and ms[-1]["quando"] > enviada:
+                    enviada = ms[-1]["quando"]
+        nova = bool(rasc) and (not enviada or rasc["salvo_em"] > enviada)
+        return {"rascunho": u.ddmm(rasc["salvo_em"]) if nova else "", "enviada": u.ddmm(enviada) if enviada else ""}
 
     def _passo_vencido(self, cid):
         """Usuária de teste (17/12): respondeu o e-mail da Loja Ninho e, no dia seguinte, foi cobrada do retorno que era aquele
@@ -1700,8 +1738,8 @@ class Painel(Reunioes):
         tarefas = [x for x in linha if x["tipo"] == "tarefa" and not x["feito"] and x["id"] not in de_combinado
                    and not (esp and x["id"] == esp["tarefa_id"])]
         convs = [{"id": i, "assunto": self.reg.um("conversas", i)["assunto"]} for i in self.reg.associados("contato", cid, "conversa")]
-        rasc = self.reg.pref("proposta:%d" % cid)  # usuária de teste (18/12): a ficha não dizia que havia proposta começada
-        return dict(l, proposta_rascunho=u.ddmm(rasc["salvo_em"]) if rasc else "", cargo=c["cargo"], email=c["email"], telefone=c["telefone"], cidade=c["cidade"],
+        # usuária de teste (18/12): a ficha não dizia que havia proposta começada, nem que ela já tinha saído
+        return dict(l, proposta=self._proposta_da_ficha(cid), cargo=c["cargo"], email=c["email"], telefone=c["telefone"], cidade=c["cidade"],
                     empresa={"id": e["id"], "nome": e["nome"]} if e else None, negocios=negs,
                     pedidos={"total_12m": total, "total_rotulo": u.dinheiro(total), "quantidade": len(ano),
                              "ultimo": ({"data": ps[-1]["data"], "data_rotulo": u.ddmmaaaa(ps[-1]["data"]),

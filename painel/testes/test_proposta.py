@@ -126,6 +126,33 @@ class TestCondicoes(unittest.TestCase):
         chamar(self.p, "POST", "/api/desfazer", {})  # o Desfazer tira a conversa da Caixa
         self.assertEqual(chamar(self.p, "GET", "/api/caixa/%d" % cv["id"])[0], 404)
 
+    def test_enviou_o_painel_sabe(self):
+        """Tarefa 18, etapa 2: o e-mail da proposta saiu; o negócio vai para Proposta enviada com o valor, e a ficha diz."""
+        chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", COMPLETA)
+        cvid = chamar(self.p, "POST", "/api/clientes/1/proposta/email", {})[1]["conversa_id"]
+        texto = chamar(self.p, "GET", "/api/caixa/%d" % cvid)[1]["rascunho_texto"]
+        antes = chamar(self.p, "GET", "/api/clientes/1")[1]
+        self.assertEqual((antes["proposta"], antes["negocios"][0]["etapa"]), ({"rascunho": "07/12", "enviada": ""}, "Em conversa"))
+        st, r = chamar(self.p, "POST", "/api/caixa/%d/enviar" % cvid, {"corpo": texto})
+        self.assertEqual(st, 200, r)
+        self.assertNotIn("cumprir", r)  # a proposta não resolve o atraso da entrega (usuária de teste, 18/12)
+        f = chamar(self.p, "GET", "/api/clientes/1")[1]
+        self.assertEqual(f["proposta"], {"rascunho": "", "enviada": "07/12"})
+        self.assertEqual([(n["etapa"], n["valor"]) for n in f["negocios"]], [("Proposta enviada", 5210.0)])
+        chamar(self.p, "POST", "/api/desfazer", {})  # o Desfazer do e-mail volta o negócio junto
+        f = chamar(self.p, "GET", "/api/clientes/1")[1]
+        self.assertEqual(([(n["etapa"], n["valor"]) for n in f["negocios"]], f["proposta"]["enviada"]), ([("Em conversa", 4800.0)], ""))
+
+    def test_sem_negocio_aberto_nasce_um(self):
+        c = [x for x in self.p.reg.todos("contatos") if x["email"] and not self.p.nao_chamar(x)
+             and not self.p.reg.associados("contato", x["id"], "negocio") and self.p.pedidos_de(x["id"])][0]
+        corpo = dict(COMPLETA, itens=[{"codigo": "SC-03", "quantidade": 100}])
+        chamar(self.p, "POST", "/api/clientes/%d/proposta/rascunho" % c["id"], corpo)
+        cvid = chamar(self.p, "POST", "/api/clientes/%d/proposta/email" % c["id"], {})[1]["conversa_id"]
+        chamar(self.p, "POST", "/api/caixa/%d/enviar" % cvid, {"corpo": chamar(self.p, "GET", "/api/caixa/%d" % cvid)[1]["rascunho_texto"]})
+        ns = chamar(self.p, "GET", "/api/clientes/%d" % c["id"])[1]["negocios"]
+        self.assertEqual([(n["titulo"], n["etapa"], n["valor"]) for n in ns], [("Proposta de 07/12", "Oferta enviada" if c["roteiro"] == "consumidor" else "Proposta enviada", 540.0)])
+
     def test_item_sem_preco_nao_tem_texto(self):
         chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, itens=[{"codigo": "SC-99", "produto": "Caixa redonda", "quantidade": 3}]))
         r = chamar(self.p, "GET", "/api/clientes/1/proposta")[1]
@@ -201,7 +228,8 @@ class TestIgualNaDemonstracao(unittest.TestCase):
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, itens=[{"codigo": "SC-03", "quantidade": 1}])], ["GET", "/api/clientes/1/proposta"],
                   ["POST", "/api/clientes/1/proposta/email", {}],
                   ["POST", "/api/clientes/1/proposta/rascunho", COMPLETA], ["POST", "/api/clientes/1/proposta/email", {}], ["POST", "/api/clientes/1/proposta/email", {}],
-                  ["GET", "/api/caixa"],
+                  ["GET", "/api/caixa"], ["GET", "/api/clientes/1"], ["POST", "/api/caixa/13/enviar", {"corpo": "Oi, Marta! Segue a proposta."}],
+                  ["GET", "/api/clientes/1"], ["GET", "/api/funil"],
                   ["POST", "/api/relogio", {"dias": 10}], ["GET", "/api/clientes/1/proposta"]]
         p = apoio.painel()
         py = [chamar(p, *x)[1] for x in passos]

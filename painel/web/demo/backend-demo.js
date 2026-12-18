@@ -934,8 +934,9 @@
       atualizar("conversas", cv.id, { estado: "aguardando", ultima_em: agora(), rascunho: "", gmail_thread_id: cv.gmail_thread_id || env.thread_id });
       novaAtividade("email", "E-mail: " + cv.assunto, texto, cli, null, { origem: "gmail", externos: { gmail_thread_id: env.thread_id } });
       var s = achar("sugestoes", { chave: "resposta_email:conversa:" + cv.id }); if (s) atualizar("sugestoes", s.id, { estado: "confirmada" });
+      if (cv.origem === "proposta" && cli) propostaEnviada(cli);
     });
-    var r = { ok: true, mensagem: "E-mail enviado (simulação)", desfazer: true }, passo = cli ? passoVencido(cli) : "";
+    var r = { ok: true, mensagem: "E-mail enviado (simulação)", desfazer: true }, passo = cli && cv.origem !== "proposta" ? passoVencido(cli) : "";
     return passo ? Object.assign(r, { cumprir: { passo: true, texto: passo } }) : r;
   }
   function ligarConversa(id, c) {
@@ -1091,8 +1092,7 @@
     var esp = esperaDe(cid);
     var tarefas = linha.filter(function (x) { return x.tipo === "tarefa" && !x.feito && !deComb[x.id] && !(esp && x.id === esp.tarefa_id); });
     var ult = ps.length ? ps[ps.length - 1] : null;
-    var rascP = pref("proposta:" + cid, null);  /* igual ao servidor */
-    return Object.assign(l, { proposta_rascunho: rascP ? ddmm(rascP.salvo_em) : "", cargo: c.cargo, email: c.email, telefone: c.telefone, cidade: c.cidade, empresa: e ? { id: e.id, nome: e.nome } : null, negocios: negs,
+    return Object.assign(l, { proposta: propostaDaFicha(cid), cargo: c.cargo, email: c.email, telefone: c.telefone, cidade: c.cidade, empresa: e ? { id: e.id, nome: e.nome } : null, negocios: negs,
       pedidos: { total_12m: total, total_rotulo: dinheiro(total), quantidade: ano.length,
         ultimo: ult ? { data: ult.data, data_rotulo: ddmmaaaa(ult.data), valor_rotulo: dinheiro(ult.valor), dias: diasEntre(ult.data, h), itens: JSON.parse(ult.itens) } : null,
         giro: giroPorProduto(ps.map(function (p) { return { data: p.data, itens: JSON.parse(p.itens) }; }), h),
@@ -2808,6 +2808,30 @@
     l.push("Total: " + conta.total_rotulo, "", "Chegada: até " + ddmmaaaa(cond.chegada) + ".", "Pagamento: " + cond.pagamento.replace(/\.+$/, "") + ".",
       "Proposta válida até " + ddmmaaaa(cond.validade) + ".", "", F.vendedor + ", " + F.empresa);
     return l.join("\n");
+  }
+  function propostaEnviada(cid) {  /* igual a nucleo._proposta_enviada */
+    var c = um("contatos", cid), rasc = pref("proposta:" + cid, null);
+    if (!rasc) return;
+    var conta = propCalcular(rasc.itens, null, propTabela(), 0, rasc.frete);
+    var funil = FUNIS[c.roteiro] ? c.roteiro : "lojistas", etapa = funil === "consumidor" ? "Oferta enviada" : "Proposta enviada", valor = conta.total / 100;
+    var abertos = associados("contato", cid, "negocio").map(function (i) { return um("negocios", i); }).filter(function (n) { return n && ["Encerrado", "Ativo", "Comprou"].indexOf(n.etapa) < 0; });
+    if (abertos.length) {
+      var n = abertos.slice().sort(porChaves("-etapa_desde", "-id"))[0];
+      atualizar("negocios", n.id, { valor: valor, etapa: etapa, etapa_desde: hoje() });
+    } else {
+      var nid = inserir("negocios", { titulo: "Proposta de " + ddmm(hoje()), valor: valor, funil: funil, etapa: etapa, etapa_desde: hoje(), criado_em: hoje(), hubspot_id: "" });
+      associar("contato", cid, "negocio", nid);
+    }
+  }
+  function propostaDaFicha(cid) {  /* igual a nucleo._proposta_da_ficha */
+    var rasc = pref("proposta:" + cid, null), enviada = "";
+    associados("contato", cid, "conversa").forEach(function (i) {
+      var cv = um("conversas", i); if (!cv || cv.origem !== "proposta") return;
+      var ms = todos("mensagens", function (m) { return m.conversa_id === cv.id && m.minha; }, porChaves("quando", "id"));
+      if (ms.length && ms[ms.length - 1].quando > enviada) enviada = ms[ms.length - 1].quando;
+    });
+    var nova = !!rasc && (!enviada || rasc.salvo_em > enviada);
+    return { rascunho: nova ? ddmm(rasc.salvo_em) : "", enviada: enviada ? ddmm(enviada) : "" };
   }
   function propCliente(cid) { var c = contato(cid); if (naoChamarDe(c)) throw new Erro("Este cliente pediu para não ser chamado: sem proposta.", 409); return c; }
   function proposta(cid) {  /* igual a nucleo.proposta */

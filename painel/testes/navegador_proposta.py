@@ -139,6 +139,19 @@ def rodar(b, largo, falhas):
     conferir("Caixa redonda não tem preço na tabela" in pg.inner_text("[data-k=pt-trava]"), "item sem preço não travou")
     conferir(pg.inner_text("[data-k=pt-total-rot]") == "Total, falta preço de 1 item", "o total do pé parece completo com item sem preço")
 
+    # etapa 2: ela envia na Caixa; a ficha diz que a proposta saiu e o Funil mostra o valor
+    cv = pg.evaluate("""async () => { await api('POST', '/api/clientes/1/proposta/rascunho', {itens: [{codigo: 'SC-03', quantidade: 1000}], frete: '60,00',
+        chegada: '2026-12-15', pagamento: 'Boleto em 28 dias', validade: '2026-12-14'}); return (await api('POST', '/api/clientes/1/proposta/email', {})).conversa_id; }""")
+    pg.evaluate("i => { location.hash = '#/caixa/' + i; }", cv)
+    pg.wait_for_selector("[data-k=enviar]")
+    pg.click("[data-k=enviar]")
+    pg.wait_for_timeout(600)
+    conferir(pg.locator("[data-k=conv-passo-sim]").count() == 0 and "resolve o próximo passo" not in pg.inner_text("main").lower(), "depois de mandar a proposta, pergunta se resolveu o atraso")
+    pg.evaluate("() => { location.hash = '#/clientes/1'; }")
+    pg.wait_for_selector("[data-k=f-proposta-enviada]")
+    conferir(pg.inner_text("[data-k=f-proposta-enviada]") == "Proposta enviada em 07/12." and pg.inner_text("[data-k=f-proposta]") == "Montar outra proposta",
+             "a ficha não diz que a proposta saiu: %s" % pg.inner_text("[data-k=f-proposta]"))
+    conferir("4.860" in pg.inner_text("main"), "o valor da proposta não aparece na ficha")
     # quem pediu para não ser chamado não tem o botão
     nao = pg.evaluate("async () => (await api('GET', '/api/clientes')).clientes.filter(x => x.nao_chamar).map(x => x.id)")
     if nao:

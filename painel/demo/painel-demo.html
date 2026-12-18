@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EEv9OZ40BWc0vc7uKoum02OG6lbIaxOtwsRr0h1ymjM='; style-src 'sha256-RIqoXYdPfj9ZBfIBBP0/uTxyzyp62UMxKqc3LJG6g6I='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sJvkEwYBNigh7W232RH6l4R4diVkQPQ8Q6QUNEXBrkI='; style-src 'sha256-RIqoXYdPfj9ZBfIBBP0/uTxyzyp62UMxKqc3LJG6g6I='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2275,8 +2275,9 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       atualizar("conversas", cv.id, { estado: "aguardando", ultima_em: agora(), rascunho: "", gmail_thread_id: cv.gmail_thread_id || env.thread_id });
       novaAtividade("email", "E-mail: " + cv.assunto, texto, cli, null, { origem: "gmail", externos: { gmail_thread_id: env.thread_id } });
       var s = achar("sugestoes", { chave: "resposta_email:conversa:" + cv.id }); if (s) atualizar("sugestoes", s.id, { estado: "confirmada" });
+      if (cv.origem === "proposta" && cli) propostaEnviada(cli);
     });
-    var r = { ok: true, mensagem: "E-mail enviado (simulação)", desfazer: true }, passo = cli ? passoVencido(cli) : "";
+    var r = { ok: true, mensagem: "E-mail enviado (simulação)", desfazer: true }, passo = cli && cv.origem !== "proposta" ? passoVencido(cli) : "";
     return passo ? Object.assign(r, { cumprir: { passo: true, texto: passo } }) : r;
   }
   function ligarConversa(id, c) {
@@ -2432,8 +2433,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var esp = esperaDe(cid);
     var tarefas = linha.filter(function (x) { return x.tipo === "tarefa" && !x.feito && !deComb[x.id] && !(esp && x.id === esp.tarefa_id); });
     var ult = ps.length ? ps[ps.length - 1] : null;
-    var rascP = pref("proposta:" + cid, null);  /* igual ao servidor */
-    return Object.assign(l, { proposta_rascunho: rascP ? ddmm(rascP.salvo_em) : "", cargo: c.cargo, email: c.email, telefone: c.telefone, cidade: c.cidade, empresa: e ? { id: e.id, nome: e.nome } : null, negocios: negs,
+    return Object.assign(l, { proposta: propostaDaFicha(cid), cargo: c.cargo, email: c.email, telefone: c.telefone, cidade: c.cidade, empresa: e ? { id: e.id, nome: e.nome } : null, negocios: negs,
       pedidos: { total_12m: total, total_rotulo: dinheiro(total), quantidade: ano.length,
         ultimo: ult ? { data: ult.data, data_rotulo: ddmmaaaa(ult.data), valor_rotulo: dinheiro(ult.valor), dias: diasEntre(ult.data, h), itens: JSON.parse(ult.itens) } : null,
         giro: giroPorProduto(ps.map(function (p) { return { data: p.data, itens: JSON.parse(p.itens) }; }), h),
@@ -4149,6 +4149,30 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     l.push("Total: " + conta.total_rotulo, "", "Chegada: até " + ddmmaaaa(cond.chegada) + ".", "Pagamento: " + cond.pagamento.replace(/\.+$/, "") + ".",
       "Proposta válida até " + ddmmaaaa(cond.validade) + ".", "", F.vendedor + ", " + F.empresa);
     return l.join("\n");
+  }
+  function propostaEnviada(cid) {  /* igual a nucleo._proposta_enviada */
+    var c = um("contatos", cid), rasc = pref("proposta:" + cid, null);
+    if (!rasc) return;
+    var conta = propCalcular(rasc.itens, null, propTabela(), 0, rasc.frete);
+    var funil = FUNIS[c.roteiro] ? c.roteiro : "lojistas", etapa = funil === "consumidor" ? "Oferta enviada" : "Proposta enviada", valor = conta.total / 100;
+    var abertos = associados("contato", cid, "negocio").map(function (i) { return um("negocios", i); }).filter(function (n) { return n && ["Encerrado", "Ativo", "Comprou"].indexOf(n.etapa) < 0; });
+    if (abertos.length) {
+      var n = abertos.slice().sort(porChaves("-etapa_desde", "-id"))[0];
+      atualizar("negocios", n.id, { valor: valor, etapa: etapa, etapa_desde: hoje() });
+    } else {
+      var nid = inserir("negocios", { titulo: "Proposta de " + ddmm(hoje()), valor: valor, funil: funil, etapa: etapa, etapa_desde: hoje(), criado_em: hoje(), hubspot_id: "" });
+      associar("contato", cid, "negocio", nid);
+    }
+  }
+  function propostaDaFicha(cid) {  /* igual a nucleo._proposta_da_ficha */
+    var rasc = pref("proposta:" + cid, null), enviada = "";
+    associados("contato", cid, "conversa").forEach(function (i) {
+      var cv = um("conversas", i); if (!cv || cv.origem !== "proposta") return;
+      var ms = todos("mensagens", function (m) { return m.conversa_id === cv.id && m.minha; }, porChaves("quando", "id"));
+      if (ms.length && ms[ms.length - 1].quando > enviada) enviada = ms[ms.length - 1].quando;
+    });
+    var nova = !!rasc && (!enviada || rasc.salvo_em > enviada);
+    return { rascunho: nova ? ddmm(rasc.salvo_em) : "", enviada: enviada ? ddmm(enviada) : "" };
   }
   function propCliente(cid) { var c = contato(cid); if (naoChamarDe(c)) throw new Erro("Este cliente pediu para não ser chamado: sem proposta.", 409); return c; }
   function proposta(cid) {  /* igual a nucleo.proposta */
@@ -6301,7 +6325,9 @@ function blocoPorQue(f, escreveu) {
     pr ? link([icone("reuniao", 18), "Preparar a reunião de " + pr.data_rotulo + ", " + pr.inicio], "#/reunioes/" + pr.id, { "class": "bt quieto pequeno", k: "f-preparar" }) : null,
     /* tarefa 18: montar a proposta a partir da ficha; quem pediu para não ser chamado não recebe proposta */
     /* usuária de teste (18/12): passava despercebido e a ficha não dizia que havia rascunho */
-    f.nao_chamar ? null : link([icone("nota", 18), f.proposta_rascunho ? "Continuar a proposta de " + f.proposta_rascunho : "Montar proposta"], "#/proposta/" + f.id,
+    /* tarefa 18, etapa 2 (usuária de teste, 18/12): a ficha diz quando a proposta saiu */
+    f.proposta && f.proposta.enviada ? el("p", { "class": "nota", k: "f-proposta-enviada", text: "Proposta enviada em " + f.proposta.enviada + "." }) : null,
+    f.nao_chamar ? null : link([icone("nota", 18), f.proposta && f.proposta.rascunho ? "Continuar a proposta de " + f.proposta.rascunho : f.proposta && f.proposta.enviada ? "Montar outra proposta" : "Montar proposta"], "#/proposta/" + f.id,
       { "class": "bt contorno pequeno", k: "f-proposta" })]);
 }
 /* pedidos dentro de Antes de ligar: total do ano e os anteriores ao último (o último já está no alto do bloco) */
