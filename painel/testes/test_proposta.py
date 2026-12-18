@@ -91,7 +91,8 @@ class TestCondicoes(unittest.TestCase):
         for troca in ({"chegada": "2026-12-01"}, {"validade": "2026-12-06"}, {"validade": "2027-02-06"}, {"chegada": "2026-02-30"}, {"pagamento": "x" * 121},
                       {"pagamento": "Pix na chave 123.456.789-00"}, {"pagamento": "Pix para bia@serraclara.example"}, {"pagamento": "Pix (00) 90000-0001"},
                       {"pagamento": "Boleto, CNPJ 12.345.678/0001-90"}, {"pagamento": "Pix 123,456,789,09"},
-                      {"pagamento": "Pix 7d9f8b6a-3c2e"}, {"pagamento": "Pix 123e4567-e89b-12d3-a456-426614174000"}, {"pagamento": "Pix a1b2c3d4e5"}):
+                      {"pagamento": "Pix 7d9f8b6a-3c2e"}, {"pagamento": "Pix 123e4567-e89b-12d3-a456-426614174000"}, {"pagamento": "Pix a1b2c3d4e5"},
+                      {"pagamento": "Pix 9f8e7d6c"}, {"pagamento": "Pix ab12cd34"}):  # revisor (18/12): pedaço com poucas trocas
             st, r = chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, **troca))
             self.assertEqual(st, 400, troca)
         self.assertEqual(chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, validade="2027-02-05"))[0], 200)  # 60 dias
@@ -240,6 +241,7 @@ class TestIgualNaDemonstracao(unittest.TestCase):
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="Pix 00 900000001")],
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="Pix 7d9f8b6a-3c2e")],
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="Boleto 30-60-90DDL")],
+                  ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="Pix ab12cd34")],
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="  Boleto   em 28 dias. ")], ["GET", "/api/clientes/1/proposta"],
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, itens=[{"codigo": "SC-03", "quantidade": 1}])], ["GET", "/api/clientes/1/proposta"],
                   ["POST", "/api/clientes/1/proposta/email", {}],

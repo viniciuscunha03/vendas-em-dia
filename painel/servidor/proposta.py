@@ -118,14 +118,17 @@ def calcular(itens, frete, tabela, pedido_minimo_centavos=0, frete_centavos=None
 
 
 _DATAS = re.compile(r"\d{1,2}/\d{1,2}/\d{4}|\d{4}-\d{2}-\d{2}")
-# sobra de 18/12: chave Pix aleatória, inteira ou em pedaço ("7d9f8b6a-3c2e"): 8 ou mais letras, números ou hífens em que
-# letra e número se alternam pelo menos 4 vezes dentro dos pedaços. Prazo como "30-60-90DDL" ou "1x-2x-3x" passa (revisor)
-_PALAVRA_CHAVE = re.compile(r"^[A-Za-z0-9-]{8,}$")
-_TROCA = re.compile(r"(?<=[0-9])(?=[A-Za-z])|(?<=[A-Za-z])(?=[0-9])")
+# sobra de 18/12: chave Pix aleatória, inteira ou em pedaço ("7d9f8b6a-3c2e", "abcdef12-3456"): 8 ou mais letras, números ou
+# hífens, com 3 números e 1 letra. Passa o prazo escrito junto, em que cada pedaço entre hífens é números e depois letras, ou
+# letras e depois números ("30-60-90DDL", "1x-2x-3x", "NF-e123456"; revisor, 18/12)
+_PALAVRA_CHAVE = re.compile(r"^(?=(?:[^0-9]*[0-9]){3})(?=.*[A-Za-z])[A-Za-z0-9-]{8,}$")
+_PEDACO_SIMPLES = re.compile(r"^(?:[0-9]*[A-Za-z]*|[A-Za-z]*[0-9]*)$")
 
 
 def _parece_chave(palavra):
-    return bool(_PALAVRA_CHAVE.match(palavra)) and len(_TROCA.findall(palavra)) >= 4
+    return bool(_PALAVRA_CHAVE.match(palavra)) and not all(_PEDACO_SIMPLES.match(p) for p in palavra.split("-"))
+
+
 _CONTATO = re.compile(r"@|(?<!\d)(?:\d[\s.,()/-]?){8,}")  # auditor (18/12): também com vírgulas ("123,456,789,09")  # e-mail, telefone ou chave Pix escritos no pagamento
 
 

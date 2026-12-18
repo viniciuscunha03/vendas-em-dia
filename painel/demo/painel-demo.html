@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+1HLk8CmjtCdaF/CEZP713CRSD94QdQEKG6UpmA/CUc='; style-src 'sha256-O2StG/pRiy3ShqWG1Q2drtxE1uLFLlEp8MX26Y+T/p8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DzR649+VTf20uSXbJqAeu755LAD8kKa3DU6wuPlIZQw='; style-src 'sha256-O2StG/pRiy3ShqWG1Q2drtxE1uLFLlEp8MX26Y+T/p8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -4190,7 +4190,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var chegada = dataValida(c.chegada), validade = dataValida(c.validade);
     var pagamento = limpo(String(c.pagamento || "").split(/\s+/).filter(Boolean).join(" "), 120, false, "pagamento");
     var semDatas = pagamento.replace(/\d{1,2}\/\d{1,2}\/\d{4}|\d{4}-\d{2}-\d{2}/g, " ");
-    if (/@|(^|[^\d])(\d[\s.,()\/-]?){8,}/.test(semDatas) || semDatas.split(/\s+/).some(function (t) { return /^[A-Za-z0-9-]{8,}$/.test(t) && (t.match(/[0-9](?=[A-Za-z])|[A-Za-z](?=[0-9])/g) || []).length >= 4; })) throw new Erro("Não ponha documento, telefone, e-mail nem chave Pix no pagamento.");
+    if (/@|(^|[^\d])(\d[\s.,()\/-]?){8,}/.test(semDatas) || semDatas.split(/\s+/).some(function (t) { return /^(?=(?:[^0-9]*[0-9]){3})(?=.*[A-Za-z])[A-Za-z0-9-]{8,}$/.test(t) && !t.split("-").every(function (p) { return /^(?:[0-9]*[A-Za-z]*|[A-Za-z]*[0-9]*)$/.test(p); }); })) throw new Erro("Não ponha documento, telefone, e-mail nem chave Pix no pagamento.");
     if (chegada && chegada < h) throw new Erro("A chegada não pode ser antes de hoje.");
     if (validade && validade < h) throw new Erro("A validade não pode ser antes de hoje.");
     if (validade && validade > maisDias(h, 60)) throw new Erro("A validade vai até 60 dias a partir de hoje.");
