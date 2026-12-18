@@ -1458,6 +1458,10 @@ class Painel(Reunioes):
             nid = self.reg.inserir("negocios", {"titulo": "Proposta de " + u.ddmm(self.hoje()), "valor": valor, "funil": funil, "etapa": etapa,
                                                 "etapa_desde": self.hoje(), "criado_em": self.hoje(), "hubspot_id": ""})
             self.reg.associar("contato", cid, "negocio", nid)
+        # descoberta de 16/12 (revisor, 18/12): enviada, o "Enviar a proposta" some e o próximo contato fica marcado
+        passo = self.proximo_do_cliente(c)[0] or ""
+        if re.match(r"\s*(enviar|mandar)\b.*\bproposta\b", passo, re.I):
+            self.mudar_proximo_do_cliente(cid, "Acompanhar a proposta de " + u.ddmm(self.hoje()), u.mais_dias(self.hoje(), self.regras["dias_proposta_aberta"]))
 
     def _proposta_da_ficha(self, cid):
         """O que a ficha diz da proposta: o rascunho guardado e o último envio. Rascunho mais novo que o envio é proposta nova."""

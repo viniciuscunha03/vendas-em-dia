@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+qbT41esoN306xobMWvboSfdUFRWpcvriSiTaXnZ82A='; style-src 'sha256-fV0Ex3E3s61cq+7FdnTfnF+9bjAWumYXbIV/I1uwb8g='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kHjGTGOc6dEsSJj75bzXY3zxvgU/QaaXmo5lSs9FciE='; style-src 'sha256-fV0Ex3E3s61cq+7FdnTfnF+9bjAWumYXbIV/I1uwb8g='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -4174,6 +4174,8 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       var nid = inserir("negocios", { titulo: "Proposta de " + ddmm(hoje()), valor: valor, funil: funil, etapa: etapa, etapa_desde: hoje(), criado_em: hoje(), hubspot_id: "" });
       associar("contato", cid, "negocio", nid);
     }
+    var passo = proximoDoCliente(c)[0] || "";  /* igual ao servidor: o "Enviar a proposta" some */
+    if (/^\s*(enviar|mandar)\b.*\bproposta\b/i.test(passo)) mudarProximoDoCliente(cid, "Acompanhar a proposta de " + ddmm(hoje()), maisDias(hoje(), REGRAS.dias_proposta_aberta));
   }
   function propostaDaFicha(cid) {  /* igual a nucleo._proposta_da_ficha */
     var rasc = pref("proposta:" + cid, null), enviada = "", valor = 0;

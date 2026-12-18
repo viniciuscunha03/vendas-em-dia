@@ -2832,6 +2832,8 @@
       var nid = inserir("negocios", { titulo: "Proposta de " + ddmm(hoje()), valor: valor, funil: funil, etapa: etapa, etapa_desde: hoje(), criado_em: hoje(), hubspot_id: "" });
       associar("contato", cid, "negocio", nid);
     }
+    var passo = proximoDoCliente(c)[0] || "";  /* igual ao servidor: o "Enviar a proposta" some */
+    if (/^\s*(enviar|mandar)\b.*\bproposta\b/i.test(passo)) mudarProximoDoCliente(cid, "Acompanhar a proposta de " + ddmm(hoje()), maisDias(hoje(), REGRAS.dias_proposta_aberta));
   }
   function propostaDaFicha(cid) {  /* igual a nucleo._proposta_da_ficha */
     var rasc = pref("proposta:" + cid, null), enviada = "", valor = 0;

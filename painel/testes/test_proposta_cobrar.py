@@ -69,6 +69,25 @@ class TestQuemRespondeuNaoECobrado(unittest.TestCase):
             p = apoio.painel()
             self.assertEqual([chamar(p, *x)[1] for x in passos][-1], js_passos(passos)[-1])
 
+    def test_enviar_a_proposta_sai_do_proximo_passo(self):
+        """Descoberta de 16/12 (sobra do revisor em 18/12): a Bela Casa tinha "Enviar a proposta..." como próximo passo."""
+        p = apoio.painel()
+        self.assertTrue(chamar(p, "GET", "/api/clientes/2")[1]["proximo_passo"].startswith("Enviar a proposta"))
+        chamar(p, "POST", "/api/clientes/2/proposta/rascunho", PROPOSTA)
+        cv = chamar(p, "POST", "/api/clientes/2/proposta/email", {})[1]["conversa_id"]
+        chamar(p, "POST", "/api/caixa/%d/enviar" % cv, {"corpo": "Segue a proposta."})
+        f = chamar(p, "GET", "/api/clientes/2")[1]
+        self.assertEqual((f["proximo_passo"], f["proximo_data"]), ("Acompanhar a proposta de 07/12", "2026-12-14"))
+        chamar(p, "POST", "/api/desfazer", {})
+        self.assertTrue(chamar(p, "GET", "/api/clientes/2")[1]["proximo_passo"].startswith("Enviar a proposta"))
+        if shutil.which("node"):
+            passos = [["POST", "/api/clientes/2/proposta/rascunho", PROPOSTA], ["POST", "/api/clientes/2/proposta/email", {}],
+                      ["POST", "/api/caixa/%d/enviar" % cv, {"corpo": "Segue a proposta."}], ["GET", "/api/clientes/2"], ["POST", "/api/relogio", {"dias": 7}], ["GET", "/api/hoje"]]
+            p = apoio.painel()
+            py = [chamar(p, *x)[1] for x in passos]
+            js = js_passos(passos)
+            self.assertEqual((py[3], py[5]), (js[3], js[5]))
+
     def test_bistro_que_ja_respondeu(self):
         """O caso da descoberta: o Bistrô escreveu sobre a proposta; respondido, no dia seguinte ela não é mandada cobrar."""
         p = apoio.painel()
