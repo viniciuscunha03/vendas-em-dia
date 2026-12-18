@@ -140,6 +140,32 @@ def rodar(b, largo, falhas):
     c.close()
 
 
+def linha_juntada(b, largo, falhas):
+    """Revisor (18/12): na Aurora, a proposta vai na frente do retorno; a caixa dessa linha também abre as saídas."""
+    nome = "1280" if largo else "390"
+    c = contexto(b, largo)
+    pg = c.new_page()
+    erros, fora = vigiar(pg, "file://")
+    pg.goto(DEMO + "#/hoje")
+    pg.wait_for_selector("[data-k=topo-fechar]")
+    pg.evaluate(ENVIAR.replace("/clientes/12/", "/clientes/1/").replace("clientes/12'", "clientes/1'"), "2027-01-30")
+    pg.evaluate(RELOGIO, 7)
+    bid = pg.evaluate("() => { var it = H.D.todos.filter(i => i.id === 'c-1')[0]; return it && /^Proposta sem resposta/.test(it.motivo) ? H.D.blocoDe(it).id : null; }")
+    if not bid:
+        falhas.append("%s: a linha da Aurora não leva a proposta" % nome)
+        c.close()
+        return
+    if not pg.locator("#itens-%s li" % bid).first.is_visible():
+        pg.click("[data-k='bloco:%s']" % bid)
+    pg.click("[data-k='marca:c-1']")
+    pg.wait_for_selector("[data-k=pr-sem]")
+    pg.click("[data-k=pr-sem]")
+    pg.wait_for_function("() => H.D.todos.some(i => i.id === 'c-1' && i.estado === 'sem_resposta')")
+    if erros or fora:
+        falhas.append("%s: erros na página: %s %s" % (nome, erros, fora))
+    c.close()
+
+
 def main():
     import gerar_demo
     gerar_demo.gerar()
@@ -148,6 +174,7 @@ def main():
         b = p.chromium.launch()
         for largo in (False, True):
             rodar(b, largo, falhas)
+            linha_juntada(b, largo, falhas)
         b.close()
     for f in falhas:
         print(f)

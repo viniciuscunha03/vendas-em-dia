@@ -118,6 +118,9 @@ def calcular(itens, frete, tabela, pedido_minimo_centavos=0, frete_centavos=None
 
 
 _DATAS = re.compile(r"\d{1,2}/\d{1,2}/\d{4}|\d{4}-\d{2}-\d{2}")
+# sobra de 18/12: chave Pix aleatória, inteira ou em pedaço ("7d9f8b6a-3c2e"): 8 ou mais letras, números ou hífens, com
+# pelo menos 3 números e 1 letra. "28DDL" e "10x" são curtos demais para isso
+_CHAVE_ALEATORIA = re.compile(r"^(?=(?:[^0-9]*[0-9]){3})(?=.*[A-Za-z])[A-Za-z0-9-]{8,}$")
 _CONTATO = re.compile(r"@|(?<!\d)(?:\d[\s.,()/-]?){8,}")  # auditor (18/12): também com vírgulas ("123,456,789,09")  # e-mail, telefone ou chave Pix escritos no pagamento
 
 
@@ -129,7 +132,8 @@ def condicoes(corpo, hoje, data_valida, limpo):
     validade = data_valida(corpo.get("validade"))
     # revisor (18/12): o pagamento vai no texto ao cliente; CPF, CNPJ, e-mail, telefone ou chave Pix não entram
     pagamento = limpo(" ".join(str(corpo.get("pagamento") or "").split()), 120, False, "pagamento")
-    if _CONTATO.search(_DATAS.sub(" ", pagamento)):  # revisor (18/12): "boleto em 15/01/2027" é data, não chave
+    sem_datas = _DATAS.sub(" ", pagamento)  # revisor (18/12): "boleto em 15/01/2027" é data, não chave
+    if _CONTATO.search(sem_datas) or any(_CHAVE_ALEATORIA.search(t) for t in sem_datas.split()):
         raise Erro("Não ponha documento, telefone, e-mail nem chave Pix no pagamento.")
     if chegada and chegada < hoje:
         raise Erro("A chegada não pode ser antes de hoje.")

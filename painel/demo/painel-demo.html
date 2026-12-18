@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-e1CYc/0+VVQ419r8nok2OJ+QnGRj+G7T2fHpJ21otno='; style-src 'sha256-O2StG/pRiy3ShqWG1Q2drtxE1uLFLlEp8MX26Y+T/p8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MWJWXoyQZ0z58gXrQidjPjZZR37pEgso2wZxXMBeIJk='; style-src 'sha256-O2StG/pRiy3ShqWG1Q2drtxE1uLFLlEp8MX26Y+T/p8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -4189,7 +4189,8 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     c = c && typeof c === "object" ? c : {};
     var chegada = dataValida(c.chegada), validade = dataValida(c.validade);
     var pagamento = limpo(String(c.pagamento || "").split(/\s+/).filter(Boolean).join(" "), 120, false, "pagamento");
-    if (/@|(^|[^\d])(\d[\s.,()\/-]?){8,}/.test(pagamento.replace(/\d{1,2}\/\d{1,2}\/\d{4}|\d{4}-\d{2}-\d{2}/g, " "))) throw new Erro("Não ponha documento, telefone, e-mail nem chave Pix no pagamento.");
+    var semDatas = pagamento.replace(/\d{1,2}\/\d{1,2}\/\d{4}|\d{4}-\d{2}-\d{2}/g, " ");
+    if (/@|(^|[^\d])(\d[\s.,()\/-]?){8,}/.test(semDatas) || semDatas.split(/\s+/).some(function (t) { return /^(?=(?:[^0-9]*[0-9]){3})(?=.*[A-Za-z])[A-Za-z0-9-]{8,}$/.test(t); })) throw new Erro("Não ponha documento, telefone, e-mail nem chave Pix no pagamento.");
     if (chegada && chegada < h) throw new Erro("A chegada não pode ser antes de hoje.");
     if (validade && validade < h) throw new Erro("A validade não pode ser antes de hoje.");
     if (validade && validade > maisDias(h, 60)) throw new Erro("A validade vai até 60 dias a partir de hoje.");
