@@ -21,3 +21,8 @@ class FontePedidos:
         {bling_id, numero, cliente_bling_id, data, valor, situacao, itens}. Nunca devolve documento.
         `itens` é uma lista de {codigo, produto, quantidade, unidade, valor_unitario} (veja normalizar_item)."""
         raise NotImplementedError
+
+    def tabela_de_precos(self):
+        """Tabela de preços em vigor (tarefa 18): {"em": AAAA-MM-DD, "itens": [{codigo, produto, unidade, preco_centavos}]}.
+        Só leitura. O painel nunca inventa preço: produto fora da tabela trava a proposta."""
+        raise NotImplementedError

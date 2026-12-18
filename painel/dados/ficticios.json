@@ -17,7 +17,8 @@
   "dias_parado": 60,
   "dias_proposta_aberta": 7,
   "dias_sem_movimento": 10,
-  "intervalo_contatos": 15
+  "intervalo_contatos": 15,
+  "pedido_minimo_centavos": 30000
  },
  "funis": {
   "lojistas": [
@@ -4601,7 +4602,72 @@
      }
     ]
    }
-  ]
+  ],
+  "tabela_de_precos": {
+   "em": "2026-12-01",
+   "itens": [
+    {
+     "codigo": "SC-01",
+     "produto": "Caixa kraft média",
+     "unidade": "un",
+     "preco_centavos": 390
+    },
+    {
+     "codigo": "SC-02",
+     "produto": "Sacola de papel com alça",
+     "unidade": "un",
+     "preco_centavos": 240
+    },
+    {
+     "codigo": "SC-03",
+     "produto": "Caixa para presente",
+     "unidade": "un",
+     "preco_centavos": 480
+    },
+    {
+     "codigo": "SC-04",
+     "produto": "Papel de seda",
+     "unidade": "un",
+     "preco_centavos": 35
+    },
+    {
+     "codigo": "SC-05",
+     "produto": "Pote de vidro 250 ml",
+     "unidade": "un",
+     "preco_centavos": 420
+    },
+    {
+     "codigo": "SC-06",
+     "produto": "Fita de cetim",
+     "unidade": "un",
+     "preco_centavos": 650
+    },
+    {
+     "codigo": "SC-07",
+     "produto": "Etiqueta adesiva",
+     "unidade": "un",
+     "preco_centavos": 12
+    },
+    {
+     "codigo": "SC-08",
+     "produto": "Caixa para doces",
+     "unidade": "un",
+     "preco_centavos": 190
+    },
+    {
+     "codigo": "SC-09",
+     "produto": "Saco de papel para pão",
+     "unidade": "un",
+     "preco_centavos": 45
+    },
+    {
+     "codigo": "SC-10",
+     "produto": "Embalagem para delivery",
+     "unidade": "un",
+     "preco_centavos": 160
+    }
+   ]
+  }
  },
  "gmail": {
   "conversas": [

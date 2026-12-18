@@ -14,6 +14,7 @@ from . import espera as esp_
 from . import giro
 from . import locais
 from . import promessas
+from . import proposta as prop
 from . import sensivel
 from . import util as u
 from .reunioes import FORA_DA_AGENDA, PastaReunioes, Reunioes, dm, palavras_principais
@@ -345,6 +346,37 @@ class Painel(Reunioes):
         ids = self.reg.associados("contato", cid, "pedido")
         ps = [self.reg.um("pedidos", i) for i in ids]
         return sorted([p for p in ps if p], key=lambda p: p["data"])
+
+    # tarefa 18, etapa 1 (primeira parte): o que a proposta leva e quanto dá, sem gravar nada
+    def _tabela_de_precos(self):
+        try:
+            return self.con["pedidos"].tabela_de_precos()
+        except Exception:  # Bling fora do ar ou ainda não ligado: sem tabela, nenhum preço, a proposta trava
+            return {"em": "", "itens": []}
+
+    def _cliente_para_proposta(self, cid):
+        c = self.contato(cid)
+        if self.nao_chamar(c):  # quem pediu para não ser chamado não recebe proposta (descoberta de 16/12)
+            raise Erro("Este cliente pediu para não ser chamado: sem proposta.", 409)
+        return c
+
+    def proposta(self, cid):
+        """O ponto de partida da proposta: os itens que o cliente compra, com o preço da tabela, e a conta."""
+        self._cliente_para_proposta(cid)
+        tabela = self._tabela_de_precos()
+        ps = [{"data": p["data"], "itens": json.loads(p["itens"])} for p in self.pedidos_de(cid)]
+        itens = prop.itens_sugeridos(ps, tabela, self.hoje(), u.dias_entre)
+        conta = prop.calcular(itens, 0, tabela, self.regras.get("pedido_minimo_centavos", 0))
+        return {"cliente_id": cid, "itens": itens, "conta": conta, "tabela_em_rotulo": u.ddmmaaaa(tabela["em"]) if tabela.get("em") else "",
+                "produtos": [{"codigo": i["codigo"], "produto": i["produto"], "preco_rotulo": prop.rotulo(i["preco_centavos"])}
+                             for i in tabela.get("itens", [])]}
+
+    def calcular_proposta(self, cid, corpo):
+        """A conta da proposta que ela está montando. Não grava nada; o preço vem sempre da tabela, nunca do corpo."""
+        self._cliente_para_proposta(cid)
+        corpo = corpo if isinstance(corpo, dict) else {}
+        return prop.calcular(corpo.get("itens") or [], corpo.get("frete"), self._tabela_de_precos(),
+                             self.regras.get("pedido_minimo_centavos", 0))
 
     def ultimo_pedido(self, cid):
         ps = self.pedidos_de(cid)

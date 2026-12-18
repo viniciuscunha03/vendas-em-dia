@@ -46,3 +46,6 @@ class Adaptador(FontePedidos):
 
     def listar_pedidos(self, desde):
         raise AindaNaoConectado(self.sistema)
+
+    def tabela_de_precos(self):
+        raise AindaNaoConectado(self.sistema)  # tarefa 18, etapa 8: preço e estoque do Bling, só leitura (a confirmar na documentação)

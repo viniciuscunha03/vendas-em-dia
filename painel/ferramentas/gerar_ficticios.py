@@ -339,12 +339,15 @@ def gerar():
         "empresa": "Serra Clara", "vendedor": "Bia", "vendedor_email": eu,
         "relogio": "2026-12-07T10:40",
         "jornada": {"inicio": "08:00", "fim": "18:00", "almoco": {"inicio": "12:00", "fim": "13:00"}},
-        "regras": {"dias_parado": 60, "dias_proposta_aberta": 7, "dias_sem_movimento": 10, "intervalo_contatos": 15},
+        # pedido mínimo da Serra Clara (tarefa 18): R$ 300,00, em centavos; condição fictícia
+        "regras": {"dias_parado": 60, "dias_proposta_aberta": 7, "dias_sem_movimento": 10, "intervalo_contatos": 15, "pedido_minimo_centavos": 30000},
         "funis": {
             "lojistas": ["Novo contato", "Em conversa", "Proposta enviada", "Ativo", "Parado", "Em retomada", "Encerrado"],
             "consumidor": ["Novo contato", "Em atendimento", "Oferta enviada", "Comprou", "Parado", "Em reativação", "Encerrado"]},
         "registro": registro,
-        "bling": {"pedidos": pedidos},
+        # tabela de preços (tarefa 18): os mesmos preços dos pedidos, em centavos, com a data em que passou a valer
+        "bling": {"pedidos": pedidos, "tabela_de_precos": {"em": "2026-12-01", "itens": [
+            {"codigo": "SC-%02d" % (i + 1), "produto": n, "unidade": "un", "preco_centavos": int(round(PRECO[n] * 100))} for i, n in enumerate(ITENS)]}},
         "gmail": {"conversas": conversas},
         "google_agenda": {"eventos": eventos},
         "sugestoes": sugestoes,

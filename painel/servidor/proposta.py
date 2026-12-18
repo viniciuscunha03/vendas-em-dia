@@ -1,0 +1,116 @@
+"""Envio de Proposta (tarefa 18, etapa 1, primeira parte): as contas da proposta, sem tela e sem gravar nada.
+
+Decisões do Vini (17/12): a proposta é montada no painel; desconto só até um teto do dono (ainda sem valor: por enquanto,
+sem desconto). Regras da descoberta de 16/12 (descoberta/2026-12-16/proposta.md):
+  - o preço vem da tabela, com a data dela; quem monta não digita preço;
+  - item sem preço na tabela trava a proposta: o painel não inventa preço;
+  - total abaixo do pedido mínimo da empresa avisa, sem travar;
+  - contas em centavos inteiros, nunca em ponto flutuante.
+Funções puras: recebem a tabela e os pedidos e devolvem o resultado; quem lê o Bling e o registro é o nucleo.
+"""
+from decimal import Decimal, InvalidOperation
+
+from .util import Erro
+
+MAX_ITENS = 30
+MAX_QUANTIDADE = 1_000_000
+MAX_FRETE_CENTAVOS = 10_000_000  # R$ 100.000,00
+
+
+def centavos(valor):
+    """Reais (número ou texto "1.234,56" ou "1234.56") em centavos inteiros. Valor estranho é erro, nunca zero calado."""
+    if isinstance(valor, bool):
+        raise Erro("Valor inválido.")
+    if isinstance(valor, int):
+        return valor * 100
+    texto = str(valor if valor is not None else "").strip().replace("R$", "").strip()
+    if "," in texto:
+        texto = texto.replace(".", "").replace(",", ".")
+    try:
+        d = Decimal(texto)
+    except InvalidOperation:
+        raise Erro("Valor inválido: use reais, como 25,00.")
+    if not d.is_finite() or d < 0 or d.as_tuple().exponent < -2:
+        raise Erro("Valor inválido: use reais com até dois centavos, como 25,90.")
+    return int(d * 100)
+
+
+def rotulo(cent):
+    """Centavos em "R$ 1.234,56"."""
+    inteiro, resto = divmod(int(cent), 100)
+    return "R$ %s,%02d" % ("{:,}".format(inteiro).replace(",", "."), resto)
+
+
+def tabela_por_codigo(tabela):
+    return {str(i["codigo"]): i for i in (tabela or {}).get("itens", []) if i.get("codigo")}
+
+
+def itens_sugeridos(pedidos, tabela, hoje, dias_entre):
+    """O que o cliente compra: cada produto dos pedidos do último ano, com a quantidade do pedido mais recente,
+    do mais recente para o mais antigo. Produto que não está na tabela vem com "sem_preco"."""
+    precos = tabela_por_codigo(tabela)
+    vistos, saida = set(), []
+    for p in sorted(pedidos, key=lambda x: x["data"], reverse=True):
+        if dias_entre(p["data"], hoje) > 365:
+            continue
+        for it in p.get("itens") or []:
+            codigo = str(it.get("codigo") or "")
+            if not codigo or codigo in vistos:
+                continue
+            vistos.add(codigo)
+            q = int(round(float(it.get("quantidade") or 0)))
+            saida.append({"codigo": codigo, "produto": (precos.get(codigo) or it).get("produto", ""), "quantidade": max(q, 1),
+                          "sem_preco": codigo not in precos})
+    return saida
+
+
+def _quantidade(v):
+    if isinstance(v, bool):
+        raise Erro("Quantidade inválida.")
+    try:
+        q = int(str(v).strip())
+    except (TypeError, ValueError):
+        raise Erro("Quantidade inválida: use um número inteiro, como 100.")
+    if not 1 <= q <= MAX_QUANTIDADE:
+        raise Erro("Quantidade inválida: de 1 a 1.000.000.")
+    return q
+
+
+def calcular(itens, frete, tabela, pedido_minimo_centavos=0):
+    """Confere e soma a proposta. Devolve {itens, subtotal, frete, total (centavos e rótulos), tabela_em, trava, avisos}.
+    `trava` lista o que impede enviar (item sem preço, nenhum item); `avisos` lista o que só avisa (abaixo do mínimo)."""
+    if not isinstance(itens, list) or len(itens) > MAX_ITENS:
+        raise Erro("Itens inválidos: no máximo %d." % MAX_ITENS)
+    precos = tabela_por_codigo(tabela)
+    linhas, trava, vistos = [], [], set()
+    for it in itens:
+        if not isinstance(it, dict):
+            raise Erro("Item inválido.")
+        codigo = str(it.get("codigo") or "").strip()[:40]
+        if not codigo:
+            raise Erro("Item sem código.")
+        if codigo in vistos:
+            raise Erro("O item %s aparece duas vezes: junte as quantidades." % codigo)
+        vistos.add(codigo)
+        q = _quantidade(it.get("quantidade"))
+        t = precos.get(codigo)
+        if not t:
+            trava.append("%s não tem preço na tabela: tire o item ou peça o preço ao dono." % (str(it.get("produto") or codigo)[:80]))
+            linhas.append({"codigo": codigo, "produto": str(it.get("produto") or codigo)[:80], "quantidade": q, "unidade": "",
+                           "preco": None, "preco_rotulo": "sem preço", "valor": None, "valor_rotulo": ""})
+            continue
+        preco = int(t["preco_centavos"])
+        linhas.append({"codigo": codigo, "produto": t["produto"], "quantidade": q, "unidade": t.get("unidade", ""),
+                       "preco": preco, "preco_rotulo": rotulo(preco), "valor": q * preco, "valor_rotulo": rotulo(q * preco)})
+    if not linhas:
+        trava.append("A proposta não tem nenhum item.")
+    frete_c = centavos(frete if frete not in (None, "") else 0)
+    if frete_c > MAX_FRETE_CENTAVOS:
+        raise Erro("Frete alto demais: confira o valor.")
+    subtotal = sum(x["valor"] for x in linhas if x["valor"] is not None)
+    avisos = []
+    if linhas and not trava and pedido_minimo_centavos and subtotal < pedido_minimo_centavos:
+        avisos.append("Abaixo do pedido mínimo da empresa (%s): faltam %s." % (rotulo(pedido_minimo_centavos), rotulo(pedido_minimo_centavos - subtotal)))
+    return {"itens": linhas, "subtotal": subtotal, "subtotal_rotulo": rotulo(subtotal), "frete": frete_c, "frete_rotulo": rotulo(frete_c),
+            "total": subtotal + frete_c, "total_rotulo": rotulo(subtotal + frete_c), "tabela_em": (tabela or {}).get("em", ""),
+            "trava": trava, "avisos": avisos}

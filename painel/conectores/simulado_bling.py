@@ -7,6 +7,10 @@ class Adaptador(FontePedidos):
 
     def __init__(self, ficticios=None, **_):
         self._pedidos = list((ficticios or {}).get("bling", {}).get("pedidos", []))
+        self._tabela = (ficticios or {}).get("bling", {}).get("tabela_de_precos") or {"em": "", "itens": []}
 
     def listar_pedidos(self, desde):
         return [dict(p, itens=[normalizar_item(i) for i in p.get("itens", [])]) for p in self._pedidos if p["data"] >= desde]
+
+    def tabela_de_precos(self):
+        return {"em": self._tabela.get("em", ""), "itens": [dict(i) for i in self._tabela.get("itens", [])]}

@@ -1,0 +1,97 @@
+"""Tarefa 18, etapa 1 (primeira parte): as contas da proposta, sem tela e sem gravar nada.
+
+Decisões do Vini em 17/12: a proposta é montada no painel; desconto só até um teto do dono (sem valor ainda: sem desconto).
+Regras da descoberta de 16/12: preço só da tabela, item sem preço trava, abaixo do pedido mínimo avisa, contas em centavos."""
+import unittest
+
+from servidor import proposta as prop
+from servidor import util as u
+from servidor.util import Erro
+from testes import apoio
+from testes.apoio import chamar
+
+TABELA = {"em": "2026-12-01", "itens": [{"codigo": "SC-02", "produto": "Sacola de papel com alça", "unidade": "un", "preco_centavos": 240},
+                                         {"codigo": "SC-03", "produto": "Caixa para presente", "unidade": "un", "preco_centavos": 480},
+                                         {"codigo": "SC-04", "produto": "Papel de seda", "unidade": "un", "preco_centavos": 35}]}
+
+
+class TestContas(unittest.TestCase):
+    def test_soma_em_centavos(self):
+        c = prop.calcular([{"codigo": "SC-04", "quantidade": 3}, {"codigo": "SC-03", "quantidade": "100"}], "25,90", TABELA)
+        # 3 x 0,35 = 1,05 (em ponto flutuante daria 1.0499999999999998); 100 x 4,80 = 480,00; frete 25,90
+        self.assertEqual((c["subtotal"], c["frete"], c["total"]), (48105, 2590, 50695))
+        self.assertEqual((c["total_rotulo"], c["itens"][0]["valor_rotulo"], c["tabela_em"]), ("R$ 506,95", "R$ 1,05", "2026-12-01"))
+        self.assertEqual((c["trava"], c["avisos"]), ([], []))
+
+    def test_preco_vem_da_tabela_nunca_de_quem_pede(self):
+        c = prop.calcular([{"codigo": "SC-03", "quantidade": 10, "preco": 1, "preco_centavos": 1, "valor": 1}], 0, TABELA)
+        self.assertEqual((c["itens"][0]["preco"], c["total"]), (480, 4800))
+
+    def test_item_sem_preco_trava(self):
+        c = prop.calcular([{"codigo": "SC-99", "produto": "Caixa redonda", "quantidade": 5}, {"codigo": "SC-03", "quantidade": 1}], 0, TABELA)
+        self.assertEqual(len(c["trava"]), 1)
+        self.assertIn("Caixa redonda não tem preço na tabela", c["trava"][0])
+        self.assertIsNone(c["itens"][0]["valor"])
+        self.assertEqual(c["total"], 480)  # o total mostra só o que tem preço, e a proposta não sai enquanto travada
+        self.assertEqual(prop.calcular([], 0, TABELA)["trava"], ["A proposta não tem nenhum item."])
+
+    def test_abaixo_do_minimo_avisa_sem_travar(self):
+        c = prop.calcular([{"codigo": "SC-02", "quantidade": 100}], 0, TABELA, pedido_minimo_centavos=30000)
+        self.assertEqual(c["trava"], [])
+        self.assertEqual(c["avisos"], ["Abaixo do pedido mínimo da empresa (R$ 300,00): faltam R$ 60,00."])
+        self.assertEqual(prop.calcular([{"codigo": "SC-02", "quantidade": 125}], 0, TABELA, 30000)["avisos"], [])
+
+    def test_entrada_estranha_e_recusada(self):
+        for itens in ([{"codigo": "SC-03", "quantidade": 0}], [{"codigo": "SC-03", "quantidade": 2.5}], [{"codigo": "SC-03", "quantidade": True}],
+                      [{"codigo": "SC-03", "quantidade": 1}, {"codigo": "SC-03", "quantidade": 2}], [{"quantidade": 1}], ["SC-03"],
+                      [{"codigo": "SC-03", "quantidade": 2_000_000}], "SC-03", [{"codigo": "SC-03", "quantidade": 1}] * 31):
+            with self.assertRaises(Erro, msg=repr(itens)[:60]):
+                prop.calcular(itens, 0, TABELA)
+        for frete in ("-1", "abc", "1,234", "NaN", "Infinity", True, "200000,00"):
+            with self.assertRaises(Erro, msg=repr(frete)):
+                prop.calcular([{"codigo": "SC-03", "quantidade": 1}], frete, TABELA)
+        self.assertEqual([prop.centavos(x) for x in ("1.234,56", "1234.56", 25, "R$ 0,10", "0")], [123456, 123456, 2500, 10, 0])
+
+    def test_itens_que_o_cliente_compra(self):
+        pedidos = [{"data": "2025-11-01", "itens": [{"codigo": "SC-09", "produto": "Saco", "quantidade": 9}]},  # mais de um ano: fica fora
+                   {"data": "2026-10-01", "itens": [{"codigo": "SC-03", "produto": "Caixa", "quantidade": 50}, {"codigo": "SC-99", "produto": "Caixa redonda", "quantidade": 3}]},
+                   {"data": "2026-11-20", "itens": [{"codigo": "SC-03", "produto": "Caixa", "quantidade": 100.0}, {"codigo": "", "produto": "Antigo"}]}]
+        itens = prop.itens_sugeridos(pedidos, TABELA, "2026-12-07", u.dias_entre)
+        self.assertEqual(itens, [{"codigo": "SC-03", "produto": "Caixa para presente", "quantidade": 100, "sem_preco": False},
+                                 {"codigo": "SC-99", "produto": "Caixa redonda", "quantidade": 3, "sem_preco": True}])
+
+
+class TestNoPainel(unittest.TestCase):
+    def setUp(self):
+        self.p = apoio.painel()
+
+    def test_ponto_de_partida_da_aurora(self):
+        st, r = chamar(self.p, "GET", "/api/clientes/1/proposta")
+        self.assertEqual(st, 200, r)
+        self.assertEqual([i["codigo"] for i in r["itens"]], ["SC-02", "SC-03", "SC-09"])  # o que a Marta compra todo mês
+        self.assertEqual([i["quantidade"] for i in r["itens"]], [300, 100, 500])
+        self.assertEqual((r["conta"]["total_rotulo"], r["conta"]["trava"], r["tabela_em_rotulo"]), ("R$ 1.425,00", [], "01/12/2026"))
+        self.assertEqual(len(r["produtos"]), 10)
+
+    def test_calcular_nao_grava_nada(self):
+        antes = chamar(self.p, "GET", "/api/clientes/1")[1]
+        st, c = chamar(self.p, "POST", "/api/clientes/1/proposta/calcular", {"itens": [{"codigo": "SC-03", "quantidade": 1000}], "frete": "80,00"})
+        self.assertEqual((st, c["total_rotulo"]), (200, "R$ 4.880,00"))
+        self.assertEqual(chamar(self.p, "GET", "/api/clientes/1")[1], antes)
+        self.assertEqual(chamar(self.p, "POST", "/api/clientes/1/proposta/calcular", {"itens": [{"codigo": "SC-03", "quantidade": -1}]})[0], 400)
+
+    def test_quem_pediu_para_nao_ser_chamado_nao_recebe_proposta(self):
+        nao = [c for c in self.p.reg.todos("contatos") if self.p.nao_chamar(c)]
+        self.assertTrue(nao)
+        for rota in ("/api/clientes/%d/proposta", "/api/clientes/%d/proposta/calcular"):
+            st, r = chamar(self.p, "GET" if rota.endswith("proposta") else "POST", rota % nao[0]["id"], {"itens": []})
+            self.assertEqual(st, 409, r)
+
+    def test_sem_tabela_tudo_trava(self):
+        self.p.con["pedidos"]._tabela = {"em": "", "itens": []}
+        r = chamar(self.p, "GET", "/api/clientes/1/proposta")[1]
+        self.assertTrue(all(i["sem_preco"] for i in r["itens"]) and len(r["conta"]["trava"]) == 3, r["conta"])
+
+
+if __name__ == "__main__":
+    unittest.main()
