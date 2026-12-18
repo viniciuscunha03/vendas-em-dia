@@ -1,0 +1,59 @@
+"""Tarefa 18, etapa 3 (primeira parte), com um cliente sem outro retorno no dia (o 12): quem já respondeu depois da proposta não aparece em Propostas em aberto para cobrar.
+Descoberta de 16/12: o Bistrô já tinha respondido pedindo a metade e o painel ainda mandava cobrar."""
+import shutil
+import unittest
+
+from testes import apoio
+from testes.apoio import chamar
+from testes.test_ficha_combinado import js_passos
+
+PROPOSTA = {"itens": [{"codigo": "SC-03", "quantidade": 1000}], "frete": "60,00", "chegada": "2026-12-15", "pagamento": "Boleto em 28 dias", "validade": "2026-12-30"}
+
+
+def mandar(p):
+    chamar(p, "POST", "/api/clientes/12/proposta/rascunho", PROPOSTA)
+    cv = chamar(p, "POST", "/api/clientes/12/proposta/email", {})[1]["conversa_id"]
+    chamar(p, "POST", "/api/caixa/%d/enviar" % cv, {"corpo": chamar(p, "GET", "/api/caixa/%d" % cv)[1]["rascunho_texto"]})
+
+
+def propostas(hoje):
+    return {i["acao"]["contato_id"]: i["motivo"] for b in hoje["blocos"] if b["id"] == "b-propostas" for i in b["itens"]}
+
+
+class TestQuemRespondeuNaoECobrado(unittest.TestCase):
+    def test_sem_resposta_aparece_aos_7_dias(self):
+        p = apoio.painel()
+        mandar(p)
+        chamar(p, "POST", "/api/relogio", {"dias": 7})
+        self.assertEqual(propostas(chamar(p, "GET", "/api/hoje")[1]).get(12), "Proposta enviada há 7 dias, sem resposta")
+
+    def test_respondeu_nao_aparece(self):
+        p = apoio.painel()
+        mandar(p)
+        chamar(p, "POST", "/api/relogio", {"dias": 3})
+        chamar(p, "POST", "/api/clientes/12/registrar", {"tipo": "ligacao", "resultado": "respondeu", "texto": "Vai pensar até sexta"})
+        chamar(p, "POST", "/api/relogio", {"dias": 7})
+        self.assertNotIn(12, propostas(chamar(p, "GET", "/api/hoje")[1]))
+
+    def test_bistro_que_ja_respondeu(self):
+        """O caso da descoberta: o Bistrô escreveu sobre a proposta; respondido, no dia seguinte ela não é mandada cobrar."""
+        p = apoio.painel()
+        chamar(p, "POST", "/api/caixa/1/enviar", {"corpo": "Segue."})
+        chamar(p, "POST", "/api/relogio", {"dias": 1})
+        self.assertNotIn(3, propostas(chamar(p, "GET", "/api/hoje")[1]))
+
+    @unittest.skipUnless(shutil.which("node"), "Node não instalado")
+    def test_igual_na_demonstracao(self):
+        passos = [["POST", "/api/clientes/12/proposta/rascunho", PROPOSTA], ["POST", "/api/clientes/12/proposta/email", {}],
+                  ["POST", "/api/caixa/13/enviar", {"corpo": "Oi, Marta! Segue a proposta."}], ["POST", "/api/relogio", {"dias": 7}], ["GET", "/api/hoje"],
+                  ["POST", "/api/clientes/12/registrar", {"tipo": "ligacao", "resultado": "respondeu", "texto": "Vai pensar"}],
+                  ["POST", "/api/relogio", {"dias": 8}], ["GET", "/api/hoje"]]
+        p = apoio.painel()
+        py = [chamar(p, *x)[1] for x in passos]
+        self.assertIn(12, propostas(py[4]))
+        for x, a, b in zip(passos, py, js_passos(passos)):
+            self.assertEqual(a, b, x)
+
+
+if __name__ == "__main__":
+    unittest.main()

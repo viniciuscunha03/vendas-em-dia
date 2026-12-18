@@ -435,6 +435,16 @@ class Painel(Reunioes):
         ps = self.pedidos_de(cid)
         return ps[-1] if ps else None
 
+    def respondeu_desde(self, cid, desde):
+        """O cliente respondeu a partir de `desde` (AAAA-MM-DD): e-mail dele numa conversa ou contato com resposta.
+        Igual na demonstração (respondeuDesde)."""
+        if any(a["resultado"] == "respondeu" and a["quando"][:10] >= desde for a in self.atividades_de(cid)):
+            return True
+        for i in self.reg.associados("contato", cid, "conversa"):
+            if any(not m["minha"] and m["quando"][:10] >= desde for m in self.reg.todos("mensagens", "conversa_id=?", (i,), "quando, id")):
+                return True
+        return False
+
     def atividades_de(self, cid):
         ids = self.reg.associados("contato", cid, "atividade")
         a = [self.reg.um("atividades", i) for i in ids]
@@ -801,9 +811,10 @@ class Painel(Reunioes):
             dias = u.dias_entre(n["etapa_desde"], hoje)
             cid = self.reg.primeiro("negocio", n["id"], "contato")
             c = livres.get(cid)
-            if dias >= self.regras["dias_proposta_aberta"] and c and cid not in usados:
+            # tarefa 18, etapa 3 (descoberta de 16/12, Bistrô): quem já respondeu depois da proposta não aparece para cobrar
+            if dias >= self.regras["dias_proposta_aberta"] and c and cid not in usados and not self.respondeu_desde(cid, n["etapa_desde"]):
                 usados.add(cid)
-                its.append(item("c-%d" % cid, self.nome_cliente(c), "Proposta enviada há %d dias" % dias, "hoje", 10,
+                its.append(item("c-%d" % cid, self.nome_cliente(c), "Proposta enviada há %d dias, sem resposta" % dias, "hoje", 10,
                                 {"tipo": "contato", "contato_id": cid, "negocio_id": n["id"]}, "", True))
         bloco("b-propostas", "proposta_aberta", "Propostas em aberto", u.minutos("15:00"), its)
 

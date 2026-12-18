@@ -111,21 +111,25 @@ class TestNaoChamarNoServidor(unittest.TestCase):
     def propostas(self, hoje):
         return [i["titulo"] for b in hoje["blocos"] if b["id"] == "b-propostas" for i in b["itens"]]
 
-    # o e-mail do Bistrô do Vale respondido; no dia seguinte sobra a proposta parada dele
-    PROPOSTA_PARADA = [["POST", "/api/caixa/1/enviar", {"corpo": "Segue."}], ["POST", "/api/relogio", {"dias": 1}]]
+    # desde 18/12 (tarefa 18, etapa 3), quem respondeu depois da proposta não é cobrado; o Bistrô escreveu. O exemplo passou a
+    # ser a proposta do Sabor do Campo, montada e enviada pelo painel, sem resposta há 7 dias
+    PROPOSTA_PARADA = [["POST", "/api/clientes/12/proposta/rascunho", {"itens": [{"codigo": "SC-03", "quantidade": 100}], "frete": "0",
+                                                                       "chegada": "2026-12-15", "pagamento": "Boleto", "validade": "2026-12-30"}],
+                       ["POST", "/api/clientes/12/proposta/email", {}], ["POST", "/api/caixa/13/enviar", {"corpo": "Segue a proposta."}],
+                       ["POST", "/api/relogio", {"dias": 7}]]
 
     def test_proposta_parada_so_de_quem_pode_ser_chamado(self):
         """Descoberta de 16/12, defeito 1: o Hoje mandava cobrar a proposta de quem pediu para não ser chamado."""
         for q in self.PROPOSTA_PARADA:
             self.assertEqual(apoio.chamar(self.p, *q)[0], 200)
-        self.assertEqual(self.propostas(self.p.plano_hoje()), ["Bistrô do Vale"])
+        self.assertEqual(self.propostas(self.p.plano_hoje()), ["Sabor do Campo"])
         for campo, valor in (("nao_chamar", 1), ("etapa", "Encerrado")):
-            antes = self.p.reg.um("contatos", 3)[campo]
+            antes = self.p.reg.um("contatos", 12)[campo]
             with self.p.reg.sem_diario():
-                self.p.reg.atualizar("contatos", 3, {campo: valor})
+                self.p.reg.atualizar("contatos", 12, {campo: valor})
             self.assertEqual(self.propostas(self.p.plano_hoje()), [], campo)
             with self.p.reg.sem_diario():
-                self.p.reg.atualizar("contatos", 3, {campo: antes})
+                self.p.reg.atualizar("contatos", 12, {campo: antes})
 
     def do_bistro(self, hoje):
         """Os itens do Bistrô do Vale, que tem e-mail esperando e retorno para 09/12."""
@@ -149,9 +153,9 @@ class TestNaoChamarNoServidor(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("node"), "Node não instalado")
     def test_proposta_parada_igual_na_demonstracao(self):
-        pedidos = self.PROPOSTA_PARADA + [["GET", "/api/hoje"], ["BASE", "caio@bistrodovale.example", {"nao_chamar": True}], ["GET", "/api/hoje"]]
+        pedidos = self.PROPOSTA_PARADA + [["GET", "/api/hoje"], ["BASE", "davi@sabordocampo.example", {"nao_chamar": True}], ["GET", "/api/hoje"]]
         js = self.na_demonstracao(pedidos)
-        self.assertEqual([self.propostas(js[i]["dados"]) for i in (2, 4)], [["Bistrô do Vale"], []])
+        self.assertEqual([self.propostas(js[i]["dados"]) for i in (4, 6)], [["Sabor do Campo"], []])
 
     @unittest.skipUnless(shutil.which("node"), "Node não instalado")
     def test_email_sem_o_retorno_igual_na_demonstracao(self):

@@ -317,6 +317,12 @@
   function resumoCliente(cid) { if (!cid) return null; var c = um("contatos", cid); return c ? { id: c.id, nome: nomeCliente(c), pessoa: c.nome } : null; }
   function pedidosDe(cid) { return associados("contato", cid, "pedido").map(function (i) { return um("pedidos", i); }).filter(Boolean).sort(porChaves("data")); }
   function ultimoPedido(cid) { var p = pedidosDe(cid); return p.length ? p[p.length - 1] : null; }
+  function respondeuDesde(cid, desde) {  /* igual a respondeu_desde */
+    if (atividadesDe(cid).some(function (a) { return a.resultado === "respondeu" && String(a.quando).slice(0, 10) >= desde; })) return true;
+    return associados("contato", cid, "conversa").some(function (i) {
+      return todos("mensagens", function (m) { return m.conversa_id === i && !m.minha && String(m.quando).slice(0, 10) >= desde; }).length > 0;
+    });
+  }
   function atividadesDe(cid) { return associados("contato", cid, "atividade").map(function (i) { return um("atividades", i); }).filter(Boolean).sort(porChaves("quando", "id")); }
   function ultimoContato(cid) { var a = atividadesDe(cid); for (var i = a.length - 1; i >= 0; i--) if (eContato(a[i])) return a[i].quando; return ""; }
   function contatoPorEmail(email) { email = String(email || "").trim().toLowerCase(); if (!email) return null; var l = todos("contatos"); for (var i = 0; i < l.length; i++) if (l[i].email.toLowerCase() === email) return l[i]; return null; }
@@ -542,9 +548,9 @@
     todos("negocios", function (n) { return n.etapa === "Proposta enviada" || n.etapa === "Oferta enviada"; }, porChaves("etapa_desde", "id")).forEach(function (n) {
       var dias = diasEntre(n.etapa_desde, h), cid = primeiro("negocio", n.id, "contato");
       var c = livres[cid]; /* só quem pode ser chamado (igual ao servidor) */
-      if (dias >= REGRAS.dias_proposta_aberta && c && !usados[cid]) {
+      if (dias >= REGRAS.dias_proposta_aberta && c && !usados[cid] && !respondeuDesde(cid, n.etapa_desde)) {  /* tarefa 18, etapa 3 */
         usados[cid] = 1;
-        its.push(item("c-" + cid, nomeCliente(c), "Proposta enviada há " + dias + " dias", "hoje", 10, { tipo: "contato", contato_id: cid, negocio_id: n.id }, "", true));
+        its.push(item("c-" + cid, nomeCliente(c), "Proposta enviada há " + dias + " dias, sem resposta", "hoje", 10, { tipo: "contato", contato_id: cid, negocio_id: n.id }, "", true));
       }
     });
     bloco("b-propostas", "proposta_aberta", "Propostas em aberto", minutos("15:00"), its);
