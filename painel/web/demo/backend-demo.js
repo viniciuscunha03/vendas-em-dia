@@ -2890,8 +2890,9 @@
       if (ms.length && ms[ms.length - 1].quando > enviada) { enviada = ms[ms.length - 1].quando; valor = cv.proposta_centavos; }
     });
     var nova = !!rasc && (!enviada || rasc.salvo_em > enviada);
-    var fim = atividadesDe(cid).filter(function (a) { return a.titulo === "Etapa: Encerrado" && enviada && a.quando >= enviada; }).map(function (a) { return a.quando; });  /* igual ao servidor */
-    return { rascunho: nova ? ddmm(rasc.salvo_em) : "", enviada: enviada ? ddmm(enviada) : "", valor_rotulo: enviada ? propRotulo(valor) : "", encerrada: fim.length ? ddmm(fim[fim.length - 1]) : "" };
+    var et = atividadesDe(cid).filter(function (a) { return a.titulo.indexOf("Etapa: ") === 0 && enviada && a.quando >= enviada; });  /* igual ao servidor */
+    var fim = et.length && et[et.length - 1].titulo === "Etapa: Encerrado" ? et[et.length - 1].quando : "";
+    return { rascunho: nova ? ddmm(rasc.salvo_em) : "", enviada: enviada ? ddmm(enviada) : "", valor_rotulo: enviada ? propRotulo(valor) : "", encerrada: fim ? ddmm(fim) : "" };
   }
   function propCliente(cid) { var c = contato(cid); if (naoChamarDe(c)) throw new Erro("Este cliente pediu para não ser chamado: sem proposta.", 409); return c; }
   function proposta(cid) {  /* igual a nucleo.proposta */
