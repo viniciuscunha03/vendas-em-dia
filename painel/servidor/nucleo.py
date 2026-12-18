@@ -400,6 +400,22 @@ class Painel(Reunioes):
         self.reg.definir_pref("proposta:%d" % cid, {"itens": itens, "frete": conta["frete"], "condicoes": cond, "salvo_em": self.agora()})
         return {"ok": True, "mensagem": "Rascunho da proposta guardado. Nada foi enviado", "desfazer": False, "conta": conta}
 
+    def proposta_para_email(self, cid):
+        """Leva o texto da proposta guardada para o e-mail do cliente, como rascunho na Caixa. Quem envia é ela, lá,
+        com o Enviar de sempre. Não passa por cima de outro e-mail começado."""
+        c = self._cliente_para_proposta(cid)
+        p = self.proposta(cid)
+        if p["falta"] or not p["rascunho"]:
+            raise Erro("A proposta ainda não está pronta: guarde e confira o que falta.")
+        if not c["email"]:
+            raise Erro("Este cliente não tem e-mail na ficha.")
+        conv = self._conversa_principal(cid)
+        if conv and conv["rascunho"]:
+            raise Erro("Já há um e-mail começado para este cliente. Mande ou apague esse antes, na Caixa.", 409)
+        with self.reg.grupo("Proposta levada ao e-mail"):  # o Desfazer tira o rascunho da Caixa
+            cvid = self._guardar_rascunho(cid, "Proposta " + self.empresa, p["texto"])
+        return {"ok": True, "mensagem": "Proposta no e-mail, como rascunho. Confira e toque em Enviar", "desfazer": True, "conversa_id": cvid}
+
     def descartar_proposta(self, cid):
         self.contato(cid)
         self.reg.definir_pref("proposta:%d" % cid, None)

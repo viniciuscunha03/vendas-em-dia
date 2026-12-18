@@ -38,6 +38,7 @@ ROTAS = [
     ("POST", r"/api/clientes/(\d+)/proposta/calcular", lambda p, q, c, i: p.calcular_proposta(i, c)),
     ("POST", r"/api/clientes/(\d+)/proposta/rascunho", lambda p, q, c, i: p.guardar_proposta(i, c)),
     ("POST", r"/api/clientes/(\d+)/proposta/descartar", lambda p, q, c, i: p.descartar_proposta(i)),
+    ("POST", r"/api/clientes/(\d+)/proposta/email", lambda p, q, c, i: p.proposta_para_email(i)),
     ("POST", r"/api/clientes/(\d+)/whatsapp/abrir", lambda p, q, c, i: p.whatsapp_abrir(i, c)),
     ("POST", r"/api/clientes/(\d+)/whatsapp", lambda p, q, c, i: p.whatsapp_mandei(i, c)),
     ("POST", r"/api/clientes/(\d+)/escreveu", lambda p, q, c, i: p.cliente_escreveu(i, c)),

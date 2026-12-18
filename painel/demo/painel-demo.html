@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KDtaY8N32DkZKuUMjC7BHuXtrzfr5gP7/uz7qIBlRjs='; style-src 'sha256-RIqoXYdPfj9ZBfIBBP0/uTxyzyp62UMxKqc3LJG6g6I='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-QoKs78O5CyeKFnMEuDaEvJpu6/QqkrsaPIwf70mXI4M='; style-src 'sha256-RIqoXYdPfj9ZBfIBBP0/uTxyzyp62UMxKqc3LJG6g6I='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -4170,6 +4170,15 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     S.prefs["proposta:" + cid] = { itens: conta.itens.map(function (x) { return { codigo: x.codigo, produto: x.produto, quantidade: x.quantidade }; }), frete: conta.frete, condicoes: cond, salvo_em: agora() };
     return { ok: true, mensagem: "Rascunho da proposta guardado. Nada foi enviado", desfazer: false, conta: conta };
   }
+  function propostaParaEmail(cid) {  /* igual a nucleo.proposta_para_email */
+    var c = propCliente(cid), p = proposta(cid);
+    if (p.falta.length || !p.rascunho) throw new Erro("A proposta ainda não está pronta: guarde e confira o que falta.");
+    if (!c.email) throw new Erro("Este cliente não tem e-mail na ficha.");
+    var conv = conversaPrincipal(+cid);
+    if (conv && conv.rascunho) throw new Erro("Já há um e-mail começado para este cliente. Mande ou apague esse antes, na Caixa.", 409);
+    var id; grupo("Proposta levada ao e-mail", function () { id = guardarRascunho(+cid, "Proposta " + F.empresa, p.texto); });
+    return { ok: true, mensagem: "Proposta no e-mail, como rascunho. Confira e toque em Enviar", desfazer: true, conversa_id: id };
+  }
   function descartarProposta(cid) { contato(cid); S.prefs["proposta:" + cid] = null; return { ok: true, mensagem: "Rascunho da proposta descartado", desfazer: false }; }
   var ROTAS = [
     ["GET", /^\/api\/inicio$/, function (q) { return inicio(); }],
@@ -4200,6 +4209,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     ["POST", /^\/api\/clientes\/(\d+)\/proposta\/calcular$/, function (q, c, i) { return calcularProposta(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/proposta\/rascunho$/, function (q, c, i) { return guardarProposta(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/proposta\/descartar$/, function (q, c, i) { return descartarProposta(i); }],
+    ["POST", /^\/api\/clientes\/(\d+)\/proposta\/email$/, function (q, c, i) { return propostaParaEmail(i); }],
     ["POST", /^\/api\/clientes\/(\d+)\/whatsapp\/abrir$/, function (q, c, i) { return whatsappAbrir(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/whatsapp$/, function (q, c, i) { return whatsappMandei(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/escreveu$/, function (q, c, i) { return clienteEscreveu(i, c); }],
@@ -8023,7 +8033,14 @@ function blocoTexto() {
   if (!PT.texto) return PT.falta && PT.falta.length ? el("section", { "class": "bloco-f", k: "pt-falta", "aria-label": "O que falta" }, [el("h2", { text: "Para ficar pronta" }),
     el("ul", { "class": "pt-falta" }, PT.falta.map(function (t) { return el("li", { text: t }); }))]) : null;
   return el("section", { "class": "bloco-f", "aria-label": "Como o cliente vai ler" }, [el("h2", { text: "Como o cliente vai ler" }),
-    el("p", { "class": "pt-texto", k: "pt-texto", text: PT.texto })]);
+    el("p", { "class": "pt-texto", k: "pt-texto", text: PT.texto }),
+    /* nada sai daqui: o texto vai para a Caixa como rascunho, e ela envia lá, com o Enviar de sempre */
+    botao([icone("email", 18), "Levar para o e-mail"], { "class": "bt contorno", k: "pt-email" }, function () {
+      api("POST", "/api/clientes/" + PT.cid + "/proposta/email", {}).then(function (x) {
+        PT.cid = null; location.hash = "#/caixa/" + x.conversa_id; avisar(x.mensagem, x.desfazer);
+      }, function (e) { PT.erro = e.message; atualizar(); });
+    }),
+    el("p", { "class": "nota", text: "O e-mail abre na Caixa, para você conferir e enviar." })]);
 }
 function ptRecalcular() {
   return api("POST", "/api/clientes/" + PT.cid + "/proposta/calcular", ptCorpo()).then(function (c) { PT.conta = c; PT.erro = ""; },

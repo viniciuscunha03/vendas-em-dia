@@ -105,6 +105,21 @@ class TestCondicoes(unittest.TestCase):
         r = chamar(self.p, "GET", "/api/clientes/1/proposta")[1]
         self.assertEqual((r["texto"], r["falta"]), ("", ["A data de chegada já passou: reveja.", "A proposta venceu em 09/12/2026: reveja os preços e a validade."]))
 
+    def test_levar_para_o_email_sem_enviar(self):
+        self.assertEqual(chamar(self.p, "POST", "/api/clientes/1/proposta/email", {})[0], 400)  # sem rascunho pronto
+        chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", COMPLETA)
+        texto = chamar(self.p, "GET", "/api/clientes/1/proposta")[1]["texto"]
+        enviados = len(self.p.reg.todos("mensagens"))
+        st, r = chamar(self.p, "POST", "/api/clientes/1/proposta/email", {})
+        self.assertEqual(st, 200, r)
+        cv = chamar(self.p, "GET", "/api/caixa/%d" % r["conversa_id"])[1]
+        self.assertEqual((cv["cliente"]["id"], cv["rascunho_texto"], cv["rascunho_reuniao"]), (1, texto, ""))
+        self.assertEqual(len(self.p.reg.todos("mensagens")), enviados)  # nada saiu
+        st, r = chamar(self.p, "POST", "/api/clientes/1/proposta/email", {})  # não passa por cima do e-mail começado
+        self.assertEqual(st, 409, r)
+        chamar(self.p, "POST", "/api/desfazer", {})  # o Desfazer tira o rascunho da Caixa
+        self.assertFalse(chamar(self.p, "GET", "/api/caixa/%d" % cv["id"])[1]["rascunho_texto"])
+
     def test_item_sem_preco_nao_tem_texto(self):
         chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, itens=[{"codigo": "SC-99", "produto": "Caixa redonda", "quantidade": 3}]))
         r = chamar(self.p, "GET", "/api/clientes/1/proposta")[1]
@@ -178,6 +193,9 @@ class TestIgualNaDemonstracao(unittest.TestCase):
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="Pix 00 900000001")],
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="  Boleto   em 28 dias. ")], ["GET", "/api/clientes/1/proposta"],
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, itens=[{"codigo": "SC-03", "quantidade": 1}])], ["GET", "/api/clientes/1/proposta"],
+                  ["POST", "/api/clientes/1/proposta/email", {}],
+                  ["POST", "/api/clientes/1/proposta/rascunho", COMPLETA], ["POST", "/api/clientes/1/proposta/email", {}], ["POST", "/api/clientes/1/proposta/email", {}],
+                  ["GET", "/api/caixa"],
                   ["POST", "/api/relogio", {"dias": 10}], ["GET", "/api/clientes/1/proposta"]]
         p = apoio.painel()
         py = [chamar(p, *x)[1] for x in passos]

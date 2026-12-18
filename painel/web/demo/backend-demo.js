@@ -2829,6 +2829,15 @@
     S.prefs["proposta:" + cid] = { itens: conta.itens.map(function (x) { return { codigo: x.codigo, produto: x.produto, quantidade: x.quantidade }; }), frete: conta.frete, condicoes: cond, salvo_em: agora() };
     return { ok: true, mensagem: "Rascunho da proposta guardado. Nada foi enviado", desfazer: false, conta: conta };
   }
+  function propostaParaEmail(cid) {  /* igual a nucleo.proposta_para_email */
+    var c = propCliente(cid), p = proposta(cid);
+    if (p.falta.length || !p.rascunho) throw new Erro("A proposta ainda não está pronta: guarde e confira o que falta.");
+    if (!c.email) throw new Erro("Este cliente não tem e-mail na ficha.");
+    var conv = conversaPrincipal(+cid);
+    if (conv && conv.rascunho) throw new Erro("Já há um e-mail começado para este cliente. Mande ou apague esse antes, na Caixa.", 409);
+    var id; grupo("Proposta levada ao e-mail", function () { id = guardarRascunho(+cid, "Proposta " + F.empresa, p.texto); });
+    return { ok: true, mensagem: "Proposta no e-mail, como rascunho. Confira e toque em Enviar", desfazer: true, conversa_id: id };
+  }
   function descartarProposta(cid) { contato(cid); S.prefs["proposta:" + cid] = null; return { ok: true, mensagem: "Rascunho da proposta descartado", desfazer: false }; }
   var ROTAS = [
     ["GET", /^\/api\/inicio$/, function (q) { return inicio(); }],
@@ -2859,6 +2868,7 @@
     ["POST", /^\/api\/clientes\/(\d+)\/proposta\/calcular$/, function (q, c, i) { return calcularProposta(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/proposta\/rascunho$/, function (q, c, i) { return guardarProposta(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/proposta\/descartar$/, function (q, c, i) { return descartarProposta(i); }],
+    ["POST", /^\/api\/clientes\/(\d+)\/proposta\/email$/, function (q, c, i) { return propostaParaEmail(i); }],
     ["POST", /^\/api\/clientes\/(\d+)\/whatsapp\/abrir$/, function (q, c, i) { return whatsappAbrir(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/whatsapp$/, function (q, c, i) { return whatsappMandei(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/escreveu$/, function (q, c, i) { return clienteEscreveu(i, c); }],

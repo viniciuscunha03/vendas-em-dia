@@ -92,6 +92,13 @@ def rodar(b, largo, falhas):
     conferir(texto.startswith("Oi, Marta! Tudo bem?") and "Total: R$ 5.825,35" in texto and "Proposta válida até 14/12/2026." in texto, "o texto da proposta: %r" % texto[:200])
     corte = pg.evaluate("() => { var e = document.querySelector('[data-k=pt-texto]'); return e ? e.scrollWidth > e.clientWidth + 1 : false; }")
     conferir(not corte, "o texto da proposta sai da caixa")
+    # levar para o e-mail: abre a conversa da Marta na Caixa com o texto, para ela conferir e enviar; nada saiu
+    pg.click("[data-k=pt-email]")
+    pg.wait_for_selector("[data-k=resposta]")
+    conferir(pg.input_value("[data-k=resposta]") == texto, "a Caixa não abriu com o texto da proposta")
+    conferir(pg.evaluate("async () => (await api('GET', '/api/clientes/1')).nome") == "Empório Aurora", "abriu a conversa de outro cliente")
+    pg.evaluate("() => { location.hash = '#/proposta/1'; }")
+    pg.wait_for_selector("[data-k=pt-total]")
     pg.evaluate("() => { PT.cid = null; location.hash = '#/clientes/1'; }")
     pg.wait_for_selector("[data-k=f-proposta]")
     conferir(pg.inner_text("[data-k=f-proposta]").startswith("Continuar a proposta de "), "a ficha não diz que há rascunho")
