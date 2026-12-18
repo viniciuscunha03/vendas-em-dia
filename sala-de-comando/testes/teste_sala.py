@@ -518,6 +518,15 @@ async def main():
       await sr.set_viewport_size({"width":larg,"height":844}); await sr.wait_for_timeout(200)
       assert not await sr.evaluate("document.documentElement.scrollWidth > innerWidth"), "topo sem registro passa da largura em %d px" % larg
     await ctx2.close()
+    # Tarefa 4, etapa 20 (revisor, 18/12): fechamento gravado depois do começo da rodada viva: "Rodada fechada às"; um de antes não vale
+    for msg, quando, esperado in (("Fechamento: estado e diário", "12:40", "Rodada fechada às 12:40"), ("Fechamento: da rodada anterior", "11:50", "Rodada em andamento")):
+      ctx3 = await b.new_context(viewport={"width":390,"height":844}); fc = await ctx3.new_page(); fc.on("pageerror",lambda e:erros.append(str(e)))
+      await fc.add_init_script(mock); await fc.add_init_script("window.__TRIG=%s;window.__FS['diario/registro.jsonl']=%s;window.__COMMITS=[{sha:'d'.repeat(40),html_url:'x',commit:{message:%s,committer:{date:'%sT%s:00-03:00'}}}];" % (json.dumps(trig_viva), json.dumps(reg_viva), json.dumps(msg), HOJE, quando))
+      await fc.goto(PAGINA+"#geral"); await fc.wait_for_timeout(1500)
+      h1f = await fc.inner_text("#h-geral"); print("topo com fechamento das %s:" % quando, h1f)
+      assert h1f == esperado, "topo depois do fechamento das %s: %s" % (quando, h1f)
+      if quando == "12:40": await fc.screenshot(path="/tmp/sala-fechada.png")
+      await ctx3.close()
     agora_txt = await pg.evaluate("[...document.querySelectorAll('.agora-txt')].map(x=>x.textContent).join(' | ')"); print("agora:", agora_txt)
     assert "Desenhando o modulo Agenda" in agora_txt, "o agora do agente nao apareceu"
     print("tarefas:", await pg.evaluate("document.querySelectorAll('.agente .tarefa-atual')[0].textContent"));print("faixa:", await pg.inner_text("#faixaTxt")); print("erros:",erros)
