@@ -14,7 +14,8 @@ Comandos:
 
 O que a conferência recusa, antes de o painel ler:
   - resposta fora do formato, de outro pedido, ou maior que 64 KB;
-  - marca que não veio no pedido nem na conversa (o painel mostraria "[conferir]" no lugar);
+  - marca que não veio no pedido nem na conversa (o painel mostraria "[conferir]" no lugar); só {cliente} e {nome}
+    valem sempre, porque {nome_completo} e {sobrenome} não existem quando a pessoa tem um nome só;
   - trecho que aponta para fala que não existe na conversa;
   - data que não é data de verdade, ou fora de um ano a partir da reunião;
   - CPF, CNPJ, e-mail, telefone ou site escritos por extenso (no modo protegido, só marcas).
@@ -29,13 +30,15 @@ import json
 import os
 import re
 import sys
+import tempfile
 from datetime import date
 
 LIMITE = 64 * 1024
 CODIGO = re.compile(r"^R\d{1,9}-\d{8}T\d{4}(-\d{1,3})?$")  # igual a painel/sugestoes/__init__.py
 MARCA = re.compile(r"\{([a-z_]+?)(_\d+)?\}", re.I)
 TIPOS_DE_MARCA = {"cliente", "nome", "nome_completo", "sobrenome", "numero", "email", "site"}  # igual a painel/servidor/protegido.py
-MARCAS_DE_SEMPRE = {"{cliente}", "{nome}", "{nome_completo}", "{sobrenome}"}
+# {cliente} e {nome} o painel sempre tem; {nome_completo} e {sobrenome} só quando a pessoa tem sobrenome, então só valem se vieram
+MARCAS_DE_SEMPRE = {"{cliente}", "{nome}"}
 FALA = re.compile(r"^(f\d{1,5}) ")
 HORA = re.compile(r"^\d{2}:\d{2}:\d{2}$")
 DOC = re.compile(r"\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b|\b\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}\b")
@@ -236,15 +239,22 @@ def gravar(painel, codigo, resposta):
     if problemas:
         return problemas
     _, _, entrada = _pastas(painel)
-    os.makedirs(entrada, mode=0o700, exist_ok=True)
-    destino = os.path.join(entrada, codigo + ".json")
-    if os.path.islink(destino):
-        return ["Já existe um atalho no lugar da resposta: não gravei."]
-    temporario = destino + ".tmp"
-    fd = os.open(temporario, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        json.dump(resposta, f, ensure_ascii=False, indent=1)
-    os.replace(temporario, destino)  # o painel nunca lê a resposta pela metade
+    try:
+        os.makedirs(entrada, mode=0o700, exist_ok=True)
+        destino = os.path.join(entrada, codigo + ".json")
+        if os.path.islink(entrada) or os.path.islink(destino):
+            return ["Há um atalho no lugar da pasta ou da resposta: não gravei."]
+        # nome novo, criado só por este programa (mkstemp não segue atalho), e depois a troca: o painel nunca lê pela metade
+        fd, temporario = tempfile.mkstemp(dir=entrada, prefix="." + codigo + "-", suffix=".tmp")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump(resposta, f, ensure_ascii=False, indent=1)
+            os.replace(temporario, destino)
+        except BaseException:
+            os.unlink(temporario)
+            raise
+    except OSError:
+        return ["Não consegui gravar na pasta do painel (sem permissão ou sem espaço). Nada foi gravado."]
     return []
 
 

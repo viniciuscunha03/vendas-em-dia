@@ -116,6 +116,37 @@ class TestGravar(unittest.TestCase):
         self.assertTrue(pa.gravar(self.painel, CODIGO, resposta()))
         self.assertFalse(os.path.exists(os.path.join(self.painel, "fora.json")))
 
+    def test_temporario_e_pasta_nao_seguem_atalho(self):
+        """Revisor (18/12): um atalho no lugar do arquivo temporário fazia o programa escrever por cima de outro arquivo."""
+        fora = os.path.join(self.painel, "da-usuaria.txt")
+        with open(fora, "w", encoding="utf-8") as f:
+            f.write("intacto")
+        entrada = os.path.dirname(self.destino)
+        os.makedirs(entrada)
+        for nome in (CODIGO + ".json.tmp", "." + CODIGO + ".tmp"):
+            os.symlink(fora, os.path.join(entrada, nome))
+        self.assertEqual(pa.gravar(self.painel, CODIGO, resposta()), [])
+        with open(fora, encoding="utf-8") as f:
+            self.assertEqual(f.read(), "intacto")
+        shutil.rmtree(entrada)
+        os.symlink(os.path.join(self.painel, "outra"), entrada)
+        os.makedirs(os.path.join(self.painel, "outra"))
+        self.assertTrue(pa.gravar(self.painel, CODIGO, resposta()))
+        self.assertEqual(os.listdir(os.path.join(self.painel, "outra")), [])
+
+    def test_erro_de_disco_vira_frase(self):
+        from unittest import mock
+        with mock.patch.object(pa.os, "replace", side_effect=OSError(28, "sem espaço")):
+            p = pa.gravar(self.painel, CODIGO, resposta())
+        self.assertTrue(p and "Nada foi gravado" in p[0], p)
+        self.assertEqual(os.listdir(os.path.dirname(self.destino)), [])  # o temporário também sai
+
+    def test_sobrenome_so_se_veio(self):
+        pedido = dict(PEDIDO, reuniao=dict(PEDIDO["reuniao"], titulo="Reunião", cliente={"codigo": "C0002", "nome": "{cliente}", "pessoa": "{nome}"}))
+        conversa = CONVERSA.replace("{nome_completo}", "{nome}")
+        self.assertTrue(pa.conferir(pedido, conversa, resposta(resumo="{nome_completo} pediu.")))
+        self.assertEqual(pa.conferir(pedido, conversa, resposta(resumo="{nome} pediu, do {cliente}.")), [])
+
     def test_linha_de_comando_nao_mostra_a_conversa(self):
         arq = os.path.join(self.painel, "r.json")
         with open(arq, "w", encoding="utf-8") as f:

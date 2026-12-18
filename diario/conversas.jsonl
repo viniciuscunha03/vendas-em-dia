@@ -533,3 +533,5 @@
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 11, "hora": "04:36", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi 328b8aa: título e linhas cortados em 390 px, e o problema da Aurora perdeu o motivo."}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 11, "hora": "04:39", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir b0a06ad: título e linhas dos urgentes quebram no celular; o problema diz o que é."}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 11, "hora": "04:41", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (b0a06ad, com 742cebc e 328b8aa): as quatro sobras de ontem e o Fechar o dia por cliente."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 1, "hora": "04:55", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir 33e9960: programa que confere a análise do agente antes de gravar no painel."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 1, "hora": "04:58", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi 33e9960: atalho no arquivo temporário escreve por cima de arquivo de fora; erro de disco sem frase curta."}
