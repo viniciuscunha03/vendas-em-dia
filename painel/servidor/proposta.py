@@ -118,9 +118,10 @@ def calcular(itens, frete, tabela, pedido_minimo_centavos=0, frete_centavos=None
 
 
 _DATAS = re.compile(r"\d{1,2}/\d{1,2}/\d{4}|\d{4}-\d{2}-\d{2}")
-# sobra de 18/12: chave Pix aleatória, inteira ou em pedaço ("7d9f8b6a-3c2e", "abcdef12-3456"): 8 ou mais letras, números ou
+# sobra de 18/12: chave Pix aleatória, inteira ou em pedaço ("7d9f8b6a-3c2e", "ab12cd34"): 8 ou mais letras, números ou
 # hífens, com 3 números e 1 letra. Passa o prazo escrito junto, em que cada pedaço entre hífens é números e depois letras, ou
-# letras e depois números ("30-60-90DDL", "1x-2x-3x", "NF-e123456"; revisor, 18/12)
+# letras e depois números ("30-60-90DDL", "1x-2x-3x", "NF-e123456"; revisor, 18/12). Limite conhecido: "abcdef12-3456" e pedaços separados
+# por espaço ainda passam
 _PALAVRA_CHAVE = re.compile(r"^(?=(?:[^0-9]*[0-9]){3})(?=.*[A-Za-z])[A-Za-z0-9-]{8,}$")
 _PEDACO_SIMPLES = re.compile(r"^(?:[0-9]*[A-Za-z]*|[A-Za-z]*[0-9]*)$")
 
