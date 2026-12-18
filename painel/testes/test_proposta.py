@@ -83,15 +83,25 @@ class TestCondicoes(unittest.TestCase):
         chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", COMPLETA)
         r = chamar(self.p, "GET", "/api/clientes/1/proposta")[1]
         self.assertEqual(r["falta"], [])
-        self.assertEqual(r["texto"], "Oi, Marta!\n\nSegue a proposta da Serra Clara:\n- 1.000 Caixa para presente, R$ 4,80 cada: R$ 4.800,00\n"
-                         "- 1.000 Papel de seda, R$ 0,35 cada: R$ 350,00\nFrete: R$ 60,00\nTotal: R$ 5.210,00\n\nChegada: até 15/12/2026.\n"
+        self.assertEqual(r["texto"], "Oi, Marta! Tudo bem?\n\nSegue a proposta da Serra Clara:\n- Caixa para presente: 1.000 unidades a R$ 4,80, R$ 4.800,00\n"
+                         "- Papel de seda: 1.000 unidades a R$ 0,35, R$ 350,00\nFrete: R$ 60,00\nTotal: R$ 5.210,00\n\nChegada: até 15/12/2026.\n"
                          "Pagamento: Boleto em 28 dias.\nProposta válida até 14/12/2026.\n\nBia, Serra Clara")
 
     def test_datas_e_pagamento_conferidos(self):
-        for troca in ({"chegada": "2026-12-01"}, {"validade": "2026-12-06"}, {"validade": "2027-02-06"}, {"chegada": "2026-02-30"}, {"pagamento": "x" * 121}):
+        for troca in ({"chegada": "2026-12-01"}, {"validade": "2026-12-06"}, {"validade": "2027-02-06"}, {"chegada": "2026-02-30"}, {"pagamento": "x" * 121},
+                      {"pagamento": "Pix na chave 123.456.789-00"}, {"pagamento": "Pix para bia@serraclara.example"}, {"pagamento": "Pix (00) 90000-0001"},
+                      {"pagamento": "Boleto, CNPJ 12.345.678/0001-90"}):
             st, r = chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, **troca))
             self.assertEqual(st, 400, troca)
         self.assertEqual(chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, validade="2027-02-05"))[0], 200)  # 60 dias
+
+    def test_rascunho_vencido_nao_fica_pronto(self):
+        """Revisor (18/12): guardado válido, cinco dias depois aparecia pronto, com a validade vencida no texto."""
+        chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, chegada="2026-12-08", validade="2026-12-09"))
+        self.assertEqual(chamar(self.p, "GET", "/api/clientes/1/proposta")[1]["falta"], [])
+        chamar(self.p, "POST", "/api/relogio", {"dias": 5})
+        r = chamar(self.p, "GET", "/api/clientes/1/proposta")[1]
+        self.assertEqual((r["texto"], r["falta"]), ("", ["A data de chegada já passou: reveja.", "A proposta venceu em 09/12/2026: reveja os preços e a validade."]))
 
     def test_item_sem_preco_nao_tem_texto(self):
         chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, itens=[{"codigo": "SC-99", "produto": "Caixa redonda", "quantidade": 3}]))
@@ -161,7 +171,10 @@ class TestIgualNaDemonstracao(unittest.TestCase):
                   ["GET", "/api/clientes/1/proposta"], ["POST", "/api/clientes/1/proposta/descartar", {}], ["GET", "/api/clientes/1/proposta"],
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, validade="2027-03-01")],
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, chegada="2026-12-01")],
-                  ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="  Boleto   em 28 dias. ")], ["GET", "/api/clientes/1/proposta"]]
+                  ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="Pix 123.456.789-00")],
+                  ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="  Boleto   em 28 dias. ")], ["GET", "/api/clientes/1/proposta"],
+                  ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, itens=[{"codigo": "SC-03", "quantidade": 1}])], ["GET", "/api/clientes/1/proposta"],
+                  ["POST", "/api/relogio", {"dias": 10}], ["GET", "/api/clientes/1/proposta"]]
         p = apoio.painel()
         py = [chamar(p, *x)[1] for x in passos]
         for x, a, b in zip(passos, py, js_passos(passos)):

@@ -9,6 +9,7 @@ sem desconto). Regras da descoberta de 16/12 (descoberta/2026-12-16/proposta.md)
 Funções puras: recebem a tabela e os pedidos e devolvem o resultado; quem lê o Bling e o registro é o nucleo.
 """
 import re
+from datetime import date, timedelta
 from decimal import Decimal
 
 from .util import Erro
@@ -116,35 +117,39 @@ def calcular(itens, frete, tabela, pedido_minimo_centavos=0, frete_centavos=None
             "trava": trava, "avisos": avisos}
 
 
-def condicoes(corpo, hoje, data_valida):
+_CONTATO = re.compile(r"@|(?<!\d)(?:\d[\s.()/-]?){8,}")  # e-mail, telefone ou chave Pix escritos no pagamento
+
+
+def condicoes(corpo, hoje, data_valida, limpo):
     """Chegada, pagamento e validade (parte 3). Vazio pode ficar no rascunho; data passada ou impossível, não.
     A validade vai até 60 dias: proposta longa demais vira preço velho (descoberta de 16/12: vencida não é cobrada)."""
     corpo = corpo if isinstance(corpo, dict) else {}
     chegada = data_valida(corpo.get("chegada"))
     validade = data_valida(corpo.get("validade"))
-    pagamento = " ".join(str(corpo.get("pagamento") or "").split())
-    if len(pagamento) > 120:
-        raise Erro("Pagamento: até 120 letras.")
+    # revisor (18/12): o pagamento vai no texto ao cliente; CPF, CNPJ, e-mail, telefone ou chave Pix não entram
+    pagamento = limpo(" ".join(str(corpo.get("pagamento") or "").split()), 120, False, "pagamento")
+    if _CONTATO.search(pagamento):
+        raise Erro("Não ponha documento, telefone, e-mail nem chave Pix no pagamento.")
     if chegada and chegada < hoje:
         raise Erro("A chegada não pode ser antes de hoje.")
     if validade and validade < hoje:
         raise Erro("A validade não pode ser antes de hoje.")
-    if validade and validade > _mais_60(hoje):
+    if validade and validade > (date.fromisoformat(hoje) + timedelta(days=60)).isoformat():
         raise Erro("A validade vai até 60 dias a partir de hoje.")
     return {"chegada": chegada, "pagamento": pagamento, "validade": validade}
 
 
-def _mais_60(hoje):
-    from datetime import date, timedelta
-    return (date.fromisoformat(hoje) + timedelta(days=60)).isoformat()
-
-
-def faltam(conta, cond):
-    """O que falta para a proposta poder sair: a trava da conta e as condições em branco."""
+def faltam(conta, cond, hoje):
+    """O que falta para a proposta poder sair: a trava da conta, as condições em branco e as datas que já passaram
+    (revisor, 18/12: rascunho vencido não pode aparecer pronto; vencida não sai sem rever)."""
     f = list(conta["trava"])
     for k, nome in (("chegada", "a data de chegada"), ("pagamento", "a forma de pagamento"), ("validade", "até quando vale")):
         if not cond.get(k):
             f.append("Falta " + nome + ".")
+    if cond.get("chegada") and cond["chegada"] < hoje:
+        f.append("A data de chegada já passou: reveja.")
+    if cond.get("validade") and cond["validade"] < hoje:
+        f.append("A proposta venceu em %s: reveja os preços e a validade." % _dm(cond["validade"]))
     return f
 
 
@@ -155,9 +160,10 @@ def _dm(d):
 def texto(pessoa, empresa, vendedor, conta, cond):
     """O texto que o cliente vai ler, igual ao que ela confere na tela. Só com a proposta completa."""
     nome = (pessoa or "").split()[0] if (pessoa or "").split() else ""
-    linhas = ["Oi%s!" % (", " + nome if nome else ""), "", "Segue a proposta da %s:" % empresa]
-    for x in conta["itens"]:
-        linhas.append("- %s %s, %s cada: %s" % ("{:,}".format(x["quantidade"]).replace(",", "."), x["produto"], x["preco_rotulo"], x["valor_rotulo"]))
+    linhas = ["Oi%s! Tudo bem?" % (", " + nome if nome else ""), "", "Segue a proposta da %s:" % empresa]
+    for x in conta["itens"]:  # usuária de teste (18/12): "1.000 Caixa para presente" ficava sem plural
+        q = "{:,}".format(x["quantidade"]).replace(",", ".")
+        linhas.append("- %s: %s %s a %s, %s" % (x["produto"], q, "unidade" if x["quantidade"] == 1 else "unidades", x["preco_rotulo"], x["valor_rotulo"]))
     if conta["frete"]:
         linhas.append("Frete: " + conta["frete_rotulo"])
     linhas += ["Total: " + conta["total_rotulo"], "", "Chegada: até %s." % _dm(cond["chegada"]), "Pagamento: %s." % cond["pagamento"].rstrip("."),

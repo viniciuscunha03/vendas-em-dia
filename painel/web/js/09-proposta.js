@@ -101,7 +101,7 @@ function telaProposta(f) {
       /* revisor (18/12): com item sem preço, o total não pode parecer completo */
       el("p", { "class": "pt-pe-total" }, [el("span", { k: "pt-total-rot", text: semPreco(c) ? "Total, falta preço de " + plural(semPreco(c), "item", "itens") : "Total" }),
         el("b", { k: "pt-total", text: c.total_rotulo || "" })]),
-      el("p", { "class": "pe-diz", text: "Guardar não envia nada ao cliente." }),
+      el("p", { "class": "pe-diz", text: "Guardar não envia nada ao cliente; o envio vem depois." }),
       botao("Guardar rascunho", { "class": "bt cheio", k: "pt-guardar" }, function () {
         api("POST", "/api/clientes/" + PT.cid + "/proposta/rascunho", ptCorpo()).then(function (x) {
           PT.cid = null; avisar(x.mensagem, false); return atualizar();  /* lê de novo: o texto e o que falta vêm do guardado */

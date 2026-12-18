@@ -2784,22 +2784,25 @@
   }
   function propCondicoes(c, h) {  /* igual a proposta.condicoes */
     c = c && typeof c === "object" ? c : {};
-    var chegada = dataValida(c.chegada), validade = dataValida(c.validade), pagamento = String(c.pagamento || "").split(/\s+/).filter(Boolean).join(" ");
-    if (pagamento.length > 120) throw new Erro("Pagamento: até 120 letras.");
+    var chegada = dataValida(c.chegada), validade = dataValida(c.validade);
+    var pagamento = limpo(String(c.pagamento || "").split(/\s+/).filter(Boolean).join(" "), 120, false, "pagamento");
+    if (/@|(^|[^\d])(\d[\s.()\/-]?){8,}/.test(pagamento)) throw new Erro("Não ponha documento, telefone, e-mail nem chave Pix no pagamento.");
     if (chegada && chegada < h) throw new Erro("A chegada não pode ser antes de hoje.");
     if (validade && validade < h) throw new Erro("A validade não pode ser antes de hoje.");
     if (validade && validade > maisDias(h, 60)) throw new Erro("A validade vai até 60 dias a partir de hoje.");
     return { chegada: chegada, pagamento: pagamento, validade: validade };
   }
-  function propFaltam(conta, cond) {  /* igual a proposta.faltam */
+  function propFaltam(conta, cond, h) {  /* igual a proposta.faltam */
     var f = conta.trava.slice();
     [["chegada", "a data de chegada"], ["pagamento", "a forma de pagamento"], ["validade", "até quando vale"]].forEach(function (k) { if (!cond[k[0]]) f.push("Falta " + k[1] + "."); });
+    if (cond.chegada && cond.chegada < h) f.push("A data de chegada já passou: reveja.");
+    if (cond.validade && cond.validade < h) f.push("A proposta venceu em " + ddmmaaaa(cond.validade) + ": reveja os preços e a validade.");
     return f;
   }
   function propTexto(pessoa, conta, cond) {  /* igual a proposta.texto */
     var nome = String(pessoa || "").split(/\s+/).filter(Boolean)[0] || "";
-    var l = ["Oi" + (nome ? ", " + nome : "") + "!", "", "Segue a proposta da " + F.empresa + ":"];
-    conta.itens.forEach(function (x) { l.push("- " + String(x.quantidade).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " " + x.produto + ", " + x.preco_rotulo + " cada: " + x.valor_rotulo); });
+    var l = ["Oi" + (nome ? ", " + nome : "") + "! Tudo bem?", "", "Segue a proposta da " + F.empresa + ":"];
+    conta.itens.forEach(function (x) { l.push("- " + x.produto + ": " + String(x.quantidade).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " " + (x.quantidade === 1 ? "unidade" : "unidades") + " a " + x.preco_rotulo + ", " + x.valor_rotulo); });
     if (conta.frete) l.push("Frete: " + conta.frete_rotulo);
     l.push("Total: " + conta.total_rotulo, "", "Chegada: até " + ddmmaaaa(cond.chegada) + ".", "Pagamento: " + cond.pagamento.replace(/\.+$/, "") + ".",
       "Proposta válida até " + ddmmaaaa(cond.validade) + ".", "", F.vendedor + ", " + F.empresa);
@@ -2812,7 +2815,7 @@
     if (rasc) { itens = rasc.itens; frete = rasc.frete; Object.keys(cond).forEach(function (k) { if (rasc.condicoes && rasc.condicoes[k]) cond[k] = rasc.condicoes[k]; }); }
     else { itens = propSugeridos(cid, tab, hoje()); frete = 0; }
     var conta = propCalcular(itens, null, tab, REGRAS.pedido_minimo_centavos || 0, frete);
-    var falta = propFaltam(conta, cond);
+    var falta = propFaltam(conta, cond, hoje());
     return { cliente_id: +cid, itens: itens, conta: conta, tabela_em_rotulo: tab.em ? ddmmaaaa(tab.em) : "",
       rascunho: rasc ? { salvo_em_rotulo: rotuloQuando(rasc.salvo_em, hoje()) } : null,
       condicoes: cond, falta: falta, texto: falta.length ? "" : propTexto(c.nome, conta, cond),
