@@ -56,7 +56,7 @@ Horário de Brasília. Fábrica nova desde 11/12 às 12h51 (decisão do Vini): u
 - Estado: entregue (aprovada pelo Vini em 11/12 às 16h28, recado na Sala) (histórico em arquivo/lista-de-melhorias-ate-2026-12-12.md)
 - Objetivo: o painel inteiro com o design system novo (bloco DESIGN SYSTEM de `painel/web/estilo.css`, explicado em `painel/web/css/LEIA-ME-design.md`), tema claro e escuro, celular primeiro.
 - Telas aprovadas pelo Vini em 17/12: Início, Tarefas, Caixa de entrada, Agenda (desde 15/12), Reuniões, Clientes, Funil (desde 11/12), Bem-estar (desde 15/12), Números do mês, Conexões (desde 11/12).
-- Telas com mudança nova esperando o Vini:
+- Telas com mudança nova esperando o Vini: Tarefas, Reuniões, Caixa de entrada.
 
 ### 17. Descoberta de 16/12: Envio de Proposta
 - Origem: pedido do Vini em 15/12 às 16h08
@@ -103,7 +103,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 11. Nota baixa e problema aberto viram item no Hoje
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: entregue (aprovada pelo Vini em 17/12 às 15h45, recado na Sala, com a etapa 7 e os consertos de 16/12 e 17/12; a ida ao main espera, porque o main está parado). As sobras abertas abaixo seguem.
+- Estado: esperando o Vini nos consertos de 18/12 (sobras de 17/12, aprovadas pelo revisor às 04h41). O resto foi aprovado pelo Vini em 17/12 às 15h45 (recado na Sala); a ida ao main espera, porque o main está parado.
 - Objetivo: item 5 da proposta. Nota de 0 a 6 e problema aberto viram item no Hoje com o motivo do cliente e prazo de 2 dias úteis (decisão do Vini em 15/12; antes, 48 horas de expediente). Pesquisa de nota travada no código enquanto houver problema aberto e nunca enviada sem o sim da vendedora.
 - Etapas:
   1. Problema aberto vira item em Tarefas, com prazo (feito 12/12; o prazo é o da etapa 7)
@@ -117,7 +117,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 - Feito em 17/12: Só anotar não conta como contato; a tela separa tentativa de feito; Fechar o dia diz quem ficou sem próximo passo, quais itens ficam e por quê; confirmar a reunião não apaga o próximo passo que ela não resolveu, nem dá baixa nele; Tirar, foi engano; próximo passo sem data avisa antes de salvar; depois de responder, resolver ou cumprir, a tela pergunta se aquilo resolve o próximo passo; o retorno de hoje aparece depois do problema resolvido.
 - Feito em 17/12, sessão das 10h (aprovado pelo revisor): o e-mail da reunião que falta a Bia mandar diz isso, e Abrir rascunho leva à conversa do cliente certo; rascunho de outro dia avisa quais palavras de data acertar; Fechar o dia avisa à vista do que volta atrasado, não repete os urgentes e diz o item que não estava na lista; a linha do atrasado mostra o que fazer no celular; a reunião confirmada aos poucos mostra tudo o que criou, sem o aviso cobrir o botão.
 - Decisão de 17/12 (sessão, o Vini pode mudar): "Montar a tabela" e "Enviar tabela" seguem como duas tarefas, porque uma reserva tempo na agenda e a outra é o envio.
-- Sobras abertas (17/12, 11h): o aviso do rascunho não diz o dia da reunião; depois de gravar um campo, a frase ainda diz Confirmar tudo; desfazer só o último campo esquece o que o primeiro criou; o Empório Aurora aparece em até quatro linhas no Fechar o dia.
+- Feito em 18/12, sessão das 04h (aprovado pelo revisor): o rascunho diz quando foi a reunião ("A reunião foi ontem, 07/12") e o aviso some quando ela acerta o texto; com um campo gravado, a frase e o botão dizem Confirmar o resto, e desfazer o último campo não esquece o primeiro; no Fechar o dia cada cliente aparece uma vez só, com o nome em destaque e o que fica de cada item, sem corte no celular.
 
 ### 6. Placar do vendedor
 - Agente: sessao (conferido por revisor e usuario-de-teste)
@@ -198,7 +198,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 1. Juntar o painel ao agente de vendas com a trava do modo protegido
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: em construção. Etapas 1, 2 e 7 aprovadas pelo Vini em 17/12 às 15h45 (recado na Sala; a ida ao main espera). A etapa 3 é uma pergunta a ele, e a 4 depende dela. A 5 e a 6 ainda não começaram.
+- Estado: esperando o Vini no reforço da etapa 2 (18/12: telefone escrito com vírgula também sai antes da análise; aprovado pelo revisor). Etapas 1, 2 e 7 aprovadas pelo Vini em 17/12 às 15h45 (recado na Sala; a ida ao main espera). A etapa 3 é uma pergunta a ele, e a 4 depende dela. A 5 e a 6 ainda não começaram.
 - Objetivo: o `painel/` passa a fazer parte do `agente-de-vendas/` como uma coisa só, e o agente de IA fica proibido de ler o banco local e a pasta privada do painel (mesma trava do modo protegido).
 - Etapas (escritas pela sessão em 17/12, sem mudar nenhum settings.json):
   1. O registro e as transcrições já ligadas moram em `painel/privado/`; a trava do agente só cobre essa pasta quando o painel estiver dentro dele (etapa 4); o da versão antiga muda de lugar sozinho (feito 17/12, test_protegido.py)
