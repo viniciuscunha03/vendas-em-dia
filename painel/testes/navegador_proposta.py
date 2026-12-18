@@ -102,6 +102,16 @@ def rodar(b, largo, falhas):
     env = pg.locator("[data-k=enviar]").bounding_box()
     conferir(env and env["y"] + env["height"] <= pg.viewport_size["height"] and pg.locator("#torrada").is_hidden(), "o Enviar não está à vista ou há aviso por cima")
     conferir(pg.evaluate("async () => (await api('GET', '/api/clientes/1')).nome") == "Empório Aurora", "abriu a conversa de outro cliente")
+    # revisor (18/12): mudou e levou de novo, a Caixa fica com o texto novo, na mesma conversa
+    pg.evaluate("() => { location.hash = '#/proposta/1'; }")
+    pg.wait_for_selector("[data-k=pt-total]")
+    mudar("pt-frete", "70,00")
+    pg.click("[data-k=pt-guardar]")
+    pg.wait_for_selector("[data-k=pt-email]")
+    pg.click("[data-k=pt-email]")
+    pg.wait_for_selector("[data-k=resposta]")
+    pg.wait_for_timeout(300)
+    conferir("Frete: R$ 70,00" in pg.input_value("[data-k=resposta]"), "levar de novo não trocou o texto na Caixa")
     pg.evaluate("() => { location.hash = '#/proposta/1'; }")
     pg.wait_for_selector("[data-k=pt-total]")
     pg.evaluate("() => { PT.cid = null; location.hash = '#/clientes/1'; }")
@@ -109,7 +119,7 @@ def rodar(b, largo, falhas):
     conferir(pg.inner_text("[data-k=f-proposta]").startswith("Continuar a proposta de "), "a ficha não diz que há rascunho")
     pg.click("[data-k=f-proposta]")
     pg.wait_for_selector("[data-k=pt-total]")
-    conferir(total() == "R$ 5.825,35" and "Rascunho guardado" in pg.inner_text("[data-k=pt-origem]"), "o rascunho não voltou igual: " + total())
+    conferir(total() == "R$ 5.815,35" and "Rascunho guardado" in pg.inner_text("[data-k=pt-origem]"), "o rascunho não voltou igual: " + total())
 
     # pouco: abaixo do mínimo só avisa; tirar tudo trava
     for cod in ("SC-02", "SC-03", "SC-09"):

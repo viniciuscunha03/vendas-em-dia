@@ -116,9 +116,14 @@ class TestCondicoes(unittest.TestCase):
         self.assertEqual((cv["cliente"]["id"], cv["rascunho_texto"], cv["rascunho_reuniao"], cv["rascunho_origem"], cv["assunto"]),
                          (1, texto, "", "proposta", "Proposta Serra Clara"))  # conversa nova, com o assunto dela (revisor, 18/12)
         self.assertEqual(len(self.p.reg.todos("mensagens")), enviados)  # nada saiu
-        st, r = chamar(self.p, "POST", "/api/clientes/1/proposta/email", {})  # não passa por cima do e-mail começado
-        self.assertEqual(st, 409, r)
-        chamar(self.p, "POST", "/api/desfazer", {})  # o Desfazer tira o rascunho da Caixa
+        # revisor (18/12): mudou a proposta e levou de novo: o texto da mesma conversa é trocado, nada fica preso
+        chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, frete="70,00"))
+        st, r2 = chamar(self.p, "POST", "/api/clientes/1/proposta/email", {})
+        self.assertEqual((st, r2["conversa_id"]), (200, r["conversa_id"]))
+        self.assertIn("Frete: R$ 70,00", chamar(self.p, "GET", "/api/caixa/%d" % cv["id"])[1]["rascunho_texto"])
+        chamar(self.p, "POST", "/api/desfazer", {})  # volta o texto anterior
+        self.assertIn("Frete: R$ 60,00", chamar(self.p, "GET", "/api/caixa/%d" % cv["id"])[1]["rascunho_texto"])
+        chamar(self.p, "POST", "/api/desfazer", {})  # o Desfazer tira a conversa da Caixa
         self.assertEqual(chamar(self.p, "GET", "/api/caixa/%d" % cv["id"])[0], 404)
 
     def test_item_sem_preco_nao_tem_texto(self):

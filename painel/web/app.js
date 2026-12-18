@@ -3743,7 +3743,7 @@ function blocoTexto() {
         PT.cid = null; location.hash = "#/caixa/" + x.conversa_id;
       }, function (e) { PT.erro = e.message; atualizar(); });
     }),
-    el("p", { "class": "nota", text: "O e-mail abre na Caixa, para você conferir e enviar." })]);
+    el("p", { "class": "nota", text: "O e-mail abre na Caixa, para você conferir e enviar. Levar de novo troca o texto que ainda não saiu." })]);
 }
 function ptRecalcular() {
   return api("POST", "/api/clientes/" + PT.cid + "/proposta/calcular", ptCorpo()).then(function (c) { PT.conta = c; PT.erro = ""; },

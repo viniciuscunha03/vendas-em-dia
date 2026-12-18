@@ -409,10 +409,13 @@ class Painel(Reunioes):
             raise Erro("A proposta ainda não está pronta: guarde e confira o que falta.")
         if not c["email"]:
             raise Erro("Este cliente não tem e-mail na ficha.")
+        # revisor (18/12): levar de novo troca o texto da proposta que espera envio, em vez de prender a antiga na Caixa
         for i in self.reg.associados("contato", cid, "conversa"):
             cv = self.reg.um("conversas", i)
             if cv and cv["origem"] == "proposta" and cv["rascunho"]:
-                raise Erro("Já há uma proposta na Caixa esperando você enviar.", 409)
+                with self.reg.grupo("Proposta trocada no e-mail"):
+                    self.reg.atualizar("conversas", cv["id"], {"rascunho": p["texto"]})
+                return {"ok": True, "mensagem": "Proposta trocada na Caixa. Confira e toque em Enviar", "desfazer": True, "conversa_id": cv["id"]}
         # revisor (18/12): conversa nova, com o assunto da proposta, e não a resposta da reunião
         c_ = self.reg.um("contatos", cid)
         with self.reg.grupo("Proposta levada ao e-mail"):  # o Desfazer tira a conversa da Caixa

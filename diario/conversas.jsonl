@@ -567,3 +567,5 @@
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:50", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "texto": "Montar a proposta da Aurora até o fim e mandar pelo e-mail na Caixa."}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:52", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi c489c7a: rótulo de pós-reunião na proposta, assunto da reunião e aviso cobrindo o Enviar."}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:55", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 3: mandou a proposta, mas caiu na conversa da reunião e a ficha não mostra que foi enviada."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:57", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir: a proposta abre conversa nova com o próprio assunto, rótulo certo e Enviar à vista."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:59", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi cf950d7: a proposta levada à Caixa fica presa no celular, sem desfazer nem trocar."}

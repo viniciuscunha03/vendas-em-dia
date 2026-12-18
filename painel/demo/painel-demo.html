@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3UexU9YyLH9g3/vIg0oAramqNcYRGIQxAz0aRA0kZEE='; style-src 'sha256-RIqoXYdPfj9ZBfIBBP0/uTxyzyp62UMxKqc3LJG6g6I='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EEv9OZ40BWc0vc7uKoum02OG6lbIaxOtwsRr0h1ymjM='; style-src 'sha256-RIqoXYdPfj9ZBfIBBP0/uTxyzyp62UMxKqc3LJG6g6I='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -4175,7 +4175,11 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var c = propCliente(cid), p = proposta(cid);
     if (p.falta.length || !p.rascunho) throw new Erro("A proposta ainda não está pronta: guarde e confira o que falta.");
     if (!c.email) throw new Erro("Este cliente não tem e-mail na ficha.");
-    associados("contato", +cid, "conversa").forEach(function (i) { var cv = um("conversas", i); if (cv && cv.origem === "proposta" && cv.rascunho) throw new Erro("Já há uma proposta na Caixa esperando você enviar.", 409); });
+    var ja = associados("contato", +cid, "conversa").map(function (i) { return um("conversas", i); }).filter(function (cv) { return cv && cv.origem === "proposta" && cv.rascunho; })[0];
+    if (ja) {  /* igual ao servidor: levar de novo troca o texto */
+      grupo("Proposta trocada no e-mail", function () { atualizar("conversas", ja.id, { rascunho: p.texto }); });
+      return { ok: true, mensagem: "Proposta trocada na Caixa. Confira e toque em Enviar", desfazer: true, conversa_id: ja.id };
+    }
     var id; grupo("Proposta levada ao e-mail", function () {
       id = inserir("conversas", { gmail_thread_id: "", assunto: "Proposta " + F.empresa, categoria: "principal", estado: "precisa", ultima_em: agora(), outro_nome: c.nome, outro_email: c.email, rascunho: p.texto, rascunho_dia: "", origem: "proposta" });
       associar("conversa", id, "contato", +cid);
@@ -8044,7 +8048,7 @@ function blocoTexto() {
         PT.cid = null; location.hash = "#/caixa/" + x.conversa_id;
       }, function (e) { PT.erro = e.message; atualizar(); });
     }),
-    el("p", { "class": "nota", text: "O e-mail abre na Caixa, para você conferir e enviar." })]);
+    el("p", { "class": "nota", text: "O e-mail abre na Caixa, para você conferir e enviar. Levar de novo troca o texto que ainda não saiu." })]);
 }
 function ptRecalcular() {
   return api("POST", "/api/clientes/" + PT.cid + "/proposta/calcular", ptCorpo()).then(function (c) { PT.conta = c; PT.erro = ""; },

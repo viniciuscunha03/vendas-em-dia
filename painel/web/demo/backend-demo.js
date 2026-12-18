@@ -2834,7 +2834,11 @@
     var c = propCliente(cid), p = proposta(cid);
     if (p.falta.length || !p.rascunho) throw new Erro("A proposta ainda não está pronta: guarde e confira o que falta.");
     if (!c.email) throw new Erro("Este cliente não tem e-mail na ficha.");
-    associados("contato", +cid, "conversa").forEach(function (i) { var cv = um("conversas", i); if (cv && cv.origem === "proposta" && cv.rascunho) throw new Erro("Já há uma proposta na Caixa esperando você enviar.", 409); });
+    var ja = associados("contato", +cid, "conversa").map(function (i) { return um("conversas", i); }).filter(function (cv) { return cv && cv.origem === "proposta" && cv.rascunho; })[0];
+    if (ja) {  /* igual ao servidor: levar de novo troca o texto */
+      grupo("Proposta trocada no e-mail", function () { atualizar("conversas", ja.id, { rascunho: p.texto }); });
+      return { ok: true, mensagem: "Proposta trocada na Caixa. Confira e toque em Enviar", desfazer: true, conversa_id: ja.id };
+    }
     var id; grupo("Proposta levada ao e-mail", function () {
       id = inserir("conversas", { gmail_thread_id: "", assunto: "Proposta " + F.empresa, categoria: "principal", estado: "precisa", ultima_em: agora(), outro_nome: c.nome, outro_email: c.email, rascunho: p.texto, rascunho_dia: "", origem: "proposta" });
       associar("conversa", id, "contato", +cid);
