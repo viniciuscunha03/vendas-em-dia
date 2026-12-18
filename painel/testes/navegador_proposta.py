@@ -54,6 +54,8 @@ def rodar(b, largo, falhas):
         pg.screenshot(path="%s/proposta-%s.png" % (FOTOS, nome))
 
     mudar("pt-q:SC-03", "1000")
+    conferir(pg.locator("[data-k=pt-mudou]").count() == 1, "mudança não guardada não é dita")
+    conferir("R$ 4,80 por unidade" in pg.inner_text("main"), "o preço não diz por unidade")
     conferir(total() == "R$ 5.745,00", "mudar a quantidade não refez a conta: " + total())
     pg.select_option("[data-k=pt-produto]", "SC-04")
     pg.click("[data-k=pt-acrescentar]")
@@ -67,6 +69,8 @@ def rodar(b, largo, falhas):
     cortes = pg.evaluate("() => [...document.querySelectorAll('.pt-item b, .pt-item .m, .pt-valor, .pt-soma dd, [data-k=pt-guardar]')]"
                          ".filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)")
     conferir(not cortes, "cortado na proposta: %s" % cortes)
+    caixa = pg.locator("[data-k=pt-total]").bounding_box()
+    conferir(caixa and caixa["y"] + caixa["height"] <= pg.viewport_size["height"], "o total não está à vista sem rolar")
     alvos = pg.evaluate("() => [...document.querySelectorAll('.pt-item input, .pt-item button, [data-k=pt-guardar], [data-k=pt-acrescentar]')]"
                         ".filter(e => e.getBoundingClientRect().height < 44).map(e => e.dataset.k)")
     conferir(not alvos, "toque menor que 44 px: %s" % alvos)
@@ -75,8 +79,10 @@ def rodar(b, largo, falhas):
     pg.click("[data-k=pt-guardar]")
     pg.wait_for_timeout(300)
     conferir("Nada foi enviado" in pg.inner_text("#torrada"), "o aviso de guardar não diz que nada foi enviado")
+    conferir(pg.locator("[data-k=pt-mudou]").count() == 0, "depois de guardar, ainda diz que não guardou")
     pg.evaluate("() => { PT.cid = null; location.hash = '#/clientes/1'; }")
     pg.wait_for_selector("[data-k=f-proposta]")
+    conferir(pg.inner_text("[data-k=f-proposta]").startswith("Continuar a proposta de "), "a ficha não diz que há rascunho")
     pg.click("[data-k=f-proposta]")
     pg.wait_for_selector("[data-k=pt-total]")
     conferir(total() == "R$ 5.825,35" and "Rascunho guardado" in pg.inner_text("[data-k=pt-origem]"), "o rascunho não voltou igual: " + total())

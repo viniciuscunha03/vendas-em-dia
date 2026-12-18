@@ -1090,7 +1090,8 @@
     var esp = esperaDe(cid);
     var tarefas = linha.filter(function (x) { return x.tipo === "tarefa" && !x.feito && !deComb[x.id] && !(esp && x.id === esp.tarefa_id); });
     var ult = ps.length ? ps[ps.length - 1] : null;
-    return Object.assign(l, { cargo: c.cargo, email: c.email, telefone: c.telefone, cidade: c.cidade, empresa: e ? { id: e.id, nome: e.nome } : null, negocios: negs,
+    var rascP = pref("proposta:" + cid, null);  /* igual ao servidor */
+    return Object.assign(l, { proposta_rascunho: rascP ? ddmm(rascP.salvo_em) : "", cargo: c.cargo, email: c.email, telefone: c.telefone, cidade: c.cidade, empresa: e ? { id: e.id, nome: e.nome } : null, negocios: negs,
       pedidos: { total_12m: total, total_rotulo: dinheiro(total), quantidade: ano.length,
         ultimo: ult ? { data: ult.data, data_rotulo: ddmmaaaa(ult.data), valor_rotulo: dinheiro(ult.valor), dias: diasEntre(ult.data, h), itens: JSON.parse(ult.itens) } : null,
         giro: giroPorProduto(ps.map(function (p) { return { data: p.data, itens: JSON.parse(p.itens) }; }), h),

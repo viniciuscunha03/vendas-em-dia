@@ -1298,7 +1298,8 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
 .pt-conta input{min-height:var(--alvo);font-size:var(--t-corpo);max-width:160px}
 .pt-soma{display:grid;grid-template-columns:1fr auto;gap:var(--e1) var(--e3);font-variant-numeric:tabular-nums}
 .pt-soma dd{text-align:right}
-.pt-soma .pt-total{font-weight:var(--p-forte);font-size:var(--t-item)}
+.pt-pe-total{grid-column:1 / -1;display:flex;justify-content:space-between;align-items:baseline;font-variant-numeric:tabular-nums}
+.pt-pe-total b{font-size:var(--t-item);font-weight:var(--p-forte)}
 .pt-trava{background:var(--aviso-fundo);color:var(--tinta);border-radius:calc(var(--raio) - 4px);padding:var(--e2) var(--e3)}
 .pt-trava ul{margin:var(--e1) 0 0 var(--e4)}
 .pt-aviso{color:var(--aviso)}

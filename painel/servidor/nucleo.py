@@ -1667,7 +1667,8 @@ class Painel(Reunioes):
         tarefas = [x for x in linha if x["tipo"] == "tarefa" and not x["feito"] and x["id"] not in de_combinado
                    and not (esp and x["id"] == esp["tarefa_id"])]
         convs = [{"id": i, "assunto": self.reg.um("conversas", i)["assunto"]} for i in self.reg.associados("contato", cid, "conversa")]
-        return dict(l, cargo=c["cargo"], email=c["email"], telefone=c["telefone"], cidade=c["cidade"],
+        rasc = self.reg.pref("proposta:%d" % cid)  # usuária de teste (18/12): a ficha não dizia que havia proposta começada
+        return dict(l, proposta_rascunho=u.ddmm(rasc["salvo_em"]) if rasc else "", cargo=c["cargo"], email=c["email"], telefone=c["telefone"], cidade=c["cidade"],
                     empresa={"id": e["id"], "nome": e["nome"]} if e else None, negocios=negs,
                     pedidos={"total_12m": total, "total_rotulo": u.dinheiro(total), "quantidade": len(ano),
                              "ultimo": ({"data": ps[-1]["data"], "data_rotulo": u.ddmmaaaa(ps[-1]["data"]),
