@@ -174,6 +174,13 @@ class TestNoPainel(unittest.TestCase):
         self.assertEqual((r["conta"]["total_rotulo"], r["conta"]["trava"], r["tabela_em_rotulo"]), ("R$ 1.425,00", [], "01/12/2026"))
         self.assertEqual(len(r["produtos"]), 10)
 
+    def test_giro_so_avisa(self):
+        """Etapa 5: a Aurora gira 100 caixas por mês; 1.000 avisa, 300 não, e a quantidade nunca muda."""
+        c = chamar(self.p, "POST", "/api/clientes/1/proposta/calcular", {"itens": [{"codigo": "SC-03", "quantidade": 1000}, {"codigo": "SC-02", "quantidade": 300}]})[1]
+        self.assertEqual(c["giro"], {"SC-03": "1.000 é mais de 3 vezes o que o cliente gira: 100 por mês. Se fizer sentido, ofereça menos ou entrega dividida."})
+        self.assertEqual([x["quantidade"] for x in c["itens"]], [1000, 300])
+        self.assertEqual(chamar(self.p, "GET", "/api/clientes/1/proposta")[1]["conta"]["giro"], {})
+
     def test_calcular_nao_grava_nada(self):
         antes = chamar(self.p, "GET", "/api/clientes/1")[1]
         st, c = chamar(self.p, "POST", "/api/clientes/1/proposta/calcular", {"itens": [{"codigo": "SC-03", "quantidade": 1000}], "frete": "80,00"})
@@ -217,6 +224,7 @@ class TestIgualNaDemonstracao(unittest.TestCase):
         passos = [["GET", "/api/clientes/1/proposta"], ["GET", "/api/clientes/2/proposta"],
                   ["POST", "/api/clientes/1/proposta/calcular", {"itens": [{"codigo": "SC-04", "quantidade": 3}, {"codigo": "SC-99", "produto": "X", "quantidade": "7"}], "frete": "25,9"}],
                   ["POST", "/api/clientes/1/proposta/calcular", {"itens": [{"codigo": "SC-02", "quantidade": 100}], "frete": 0}],
+                  ["POST", "/api/clientes/1/proposta/calcular", {"itens": [{"codigo": "SC-03", "quantidade": 1000}, {"codigo": "SC-09", "quantidade": 5000}]}],
                   ["POST", "/api/clientes/1/proposta/calcular", {"itens": [{"codigo": "SC-02", "quantidade": "1_000"}]}],
                   ["POST", "/api/clientes/1/proposta/calcular", {"itens": [{"codigo": "SC-02", "quantidade": 1}], "frete": "1e999999"}],
                   ["POST", "/api/clientes/1/proposta/rascunho", {"itens": [{"codigo": "SC-03", "quantidade": 250}], "frete": "1.045,50"}],

@@ -3766,7 +3766,9 @@ function linhaItemProposta(it, i) {
   var sem = conta && conta.preco == null;
   return el("li", { "class": "pt-item" + (sem ? " sem-preco" : ""), k: "pt-item:" + it.codigo }, [
     el("div", { "class": "pt-nome" }, [el("b", { text: it.produto }),
-      el("span", { "class": "m", text: sem ? "Sem preço na tabela" : conta ? conta.preco_rotulo + " por " + (!conta.unidade || conta.unidade === "un" ? "unidade" : conta.unidade) : "" })]),
+      el("span", { "class": "m", text: sem ? "Sem preço na tabela" : conta ? conta.preco_rotulo + " por " + (!conta.unidade || conta.unidade === "un" ? "unidade" : conta.unidade) : "" }),
+      /* tarefa 18, etapa 5: só avisa, nunca muda o número */
+      PT.conta && PT.conta.giro && PT.conta.giro[it.codigo] ? el("span", { "class": "pt-giro", k: "pt-giro:" + it.codigo, text: PT.conta.giro[it.codigo] }) : null]),
     qtd,
     el("span", { "class": "pt-valor", text: conta && conta.valor_rotulo ? conta.valor_rotulo : "" }),
     botao("Tirar", { "class": "bt quieto pequeno", k: "pt-tirar:" + it.codigo, "aria-label": "Tirar " + it.produto },

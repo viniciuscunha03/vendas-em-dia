@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-by8on0WBd7Rvg+nAX9RtB4yOJgvUTq76+wDpnuefY90='; style-src 'sha256-RIqoXYdPfj9ZBfIBBP0/uTxyzyp62UMxKqc3LJG6g6I='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-M1PgMx15dDhbLWSk2Im3YT5WR5O1p7ug4drE+FjoqDU='; style-src 'sha256-fV0Ex3E3s61cq+7FdnTfnF+9bjAWumYXbIV/I1uwb8g='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -1323,6 +1323,7 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
 .pt-cond input{max-width:320px}
 .pt-falta{margin-left:var(--e4)}
 .pt-texto{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--fundo);border-radius:calc(var(--raio) - 4px);padding:var(--e3)}
+.pt-giro{font-size:var(--t-meta);color:var(--aviso);white-space:normal}
 </style>
 </head>
 <body>
@@ -4184,14 +4185,20 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var tab = propTabela(), rasc = pref("proposta:" + cid, null), itens, frete, cond = { chegada: "", pagamento: "", validade: "" };
     if (rasc) { itens = rasc.itens; frete = rasc.frete; Object.keys(cond).forEach(function (k) { if (rasc.condicoes && rasc.condicoes[k]) cond[k] = rasc.condicoes[k]; }); }
     else { itens = propSugeridos(cid, tab, hoje()); frete = 0; }
-    var conta = propCalcular(itens, null, tab, REGRAS.pedido_minimo_centavos || 0, frete);
+    var conta = propGiro(cid, propCalcular(itens, null, tab, REGRAS.pedido_minimo_centavos || 0, frete));
     var falta = propFaltam(conta, cond, hoje());
     return { cliente_id: +cid, itens: itens, conta: conta, tabela_em_rotulo: tab.em ? ddmmaaaa(tab.em) : "",
       rascunho: rasc ? { salvo_em_rotulo: rotuloQuando(rasc.salvo_em, hoje()) } : null,
       condicoes: cond, falta: falta, texto: falta.length ? "" : propTexto(c.nome, conta, cond),
       produtos: (tab.itens || []).map(function (i) { return { codigo: i.codigo, produto: i.produto, preco_rotulo: propRotulo(i.preco_centavos) }; }) };
   }
-  function calcularProposta(cid, c) { propCliente(cid); c = c && typeof c === "object" ? c : {}; return propCalcular(c.itens || [], c.frete, propTabela(), REGRAS.pedido_minimo_centavos || 0); }
+  function propGiro(cid, conta) {  /* igual a nucleo._giro_na_proposta */
+    var g = {}; giroPorProduto(pedidosDe(cid).map(function (p) { return { data: p.data, itens: JSON.parse(p.itens) }; }), hoje()).forEach(function (x) { if (x.por_mes) g[x.produto] = x; });
+    conta.giro = {};
+    conta.itens.forEach(function (x) { var y = g[x.produto]; if (y && x.quantidade > 3 * y.por_mes) conta.giro[x.codigo] = numeroRotulo(x.quantidade) + " é mais de 3 vezes o que o cliente gira: " + y.por_mes_rotulo + ". Se fizer sentido, ofereça menos ou entrega dividida."; });
+    return conta;
+  }
+  function calcularProposta(cid, c) { propCliente(cid); c = c && typeof c === "object" ? c : {}; return propGiro(cid, propCalcular(c.itens || [], c.frete, propTabela(), REGRAS.pedido_minimo_centavos || 0)); }
   function guardarProposta(cid, c) {
     propCliente(cid); c = c && typeof c === "object" ? c : {};
     var conta = propCalcular(c.itens || [], c.frete, propTabela(), REGRAS.pedido_minimo_centavos || 0);
@@ -8099,7 +8106,9 @@ function linhaItemProposta(it, i) {
   var sem = conta && conta.preco == null;
   return el("li", { "class": "pt-item" + (sem ? " sem-preco" : ""), k: "pt-item:" + it.codigo }, [
     el("div", { "class": "pt-nome" }, [el("b", { text: it.produto }),
-      el("span", { "class": "m", text: sem ? "Sem preço na tabela" : conta ? conta.preco_rotulo + " por " + (!conta.unidade || conta.unidade === "un" ? "unidade" : conta.unidade) : "" })]),
+      el("span", { "class": "m", text: sem ? "Sem preço na tabela" : conta ? conta.preco_rotulo + " por " + (!conta.unidade || conta.unidade === "un" ? "unidade" : conta.unidade) : "" }),
+      /* tarefa 18, etapa 5: só avisa, nunca muda o número */
+      PT.conta && PT.conta.giro && PT.conta.giro[it.codigo] ? el("span", { "class": "pt-giro", k: "pt-giro:" + it.codigo, text: PT.conta.giro[it.codigo] }) : null]),
     qtd,
     el("span", { "class": "pt-valor", text: conta && conta.valor_rotulo ? conta.valor_rotulo : "" }),
     botao("Tirar", { "class": "bt quieto pequeno", k: "pt-tirar:" + it.codigo, "aria-label": "Tirar " + it.produto },

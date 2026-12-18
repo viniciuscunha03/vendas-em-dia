@@ -374,7 +374,7 @@ class Painel(Reunioes):
         else:
             ps = [{"data": p["data"], "itens": json.loads(p["itens"])} for p in self.pedidos_de(cid)]
             itens, frete = prop.itens_sugeridos(ps, tabela, self.hoje(), u.dias_entre), 0
-        conta = prop.calcular(itens, None, tabela, self.regras.get("pedido_minimo_centavos", 0), frete_centavos=frete)
+        conta = self._giro_na_proposta(cid, prop.calcular(itens, None, tabela, self.regras.get("pedido_minimo_centavos", 0), frete_centavos=frete))
         falta = prop.faltam(conta, cond, self.hoje())
         return {"cliente_id": cid, "itens": itens, "conta": conta, "tabela_em_rotulo": u.ddmmaaaa(tabela["em"]) if tabela.get("em") else "",
                 "rascunho": {"salvo_em_rotulo": u.rotulo_quando(rasc["salvo_em"], self.hoje())} if rasc else None,
@@ -383,12 +383,22 @@ class Painel(Reunioes):
                 "produtos": [{"codigo": i["codigo"], "produto": i["produto"], "preco_rotulo": prop.rotulo(i["preco_centavos"])}
                              for i in tabela.get("itens", [])]}
 
+    def _giro_na_proposta(self, cid, conta):
+        """Tarefa 18, etapa 5: quantidade bem acima do giro só avisa, nunca muda o número. "Bem acima" é mais de 3 vezes o
+        que o cliente gira por mês (decisão da sessão de 18/12; a Aurora pediu 1.000 caixas e gira 100). Igual na demonstração."""
+        ps = [{"data": p["data"], "itens": json.loads(p["itens"])} for p in self.pedidos_de(cid)]
+        giro_ = {g["produto"]: g for g in giro.giro_por_produto(ps, self.hoje(), u.dias_entre) if g["por_mes"]}
+        conta["giro"] = {x["codigo"]: "%s é mais de 3 vezes o que o cliente gira: %s. Se fizer sentido, ofereça menos ou entrega dividida."
+                         % (giro.numero_rotulo(x["quantidade"]), giro_[x["produto"]]["por_mes_rotulo"])
+                         for x in conta["itens"] if x["produto"] in giro_ and x["quantidade"] > 3 * giro_[x["produto"]]["por_mes"]}
+        return conta
+
     def calcular_proposta(self, cid, corpo):
         """A conta da proposta que ela está montando. Não grava nada; o preço vem sempre da tabela, nunca do corpo."""
         self._cliente_para_proposta(cid)
         corpo = corpo if isinstance(corpo, dict) else {}
-        return prop.calcular(corpo.get("itens") or [], corpo.get("frete"), self._tabela_de_precos(),
-                             self.regras.get("pedido_minimo_centavos", 0))
+        return self._giro_na_proposta(cid, prop.calcular(corpo.get("itens") or [], corpo.get("frete"), self._tabela_de_precos(),
+                                                         self.regras.get("pedido_minimo_centavos", 0)))
 
     def guardar_proposta(self, cid, corpo):
         """Guarda o rascunho da proposta (fora do Desfazer: é rascunho, como o texto de um e-mail). Não envia nada."""

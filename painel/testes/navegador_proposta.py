@@ -57,6 +57,8 @@ def rodar(b, largo, falhas):
     conferir(pg.locator("[data-k=pt-mudou]").count() == 1, "mudança não guardada não é dita")
     conferir("R$ 4,80 por unidade" in pg.inner_text("main"), "o preço não diz por unidade")
     conferir(total() == "R$ 5.745,00", "mudar a quantidade não refez a conta: " + total())
+    conferir("100 por mês" in pg.inner_text("[data-k='pt-giro:SC-03']") and pg.input_value("[data-k='pt-q:SC-03']") == "1000",
+             "1.000 caixas não avisou do giro, ou mudou o número")
     pg.select_option("[data-k=pt-produto]", "SC-04")
     pg.click("[data-k=pt-acrescentar]")
     pg.wait_for_timeout(300)

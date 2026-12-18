@@ -2843,14 +2843,20 @@
     var tab = propTabela(), rasc = pref("proposta:" + cid, null), itens, frete, cond = { chegada: "", pagamento: "", validade: "" };
     if (rasc) { itens = rasc.itens; frete = rasc.frete; Object.keys(cond).forEach(function (k) { if (rasc.condicoes && rasc.condicoes[k]) cond[k] = rasc.condicoes[k]; }); }
     else { itens = propSugeridos(cid, tab, hoje()); frete = 0; }
-    var conta = propCalcular(itens, null, tab, REGRAS.pedido_minimo_centavos || 0, frete);
+    var conta = propGiro(cid, propCalcular(itens, null, tab, REGRAS.pedido_minimo_centavos || 0, frete));
     var falta = propFaltam(conta, cond, hoje());
     return { cliente_id: +cid, itens: itens, conta: conta, tabela_em_rotulo: tab.em ? ddmmaaaa(tab.em) : "",
       rascunho: rasc ? { salvo_em_rotulo: rotuloQuando(rasc.salvo_em, hoje()) } : null,
       condicoes: cond, falta: falta, texto: falta.length ? "" : propTexto(c.nome, conta, cond),
       produtos: (tab.itens || []).map(function (i) { return { codigo: i.codigo, produto: i.produto, preco_rotulo: propRotulo(i.preco_centavos) }; }) };
   }
-  function calcularProposta(cid, c) { propCliente(cid); c = c && typeof c === "object" ? c : {}; return propCalcular(c.itens || [], c.frete, propTabela(), REGRAS.pedido_minimo_centavos || 0); }
+  function propGiro(cid, conta) {  /* igual a nucleo._giro_na_proposta */
+    var g = {}; giroPorProduto(pedidosDe(cid).map(function (p) { return { data: p.data, itens: JSON.parse(p.itens) }; }), hoje()).forEach(function (x) { if (x.por_mes) g[x.produto] = x; });
+    conta.giro = {};
+    conta.itens.forEach(function (x) { var y = g[x.produto]; if (y && x.quantidade > 3 * y.por_mes) conta.giro[x.codigo] = numeroRotulo(x.quantidade) + " é mais de 3 vezes o que o cliente gira: " + y.por_mes_rotulo + ". Se fizer sentido, ofereça menos ou entrega dividida."; });
+    return conta;
+  }
+  function calcularProposta(cid, c) { propCliente(cid); c = c && typeof c === "object" ? c : {}; return propGiro(cid, propCalcular(c.itens || [], c.frete, propTabela(), REGRAS.pedido_minimo_centavos || 0)); }
   function guardarProposta(cid, c) {
     propCliente(cid); c = c && typeof c === "object" ? c : {};
     var conta = propCalcular(c.itens || [], c.frete, propTabela(), REGRAS.pedido_minimo_centavos || 0);
