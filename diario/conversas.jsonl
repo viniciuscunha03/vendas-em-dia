@@ -603,3 +603,5 @@
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 4, "hora": "07:01", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Sala: certo o que espera o Vini e os minutos; errado o andamento da tarefa 18, duas perguntas já respondidas e Rodada em andamento."}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 1, "hora": "07:03", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir a correção do auditor: CPF, CNPJ e telefone com vírgula e espaço saem antes da análise."}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 1, "hora": "07:04", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (b5f14a1): CPF, CNPJ e telefone com vírgula saem antes da análise."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "07:07", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir 7b2ed68: pagamento recusa documento escrito com vírgulas."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "07:08", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (7b2ed68): pagamento recusa documento com vírgulas."}

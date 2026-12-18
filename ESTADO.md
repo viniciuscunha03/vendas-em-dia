@@ -21,7 +21,7 @@
 
 - Proposta: o texto não lembra a entrega atrasada da Aurora; validade antes da chegada não avisa; frete zero não diz se é grátis (0).
 - Proposta: rascunho guardado depois de levar ao e-mail e antes de enviar abre como proposta, mas a ficha diz Montar outra; mudança feita à mão na Caixa some se ela levar de novo (o Desfazer recupera) (0).
-- Pagamento da proposta ainda aceita chave Pix aleatória curta e documento escrito com vírgulas (0).
+- Pagamento da proposta ainda aceita chave Pix aleatória curta (documento com vírgulas passou a ser recusado às 07h08) (0).
 - Sala: o topo diz Rodada em andamento depois do fechamento; duas perguntas já respondidas seguem abertas (tarefa 4, etapas 19 a 21) (0).
 - Proposta sem resposta: e-mail do cliente no mesmo dia, antes do envio, conta como resposta; test_proposta_cobrar depende dos números 12 e 13 dos dados (0).
 - Tarefas com a proposta perto de vencer: a usuária de teste deu nota 2 antes da linha própria; testar de novo (0).
