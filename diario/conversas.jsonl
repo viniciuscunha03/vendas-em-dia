@@ -595,3 +595,5 @@
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:43", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (870905d): lembra antes de vencer e pede revisão da vencida."}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:44", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "texto": "De novo: a proposta da Aurora sem resposta aparece em Tarefas dias depois?"}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:45", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 2: achou a proposta no meio dos atrasados, depois do atraso da entrega; no último dia nada destaca."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:48", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir 381ea30: proposta perto de vencer com linha própria, valor e urgente no último dia."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "06:49", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (381ea30): proposta perto de vencer com linha própria e valor."}

@@ -4,7 +4,7 @@
 
 ## Esperando o Vini (aprovar ou devolver na Sala)
 
-- Tarefa 18, Envio de Proposta: etapas 1, 2 e 5 e duas partes da 3. Na ficha, Montar proposta (preço da tabela, frete, chegada, pagamento, validade, texto do cliente); Levar para o e-mail deixa a proposta na Caixa para ela enviar; enviada, o Funil recebe o valor e o próximo passo vira Acompanhar a proposta; quem respondeu não é cobrado; a proposta sem resposta volta aos 7 dias ou 2 dias antes de vencer; quantidade muito acima do giro só avisa. Telas: Clientes, Caixa de entrada, Tarefas.
+- Tarefa 18, Envio de Proposta: etapas 1, 2 e 5 e duas partes da 3. Na ficha, Montar proposta (preço da tabela, frete, chegada, pagamento, validade, texto do cliente); Levar para o e-mail deixa a proposta na Caixa para ela enviar; enviada, o Funil recebe o valor e o próximo passo vira Acompanhar a proposta; quem respondeu não é cobrado; a proposta sem resposta volta aos 7 dias, ou em linha própria com o valor até 2 dias antes de vencer (urgente no último dia); quantidade muito acima do giro só avisa. Telas: Clientes, Caixa de entrada, Tarefas.
 - Tarefa 11: sobras de 17/12 (rascunho diz quando foi a reunião; Confirmar o resto; Fechar o dia com cada cliente numa linha, abrindo pelo começo; Caixa mostra o rascunho por mandar). Telas: Tarefas, Reuniões, Caixa de entrada.
 - Tarefa 1: reforço da etapa 2 (telefone com vírgula sai antes da análise) e a primeira parte da etapa 5 (programa que confere a análise do assistente).
 - Já aprovado por você em 17/12 e ainda fora do main, porque o main está parado: tarefas 11, 4 (etapas 14 a 18) e 1 (etapas 1, 2 e 7).
@@ -22,6 +22,7 @@
 - Proposta: o texto não lembra a entrega atrasada da Aurora; validade antes da chegada não avisa; frete zero não diz se é grátis (0).
 - Proposta: rascunho guardado depois de levar ao e-mail e antes de enviar abre como proposta, mas a ficha diz Montar outra; mudança feita à mão na Caixa some se ela levar de novo (o Desfazer recupera) (0).
 - Proposta sem resposta: e-mail do cliente no mesmo dia, antes do envio, conta como resposta; test_proposta_cobrar depende dos números 12 e 13 dos dados (0).
+- Tarefas com a proposta perto de vencer: a usuária de teste deu nota 2 antes da linha própria; testar de novo (0).
 - Campos de data aparecem mês antes do dia no navegador de teste: a confirmar no celular do Vini (0).
 - No computador, o relógio do menu da demonstração não muda quando o dia anda (0).
 - Resolver o problema e cumprir o combinado ainda parecem a mesma pergunta duas vezes (fica assim, decisão de 17/12).
