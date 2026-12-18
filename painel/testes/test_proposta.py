@@ -180,6 +180,8 @@ class TestNoPainel(unittest.TestCase):
         self.assertEqual(c["giro"], {"SC-03": "1.000 é 10 vezes o que o cliente gira: 100 por mês. Se fizer sentido, ofereça menos ou entrega dividida."})
         self.assertEqual([x["quantidade"] for x in c["itens"]], [1000, 300])
         self.assertEqual(chamar(self.p, "GET", "/api/clientes/1/proposta")[1]["conta"]["giro"], {})
+        c = chamar(self.p, "POST", "/api/clientes/1/proposta/calcular", {"itens": [{"codigo": "SC-03", "quantidade": 350}]})[1]
+        self.assertTrue(c["giro"]["SC-03"].startswith("350 é 3,5 vezes"), c["giro"])  # revisor (18/12): não arredonda para 3
 
     def test_calcular_nao_grava_nada(self):
         antes = chamar(self.p, "GET", "/api/clientes/1")[1]

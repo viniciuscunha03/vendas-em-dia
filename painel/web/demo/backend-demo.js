@@ -549,11 +549,10 @@
       var dias = diasEntre(n.etapa_desde, h), cid = primeiro("negocio", n.id, "contato");
       var c = livres[cid]; /* só quem pode ser chamado (igual ao servidor) */
       if (dias < REGRAS.dias_proposta_aberta || !c || respondeuDesde(cid, n.etapa_desde)) return;  /* tarefa 18, etapa 3 */
-      if (usados[cid]) {  /* igual ao servidor: a proposta entra no motivo do item que o cliente já tem no dia */
-        blocos.some(function (b) { return b.itens.some(function (it) {
-          if (it.acao.contato_id === cid && it.motivo.indexOf("Proposta sem resposta") !== 0) { it.motivo = "Proposta sem resposta há " + dias + " dias. " + it.motivo; return true; }
-          return false; }); });
-        return;
+      if (usados[cid]) {  /* igual ao servidor: na frente do motivo do item de contato ou e-mail; sem ele, linha própria */
+        var alvo = null;
+        blocos.some(function (b) { return b.itens.some(function (it) { if (it.acao.contato_id === cid && (it.acao.tipo === "contato" || it.acao.tipo === "email")) { alvo = it; return true; } return false; }); });
+        if (alvo) { if (alvo.motivo.indexOf("Proposta sem resposta") !== 0) alvo.motivo = "Proposta sem resposta há " + dias + " dias. " + alvo.motivo; return; }
       }
       {
         usados[cid] = 1;
@@ -2860,7 +2859,7 @@
   function propGiro(cid, conta) {  /* igual a nucleo._giro_na_proposta */
     var g = {}; giroPorProduto(pedidosDe(cid).map(function (p) { return { data: p.data, itens: JSON.parse(p.itens) }; }), hoje()).forEach(function (x) { if (x.por_mes) g[x.produto] = x; });
     conta.giro = {};
-    conta.itens.forEach(function (x) { var y = g[x.produto]; if (y && x.quantidade > 3 * y.por_mes) conta.giro[x.codigo] = numeroRotulo(x.quantidade) + " é " + Math.floor(x.quantidade / y.por_mes) + " vezes o que o cliente gira: " + y.por_mes_rotulo + ". Se fizer sentido, ofereça menos ou entrega dividida."; });
+    conta.itens.forEach(function (x) { var y = g[x.produto]; if (y && x.quantidade > 3 * y.por_mes) conta.giro[x.codigo] = numeroRotulo(x.quantidade) + " é " + numeroRotulo(Math.floor(x.quantidade * 10 / y.por_mes) / 10) + " vezes o que o cliente gira: " + y.por_mes_rotulo + ". Se fizer sentido, ofereça menos ou entrega dividida."; });
     return conta;
   }
   function calcularProposta(cid, c) { propCliente(cid); c = c && typeof c === "object" ? c : {}; return propGiro(cid, propCalcular(c.itens || [], c.frete, propTabela(), REGRAS.pedido_minimo_centavos || 0)); }

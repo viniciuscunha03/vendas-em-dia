@@ -4,6 +4,7 @@ A mesma lógica existe em JavaScript em web/backend-demo.js, para a demonstraç�
 Os dois devolvem o mesmo formato (conferido por testes/test_paridade.py).
 """
 import json
+import math
 import re
 import os
 import time
@@ -389,8 +390,9 @@ class Painel(Reunioes):
         ps = [{"data": p["data"], "itens": json.loads(p["itens"])} for p in self.pedidos_de(cid)]
         giro_ = {g["produto"]: g for g in giro.giro_por_produto(ps, self.hoje(), u.dias_entre) if g["por_mes"]}
         # usuária de teste (18/12): "mais de 3 vezes" diminuía o tamanho; a frase diz quantas vezes
-        conta["giro"] = {x["codigo"]: "%s é %d vezes o que o cliente gira: %s. Se fizer sentido, ofereça menos ou entrega dividida."
-                         % (giro.numero_rotulo(x["quantidade"]), int(x["quantidade"] // giro_[x["produto"]]["por_mes"]), giro_[x["produto"]]["por_mes_rotulo"])
+        conta["giro"] = {x["codigo"]: "%s é %s vezes o que o cliente gira: %s. Se fizer sentido, ofereça menos ou entrega dividida."
+                         % (giro.numero_rotulo(x["quantidade"]), giro.numero_rotulo(math.floor(x["quantidade"] * 10 / giro_[x["produto"]]["por_mes"]) / 10),
+                            giro_[x["produto"]]["por_mes_rotulo"])
                          for x in conta["itens"] if x["produto"] in giro_ and x["quantidade"] > 3 * giro_[x["produto"]]["por_mes"]}
         return conta
 
@@ -826,16 +828,14 @@ class Painel(Reunioes):
             if dias < self.regras["dias_proposta_aberta"] or not c or self.respondeu_desde(cid, n["etapa_desde"]):
                 continue
             if cid in usados:
-                # usuária de teste (18/12): a Aurora já estava no dia por outro motivo e a proposta sumia; ela entra no motivo
-                for b_ in blocos:
-                    for it_ in b_["itens"]:
-                        if it_["acao"].get("contato_id") == cid and not it_["motivo"].startswith("Proposta sem resposta"):
-                            it_["motivo"] = "Proposta sem resposta há %d dias. %s" % (dias, it_["motivo"])  # na frente: a linha corta o fim
-                            break
-                    else:
-                        continue
-                    break
-                continue
+                # usuária de teste (18/12): a Aurora já estava no dia por outro motivo e a proposta sumia. Vai na frente do motivo
+                # do item de contato ou de e-mail dela (a linha corta o fim); reunião e tarefa guardam o nome no motivo (revisor),
+                # então sem um desses, a proposta ganha a própria linha
+                alvo = next((i_ for b_ in blocos for i_ in b_["itens"] if i_["acao"].get("contato_id") == cid and i_["acao"]["tipo"] in ("contato", "email")), None)
+                if alvo:
+                    if not alvo["motivo"].startswith("Proposta sem resposta"):
+                        alvo["motivo"] = "Proposta sem resposta há %d dias. %s" % (dias, alvo["motivo"])
+                    continue
             usados.add(cid)
             its.append(item("c-%d" % cid, self.nome_cliente(c), "Proposta enviada há %d dias, sem resposta" % dias, "hoje", 10,
                             {"tipo": "contato", "contato_id": cid, "negocio_id": n["id"]}, "", True))
