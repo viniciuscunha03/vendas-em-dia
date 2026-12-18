@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DzR649+VTf20uSXbJqAeu755LAD8kKa3DU6wuPlIZQw='; style-src 'sha256-O2StG/pRiy3ShqWG1Q2drtxE1uLFLlEp8MX26Y+T/p8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Z8SyC0Ccfjt/eMbShcgYzfO2T/YbYtYMJ4aiU8udCKs='; style-src 'sha256-O2StG/pRiy3ShqWG1Q2drtxE1uLFLlEp8MX26Y+T/p8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -4234,7 +4234,8 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       if (ms.length && ms[ms.length - 1].quando > enviada) { enviada = ms[ms.length - 1].quando; valor = cv.proposta_centavos; }
     });
     var nova = !!rasc && (!enviada || rasc.salvo_em > enviada);
-    return { rascunho: nova ? ddmm(rasc.salvo_em) : "", enviada: enviada ? ddmm(enviada) : "", valor_rotulo: enviada ? propRotulo(valor) : "" };
+    var fim = atividadesDe(cid).filter(function (a) { return a.titulo === "Etapa: Encerrado" && enviada && a.quando >= enviada; }).map(function (a) { return a.quando; });  /* igual ao servidor */
+    return { rascunho: nova ? ddmm(rasc.salvo_em) : "", enviada: enviada ? ddmm(enviada) : "", valor_rotulo: enviada ? propRotulo(valor) : "", encerrada: fim.length ? ddmm(fim[fim.length - 1]) : "" };
   }
   function propCliente(cid) { var c = contato(cid); if (naoChamarDe(c)) throw new Erro("Este cliente pediu para não ser chamado: sem proposta.", 409); return c; }
   function proposta(cid) {  /* igual a nucleo.proposta */
@@ -6422,7 +6423,7 @@ function blocoPorQue(f, escreveu) {
     /* tarefa 18: montar a proposta a partir da ficha; quem pediu para não ser chamado não recebe proposta. Usuária de teste
        (18/12, duas vezes): no celular ficava lá embaixo e passava despercebido; vem logo depois das ações */
     /* tarefa 18, etapa 2 (usuária de teste, 18/12): a ficha diz quando a proposta saiu */
-    f.proposta && f.proposta.enviada ? el("p", { "class": "nota", k: "f-proposta-enviada", text: "Proposta de " + f.proposta.valor_rotulo + " enviada em " + f.proposta.enviada + "." }) : null,
+    f.proposta && f.proposta.enviada ? el("p", { "class": "nota", k: "f-proposta-enviada", text: "Proposta de " + f.proposta.valor_rotulo + " enviada em " + f.proposta.enviada + (f.proposta.encerrada ? ", encerrada em " + f.proposta.encerrada : "") + "." }) : null,
     f.nao_chamar ? null : link([icone("nota", 18), f.proposta && f.proposta.rascunho ? "Continuar a proposta de " + f.proposta.rascunho : f.proposta && f.proposta.enviada ? "Montar outra proposta" : "Montar proposta"], "#/proposta/" + f.id,
       { "class": "bt contorno pequeno", k: "f-proposta" }),
     /* tarefa 11, etapa 2: a nota que o cliente deu (0 a 6 vira "Ligar" em Tarefas, com prazo de 2 dias úteis) */

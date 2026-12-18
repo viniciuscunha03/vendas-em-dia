@@ -1543,8 +1543,10 @@ class Painel(Reunioes):
                 if ms and ms[-1]["quando"] > enviada:
                     enviada, valor = ms[-1]["quando"], cv["proposta_centavos"]
         nova = bool(rasc) and (not enviada or rasc["salvo_em"] > enviada)
+        # usuária de teste (18/12): encerrada em Tarefas, a ficha ainda dizia só "enviada"
+        fim = [a["quando"] for a in self.atividades_de(cid) if a["titulo"] == "Etapa: Encerrado" and enviada and a["quando"] >= enviada]
         return {"rascunho": u.ddmm(rasc["salvo_em"]) if nova else "", "enviada": u.ddmm(enviada) if enviada else "",
-                "valor_rotulo": prop.rotulo(valor) if enviada else ""}
+                "valor_rotulo": prop.rotulo(valor) if enviada else "", "encerrada": u.ddmm(fim[-1]) if fim else ""}
 
     def _passo_vencido(self, cid):
         """Usuária de teste (17/12): respondeu o e-mail da Loja Ninho e, no dia seguinte, foi cobrada do retorno que era aquele

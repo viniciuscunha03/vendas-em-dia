@@ -243,6 +243,15 @@ class TestCobrancaComLimite(unittest.TestCase):
             chamar(p, *x)
         self.assertEqual(chamar(p, "POST", "/api/negocios/%d/etapa" % self.nid, {"etapa": "Encerrado"})[0], 200)
         self.assertNotIn(12, propostas(chamar(p, "GET", "/api/hoje")[1]))
+        # usuária de teste (18/12): a ficha diz que a proposta foi encerrada; Desfazer volta a dizer só enviada
+        self.assertEqual(chamar(p, "GET", "/api/clientes/12")[1]["proposta"]["encerrada"], "04/01")
+        chamar(p, "POST", "/api/desfazer", {})
+        self.assertEqual(chamar(p, "GET", "/api/clientes/12")[1]["proposta"]["encerrada"], "")
+        if shutil.which("node"):
+            passos = self.passos()[:-4] + [["POST", "/api/negocios/%d/etapa" % self.nid, {"etapa": "Encerrado"}], ["GET", "/api/clientes/12"]]
+            p2 = apoio.painel()
+            py = [chamar(p2, *x)[1] for x in passos]
+            self.assertEqual(py[-1], js_passos(passos)[-1])
 
     def test_vencida_so_pede_para_rever(self):
         corpo = dict(PROPOSTA, chegada="2026-12-08", validade="2026-12-10")

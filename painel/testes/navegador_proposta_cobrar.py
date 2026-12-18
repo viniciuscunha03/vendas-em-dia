@@ -90,6 +90,9 @@ def rodar(b, largo, falhas):
     pg.click("[data-k='marca:%s']" % iid)
     pg.click("[data-k=pr-encerrar]")
     pg.wait_for_function("() => !H.D.todos.some(i => i.acao.tipo === 'rever_proposta')")
+    pg.evaluate("() => { location.hash = '#/clientes/12'; }")
+    pg.wait_for_selector("[data-k=f-proposta-enviada]")
+    conferir("encerrada em 11/12" in pg.inner_text("[data-k=f-proposta-enviada]"), "a ficha não diz que a proposta foi encerrada: " + pg.inner_text("[data-k=f-proposta-enviada]"))
     conferir(not erros and not fora, "erros na página: %s %s" % (erros, fora))
     c.close()
 
