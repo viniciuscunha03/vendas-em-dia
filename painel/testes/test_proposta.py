@@ -95,7 +95,8 @@ class TestCondicoes(unittest.TestCase):
             st, r = chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, **troca))
             self.assertEqual(st, 400, troca)
         self.assertEqual(chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, validade="2027-02-05"))[0], 200)  # 60 dias
-        for ok in ("Boleto em 15/01/2027", "Boleto em 2027-01-15", "30/60/90 dias", "3 vezes de R$ 1.620,00", "Boleto 28DDL", "Cartão em 10x sem juros", "Pix à vista"):  # revisor (18/12): data não é chave Pix
+        for ok in ("Boleto em 15/01/2027", "Boleto em 2027-01-15", "30/60/90 dias", "3 vezes de R$ 1.620,00", "Boleto 28DDL", "Cartão em 10x sem juros", "Pix à vista",
+                   "Boleto 30-60-90DDL", "1x-2x-3x no cartão", "Com NF-e123456"):  # revisor (18/12): prazo escrito junto não é chave  # revisor (18/12): data não é chave Pix
             self.assertEqual(chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento=ok))[0], 200, ok)
 
     def test_rascunho_vencido_nao_fica_pronto(self):
@@ -238,6 +239,7 @@ class TestIgualNaDemonstracao(unittest.TestCase):
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="Boleto em 15/01/2027")],
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="Pix 00 900000001")],
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="Pix 7d9f8b6a-3c2e")],
+                  ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="Boleto 30-60-90DDL")],
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="  Boleto   em 28 dias. ")], ["GET", "/api/clientes/1/proposta"],
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, itens=[{"codigo": "SC-03", "quantidade": 1}])], ["GET", "/api/clientes/1/proposta"],
                   ["POST", "/api/clientes/1/proposta/email", {}],

@@ -118,9 +118,14 @@ def calcular(itens, frete, tabela, pedido_minimo_centavos=0, frete_centavos=None
 
 
 _DATAS = re.compile(r"\d{1,2}/\d{1,2}/\d{4}|\d{4}-\d{2}-\d{2}")
-# sobra de 18/12: chave Pix aleatória, inteira ou em pedaço ("7d9f8b6a-3c2e"): 8 ou mais letras, números ou hífens, com
-# pelo menos 3 números e 1 letra. "28DDL" e "10x" são curtos demais para isso
-_CHAVE_ALEATORIA = re.compile(r"^(?=(?:[^0-9]*[0-9]){3})(?=.*[A-Za-z])[A-Za-z0-9-]{8,}$")
+# sobra de 18/12: chave Pix aleatória, inteira ou em pedaço ("7d9f8b6a-3c2e"): 8 ou mais letras, números ou hífens em que
+# letra e número se alternam pelo menos 4 vezes dentro dos pedaços. Prazo como "30-60-90DDL" ou "1x-2x-3x" passa (revisor)
+_PALAVRA_CHAVE = re.compile(r"^[A-Za-z0-9-]{8,}$")
+_TROCA = re.compile(r"(?<=[0-9])(?=[A-Za-z])|(?<=[A-Za-z])(?=[0-9])")
+
+
+def _parece_chave(palavra):
+    return bool(_PALAVRA_CHAVE.match(palavra)) and len(_TROCA.findall(palavra)) >= 4
 _CONTATO = re.compile(r"@|(?<!\d)(?:\d[\s.,()/-]?){8,}")  # auditor (18/12): também com vírgulas ("123,456,789,09")  # e-mail, telefone ou chave Pix escritos no pagamento
 
 
@@ -133,7 +138,7 @@ def condicoes(corpo, hoje, data_valida, limpo):
     # revisor (18/12): o pagamento vai no texto ao cliente; CPF, CNPJ, e-mail, telefone ou chave Pix não entram
     pagamento = limpo(" ".join(str(corpo.get("pagamento") or "").split()), 120, False, "pagamento")
     sem_datas = _DATAS.sub(" ", pagamento)  # revisor (18/12): "boleto em 15/01/2027" é data, não chave
-    if _CONTATO.search(sem_datas) or any(_CHAVE_ALEATORIA.search(t) for t in sem_datas.split()):
+    if _CONTATO.search(sem_datas) or any(_parece_chave(t) for t in sem_datas.split()):
         raise Erro("Não ponha documento, telefone, e-mail nem chave Pix no pagamento.")
     if chegada and chegada < hoje:
         raise Erro("A chegada não pode ser antes de hoje.")
