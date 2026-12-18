@@ -173,7 +173,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 4. Sala de comando: melhoria contínua
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: em construção. Etapas 1 a 18 aprovadas pelo Vini (14 a 18 em 17/12 às 15h45, recado na Sala; a ida ao main espera, porque o main está parado). Etapas 19 e 21 feitas em 18/12 às 10h47 (aprovadas pelo revisor, esperando o Vini); a 20 a fazer (supervisão de 18/12).
+- Estado: esperando o Vini nas etapas 19 a 21 (18/12, aprovadas pelo revisor às 10h48 e 10h56). Etapas 1 a 18 aprovadas pelo Vini (14 a 18 em 17/12 às 15h45, recado na Sala; a ida ao main espera, porque o main está parado).
 - Objetivo: a Sala de comando (`sala-de-comando/`, ver o LEIA-ME de lá) é o painel do Vini: o que espera por ele, o que cada um está fazendo, quanto falta, com pouco texto e sempre verdade. O revisor acrescenta aqui as etapas que sugerir.
 - Decisões que valem: visual com carinhas dos agentes só com pedido do Vini (maquete com 2 estilos); registro não é dividido por dia (as tarefas agendadas gravam em `diario/registro.jsonl`).
 - Etapas:
@@ -196,7 +196,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   17. Tirar a barra 0% de quem não tem etapas (sugestão do revisor em 17/12, 07h31) (feito 17/12, teste_sala.py)
   18. Avisar minuto negativo e nome de agente que não existe no registro (sugestão do revisor em 17/12, 07h31) (feito 17/12, teste_sala.py)
   19. Pergunta respondida por recado na Sala sai de Esperando você, mesmo que o diário não marque a resposta (sugestão do revisor em 18/12, 07h01) (feito 18/12: conferido com os 42 recados reais, as duas perguntas respondidas já não aparecem; sem mudança de código; a confirmar no navegador do Vini)
-  20. Fora de rodada aberta, o topo diz "Rodada fechada às HH:MM", e não "em andamento" (sugestão do revisor em 18/12, 07h01)
+  20. Fora de rodada aberta, o topo diz "Rodada fechada às HH:MM", e não "em andamento" (sugestão do revisor em 18/12, 07h01) (feito 18/12, 547ded3: commit "Fechamento" depois do começo da rodada viva muda o topo para "Rodada fechada às HH:MM". Sobras do revisor: a linha de baixo segue "Começou às", o Assistir ao vivo segue e os cartões podem seguir Trabalhando até a tarefa agendada parar)
   21. O andamento da tarefa vem das etapas marcadas na lista, e não do número que o agente escreveu no registro (sugestão do revisor em 18/12, 07h01) (feito 18/12, d0b3dc0: conta "feito", "feita", "pronto" ou [x], e não conta etapa com "Falta"; sem marca, vale o registro; a janela marca a etapa onde está, com a data; "Etapas (...)" com parênteses passou a ser lido. Ponto fraco do revisor: a etapa feita mostra a data, não mais quem fez)
 
 ### 1. Juntar o painel ao agente de vendas com a trava do modo protegido
