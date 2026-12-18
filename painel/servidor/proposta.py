@@ -117,6 +117,7 @@ def calcular(itens, frete, tabela, pedido_minimo_centavos=0, frete_centavos=None
             "trava": trava, "avisos": avisos}
 
 
+_DATAS = re.compile(r"\d{1,2}/\d{1,2}/\d{4}|\d{4}-\d{2}-\d{2}")
 _CONTATO = re.compile(r"@|(?<!\d)(?:\d[\s.()/-]?){8,}")  # e-mail, telefone ou chave Pix escritos no pagamento
 
 
@@ -128,7 +129,7 @@ def condicoes(corpo, hoje, data_valida, limpo):
     validade = data_valida(corpo.get("validade"))
     # revisor (18/12): o pagamento vai no texto ao cliente; CPF, CNPJ, e-mail, telefone ou chave Pix não entram
     pagamento = limpo(" ".join(str(corpo.get("pagamento") or "").split()), 120, False, "pagamento")
-    if _CONTATO.search(pagamento):
+    if _CONTATO.search(_DATAS.sub(" ", pagamento)):  # revisor (18/12): "boleto em 15/01/2027" é data, não chave
         raise Erro("Não ponha documento, telefone, e-mail nem chave Pix no pagamento.")
     if chegada and chegada < hoje:
         raise Erro("A chegada não pode ser antes de hoje.")

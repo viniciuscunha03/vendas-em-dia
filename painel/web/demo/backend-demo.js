@@ -2786,7 +2786,7 @@
     c = c && typeof c === "object" ? c : {};
     var chegada = dataValida(c.chegada), validade = dataValida(c.validade);
     var pagamento = limpo(String(c.pagamento || "").split(/\s+/).filter(Boolean).join(" "), 120, false, "pagamento");
-    if (/@|(^|[^\d])(\d[\s.()\/-]?){8,}/.test(pagamento)) throw new Erro("Não ponha documento, telefone, e-mail nem chave Pix no pagamento.");
+    if (/@|(^|[^\d])(\d[\s.()\/-]?){8,}/.test(pagamento.replace(/\d{1,2}\/\d{1,2}\/\d{4}|\d{4}-\d{2}-\d{2}/g, " "))) throw new Erro("Não ponha documento, telefone, e-mail nem chave Pix no pagamento.");
     if (chegada && chegada < h) throw new Erro("A chegada não pode ser antes de hoje.");
     if (validade && validade < h) throw new Erro("A validade não pode ser antes de hoje.");
     if (validade && validade > maisDias(h, 60)) throw new Erro("A validade vai até 60 dias a partir de hoje.");

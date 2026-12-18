@@ -559,3 +559,5 @@
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:40", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "texto": "Completar a proposta de Natal da Aurora com chegada, pagamento e validade e ler o texto."}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:42", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi 7f8c445: rascunho vencido aparece pronto; CPF ou chave Pix entram no pagamento."}
 {"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:42", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 3: montou e leu; não mandaria o texto como está (frio, esquece a entrega atrasada, sem plural)."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:44", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir a correção: proposta vencida não fica pronta; pagamento sem documento, telefone, e-mail ou Pix."}
+{"data": "2026-12-18", "rodada": "04h", "tarefa": 18, "hora": "05:45", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi 47b3cf9: data de boleto (15/01/2027) recusada como se fosse chave Pix."}
