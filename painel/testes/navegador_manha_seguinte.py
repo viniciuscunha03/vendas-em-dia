@@ -104,11 +104,14 @@ def rodar(b, largo, falhas):
     conferir("Sem data: Mandar o catálogo" in texto, "quem ficou sem data não aparece no fechamento")
     pg.click("[data-k=fechar-quais]")
     conferir("O que era para hoje volta como atrasado." in texto, "o fechamento não avisa do atraso, à vista, antes de abrir a lista")
-    soma = pg.evaluate("() => { var t = document.querySelector('[data-k=fechar-quais]').textContent.match(/Ver os outros (\\d+)/); return [t && +t[1] + document.querySelectorAll('.ficam-urg li, [data-k=fechar-emails] li').length, resolvidosDoDia(H.D).ficam.length]; }")
+    soma = pg.evaluate("() => { var t = document.querySelector('[data-k=fechar-quais]').textContent.match(/Ver os outros (\\d+)/); return [t && +t[1] + [...document.querySelectorAll('.ficam-urg li')].reduce((s, li) => s + +li.dataset.itens, 0) + document.querySelectorAll('[data-k=fechar-emails] li').length, resolvidosDoDia(H.D).ficam.length]; }")
     conferir(soma[0] == soma[1] and "%d itens passam para amanhã" % soma[1] in texto, "a conta do Ver quais não bate: %s" % soma)
     quais = pg.inner_text(".quais-ficam")
-    conferir("Casa Pimenta" not in pg.inner_text(".ficam-urg") and not [x for x in pg.locator(".ficam-urg li b").all_inner_texts() if x in quais], "o Ver quais repete os urgentes: " + quais)
-    conferir("Clientes parados" in quais and "Sem pedido há" not in quais and "não estava na lista de hoje. próximo passo: dar retorno sobre a entrega atrasada" in quais.lower(), "o Ver quais não diz o motivo de cada um: " + quais)
+    # revisor (18/12): o cliente dos urgentes não volta em Ver os outros, e o negrito é sempre o cliente
+    urg_nomes = pg.locator(".ficam-urg li b").all_inner_texts()
+    conferir("Casa Pimenta" not in pg.inner_text(".ficam-urg") and not set(urg_nomes) & set(pg.locator(".quais-ficam li b").all_inner_texts()), "o Ver quais repete os urgentes: " + quais)
+    conferir("Empório Aurora" in urg_nomes and not [x for x in urg_nomes if x.startswith("Resolver") or x.startswith("Separar")], "o negrito dos urgentes não é o cliente: %s" % urg_nomes)
+    conferir("Clientes parados" in quais and "Sem pedido há" not in quais and "não estava na lista de hoje. próximo passo: dar retorno sobre a entrega atrasada" in pg.inner_text(".ficam-urg").lower(), "o Ver quais não diz o motivo de cada um: " + quais)
     pg.locator(".quais-ficam").scroll_into_view_if_needed()
     foto("fechar")
     pg.keyboard.press("Escape")
@@ -194,6 +197,11 @@ def rodar(b, largo, falhas):
     # sobra de 17/12: o aviso diz quando foi a reunião
     conferir(dia == ["A reunião foi ontem, 07/12: acerte no texto \u201choje\u201d e \u201camanhã\u201d.", True, True], "o aviso do rascunho de outro dia: %s" % dia)
     foto("rascunho-dia-seguinte")
+    # usuária de teste (18/12): acertadas as palavras de data, o aviso some
+    pg.fill("[data-k=resposta]", "Oi, Marta. Conforme combinamos na reunião, seguem as fotos até sexta.")
+    conferir(pg.locator("[data-k=conv-dia]").is_hidden(), "o aviso das palavras de data continua depois de acertar o texto")
+    pg.evaluate("() => atualizar()")
+    pg.wait_for_timeout(300)
     # ligou antes de mandar: o aviso do contato não esconde o das palavras de data
     pg.evaluate("() => { window.BackendDemo.tratarSincrono('POST', '/api/clientes/1/registrar', {tipo: 'ligacao', resultado: 'respondeu', texto: 'Falamos'}); return atualizar(); }")
     pg.wait_for_selector("[data-k=conv-falou]")
@@ -204,12 +212,11 @@ def rodar(b, largo, falhas):
     pg.click("[data-k=topo-fechar]")
     pg.click("[data-k=fechar-quais]")
     pg.wait_for_timeout(300)
-    for lista in (".ficam-urg li", ".quais-ficam li"):
-        nomes = [x.split("\n")[0] for x in pg.locator("#folha " + lista).all_inner_texts()]
-        repetidos = sorted({n for n in nomes if nomes.count(n) > 1})
-        conferir(not repetidos, "cliente repetido em %s: %s" % (lista, repetidos))
+    nomes = pg.locator("#folha .ficam-urg li b, #folha .quais-ficam li b").all_inner_texts()
+    repetidos = sorted({n for n in nomes if nomes.count(n) > 1})
+    conferir(not repetidos, "cliente repetido no Fechar o dia: %s" % repetidos)
     aurora = [x for x in pg.locator("#folha .ficam-urg li").all_inner_texts() if x.startswith("Empório Aurora")]
-    conferir(len(aurora) == 1 and "problema aberto; conferir prazo de entrega" in aurora[0], "a linha da Aurora não junta o que fica: %s" % aurora)
+    conferir(len(aurora) == 1 and "Problema aberto\nConferir prazo de entrega" in aurora[0], "a linha da Aurora não junta o que fica: %s" % aurora)
     foto("fechar-por-cliente")
     pg.keyboard.press("Escape")
     c.close()

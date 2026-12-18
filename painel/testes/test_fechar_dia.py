@@ -110,13 +110,18 @@ class TestAjustesDaBia(unittest.TestCase):
         self.assertLess(folha.index("urgentesQueFicam(r)"), folha.index('botao("Fechar o dia"'))
         urg = corpo_funcao(texto, "urgentesQueFicam")
         self.assertIn('"urgente"', urg)
-        self.assertIn("esperaDe(it)", urg)
-        self.assertIn("oQueEspera(it)", urg)         # cada urgente diz o que espera, não só o nome
+        # desde 18/12 (revisor) a linha é por cliente: porCliente monta o texto de cada item com textoDoItem
+        self.assertIn("porCliente(its, true)", urg)
+        self.assertIn("textoDoItem(it", corpo_funcao(texto, "porCliente"))
+        item = corpo_funcao(texto, "textoDoItem")
+        self.assertIn("esperaDe(it)", item)
+        self.assertIn("oQueEspera(it)", item)         # cada urgente diz o que espera, não só o nome
         self.assertIn("it.motivo", corpo_funcao(texto, "oQueEspera"))   # a tarefa diz de quem é
         self.assertNotIn("botao(", urg)            # só mostra; o fechamento continua com um toque
         self.assertNotIn("disabled", folha)
         for culpa in ("atrasou", "esqueceu", "deveria", "falhou"):
             self.assertNotIn(culpa, urg.lower())
+            self.assertNotIn(culpa, item.lower())
             self.assertNotIn(culpa, corpo_funcao(texto, "oQueEspera").lower())
 
     def test_soma_do_topo_fecha(self):

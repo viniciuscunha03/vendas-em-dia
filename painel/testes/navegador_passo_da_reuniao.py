@@ -112,6 +112,7 @@ def rodar(b, largo, falhas):
     foto("campo-gravado")
     # sobra de 17/12: com um campo gravado, a frase acima do botão diz Confirmar o resto, como o botão
     diz = pg.inner_text("[data-k=pos-pe-diz]")
+    conferir("Nada foi gravado ainda" not in pg.inner_text("main"), "com um campo gravado, a tela diz que nada foi gravado")
     conferir(diz.startswith("Confirmar o resto") and pg.inner_text("[data-k=pos-tudo]").strip() == "Confirmar o resto", "a frase do pé não acompanha o botão: " + diz)
     pg.click("[data-k=pos-tudo]")
     pg.wait_for_selector(".feito-tela")

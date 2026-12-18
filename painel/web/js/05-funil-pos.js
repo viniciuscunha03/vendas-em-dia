@@ -517,7 +517,7 @@ TELAS.pos = function (args) {
     }
     var origem;
     if (s) {
-      var txt = el("span", { "class": "txt" }, ["Sugestão do ", el("b", { text: s.origem }), ", às " + s.hora + ". De: " + s.fontes.join(" e ") + ". Nada foi gravado ainda."]);
+      var txt = el("span", { "class": "txt" }, ["Sugestão do ", el("b", { text: s.origem }), ", às " + s.hora + ". De: " + s.fontes.join(" e ") + (gravados.length ? ". Parte já gravada; o resto espera você." : ". Nada foi gravado ainda.")]);  /* usuária de teste (18/12) */
       origem = el("button", { type: "button", "class": "origem-caixa", k: "pos-origem", "aria-expanded": POS.origem ? "true" : "false",
         on: { click: function () { POS.origem = !POS.origem; origem.setAttribute("aria-expanded", POS.origem ? "true" : "false"); } } }, [icone("sugestao", 18), txt]);
     } else {

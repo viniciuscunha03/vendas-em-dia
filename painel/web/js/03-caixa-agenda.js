@@ -69,14 +69,24 @@ function diasNoTexto(t) {
 }
 function telaConversa(c, proxima) {
   /* sobra de 17/12: o aviso diz quando foi a reunião ("ontem, 17/12"); reunião de hoje não pede acerto */
-  var quando = c.rascunho_reuniao || "", dias = c.sugestao || quando === "hoje" ? "" : diasNoTexto(c.rascunho_texto);
-  var avisoDias = !dias ? "" : quando ? " A reunião foi " + quando + ": acerte no texto " + dias + "." : " Se a reunião não foi hoje, acerte no texto: " + dias + ".";
+  var quando = c.rascunho_reuniao || "";
+  function avisoDoDia(txt) {
+    var dias = c.sugestao || quando === "hoje" ? "" : diasNoTexto(txt);
+    return !dias ? "" : quando ? " A reunião foi " + quando + ": acerte no texto " + dias + "." : " Se a reunião não foi hoje, acerte no texto: " + dias + ".";
+  }
+  var avisoDias = avisoDoDia(c.rascunho_texto);
   /* tarefa 14: no celular, a resposta (sugestão e Enviar) aparece sem rolar: só a última mensagem aberta
      (as anteriores num toque) e a caixa de texto um pouco menor */
   var celular = !window.matchMedia("(min-width:900px)").matches;
   /* desde 09/12 19h30 (revisor) vale em toda largura: o Enviar à vista sem rolar em todas as conversas */
   var ocultas = CX.todas !== c.id ? c.mensagens.length - 1 : 0;
   var texto = el("textarea", { id: "resposta", k: "resposta", rows: celular ? "5" : "8", value: c.rascunho_texto || (c.sugestao ? c.sugestao.conteudo.corpo : "") });
+  /* usuária de teste (18/12): acertou as palavras de data e o aviso continuava; ele acompanha o texto */
+  if (avisoDias) texto.addEventListener("input", function () {
+    var a = avisoDoDia(texto.value), pd = document.querySelector("[data-k=conv-dia]"), pf = document.querySelector("[data-k=conv-falou]");
+    if (pd) { pd.textContent = a.trim(); pd.hidden = !a; }
+    if (pf && !/^reunião/.test(c.falou_hoje)) pf.textContent = "Você já fez contato hoje (" + c.falou_hoje + "). Confira se o texto ainda vale." + a;
+  });
   /* no computador a caixa cresce com o texto: a sugestão aparece inteira, sem rolar dentro dela */
   if (!celular) {
     /* cresce até o limite em que o Enviar ainda cabe na tela; texto maior rola dentro da caixa */

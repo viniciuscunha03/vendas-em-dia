@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4FGOv86FmVvUMqw5CIK+5xhfkJ+LmPiKnY+YnigAhYw='; style-src 'sha256-jvKGvwOeZ8kJrK5f4CBOiJWdvbmhU9wM7v+V1nG6uMw='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7OJREPNXkhOF3uu4vUcW+RzPR3Igq7tX/zxMDxmdm48='; style-src 'sha256-jvKGvwOeZ8kJrK5f4CBOiJWdvbmhU9wM7v+V1nG6uMw='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -4964,8 +4964,8 @@ function oQueEspera(it) {
   if (t === "tarefa") return it.motivo || "";
   return "";
 }
-/* sobra de 17/12: o mesmo cliente aparecia em até quatro linhas no Fechar o dia. Cada lista junta os itens de um cliente numa
-   linha só, com o nome dele e o que fica de cada um */
+/* sobra de 17/12: o mesmo cliente aparecia em até quatro linhas no Fechar o dia. Cada cliente fica numa linha só, com o nome
+   dele em negrito e o que fica de cada item embaixo; quem tem urgente aparece só nos urgentes (revisor, 18/12) */
 function nomeDoItem(it) {
   var t = it.acao.tipo;
   if (t === "tarefa") return it.motivo || it.titulo;
@@ -4976,34 +4976,46 @@ function nomeDoItem(it) {
 function oQueFica(it) {
   var t = it.acao.tipo;
   if (t === "tarefa") return it.titulo;
-  if (t === "problema") return "problema aberto";
-  if (t === "pos") return "registrar a reunião";
+  if (t === "problema") return "Problema aberto";
+  if (t === "pos") return "Registrar a reunião de " + (String(it.motivo || "").split(", ")[1] || "");
   return "";
 }
-function porCliente(its, linha) {
-  var grupos = [], de = {};
+function textoDoItem(it, urgente) {
+  var o = oQueFica(it);
+  if (o) return o + (/de atraso$/.test(it.selo || "") ? ", " + esperaDe(it) : "");
+  if (urgente) { var q = oQueEspera(it); q = q ? q.charAt(0).toUpperCase() + q.slice(1) : ""; return (q ? q + ", " : "") + esperaDe(it); }
+  /* o motivo do item diz por quê; retorno combinado não vale para todo mundo (revisor, 17/12) */
+  return it.segue ? "Retorno: " + it.segue : it.acao.tipo === "email" && !it.rascunho ? "E-mail: " + it.motivo : it.motivo;
+}
+function porCliente(its, urgente) {
+  var linhas = [], de = {};
   its.forEach(function (it) {
-    var cid = it.acao.contato_id;
-    if (cid && de[cid]) { de[cid].push(it); return; }
-    var g = [it]; grupos.push(g); if (cid) de[cid] = g;
+    var chave = it.acao.contato_id ? "c" + it.acao.contato_id : "n" + nomeDoItem(it);
+    if (!de[chave]) { de[chave] = { nome: nomeDoItem(it), partes: [], n: 0 }; linhas.push(de[chave]); }
+    de[chave].partes.push(textoDoItem(it, urgente && it.prioridade === "urgente")); de[chave].n++;
   });
-  return grupos.map(function (g) {
-    if (g.length === 1) return linha(g[0]);
-    return [nomeDoItem(g[0]), g.map(function (it) {
-      var o = oQueFica(it), e = o && /de atraso$/.test(it.selo || "") ? " (" + esperaDe(it) + ")" : "";
-      o = o ? o + e : linha(it)[1] || "";
-      return o.charAt(0).toLowerCase() + o.slice(1); }).join("; ")];
-  });
+  return linhas;
+}
+function linhaQueFica(x) {
+  return el("li", { "data-itens": String(x.n) }, [el("b", { text: x.nome })].concat(x.partes.filter(Boolean).map(function (p) { return el("span", { "class": "m", text: p }); })));
+}
+/* clientes com algum urgente: o que fica deles vai todo para a linha dos urgentes (menos o e-mail de quem ela contatou, que tem botão próprio) */
+function clientesUrgentes(r) {
+  var c = {}; r.ficam.forEach(function (it) { if (it.prioridade === "urgente" && it.acao.contato_id) c[it.acao.contato_id] = 1; }); return c;
+}
+function daLinhaUrgente(r) {
+  var c = clientesUrgentes(r);
+  return function (it) { return it.prioridade === "urgente" || (!!c[it.acao.contato_id] && !emailDeQuemContatou(it)); };
 }
 /* os urgentes que vão ficar para amanhã, em destaque antes de confirmar (não bloqueia o fechamento) */
 function urgentesQueFicam(r) {
-  var urg = r.ficam.filter(function (it) { return it.prioridade === "urgente"; });
-  if (!urg.length) return null;
+  var its = r.ficam.filter(daLinhaUrgente(r)), n = its.filter(function (it) { return it.prioridade === "urgente"; }).length;
+  if (!n) return null;
+  its.sort(function (a, b) { return (b.prioridade === "urgente") - (a.prioridade === "urgente"); });
+  var linhas = porCliente(its, true);
   return el("section", { "class": "ficam-urg", "aria-label": "Urgentes que ficam para amanhã" }, [
-    el("p", { "class": "ficam-tit" }, [selo("urgente", plural(urg.length, "urgente fica", "urgentes ficam") + " para amanhã")]),
-    el("ul", null, porCliente(urg, function (it) { var o = oQueEspera(it); return [it.titulo, (o ? o + ", " : "") + esperaDe(it)]; }).map(function (x) {
-      return el("li", null, [el("b", { text: x[0] }), el("span", { "class": "m", text: x[1] })]);
-    }))
+    el("p", { "class": "ficam-tit" }, [selo("urgente", plural(n, "urgente", "urgentes") + (linhas.length < n ? " de " + plural(linhas.length, "cliente", "clientes") : "") + (n > 1 ? " ficam" : " fica") + " para amanhã")]),
+    el("ul", null, linhas.map(linhaQueFica))
   ]);
 }
 /* usuária de teste (15/12, Quitanda do Ipê): ligou para o cliente e o e-mail dele ficou sem resposta, sem ninguém avisar.
@@ -5032,25 +5044,20 @@ function contatouSemPasso(r) {
    não combinou com ninguém (parados e pedidos de nota), viram uma linha só com os nomes */
 var JUNTOS = { cliente_parado: "Clientes parados", pedir_nota: "Pedir a nota" };
 function quaisFicam(D, r) {
-  var outros = r.ficam.filter(function (it) { return it.prioridade !== "urgente" && !emailDeQuemContatou(it); }), acima = r.ficam.length - outros.length, linhas = [], juntos = {};
+  var urgente = daLinhaUrgente(r);
+  var outros = r.ficam.filter(function (it) { return !urgente(it) && !emailDeQuemContatou(it); }), acima = r.ficam.length - outros.length, juntos = {}, grupos = [];
   if (!outros.length) return null;
   var soltos = [];
   outros.forEach(function (it) {
     var b = it.id && D.blocoDe(it), nome = b && JUNTOS[b.categoria];
-    if (nome && juntos[nome]) { juntos[nome].push(it.titulo); return; }
-    if (nome) { juntos[nome] = [it.titulo]; linhas.push([nome, juntos[nome]]); return; }
+    if (nome && juntos[nome]) { juntos[nome].partes[0] += ", " + it.titulo; juntos[nome].n++; return; }
+    if (nome) { juntos[nome] = { nome: nome, partes: [it.titulo], n: 1 }; grupos.push(juntos[nome]); return; }
     soltos.push(it);
   });
-  /* o motivo do item diz de quem é e por quê; retorno combinado não vale para todo mundo (revisor, 17/12) */
-  linhas = porCliente(soltos, function (it) {
-    return [it.titulo, it.segue ? "Retorno: " + it.segue : it.acao.tipo === "email" && !it.rascunho ? "E-mail: " + it.motivo : it.motivo];
-  }).concat(linhas);
+  var linhas = porCliente(soltos, false).concat(grupos);
   var dobra = el("details", { "class": "dobra quais-ficam" }, [
     el("summary", { k: "fechar-quais" }, acima ? "Ver " + (outros.length > 1 ? "os outros " + outros.length : "o outro") : "Ver quais"),
-    el("ul", null, linhas.map(function (x) {
-      var o = Array.isArray(x[1]) ? x[1].join(", ") : x[1];
-      return el("li", null, [el("b", { text: x[0] }), o ? el("span", { "class": "m", text: o }) : null]);
-    }))]);
+    el("ul", null, linhas.map(linhaQueFica))]);
   /* usuária de teste (17/12): no celular a lista abria atrás do botão Fechar o dia, e parecia que nada tinha aberto */
   dobra.addEventListener("toggle", function () { if (dobra.open) dobra.scrollIntoView({ block: "start" }); });
   return dobra;
@@ -5579,14 +5586,24 @@ function diasNoTexto(t) {
 }
 function telaConversa(c, proxima) {
   /* sobra de 17/12: o aviso diz quando foi a reunião ("ontem, 17/12"); reunião de hoje não pede acerto */
-  var quando = c.rascunho_reuniao || "", dias = c.sugestao || quando === "hoje" ? "" : diasNoTexto(c.rascunho_texto);
-  var avisoDias = !dias ? "" : quando ? " A reunião foi " + quando + ": acerte no texto " + dias + "." : " Se a reunião não foi hoje, acerte no texto: " + dias + ".";
+  var quando = c.rascunho_reuniao || "";
+  function avisoDoDia(txt) {
+    var dias = c.sugestao || quando === "hoje" ? "" : diasNoTexto(txt);
+    return !dias ? "" : quando ? " A reunião foi " + quando + ": acerte no texto " + dias + "." : " Se a reunião não foi hoje, acerte no texto: " + dias + ".";
+  }
+  var avisoDias = avisoDoDia(c.rascunho_texto);
   /* tarefa 14: no celular, a resposta (sugestão e Enviar) aparece sem rolar: só a última mensagem aberta
      (as anteriores num toque) e a caixa de texto um pouco menor */
   var celular = !window.matchMedia("(min-width:900px)").matches;
   /* desde 09/12 19h30 (revisor) vale em toda largura: o Enviar à vista sem rolar em todas as conversas */
   var ocultas = CX.todas !== c.id ? c.mensagens.length - 1 : 0;
   var texto = el("textarea", { id: "resposta", k: "resposta", rows: celular ? "5" : "8", value: c.rascunho_texto || (c.sugestao ? c.sugestao.conteudo.corpo : "") });
+  /* usuária de teste (18/12): acertou as palavras de data e o aviso continuava; ele acompanha o texto */
+  if (avisoDias) texto.addEventListener("input", function () {
+    var a = avisoDoDia(texto.value), pd = document.querySelector("[data-k=conv-dia]"), pf = document.querySelector("[data-k=conv-falou]");
+    if (pd) { pd.textContent = a.trim(); pd.hidden = !a; }
+    if (pf && !/^reunião/.test(c.falou_hoje)) pf.textContent = "Você já fez contato hoje (" + c.falou_hoje + "). Confira se o texto ainda vale." + a;
+  });
   /* no computador a caixa cresce com o texto: a sugestão aparece inteira, sem rolar dentro dela */
   if (!celular) {
     /* cresce até o limite em que o Enviar ainda cabe na tela; texto maior rola dentro da caixa */
@@ -6991,7 +7008,7 @@ TELAS.pos = function (args) {
     }
     var origem;
     if (s) {
-      var txt = el("span", { "class": "txt" }, ["Sugestão do ", el("b", { text: s.origem }), ", às " + s.hora + ". De: " + s.fontes.join(" e ") + ". Nada foi gravado ainda."]);
+      var txt = el("span", { "class": "txt" }, ["Sugestão do ", el("b", { text: s.origem }), ", às " + s.hora + ". De: " + s.fontes.join(" e ") + (gravados.length ? ". Parte já gravada; o resto espera você." : ". Nada foi gravado ainda.")]);  /* usuária de teste (18/12) */
       origem = el("button", { type: "button", "class": "origem-caixa", k: "pos-origem", "aria-expanded": POS.origem ? "true" : "false",
         on: { click: function () { POS.origem = !POS.origem; origem.setAttribute("aria-expanded", POS.origem ? "true" : "false"); } } }, [icone("sugestao", 18), txt]);
     } else {
