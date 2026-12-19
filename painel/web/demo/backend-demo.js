@@ -965,7 +965,7 @@
     r.nao_chamar = !!semRespostaPossivel(cv);
     r.falou_hoje = falouDepoisDoEmail(cv);
     var deles = todos("mensagens", function (m) { return m.conversa_id === cv.id && !m.minha; }, porChaves("quando", "id"));  /* igual ao servidor */
-    r.pede_orcamento = deles.length > 0 && cv.origem !== "proposta" && !r.nao_chamar && PEDE_ORCAMENTO.test(deles[deles.length - 1].corpo || "");
+    r.pede_orcamento = deles.length > 0 && cv.estado === "precisa" && cv.origem !== "proposta" && !r.nao_chamar && PEDE_ORCAMENTO.test(deles[deles.length - 1].corpo || "");
     return r;
   }
   function falouDepoisDoEmail(cv) {  /* igual ao servidor, _falou_depois_do_email */

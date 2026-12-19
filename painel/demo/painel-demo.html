@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7q630/bhyoLOEcRquFUETH3EshKHKnZ99d6OtSyIQCQ='; style-src 'sha256-r93Tl3kQq+y0xToT6YevgvrArbjKNj7qGa8WVIoqJdY='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qRuwn+7XJhxTCtro+9CUQpnf8ZMRNz1VIiDhH/A2Aqs='; style-src 'sha256-1/Ygd6lNpzjzQnJ0dNN7efJYRw52qfb5tblp2D8MaKo='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -465,6 +465,8 @@ details.dobra[open] > summary::after{transform:rotate(-135deg);margin:3px 0 0 2p
 .pr-main > section{max-width:760px}
 .pr-main > .bt{justify-self:start}
 .pr-lin .b{white-space:normal}
+/* aviso dentro de uma lista vazia (busca de cliente) com o mesmo respiro das linhas (revisor, 19/12) */
+.lista > li.nota{padding:var(--e3) var(--e4)}
 .alca{width:var(--alvo);height:var(--alvo);display:grid;place-items:center;border-radius:var(--raio);cursor:grab;touch-action:none;color:var(--suave)}
 .fantasma{position:fixed;z-index:60;pointer-events:none;left:0;top:0;padding:10px 14px;border-radius:var(--raio);background:var(--escuro);color:var(--sobre-escuro);font-weight:var(--p-forte);font-size:var(--t-corpo);box-shadow:var(--sombra);max-width:260px}
 .fantasma small{display:block;font-weight:var(--p-medio);font-size:var(--t-meta);opacity:.85}
@@ -2318,7 +2320,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     r.nao_chamar = !!semRespostaPossivel(cv);
     r.falou_hoje = falouDepoisDoEmail(cv);
     var deles = todos("mensagens", function (m) { return m.conversa_id === cv.id && !m.minha; }, porChaves("quando", "id"));  /* igual ao servidor */
-    r.pede_orcamento = deles.length > 0 && cv.origem !== "proposta" && !r.nao_chamar && PEDE_ORCAMENTO.test(deles[deles.length - 1].corpo || "");
+    r.pede_orcamento = deles.length > 0 && cv.estado === "precisa" && cv.origem !== "proposta" && !r.nao_chamar && PEDE_ORCAMENTO.test(deles[deles.length - 1].corpo || "");
     return r;
   }
   function falouDepoisDoEmail(cv) {  /* igual ao servidor, _falou_depois_do_email */

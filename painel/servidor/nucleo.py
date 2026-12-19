@@ -1437,7 +1437,7 @@ class Painel(Reunioes):
         # tarefa 18 (decisão do Vini, 18/12 às 14h29): o cliente pediu orçamento na última mensagem dele; a tela oferece
         # Montar proposta ao lado do Enviar. Igual na demonstração (PEDE_ORCAMENTO)
         deles = [m for m in msgs if not m["minha"]]
-        r["pede_orcamento"] = bool(deles) and cv["origem"] != "proposta" and not r["nao_chamar"] and bool(PEDE_ORCAMENTO.search(deles[-1]["corpo"] or ""))
+        r["pede_orcamento"] = bool(deles) and cv["estado"] == "precisa" and cv["origem"] != "proposta" and not r["nao_chamar"] and bool(PEDE_ORCAMENTO.search(deles[-1]["corpo"] or ""))
         return r
 
     def _falou_depois_do_email(self, cv, msgs):

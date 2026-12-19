@@ -126,6 +126,8 @@ def rodar(b, largo, falhas):
     pg.fill("#ligar-q", "loja flor")
     pg.wait_for_selector("[data-k=ligar-vazio]")
     conferir("entra pelo Bling" in pg.inner_text("[data-k=ligar-vazio]"), "a busca vazia não diz o que fazer com quem não é cliente")
+    caixa = pg.evaluate("() => { return parseFloat(getComputedStyle(document.querySelector('[data-k=ligar-vazio]')).paddingLeft); }")
+    conferir(caixa >= 12, "o aviso da busca vazia fica colado na borda: %s px" % caixa)
     pg.keyboard.press("Escape")
     conferir(not erros, "erros no console: %s" % erros)
     conferir(not fora, "pedidos para fora: %s" % fora)

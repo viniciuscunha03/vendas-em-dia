@@ -78,7 +78,8 @@ class TestTelaPropostas(unittest.TestCase):
         cv = chamar(p, "POST", "/api/clientes/7/proposta/email", {})[1]["conversa_id"]
         self.assertEqual(chamar(p, "GET", "/api/caixa/2")[1]["estado"], "precisa")
         chamar(p, "POST", "/api/caixa/%d/enviar" % cv, {"corpo": "Segue a proposta."})
-        self.assertEqual(chamar(p, "GET", "/api/caixa/2")[1]["estado"], "aguardando")
+        r = chamar(p, "GET", "/api/caixa/2")[1]
+        self.assertEqual((r["estado"], r["pede_orcamento"]), ("aguardando", False))  # sem Montar proposta de novo
         self.assertEqual(chamar(p, "GET", "/api/caixa/3")[1]["estado"], "precisa")  # o da entrega, de outro cliente, fica
         chamar(p, "POST", "/api/desfazer", {})
         self.assertEqual(chamar(p, "GET", "/api/caixa/2")[1]["estado"], "precisa")

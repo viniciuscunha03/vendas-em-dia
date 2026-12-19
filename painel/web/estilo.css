@@ -455,6 +455,8 @@ details.dobra[open] > summary::after{transform:rotate(-135deg);margin:3px 0 0 2p
 .pr-main > section{max-width:760px}
 .pr-main > .bt{justify-self:start}
 .pr-lin .b{white-space:normal}
+/* aviso dentro de uma lista vazia (busca de cliente) com o mesmo respiro das linhas (revisor, 19/12) */
+.lista > li.nota{padding:var(--e3) var(--e4)}
 .alca{width:var(--alvo);height:var(--alvo);display:grid;place-items:center;border-radius:var(--raio);cursor:grab;touch-action:none;color:var(--suave)}
 .fantasma{position:fixed;z-index:60;pointer-events:none;left:0;top:0;padding:10px 14px;border-radius:var(--raio);background:var(--escuro);color:var(--sobre-escuro);font-weight:var(--p-forte);font-size:var(--t-corpo);box-shadow:var(--sombra);max-width:260px}
 .fantasma small{display:block;font-weight:var(--p-medio);font-size:var(--t-meta);opacity:.85}
