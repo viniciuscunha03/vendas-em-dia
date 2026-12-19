@@ -103,7 +103,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 11. Nota baixa e problema aberto viram item no Hoje
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: esperando o Vini nos consertos de 18/12 (sobras de 17/12, aprovadas pelo revisor às 04h41). O resto foi aprovado pelo Vini em 17/12 às 15h45 (recado na Sala); a ida ao main espera, porque o main está parado.
+- Estado: aprovada pelo Vini (consertos de 18/12 em 18/12 às 13h34, o resto em 17/12 às 15h45, recados na Sala); a ida ao main espera, porque o main está parado.
 - Objetivo: item 5 da proposta. Nota de 0 a 6 e problema aberto viram item no Hoje com o motivo do cliente e prazo de 2 dias úteis (decisão do Vini em 15/12; antes, 48 horas de expediente). Pesquisa de nota travada no código enquanto houver problema aberto e nunca enviada sem o sim da vendedora.
 - Etapas:
   1. Problema aberto vira item em Tarefas, com prazo (feito 12/12; o prazo é o da etapa 7)
@@ -173,7 +173,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 4. Sala de comando: melhoria contínua
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: esperando o Vini nas etapas 19 a 21 (18/12, aprovadas pelo revisor às 10h48 e 10h56). Etapas 1 a 18 aprovadas pelo Vini (14 a 18 em 17/12 às 15h45, recado na Sala; a ida ao main espera, porque o main está parado).
+- Estado: em construção, etapas 1 a 21 aprovadas pelo Vini (19 a 21 em 18/12 às 13h34, 14 a 18 em 17/12 às 15h45, recados na Sala; a ida ao main espera, porque o main está parado).
 - Objetivo: a Sala de comando (`sala-de-comando/`, ver o LEIA-ME de lá) é o painel do Vini: o que espera por ele, o que cada um está fazendo, quanto falta, com pouco texto e sempre verdade. O revisor acrescenta aqui as etapas que sugerir.
 - Decisões que valem: visual com carinhas dos agentes só com pedido do Vini (maquete com 2 estilos); registro não é dividido por dia (as tarefas agendadas gravam em `diario/registro.jsonl`).
 - Etapas:
@@ -199,29 +199,10 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   20. Fora de rodada aberta, o topo diz "Rodada fechada às HH:MM", e não "em andamento" (sugestão do revisor em 18/12, 07h01) (feito 18/12, 547ded3: commit "Fechamento" depois do começo da rodada viva muda o topo para "Rodada fechada às HH:MM". Sobras do revisor: a linha de baixo segue "Começou às", o Assistir ao vivo segue e os cartões podem seguir Trabalhando até a tarefa agendada parar)
   21. O andamento da tarefa vem das etapas marcadas na lista, e não do número que o agente escreveu no registro (sugestão do revisor em 18/12, 07h01) (feito 18/12, d0b3dc0: conta "feito", "feita", "pronto" ou [x], e não conta etapa com "Falta"; sem marca, vale o registro; a janela marca a etapa onde está, com a data; "Etapas (...)" com parênteses passou a ser lido. Ponto fraco do revisor: a etapa feita mostra a data, não mais quem fez)
 
-### 1. Juntar o painel ao agente de vendas com a trava do modo protegido
-- Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: esperando o Vini no reforço da etapa 2 e na primeira parte da etapa 5 (18/12, aprovados pelo revisor). Etapas 1, 2 e 7 aprovadas pelo Vini em 17/12 às 15h45 (recado na Sala; a ida ao main espera). A etapa 3 é uma pergunta a ele, e a 4 depende dela. O resto da 5 depende de uma pergunta a ele (liberar o programa para o assistente) e da etapa 4. A 6 não começou.
-- Objetivo: o `painel/` passa a fazer parte do `agente-de-vendas/` como uma coisa só, e o agente de IA fica proibido de ler o banco local e a pasta privada do painel (mesma trava do modo protegido).
-- Etapas (escritas pela sessão em 17/12, sem mudar nenhum settings.json):
-  1. O registro e as transcrições já ligadas moram em `painel/privado/`; a trava do agente só cobre essa pasta quando o painel estiver dentro dele (etapa 4); o da versão antiga muda de lugar sozinho (feito 17/12, test_protegido.py)
-  2. O nome, o telefone e o e-mail do cliente que o painel reconhece saem do pedido de análise antes de ir para o assistente, e voltam aqui no computador; também o telefone falado de dois em dois ou com pontos e o nome curto em minúsculas (feito 17/12, test_protegido.py)
-  3. Decidir qual tela do dia fica: o Hoje do painel ou a Meu dia do agente, que hoje são duas (pergunta ao Vini no ESTADO.md)
-  4. Mudar a pasta `painel/` para dentro do `agente-de-vendas/` e ajustar caminhos, testes, Sala e demonstração
-  5. O agente responde aos pedidos de análise do painel (skill pos-reuniao e leitor-de-reunioes), usando as marcas no lugar dos nomes (primeira parte feita 18/12: `agente-de-vendas/scripts/painel_analise.py` confere e só grava resposta certa, test_painel_analise.py e teste de ponta a ponta em test_protegido.py. Falta: liberar o programa no `.claude/settings.json` do agente, pergunta ao Vini, e citar na skill pos-reuniao; depende também da etapa 4)
-  6. O painel lê os pedidos que o agente já baixa do Bling em modo protegido (`dados/pedidos/`), no lugar dos simulados; liga com a etapa 8 da tarefa 12
-  7. Um número só para cliente ativo: ativo há menos de 60 dias, parado há 60 ou mais, no painel e no agente (feito 17/12, test_cliente_ativo.py)
-
-### 3. Conectar o Google em conta de teste (Agenda primeiro, depois envio de e-mail)
-- Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: entregue (aprovada pelo Vini em 08/12 às 17h37, pedido de aprovação #1; o primeiro uso real depende do Vini seguir painel/docs/conectar-google-teste.md)
-- Objetivo: adaptador real de Google Agenda e de envio pelo Gmail, testado contra servidor falso, com o passo a passo de autorização para o Vini fazer numa conta de teste.
-- Resposta do Vini (08/12, 14h14): usar a conta boletobom.boletopago@gmail.com. É Gmail comum, não Workspace: o app fica como "Externo" em modo de teste, e a autorização expira a cada 7 dias (ver painel/docs/conexoes.md). Quem autoriza é o Vini; nenhuma senha ou token entra no repositório.
-
 ### 18. Envio de Proposta
 - Origem: descoberta de 16/12 (`descoberta/2026-12-16/proposta.md`); o Vini disse sim aos 8 itens em 17/12 às 15h44 (recado na Sala)
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: esperando o Vini nas etapas 1, 2, 3 e 5 (18/12, aprovadas pelo revisor: Montar proposta na ficha, com rascunho, condições, o texto do cliente e Levar para o e-mail; enviada pela Caixa, o negócio vai para Proposta enviada com o valor do e-mail e a ficha diz quando saiu). Em que lugar da lista entra é pergunta ao Vini (ESTADO.md); até a resposta, fica no fim. A sessão de 18/12 começou por ela sem a resposta (decisão da sessão; o auditor apontou que a 15 e a 12 seguem em construção).
+- Estado: em construção. Etapas 1, 2, 3 e 5 (o que estava pronto em 18/12) aprovadas pelo Vini em 18/12 às 13h34 (recado na Sala; a ida ao main espera). Lugar na lista: antes da tarefa 1 (decisão do Vini em 18/12).
 - Objetivo: a Bia monta, envia e acompanha a proposta dentro do painel, e o painel sabe o que foi enviado.
 - Decisões do Vini (17/12, recados na Sala): a proposta é montada no painel, não no Bling; a Bia pode dar desconto até um teto do dono, e acima dele o dono decide.
 - Etapas (os 8 itens da proposta, na ordem dela):
@@ -233,3 +214,22 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   6. Aceita ou recusada, com motivo em um toque e valor final
   7. Mensagem pronta que lê a história do cliente
   8. Preço e estoque do Bling, só leitura (depende da tarefa 1 e da conta de teste)
+
+### 1. Juntar o painel ao agente de vendas com a trava do modo protegido
+- Agente: sessao (conferido por revisor e usuario-de-teste)
+- Estado: em construção. Etapas 1, 2, 7 e a primeira parte da 5 aprovadas pelo Vini (17/12 às 15h45 e 18/12 às 13h34, recados na Sala; a ida ao main espera). Etapa 3 decidida pelo Vini em 18/12: fica a tela Tarefas do painel. Ele também disse sim ao assistente usar o programa que confere a análise, mas isso exige mudar um settings.json, que a sessão não pode tocar: travada até ele fazer a mudança ou combinar numa conversa. A 4 e a 6 não começaram.
+- Objetivo: o `painel/` passa a fazer parte do `agente-de-vendas/` como uma coisa só, e o agente de IA fica proibido de ler o banco local e a pasta privada do painel (mesma trava do modo protegido).
+- Etapas (escritas pela sessão em 17/12, sem mudar nenhum settings.json):
+  1. O registro e as transcrições já ligadas moram em `painel/privado/`; a trava do agente só cobre essa pasta quando o painel estiver dentro dele (etapa 4); o da versão antiga muda de lugar sozinho (feito 17/12, test_protegido.py)
+  2. O nome, o telefone e o e-mail do cliente que o painel reconhece saem do pedido de análise antes de ir para o assistente, e voltam aqui no computador; também o telefone falado de dois em dois ou com pontos e o nome curto em minúsculas (feito 17/12, test_protegido.py)
+  3. Decidir qual tela do dia fica (feito: o Vini escolheu a tela Tarefas do painel em 18/12, recado na Sala)
+  4. Mudar a pasta `painel/` para dentro do `agente-de-vendas/` e ajustar caminhos, testes, Sala e demonstração
+  5. O agente responde aos pedidos de análise do painel (skill pos-reuniao e leitor-de-reunioes), usando as marcas no lugar dos nomes (primeira parte feita 18/12: `agente-de-vendas/scripts/painel_analise.py` confere e só grava resposta certa, test_painel_analise.py e teste de ponta a ponta em test_protegido.py. Falta: liberar o programa no `.claude/settings.json` do agente, pergunta ao Vini, e citar na skill pos-reuniao; depende também da etapa 4)
+  6. O painel lê os pedidos que o agente já baixa do Bling em modo protegido (`dados/pedidos/`), no lugar dos simulados; liga com a etapa 8 da tarefa 12
+  7. Um número só para cliente ativo: ativo há menos de 60 dias, parado há 60 ou mais, no painel e no agente (feito 17/12, test_cliente_ativo.py)
+
+### 3. Conectar o Google em conta de teste (Agenda primeiro, depois envio de e-mail)
+- Agente: sessao (conferido por revisor e usuario-de-teste)
+- Estado: entregue (aprovada pelo Vini em 08/12 às 17h37, pedido de aprovação #1; o primeiro uso real depende do Vini seguir painel/docs/conectar-google-teste.md)
+- Objetivo: adaptador real de Google Agenda e de envio pelo Gmail, testado contra servidor falso, com o passo a passo de autorização para o Vini fazer numa conta de teste.
+- Resposta do Vini (08/12, 14h14): usar a conta boletobom.boletopago@gmail.com. É Gmail comum, não Workspace: o app fica como "Externo" em modo de teste, e a autorização expira a cada 7 dias (ver painel/docs/conexoes.md). Quem autoriza é o Vini; nenhuma senha ou token entra no repositório.
