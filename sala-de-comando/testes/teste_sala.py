@@ -492,11 +492,14 @@ async def main():
     trig_viva={"data":[{"name":"Vendas em Dia: rodadas de hora em hora","enabled":True,"cron_expression":"3 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23 * * *","next_run_at":HOJE+"T16:03:00Z","last_run":{"status":"ROUTINE_RUN_STATUS_RUNNING","fired_at":HOJE+"T15:03:00Z","session_id":"cse_teste"}}]}
     reg_viva='\n'.join(json.dumps(x) for x in [
      {"data":HOJE,"rodada":"12h","agente":"revisor","tarefa":4,"etapas_concluidas":0,"etapas_total":2,"hora":"12:10","agora":"Conferindo a Sala nesta rodada","testes":"-","entregou":False,"inicio":"12:05","fim":None,"minutos":5,"travado":None},
-     {"data":HOJE,"rodada":"11h","agente":"sessao","tarefa":4,"etapas_concluidas":1,"etapas_total":3,"hora":"11:20","agora":"Linha aberta da rodada das 11h","testes":"-","entregou":False,"inicio":"11:04","fim":None,"minutos":16,"travado":None}])
+     {"data":HOJE,"rodada":"11h","agente":"sessao","tarefa":4,"etapas_concluidas":1,"etapas_total":3,"hora":"11:20","agora":"Linha aberta da rodada das 11h","testes":"-","entregou":False,"inicio":"11:04","fim":None,"minutos":16,"travado":None},
+     {"data":HOJE,"rodada":"12h","agente":"usuario-de-teste","tarefa":4,"etapas_concluidas":None,"etapas_total":None,"hora":"12:15","agora":"Testou a tela","testes":"nota 4","entregou":False,"inicio":"12:12","fim":"12:15","minutos":3,"travado":None}])
     await tk.add_init_script(mock); await tk.add_init_script("window.__TRIG=%s;window.__FS['diario/registro.jsonl']=%s;" % (json.dumps(trig_viva), json.dumps(reg_viva)))
     await tk.goto(PAGINA+"#geral"); await tk.wait_for_timeout(1500); await tk.screenshot(path="/tmp/sala-toquio.png",full_page=True)
     ag = await tk.evaluate("Object.fromEntries(['sessao','revisor'].map(id => { const a = document.querySelector('article.agente[aria-labelledby=ag-'+id+']'); const t = a.querySelector('.agora-txt'); return [id, a.querySelector('.estado').textContent + ' | ' + (t ? t.textContent : '')]; }))"); print("rodada viva às 12h03:", ag)
     assert ag["revisor"].startswith("Trabalhando") and "Agora (12:10): Conferindo" in ag["revisor"], "revisor com linha da rodada atual devia estar Trabalhando com Agora: " + ag["revisor"]
+    ut = await tk.evaluate("(document.querySelector('article.agente[aria-labelledby=ag-usuario-de-teste]') || {}).textContent || ''")
+    assert "Trabalhou nesta rodada, sem etapas no registro" in ut, "quem trabalhou sem etapas aparece sem trabalho (etapa 24): " + ut[:200]
     assert not ag["sessao"].startswith("Trabalhando") and "Por último (11:20)" in ag["sessao"] and "Agora" not in ag["sessao"], "linha aberta de rodada passada aparece Trabalhando ou Agora: " + ag["sessao"]
     br = datetime.datetime.now(BR); perto = {(br + datetime.timedelta(minutes=d)).strftime("%H:%M") for d in (-1, 0, 1)}
     l2 = await tk.inner_text("#vista-geral .linha2"); fx = await tk.inner_text("#faixaTxt"); dt = await tk.inner_text("#vista-geral .data")

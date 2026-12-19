@@ -810,6 +810,7 @@ function montar(lista, registro, diarios, recados, prs, rodadas){
     const meus = rodadaAtual ? daViva.filter(r => r.agente === a.id && r.rodada === rodadaAtual) : [], ul = meus[meus.length - 1];
     a.linhaAtual = ul && ul.agora ? {hora: ul.hora || ul.fim || ul.inicio || "", texto: String(ul.agora)} : null;
     const aberto = !!ul && !ul.fim && !ul.entregou;
+    a.temLinha = !!ul;  // etapa 24: trabalhou nesta rodada, mesmo sem etapas no registro
     a.prog = ul && +ul.etapas_total ? {feitas: Math.min(+ul.etapas_concluidas || 0, +ul.etapas_total), total: +ul.etapas_total, tarefa: ul.tarefa} : {feitas:0, total:0};
     const s = (ritmo[a.id] || "").toLowerCase(), u = reg.filter(r => r.agente === a.id).slice(-1)[0];
     a.ultima = u ? (DADOS.diario[reg.indexOf(u)] || [])[3] || "" : "Ainda não registrou trabalho.";
@@ -919,7 +920,8 @@ function barraAgente(a){
   if(!vivaAgora()){ const pr = proximaRodada(); return barraAndamento(0, 0, "Aguardando a próxima sessão" + (pr ? (pr.hoje ? ", hoje às " : ", " + fmtData(pr.data) + " às ") + pr.hora : "")); }
   const p = a.prog || {feitas:0, total:0};
   if(p.total) return barraAndamento(p.feitas, p.total, p.feitas >= p.total ? "Concluiu nesta rodada, aguardando a próxima tarefa" : "Faltam " + (p.total - p.feitas) + " de " + p.total + " etapas");
-  return barraAndamento(0, 0, a.estado === "trabalhando" ? "Começando: ainda sem etapas registradas" : "Sem trabalho nesta rodada");
+  /* etapa 24 (revisor, 19/12): quem trabalhou sem gravar etapas não aparece como "Sem trabalho nesta rodada" */
+  return barraAndamento(0, 0, a.estado === "trabalhando" ? "Começando: ainda sem etapas registradas" : a.temLinha ? "Trabalhou nesta rodada, sem etapas no registro" : "Sem trabalho nesta rodada");
 }
 function proximaRodada(){
   const fut = DADOS.rodadas.filter(r => r.enabled && r.next_run_at).map(r => new Date(r.next_run_at)).filter(d => d > new Date()).sort((a,b) => a - b)[0];
