@@ -1507,7 +1507,7 @@ class Painel(Reunioes):
         r["rascunho_anterior"] = cv["rascunho_anterior"] if cv["origem"] == "proposta" and cv["rascunho"] else ""
         # as frases dela saem da tela quando já estão de volta no texto
         mao = cv["rascunho_mao"] if r["rascunho_anterior"] else ""
-        r["rascunho_mao"] = "" if all(x in cv["rascunho"] for x in mao.split("\n")) else mao
+        r["rascunho_mao"] = "\n".join(x for x in mao.split("\n") if x and x not in cv["rascunho"])  # uma por uma (revisor, 19/12)
         r["nao_chamar"] = bool(self._sem_resposta_possivel(cv, msgs))
         r["falou_hoje"] = self._falou_depois_do_email(cv, msgs)
         # tarefa 18 (decisão do Vini, 18/12 às 14h29): o cliente pediu orçamento na última mensagem dele; a tela oferece

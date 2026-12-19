@@ -203,8 +203,10 @@ def texto(pessoa, empresa, vendedor, conta, cond):
 
 def frases_a_mao(mao, auto):
     """Usuária de teste (19/12): o que ela escreveu à mão no texto da proposta, sem o resto do e-mail antigo, para pôr de
-    volta no texto novo num toque. Linha por linha: linha igual à do texto da proposta não conta; numa linha mudada, fica
-    só o trecho entre o começo e o fim que ela manteve. Igual na demonstração (frasesAMao)."""
+    volta no texto novo num toque. Linha por linha: linha igual à do texto da proposta, ou só com um pedaço apagado, não
+    conta; linha da proposta inteira com algo antes ou depois dá só esse acréscimo; mudança no meio de uma linha não é
+    oferecida (revisor, 19/12: virava pedaço sem sentido no e-mail) e fica só no texto antigo inteiro. Igual na
+    demonstração (frasesAMao)."""
     linhas_auto = [x.strip() for x in (auto or "").split("\n") if x.strip()]
     saida = []
     for linha in (x.strip() for x in (mao or "").split("\n")):
@@ -212,15 +214,26 @@ def frases_a_mao(mao, auto):
             continue
         extra = linha
         for a in linhas_auto:
-            p = 0
-            while p < min(len(linha), len(a)) and linha[p] == a[p]:
-                p += 1
-            s = 0
-            while s < min(len(linha), len(a)) - p and linha[-1 - s] == a[-1 - s]:
-                s += 1
-            if p + s >= 10 and len(linha) - p - s < len(extra):
-                extra = linha[p:len(linha) - s]
+            if len(a) < 5:
+                continue
+            if linha.startswith(a) and len(linha) - len(a) < len(extra):
+                extra = linha[len(a):]
+            if linha.endswith(a) and len(linha) - len(a) < len(extra):
+                extra = linha[:-len(a)]
+        if extra == linha and any(_parecida(linha, a) for a in linhas_auto):
+            continue
         extra = extra.strip()
         if re.search(r"[A-Za-zÀ-ÿ]", extra) and extra not in saida:
             saida.append(extra)
     return "\n".join(saida)
+
+
+def _parecida(linha, a):
+    """A linha dela é uma linha da proposta mexida no meio: começo e fim iguais somam 10 letras ou mais (revisor, 19/12)."""
+    p = 0
+    while p < min(len(linha), len(a)) and linha[p] == a[p]:
+        p += 1
+    s = 0
+    while s < min(len(linha), len(a)) - p and linha[-1 - s] == a[-1 - s]:
+        s += 1
+    return p + s >= 10

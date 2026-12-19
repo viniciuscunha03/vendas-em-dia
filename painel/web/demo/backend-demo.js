@@ -984,7 +984,7 @@
     r.rascunho_origem = cv.origem === "proposta" ? "proposta" : (cv.rascunho ? "reuniao" : "");
     r.rascunho_anterior = cv.origem === "proposta" && cv.rascunho ? (cv.rascunho_anterior || "") : "";  /* igual ao servidor */
     var mao = r.rascunho_anterior ? (cv.rascunho_mao || "") : "";
-    r.rascunho_mao = mao.split("\n").every(function (x) { return cv.rascunho.indexOf(x) >= 0; }) ? "" : mao;
+    r.rascunho_mao = mao.split("\n").filter(function (x) { return x && cv.rascunho.indexOf(x) < 0; }).join("\n");  /* uma por uma */
     r.nao_chamar = !!semRespostaPossivel(cv);
     r.falou_hoje = falouDepoisDoEmail(cv);
     var deles = todos("mensagens", function (m) { return m.conversa_id === cv.id && !m.minha; }, porChaves("quando", "id"));  /* igual ao servidor */
@@ -3084,10 +3084,15 @@
       var linha = l.trim(); if (!linha || linhasAuto.some(function (a) { return a.indexOf(linha) >= 0; })) return;
       var extra = linha;
       linhasAuto.forEach(function (a) {
+        if (a.length < 5) return;
+        if (linha.slice(0, a.length) === a && linha.length - a.length < extra.length) extra = linha.slice(a.length);
+        if (linha.length >= a.length && linha.slice(linha.length - a.length) === a && linha.length - a.length < extra.length) extra = linha.slice(0, linha.length - a.length);
+      });
+      if (extra === linha && linhasAuto.some(function (a) {  /* igual a _parecida */
         var p = 0; while (p < Math.min(linha.length, a.length) && linha[p] === a[p]) p++;
         var s = 0; while (s < Math.min(linha.length, a.length) - p && linha[linha.length - 1 - s] === a[a.length - 1 - s]) s++;
-        if (p + s >= 10 && linha.length - p - s < extra.length) extra = linha.slice(p, linha.length - s);
-      });
+        return p + s >= 10;
+      })) return;
       extra = extra.trim();
       if (/[A-Za-zÀ-ÿ]/.test(extra) && saida.indexOf(extra) < 0) saida.push(extra);
     });

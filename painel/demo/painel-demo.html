@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gme7k1X6gDi/tqxHfAqciwjIr7DXlE+M/nnKM65zETw='; style-src 'sha256-OkTRfnIFVbQw4pS+WZtkLvTy2nv7wmjiAtaCNeAy854='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PnEdT6F4401U+472vcTgtW50+OhIYCGXgpSFpytU9rY='; style-src 'sha256-OkTRfnIFVbQw4pS+WZtkLvTy2nv7wmjiAtaCNeAy854='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2344,7 +2344,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     r.rascunho_origem = cv.origem === "proposta" ? "proposta" : (cv.rascunho ? "reuniao" : "");
     r.rascunho_anterior = cv.origem === "proposta" && cv.rascunho ? (cv.rascunho_anterior || "") : "";  /* igual ao servidor */
     var mao = r.rascunho_anterior ? (cv.rascunho_mao || "") : "";
-    r.rascunho_mao = mao.split("\n").every(function (x) { return cv.rascunho.indexOf(x) >= 0; }) ? "" : mao;
+    r.rascunho_mao = mao.split("\n").filter(function (x) { return x && cv.rascunho.indexOf(x) < 0; }).join("\n");  /* uma por uma */
     r.nao_chamar = !!semRespostaPossivel(cv);
     r.falou_hoje = falouDepoisDoEmail(cv);
     var deles = todos("mensagens", function (m) { return m.conversa_id === cv.id && !m.minha; }, porChaves("quando", "id"));  /* igual ao servidor */
@@ -4444,10 +4444,15 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       var linha = l.trim(); if (!linha || linhasAuto.some(function (a) { return a.indexOf(linha) >= 0; })) return;
       var extra = linha;
       linhasAuto.forEach(function (a) {
+        if (a.length < 5) return;
+        if (linha.slice(0, a.length) === a && linha.length - a.length < extra.length) extra = linha.slice(a.length);
+        if (linha.length >= a.length && linha.slice(linha.length - a.length) === a && linha.length - a.length < extra.length) extra = linha.slice(0, linha.length - a.length);
+      });
+      if (extra === linha && linhasAuto.some(function (a) {  /* igual a _parecida */
         var p = 0; while (p < Math.min(linha.length, a.length) && linha[p] === a[p]) p++;
         var s = 0; while (s < Math.min(linha.length, a.length) - p && linha[linha.length - 1 - s] === a[a.length - 1 - s]) s++;
-        if (p + s >= 10 && linha.length - p - s < extra.length) extra = linha.slice(p, linha.length - s);
-      });
+        return p + s >= 10;
+      })) return;
       extra = extra.trim();
       if (/[A-Za-zÀ-ÿ]/.test(extra) && saida.indexOf(extra) < 0) saida.push(extra);
     });
@@ -6168,7 +6173,7 @@ function telaConversa(c, proxima) {
       /* a origem da sugestão sem cortar: no computador, com a base em seguida (quebra a linha se precisar);
          no celular, só a origem e a hora, e a base vai para baixo, junto do aviso, para a resposta e o Enviar seguirem à vista */
       c.sugestao ? el("p", { "class": "origem" + (celular ? "" : " com-fontes") }, [icone("sugestao", 16), el("span", null, ["Sugestão do ", el("b", { text: c.sugestao.origem }), ", às " + c.sugestao.hora + (celular ? "." : ", com base em: " + semQuebra(c.sugestao.fontes.join(", ")) + ".")])])
-        : (c.rascunho_texto ? el("p", { "class": "origem" }, [icone("sugestao", 16), el("span", { k: "conv-rascunho", text: c.rascunho_origem === "proposta" ? "Rascunho da proposta. Confira e toque em Enviar." : "Rascunho do pós-reunião." })]) : null),
+        : (c.rascunho_texto ? el("p", { "class": "origem" }, [icone("sugestao", 16), el("span", { k: "conv-rascunho", text: c.rascunho_origem === "proposta" ? (c.rascunho_mao ? "Rascunho da proposta. Ponha a sua frase de volta antes de enviar." : "Rascunho da proposta. Confira e toque em Enviar.") : "Rascunho do pós-reunião." })]) : null),
       c.falou_hoje && (c.sugestao || c.rascunho_texto) ? el("p", { "class": "falou-hoje", k: "conv-falou", text: "Você já fez contato hoje (" + c.falou_hoje + "). Confira se o texto ainda vale." + (/^reunião/.test(c.falou_hoje) ? "" : avisoDias) })
         : avisoDias ? el("p", { "class": "falou-hoje", k: "conv-dia", text: avisoDias.trim() }) : null,
       /* revisor (19/12): o Enviar mandaria o texto antigo calado */
@@ -6187,6 +6192,7 @@ function telaConversa(c, proxima) {
         })]) : null,
       c.rascunho_anterior ? el("details", { "class": "dobra conv-anterior", k: "conv-anterior" }, [
         el("summary", { text: c.rascunho_mao ? "Ver o texto antigo inteiro" : "Ver o texto que você tinha mudado" }),
+        c.rascunho_mao ? null : el("p", { "class": "nota", text: "A proposta nova trocou o texto. O seu ficou aqui para copiar o que quiser." }),
         el("p", { "class": "pt-texto", k: "conv-anterior-texto", text: c.rascunho_anterior })]) : null,
       texto, erro,
       el("div", { "class": "compor-acoes" + (c.pede_orcamento ? " com-proposta" : "") }, [enviar, montarProposta(c), celular ? null : quietos]),
