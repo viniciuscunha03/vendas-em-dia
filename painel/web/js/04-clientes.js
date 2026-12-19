@@ -149,6 +149,7 @@ function blocoProblema(f) {
     el("p", { "class": "tx-prob", text: p.texto })]) : null;
 }
 /* usuária de teste (15/12): "Por que falar hoje e embaixo Amanhã, é hoje ou amanhã?". Só diz hoje quando há motivo hoje. */
+function propostaEsperando(f) { return !!(f.proposta && f.proposta.enviada && !f.proposta.resultado && !f.proposta.encerrada && !f.proposta.rascunho); }
 function motivoHoje(f) { return !!(vencendo(f).length || f.nota_baixa || f.problema_aberto || f.espera || f.atrasado || f.proximo_rotulo === "Hoje"); }
 function perguntaCumprir(f) {
   var k = CUMPRIR && f.combinados.nos.abertos.filter(function (x) { return x.id === CUMPRIR.id; })[0];
@@ -177,7 +178,8 @@ function blocoPorQue(f, escreveu) {
       el("div", { "class": "d nb-linha" + (f.nota_baixa.urgente ? " atrasado" : ""), k: "f-nota-baixa-prazo" }, [f.nota_baixa.urgente ? icone("alerta", 14) : null,
         f.nota_baixa.passou ? f.nota_baixa.prazo_rotulo : "Prazo: até " + f.nota_baixa.prazo])])]) : null,
     el("div", { "class": "proximo" }, [el("div", { "class": "tx" }, [
-      f.passo_seguinte ? null : el("div", { text: f.proximo_passo || "Nenhum próximo passo combinado" }),
+      /* sobra de 19/12 (usuária de teste): depois de enviar a proposta, "Nenhum próximo passo" parecia esquecimento; a cobrança vem sozinha */
+      f.passo_seguinte ? null : el("div", { k: "f-passo-texto", text: f.proximo_passo || (propostaEsperando(f) ? "Esperando a resposta da proposta. Se ela não vier, a cobrança aparece em Tarefas." : "Nenhum próximo passo combinado") }),
       f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, (vencendo(f).length && !f.atrasado ? "Próximo passo: " + f.proximo_rotulo.charAt(0).toLowerCase() + f.proximo_rotulo.slice(1) : rotuloRetorno(f.proximo_rotulo, f.atrasado)) + (f.atrasado ? combinadoPara(f.proximo_data) : "")]) : null]),
       f.passo_seguinte ? el("div", { "class": "passo-seguinte", k: "f-seguinte" }, [
         el("p", null, ["Próximo passo sugerido, para " + f.passo_seguinte.data_rotulo + ": ", el("b", { text: f.passo_seguinte.passo })]),

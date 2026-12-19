@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Teste no Chromium, na demonstração, em 390 e 1280 px: sobra de 19/12 (usuária de teste).
+
+Depois de enviar a proposta a quem não tinha próximo passo, a ficha dizia "Nenhum próximo passo combinado", como se ela
+tivesse esquecido. Agora diz que espera a resposta e que a cobrança vem em Tarefas. Recusada, volta ao texto de sempre.
+
+Uso: python3 testes/navegador_proposta_sem_passo.py
+"""
+import os
+import sys
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, RAIZ)
+sys.path.insert(0, os.path.join(RAIZ, "ferramentas"))
+
+from playwright.sync_api import sync_playwright  # noqa: E402
+
+from testes.navegador import DEMO, contexto, vigiar  # noqa: E402
+
+MANDAR = """async () => { await api('POST', '/api/clientes/12/proposta/rascunho', {itens: [{codigo: 'SC-03', quantidade: 1000}], frete: '60,00',
+    chegada: '2026-12-15', pagamento: 'Boleto em 28 dias', validade: '2026-12-30'});
+    const cv = (await api('POST', '/api/clientes/12/proposta/email', {})).conversa_id;
+    await api('POST', '/api/caixa/' + cv + '/enviar', {corpo: 'Segue a proposta.'});
+    const f = await api('GET', '/api/clientes/12');
+    if (f.proximo_passo) await api('POST', '/api/clientes/12/proximo', {feito: true}); }"""
+
+
+def rodar(b, largo, falhas):
+    nome = "1280" if largo else "390"
+    c = contexto(b, largo)
+    pg = c.new_page()
+    erros, fora = vigiar(pg, "file://")
+
+    def conferir(certo, frase):
+        if not certo:
+            falhas.append("%s: %s" % (nome, frase))
+
+    pg.goto(DEMO + "#/inicio")
+    pg.wait_for_selector("#titulo-tela")
+    pg.evaluate(MANDAR)
+    pg.evaluate("h => { location.hash = h; }", "#/clientes/12")
+    pg.wait_for_selector("[data-k=f-passo-texto]")
+    t = pg.inner_text("[data-k=f-passo-texto]")
+    conferir(t.startswith("Esperando a resposta da proposta"), "a ficha não diz que espera a proposta: " + t)
+    conferir(pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "a ficha rola de lado")
+    nid = pg.evaluate("async () => { const r = await api('GET', '/api/propostas'); const x = r.esperando.concat(r.respondeu).find(i => i.contato_id === 12); return x && x.negocio_id; }")
+    pg.evaluate("n => api('POST', '/api/negocios/' + n + '/proposta', {resultado: 'recusada', motivo: 'Preço'})", nid)
+    pg.evaluate("h => { location.hash = h; }", "#/inicio")
+    pg.wait_for_timeout(300)
+    pg.evaluate("h => { location.hash = h; }", "#/clientes/12")
+    pg.wait_for_selector("[data-k=f-passo-texto]")
+    conferir(pg.inner_text("[data-k=f-passo-texto]") == "Nenhum próximo passo combinado", "recusada, ainda diz que espera a proposta")
+    conferir(not erros, "erros no console: %s" % erros)
+    conferir(not fora, "pedidos para fora: %s" % fora)
+    c.close()
+
+
+def main():
+    import gerar_demo
+    gerar_demo.gerar()
+    falhas = []
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        for largo in (False, True):
+            rodar(b, largo, falhas)
+        b.close()
+    for f in falhas:
+        print(f)
+    if falhas:
+        sys.exit(1)
+    print("Ficha depois da proposta enviada: tudo certo")
+
+
+if __name__ == "__main__":
+    main()
