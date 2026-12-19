@@ -738,8 +738,14 @@ function folhaProposta(it) {
   else ops = [opcao("Cobrei, sem resposta", null, ir(function () { marcar(it.id, "sem_resposta", "Sem resposta: " + it.titulo); }), { k: "pr-sem" }),
     opcao("Respondeu", null, ir(function () { marcar(it.id, "feito", "Respondeu: " + it.titulo); }), { k: "pr-respondeu" }),
     /* tarefa 18, etapa 6: a resposta já é o sim ou o não */
-    opcao("Aceitou", "Registrar a venda", function () { folhaAceitou(it.acao.negocio_id, it.titulo, ""); }, { k: "pr-aceitou" }),
-    opcao("Recusou", "Dizer o motivo", function () { folhaRecusou(it.acao.negocio_id, it.titulo); }, { k: "pr-recusou" })];
+    /* revisor (19/12): a folha do aceite mostra o valor da proposta, como na tela Propostas */
+    opcao("Aceitou", "Registrar a venda", function () {
+      api("GET", "/api/clientes/" + it.acao.contato_id).then(function (f) {
+        var n = (f.negocios || []).filter(function (x) { return x.id === it.acao.negocio_id; })[0];
+        folhaAceitou(it.acao.negocio_id, it.titulo, n ? n.valor_rotulo || reaisBR(n.valor) : "");
+      });
+    }, { k: "pr-aceitou" }),
+    opcao("Recusou", "Desistiu ou disse não: sai das propostas", function () { folhaRecusou(it.acao.negocio_id, it.titulo); }, { k: "pr-recusou" })];
   var nota = t === "contato" ? "Sem resposta, a proposta volta em uma semana. Respondeu, ela sai da cobrança." : "";
   abrirFolha(it.titulo, [el("p", { "class": "motivo", text: it.motivo }), nota ? el("p", { "class": "nota", text: nota }) : null, el("div", { "class": "opcoes" }, ops)]);
 }
@@ -1941,7 +1947,8 @@ function reaisBR(v) { return "R$ " + Number(v || 0).toFixed(2).replace(".", ",")
 function cabecalhoFicha(f) {
   var quem = [f.nome !== f.pessoa ? f.pessoa + (f.cargo ? ", " + f.cargo.toLowerCase() : "") : (f.roteiro === "consumidor" ? "Consumidor" : ""),
     f.empresa && f.empresa.nome !== f.nome ? f.empresa.nome : "", f.cidade || ""].filter(Boolean).join(", ");
-  var aberto = f.negocios.reduce(function (s, n) { return s + Number(n.valor || 0); }, 0);
+  /* usuária de teste (19/12): a venda aceita (Ativo, Comprou) já não está em aberto */
+  var aberto = f.negocios.reduce(function (s, n) { return s + (n.etapa === "Ativo" || n.etapa === "Comprou" ? 0 : Number(n.valor || 0)); }, 0);
   var dias = f.negocios.length === 1 ? f.negocios[0].dias_na_etapa : null;
   /* 10/12 17h (vendedora, 16h30): quem pediu para não ser chamado tem UMA etiqueta só, "Pediu para não ser chamado",
      no lugar da etapa; o telefone fica sem Ligar e sem Copiar */
@@ -3971,8 +3978,9 @@ function folhaRecusou(nid, nome) {
     }))]);
 }
 function folhaDaProposta(x) {
+  /* revisor (19/12): ir à ficha passou de 1 para 2 toques, em troca de registrar o resultado sem sair daqui */
   abrirFolha(x.nome, [el("p", { "class": "motivo", text: x.valor_rotulo + ". " + x.situacao }), el("div", { "class": "opcoes" }, [
     opcao("Aceitou", "Registrar a venda com o valor final", function () { folhaAceitou(x.negocio_id, x.nome, x.valor_rotulo); }, { k: "pr-aceitou" }),
-    opcao("Recusou", "Dizer o motivo em um toque", function () { folhaRecusou(x.negocio_id, x.nome); }, { k: "pr-recusou" }),
+    opcao("Recusou", "Desistiu ou disse não: sai das propostas", function () { folhaRecusou(x.negocio_id, x.nome); }, { k: "pr-recusou" }),
     opcao("Ver a ficha", null, function () { fecharFolha(); location.hash = "#/clientes/" + x.contato_id; }, { k: "pr-ficha" })])]);
 }

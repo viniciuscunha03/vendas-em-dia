@@ -2471,6 +2471,9 @@ class Painel(Reunioes):
             valor = prop.centavos(corpo.get("valor")) if str(corpo.get("valor") or "").strip() else int(round(n["valor"] * 100))
             if not valor:
                 raise Erro("Ponha o valor final da venda.")
+            proposto = int(round(n["valor"] * 100))
+            if proposto and valor > 3 * proposto:  # revisor (19/12): um zero a mais estragava o negócio e os números do mês
+                raise Erro("O valor final passa de 3 vezes o da proposta (%s): confira." % prop.rotulo(proposto))
             etapa = "Comprou" if n["funil"] == "consumidor" else "Ativo"
             titulo, msg = "Proposta aceita: " + prop.rotulo(valor), "Proposta aceita, " + prop.rotulo(valor)
         elif corpo.get("resultado") == "recusada":
@@ -2480,12 +2483,26 @@ class Painel(Reunioes):
             titulo = msg = "Proposta recusada: " + corpo["motivo"].lower()
         else:
             raise Erro("Diga se a proposta foi aceita ou recusada.")
+        c = self.reg.um("contatos", cid) if cid else None
         with self.reg.grupo(msg), self._feito_fica_no_dia():
             if valor is not None:
                 self.reg.atualizar("negocios", nid, {"valor": valor / 100})
             self._mudar_etapa(n, etapa)
             self.nova_atividade("anotacao", titulo, "", cid, negocio=nid)
+            if c:
+                self._cliente_depois_da_proposta(c, etapa)
         return {"ok": True, "mensagem": msg, "desfazer": True}
+
+    def _cliente_depois_da_proposta(self, c, etapa):
+        """Usuária de teste (19/12): resolvida a proposta, a ficha seguia "Oferta enviada" e o retorno "Cobrar resposta da
+        proposta" seguia atrasado no dia. A etapa do cliente acompanha (recusada volta a Parado) e o passo que falava da
+        proposta sai (a linha desse retorno no dia fica como feita, pelo _feito_fica_no_dia). Igual na demonstração."""
+        if etapa != "Encerrado":
+            self.reg.atualizar("contatos", c["id"], {"etapa": etapa})
+        elif c["etapa"] in ("Proposta enviada", "Oferta enviada"):
+            self.reg.atualizar("contatos", c["id"], {"etapa": "Parado"})
+        if re.search(r"proposta|or[cç]amento|tabela", self.proximo_do_cliente(c)[0] or "", re.I):
+            self.mudar_proximo_do_cliente(c["id"], "", "")
 
     def _mudar_etapa(self, n, etapa):
         antes = n["etapa"]

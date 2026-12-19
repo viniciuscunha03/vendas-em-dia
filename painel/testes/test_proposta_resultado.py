@@ -77,6 +77,50 @@ class TestResultadoDaProposta(unittest.TestCase):
         chamar(self.p, "POST", "/api/negocios/%d/etapa" % self.nid, {"etapa": "Encerrado"})
         self.assertEqual([i["estado"] for i in linhas_da_proposta(chamar(self.p, "GET", "/api/hoje")[1], 12)], ["feito"])
 
+    def test_valor_final_com_teto(self):
+        """Revisor (19/12): um zero a mais virava R$ 99.999.999.999,00 nos números do mês."""
+        st, r = chamar(self.p, "POST", "/api/negocios/%d/proposta" % self.nid, {"resultado": "aceita", "valor": "99999999999,00"})
+        self.assertEqual(st, 400)
+        self.assertIn("3 vezes", r["erro"])
+        self.assertEqual(negocio_de(self.p, 12)["etapa"], "Proposta enviada")
+
+    def test_retorno_da_proposta_sai_e_conta_no_dia(self):
+        """Usuária de teste (19/12): recusada pela tela Propostas, o Bistrô seguia "Proposta enviada" na ficha e com "Cobrar
+        resposta da proposta" atrasado no dia; aceita, a Camila seguia "Oferta enviada"."""
+        p = apoio.painel()
+        chamar(p, "POST", "/api/relogio", {"dias": 3})
+        dia = {i["id"]: i for b in chamar(p, "GET", "/api/hoje")[1]["blocos"] for i in b["itens"]}
+        self.assertIn("Cobrar resposta da proposta", dia["m-1"]["motivo"])  # o e-mail do Bistrô leva o retorno
+        chamar(p, "POST", "/api/negocios/3/proposta", {"resultado": "recusada", "motivo": "Preço"})
+        dia = {i["id"]: i for b in chamar(p, "GET", "/api/hoje")[1]["blocos"] for i in b["itens"]}
+        f = chamar(p, "GET", "/api/clientes/3")[1]
+        self.assertNotIn("Cobrar resposta da proposta", dia["m-1"]["motivo"])  # o e-mail segue para responder, sem a cobrança
+        self.assertEqual((f["proximo_passo"], p.reg.um("contatos", 3)["etapa"]), ("", "Parado"))
+        chamar(p, "POST", "/api/negocios/8/proposta", {"resultado": "aceita", "valor": "350"})
+        self.assertEqual(p.reg.um("contatos", 21)["etapa"], "Comprou")
+        chamar(p, "POST", "/api/desfazer", {})
+        chamar(p, "POST", "/api/desfazer", {})
+        self.assertEqual((p.reg.um("contatos", 3)["etapa"], chamar(p, "GET", "/api/clientes/3")[1]["proximo_passo"]), ("Proposta enviada", "Cobrar resposta da proposta de delivery"))
+        if shutil.which("node"):
+            passos = [["POST", "/api/relogio", {"dias": 3}], ["GET", "/api/hoje"], ["POST", "/api/negocios/3/proposta", {"resultado": "recusada", "motivo": "Preço"}],
+                      ["GET", "/api/hoje"], ["GET", "/api/clientes/3"], ["POST", "/api/negocios/8/proposta", {"resultado": "aceita", "valor": "350"}],
+                      ["GET", "/api/clientes/21"], ["POST", "/api/negocios/8/proposta", {"resultado": "aceita", "valor": "99999999999,00"}]]
+            p = apoio.painel()
+            servidor = [chamar(p, *x)[1] for x in passos]
+            for i, (a, b) in enumerate(zip(servidor, js_passos(passos))):
+                self.assertEqual(a, b, (i, passos[i]))
+
+    def test_retorno_separado_da_proposta_conta_como_feito(self):
+        """O retorno de hoje que fala da proposta, numa linha própria (sem a cobrança), conta como feito quando ela registra
+        o resultado."""
+        chamar(self.p, "POST", "/api/relogio", {"dias": 1})
+        chamar(self.p, "POST", "/api/clientes/12/proximo", {"proximo_passo": "Ligar sobre a proposta", "proximo_data": "2026-12-08"})
+        dia = {i["id"]: i for b in chamar(self.p, "GET", "/api/hoje")[1]["blocos"] for i in b["itens"]}
+        self.assertEqual((dia["c-12"]["estado"], dia["c-12"]["acao"].get("negocio_id")), ("pendente", None))
+        chamar(self.p, "POST", "/api/negocios/%d/proposta" % self.nid, {"resultado": "aceita"})
+        dia = {i["id"]: i for b in chamar(self.p, "GET", "/api/hoje")[1]["blocos"] for i in b["itens"]}
+        self.assertEqual(dia["c-12"]["estado"], "feito")
+
     def test_motivos_da_tela_iguais_aos_do_servidor(self):
         import json
         import os

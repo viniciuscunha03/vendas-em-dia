@@ -1516,17 +1516,28 @@
     if (c.resultado === "aceita") {
       valor = String(c.valor == null ? "" : c.valor).trim() ? propCentavos(c.valor) : Math.round(n.valor * 100);
       if (!valor) throw new Erro("Ponha o valor final da venda.");
+      var proposto = Math.round(n.valor * 100);  /* igual ao servidor: um zero a mais estragava os números */
+      if (proposto && valor > 3 * proposto) throw new Erro("O valor final passa de 3 vezes o da proposta (" + propRotulo(proposto) + "): confira.");
       etapa = n.funil === "consumidor" ? "Comprou" : "Ativo"; titulo = "Proposta aceita: " + propRotulo(valor); msg = "Proposta aceita, " + propRotulo(valor);
     } else if (c.resultado === "recusada") {
       if (MOTIVOS_RECUSA.indexOf(c.motivo) < 0) throw new Erro("Escolha o motivo.");
       valor = null; etapa = "Encerrado"; titulo = msg = "Proposta recusada: " + c.motivo.toLowerCase();
     } else throw new Erro("Diga se a proposta foi aceita ou recusada.");
+    var c0 = cid ? um("contatos", cid) : null;
     grupo(msg, function () { feitoFicaNoDia(function () {
       if (valor !== null) atualizar("negocios", n.id, { valor: valor / 100 });
       mudarEtapa(um("negocios", n.id), etapa);
       novaAtividade("anotacao", titulo, "", cid, n.id);
+      if (c0) clienteDepoisDaProposta(um("contatos", cid), etapa);
     }); });
     return { ok: true, mensagem: msg, desfazer: true };
+  }
+  function clienteDepoisDaProposta(c, etapa) {  /* igual a nucleo._cliente_depois_da_proposta */
+    if (etapa !== "Encerrado") atualizar("contatos", c.id, { etapa: etapa });
+    else if (c.etapa === "Proposta enviada" || c.etapa === "Oferta enviada") atualizar("contatos", c.id, { etapa: "Parado" });
+    if (/proposta|or[cç]amento|tabela/i.test(proximoDoCliente(um("contatos", c.id))[0] || "")) {
+      mudarProximoDoCliente(c.id, "", "");
+    }
   }
 
   /* ------------------------------------------------------------ Pós-reunião */

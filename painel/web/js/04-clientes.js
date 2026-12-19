@@ -86,7 +86,8 @@ function reaisBR(v) { return "R$ " + Number(v || 0).toFixed(2).replace(".", ",")
 function cabecalhoFicha(f) {
   var quem = [f.nome !== f.pessoa ? f.pessoa + (f.cargo ? ", " + f.cargo.toLowerCase() : "") : (f.roteiro === "consumidor" ? "Consumidor" : ""),
     f.empresa && f.empresa.nome !== f.nome ? f.empresa.nome : "", f.cidade || ""].filter(Boolean).join(", ");
-  var aberto = f.negocios.reduce(function (s, n) { return s + Number(n.valor || 0); }, 0);
+  /* usuária de teste (19/12): a venda aceita (Ativo, Comprou) já não está em aberto */
+  var aberto = f.negocios.reduce(function (s, n) { return s + (n.etapa === "Ativo" || n.etapa === "Comprou" ? 0 : Number(n.valor || 0)); }, 0);
   var dias = f.negocios.length === 1 ? f.negocios[0].dias_na_etapa : null;
   /* 10/12 17h (vendedora, 16h30): quem pediu para não ser chamado tem UMA etiqueta só, "Pediu para não ser chamado",
      no lugar da etapa; o telefone fica sem Ligar e sem Copiar */
