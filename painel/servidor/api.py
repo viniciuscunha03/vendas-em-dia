@@ -21,6 +21,7 @@ ROTAS = [
     ("GET", r"/api/caixa", lambda p, q, c: p.caixa()),
     ("GET", r"/api/caixa/(\d+)", lambda p, q, c, i: p.conversa(i)),
     ("POST", r"/api/caixa/(\d+)/enviar", lambda p, q, c, i: p.enviar_resposta(i, c)),
+    ("POST", r"/api/caixa/(\d+)/rascunho", lambda p, q, c, i: p.guardar_texto_proposta(i, c)),
     ("POST", r"/api/caixa/(\d+)/ligar", lambda p, q, c, i: p.ligar_conversa(i, c)),
     ("POST", r"/api/caixa/(\d+)/tarefa", lambda p, q, c, i: p.tarefa_da_conversa(i, c)),
     ("GET", r"/api/agenda", lambda p, q, c: p.agenda(q.get("inicio", ""), q.get("dias", "1"))),

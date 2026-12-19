@@ -111,6 +111,14 @@ function telaConversa(c, proxima) {
     requestAnimationFrame(linhasInteiras);
   }
   var erro = erroCampo();
+  /* sobra de 18/12: o texto da proposta mudado à mão fica guardado ao sair da caixa de texto, e ao levar a proposta de novo */
+  var guardarTexto = function () {
+    var v = texto.value.trim();
+    if (c.rascunho_origem !== "proposta" || !v || v === c.rascunho_texto) return Promise.resolve();
+    return api("POST", "/api/caixa/" + c.id + "/rascunho", { corpo: v }).then(function () { c.rascunho_texto = v; erro.textContent = ""; },
+      function (e) { erro.textContent = e.message; throw e; });
+  };
+  if (c.rascunho_origem === "proposta") texto.addEventListener("change", function () { guardarTexto().catch(function () {}); });
   var enviar = botao("Enviar", { "class": "bt cheio", k: "enviar" }, function () {
     enviar.disabled = true; erro.textContent = "";
     api("POST", "/api/caixa/" + c.id + "/enviar", { corpo: texto.value }).then(function (r) {
@@ -151,7 +159,13 @@ function telaConversa(c, proxima) {
         : avisoDias ? el("p", { "class": "falou-hoje", k: "conv-dia", text: avisoDias.trim() }) : null,
       /* revisor (19/12): o Enviar mandaria o texto antigo calado */
       c.proposta_mudou ? el("p", { "class": "falou-hoje", k: "conv-prop-mudou", role: "status" }, ["A proposta mudou depois de vir para cá. ",
-        link("Leve de novo", "#/proposta/" + c.cliente.id, { k: "conv-prop-levar" }), " para trocar este texto."]) : null,
+        link("Leve de novo", "#/proposta/" + c.cliente.id, { k: "conv-prop-levar", on: { click: function (ev) {
+          ev.preventDefault(); guardarTexto().then(function () { location.hash = "#/proposta/" + c.cliente.id; }, function () {});
+        } } }), " para trocar este texto."]) : null,
+      c.rascunho_anterior ? el("details", { "class": "dobra conv-anterior", k: "conv-anterior" }, [
+        el("summary", { text: "Ver o texto que você tinha mudado" }),
+        el("p", { "class": "nota", text: "A proposta nova trocou o texto. O seu ficou aqui para copiar o que quiser." }),
+        el("p", { "class": "pt-texto", k: "conv-anterior-texto", text: c.rascunho_anterior })]) : null,
       texto, erro,
       el("div", { "class": "compor-acoes" + (c.pede_orcamento ? " com-proposta" : "") }, [enviar, montarProposta(c), celular ? null : quietos]),
       celular ? null : nota

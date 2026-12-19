@@ -73,7 +73,9 @@ COLUNAS_NOVAS = [("eventos", "tipo", "TEXT DEFAULT ''"), ("eventos", "convite", 
                  # o total da proposta levada ao e-mail, em centavos: é ele que vai ao Funil quando sai (revisor, 18/12)
                  ("conversas", "proposta_centavos", "INTEGER DEFAULT 0"),
                  # até quando vale a proposta levada ao e-mail, para lembrar antes de vencer (tarefa 18, etapa 3)
-                 ("conversas", "proposta_validade", "TEXT DEFAULT ''")]
+                 ("conversas", "proposta_validade", "TEXT DEFAULT ''"),
+                 # sobra de 18/12: o texto que a proposta trouxe e o que ela tinha mudado à mão quando a proposta nova o trocou
+                 ("conversas", "proposta_texto", "TEXT DEFAULT ''"), ("conversas", "rascunho_anterior", "TEXT DEFAULT ''")]
 TIPOS_ATIVIDADE = {"anotacao", "reuniao", "ligacao", "email", "whatsapp", "tarefa"}
 GRUPOS_GUARDADOS = 60  # um dia cheio: tirar um contato por engano também depende deles
 

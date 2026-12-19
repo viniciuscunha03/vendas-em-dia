@@ -109,7 +109,7 @@
     negocios: { valor: 0, etapa_desde: "", criado_em: "", hubspot_id: "" },
     atividades: { titulo: "", corpo: "", quando: "", vence: "", feito: 1, feito_em: "", origem: "painel", resultado: "", hubspot_id: "", gmail_thread_id: "", google_event_id: "", whatsapp_id: "" },
     associacoes: {}, pedidos: { numero: "", situacao: "", itens: "[]" },
-    conversas: { gmail_thread_id: "", assunto: "", categoria: "principal", estado: "precisa", ultima_em: "", outro_nome: "", outro_email: "", rascunho: "", rascunho_dia: "", origem: "", proposta_centavos: 0, proposta_validade: "" },
+    conversas: { gmail_thread_id: "", assunto: "", categoria: "principal", estado: "precisa", ultima_em: "", outro_nome: "", outro_email: "", rascunho: "", rascunho_dia: "", origem: "", proposta_centavos: 0, proposta_validade: "", proposta_texto: "", rascunho_anterior: "" },
     mensagens: { externo_id: "", de: "", nome: "", quando: "", corpo: "", minha: 0 },
     eventos: { google_event_id: "", titulo: "", local: "", registrado: 0, tipo: "", convite: "" },
     sugestoes: { estado: "nova", gravados: "[]" }, plano: {},
@@ -982,6 +982,7 @@
     r.rascunho_texto = cv.rascunho;
     r.rascunho_reuniao = reuniaoDoRascunho(cv, h);
     r.rascunho_origem = cv.origem === "proposta" ? "proposta" : (cv.rascunho ? "reuniao" : "");
+    r.rascunho_anterior = cv.origem === "proposta" && cv.rascunho ? (cv.rascunho_anterior || "") : "";  /* igual ao servidor */
     r.nao_chamar = !!semRespostaPossivel(cv);
     r.falou_hoje = falouDepoisDoEmail(cv);
     var deles = todos("mensagens", function (m) { return m.conversa_id === cv.id && !m.minha; }, porChaves("quando", "id"));  /* igual ao servidor */
@@ -3063,16 +3064,25 @@
     if (!c.email) throw new Erro("Este cliente não tem e-mail na ficha.");
     var ja = associados("contato", +cid, "conversa").map(function (i) { return um("conversas", i); }).filter(function (cv) { return cv && cv.origem === "proposta" && cv.rascunho; })[0];
     if (ja) {  /* igual ao servidor: levar de novo troca o texto */
-      grupo("Proposta trocada no e-mail", function () { atualizar("conversas", ja.id, { rascunho: p.texto, proposta_centavos: p.conta.total, proposta_validade: p.condicoes.validade }); });
+      var aMao = !!ja.proposta_texto && ja.rascunho !== ja.proposta_texto;  /* igual ao servidor: o texto mudado à mão fica guardado */
+      grupo("Proposta trocada no e-mail", function () { atualizar("conversas", ja.id, { rascunho: p.texto, proposta_texto: p.texto, rascunho_anterior: aMao ? ja.rascunho : (ja.rascunho_anterior || ""), proposta_centavos: p.conta.total, proposta_validade: p.condicoes.validade }); });
       marcarLevado(cid);
       return { ok: true, mensagem: "Proposta trocada na Caixa. Confira e toque em Enviar", desfazer: true, conversa_id: ja.id };
     }
     var id; grupo("Proposta levada ao e-mail", function () {
-      id = inserir("conversas", { gmail_thread_id: "", assunto: "Proposta " + F.empresa, categoria: "principal", estado: "precisa", ultima_em: agora(), outro_nome: c.nome, outro_email: c.email, rascunho: p.texto, rascunho_dia: "", origem: "proposta", proposta_centavos: p.conta.total, proposta_validade: p.condicoes.validade });
+      id = inserir("conversas", { gmail_thread_id: "", assunto: "Proposta " + F.empresa, categoria: "principal", estado: "precisa", ultima_em: agora(), outro_nome: c.nome, outro_email: c.email, rascunho: p.texto, proposta_texto: p.texto, rascunho_dia: "", origem: "proposta", proposta_centavos: p.conta.total, proposta_validade: p.condicoes.validade });
       associar("conversa", id, "contato", +cid);
     });
     marcarLevado(cid);
     return { ok: true, mensagem: "Proposta no e-mail, como rascunho. Confira e toque em Enviar", desfazer: true, conversa_id: id };
+  }
+  function guardarTextoProposta(id, c) {  /* igual a nucleo.guardar_texto_proposta */
+    var cv = um("conversas", id); if (!cv) throw new Erro("Conversa não encontrada.", 404);
+    if (cv.origem !== "proposta" || !cv.rascunho || cv.estado !== "precisa") throw new Erro("Só o texto da proposta que ainda não saiu fica guardado por aqui.");
+    var texto = limpo(c.corpo, 5000, true, "texto do e-mail");
+    semDiario(function () { atualizar("conversas", cv.id, { rascunho: texto }); });
+    guardar();
+    return { ok: true };
   }
   function marcarLevado(cid) { S.prefs["proposta:" + cid] = Object.assign({}, pref("proposta:" + cid, null), { levado: true, mudou_depois: false }); }  /* igual a _marcar_levado */
   function descartarProposta(cid) { contato(cid); S.prefs["proposta:" + cid] = null; return { ok: true, mensagem: "Rascunho da proposta descartado", desfazer: false }; }
@@ -3088,6 +3098,7 @@
     ["GET", /^\/api\/caixa$/, function () { return caixa(); }],
     ["GET", /^\/api\/caixa\/(\d+)$/, function (q, c, i) { return conversa(i); }],
     ["POST", /^\/api\/caixa\/(\d+)\/enviar$/, function (q, c, i) { return enviarResposta(i, c); }],
+    ["POST", /^\/api\/caixa\/(\d+)\/rascunho$/, function (q, c, i) { return guardarTextoProposta(i, c); }],
     ["POST", /^\/api\/caixa\/(\d+)\/ligar$/, function (q, c, i) { return ligarConversa(i, c); }],
     ["POST", /^\/api\/caixa\/(\d+)\/tarefa$/, function (q, c, i) { var cv = um("conversas", i); if (!cv) throw new Erro("Conversa não encontrada.", 404); return criarTarefa(primeiro("conversa", i, "contato"), c, "Tarefa criada"); }],
     ["GET", /^\/api\/agenda$/, function (q) { return agenda(q.inicio || "", q.dias || "1"); }],

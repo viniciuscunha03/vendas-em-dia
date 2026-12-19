@@ -450,8 +450,12 @@ class Painel(Reunioes):
         for i in self.reg.associados("contato", cid, "conversa"):
             cv = self.reg.um("conversas", i)
             if cv and cv["origem"] == "proposta" and cv["rascunho"]:
+                # sobra de 18/12: o texto que ela mudou à mão não some; fica guardado para ver e copiar
+                a_mao = cv["proposta_texto"] and cv["rascunho"] != cv["proposta_texto"]
                 with self.reg.grupo("Proposta trocada no e-mail"):
-                    self.reg.atualizar("conversas", cv["id"], {"rascunho": p["texto"], "proposta_centavos": p["conta"]["total"],
+                    self.reg.atualizar("conversas", cv["id"], {"rascunho": p["texto"], "proposta_texto": p["texto"],
+                                                                "rascunho_anterior": cv["rascunho"] if a_mao else cv["rascunho_anterior"],
+                                                                "proposta_centavos": p["conta"]["total"],
                                                                 "proposta_validade": p["condicoes"]["validade"]})
                 self._marcar_levado(cid)
                 return {"ok": True, "mensagem": "Proposta trocada na Caixa. Confira e toque em Enviar", "desfazer": True, "conversa_id": cv["id"]}
@@ -460,11 +464,25 @@ class Painel(Reunioes):
         with self.reg.grupo("Proposta levada ao e-mail"):  # o Desfazer tira a conversa da Caixa
             cvid = self.reg.inserir("conversas", {"gmail_thread_id": "", "assunto": "Proposta " + self.empresa, "categoria": "principal",
                                                   "estado": "precisa", "ultima_em": self.agora(), "outro_nome": c_["nome"],
-                                                  "outro_email": c_["email"], "rascunho": p["texto"], "rascunho_dia": "", "origem": "proposta",
+                                                  "outro_email": c_["email"], "rascunho": p["texto"], "proposta_texto": p["texto"],
+                                                  "rascunho_dia": "", "origem": "proposta",
                                                   "proposta_centavos": p["conta"]["total"], "proposta_validade": p["condicoes"]["validade"]})
             self.reg.associar("conversa", cvid, "contato", cid)
         self._marcar_levado(cid)
         return {"ok": True, "mensagem": "Proposta no e-mail, como rascunho. Confira e toque em Enviar", "desfazer": True, "conversa_id": cvid}
+
+    def guardar_texto_proposta(self, cid_, corpo):
+        """Sobra de 18/12: o texto da proposta mudado à mão na Caixa fica guardado, para não sumir ao sair da tela nem
+        ao levar a proposta de novo. Só o rascunho da proposta que ainda não saiu. Igual na demonstração."""
+        cv = self.reg.um("conversas", cid_)
+        if not cv:
+            raise Erro("Conversa não encontrada.", 404)
+        if cv["origem"] != "proposta" or not cv["rascunho"] or cv["estado"] != "precisa":
+            raise Erro("Só o texto da proposta que ainda não saiu fica guardado por aqui.")
+        texto = u.limpo(corpo.get("corpo"), 5000, True, "texto do e-mail")
+        with self.reg.sem_diario():  # escrever não é um passo do Desfazer
+            self.reg.atualizar("conversas", cv["id"], {"rascunho": texto})
+        return {"ok": True}
 
     def _marcar_levado(self, cid):
         """O rascunho foi levado ao e-mail agora (fora do Desfazer, como o rascunho)."""
@@ -1485,6 +1503,7 @@ class Painel(Reunioes):
         r["rascunho_texto"] = cv["rascunho"]
         r["rascunho_reuniao"] = reuniao_do_rascunho(cv, hoje)
         r["rascunho_origem"] = "proposta" if cv["origem"] == "proposta" else ("reuniao" if cv["rascunho"] else "")
+        r["rascunho_anterior"] = cv["rascunho_anterior"] if cv["origem"] == "proposta" and cv["rascunho"] else ""
         r["nao_chamar"] = bool(self._sem_resposta_possivel(cv, msgs))
         r["falou_hoje"] = self._falou_depois_do_email(cv, msgs)
         # tarefa 18 (decisão do Vini, 18/12 às 14h29): o cliente pediu orçamento na última mensagem dele; a tela oferece
