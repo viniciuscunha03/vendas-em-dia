@@ -81,9 +81,8 @@
       if (!Array.isArray(p.itens)) return;  /* pedido sem a lista de itens: fica fora, sem erro */
       p.itens.forEach(function (it) {
         /* item antigo só com o nome (texto), sem quantidade, vazia ou não numérica: fica fora da conta, sem erro */
-        var v = (typeof it === "object" && it) ? it.quantidade : null;
-        var q = typeof v === "number" ? v : typeof v === "string" ? textoBrasileiro(v) : 0;
-        if (!isFinite(q) || q <= 0 || !it.produto) return;
+        var q = quantidadeDoItem(it);
+        if (!q || !it.produto) return;
         var g = por[it.produto];
         if (!g) { g = por[it.produto] = { produto: it.produto, unidade: it.unidade || "", total: 0, pedidos: 0 }; ordem.push(g); }
         g.total += q; g.pedidos += 1; g.ultima_quantidade = q; g.ultima_data = p.data;
@@ -3168,8 +3167,8 @@
     recomecar: function () { if (ARM) { try { ARM.removeItem(CHAVE); } catch (e) {} } novoEstado(); sincronizar(); INICIO = Date.now(); },
     armazena: !!ARM,
     transcricao: TR,  /* para o teste de paridade da leitura de arquivos */
-    giroPorProduto: giroPorProduto,
-    maiorPorCodigo: maiorPorCodigo,  /* para o teste de paridade (test_proposta.py) */  /* para o teste de paridade do giro (test_giro.py) */
+    giroPorProduto: giroPorProduto,  /* para o teste de paridade do giro (test_giro.py) */
+    maiorPorCodigo: maiorPorCodigo,  /* para o teste de paridade (test_proposta.py) */
     retornosEmDia: retornosEmDia,  /* para o teste da regra dos retornos em dia (test_retornos_em_dia.py) */
     temposDeResposta: ESPERA.temposDeResposta, mediana: ESPERA.mediana, rotuloTempo: ESPERA.rotuloTempo,  /* test_tempo_de_resposta.py */
     porcentagem: porcentagem,  /* para o teste do arredondamento (test_positivacao.py) */

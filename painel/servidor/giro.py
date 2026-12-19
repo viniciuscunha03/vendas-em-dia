@@ -57,7 +57,7 @@ def quantidade_do_item(it):
 
 def maior_por_codigo(pedidos):
     """A maior quantidade que o cliente já comprou de uma vez, por código do produto. Item antigo, vazio ou em texto
-    estranho fica fora, sem erro, como no giro (revisor, 19/12). Igual na demonstração (maiorJaComprado)."""
+    estranho fica fora, sem erro, como no giro (revisor, 19/12). Igual na demonstração (maiorPorCodigo)."""
     maior = {}
     for p in pedidos:
         for it in p.get("itens") if isinstance(p.get("itens"), list) else []:
