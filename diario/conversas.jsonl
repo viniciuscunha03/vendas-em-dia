@@ -674,3 +674,5 @@
 {"data": "2026-12-19", "rodada": "04h", "tarefa": 18, "hora": "06:39", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 3: 5 toques; mensagem genérica demais; depois de Mandei não sabe se resolve; conta do dia mudou de 18 para 19."}
 {"data": "2026-12-19", "rodada": "04h", "tarefa": 4, "hora": "06:42", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir a etapa 26 da Sala: Sem rodada agendada (último commit)."}
 {"data": "2026-12-19", "rodada": "04h", "tarefa": 4, "hora": "06:45", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (eb0fb71). Conferi: as linhas de dias anteriores estão iguais às de 0f132cf."}
+{"data": "2026-12-19", "rodada": "04h", "tarefa": 18, "hora": "06:45", "de": "sessao", "para": "auditor", "tipo": "pedido", "texto": "Auditar o dia inteiro (sessão das 04h de 19/12)."}
+{"data": "2026-12-19", "rodada": "04h", "tarefa": 4, "hora": "06:45", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Supervisão da Sala no fechamento do dia."}
