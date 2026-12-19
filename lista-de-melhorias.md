@@ -173,7 +173,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 4. Sala de comando: melhoria contínua
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: esperando o Vini nas etapas 22 e 26 e nas sobras da etapa 20 (19/12). Etapas 1 a 21 aprovadas pelo Vini (19 a 21 em 18/12 às 13h34, 14 a 18 em 17/12 às 15h45, recados na Sala; a ida ao main espera, porque o main está parado).
+- Estado: esperando o Vini nas etapas 22, 24 e 26 e nas sobras da etapa 20 (19/12); a 23 está travada numa pergunta a ele. Etapas 1 a 21 aprovadas pelo Vini (19 a 21 em 18/12 às 13h34, 14 a 18 em 17/12 às 15h45, recados na Sala; a ida ao main espera, porque o main está parado).
 - Objetivo: a Sala de comando (`sala-de-comando/`, ver o LEIA-ME de lá) é o painel do Vini: o que espera por ele, o que cada um está fazendo, quanto falta, com pouco texto e sempre verdade. O revisor acrescenta aqui as etapas que sugerir.
 - Decisões que valem: visual com carinhas dos agentes só com pedido do Vini (maquete com 2 estilos); registro não é dividido por dia (as tarefas agendadas gravam em `diario/registro.jsonl`).
 - Etapas:
@@ -199,8 +199,8 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   20. Fora de rodada aberta, o topo diz "Rodada fechada às HH:MM", e não "em andamento" (sugestão do revisor em 18/12, 07h01) (feito 18/12, 547ded3: commit "Fechamento" depois do começo da rodada viva muda o topo para "Rodada fechada às HH:MM". Sobras fechadas em 19/12, bca5426, aprovado às 06h30: fechada, a linha de baixo diz a próxima rodada e o botão vira Ver a sessão; os cartões não ficam Trabalhando, porque a linha de fechamento tem fim)
   21. O andamento da tarefa vem das etapas marcadas na lista, e não do número que o agente escreveu no registro (sugestão do revisor em 18/12, 07h01) (feito 18/12, d0b3dc0: conta "feito", "feita", "pronto" ou [x], e não conta etapa com "Falta"; sem marca, vale o registro; a janela marca a etapa onde está, com a data; "Etapas (...)" com parênteses passou a ser lido. Ponto fraco do revisor: a etapa feita mostra a data, não mais quem fez)
   22. A Gestão lista a tela Propostas (feito 19/12, d080544, aprovado pelo revisor às 05h55; Sala atualizada às 05h56)
-  23. Marcar "a conferir" quando um commit do dia muda os arquivos de uma tela, e não só pelo campo tela do registro (sugestão do revisor em 19/12, 05h55)
-  24. Avisar no cartão do agente quando ele não gravou as etapas no dia, em vez de não mostrar barra (sugestão do revisor em 19/12, 05h55)
+  23. Marcar "a conferir" quando um commit do dia muda os arquivos de uma tela, e não só pelo campo tela do registro (sugestão do revisor em 19/12, 05h55) (travada: precisa ler os arquivos de cada commit, e a Sala só tem list_commits declarado; pergunta ao Vini no ESTADO.md)
+  24. Avisar no cartão do agente quando ele não gravou as etapas no dia, em vez de não mostrar barra (sugestão do revisor em 19/12, 05h55) (feito 19/12, 261b82e, aprovado às 06h50: "Trabalhou nesta rodada, sem etapas no registro"; Sala atualizada às 06h50)
   25. Nas capturas de teste, trocar "Dados reais do repositório" por "Dados de teste" (sugestão do revisor em 19/12, 05h55)
   26. Rodada fechada e sem próxima agendada: a linha de baixo volta a dizer "Começou às"; escrever "Sem rodada agendada" (sugestão do revisor em 19/12, 06h30) (feito 19/12, eb0fb71, aprovado às 06h45; Sala atualizada às 06h44)
 
