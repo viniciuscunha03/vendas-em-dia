@@ -2850,8 +2850,7 @@
   function propPorCodigo(tab) { var m = {}; (tab.itens || []).forEach(function (i) { if (i.codigo) m[String(i.codigo)] = i; }); return m; }
   function propSugeridos(cid, tab, h) {  /* igual a proposta.itens_sugeridos */
     var precos = propPorCodigo(tab), vistos = {}, saida = [];
-    pedidosDe(cid).slice().sort(function (a, b) { return a.data < b.data ? 1 : a.data > b.data ? -1 : 0; }).forEach(function (p) {
-      if (diasEntre(p.data, h) > 365) return;
+    pedidosDe(cid).slice().sort(function (a, b) { return a.data < b.data ? 1 : a.data > b.data ? -1 : 0; }).filter(function (p) { return diasEntre(p.data, h) <= 365; }).slice(0, 1).forEach(function (p) {  /* igual ao servidor: o último pedido */
       JSON.parse(p.itens || "[]").forEach(function (it) {
         var cod = String(it.codigo || ""); if (!cod || vistos[cod]) return; vistos[cod] = 1;
         var q = Math.round(Number(it.quantidade || 0));
@@ -3007,10 +3006,16 @@
       condicoes: cond, falta: falta, texto: falta.length ? "" : propTexto(c.nome, conta, cond),
       produtos: (tab.itens || []).map(function (i) { return { codigo: i.codigo, produto: i.produto, preco_rotulo: propRotulo(i.preco_centavos) }; }) };
   }
+  function maiorJaComprado(cid) {  /* igual a nucleo._maior_ja_comprado */
+    var m = {};
+    pedidosDe(cid).forEach(function (p) { JSON.parse(p.itens || "[]").forEach(function (it) { var cod = String(it.codigo || ""), q = Number(it.quantidade || 0); if (cod && q > (m[cod] || 0)) m[cod] = q; }); });
+    return m;
+  }
   function propGiro(cid, conta) {  /* igual a nucleo._giro_na_proposta */
     var g = {}; giroPorProduto(pedidosDe(cid).map(function (p) { return { data: p.data, itens: JSON.parse(p.itens) }; }), hoje()).forEach(function (x) { if (x.por_mes) g[x.produto] = x; });
     conta.giro = {};
-    conta.itens.forEach(function (x) { var y = g[x.produto]; if (y && x.quantidade > 3 * y.por_mes) conta.giro[x.codigo] = numeroRotulo(x.quantidade) + " é " + numeroRotulo(Math.floor(x.quantidade * 10 / y.por_mes) / 10) + " vezes o que o cliente gira: " + y.por_mes_rotulo + ". Se fizer sentido, ofereça menos ou entrega dividida."; });
+    var maior = maiorJaComprado(cid);  /* igual ao servidor: o que ela já comprou de uma vez não é surpresa */
+    conta.itens.forEach(function (x) { var y = g[x.produto]; if (y && x.quantidade > 3 * y.por_mes && x.quantidade > (maior[x.codigo] || 0)) conta.giro[x.codigo] = numeroRotulo(x.quantidade) + " é " + numeroRotulo(Math.floor(x.quantidade * 10 / y.por_mes) / 10) + " vezes o que o cliente gira: " + y.por_mes_rotulo + ". Se fizer sentido, ofereça menos ou entrega dividida."; });
     return conta;
   }
   function calcularProposta(cid, c) {

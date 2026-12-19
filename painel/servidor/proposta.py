@@ -45,13 +45,13 @@ def tabela_por_codigo(tabela):
 
 
 def itens_sugeridos(pedidos, tabela, hoje, dias_entre):
-    """O que o cliente compra: cada produto dos pedidos do último ano, com a quantidade do pedido mais recente,
-    do mais recente para o mais antigo. Produto que não está na tabela vem com "sem_preco"."""
+    """O que o cliente compra: os itens do último pedido do último ano, com as quantidades dele. Usuária de teste (19/12):
+    juntar todo produto do ano trazia 10 itens e R$ 6.798,75 para a Rita, que só pediu a tabela; ela acrescenta o resto.
+    Produto que não está na tabela vem com "sem_preco"."""
     precos = tabela_por_codigo(tabela)
     vistos, saida = set(), []
-    for p in sorted(pedidos, key=lambda x: x["data"], reverse=True):
-        if dias_entre(p["data"], hoje) > 365:
-            continue
+    recentes = [p for p in sorted(pedidos, key=lambda x: x["data"], reverse=True) if dias_entre(p["data"], hoje) <= 365]
+    for p in recentes[:1]:
         for it in p.get("itens") or []:
             codigo = str(it.get("codigo") or "")
             if not codigo or codigo in vistos:

@@ -400,11 +400,19 @@ class Painel(Reunioes):
         que o cliente gira por mês (decisão da sessão de 18/12; a Aurora pediu 1.000 caixas e gira 100). Igual na demonstração."""
         ps = [{"data": p["data"], "itens": json.loads(p["itens"])} for p in self.pedidos_de(cid)]
         giro_ = {g["produto"]: g for g in giro.giro_por_produto(ps, self.hoje(), u.dias_entre) if g["por_mes"]}
+        # usuária de teste (19/12): a Rita compra a cada 6 semanas e todo item avisava; o que ela já comprou de uma vez não avisa
+        maior = {}
+        for p in ps:
+            for it in p["itens"]:
+                cod, q = str(it.get("codigo") or ""), float(it.get("quantidade") or 0)
+                if cod and q > maior.get(cod, 0):
+                    maior[cod] = q
         # usuária de teste (18/12): "mais de 3 vezes" diminuía o tamanho; a frase diz quantas vezes
         conta["giro"] = {x["codigo"]: "%s é %s vezes o que o cliente gira: %s. Se fizer sentido, ofereça menos ou entrega dividida."
                          % (giro.numero_rotulo(x["quantidade"]), giro.numero_rotulo(math.floor(x["quantidade"] * 10 / giro_[x["produto"]]["por_mes"]) / 10),
                             giro_[x["produto"]]["por_mes_rotulo"])
-                         for x in conta["itens"] if x["produto"] in giro_ and x["quantidade"] > 3 * giro_[x["produto"]]["por_mes"]}
+                         for x in conta["itens"] if x["produto"] in giro_ and x["quantidade"] > 3 * giro_[x["produto"]]["por_mes"]
+                         and x["quantidade"] > maior.get(x["codigo"], 0)}
         return conta
 
     def calcular_proposta(self, cid, corpo):

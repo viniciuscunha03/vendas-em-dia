@@ -60,12 +60,29 @@ class TestContas(unittest.TestCase):
             prop.rotulo(-4050)
 
     def test_itens_que_o_cliente_compra(self):
+        # usuária de teste (19/12): só o último pedido do ano; o produto de pedido mais antigo (SC-04) ela acrescenta se quiser
         pedidos = [{"data": "2025-11-01", "itens": [{"codigo": "SC-09", "produto": "Saco", "quantidade": 9}]},  # mais de um ano: fica fora
-                   {"data": "2026-10-01", "itens": [{"codigo": "SC-03", "produto": "Caixa", "quantidade": 50}, {"codigo": "SC-99", "produto": "Caixa redonda", "quantidade": 3}]},
-                   {"data": "2026-11-20", "itens": [{"codigo": "SC-03", "produto": "Caixa", "quantidade": 100.0}, {"codigo": "", "produto": "Antigo"}]}]
+                   {"data": "2026-10-01", "itens": [{"codigo": "SC-03", "produto": "Caixa", "quantidade": 50}, {"codigo": "SC-04", "produto": "Fita", "quantidade": 3}]},
+                   {"data": "2026-11-20", "itens": [{"codigo": "SC-03", "produto": "Caixa", "quantidade": 100.0}, {"codigo": "", "produto": "Antigo"},
+                                                    {"codigo": "SC-99", "produto": "Caixa redonda", "quantidade": 3}]}]
         itens = prop.itens_sugeridos(pedidos, TABELA, "2026-12-07", u.dias_entre)
         self.assertEqual(itens, [{"codigo": "SC-03", "produto": "Caixa para presente", "quantidade": 100, "sem_preco": False},
                                  {"codigo": "SC-99", "produto": "Caixa redonda", "quantidade": 3, "sem_preco": True}])
+        self.assertEqual(prop.itens_sugeridos(pedidos[:1], TABELA, "2026-12-07", u.dias_entre), [])
+
+    def test_rita_comeca_pelo_ultimo_pedido_sem_aviso_de_giro(self):
+        """Usuária de teste (19/12, duas vezes): a Rita só pediu a tabela e a proposta vinha com 10 produtos, R$ 6.798,75, e
+        aviso de giro em quase todos. Ela compra a cada 6 semanas: o que já comprou de uma vez não avisa; 1.000 da Aurora avisa."""
+        p = apoio.painel()
+        r = chamar(p, "GET", "/api/clientes/7/proposta")[1]
+        self.assertEqual(([(i["codigo"], i["quantidade"]) for i in r["itens"]], r["conta"]["giro"]), ([("SC-05", 185), ("SC-02", 343)], {}))
+        c = chamar(p, "POST", "/api/clientes/1/proposta/calcular", {"itens": [{"codigo": "SC-03", "quantidade": 1000}]})[1]
+        self.assertIn("SC-03", c["giro"])
+        if shutil.which("node"):
+            passos = [["GET", "/api/clientes/7/proposta"], ["GET", "/api/clientes/12/proposta"],
+                      ["POST", "/api/clientes/1/proposta/calcular", {"itens": [{"codigo": "SC-03", "quantidade": 1000}]}]]
+            p = apoio.painel()
+            self.assertEqual([chamar(p, *x)[1] for x in passos], js_passos(passos))
 
 
 COMPLETA = {"itens": [{"codigo": "SC-03", "quantidade": 1000}, {"codigo": "SC-04", "quantidade": 1000}], "frete": "60,00",
