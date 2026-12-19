@@ -662,3 +662,7 @@
 {"data": "2026-12-19", "rodada": "04h", "tarefa": 18, "hora": "06:05", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 4: mandaria a da proposta como está; a da Aurora sem desculpa; base cortada."}
 {"data": "2026-12-19", "rodada": "04h", "tarefa": 18, "hora": "06:08", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir de novo (773ad32): desculpa sem a nota, proposta pela oferta, base inteira."}
 {"data": "2026-12-19", "rodada": "04h", "tarefa": 18, "hora": "06:14", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (773ad32): mensagem pede desculpa no problema e lembra a proposta pela oferta."}
+{"data": "2026-12-19", "rodada": "04h", "tarefa": 18, "hora": "06:17", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir a etapa do cliente com a proposta enviada (686d813)."}
+{"data": "2026-12-19", "rodada": "04h", "tarefa": 18, "hora": "06:19", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvido (686d813): a Marta, ativa, virava Parado depois de enviar e recusar."}
+{"data": "2026-12-19", "rodada": "04h", "tarefa": 18, "hora": "06:19", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir de novo (3f1b039): Marta e Rita não mudam de etapa."}
+{"data": "2026-12-19", "rodada": "04h", "tarefa": 18, "hora": "06:21", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (686d813, 3f1b039, f78094b): enviada, a ficha diz Proposta enviada; quem compra não muda."}
