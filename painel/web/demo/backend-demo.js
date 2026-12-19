@@ -1456,17 +1456,14 @@
   }
   function mensagemPelaHistoria(cid, primeiro) {  /* igual a nucleo._mensagem_pela_historia (tarefa 18, etapa 7) */
     var oi = "Oi, " + primeiro + "! " + F.vendedor + ", da " + F.empresa + ". ", pr = problemaAberto(cid);
-    if (pr) {
-      var assunto = String(pr.texto).replace(/\.+$/, "");
-      assunto = assunto.charAt(0).toLowerCase() + assunto.slice(1);
-      return { texto: oi + "Quero falar com você sobre o que aconteceu: " + assunto + ". Você pode falar agora?", fontes: ["Problema aberto " + pr.quando_rotulo] };
-    }
+    if (pr) return { texto: oi + "Desculpa pelo problema com o seu pedido. Quero resolver isso com você: pode falar agora?", fontes: ["Problema aberto " + pr.quando_rotulo + ": " + String(pr.texto).replace(/\.+$/, "")] };
     var negs = associados("contato", cid, "negocio").map(function (i) { return um("negocios", i); });
     for (var k = 0; k < negs.length; k++) {
       var n = negs[k];
       if (n && (n.etapa === "Proposta enviada" || n.etapa === "Oferta enviada") && !respondeuDesde(cid, desdeDaProposta(cid, n))) {
         var val = validadeEnviada(cid), vale = val && val >= hoje() ? " Ela vale até " + ddmm(val) + "." : "";
-        return { texto: oi + "Conseguiu ver a proposta de " + dinheiro(n.valor) + " que te mandei em " + ddmm(n.etapa_desde) + "?" + vale + " Se precisar, ajusto quantidade, prazo ou frete.",
+        var oferta = cobrancasDaProposta(cid, n.etapa_desde, hoje()).feitas ? "quer que eu monte uma opção com outra quantidade ou outro prazo?" : "se ajudar, ajusto quantidade, prazo ou frete.";
+        return { texto: oi + "Sobre a proposta de " + dinheiro(n.valor) + " de " + ddmm(n.etapa_desde) + ": " + oferta + vale,
           fontes: ["Proposta de " + ddmm(n.etapa_desde)] };
       }
     }

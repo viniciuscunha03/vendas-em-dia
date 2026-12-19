@@ -553,7 +553,8 @@ function folhaWhatsApp(cid, pesquisa) {
     });
     abrirFolha(pesquisa ? "Pedir a nota" : "Mensagem pronta", [
       pesquisa ? el("p", { "class": "origem", k: "pq-origem" }, [el("span", { text: "Duas perguntas. Edite à vontade." })])
-        : el("p", { "class": "origem" }, [el("span", null, [w.hora ? "Sugestão do " : "", el("b", { text: w.origem }), w.hora ? ", às " + w.hora : "", ". De: " + w.fontes.join(", ") + ". Edite à vontade."])]),
+        /* usuária de teste (19/12): a nota do problema, que é a base da mensagem, ficava cortada; aqui a linha quebra */
+        : el("p", { "class": "origem quebra", k: "wa-origem" }, [el("span", null, [w.hora ? "Sugestão do " : "", el("b", { text: w.origem }), w.hora ? ", às " + w.hora : "", ". De: " + w.fontes.join(", ") + ". Edite à vontade."])]),
       !pesquisa && w.passo ? el("p", { "class": "nota", k: "wa-passo", text: "Próximo passo: " + w.passo + "." }) : null,
       el("label", { "for": "wa-texto", "class": "so-leitor", text: "Texto da mensagem" }), texto, erro, abrir, passo2
     ]);

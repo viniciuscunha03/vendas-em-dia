@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SGxXYcArK6v0HcDTaPeQV/zVCf9wU1cCbiszgbkYYGs='; style-src 'sha256-1/Ygd6lNpzjzQnJ0dNN7efJYRw52qfb5tblp2D8MaKo='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bjMFPUFdBEOFwvx2bCaHBM3lpj7QyJYOwcKcmgKmhtE='; style-src 'sha256-H7TtpEAw7Y3gWZTyoN4+JNzb0+9cVjiCQoLFYgLZUqM='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -340,6 +340,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .origem{font-size:var(--t-meta);color:var(--suave);display:flex;gap:6px;align-items:center;min-width:0}
 .origem svg{color:var(--destaque)}
 .origem > span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.origem.quebra > span{white-space:normal}
 .origem b{color:var(--tinta);font-weight:var(--p-medio)}
 .compor{display:grid;gap:var(--e3);padding:var(--e4);background:var(--papel);border-radius:var(--raio)}
 .compor h2{font-size:var(--t-corpo)}
@@ -2811,17 +2812,14 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
   }
   function mensagemPelaHistoria(cid, primeiro) {  /* igual a nucleo._mensagem_pela_historia (tarefa 18, etapa 7) */
     var oi = "Oi, " + primeiro + "! " + F.vendedor + ", da " + F.empresa + ". ", pr = problemaAberto(cid);
-    if (pr) {
-      var assunto = String(pr.texto).replace(/\.+$/, "");
-      assunto = assunto.charAt(0).toLowerCase() + assunto.slice(1);
-      return { texto: oi + "Quero falar com você sobre o que aconteceu: " + assunto + ". Você pode falar agora?", fontes: ["Problema aberto " + pr.quando_rotulo] };
-    }
+    if (pr) return { texto: oi + "Desculpa pelo problema com o seu pedido. Quero resolver isso com você: pode falar agora?", fontes: ["Problema aberto " + pr.quando_rotulo + ": " + String(pr.texto).replace(/\.+$/, "")] };
     var negs = associados("contato", cid, "negocio").map(function (i) { return um("negocios", i); });
     for (var k = 0; k < negs.length; k++) {
       var n = negs[k];
       if (n && (n.etapa === "Proposta enviada" || n.etapa === "Oferta enviada") && !respondeuDesde(cid, desdeDaProposta(cid, n))) {
         var val = validadeEnviada(cid), vale = val && val >= hoje() ? " Ela vale até " + ddmm(val) + "." : "";
-        return { texto: oi + "Conseguiu ver a proposta de " + dinheiro(n.valor) + " que te mandei em " + ddmm(n.etapa_desde) + "?" + vale + " Se precisar, ajusto quantidade, prazo ou frete.",
+        var oferta = cobrancasDaProposta(cid, n.etapa_desde, hoje()).feitas ? "quer que eu monte uma opção com outra quantidade ou outro prazo?" : "se ajudar, ajusto quantidade, prazo ou frete.";
+        return { texto: oi + "Sobre a proposta de " + dinheiro(n.valor) + " de " + ddmm(n.etapa_desde) + ": " + oferta + vale,
           fontes: ["Proposta de " + ddmm(n.etapa_desde)] };
       }
     }
@@ -6968,7 +6966,8 @@ function folhaWhatsApp(cid, pesquisa) {
     });
     abrirFolha(pesquisa ? "Pedir a nota" : "Mensagem pronta", [
       pesquisa ? el("p", { "class": "origem", k: "pq-origem" }, [el("span", { text: "Duas perguntas. Edite à vontade." })])
-        : el("p", { "class": "origem" }, [el("span", null, [w.hora ? "Sugestão do " : "", el("b", { text: w.origem }), w.hora ? ", às " + w.hora : "", ". De: " + w.fontes.join(", ") + ". Edite à vontade."])]),
+        /* usuária de teste (19/12): a nota do problema, que é a base da mensagem, ficava cortada; aqui a linha quebra */
+        : el("p", { "class": "origem quebra", k: "wa-origem" }, [el("span", null, [w.hora ? "Sugestão do " : "", el("b", { text: w.origem }), w.hora ? ", às " + w.hora : "", ". De: " + w.fontes.join(", ") + ". Edite à vontade."])]),
       !pesquisa && w.passo ? el("p", { "class": "nota", k: "wa-passo", text: "Próximo passo: " + w.passo + "." }) : null,
       el("label", { "for": "wa-texto", "class": "so-leitor", text: "Texto da mensagem" }), texto, erro, abrir, passo2
     ]);

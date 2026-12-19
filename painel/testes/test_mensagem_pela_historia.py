@@ -14,10 +14,21 @@ from testes.test_proposta_resultado import MANDAR
 class TestMensagemPelaHistoria(unittest.TestCase):
     def test_problema_aberto_vem_primeiro(self):
         r = chamar(apoio.painel(), "GET", "/api/clientes/1/whatsapp")[1]
-        self.assertEqual(r["texto"], "Oi, Marta! Bia, da Serra Clara. Quero falar com você sobre o que aconteceu: entrega atrasada em 27/11 "
-                                     "e pedido incompleto em 02/12. Você pode falar agora?")
-        self.assertEqual(r["fontes"], ["Problema aberto desde 02/12"])
+        self.assertEqual(r["texto"], "Oi, Marta! Bia, da Serra Clara. Desculpa pelo problema com o seu pedido. Quero resolver isso com você: pode falar agora?")
+        self.assertEqual(r["fontes"], ["Problema aberto desde 02/12: Entrega atrasada em 27/11 e pedido incompleto em 02/12"])
         self.assertIsNone(promessas.achar(r["texto"], "2026-12-07"))  # não promete prazo
+
+    def test_a_nota_da_vendedora_nao_vai_para_o_cliente(self):
+        """Revisor (19/12): a nota é dela para ela mesma, em terceira pessoa; ia inteira para a cliente."""
+        p = apoio.painel()
+        nota = "Chegou faltando 20 caixas e o motorista foi grosso. Ela disse que se acontecer de novo troca de fornecedor."
+        aid = p.problema_aberto(1)["id"]
+        with p.reg.sem_diario():
+            p.reg.atualizar("atividades", aid, {"corpo": nota})
+        r = chamar(p, "GET", "/api/clientes/1/whatsapp")[1]
+        self.assertNotIn("motorista", r["texto"])
+        self.assertNotIn("fornecedor", r["texto"])
+        self.assertIn(nota.rstrip("."), r["fontes"][0])  # ela lê a nota como fonte
 
     def test_proposta_sem_resposta(self):
         p = apoio.painel()
@@ -26,8 +37,13 @@ class TestMensagemPelaHistoria(unittest.TestCase):
             chamar(p, *x)
         chamar(p, "POST", "/api/relogio", {"dias": 7})
         r = chamar(p, "GET", "/api/clientes/12/whatsapp")[1]
-        self.assertEqual((r["texto"], r["fontes"]), ("Oi, Davi! Bia, da Serra Clara. Conseguiu ver a proposta de R$ 4.860,00 que te mandei em 07/12? "
-                                                     "Ela vale até 30/12. Se precisar, ajusto quantidade, prazo ou frete.", ["Proposta de 07/12"]))
+        self.assertEqual((r["texto"], r["fontes"]), ("Oi, Davi! Bia, da Serra Clara. Sobre a proposta de R$ 4.860,00 de 07/12: se ajudar, ajusto "
+                                                     "quantidade, prazo ou frete. Ela vale até 30/12.", ["Proposta de 07/12"]))
+        self.assertNotIn("viu a proposta", r["texto"].lower())
+        # revisor (19/12): da segunda cobrança em diante, o texto muda
+        chamar(p, "POST", "/api/clientes/12/registrar", {"tipo": "ligacao", "resultado": "sem_resposta", "texto": "Não atendeu"})
+        chamar(p, "POST", "/api/relogio", {"dias": 8})
+        self.assertIn("quer que eu monte uma opção com outra quantidade ou outro prazo?", chamar(p, "GET", "/api/clientes/12/whatsapp")[1]["texto"])
         chamar(p, "POST", "/api/relogio", {"dias": 25})  # vencida: não diz que vale
         self.assertNotIn("vale até", chamar(p, "GET", "/api/clientes/12/whatsapp")[1]["texto"])
         chamar(p, "POST", "/api/clientes/12/registrar", {"tipo": "ligacao", "resultado": "respondeu", "texto": "Vai pensar"})
@@ -36,7 +52,9 @@ class TestMensagemPelaHistoria(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "sem node")
     def test_igual_na_demonstracao(self):
         passos = [["GET", "/api/clientes/1/whatsapp"], ["GET", "/api/clientes/12/whatsapp"]] + MANDAR + [
-            ["POST", "/api/relogio", {"dias": 7}], ["GET", "/api/clientes/12/whatsapp"], ["POST", "/api/relogio", {"dias": 25}],
+            ["POST", "/api/relogio", {"dias": 7}], ["GET", "/api/clientes/12/whatsapp"],
+            ["POST", "/api/clientes/12/registrar", {"tipo": "ligacao", "resultado": "sem_resposta", "texto": "Não atendeu"}],
+            ["POST", "/api/relogio", {"dias": 8}], ["GET", "/api/clientes/12/whatsapp"], ["POST", "/api/relogio", {"dias": 25}],
             ["GET", "/api/clientes/12/whatsapp"], ["GET", "/api/clientes/3/whatsapp"], ["GET", "/api/clientes/21/whatsapp"]]
         p = apoio.painel()
         self.assertEqual([chamar(p, *x)[1] for x in passos], js_passos(passos))

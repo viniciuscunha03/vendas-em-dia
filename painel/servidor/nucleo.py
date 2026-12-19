@@ -2390,20 +2390,23 @@ class Painel(Reunioes):
     def _mensagem_pela_historia(self, cid, primeiro):
         """Tarefa 18, etapa 7 (descoberta de 16/12; usuária de teste, 18/12): a mensagem pronta lê a história do cliente. Com
         problema aberto, fala dele primeiro (resolver vem antes de vender; a Aurora recebia "faz um tempo que a gente não se
-        fala"). Com proposta enviada e sem resposta, fala da proposta, do valor e de até quando vale, e oferece ajustar. Sem
-        nada disso, fica o modelo de sempre (None). Não promete prazo. Igual na demonstração (mensagemPelaHistoria)."""
+        fala"), com um pedido de desculpa e sem copiar a nota, que é da vendedora para ela mesma (revisor, 19/12). Com proposta
+        enviada e sem resposta, fala da proposta pela oferta, não por "viu a proposta?" (descoberta de 16/12), e da segunda
+        cobrança em diante muda o texto. Sem nada disso, fica o modelo de sempre (None). Não promete prazo. Igual na
+        demonstração (mensagemPelaHistoria)."""
         oi = "Oi, %s! %s, da %s. " % (primeiro, self.vendedor, self.empresa)
         p = self.problema_aberto(cid)
         if p:
-            assunto = p["texto"].rstrip(".")
-            assunto = assunto[:1].lower() + assunto[1:]
-            return {"texto": oi + "Quero falar com você sobre o que aconteceu: %s. Você pode falar agora?" % assunto, "fontes": ["Problema aberto " + p["quando_rotulo"]]}
+            return {"texto": oi + "Desculpa pelo problema com o seu pedido. Quero resolver isso com você: pode falar agora?",
+                    "fontes": ["Problema aberto %s: %s" % (p["quando_rotulo"], p["texto"].rstrip("."))]}
         for n in (self.reg.um("negocios", i) for i in self.reg.associados("contato", cid, "negocio")):
             if n and n["etapa"] in ("Proposta enviada", "Oferta enviada") and not self.respondeu_desde(cid, self._desde_da_proposta(cid, n)):
                 val = self._validade_enviada(cid)
                 vale = " Ela vale até %s." % u.ddmm(val) if val and val >= self.hoje() else ""
-                texto = oi + "Conseguiu ver a proposta de %s que te mandei em %s?%s Se precisar, ajusto quantidade, prazo ou frete." % (
-                    u.dinheiro(n["valor"]), u.ddmm(n["etapa_desde"]), vale)
+                feitas = self._cobrancas_da_proposta(cid, n["etapa_desde"], self.hoje())[0]
+                oferta = ("se ajudar, ajusto quantidade, prazo ou frete." if not feitas
+                          else "quer que eu monte uma opção com outra quantidade ou outro prazo?")
+                texto = oi + "Sobre a proposta de %s de %s: %s%s" % (u.dinheiro(n["valor"]), u.ddmm(n["etapa_desde"]), oferta, vale)
                 return {"texto": texto, "fontes": ["Proposta de " + u.ddmm(n["etapa_desde"])]}
         return None
 

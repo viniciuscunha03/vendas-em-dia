@@ -330,6 +330,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .origem{font-size:var(--t-meta);color:var(--suave);display:flex;gap:6px;align-items:center;min-width:0}
 .origem svg{color:var(--destaque)}
 .origem > span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.origem.quebra > span{white-space:normal}
 .origem b{color:var(--tinta);font-weight:var(--p-medio)}
 .compor{display:grid;gap:var(--e3);padding:var(--e4);background:var(--papel);border-radius:var(--raio)}
 .compor h2{font-size:var(--t-corpo)}

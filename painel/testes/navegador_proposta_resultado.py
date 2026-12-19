@@ -105,6 +105,16 @@ def rodar(b, largo, falhas):
         conferir("recusada em 14/12 (comprou de outro)" in pg.inner_text("[data-k=f-proposta-enviada]"), "a ficha não diz o motivo: " + pg.inner_text("[data-k=f-proposta-enviada]"))
     else:
         conferir(False, "não achei a linha da cobrança da proposta em Tarefas")
+    # etapa 7 (usuária de teste, 19/12): a mensagem pronta da Aurora fala do problema e a nota de base aparece inteira
+    ir("#/clientes/1")
+    pg.wait_for_selector("[data-k=f-whats]")
+    pg.click("[data-k=f-whats]")
+    pg.wait_for_selector("[data-k=wa-origem]")
+    pg.wait_for_timeout(300)
+    conferir("Desculpa pelo problema" in pg.input_value("#wa-texto"), "a mensagem da Aurora não fala do problema")
+    corte = pg.evaluate("() => { var e = document.querySelector('[data-k=wa-origem] span'); return e.scrollWidth > e.clientWidth + 1; }")
+    conferir(not corte and "pedido incompleto" in pg.inner_text("[data-k=wa-origem]"), "a base da mensagem fica cortada")
+    pg.keyboard.press("Escape")
     conferir(not erros, "erros no console: %s" % erros)
     conferir(not fora, "pedidos para fora: %s" % fora)
     c.close()
