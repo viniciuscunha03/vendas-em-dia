@@ -1329,4 +1329,6 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
 .pt-texto{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--fundo);border-radius:calc(var(--raio) - 4px);padding:var(--e3)}
 .conv-anterior{margin:0}
 .conv-anterior > p{margin:var(--e2) 0 0}
+.conv-mao{display:flex;flex-direction:column;align-items:flex-start;gap:var(--e2)}
+.conv-mao > p{margin:0;align-self:stretch}
 .pt-giro{font-size:var(--t-meta);color:var(--aviso);white-space:normal}

@@ -162,9 +162,17 @@ function telaConversa(c, proxima) {
         link("Leve de novo", "#/proposta/" + c.cliente.id, { k: "conv-prop-levar", on: { click: function (ev) {
           ev.preventDefault(); guardarTexto().then(function () { location.hash = "#/proposta/" + c.cliente.id; }, function () {});
         } } }), " para trocar este texto."]) : null,
+      /* usuária de teste (19/12): ela caçava a frase dela no e-mail antigo; volta só o que ela escreveu, num toque */
+      c.rascunho_mao ? el("div", { "class": "conv-mao", k: "conv-mao", role: "status" }, [
+        el("p", { "class": "falou-hoje", text: "A proposta nova trocou o texto. Você tinha escrito:" }),
+        el("p", { "class": "pt-texto", k: "conv-mao-texto", text: c.rascunho_mao }),
+        botao("Pôr de volta no texto", { "class": "bt contorno pequeno", k: "conv-mao-por" }, function () {
+          var v = texto.value, i = v.indexOf("\n");  /* logo depois do "Oi", como parágrafo próprio */
+          texto.value = i < 0 ? v + "\n\n" + c.rascunho_mao : v.slice(0, i) + "\n\n" + c.rascunho_mao + v.slice(i);
+          guardarTexto().then(atualizar, function () {});
+        })]) : null,
       c.rascunho_anterior ? el("details", { "class": "dobra conv-anterior", k: "conv-anterior" }, [
-        el("summary", { text: "Ver o texto que você tinha mudado" }),
-        el("p", { "class": "nota", text: "A proposta nova trocou o texto. O seu ficou aqui para copiar o que quiser." }),
+        el("summary", { text: c.rascunho_mao ? "Ver o texto antigo inteiro" : "Ver o texto que você tinha mudado" }),
         el("p", { "class": "pt-texto", k: "conv-anterior-texto", text: c.rascunho_anterior })]) : null,
       texto, erro,
       el("div", { "class": "compor-acoes" + (c.pede_orcamento ? " com-proposta" : "") }, [enviar, montarProposta(c), celular ? null : quietos]),

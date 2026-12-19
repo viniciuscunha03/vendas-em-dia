@@ -199,3 +199,28 @@ def texto(pessoa, empresa, vendedor, conta, cond):
     linhas += ["Total: " + conta["total_rotulo"], "", "Chegada: até %s." % _dm(cond["chegada"]), "Pagamento: %s." % cond["pagamento"].rstrip("."),
                "Proposta válida até %s." % _dm(cond["validade"]), "", "%s, %s" % (vendedor, empresa)]
     return "\n".join(linhas)
+
+
+def frases_a_mao(mao, auto):
+    """Usuária de teste (19/12): o que ela escreveu à mão no texto da proposta, sem o resto do e-mail antigo, para pôr de
+    volta no texto novo num toque. Linha por linha: linha igual à do texto da proposta não conta; numa linha mudada, fica
+    só o trecho entre o começo e o fim que ela manteve. Igual na demonstração (frasesAMao)."""
+    linhas_auto = [x.strip() for x in (auto or "").split("\n") if x.strip()]
+    saida = []
+    for linha in (x.strip() for x in (mao or "").split("\n")):
+        if not linha or any(linha in a for a in linhas_auto):  # igual ou só com um pedaço apagado
+            continue
+        extra = linha
+        for a in linhas_auto:
+            p = 0
+            while p < min(len(linha), len(a)) and linha[p] == a[p]:
+                p += 1
+            s = 0
+            while s < min(len(linha), len(a)) - p and linha[-1 - s] == a[-1 - s]:
+                s += 1
+            if p + s >= 10 and len(linha) - p - s < len(extra):
+                extra = linha[p:len(linha) - s]
+        extra = extra.strip()
+        if re.search(r"[A-Za-zÀ-ÿ]", extra) and extra not in saida:
+            saida.append(extra)
+    return "\n".join(saida)

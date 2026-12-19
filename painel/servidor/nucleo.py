@@ -455,6 +455,7 @@ class Painel(Reunioes):
                 with self.reg.grupo("Proposta trocada no e-mail"):
                     self.reg.atualizar("conversas", cv["id"], {"rascunho": p["texto"], "proposta_texto": p["texto"],
                                                                 "rascunho_anterior": cv["rascunho"] if a_mao else cv["rascunho_anterior"],
+                                                                "rascunho_mao": prop.frases_a_mao(cv["rascunho"], cv["proposta_texto"]) if a_mao else cv["rascunho_mao"],
                                                                 "proposta_centavos": p["conta"]["total"],
                                                                 "proposta_validade": p["condicoes"]["validade"]})
                 self._marcar_levado(cid)
@@ -1504,6 +1505,9 @@ class Painel(Reunioes):
         r["rascunho_reuniao"] = reuniao_do_rascunho(cv, hoje)
         r["rascunho_origem"] = "proposta" if cv["origem"] == "proposta" else ("reuniao" if cv["rascunho"] else "")
         r["rascunho_anterior"] = cv["rascunho_anterior"] if cv["origem"] == "proposta" and cv["rascunho"] else ""
+        # as frases dela saem da tela quando já estão de volta no texto
+        mao = cv["rascunho_mao"] if r["rascunho_anterior"] else ""
+        r["rascunho_mao"] = "" if all(x in cv["rascunho"] for x in mao.split("\n")) else mao
         r["nao_chamar"] = bool(self._sem_resposta_possivel(cv, msgs))
         r["falou_hoje"] = self._falou_depois_do_email(cv, msgs)
         # tarefa 18 (decisão do Vini, 18/12 às 14h29): o cliente pediu orçamento na última mensagem dele; a tela oferece

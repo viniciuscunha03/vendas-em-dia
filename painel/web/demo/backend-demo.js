@@ -109,7 +109,7 @@
     negocios: { valor: 0, etapa_desde: "", criado_em: "", hubspot_id: "" },
     atividades: { titulo: "", corpo: "", quando: "", vence: "", feito: 1, feito_em: "", origem: "painel", resultado: "", hubspot_id: "", gmail_thread_id: "", google_event_id: "", whatsapp_id: "" },
     associacoes: {}, pedidos: { numero: "", situacao: "", itens: "[]" },
-    conversas: { gmail_thread_id: "", assunto: "", categoria: "principal", estado: "precisa", ultima_em: "", outro_nome: "", outro_email: "", rascunho: "", rascunho_dia: "", origem: "", proposta_centavos: 0, proposta_validade: "", proposta_texto: "", rascunho_anterior: "" },
+    conversas: { gmail_thread_id: "", assunto: "", categoria: "principal", estado: "precisa", ultima_em: "", outro_nome: "", outro_email: "", rascunho: "", rascunho_dia: "", origem: "", proposta_centavos: 0, proposta_validade: "", proposta_texto: "", rascunho_anterior: "", rascunho_mao: "" },
     mensagens: { externo_id: "", de: "", nome: "", quando: "", corpo: "", minha: 0 },
     eventos: { google_event_id: "", titulo: "", local: "", registrado: 0, tipo: "", convite: "" },
     sugestoes: { estado: "nova", gravados: "[]" }, plano: {},
@@ -983,6 +983,8 @@
     r.rascunho_reuniao = reuniaoDoRascunho(cv, h);
     r.rascunho_origem = cv.origem === "proposta" ? "proposta" : (cv.rascunho ? "reuniao" : "");
     r.rascunho_anterior = cv.origem === "proposta" && cv.rascunho ? (cv.rascunho_anterior || "") : "";  /* igual ao servidor */
+    var mao = r.rascunho_anterior ? (cv.rascunho_mao || "") : "";
+    r.rascunho_mao = mao.split("\n").every(function (x) { return cv.rascunho.indexOf(x) >= 0; }) ? "" : mao;
     r.nao_chamar = !!semRespostaPossivel(cv);
     r.falou_hoje = falouDepoisDoEmail(cv);
     var deles = todos("mensagens", function (m) { return m.conversa_id === cv.id && !m.minha; }, porChaves("quando", "id"));  /* igual ao servidor */
@@ -3065,7 +3067,7 @@
     var ja = associados("contato", +cid, "conversa").map(function (i) { return um("conversas", i); }).filter(function (cv) { return cv && cv.origem === "proposta" && cv.rascunho; })[0];
     if (ja) {  /* igual ao servidor: levar de novo troca o texto */
       var aMao = !!ja.proposta_texto && ja.rascunho !== ja.proposta_texto;  /* igual ao servidor: o texto mudado à mão fica guardado */
-      grupo("Proposta trocada no e-mail", function () { atualizar("conversas", ja.id, { rascunho: p.texto, proposta_texto: p.texto, rascunho_anterior: aMao ? ja.rascunho : (ja.rascunho_anterior || ""), proposta_centavos: p.conta.total, proposta_validade: p.condicoes.validade }); });
+      grupo("Proposta trocada no e-mail", function () { atualizar("conversas", ja.id, { rascunho: p.texto, proposta_texto: p.texto, rascunho_anterior: aMao ? ja.rascunho : (ja.rascunho_anterior || ""), rascunho_mao: aMao ? frasesAMao(ja.rascunho, ja.proposta_texto) : (ja.rascunho_mao || ""), proposta_centavos: p.conta.total, proposta_validade: p.condicoes.validade }); });
       marcarLevado(cid);
       return { ok: true, mensagem: "Proposta trocada na Caixa. Confira e toque em Enviar", desfazer: true, conversa_id: ja.id };
     }
@@ -3075,6 +3077,21 @@
     });
     marcarLevado(cid);
     return { ok: true, mensagem: "Proposta no e-mail, como rascunho. Confira e toque em Enviar", desfazer: true, conversa_id: id };
+  }
+  function frasesAMao(mao, auto) {  /* igual a proposta.frases_a_mao */
+    var linhasAuto = String(auto || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean), saida = [];
+    String(mao || "").split("\n").forEach(function (l) {
+      var linha = l.trim(); if (!linha || linhasAuto.some(function (a) { return a.indexOf(linha) >= 0; })) return;
+      var extra = linha;
+      linhasAuto.forEach(function (a) {
+        var p = 0; while (p < Math.min(linha.length, a.length) && linha[p] === a[p]) p++;
+        var s = 0; while (s < Math.min(linha.length, a.length) - p && linha[linha.length - 1 - s] === a[a.length - 1 - s]) s++;
+        if (p + s >= 10 && linha.length - p - s < extra.length) extra = linha.slice(p, linha.length - s);
+      });
+      extra = extra.trim();
+      if (/[A-Za-zÀ-ÿ]/.test(extra) && saida.indexOf(extra) < 0) saida.push(extra);
+    });
+    return saida.join("\n");
   }
   function guardarTextoProposta(id, c) {  /* igual a nucleo.guardar_texto_proposta */
     var cv = um("conversas", id); if (!cv) throw new Erro("Conversa não encontrada.", 404);

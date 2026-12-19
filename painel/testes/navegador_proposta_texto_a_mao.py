@@ -2,8 +2,9 @@
 """Teste no Chromium, na demonstração, em 390 e 1280 px: sobra de 18/12, o texto da proposta mudado à mão na Caixa.
 
 1. A Bia muda o texto da proposta da Rita na Caixa, sai da conversa e volta: o texto dela continua lá.
-2. Ela muda a proposta e toca em Leve de novo, sem sair da caixa de texto: a proposta nova entra, e o texto dela fica em
-   "Ver o texto que você tinha mudado", com toque de 44 px e nada cortado.
+2. Ela muda a proposta e toca em Leve de novo, sem sair da caixa de texto: a proposta nova entra, a frase dela aparece
+   sozinha com "Pôr de volta no texto" (usuária de teste, 19/12), e um toque a põe logo depois do "Oi". Toques de 44 px,
+   nada cortado.
 3. Nenhum erro no console, nenhum pedido para fora.
 
 Uso: python3 testes/navegador_proposta_texto_a_mao.py
@@ -44,6 +45,7 @@ def rodar(b, largo, falhas):
     cv = pg.evaluate("async () => (await api('POST', '/api/clientes/7/proposta/email', {})).conversa_id")
     ir("#/caixa/%d" % cv)
     pg.wait_for_selector("#resposta")
+    auto = pg.input_value("#resposta").split("\n")
     pg.fill("#resposta", MAO)
     pg.locator("#resposta").blur()
     pg.wait_for_timeout(300)
@@ -56,20 +58,28 @@ def rodar(b, largo, falhas):
     ir("#/inicio")
     ir("#/caixa/%d" % cv)
     pg.wait_for_selector("[data-k=conv-prop-levar]")
-    pg.fill("#resposta", MAO + " Até logo.")
+    frase = "Como combinamos por telefone, qualquer coisa me chama."
+    pg.fill("#resposta", "\n".join([auto[0] + " " + frase] + auto[1:]))  # desistiu do texto curto e voltou ao da proposta
     pg.click("[data-k=conv-prop-levar]")
     pg.wait_for_selector("[data-k=pt-email]")
     pg.click("[data-k=pt-email]")
-    pg.wait_for_selector("[data-k=conv-anterior]")
-    conferir("Até logo." not in pg.input_value("#resposta"), "a proposta nova não trocou o texto")
-    resumo = pg.locator("[data-k=conv-anterior] summary")
-    resumo.scroll_into_view_if_needed()
-    conferir(resumo.bounding_box()["height"] >= 44, "o Ver o texto tem toque menor que 44 px")
-    resumo.click()
-    pg.wait_for_timeout(200)
-    conferir(pg.inner_text("[data-k=conv-anterior-texto]") == MAO + " Até logo.", "o texto dela não ficou guardado: " + pg.inner_text("[data-k=conv-anterior-texto]"))
-    corte = pg.evaluate("() => { var e = document.querySelector('[data-k=conv-anterior]'); return e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > innerWidth; }")
-    conferir(not corte, "o texto guardado sai da tela")
+    pg.wait_for_selector("[data-k=conv-mao]")
+    conferir(frase not in pg.input_value("#resposta"), "a proposta nova não trocou o texto")
+    conferir(pg.inner_text("[data-k=conv-mao-texto]") == frase, "não aparece só a frase dela: " + pg.inner_text("[data-k=conv-mao-texto]"))
+    conferir("Ver o texto antigo inteiro" in pg.inner_text("[data-k=conv-anterior] summary"), "falta o texto antigo inteiro na dobra")
+    for sel in ("[data-k=conv-mao-por]", "[data-k=conv-anterior] summary"):
+        conferir(pg.locator(sel).bounding_box()["height"] >= 44, "toque menor que 44 px: " + sel)
+    corte = pg.evaluate("() => [...document.querySelectorAll('[data-k=conv-mao], [data-k=conv-anterior]')].some(e => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > innerWidth)")
+    conferir(not corte, "a frase ou o texto guardado sai da tela")
+    pg.click("[data-k=conv-mao-por]")
+    pg.wait_for_timeout(500)
+    v = pg.input_value("#resposta").split("\n")
+    conferir(v[2] == frase and "90 unidades" in "\n".join(v), "a frase não voltou logo depois do Oi: " + "|".join(v[:4]))
+    conferir(pg.locator("[data-k=conv-mao]").count() == 0, "a frase segue oferecida depois de voltar")
+    ir("#/inicio")
+    ir("#/caixa/%d" % cv)
+    pg.wait_for_selector("#resposta")
+    conferir(frase in pg.input_value("#resposta"), "a frase posta de volta não ficou guardada")
     conferir(not erros, "erros no console: %s" % erros)
     conferir(not fora, "pedidos para fora: %s" % fora)
     c.close()

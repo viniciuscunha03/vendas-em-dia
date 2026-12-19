@@ -32,6 +32,32 @@ class TestTextoAMao(unittest.TestCase):
         self.assertEqual(levar(p, 80), cv)  # levar de novo sem mexer não apaga o guardado
         self.assertEqual(chamar(p, "GET", "/api/caixa/%d" % cv)[1]["rascunho_anterior"], MAO)
 
+    def test_so_a_frase_dela_volta_num_toque(self):
+        """Usuária de teste (19/12): ela caçava a frase no e-mail antigo inteiro. Volta só o que ela escreveu, e some da
+        tela quando já está de volta no texto."""
+        p = apoio.painel()
+        cv = levar(p, 100)
+        auto = chamar(p, "GET", "/api/caixa/%d" % cv)[1]["rascunho_texto"]
+        linhas = auto.split("\n")
+        linhas[0] += " Como combinamos por telefone, qualquer coisa me chama."
+        linhas.insert(-1, "Posso mandar amostra.")
+        chamar(p, "POST", "/api/caixa/%d/rascunho" % cv, {"corpo": "\n".join(linhas)})
+        levar(p, 90)
+        c = chamar(p, "GET", "/api/caixa/%d" % cv)[1]
+        self.assertEqual(c["rascunho_mao"], "Como combinamos por telefone, qualquer coisa me chama.\nPosso mandar amostra.")
+        chamar(p, "POST", "/api/caixa/%d/rascunho" % cv, {"corpo": c["rascunho_texto"] + "\n" + c["rascunho_mao"]})
+        c = chamar(p, "GET", "/api/caixa/%d" % cv)[1]
+        self.assertEqual(c["rascunho_mao"], "")  # já está de volta
+        self.assertTrue(c["rascunho_anterior"])  # o texto antigo inteiro segue à mão
+
+    def test_frases_a_mao(self):
+        from servidor.proposta import frases_a_mao
+        auto = "Oi, Rita! Tudo bem?\n\nTotal: R$ 540,00\n\nBia, Serra Clara"
+        self.assertEqual(frases_a_mao(auto, auto), "")
+        self.assertEqual(frases_a_mao("Oi, Rita! Tudo bem? Tudo certo por aí?\n\nTotal: R$ 540,00", auto), "Tudo certo por aí?")
+        self.assertEqual(frases_a_mao("Oi, Rita!\n\nTotal: R$ 540,00\nObrigada!", auto), "Obrigada!")  # apagar não é frase
+        self.assertEqual(frases_a_mao("Total: R$ 500,00", auto), "")  # só número mudado não é frase
+
     def test_sem_mudanca_a_mao_nada_fica_guardado(self):
         p = apoio.painel()
         cv = levar(p, 100)
@@ -56,7 +82,9 @@ class TestTextoAMao(unittest.TestCase):
         passos = [["POST", "/api/clientes/7/proposta/rascunho", r1], ["POST", "/api/clientes/7/proposta/email", {}],
                   ["POST", "/api/caixa/13/rascunho", {"corpo": MAO}], ["GET", "/api/caixa/13"], ["POST", "/api/caixa/2/rascunho", {"corpo": "Oi"}],
                   ["POST", "/api/clientes/7/proposta/rascunho", r2], ["POST", "/api/clientes/7/proposta/email", {}], ["GET", "/api/caixa/13"],
-                  ["POST", "/api/clientes/7/proposta/email", {}], ["GET", "/api/caixa/13"]]
+                  ["POST", "/api/clientes/7/proposta/email", {}], ["GET", "/api/caixa/13"],
+                  ["POST", "/api/caixa/13/rascunho", {"corpo": "Oi, Rita! Tudo bem? Que bom falar com você.\nTotal: errado\nAté já."}],
+                  ["POST", "/api/clientes/7/proposta/rascunho", r1], ["POST", "/api/clientes/7/proposta/email", {}], ["GET", "/api/caixa/13"]]
         p = apoio.painel()
         self.assertEqual([chamar(p, *x)[1] for x in passos], js_passos(passos))
 
