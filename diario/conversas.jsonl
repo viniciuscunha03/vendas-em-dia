@@ -666,3 +666,5 @@
 {"data": "2026-12-19", "rodada": "04h", "tarefa": 18, "hora": "06:19", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvido (686d813): a Marta, ativa, virava Parado depois de enviar e recusar."}
 {"data": "2026-12-19", "rodada": "04h", "tarefa": 18, "hora": "06:19", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir de novo (3f1b039): Marta e Rita não mudam de etapa."}
 {"data": "2026-12-19", "rodada": "04h", "tarefa": 18, "hora": "06:21", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (686d813, 3f1b039, f78094b): enviada, a ficha diz Proposta enviada; quem compra não muda."}
+{"data": "2026-12-19", "rodada": "04h", "tarefa": 4, "hora": "06:25", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir a Sala fechada: próxima rodada e Ver a sessão (último commit)."}
+{"data": "2026-12-19", "rodada": "04h", "tarefa": 4, "hora": "06:30", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (bca5426): fechada, a Sala diz a próxima rodada e Ver a sessão."}
