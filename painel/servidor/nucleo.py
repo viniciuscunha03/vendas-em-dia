@@ -1569,6 +1569,10 @@ class Painel(Reunioes):
                 deles = [m for m in self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id") if not m["minha"]]
                 if deles and PEDE_ORCAMENTO.search(deles[-1]["corpo"] or ""):
                     self.reg.atualizar("conversas", cv["id"], {"estado": "aguardando"})
+        # sobra de 18/12 (usuária de teste): com a proposta aberta, a ficha dizia Parado e "Nenhum próximo passo". O cliente vai
+        # para a etapa da proposta. O passo vazio fica vazio: a cobrança da proposta já vem sozinha em Tarefas aos 7 dias
+        if c["etapa"] != "Encerrado":
+            self.reg.atualizar("contatos", cid, {"etapa": etapa})
         # descoberta de 16/12 (revisor, 18/12): enviada, o "Enviar a proposta" some e o próximo contato fica marcado
         passo = self.proximo_do_cliente(c)[0] or ""
         # usuária de teste (19/12): "Mandar a tabela nova" da Rita também se cumpre com a proposta

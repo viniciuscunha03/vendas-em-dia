@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bjMFPUFdBEOFwvx2bCaHBM3lpj7QyJYOwcKcmgKmhtE='; style-src 'sha256-H7TtpEAw7Y3gWZTyoN4+JNzb0+9cVjiCQoLFYgLZUqM='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0D9cwTNqf/q5erJB9xmYcc9O4UfCivK0EqHuP5PHCFE='; style-src 'sha256-H7TtpEAw7Y3gWZTyoN4+JNzb0+9cVjiCQoLFYgLZUqM='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -4319,7 +4319,8 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       var deles = todos("mensagens", function (m) { return m.conversa_id === cv.id && !m.minha; }, porChaves("quando", "id"));
       if (deles.length && PEDE_ORCAMENTO.test(deles[deles.length - 1].corpo || "")) atualizar("conversas", cv.id, { estado: "aguardando" });
     });
-    var passo = proximoDoCliente(c)[0] || "";  /* igual ao servidor: o "Enviar a proposta" some */
+    if (c.etapa !== "Encerrado") atualizar("contatos", cid, { etapa: etapa });  /* igual ao servidor: a ficha deixa de dizer Parado */
+    var passo = proximoDoCliente(um("contatos", cid))[0] || "";  /* igual ao servidor: o "Enviar a proposta" some */
     if (/^\s*(enviar|mandar)\b.*\b(proposta|tabela|or[cç]amento)/i.test(passo)) mudarProximoDoCliente(cid, "Acompanhar a proposta de " + ddmm(hoje()), maisDias(hoje(), REGRAS.dias_proposta_aberta));
   }
   function propostaDaFicha(cid) {  /* igual a nucleo._proposta_da_ficha */

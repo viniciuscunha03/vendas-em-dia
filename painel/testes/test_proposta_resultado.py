@@ -121,6 +121,17 @@ class TestResultadoDaProposta(unittest.TestCase):
         dia = {i["id"]: i for b in chamar(self.p, "GET", "/api/hoje")[1]["blocos"] for i in b["itens"]}
         self.assertEqual(dia["c-12"]["estado"], "feito")
 
+    def test_enviada_a_ficha_deixa_de_dizer_parado(self):
+        """Sobra de 18/12 (usuária de teste): com a proposta aberta, a ficha do Sabor do Campo dizia Parado e "Nenhum próximo
+        passo". Enviada, o cliente vai para Proposta enviada (a cobrança vem sozinha em Tarefas aos 7 dias); Desfazer volta."""
+        self.assertEqual(self.p.reg.um("contatos", 12)["etapa"], "Proposta enviada")
+        chamar(self.p, "POST", "/api/desfazer", {})
+        self.assertEqual((self.p.reg.um("contatos", 12)["etapa"], chamar(self.p, "GET", "/api/clientes/12")[1]["proximo_passo"]), ("Parado", ""))
+        if shutil.which("node"):
+            passos = MANDAR + [["GET", "/api/clientes/12"], ["GET", "/api/hoje"], ["POST", "/api/desfazer", {}], ["GET", "/api/clientes/12"]]
+            p = apoio.painel()
+            self.assertEqual([chamar(p, *x)[1] for x in passos], js_passos(passos))
+
     def test_motivos_da_tela_iguais_aos_do_servidor(self):
         import json
         import os
