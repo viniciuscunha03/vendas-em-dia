@@ -3778,7 +3778,11 @@ function ptCorpo() {
 function blocoCondicoes() {
   function data(k, rot) {
     var i = el("input", { type: "date", k: "pt-" + k, value: PT.cond[k] });
-    i.addEventListener("change", function () { PT.cond[k] = i.value; PT.mudou = true; ptRecalcular(); });  /* refaz o aviso das datas na hora */
+    i.addEventListener("change", function () {  /* refaz o aviso das datas na hora */
+      PT.cond[k] = i.value; PT.mudou = true;
+      /* revisor (19/12): no celular o aviso nascia embaixo do pé fixo do Total; ele vem para o meio da tela */
+      ptRecalcular().then(function () { var a = document.querySelector("[data-k=pt-datas]"); if (a) a.scrollIntoView({ block: "center" }); });
+    });
     return campo(rot, i);
   }
   var pag = el("input", { type: "text", k: "pt-pagamento", value: PT.cond.pagamento, maxlength: "120", placeholder: "Ex.: boleto em 28 dias", autocomplete: "off" });
