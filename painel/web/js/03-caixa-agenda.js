@@ -48,8 +48,8 @@ function conversaEnviada(c, proxima, celular) {
   var aviso = celular ? avisoNoFluxo(": " + CX.enviada.nome, "conv-aviso") : null;
   /* usuária de teste (17/12): respondeu a Loja Ninho e no dia seguinte foi cobrada do retorno que era aquele e-mail */
   var env = CX.enviada, pergunta = env.passo ? el("div", { "class": "cumprir-junto", k: "conv-passo", role: "group", "aria-label": "O próximo passo está feito?" }, [
-    el("p", null, ["Esta resposta resolve o próximo passo? ", el("b", { text: env.passo })]),
-    el("div", { "class": "cumprir-bts" }, [botao([icone("check", 18), "Resolve"], { "class": "bt contorno pequeno", k: "conv-passo-sim", "aria-label": "Passo feito: " + env.passo }, function () {
+    el("p", null, ["Esta resposta cumpre o próximo passo? ", el("b", { text: env.passo })]),
+    el("div", { "class": "cumprir-bts" }, [botao([icone("check", 18), "Passo feito"], { "class": "bt contorno pequeno", k: "conv-passo-sim", "aria-label": "Passo feito: " + env.passo }, function () {
       var de = env.passo; env.passo = "";
       agir("POST", "/api/clientes/" + c.cliente.id + "/proximo", { feito: true, de: de }).catch(function () { atualizar(); });
     }), botao("Ainda não", { "class": "bt quieto pequeno", k: "conv-passo-nao" }, function () { env.passo = ""; atualizar(); })])]) : null;

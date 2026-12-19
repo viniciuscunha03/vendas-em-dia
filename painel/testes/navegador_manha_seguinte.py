@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Teste no Chromium, na demonstração, em 390 e 1280 px (dia inteiro da usuária de teste, 17/12).
 
-Passo sem data não é salvo sem aviso, na ficha e no Registrar; a resposta da Caixa pergunta se resolve o próximo passo; Fechar o
+Passo sem data não é salvo sem aviso, na ficha e no Registrar; a resposta da Caixa pergunta se cumpre o próximo passo; Fechar o
 dia diz quais ficam; resolver o problema em Tarefas pergunta o combinado; no dia seguinte, sem cobrança do que foi feito.
 
 Uso: python3 testes/navegador_manha_seguinte.py
@@ -125,7 +125,7 @@ def rodar(b, largo, falhas):
     conferir("Também cumpriu o combinado com Empório Aurora? Verificar a entrega atrasada e dar retorno" in " ".join(pg.inner_text("[data-k=cumprir-fora]").split()), "a pergunta em Tarefas")
     foto("tarefas-combinado")
     pg.click("[data-k=cumprir-fora-sim]")
-    pg.wait_for_function("() => { var x = document.querySelector('[data-k=cumprir-fora]'); return x && x.textContent.indexOf('Isso resolve o próximo passo de Empório Aurora?') === 0; }")
+    pg.wait_for_function("() => { var x = document.querySelector('[data-k=cumprir-fora]'); return x && x.textContent.indexOf('Isso cumpre o próximo passo de Empório Aurora?') === 0; }")
     foto("tarefas-passo")
     pg.click("[data-k=cumprir-fora-sim]")
     pg.wait_for_selector("[data-k=cumprir-fora]", state="detached")
@@ -138,7 +138,7 @@ def rodar(b, largo, falhas):
     conferir(not erros and not fora, "erros na página: %s %s" % (erros, fora))
     c.close()
 
-    # o Resolve tira o retorno
+    # o Passo feito tira o retorno
     c = contexto(b, largo)
     pg = c.new_page()
     pg.goto(DEMO + "#/caixa/4")
@@ -150,10 +150,10 @@ def rodar(b, largo, falhas):
     pg.click("[data-k=conv-passo-sim]")
     pg.wait_for_selector("[data-k=conv-passo]", state="detached")
     foto("caixa-resolve")
-    conferir(pg.query_selector("[data-k=conv-proxima]") is not None, "depois do Resolve sumiu o caminho da próxima")
+    conferir(pg.query_selector("[data-k=conv-proxima]") is not None, "depois do Passo feito sumiu o caminho da próxima")
     pg.evaluate("() => { location.hash = '#/hoje'; }")
     pg.click("[data-k=topo-fechar]")
-    conferir("o retorno continua" not in pg.inner_text("#folha"), "depois do Resolve o retorno ainda continua")
+    conferir("o retorno continua" not in pg.inner_text("#folha"), "depois do Passo feito o retorno ainda continua")
     # o aviso do atraso vale pelo que sobra, não pela lista cheia (revisor, 17/12)
     for sobra, avisa in (("i => i.acao.tipo === 'email' && i.vence_hoje", True), ("i => i.acao.tipo === 'email' && !i.vence_hoje", False)):
         frase = pg.evaluate("() => avisoAtrasa({ficam: H.D.todos.filter(%s)})" % sobra)

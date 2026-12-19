@@ -148,7 +148,7 @@ def rodar(b, largo, falhas):
     pg.wait_for_selector("[data-k=enviar]")
     pg.click("[data-k=enviar]")
     pg.wait_for_timeout(600)
-    conferir(pg.locator("[data-k=conv-passo-sim]").count() == 0 and "resolve o próximo passo" not in pg.inner_text("main").lower(), "depois de mandar a proposta, pergunta se resolveu o atraso")
+    conferir(pg.locator("[data-k=conv-passo-sim]").count() == 0 and "cumpre o próximo passo" not in pg.inner_text("main").lower(), "depois de mandar a proposta, pergunta se resolveu o atraso")
     pg.evaluate("() => { location.hash = '#/clientes/1'; }")
     pg.wait_for_selector("[data-k=f-proposta-enviada]")
     conferir(pg.inner_text("[data-k=f-proposta-enviada]") == "Proposta de R$ 4.860,00 enviada em 07/12." and pg.inner_text("[data-k=f-proposta]") == "Montar outra proposta",

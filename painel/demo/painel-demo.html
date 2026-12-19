@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-f+NzEtYeGwyL+O19uDcV6f9gnQagnRAp6Gm0u8hJ5H4='; style-src 'sha256-DZuHelC4CHK4v5wgwSlLxy9PWp7PjaT92kX5FyadbiI='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5ievXVhFh02Z3HKGtxM9KXkB13TBTd82yIOJLHLsv4s='; style-src 'sha256-DZuHelC4CHK4v5wgwSlLxy9PWp7PjaT92kX5FyadbiI='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -6069,8 +6069,8 @@ function conversaEnviada(c, proxima, celular) {
   var aviso = celular ? avisoNoFluxo(": " + CX.enviada.nome, "conv-aviso") : null;
   /* usuária de teste (17/12): respondeu a Loja Ninho e no dia seguinte foi cobrada do retorno que era aquele e-mail */
   var env = CX.enviada, pergunta = env.passo ? el("div", { "class": "cumprir-junto", k: "conv-passo", role: "group", "aria-label": "O próximo passo está feito?" }, [
-    el("p", null, ["Esta resposta resolve o próximo passo? ", el("b", { text: env.passo })]),
-    el("div", { "class": "cumprir-bts" }, [botao([icone("check", 18), "Resolve"], { "class": "bt contorno pequeno", k: "conv-passo-sim", "aria-label": "Passo feito: " + env.passo }, function () {
+    el("p", null, ["Esta resposta cumpre o próximo passo? ", el("b", { text: env.passo })]),
+    el("div", { "class": "cumprir-bts" }, [botao([icone("check", 18), "Passo feito"], { "class": "bt contorno pequeno", k: "conv-passo-sim", "aria-label": "Passo feito: " + env.passo }, function () {
       var de = env.passo; env.passo = "";
       agir("POST", "/api/clientes/" + c.cliente.id + "/proximo", { feito: true, de: de }).catch(function () { atualizar(); });
     }), botao("Ainda não", { "class": "bt quieto pequeno", k: "conv-passo-nao" }, function () { env.passo = ""; atualizar(); })])]) : null;
