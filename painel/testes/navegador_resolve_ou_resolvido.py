@@ -3,7 +3,7 @@
 
 A Bia manda WhatsApp para a Aurora, que tem problema aberto. Depois do Mandei, a ficha pergunta se a mensagem cumpre o
 próximo passo e mostra o botão do problema. Os dois não podem parecer a mesma coisa: o do passo diz "Passo feito", o do
-problema diz "Problema resolvido", e a pergunta diz que o problema continua aberto. Toques de 44 px.
+problema segue "Resolvido" (cabe no celular), e a pergunta diz que o problema continua aberto e aponta o Resolvido. Toques de 44 px.
 
 Uso: python3 testes/navegador_resolve_ou_resolvido.py
 """
@@ -40,7 +40,7 @@ def rodar(b, largo, falhas):
     passo = pg.inner_text("[data-k=f-passo-feito]")
     conferir("Passo feito" in pg.inner_text("[data-k=f-passo-feito-sim]"), "o botão do passo não diz Passo feito: " + pg.inner_text("[data-k=f-passo-feito-sim]"))
     conferir("problema continua aberto" in passo, "a pergunta do passo não diz que o problema continua aberto: " + passo)
-    conferir(pg.inner_text("[data-k=f-resolvido]").strip() == "Problema resolvido", "o botão do problema não diz Problema resolvido")
+    conferir(pg.inner_text("[data-k=f-resolvido]").strip() == "Resolvido" and "Resolvido" in passo, "a pergunta do passo não aponta o Resolvido do problema")
     for sel in ("[data-k=f-passo-feito-sim]", "[data-k=f-resolvido]"):
         conferir(pg.locator(sel).bounding_box()["height"] >= 44, "toque menor que 44 px: " + sel)
     conferir(pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "a ficha rola de lado")
@@ -63,7 +63,7 @@ def main():
         print(f)
     if falhas:
         sys.exit(1)
-    print("Passo feito e Problema resolvido: tudo certo")
+    print("Passo feito e Resolvido: tudo certo")
 
 
 if __name__ == "__main__":
