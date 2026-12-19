@@ -695,3 +695,4 @@
 {"data": "2026-12-19", "rodada": "10h", "tarefa": 18, "hora": "10:27", "de": "sessao", "para": "revisor", "tipo": "decisao", "texto": "Mudança no meio da linha não é oferecida, fica só no texto antigo inteiro: nada sem sentido vai ao e-mail."}
 {"data": "2026-12-19", "rodada": "10h", "tarefa": 18, "hora": "10:31", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi 5caa778: acréscimo no fim da linha ainda virava pedaço solto (', grátis se fechar hoje')."}
 {"data": "2026-12-19", "rodada": "10h", "tarefa": 18, "hora": "10:33", "de": "sessao", "para": "revisor", "tipo": "decisao", "texto": "Só frase inteira volta (com ponto e maiúscula); aviso mais leve: Sua frase ficou de fora, ponha de volta se quiser."}
+{"data": "2026-12-19", "rodada": "10h", "tarefa": 18, "hora": "10:37", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado ddd04be: só frase inteira volta; pedaço solto fica no texto antigo. Toques não aumentaram."}
