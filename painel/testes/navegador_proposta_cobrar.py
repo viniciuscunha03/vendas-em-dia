@@ -77,7 +77,7 @@ def rodar(b, largo, falhas):
     conferir(textos == ["Rever proposta", "Encerrar", "Depois"], "botões da vencida: %s" % textos)
     conferir(not pg.locator("#agora-teste [data-k=ag-msg]").count(), "a vencida oferece mensagem pronta para cobrar")
     pg.evaluate("() => document.getElementById('agora-teste').remove()")
-    # revisor (18/12): a caixa abre Rever ou Encerrar; Rever leva à proposta, Encerrar tira do dia
+    # revisor (18/12): a caixa abre Rever ou Encerrar; Rever leva à proposta, Encerrar resolve (fica no dia como feita)
     marca.click()
     pg.wait_for_selector("[data-k=pr-encerrar]")
     conferir(pg.locator("[data-k=pr-rever]").count() == 1, "a folha da vencida sem Rever a proposta")
@@ -89,7 +89,8 @@ def rodar(b, largo, falhas):
     abrir_bloco(pg)
     pg.click("[data-k='marca:%s']" % iid)
     pg.click("[data-k=pr-encerrar]")
-    pg.wait_for_function("() => !H.D.todos.some(i => i.acao.tipo === 'rever_proposta')")
+    # sobra fechada em 19/12 (usuária de teste): encerrada, a linha fica no dia como feita, e não some
+    pg.wait_for_function("() => H.D.todos.some(i => i.acao.tipo === 'rever_proposta' && i.estado === 'feito')")
     pg.evaluate("() => { location.hash = '#/clientes/12'; }")
     pg.wait_for_selector("[data-k=f-proposta-enviada]")
     conferir("encerrada em 11/12" in pg.inner_text("[data-k=f-proposta-enviada]"), "a ficha não diz que a proposta foi encerrada: " + pg.inner_text("[data-k=f-proposta-enviada]"))
