@@ -29,6 +29,8 @@ TIPOS_CONTATO = {"ligacao", "whatsapp", "email", "reuniao", "anotacao"}
 # tarefa 18, etapa 3 (descoberta de 16/12): no máximo 3 cobranças sem resposta; cada uma pede uma novidade, não "viu a proposta?"
 # o pedido de orçamento na mensagem do cliente; as palavras começam por letra sem acento, para o \b valer igual no JavaScript
 PEDE_ORCAMENTO = re.compile(r"\b(or[cç]amentos?|or[cç]ar|cota[cç](?:ão|ões)|cotar|pre[cç]os?|tabela nova|quanto (?:custa|sai|fica|ficaria))(?![\wÀ-ÿ])", re.I)
+# tarefa 18, etapa 6: o motivo da recusa em um toque (descoberta de 16/12); a ordem é a dos mais comuns na descoberta
+MOTIVOS_RECUSA = ("Preço", "Prazo de entrega", "Comprou de outro", "Não precisa agora", "Sem resposta")
 ETAPAS_DE_PROPOSTA = ("Novo contato", "Em conversa", "Em atendimento")  # onde o Funil oferece Enviar proposta
 LIMITE_COBRANCAS = 3
 COBRANCA_NOVA = {1: ". Segunda cobrança: leve uma novidade, como prazo ou frete", 2: ". Última cobrança: leve uma novidade, como prazo ou frete"}
@@ -1139,6 +1141,13 @@ class Painel(Reunioes):
         if t == "problema":
             at = self.reg.um("atividades", a["atividade_id"])
             return "feito" if at and at["feito"] else "pendente"
+        if t in ("decidir_proposta", "rever_proposta") or t == "contato" and a.get("negocio_id"):
+            # tarefa 18 (usuária de teste, 18/12): encerrada, aceita ou recusada hoje, a proposta conta como feita no dia
+            n = self.reg.um("negocios", a["negocio_id"])
+            if n and n["etapa"] not in ("Proposta enviada", "Oferta enviada") and n["etapa_desde"] == hoje:
+                return "feito"
+            if t != "contato":
+                return "pendente"
         if t == "contato":
             ult = self.ultimo_contato(a["contato_id"])
             return "feito" if ult and ult[:10] == hoje and not self._so_a_reuniao(a["contato_id"], hoje) else "pendente"
@@ -1605,8 +1614,17 @@ class Painel(Reunioes):
         # revisor (18/12): vale a última mudança de etapa depois do envio; reaberta, deixa de estar encerrada
         etapas = [a for a in self.atividades_de(cid) if a["titulo"].startswith("Etapa: ") and enviada and a["quando"] >= enviada]
         fim = etapas[-1]["quando"] if etapas and etapas[-1]["titulo"] == "Etapa: Encerrado" else ""
+        # tarefa 18, etapa 6: aceita ou recusada, enquanto a última mudança de etapa for a do resultado (reaberta, some)
+        res = [a for a in self.atividades_de(cid) if enviada and a["quando"] >= enviada and a["titulo"].startswith(("Proposta aceita: ", "Proposta recusada: "))]
+        resultado = ""
+        if res and etapas:
+            r, ult = res[-1], etapas[-1]["titulo"]
+            if r["titulo"].startswith("Proposta aceita: ") and ult in ("Etapa: Ativo", "Etapa: Comprou"):
+                resultado = "aceita em %s por %s" % (u.ddmm(r["quando"]), r["titulo"][len("Proposta aceita: "):])
+            elif r["titulo"].startswith("Proposta recusada: ") and fim:
+                resultado, fim = "recusada em %s (%s)" % (u.ddmm(r["quando"]), r["titulo"][len("Proposta recusada: "):]), ""
         return {"rascunho": u.ddmm(rasc["salvo_em"]) if nova else "", "enviada": u.ddmm(enviada) if enviada else "",
-                "valor_rotulo": prop.rotulo(valor) if enviada else "", "encerrada": u.ddmm(fim) if fim else ""}
+                "valor_rotulo": prop.rotulo(valor) if enviada else "", "encerrada": u.ddmm(fim) if fim else "", "resultado": resultado}
 
     def propostas_em_aberto(self):
         """Tarefa 18, etapa 4 (decisão do Vini, 18/12 às 14h29): a tela Propostas. O que falta terminar (rascunho guardado ou
@@ -2433,9 +2451,41 @@ class Painel(Reunioes):
             raise Erro("Etapa desconhecida.")
         if etapa == n["etapa"]:
             return {"ok": True, "mensagem": "Já está em " + etapa, "desfazer": False}
-        with self.reg.grupo("Negócio movido"):
+        # usuária de teste (18/12): encerrar a proposta pela lista do dia conta no Feito
+        with self.reg.grupo("Negócio movido"), self._feito_fica_no_dia():
             self._mudar_etapa(n, etapa)
         return {"ok": True, "mensagem": "Movido para " + etapa, "desfazer": True}
+
+    def resultado_da_proposta(self, nid, corpo):
+        """Tarefa 18, etapa 6: a proposta foi aceita (com o valor final, que pode ser diferente do enviado) ou recusada (com o
+        motivo, em um toque). Aceita vai para Ativo (Comprou no roteiro do consumidor); recusada, para Encerrado. Desfazer volta
+        tudo. Igual na demonstração (resultadoDaProposta)."""
+        n = self.reg.um("negocios", nid)
+        if not n:
+            raise Erro("Negócio não encontrado.", 404)
+        if n["etapa"] not in ("Proposta enviada", "Oferta enviada"):
+            raise Erro("Este negócio não está com proposta enviada.", 409)
+        corpo = corpo if isinstance(corpo, dict) else {}
+        cid = self.reg.primeiro("negocio", nid, "contato")
+        if corpo.get("resultado") == "aceita":
+            valor = prop.centavos(corpo.get("valor")) if str(corpo.get("valor") or "").strip() else int(round(n["valor"] * 100))
+            if not valor:
+                raise Erro("Ponha o valor final da venda.")
+            etapa = "Comprou" if n["funil"] == "consumidor" else "Ativo"
+            titulo, msg = "Proposta aceita: " + prop.rotulo(valor), "Proposta aceita, " + prop.rotulo(valor)
+        elif corpo.get("resultado") == "recusada":
+            if corpo.get("motivo") not in MOTIVOS_RECUSA:
+                raise Erro("Escolha o motivo.")
+            valor, etapa = None, "Encerrado"
+            titulo = msg = "Proposta recusada: " + corpo["motivo"].lower()
+        else:
+            raise Erro("Diga se a proposta foi aceita ou recusada.")
+        with self.reg.grupo(msg), self._feito_fica_no_dia():
+            if valor is not None:
+                self.reg.atualizar("negocios", nid, {"valor": valor / 100})
+            self._mudar_etapa(n, etapa)
+            self.nova_atividade("anotacao", titulo, "", cid, negocio=nid)
+        return {"ok": True, "mensagem": msg, "desfazer": True}
 
     def _mudar_etapa(self, n, etapa):
         antes = n["etapa"]

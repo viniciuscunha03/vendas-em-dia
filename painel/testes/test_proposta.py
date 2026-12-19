@@ -137,13 +137,13 @@ class TestCondicoes(unittest.TestCase):
         # revisor (18/12): guardou outro rascunho depois de levar e antes de enviar; vale o total do e-mail que saiu
         chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, frete="500,00"))
         antes = chamar(self.p, "GET", "/api/clientes/1")[1]
-        self.assertEqual((antes["proposta"], antes["negocios"][0]["etapa"]), ({"rascunho": "07/12", "enviada": "", "valor_rotulo": "", "encerrada": ""}, "Em conversa"))
+        self.assertEqual((antes["proposta"], antes["negocios"][0]["etapa"]), ({"rascunho": "07/12", "enviada": "", "valor_rotulo": "", "encerrada": "", "resultado": ""}, "Em conversa"))
         st, r = chamar(self.p, "POST", "/api/caixa/%d/enviar" % cvid, {"corpo": texto})
         self.assertEqual(st, 200, r)
         self.assertNotIn("cumprir", r)  # a proposta não resolve o atraso da entrega (usuária de teste, 18/12)
         f = chamar(self.p, "GET", "/api/clientes/1")[1]
         # sobra de 18/12 (19/12): o frete de R$ 500,00 guardado depois de levar não saiu; segue como proposta nova
-        self.assertEqual(f["proposta"], {"rascunho": "07/12", "enviada": "07/12", "valor_rotulo": "R$ 5.210,00", "encerrada": ""})
+        self.assertEqual(f["proposta"], {"rascunho": "07/12", "enviada": "07/12", "valor_rotulo": "R$ 5.210,00", "encerrada": "", "resultado": ""})
         self.assertEqual([(n["etapa"], n["valor"]) for n in f["negocios"]], [("Proposta enviada", 5210.0)])
         chamar(self.p, "POST", "/api/desfazer", {})  # o Desfazer do e-mail volta o negócio junto
         f = chamar(self.p, "GET", "/api/clientes/1")[1]

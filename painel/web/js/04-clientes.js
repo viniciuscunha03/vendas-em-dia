@@ -191,7 +191,7 @@ function blocoPorQue(f, escreveu) {
     /* tarefa 18: montar a proposta a partir da ficha; quem pediu para não ser chamado não recebe proposta. Usuária de teste
        (18/12, duas vezes): no celular ficava lá embaixo e passava despercebido; vem logo depois das ações */
     /* tarefa 18, etapa 2 (usuária de teste, 18/12): a ficha diz quando a proposta saiu */
-    f.proposta && f.proposta.enviada ? el("p", { "class": "nota", k: "f-proposta-enviada", text: "Proposta de " + f.proposta.valor_rotulo + " enviada em " + f.proposta.enviada + (f.proposta.encerrada ? ", encerrada em " + f.proposta.encerrada : "") + "." }) : null,
+    f.proposta && f.proposta.enviada ? el("p", { "class": "nota", k: "f-proposta-enviada", text: "Proposta de " + f.proposta.valor_rotulo + " enviada em " + f.proposta.enviada + (f.proposta.resultado ? ", " + f.proposta.resultado : f.proposta.encerrada ? ", encerrada em " + f.proposta.encerrada : "") + "." }) : null,
     f.nao_chamar ? null : link([icone("nota", 18), f.proposta && f.proposta.rascunho ? "Continuar a proposta de " + f.proposta.rascunho : f.proposta && f.proposta.enviada ? "Montar outra proposta" : "Montar proposta"], "#/proposta/" + f.id,
       { "class": "bt contorno pequeno", k: "f-proposta" }),
     /* tarefa 11, etapa 2: a nota que o cliente deu (0 a 6 vira "Ligar" em Tarefas, com prazo de 2 dias úteis) */

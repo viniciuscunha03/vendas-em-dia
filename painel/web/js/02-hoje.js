@@ -119,7 +119,10 @@ function folhaProposta(it) {
   if (t === "decidir_proposta") ops = [encerrar, opcao("Esperar mais", "Lembra em uma semana", ir(function () { marcar(it.id, "feito", "Esperar mais: " + it.titulo); }), { k: "pr-esperar" })];
   else if (t === "rever_proposta") ops = [opcao("Rever", "Montar com validade nova", ir(function () { location.hash = "#/proposta/" + it.acao.contato_id; }), { k: "pr-rever" }), encerrar];
   else ops = [opcao("Cobrei, sem resposta", null, ir(function () { marcar(it.id, "sem_resposta", "Sem resposta: " + it.titulo); }), { k: "pr-sem" }),
-    opcao("Respondeu", null, ir(function () { marcar(it.id, "feito", "Respondeu: " + it.titulo); }), { k: "pr-respondeu" })];
+    opcao("Respondeu", null, ir(function () { marcar(it.id, "feito", "Respondeu: " + it.titulo); }), { k: "pr-respondeu" }),
+    /* tarefa 18, etapa 6: a resposta já é o sim ou o não */
+    opcao("Aceitou", "Registrar a venda", function () { folhaAceitou(it.acao.negocio_id, it.titulo, ""); }, { k: "pr-aceitou" }),
+    opcao("Recusou", "Dizer o motivo", function () { folhaRecusou(it.acao.negocio_id, it.titulo); }, { k: "pr-recusou" })];
   var nota = t === "contato" ? "Sem resposta, a proposta volta em uma semana. Respondeu, ela sai da cobrança." : "";
   abrirFolha(it.titulo, [el("p", { "class": "motivo", text: it.motivo }), nota ? el("p", { "class": "nota", text: nota }) : null, el("div", { "class": "opcoes" }, ops)]);
 }

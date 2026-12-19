@@ -242,7 +242,9 @@ class TestCobrancaComLimite(unittest.TestCase):
         for x in self.passos()[:-4]:
             chamar(p, *x)
         self.assertEqual(chamar(p, "POST", "/api/negocios/%d/etapa" % self.nid, {"etapa": "Encerrado"})[0], 200)
-        self.assertNotIn(12, propostas(chamar(p, "GET", "/api/hoje")[1]))
+        # usuária de teste (18/12, sobra fechada em 19/12): encerrada, a linha não some; fica no dia como feita e conta no Feito
+        self.assertEqual([i["estado"] for b in chamar(p, "GET", "/api/hoje")[1]["blocos"] if b["id"] == "b-propostas" for i in b["itens"]
+                          if i["acao"]["contato_id"] == 12], ["feito"])
         # usuária de teste (18/12): a ficha diz que a proposta foi encerrada; Desfazer volta a dizer só enviada
         self.assertEqual(chamar(p, "GET", "/api/clientes/12")[1]["proposta"]["encerrada"], "04/01")
         chamar(p, "POST", "/api/desfazer", {})

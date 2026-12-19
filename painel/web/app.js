@@ -736,7 +736,10 @@ function folhaProposta(it) {
   if (t === "decidir_proposta") ops = [encerrar, opcao("Esperar mais", "Lembra em uma semana", ir(function () { marcar(it.id, "feito", "Esperar mais: " + it.titulo); }), { k: "pr-esperar" })];
   else if (t === "rever_proposta") ops = [opcao("Rever", "Montar com validade nova", ir(function () { location.hash = "#/proposta/" + it.acao.contato_id; }), { k: "pr-rever" }), encerrar];
   else ops = [opcao("Cobrei, sem resposta", null, ir(function () { marcar(it.id, "sem_resposta", "Sem resposta: " + it.titulo); }), { k: "pr-sem" }),
-    opcao("Respondeu", null, ir(function () { marcar(it.id, "feito", "Respondeu: " + it.titulo); }), { k: "pr-respondeu" })];
+    opcao("Respondeu", null, ir(function () { marcar(it.id, "feito", "Respondeu: " + it.titulo); }), { k: "pr-respondeu" }),
+    /* tarefa 18, etapa 6: a resposta já é o sim ou o não */
+    opcao("Aceitou", "Registrar a venda", function () { folhaAceitou(it.acao.negocio_id, it.titulo, ""); }, { k: "pr-aceitou" }),
+    opcao("Recusou", "Dizer o motivo", function () { folhaRecusou(it.acao.negocio_id, it.titulo); }, { k: "pr-recusou" })];
   var nota = t === "contato" ? "Sem resposta, a proposta volta em uma semana. Respondeu, ela sai da cobrança." : "";
   abrirFolha(it.titulo, [el("p", { "class": "motivo", text: it.motivo }), nota ? el("p", { "class": "nota", text: nota }) : null, el("div", { "class": "opcoes" }, ops)]);
 }
@@ -2043,7 +2046,7 @@ function blocoPorQue(f, escreveu) {
     /* tarefa 18: montar a proposta a partir da ficha; quem pediu para não ser chamado não recebe proposta. Usuária de teste
        (18/12, duas vezes): no celular ficava lá embaixo e passava despercebido; vem logo depois das ações */
     /* tarefa 18, etapa 2 (usuária de teste, 18/12): a ficha diz quando a proposta saiu */
-    f.proposta && f.proposta.enviada ? el("p", { "class": "nota", k: "f-proposta-enviada", text: "Proposta de " + f.proposta.valor_rotulo + " enviada em " + f.proposta.enviada + (f.proposta.encerrada ? ", encerrada em " + f.proposta.encerrada : "") + "." }) : null,
+    f.proposta && f.proposta.enviada ? el("p", { "class": "nota", k: "f-proposta-enviada", text: "Proposta de " + f.proposta.valor_rotulo + " enviada em " + f.proposta.enviada + (f.proposta.resultado ? ", " + f.proposta.resultado : f.proposta.encerrada ? ", encerrada em " + f.proposta.encerrada : "") + "." }) : null,
     f.nao_chamar ? null : link([icone("nota", 18), f.proposta && f.proposta.rascunho ? "Continuar a proposta de " + f.proposta.rascunho : f.proposta && f.proposta.enviada ? "Montar outra proposta" : "Montar proposta"], "#/proposta/" + f.id,
       { "class": "bt contorno pequeno", k: "f-proposta" }),
     /* tarefa 11, etapa 2: a nota que o cliente deu (0 a 6 vira "Ligar" em Tarefas, com prazo de 2 dias úteis) */
@@ -3899,7 +3902,10 @@ function telaProposta(f) {
    Nova proposta, que pede o cliente (busca por nome) e abre a mesma tela de montar; abaixo, o que está em aberto: o que
    falta terminar e o que espera o cliente. Quem pediu para não ser chamado não aparece (o servidor já tira). */
 function linhaPropostas(x, href, b, alerta) {
-  return el("li", null, el("a", { "class": "lin pr-lin", href: href, k: "pr:" + (x.negocio_id ? "n" + x.negocio_id : "c" + x.contato_id) }, [
+  /* etapa 6: a proposta enviada abre as saídas (aceitou, recusou, ficha); a por terminar abre direto */
+  var attrs = { "class": "lin pr-lin", href: href, k: "pr:" + (x.negocio_id ? "n" + x.negocio_id : "c" + x.contato_id) };
+  if (x.negocio_id) attrs.on = { click: function (ev) { ev.preventDefault(); folhaDaProposta(x); } };
+  return el("li", null, el("a", attrs, [
     el("div", { "class": "tx" }, [
       el("div", { "class": "t1" }, [el("span", { "class": "nome", text: x.nome }), el("span", { "class": "q", text: x.valor_rotulo })]),
       el("div", { "class": "b" + (alerta ? " atrasado" : "") }, alerta ? [icone("alerta", 14), b] : [b])]),
@@ -3945,3 +3951,28 @@ TELAS.propostas = function () {
     ])];
   });
 };
+
+/* ------------------------------------------------------------------ aceita ou recusada (tarefa 18, etapa 6)
+   O motivo da recusa em um toque; aceita pede só o valor final, que pode ficar em branco (vale o da proposta).
+   A lista de motivos é a do servidor (MOTIVOS_RECUSA em servidor/nucleo.py; um teste confere que são iguais). */
+var MOTIVOS_RECUSA = ["Preço", "Prazo de entrega", "Comprou de outro", "Não precisa agora", "Sem resposta"];
+function folhaAceitou(nid, nome, valorRotulo) {
+  var valor = el("input", { type: "text", inputmode: "decimal", k: "ac-valor", autocomplete: "off", placeholder: valorRotulo ? valorRotulo.replace("R$ ", "") : "" });
+  var erro = erroCampo();
+  var ok = botao("Confirmar venda", { "class": "bt cheio", k: "ac-ok" }, function () {
+    enviarFolha(ok, erro, "POST", "/api/negocios/" + nid + "/proposta", { resultado: "aceita", valor: valor.value });
+  });
+  abrirFolha("Aceitou: " + nome, [campo("Valor final (R$)", valor), el("p", { "class": "nota", text: valorRotulo ? "Em branco, fica o valor da proposta: " + valorRotulo + "." : "Em branco, fica o valor da proposta." }), erro, ok]);
+}
+function folhaRecusou(nid, nome) {
+  abrirFolha("Recusou: " + nome, [el("p", { "class": "nota", text: "Por quê? Um toque registra e tira das propostas em aberto." }),
+    el("div", { "class": "opcoes" }, MOTIVOS_RECUSA.map(function (m) {
+      return opcao(m, null, function () { fecharFolha(); agir("POST", "/api/negocios/" + nid + "/proposta", { resultado: "recusada", motivo: m }); }, { k: "rc:" + m });
+    }))]);
+}
+function folhaDaProposta(x) {
+  abrirFolha(x.nome, [el("p", { "class": "motivo", text: x.valor_rotulo + ". " + x.situacao }), el("div", { "class": "opcoes" }, [
+    opcao("Aceitou", "Registrar a venda com o valor final", function () { folhaAceitou(x.negocio_id, x.nome, x.valor_rotulo); }, { k: "pr-aceitou" }),
+    opcao("Recusou", "Dizer o motivo em um toque", function () { folhaRecusou(x.negocio_id, x.nome); }, { k: "pr-recusou" }),
+    opcao("Ver a ficha", null, function () { fecharFolha(); location.hash = "#/clientes/" + x.contato_id; }, { k: "pr-ficha" })])]);
+}

@@ -735,6 +735,11 @@
     if (t === "tarefa") { x = um("atividades", a.atividade_id); return x && x.feito ? "feito" : "pendente"; }
     if (t === "cobranca") { x = um("combinados", a.combinado_id); return x && (x.cumprido || x.cobrado_em.slice(0, 10) === h) ? "feito" : "pendente"; }
     if (t === "problema") { x = um("atividades", a.atividade_id); return x && x.feito ? "feito" : "pendente"; }
+    if (t === "decidir_proposta" || t === "rever_proposta" || t === "contato" && a.negocio_id) {  /* igual ao servidor: a proposta resolvida hoje conta */
+      x = um("negocios", a.negocio_id);
+      if (x && x.etapa !== "Proposta enviada" && x.etapa !== "Oferta enviada" && x.etapa_desde === h) return "feito";
+      if (t !== "contato") return "pendente";
+    }
     if (t === "contato") { x = ultimoContato(a.contato_id); return x && x.slice(0, 10) === h && !soAReuniao(a.contato_id, h) ? "feito" : "pendente"; }
     return "pendente";
   }
@@ -1499,8 +1504,29 @@
     var n = um("negocios", id); if (!n) throw new Erro("Negócio não encontrado.", 404);
     if (FUNIS[n.funil].indexOf(b.etapa) < 0) throw new Erro("Etapa desconhecida.");
     if (b.etapa === n.etapa) return { ok: true, mensagem: "Já está em " + b.etapa, desfazer: false };
-    grupo("Negócio movido", function () { mudarEtapa(n, b.etapa); });
+    grupo("Negócio movido", function () { feitoFicaNoDia(function () { mudarEtapa(n, b.etapa); }); });  /* igual ao servidor: conta no Feito */
     return { ok: true, mensagem: "Movido para " + b.etapa, desfazer: true };
+  }
+  var MOTIVOS_RECUSA = ["Preço", "Prazo de entrega", "Comprou de outro", "Não precisa agora", "Sem resposta"];
+  function resultadoDaProposta(id, c) {  /* igual a nucleo.resultado_da_proposta (tarefa 18, etapa 6) */
+    var n = um("negocios", id); if (!n) throw new Erro("Negócio não encontrado.", 404);
+    if (n.etapa !== "Proposta enviada" && n.etapa !== "Oferta enviada") throw new Erro("Este negócio não está com proposta enviada.", 409);
+    c = c && typeof c === "object" ? c : {};
+    var cid = primeiro("negocio", n.id, "contato"), valor, etapa, titulo, msg;
+    if (c.resultado === "aceita") {
+      valor = String(c.valor == null ? "" : c.valor).trim() ? propCentavos(c.valor) : Math.round(n.valor * 100);
+      if (!valor) throw new Erro("Ponha o valor final da venda.");
+      etapa = n.funil === "consumidor" ? "Comprou" : "Ativo"; titulo = "Proposta aceita: " + propRotulo(valor); msg = "Proposta aceita, " + propRotulo(valor);
+    } else if (c.resultado === "recusada") {
+      if (MOTIVOS_RECUSA.indexOf(c.motivo) < 0) throw new Erro("Escolha o motivo.");
+      valor = null; etapa = "Encerrado"; titulo = msg = "Proposta recusada: " + c.motivo.toLowerCase();
+    } else throw new Erro("Diga se a proposta foi aceita ou recusada.");
+    grupo(msg, function () { feitoFicaNoDia(function () {
+      if (valor !== null) atualizar("negocios", n.id, { valor: valor / 100 });
+      mudarEtapa(um("negocios", n.id), etapa);
+      novaAtividade("anotacao", titulo, "", cid, n.id);
+    }); });
+    return { ok: true, mensagem: msg, desfazer: true };
   }
 
   /* ------------------------------------------------------------ Pós-reunião */
@@ -2920,7 +2946,13 @@
     var nova = !!rasc && (!enviada || rasc.salvo_em > enviada || !!rasc.mudou_depois);  /* igual ao servidor */
     var et = atividadesDe(cid).filter(function (a) { return a.titulo.indexOf("Etapa: ") === 0 && enviada && a.quando >= enviada; });  /* igual ao servidor */
     var fim = et.length && et[et.length - 1].titulo === "Etapa: Encerrado" ? et[et.length - 1].quando : "";
-    return { rascunho: nova ? ddmm(rasc.salvo_em) : "", enviada: enviada ? ddmm(enviada) : "", valor_rotulo: enviada ? propRotulo(valor) : "", encerrada: fim ? ddmm(fim) : "" };
+    var res = atividadesDe(cid).filter(function (a) { return enviada && a.quando >= enviada && (a.titulo.indexOf("Proposta aceita: ") === 0 || a.titulo.indexOf("Proposta recusada: ") === 0); }), resultado = "";
+    if (res.length && et.length) {  /* igual ao servidor: vale enquanto a última mudança de etapa for a do resultado */
+      var r = res[res.length - 1], ult = et[et.length - 1].titulo;
+      if (r.titulo.indexOf("Proposta aceita: ") === 0 && (ult === "Etapa: Ativo" || ult === "Etapa: Comprou")) resultado = "aceita em " + ddmm(r.quando) + " por " + r.titulo.slice(17);
+      else if (r.titulo.indexOf("Proposta recusada: ") === 0 && fim) { resultado = "recusada em " + ddmm(r.quando) + " (" + r.titulo.slice(19) + ")"; fim = ""; }
+    }
+    return { rascunho: nova ? ddmm(rasc.salvo_em) : "", enviada: enviada ? ddmm(enviada) : "", valor_rotulo: enviada ? propRotulo(valor) : "", encerrada: fim ? ddmm(fim) : "", resultado: resultado };
   }
   function propostasEmAberto() {  /* igual a nucleo.propostas_em_aberto (tarefa 18, etapa 4) */
     var h = hoje(), livres = {}, terminar = [], respondeu = [], esperando = [];
@@ -3046,6 +3078,7 @@
     ["POST", /^\/api\/atividades\/(\d+)\/pessoal$/, function (q, c, i) { return pessoalConfirmar(i, c); }],
     ["GET", /^\/api\/funil$/, function (q) { return funil(q.funil || "lojistas"); }],
     ["POST", /^\/api\/negocios\/(\d+)\/etapa$/, function (q, c, i) { return moverNegocio(i, c); }],
+    ["POST", /^\/api\/negocios\/(\d+)\/proposta$/, function (q, c, i) { return resultadoDaProposta(i, c); }],
     ["GET", /^\/api\/pos\/(\d+)$/, function (q, c, i) { return pos(i); }],
     ["POST", /^\/api\/pos\/(\d+)\/confirmar$/, function (q, c, i) { return posConfirmar(i, c); }],
     ["POST", /^\/api\/pos\/(\d+)\/ficha$/, function (q, c, i) { return posParaFicha(i, c); }],

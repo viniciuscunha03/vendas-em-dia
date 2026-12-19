@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-yJOiP+uHKHgIR/mTZ1cQJqaKPaGtnWyuY7FwdTeRNqM='; style-src 'sha256-1/Ygd6lNpzjzQnJ0dNN7efJYRw52qfb5tblp2D8MaKo='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ozB6khYkkVlcc1a91mZOBVpwuDhT5D04h1t38ReXT/A='; style-src 'sha256-1/Ygd6lNpzjzQnJ0dNN7efJYRw52qfb5tblp2D8MaKo='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2090,6 +2090,11 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     if (t === "tarefa") { x = um("atividades", a.atividade_id); return x && x.feito ? "feito" : "pendente"; }
     if (t === "cobranca") { x = um("combinados", a.combinado_id); return x && (x.cumprido || x.cobrado_em.slice(0, 10) === h) ? "feito" : "pendente"; }
     if (t === "problema") { x = um("atividades", a.atividade_id); return x && x.feito ? "feito" : "pendente"; }
+    if (t === "decidir_proposta" || t === "rever_proposta" || t === "contato" && a.negocio_id) {  /* igual ao servidor: a proposta resolvida hoje conta */
+      x = um("negocios", a.negocio_id);
+      if (x && x.etapa !== "Proposta enviada" && x.etapa !== "Oferta enviada" && x.etapa_desde === h) return "feito";
+      if (t !== "contato") return "pendente";
+    }
     if (t === "contato") { x = ultimoContato(a.contato_id); return x && x.slice(0, 10) === h && !soAReuniao(a.contato_id, h) ? "feito" : "pendente"; }
     return "pendente";
   }
@@ -2854,8 +2859,29 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var n = um("negocios", id); if (!n) throw new Erro("Negócio não encontrado.", 404);
     if (FUNIS[n.funil].indexOf(b.etapa) < 0) throw new Erro("Etapa desconhecida.");
     if (b.etapa === n.etapa) return { ok: true, mensagem: "Já está em " + b.etapa, desfazer: false };
-    grupo("Negócio movido", function () { mudarEtapa(n, b.etapa); });
+    grupo("Negócio movido", function () { feitoFicaNoDia(function () { mudarEtapa(n, b.etapa); }); });  /* igual ao servidor: conta no Feito */
     return { ok: true, mensagem: "Movido para " + b.etapa, desfazer: true };
+  }
+  var MOTIVOS_RECUSA = ["Preço", "Prazo de entrega", "Comprou de outro", "Não precisa agora", "Sem resposta"];
+  function resultadoDaProposta(id, c) {  /* igual a nucleo.resultado_da_proposta (tarefa 18, etapa 6) */
+    var n = um("negocios", id); if (!n) throw new Erro("Negócio não encontrado.", 404);
+    if (n.etapa !== "Proposta enviada" && n.etapa !== "Oferta enviada") throw new Erro("Este negócio não está com proposta enviada.", 409);
+    c = c && typeof c === "object" ? c : {};
+    var cid = primeiro("negocio", n.id, "contato"), valor, etapa, titulo, msg;
+    if (c.resultado === "aceita") {
+      valor = String(c.valor == null ? "" : c.valor).trim() ? propCentavos(c.valor) : Math.round(n.valor * 100);
+      if (!valor) throw new Erro("Ponha o valor final da venda.");
+      etapa = n.funil === "consumidor" ? "Comprou" : "Ativo"; titulo = "Proposta aceita: " + propRotulo(valor); msg = "Proposta aceita, " + propRotulo(valor);
+    } else if (c.resultado === "recusada") {
+      if (MOTIVOS_RECUSA.indexOf(c.motivo) < 0) throw new Erro("Escolha o motivo.");
+      valor = null; etapa = "Encerrado"; titulo = msg = "Proposta recusada: " + c.motivo.toLowerCase();
+    } else throw new Erro("Diga se a proposta foi aceita ou recusada.");
+    grupo(msg, function () { feitoFicaNoDia(function () {
+      if (valor !== null) atualizar("negocios", n.id, { valor: valor / 100 });
+      mudarEtapa(um("negocios", n.id), etapa);
+      novaAtividade("anotacao", titulo, "", cid, n.id);
+    }); });
+    return { ok: true, mensagem: msg, desfazer: true };
   }
 
   /* ------------------------------------------------------------ Pós-reunião */
@@ -4275,7 +4301,13 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var nova = !!rasc && (!enviada || rasc.salvo_em > enviada || !!rasc.mudou_depois);  /* igual ao servidor */
     var et = atividadesDe(cid).filter(function (a) { return a.titulo.indexOf("Etapa: ") === 0 && enviada && a.quando >= enviada; });  /* igual ao servidor */
     var fim = et.length && et[et.length - 1].titulo === "Etapa: Encerrado" ? et[et.length - 1].quando : "";
-    return { rascunho: nova ? ddmm(rasc.salvo_em) : "", enviada: enviada ? ddmm(enviada) : "", valor_rotulo: enviada ? propRotulo(valor) : "", encerrada: fim ? ddmm(fim) : "" };
+    var res = atividadesDe(cid).filter(function (a) { return enviada && a.quando >= enviada && (a.titulo.indexOf("Proposta aceita: ") === 0 || a.titulo.indexOf("Proposta recusada: ") === 0); }), resultado = "";
+    if (res.length && et.length) {  /* igual ao servidor: vale enquanto a última mudança de etapa for a do resultado */
+      var r = res[res.length - 1], ult = et[et.length - 1].titulo;
+      if (r.titulo.indexOf("Proposta aceita: ") === 0 && (ult === "Etapa: Ativo" || ult === "Etapa: Comprou")) resultado = "aceita em " + ddmm(r.quando) + " por " + r.titulo.slice(17);
+      else if (r.titulo.indexOf("Proposta recusada: ") === 0 && fim) { resultado = "recusada em " + ddmm(r.quando) + " (" + r.titulo.slice(19) + ")"; fim = ""; }
+    }
+    return { rascunho: nova ? ddmm(rasc.salvo_em) : "", enviada: enviada ? ddmm(enviada) : "", valor_rotulo: enviada ? propRotulo(valor) : "", encerrada: fim ? ddmm(fim) : "", resultado: resultado };
   }
   function propostasEmAberto() {  /* igual a nucleo.propostas_em_aberto (tarefa 18, etapa 4) */
     var h = hoje(), livres = {}, terminar = [], respondeu = [], esperando = [];
@@ -4401,6 +4433,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     ["POST", /^\/api\/atividades\/(\d+)\/pessoal$/, function (q, c, i) { return pessoalConfirmar(i, c); }],
     ["GET", /^\/api\/funil$/, function (q) { return funil(q.funil || "lojistas"); }],
     ["POST", /^\/api\/negocios\/(\d+)\/etapa$/, function (q, c, i) { return moverNegocio(i, c); }],
+    ["POST", /^\/api\/negocios\/(\d+)\/proposta$/, function (q, c, i) { return resultadoDaProposta(i, c); }],
     ["GET", /^\/api\/pos\/(\d+)$/, function (q, c, i) { return pos(i); }],
     ["POST", /^\/api\/pos\/(\d+)\/confirmar$/, function (q, c, i) { return posConfirmar(i, c); }],
     ["POST", /^\/api\/pos\/(\d+)\/ficha$/, function (q, c, i) { return posParaFicha(i, c); }],
@@ -5213,7 +5246,10 @@ function folhaProposta(it) {
   if (t === "decidir_proposta") ops = [encerrar, opcao("Esperar mais", "Lembra em uma semana", ir(function () { marcar(it.id, "feito", "Esperar mais: " + it.titulo); }), { k: "pr-esperar" })];
   else if (t === "rever_proposta") ops = [opcao("Rever", "Montar com validade nova", ir(function () { location.hash = "#/proposta/" + it.acao.contato_id; }), { k: "pr-rever" }), encerrar];
   else ops = [opcao("Cobrei, sem resposta", null, ir(function () { marcar(it.id, "sem_resposta", "Sem resposta: " + it.titulo); }), { k: "pr-sem" }),
-    opcao("Respondeu", null, ir(function () { marcar(it.id, "feito", "Respondeu: " + it.titulo); }), { k: "pr-respondeu" })];
+    opcao("Respondeu", null, ir(function () { marcar(it.id, "feito", "Respondeu: " + it.titulo); }), { k: "pr-respondeu" }),
+    /* tarefa 18, etapa 6: a resposta já é o sim ou o não */
+    opcao("Aceitou", "Registrar a venda", function () { folhaAceitou(it.acao.negocio_id, it.titulo, ""); }, { k: "pr-aceitou" }),
+    opcao("Recusou", "Dizer o motivo", function () { folhaRecusou(it.acao.negocio_id, it.titulo); }, { k: "pr-recusou" })];
   var nota = t === "contato" ? "Sem resposta, a proposta volta em uma semana. Respondeu, ela sai da cobrança." : "";
   abrirFolha(it.titulo, [el("p", { "class": "motivo", text: it.motivo }), nota ? el("p", { "class": "nota", text: nota }) : null, el("div", { "class": "opcoes" }, ops)]);
 }
@@ -6520,7 +6556,7 @@ function blocoPorQue(f, escreveu) {
     /* tarefa 18: montar a proposta a partir da ficha; quem pediu para não ser chamado não recebe proposta. Usuária de teste
        (18/12, duas vezes): no celular ficava lá embaixo e passava despercebido; vem logo depois das ações */
     /* tarefa 18, etapa 2 (usuária de teste, 18/12): a ficha diz quando a proposta saiu */
-    f.proposta && f.proposta.enviada ? el("p", { "class": "nota", k: "f-proposta-enviada", text: "Proposta de " + f.proposta.valor_rotulo + " enviada em " + f.proposta.enviada + (f.proposta.encerrada ? ", encerrada em " + f.proposta.encerrada : "") + "." }) : null,
+    f.proposta && f.proposta.enviada ? el("p", { "class": "nota", k: "f-proposta-enviada", text: "Proposta de " + f.proposta.valor_rotulo + " enviada em " + f.proposta.enviada + (f.proposta.resultado ? ", " + f.proposta.resultado : f.proposta.encerrada ? ", encerrada em " + f.proposta.encerrada : "") + "." }) : null,
     f.nao_chamar ? null : link([icone("nota", 18), f.proposta && f.proposta.rascunho ? "Continuar a proposta de " + f.proposta.rascunho : f.proposta && f.proposta.enviada ? "Montar outra proposta" : "Montar proposta"], "#/proposta/" + f.id,
       { "class": "bt contorno pequeno", k: "f-proposta" }),
     /* tarefa 11, etapa 2: a nota que o cliente deu (0 a 6 vira "Ligar" em Tarefas, com prazo de 2 dias úteis) */
@@ -8376,7 +8412,10 @@ function telaProposta(f) {
    Nova proposta, que pede o cliente (busca por nome) e abre a mesma tela de montar; abaixo, o que está em aberto: o que
    falta terminar e o que espera o cliente. Quem pediu para não ser chamado não aparece (o servidor já tira). */
 function linhaPropostas(x, href, b, alerta) {
-  return el("li", null, el("a", { "class": "lin pr-lin", href: href, k: "pr:" + (x.negocio_id ? "n" + x.negocio_id : "c" + x.contato_id) }, [
+  /* etapa 6: a proposta enviada abre as saídas (aceitou, recusou, ficha); a por terminar abre direto */
+  var attrs = { "class": "lin pr-lin", href: href, k: "pr:" + (x.negocio_id ? "n" + x.negocio_id : "c" + x.contato_id) };
+  if (x.negocio_id) attrs.on = { click: function (ev) { ev.preventDefault(); folhaDaProposta(x); } };
+  return el("li", null, el("a", attrs, [
     el("div", { "class": "tx" }, [
       el("div", { "class": "t1" }, [el("span", { "class": "nome", text: x.nome }), el("span", { "class": "q", text: x.valor_rotulo })]),
       el("div", { "class": "b" + (alerta ? " atrasado" : "") }, alerta ? [icone("alerta", 14), b] : [b])]),
@@ -8422,6 +8461,31 @@ TELAS.propostas = function () {
     ])];
   });
 };
+
+/* ------------------------------------------------------------------ aceita ou recusada (tarefa 18, etapa 6)
+   O motivo da recusa em um toque; aceita pede só o valor final, que pode ficar em branco (vale o da proposta).
+   A lista de motivos é a do servidor (MOTIVOS_RECUSA em servidor/nucleo.py; um teste confere que são iguais). */
+var MOTIVOS_RECUSA = ["Preço", "Prazo de entrega", "Comprou de outro", "Não precisa agora", "Sem resposta"];
+function folhaAceitou(nid, nome, valorRotulo) {
+  var valor = el("input", { type: "text", inputmode: "decimal", k: "ac-valor", autocomplete: "off", placeholder: valorRotulo ? valorRotulo.replace("R$ ", "") : "" });
+  var erro = erroCampo();
+  var ok = botao("Confirmar venda", { "class": "bt cheio", k: "ac-ok" }, function () {
+    enviarFolha(ok, erro, "POST", "/api/negocios/" + nid + "/proposta", { resultado: "aceita", valor: valor.value });
+  });
+  abrirFolha("Aceitou: " + nome, [campo("Valor final (R$)", valor), el("p", { "class": "nota", text: valorRotulo ? "Em branco, fica o valor da proposta: " + valorRotulo + "." : "Em branco, fica o valor da proposta." }), erro, ok]);
+}
+function folhaRecusou(nid, nome) {
+  abrirFolha("Recusou: " + nome, [el("p", { "class": "nota", text: "Por quê? Um toque registra e tira das propostas em aberto." }),
+    el("div", { "class": "opcoes" }, MOTIVOS_RECUSA.map(function (m) {
+      return opcao(m, null, function () { fecharFolha(); agir("POST", "/api/negocios/" + nid + "/proposta", { resultado: "recusada", motivo: m }); }, { k: "rc:" + m });
+    }))]);
+}
+function folhaDaProposta(x) {
+  abrirFolha(x.nome, [el("p", { "class": "motivo", text: x.valor_rotulo + ". " + x.situacao }), el("div", { "class": "opcoes" }, [
+    opcao("Aceitou", "Registrar a venda com o valor final", function () { folhaAceitou(x.negocio_id, x.nome, x.valor_rotulo); }, { k: "pr-aceitou" }),
+    opcao("Recusou", "Dizer o motivo em um toque", function () { folhaRecusou(x.negocio_id, x.nome); }, { k: "pr-recusou" }),
+    opcao("Ver a ficha", null, function () { fecharFolha(); location.hash = "#/clientes/" + x.contato_id; }, { k: "pr-ficha" })])]);
+}
 </script>
 </body>
 </html>
