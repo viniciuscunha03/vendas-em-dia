@@ -49,9 +49,19 @@ class TestMensagemPelaHistoria(unittest.TestCase):
         chamar(p, "POST", "/api/clientes/12/registrar", {"tipo": "ligacao", "resultado": "respondeu", "texto": "Vai pensar"})
         self.assertIn("Faz um tempo", chamar(p, "GET", "/api/clientes/12/whatsapp")[1]["texto"])  # respondeu: não cobra a proposta
 
+    def test_problema_no_dia_oferece_a_mensagem(self):
+        """Usuária de teste (19/12): no cartão Agora, o problema da Aurora tinha Ligar e não a mensagem pronta."""
+        p = apoio.painel()
+        its = {i["id"]: i for b in chamar(p, "GET", "/api/hoje")[1]["blocos"] for i in b["itens"]}
+        self.assertTrue(its["p-15"]["mensagem"])
+        with p.reg.sem_diario():
+            p.reg.atualizar("contatos", 1, {"nao_chamar": 1})
+        its = {i["id"]: i for b in chamar(p, "GET", "/api/hoje")[1]["blocos"] for i in b["itens"]}
+        self.assertFalse(its["p-15"]["mensagem"])  # quem pediu para não ser chamado não recebe mensagem
+
     @unittest.skipUnless(shutil.which("node"), "sem node")
     def test_igual_na_demonstracao(self):
-        passos = [["GET", "/api/clientes/1/whatsapp"], ["GET", "/api/clientes/12/whatsapp"]] + MANDAR + [
+        passos = [["GET", "/api/hoje"], ["GET", "/api/clientes/1/whatsapp"], ["GET", "/api/clientes/12/whatsapp"]] + MANDAR + [
             ["POST", "/api/relogio", {"dias": 7}], ["GET", "/api/clientes/12/whatsapp"],
             ["POST", "/api/clientes/12/registrar", {"tipo": "ligacao", "resultado": "sem_resposta", "texto": "Não atendeu"}],
             ["POST", "/api/relogio", {"dias": 8}], ["GET", "/api/clientes/12/whatsapp"], ["POST", "/api/relogio", {"dias": 25}],

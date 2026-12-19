@@ -745,7 +745,9 @@ class Painel(Reunioes):
                             sem_contato(a["corpo"] or a["titulo"]) if cid and self.nao_chamar(self.reg.um("contatos", cid)) else (a["corpo"] or a["titulo"]),
                             "urgente" if prazo["urgente"] else "hoje", 15,
                             {"tipo": "problema", "atividade_id": a["id"], "contato_id": cid},
-                            prazo["prazo_rotulo"]))
+                            prazo["prazo_rotulo"],
+                            # usuária de teste (19/12): o cartão Agora do problema da Aurora não tinha a mensagem pronta (etapa 7)
+                            a["resultado"] == "problema" and bool(cid) and not self.nao_chamar(self.reg.um("contatos", cid))))
         bloco("b-problemas", "problema", "Problemas abertos", ini, its)
 
         its, espera_mao = [], []

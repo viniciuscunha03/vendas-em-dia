@@ -499,7 +499,7 @@
       var nomeCli = cli ? cli.nome : "cliente"; /* etapa 2: nota de 0 a 6 é ligar para o cliente (igual ao servidor) */
       its.push(item("p-" + a.id, a.resultado === "detrator" ? "Ligar para " + nomeCli + ": " + a.titulo.toLowerCase() : "Resolver o problema de " + nomeCli, cid && naoChamarDe(um("contatos", cid)) ? semContato(a.corpo || a.titulo) : (a.corpo || a.titulo), prazo.urgente ? "urgente" : "hoje", 15,
         { tipo: "problema", atividade_id: a.id, contato_id: cid },
-        prazo.prazo_rotulo));
+        prazo.prazo_rotulo, a.resultado === "problema" && !!cid && !naoChamarDe(um("contatos", cid))));  /* igual ao servidor: a mensagem pronta do problema */
     });
     bloco("b-problemas", "problema", "Problemas abertos", ini, its);
     its = []; var deComb = tarefasDeCombinado(), esperaMao = [];
