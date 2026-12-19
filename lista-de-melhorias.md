@@ -56,7 +56,7 @@ Horário de Brasília. Fábrica nova desde 11/12 às 12h51 (decisão do Vini): u
 - Estado: entregue (aprovada pelo Vini em 11/12 às 16h28, recado na Sala) (histórico em arquivo/lista-de-melhorias-ate-2026-12-12.md)
 - Objetivo: o painel inteiro com o design system novo (bloco DESIGN SYSTEM de `painel/web/estilo.css`, explicado em `painel/web/css/LEIA-ME-design.md`), tema claro e escuro, celular primeiro.
 - Telas aprovadas pelo Vini em 17/12: Início, Tarefas (desde 18/12), Caixa de entrada (desde 18/12), Agenda (desde 15/12), Reuniões (desde 18/12), Clientes (desde 18/12), Funil (desde 11/12), Bem-estar (desde 15/12), Números do mês, Conexões (desde 11/12).
-- Telas com mudança nova esperando o Vini: Propostas, Funil, Caixa de entrada, Tarefas, Clientes.
+- Telas com mudança nova esperando o Vini: Propostas, Funil, Caixa de entrada, Tarefas, Clientes, Início.
 
 ### 17. Descoberta de 16/12: Envio de Proposta
 - Origem: pedido do Vini em 15/12 às 16h08
