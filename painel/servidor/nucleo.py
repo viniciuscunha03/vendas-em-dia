@@ -31,6 +31,7 @@ TIPOS_CONTATO = {"ligacao", "whatsapp", "email", "reuniao", "anotacao"}
 PEDE_ORCAMENTO = re.compile(r"\b(or[cç]amentos?|or[cç]ar|cota[cç](?:ão|ões)|cotar|pre[cç]os?|tabela nova|quanto (?:custa|sai|fica|ficaria))(?![\wÀ-ÿ])", re.I)
 # tarefa 18, etapa 6: o motivo da recusa em um toque (descoberta de 16/12); a ordem é a dos mais comuns na descoberta
 MOTIVOS_RECUSA = ("Preço", "Prazo de entrega", "Comprou de outro", "Não precisa agora", "Sem resposta")
+ETAPAS_ANTES_DA_PROPOSTA = ("Parado", "Novo contato", "Em conversa", "Em atendimento")  # a proposta enviada muda a etapa do cliente
 ETAPAS_DE_PROPOSTA = ("Novo contato", "Em conversa", "Em atendimento")  # onde o Funil oferece Enviar proposta
 LIMITE_COBRANCAS = 3
 COBRANCA_NOVA = {1: ". Segunda cobrança: leve uma novidade, como prazo ou frete", 2: ". Última cobrança: leve uma novidade, como prazo ou frete"}
@@ -1571,7 +1572,8 @@ class Painel(Reunioes):
                     self.reg.atualizar("conversas", cv["id"], {"estado": "aguardando"})
         # sobra de 18/12 (usuária de teste): com a proposta aberta, a ficha dizia Parado e "Nenhum próximo passo". O cliente vai
         # para a etapa da proposta. O passo vazio fica vazio: a cobrança da proposta já vem sozinha em Tarefas aos 7 dias
-        if c["etapa"] != "Encerrado":
+        # revisor (19/12): só quem ainda não comprava muda; Ativo, Comprou, Em retomada e Em reativação ficam como estão
+        if c["etapa"] in ETAPAS_ANTES_DA_PROPOSTA:
             self.reg.atualizar("contatos", cid, {"etapa": etapa})
         # descoberta de 16/12 (revisor, 18/12): enviada, o "Enviar a proposta" some e o próximo contato fica marcado
         passo = self.proximo_do_cliente(c)[0] or ""

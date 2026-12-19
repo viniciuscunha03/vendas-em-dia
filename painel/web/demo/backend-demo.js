@@ -2963,7 +2963,7 @@
       var deles = todos("mensagens", function (m) { return m.conversa_id === cv.id && !m.minha; }, porChaves("quando", "id"));
       if (deles.length && PEDE_ORCAMENTO.test(deles[deles.length - 1].corpo || "")) atualizar("conversas", cv.id, { estado: "aguardando" });
     });
-    if (c.etapa !== "Encerrado") atualizar("contatos", cid, { etapa: etapa });  /* igual ao servidor: a ficha deixa de dizer Parado */
+    if (["Parado", "Novo contato", "Em conversa", "Em atendimento"].indexOf(c.etapa) >= 0) atualizar("contatos", cid, { etapa: etapa });  /* igual ao servidor: só quem ainda não comprava */
     var passo = proximoDoCliente(um("contatos", cid))[0] || "";  /* igual ao servidor: o "Enviar a proposta" some */
     if (/^\s*(enviar|mandar)\b.*\b(proposta|tabela|or[cç]amento)/i.test(passo)) mudarProximoDoCliente(cid, "Acompanhar a proposta de " + ddmm(hoje()), maisDias(hoje(), REGRAS.dias_proposta_aberta));
   }

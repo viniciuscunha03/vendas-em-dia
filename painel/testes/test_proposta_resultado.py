@@ -127,8 +127,23 @@ class TestResultadoDaProposta(unittest.TestCase):
         self.assertEqual(self.p.reg.um("contatos", 12)["etapa"], "Proposta enviada")
         chamar(self.p, "POST", "/api/desfazer", {})
         self.assertEqual((self.p.reg.um("contatos", 12)["etapa"], chamar(self.p, "GET", "/api/clientes/12")[1]["proximo_passo"]), ("Parado", ""))
+        # revisor (19/12): quem compra (Marta, Ativo) ou está em retomada (Rita) não muda de etapa, nem ao enviar nem ao recusar
+        p = apoio.painel()
+        for cid in (1, 7):
+            antes = p.reg.um("contatos", cid)["etapa"]
+            chamar(p, "POST", "/api/clientes/%d/proposta/rascunho" % cid, dict(PROPOSTA, itens=[{"codigo": "SC-03", "quantidade": 100}]))
+            cv = chamar(p, "POST", "/api/clientes/%d/proposta/email" % cid, {})[1]["conversa_id"]
+            chamar(p, "POST", "/api/caixa/%d/enviar" % cv, {"corpo": "Segue a proposta."})
+            self.assertEqual(p.reg.um("contatos", cid)["etapa"], antes, cid)
+            nid = [n for n in chamar(p, "GET", "/api/clientes/%d" % cid)[1]["negocios"] if n["etapa"] == "Proposta enviada"][0]["id"]
+            chamar(p, "POST", "/api/negocios/%d/proposta" % nid, {"resultado": "recusada", "motivo": "Preço"})
+            self.assertEqual(p.reg.um("contatos", cid)["etapa"], antes, cid)
+        self.assertEqual([p.reg.um("contatos", i)["etapa"] for i in (1, 7)], ["Ativo", "Em retomada"])
         if shutil.which("node"):
-            passos = MANDAR + [["GET", "/api/clientes/12"], ["GET", "/api/hoje"], ["POST", "/api/desfazer", {}], ["GET", "/api/clientes/12"]]
+            passos = MANDAR + [["GET", "/api/clientes/12"], ["GET", "/api/hoje"], ["POST", "/api/desfazer", {}], ["GET", "/api/clientes/12"],
+                               ["POST", "/api/clientes/1/proposta/rascunho", dict(PROPOSTA, itens=[{"codigo": "SC-03", "quantidade": 100}])],
+                               ["POST", "/api/clientes/1/proposta/email", {}], ["POST", "/api/caixa/14/enviar", {"corpo": "Segue a proposta."}],
+                               ["GET", "/api/clientes/1"], ["POST", "/api/negocios/1/proposta", {"resultado": "recusada", "motivo": "Preço"}], ["GET", "/api/clientes/1"]]
             p = apoio.painel()
             self.assertEqual([chamar(p, *x)[1] for x in passos], js_passos(passos))
 
