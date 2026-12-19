@@ -374,7 +374,8 @@ class Painel(Reunioes):
         self._cliente_para_proposta(cid)
         tabela = self._tabela_de_precos()
         c = self.contato(cid)
-        rasc = self.reg.pref("proposta:%d" % cid)
+        # sobra de 18/12: rascunho que já saiu não volta como se fosse a proposta em montagem; a ficha diz Montar outra
+        rasc = self.reg.pref("proposta:%d" % cid) if self._proposta_da_ficha(cid)["rascunho"] else None
         cond = {"chegada": "", "pagamento": "", "validade": ""}
         if rasc:
             itens, frete = rasc["itens"], rasc["frete"]
@@ -383,6 +384,7 @@ class Painel(Reunioes):
             ps = [{"data": p["data"], "itens": json.loads(p["itens"])} for p in self.pedidos_de(cid)]
             itens, frete = prop.itens_sugeridos(ps, tabela, self.hoje(), u.dias_entre), 0
         conta = self._giro_na_proposta(cid, prop.calcular(itens, None, tabela, self.regras.get("pedido_minimo_centavos", 0), frete_centavos=frete))
+        prop.avisar_datas(conta, cond["chegada"], cond["validade"])
         falta = prop.faltam(conta, cond, self.hoje())
         return {"cliente_id": cid, "itens": itens, "conta": conta, "tabela_em_rotulo": u.ddmmaaaa(tabela["em"]) if tabela.get("em") else "",
                 "rascunho": {"salvo_em_rotulo": u.rotulo_quando(rasc["salvo_em"], self.hoje())} if rasc else None,
@@ -407,8 +409,12 @@ class Painel(Reunioes):
         """A conta da proposta que ela está montando. Não grava nada; o preço vem sempre da tabela, nunca do corpo."""
         self._cliente_para_proposta(cid)
         corpo = corpo if isinstance(corpo, dict) else {}
-        return self._giro_na_proposta(cid, prop.calcular(corpo.get("itens") or [], corpo.get("frete"), self._tabela_de_precos(),
-                                                         self.regras.get("pedido_minimo_centavos", 0)))
+        conta = self._giro_na_proposta(cid, prop.calcular(corpo.get("itens") or [], corpo.get("frete"), self._tabela_de_precos(),
+                                                          self.regras.get("pedido_minimo_centavos", 0)))
+        try:  # data estranha aqui só não avisa; quem recusa é o guardar
+            return prop.avisar_datas(conta, u.data_valida(corpo.get("chegada")), u.data_valida(corpo.get("validade")))
+        except Erro:
+            return conta
 
     def guardar_proposta(self, cid, corpo):
         """Guarda o rascunho da proposta (fora do Desfazer: é rascunho, como o texto de um e-mail). Não envia nada."""
@@ -417,8 +423,13 @@ class Painel(Reunioes):
         conta = prop.calcular(corpo.get("itens") or [], corpo.get("frete"), self._tabela_de_precos(), self.regras.get("pedido_minimo_centavos", 0))
         cond = prop.condicoes(corpo, self.hoje(), u.data_valida, u.limpo)
         itens = [{"codigo": x["codigo"], "produto": x["produto"], "quantidade": x["quantidade"]} for x in conta["itens"]]
-        self.reg.definir_pref("proposta:%d" % cid, {"itens": itens, "frete": conta["frete"], "condicoes": cond, "salvo_em": self.agora()})
-        return {"ok": True, "mensagem": "Rascunho da proposta guardado. Nada foi enviado", "desfazer": False, "conta": self._giro_na_proposta(cid, conta)}
+        antes = self.reg.pref("proposta:%d" % cid) or {}
+        novo = {"itens": itens, "frete": conta["frete"], "condicoes": cond, "salvo_em": self.agora()}
+        if antes.get("levado_em"):  # guarda quando foi levado ao e-mail: o que mudar depois ainda não saiu
+            novo["levado_em"] = antes["levado_em"]
+        self.reg.definir_pref("proposta:%d" % cid, novo)
+        conta = prop.avisar_datas(self._giro_na_proposta(cid, conta), cond["chegada"], cond["validade"])
+        return {"ok": True, "mensagem": "Rascunho da proposta guardado. Nada foi enviado", "desfazer": False, "conta": conta}
 
     def proposta_para_email(self, cid):
         """Leva o texto da proposta guardada para o e-mail do cliente, como rascunho na Caixa. Quem envia é ela, lá,
@@ -436,6 +447,7 @@ class Painel(Reunioes):
                 with self.reg.grupo("Proposta trocada no e-mail"):
                     self.reg.atualizar("conversas", cv["id"], {"rascunho": p["texto"], "proposta_centavos": p["conta"]["total"],
                                                                 "proposta_validade": p["condicoes"]["validade"]})
+                self._marcar_levado(cid)
                 return {"ok": True, "mensagem": "Proposta trocada na Caixa. Confira e toque em Enviar", "desfazer": True, "conversa_id": cv["id"]}
         # revisor (18/12): conversa nova, com o assunto da proposta, e não a resposta da reunião
         c_ = self.reg.um("contatos", cid)
@@ -445,7 +457,13 @@ class Painel(Reunioes):
                                                   "outro_email": c_["email"], "rascunho": p["texto"], "rascunho_dia": "", "origem": "proposta",
                                                   "proposta_centavos": p["conta"]["total"], "proposta_validade": p["condicoes"]["validade"]})
             self.reg.associar("conversa", cvid, "contato", cid)
+        self._marcar_levado(cid)
         return {"ok": True, "mensagem": "Proposta no e-mail, como rascunho. Confira e toque em Enviar", "desfazer": True, "conversa_id": cvid}
+
+    def _marcar_levado(self, cid):
+        """O rascunho foi levado ao e-mail agora (fora do Desfazer, como o rascunho)."""
+        rasc = self.reg.pref("proposta:%d" % cid)
+        self.reg.definir_pref("proposta:%d" % cid, dict(rasc, levado_em=self.agora()))
 
     def descartar_proposta(self, cid):
         self.contato(cid)
@@ -457,14 +475,34 @@ class Painel(Reunioes):
         return ps[-1] if ps else None
 
     def respondeu_desde(self, cid, desde):
-        """O cliente respondeu a partir de `desde` (AAAA-MM-DD): e-mail dele numa conversa ou contato com resposta.
-        Igual na demonstração (respondeuDesde)."""
-        if any(a["resultado"] == "respondeu" and a["quando"][:10] >= desde for a in self.atividades_de(cid)):
+        """O cliente respondeu a partir de `desde`: e-mail dele numa conversa ou contato com resposta. `desde` é um dia
+        (AAAA-MM-DD, vale o dia inteiro) ou um momento (AAAA-MM-DDTHH:MM: o e-mail dele tem de ser depois; o contato
+        registrado vale no mesmo minuto). Igual na demonstração (respondeuDesde)."""
+        dia = len(desde) <= 10
+        if any(a["resultado"] == "respondeu" and (a["quando"][:10] if dia else a["quando"]) >= desde for a in self.atividades_de(cid)):
             return True
         for i in self.reg.associados("contato", cid, "conversa"):
-            if any(not m["minha"] and m["quando"][:10] >= desde for m in self.reg.todos("mensagens", "conversa_id=?", (i,), "quando, id")):
+            if any(not m["minha"] and (m["quando"][:10] >= desde if dia else m["quando"] > desde)
+                   for m in self.reg.todos("mensagens", "conversa_id=?", (i,), "quando, id")):
                 return True
         return False
+
+    def _desde_da_proposta(self, cid, n):
+        """Sobra de 18/12: o e-mail do cliente no mesmo dia, antes do envio, contava como resposta. Se a proposta saiu pelo
+        painel no dia em que o negócio mudou de etapa, conta a partir do minuto do envio. Igual na demonstração."""
+        t = self._enviada_em(cid)
+        return t if t and t[:10] == n["etapa_desde"] else n["etapa_desde"]
+
+    def _enviada_em(self, cid):
+        """O momento do último envio de proposta ao cliente (vazio se nenhum)."""
+        enviada = ""
+        for i in self.reg.associados("contato", cid, "conversa"):
+            cv = self.reg.um("conversas", i)
+            if cv and cv["origem"] == "proposta":
+                ms = [m["quando"] for m in self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id") if m["minha"]]
+                if ms and ms[-1] > enviada:
+                    enviada = ms[-1]
+        return enviada
 
     def atividades_de(self, cid):
         ids = self.reg.associados("contato", cid, "atividade")
@@ -832,7 +870,7 @@ class Painel(Reunioes):
             dias = u.dias_entre(n["etapa_desde"], hoje)
             cid = self.reg.primeiro("negocio", n["id"], "contato")
             c = livres.get(cid)
-            if not c or self.respondeu_desde(cid, n["etapa_desde"]):
+            if not c or self.respondeu_desde(cid, self._desde_da_proposta(cid, n)):
                 continue
             # tarefa 18, etapa 3 (descoberta de 16/12, Bistrô): quem já respondeu depois da proposta não aparece para cobrar.
             # Lembra aos 7 dias da proposta ou da última cobrança, ou uma vez até 2 dias antes de vencer; no máximo 3 cobranças
@@ -1556,7 +1594,8 @@ class Painel(Reunioes):
                 ms = [m for m in self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id") if m["minha"]]
                 if ms and ms[-1]["quando"] > enviada:
                     enviada, valor = ms[-1]["quando"], cv["proposta_centavos"]
-        nova = bool(rasc) and (not enviada or rasc["salvo_em"] > enviada)
+        # sobra de 18/12: rascunho mudado depois de levar ao e-mail, e antes do envio, segue sendo proposta nova
+        nova = bool(rasc) and (not enviada or rasc["salvo_em"] > enviada or rasc["salvo_em"] > rasc.get("levado_em", rasc["salvo_em"]))
         # usuária de teste (18/12): encerrada em Tarefas, a ficha ainda dizia só "enviada"
         # revisor (18/12): vale a última mudança de etapa depois do envio; reaberta, deixa de estar encerrada
         etapas = [a for a in self.atividades_de(cid) if a["titulo"].startswith("Etapa: ") and enviada and a["quando"] >= enviada]
@@ -1596,7 +1635,7 @@ class Painel(Reunioes):
             val, dias = self._validade_enviada(cid), u.dias_entre(n["etapa_desde"], hoje)
             # revisor (19/12): quem respondeu não está "esperando o cliente"; quem deve agora é a vendedora
             enviada, grupo, alerta = "Enviada hoje" if dias <= 0 else "Enviada em " + u.ddmm(n["etapa_desde"]), esperando, False
-            if self.respondeu_desde(cid, n["etapa_desde"]):
+            if self.respondeu_desde(cid, self._desde_da_proposta(cid, n)):
                 situacao, grupo = enviada + ". O cliente respondeu depois", respondeu
             elif val and val < hoje:
                 situacao, alerta = enviada + ". Venceu em " + u.ddmm(val), True

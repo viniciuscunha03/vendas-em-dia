@@ -112,7 +112,8 @@ def calcular(itens, frete, tabela, pedido_minimo_centavos=0, frete_centavos=None
     avisos = []
     if linhas and not trava and pedido_minimo_centavos and subtotal < pedido_minimo_centavos:
         avisos.append("Abaixo do pedido mínimo da empresa (%s): faltam %s." % (rotulo(pedido_minimo_centavos), rotulo(pedido_minimo_centavos - subtotal)))
-    return {"itens": linhas, "subtotal": subtotal, "subtotal_rotulo": rotulo(subtotal), "frete": frete_c, "frete_rotulo": rotulo(frete_c),
+    # sobra de 18/12: frete zero diz que é grátis, na tela e no texto do cliente
+    return {"itens": linhas, "subtotal": subtotal, "subtotal_rotulo": rotulo(subtotal), "frete": frete_c, "frete_rotulo": rotulo(frete_c) if frete_c else "Grátis",
             "total": subtotal + frete_c, "total_rotulo": rotulo(subtotal + frete_c), "tabela_em": (tabela or {}).get("em", ""),
             "trava": trava, "avisos": avisos}
 
@@ -167,6 +168,13 @@ def faltam(conta, cond, hoje):
     return f
 
 
+def avisar_datas(conta, chegada, validade):
+    """Sobra de 18/12: a proposta que vence antes de a mercadoria chegar só avisa (pode ser de propósito). Junta em avisos."""
+    if chegada and validade and validade < chegada:
+        conta["avisos"].append("Vale até %s, antes da chegada em %s: confira as datas." % (_dm(validade)[:5], _dm(chegada)[:5]))
+    return conta
+
+
 def _dm(d):
     return "%s/%s/%s" % (d[8:10], d[5:7], d[0:4])
 
@@ -178,8 +186,7 @@ def texto(pessoa, empresa, vendedor, conta, cond):
     for x in conta["itens"]:  # usuária de teste (18/12): "1.000 Caixa para presente" ficava sem plural
         q = "{:,}".format(x["quantidade"]).replace(",", ".")
         linhas.append("- %s: %s %s a %s, %s" % (x["produto"], q, "unidade" if x["quantidade"] == 1 else "unidades", x["preco_rotulo"], x["valor_rotulo"]))
-    if conta["frete"]:
-        linhas.append("Frete: " + conta["frete_rotulo"])
+    linhas.append("Frete: " + (conta["frete_rotulo"] if conta["frete"] else "grátis"))
     linhas += ["Total: " + conta["total_rotulo"], "", "Chegada: até %s." % _dm(cond["chegada"]), "Pagamento: %s." % cond["pagamento"].rstrip("."),
                "Proposta válida até %s." % _dm(cond["validade"]), "", "%s, %s" % (vendedor, empresa)]
     return "\n".join(linhas)

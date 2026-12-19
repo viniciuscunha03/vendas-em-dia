@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qRuwn+7XJhxTCtro+9CUQpnf8ZMRNz1VIiDhH/A2Aqs='; style-src 'sha256-1/Ygd6lNpzjzQnJ0dNN7efJYRw52qfb5tblp2D8MaKo='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8pTOPTflKfoB+AOiEA/JAXyl7MgddIt7Qu00+rJR0Uc='; style-src 'sha256-1/Ygd6lNpzjzQnJ0dNN7efJYRw52qfb5tblp2D8MaKo='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -1694,12 +1694,23 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     });
     return val;
   }
-  function respondeuDesde(cid, desde) {  /* igual a respondeu_desde */
-    if (atividadesDe(cid).some(function (a) { return a.resultado === "respondeu" && String(a.quando).slice(0, 10) >= desde; })) return true;
+  function respondeuDesde(cid, desde) {  /* igual a respondeu_desde: um dia vale inteiro; um momento, só o que veio depois */
+    var dia = desde.length <= 10;
+    if (atividadesDe(cid).some(function (a) { return a.resultado === "respondeu" && (dia ? String(a.quando).slice(0, 10) : String(a.quando)) >= desde; })) return true;
     return associados("contato", cid, "conversa").some(function (i) {
-      return todos("mensagens", function (m) { return m.conversa_id === i && !m.minha && String(m.quando).slice(0, 10) >= desde; }).length > 0;
+      return todos("mensagens", function (m) { return m.conversa_id === i && !m.minha && (dia ? String(m.quando).slice(0, 10) >= desde : String(m.quando) > desde); }).length > 0;
     });
   }
+  function enviadaEm(cid) {  /* igual a _enviada_em */
+    var t = "";
+    associados("contato", cid, "conversa").forEach(function (i) {
+      var cv = um("conversas", i); if (!cv || cv.origem !== "proposta") return;
+      var ms = todos("mensagens", function (m) { return m.conversa_id === cv.id && m.minha; }, porChaves("quando", "id"));
+      if (ms.length && ms[ms.length - 1].quando > t) t = ms[ms.length - 1].quando;
+    });
+    return t;
+  }
+  function desdeDaProposta(cid, n) { var t = enviadaEm(cid); return t && t.slice(0, 10) === n.etapa_desde ? t : n.etapa_desde; }  /* igual a _desde_da_proposta */
   function atividadesDe(cid) { return associados("contato", cid, "atividade").map(function (i) { return um("atividades", i); }).filter(Boolean).sort(porChaves("quando", "id")); }
   function ultimoContato(cid) { var a = atividadesDe(cid); for (var i = a.length - 1; i >= 0; i--) if (eContato(a[i])) return a[i].quando; return ""; }
   function contatoPorEmail(email) { email = String(email || "").trim().toLowerCase(); if (!email) return null; var l = todos("contatos"); for (var i = 0; i < l.length; i++) if (l[i].email.toLowerCase() === email) return l[i]; return null; }
@@ -1925,7 +1936,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     todos("negocios", function (n) { return n.etapa === "Proposta enviada" || n.etapa === "Oferta enviada"; }, porChaves("etapa_desde", "id")).forEach(function (n) {
       var dias = diasEntre(n.etapa_desde, h), cid = primeiro("negocio", n.id, "contato");
       var c = livres[cid]; /* só quem pode ser chamado (igual ao servidor) */
-      if (!c || respondeuDesde(cid, n.etapa_desde)) return;  /* tarefa 18, etapa 3 */
+      if (!c || respondeuDesde(cid, desdeDaProposta(cid, n))) return;  /* tarefa 18, etapa 3 */
       /* igual ao servidor: 7 dias da proposta ou da última cobrança, uma vez perto de vencer, no máximo 3 cobranças */
       var val = validadeEnviada(cid), vence = val ? diasEntre(h, val) : null, cob = cobrancasDaProposta(cid, n.etapa_desde, h);
       var vencida = vence !== null && vence < 0, perto = vence !== null && vence <= 2 && dias >= 1 && (vencida || cob.ultima < maisDias(val, -2));
@@ -4197,7 +4208,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     if (fc > PROP.MAX_FRETE) throw new Erro("Frete alto demais: confira o valor.");
     var sub = linhas.reduce(function (s, x) { return s + (x.valor == null ? 0 : x.valor); }, 0), avisos = [];
     if (linhas.length && !trava.length && minimo && sub < minimo) avisos.push("Abaixo do pedido mínimo da empresa (" + propRotulo(minimo) + "): faltam " + propRotulo(minimo - sub) + ".");
-    return { itens: linhas, subtotal: sub, subtotal_rotulo: propRotulo(sub), frete: fc, frete_rotulo: propRotulo(fc), total: sub + fc, total_rotulo: propRotulo(sub + fc),
+    return { itens: linhas, subtotal: sub, subtotal_rotulo: propRotulo(sub), frete: fc, frete_rotulo: fc ? propRotulo(fc) : "Grátis", total: sub + fc, total_rotulo: propRotulo(sub + fc),
       tabela_em: tab.em || "", trava: trava, avisos: avisos };
   }
   function propCondicoes(c, h) {  /* igual a proposta.condicoes */
@@ -4218,11 +4229,15 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     if (cond.validade && cond.validade < h) f.push("A proposta venceu em " + ddmmaaaa(cond.validade) + ": reveja os preços e a validade.");
     return f;
   }
+  function propAvisarDatas(conta, chegada, validade) {  /* igual a proposta.avisar_datas */
+    if (chegada && validade && validade < chegada) conta.avisos.push("Vale até " + ddmmaaaa(validade).slice(0, 5) + ", antes da chegada em " + ddmmaaaa(chegada).slice(0, 5) + ": confira as datas.");
+    return conta;
+  }
   function propTexto(pessoa, conta, cond) {  /* igual a proposta.texto */
     var nome = String(pessoa || "").split(/\s+/).filter(Boolean)[0] || "";
     var l = ["Oi" + (nome ? ", " + nome : "") + "! Tudo bem?", "", "Segue a proposta da " + F.empresa + ":"];
     conta.itens.forEach(function (x) { l.push("- " + x.produto + ": " + String(x.quantidade).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " " + (x.quantidade === 1 ? "unidade" : "unidades") + " a " + x.preco_rotulo + ", " + x.valor_rotulo); });
-    if (conta.frete) l.push("Frete: " + conta.frete_rotulo);
+    l.push("Frete: " + (conta.frete ? conta.frete_rotulo : "grátis"));
     l.push("Total: " + conta.total_rotulo, "", "Chegada: até " + ddmmaaaa(cond.chegada) + ".", "Pagamento: " + cond.pagamento.replace(/\.+$/, "") + ".",
       "Proposta válida até " + ddmmaaaa(cond.validade) + ".", "", F.vendedor + ", " + F.empresa);
     return l.join("\n");
@@ -4253,7 +4268,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       var ms = todos("mensagens", function (m) { return m.conversa_id === cv.id && m.minha; }, porChaves("quando", "id"));
       if (ms.length && ms[ms.length - 1].quando > enviada) { enviada = ms[ms.length - 1].quando; valor = cv.proposta_centavos; }
     });
-    var nova = !!rasc && (!enviada || rasc.salvo_em > enviada);
+    var nova = !!rasc && (!enviada || rasc.salvo_em > enviada || rasc.salvo_em > (rasc.levado_em || rasc.salvo_em));  /* igual ao servidor */
     var et = atividadesDe(cid).filter(function (a) { return a.titulo.indexOf("Etapa: ") === 0 && enviada && a.quando >= enviada; });  /* igual ao servidor */
     var fim = et.length && et[et.length - 1].titulo === "Etapa: Encerrado" ? et[et.length - 1].quando : "";
     return { rascunho: nova ? ddmm(rasc.salvo_em) : "", enviada: enviada ? ddmm(enviada) : "", valor_rotulo: enviada ? propRotulo(valor) : "", encerrada: fim ? ddmm(fim) : "" };
@@ -4276,7 +4291,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       if (!livres[cid]) return;
       var val = validadeEnviada(cid), dias = diasEntre(n.etapa_desde, h), situacao, alerta = false, grupo = esperando;
       var enviada = dias <= 0 ? "Enviada hoje" : "Enviada em " + ddmm(n.etapa_desde);
-      if (respondeuDesde(cid, n.etapa_desde)) { situacao = enviada + ". O cliente respondeu depois"; grupo = respondeu; }
+      if (respondeuDesde(cid, desdeDaProposta(cid, n))) { situacao = enviada + ". O cliente respondeu depois"; grupo = respondeu; }
       else if (val && val < h) { situacao = enviada + ". Venceu em " + ddmm(val); alerta = true; }
       else situacao = dias <= 0 ? enviada : enviada + ", sem resposta há " + plural(dias, "dia", "dias");
       if (val && val >= h) situacao += ". Vale até " + ddmm(val);
@@ -4289,10 +4304,11 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
   function propCliente(cid) { var c = contato(cid); if (naoChamarDe(c)) throw new Erro("Este cliente pediu para não ser chamado: sem proposta.", 409); return c; }
   function proposta(cid) {  /* igual a nucleo.proposta */
     var c = propCliente(cid);
-    var tab = propTabela(), rasc = pref("proposta:" + cid, null), itens, frete, cond = { chegada: "", pagamento: "", validade: "" };
+    var tab = propTabela(), rasc = propostaDaFicha(cid).rascunho ? pref("proposta:" + cid, null) : null, itens, frete, cond = { chegada: "", pagamento: "", validade: "" };
     if (rasc) { itens = rasc.itens; frete = rasc.frete; Object.keys(cond).forEach(function (k) { if (rasc.condicoes && rasc.condicoes[k]) cond[k] = rasc.condicoes[k]; }); }
     else { itens = propSugeridos(cid, tab, hoje()); frete = 0; }
     var conta = propGiro(cid, propCalcular(itens, null, tab, REGRAS.pedido_minimo_centavos || 0, frete));
+    propAvisarDatas(conta, cond.chegada, cond.validade);
     var falta = propFaltam(conta, cond, hoje());
     return { cliente_id: +cid, itens: itens, conta: conta, tabela_em_rotulo: tab.em ? ddmmaaaa(tab.em) : "",
       rascunho: rasc ? { salvo_em_rotulo: rotuloQuando(rasc.salvo_em, hoje()) } : null,
@@ -4305,13 +4321,19 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     conta.itens.forEach(function (x) { var y = g[x.produto]; if (y && x.quantidade > 3 * y.por_mes) conta.giro[x.codigo] = numeroRotulo(x.quantidade) + " é " + numeroRotulo(Math.floor(x.quantidade * 10 / y.por_mes) / 10) + " vezes o que o cliente gira: " + y.por_mes_rotulo + ". Se fizer sentido, ofereça menos ou entrega dividida."; });
     return conta;
   }
-  function calcularProposta(cid, c) { propCliente(cid); c = c && typeof c === "object" ? c : {}; return propGiro(cid, propCalcular(c.itens || [], c.frete, propTabela(), REGRAS.pedido_minimo_centavos || 0)); }
+  function calcularProposta(cid, c) {
+    propCliente(cid); c = c && typeof c === "object" ? c : {};
+    var conta = propGiro(cid, propCalcular(c.itens || [], c.frete, propTabela(), REGRAS.pedido_minimo_centavos || 0));
+    try { return propAvisarDatas(conta, dataValida(c.chegada), dataValida(c.validade)); } catch (e) { if (e instanceof Erro) return conta; throw e; }  /* igual ao servidor */
+  }
   function guardarProposta(cid, c) {
     propCliente(cid); c = c && typeof c === "object" ? c : {};
     var conta = propCalcular(c.itens || [], c.frete, propTabela(), REGRAS.pedido_minimo_centavos || 0);
     var cond = propCondicoes(c, hoje());
+    var antes = pref("proposta:" + cid, null) || {};
     S.prefs["proposta:" + cid] = { itens: conta.itens.map(function (x) { return { codigo: x.codigo, produto: x.produto, quantidade: x.quantidade }; }), frete: conta.frete, condicoes: cond, salvo_em: agora() };
-    return { ok: true, mensagem: "Rascunho da proposta guardado. Nada foi enviado", desfazer: false, conta: propGiro(cid, conta) };
+    if (antes.levado_em) S.prefs["proposta:" + cid].levado_em = antes.levado_em;  /* igual ao servidor */
+    return { ok: true, mensagem: "Rascunho da proposta guardado. Nada foi enviado", desfazer: false, conta: propAvisarDatas(propGiro(cid, conta), cond.chegada, cond.validade) };
   }
   function propostaParaEmail(cid) {  /* igual a nucleo.proposta_para_email */
     var c = propCliente(cid), p = proposta(cid);
@@ -4320,14 +4342,17 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var ja = associados("contato", +cid, "conversa").map(function (i) { return um("conversas", i); }).filter(function (cv) { return cv && cv.origem === "proposta" && cv.rascunho; })[0];
     if (ja) {  /* igual ao servidor: levar de novo troca o texto */
       grupo("Proposta trocada no e-mail", function () { atualizar("conversas", ja.id, { rascunho: p.texto, proposta_centavos: p.conta.total, proposta_validade: p.condicoes.validade }); });
+      marcarLevado(cid);
       return { ok: true, mensagem: "Proposta trocada na Caixa. Confira e toque em Enviar", desfazer: true, conversa_id: ja.id };
     }
     var id; grupo("Proposta levada ao e-mail", function () {
       id = inserir("conversas", { gmail_thread_id: "", assunto: "Proposta " + F.empresa, categoria: "principal", estado: "precisa", ultima_em: agora(), outro_nome: c.nome, outro_email: c.email, rascunho: p.texto, rascunho_dia: "", origem: "proposta", proposta_centavos: p.conta.total, proposta_validade: p.condicoes.validade });
       associar("conversa", id, "contato", +cid);
     });
+    marcarLevado(cid);
     return { ok: true, mensagem: "Proposta no e-mail, como rascunho. Confira e toque em Enviar", desfazer: true, conversa_id: id };
   }
+  function marcarLevado(cid) { S.prefs["proposta:" + cid] = Object.assign({}, pref("proposta:" + cid, null), { levado_em: agora() }); }  /* igual a _marcar_levado */
   function descartarProposta(cid) { contato(cid); S.prefs["proposta:" + cid] = null; return { ok: true, mensagem: "Rascunho da proposta descartado", desfazer: false }; }
   var ROTAS = [
     ["GET", /^\/api\/inicio$/, function (q) { return inicio(); }],

@@ -2,12 +2,18 @@
 O que falta terminar (rascunho ou e-mail na Caixa), o que espera o cliente e quem pode receber proposta. Servidor e
 demonstração dão o mesmo resultado."""
 import shutil
+from datetime import timedelta
 import unittest
 
 from testes import apoio
 from testes.apoio import chamar
 from testes.test_ficha_combinado import js_passos
 from testes.test_proposta_cobrar import PROPOSTA
+
+
+def andar(p, minutos):
+    base = p.relogio
+    p.relogio = lambda: base() + timedelta(minutes=minutos)
 
 
 def linha(lista, cid):
@@ -84,12 +90,64 @@ class TestTelaPropostas(unittest.TestCase):
         chamar(p, "POST", "/api/desfazer", {})
         self.assertEqual(chamar(p, "GET", "/api/caixa/2")[1]["estado"], "precisa")
 
+    def test_email_do_cliente_antes_do_envio_nao_e_resposta(self):
+        """Sobra de 18/12 (idade 1): a Rita escreveu às 07h48 e a proposta saiu depois, no mesmo dia; aquele e-mail não
+        é resposta à proposta, e aos 7 dias ela aparece para cobrar."""
+        p = apoio.painel()
+        chamar(p, "POST", "/api/clientes/7/proposta/rascunho", dict(PROPOSTA, itens=[{"codigo": "SC-03", "quantidade": 100}]))
+        cv = chamar(p, "POST", "/api/clientes/7/proposta/email", {})[1]["conversa_id"]
+        chamar(p, "POST", "/api/caixa/%d/enviar" % cv, {"corpo": "Segue a proposta."})
+        self.assertIsNone(linha(chamar(p, "GET", "/api/propostas")[1]["respondeu"], 7))
+        chamar(p, "POST", "/api/relogio", {"dias": 7})
+        self.assertEqual(linha(chamar(p, "GET", "/api/propostas")[1]["esperando"], 7)["situacao"], "Enviada em 07/12, sem resposta há 7 dias. Vale até 30/12")
+        h = chamar(p, "GET", "/api/hoje")[1]
+        self.assertTrue(any(i["acao"].get("contato_id") == 7 and "Proposta sem resposta há 7 dias" in i["motivo"] for b in h["blocos"] for i in b["itens"]))
+
+    def test_rascunho_mudado_depois_de_levar_segue_como_proposta_nova(self):
+        """Sobra de 18/12 (idade 1): guardou de novo depois de levar ao e-mail e antes de enviar; a montagem abria esse
+        rascunho, mas a ficha dizia Montar outra. Sem mudança depois de levar, o rascunho saiu e a montagem recomeça."""
+        p = apoio.painel()
+        chamar(p, "POST", "/api/clientes/12/proposta/rascunho", PROPOSTA)
+        cv = chamar(p, "POST", "/api/clientes/12/proposta/email", {})[1]["conversa_id"]
+        andar(p, 5)
+        chamar(p, "POST", "/api/clientes/12/proposta/rascunho", dict(PROPOSTA, frete="70,00"))
+        andar(p, 5)
+        chamar(p, "POST", "/api/caixa/%d/enviar" % cv, {"corpo": "Segue a proposta."})
+        f = chamar(p, "GET", "/api/clientes/12")[1]["proposta"]
+        self.assertEqual((f["rascunho"], f["enviada"]), ("07/12", "07/12"))
+        self.assertEqual(chamar(p, "GET", "/api/clientes/12/proposta")[1]["conta"]["frete_rotulo"], "R$ 70,00")
+        p = apoio.painel()
+        chamar(p, "POST", "/api/clientes/12/proposta/rascunho", PROPOSTA)
+        cv = chamar(p, "POST", "/api/clientes/12/proposta/email", {})[1]["conversa_id"]
+        chamar(p, "POST", "/api/caixa/%d/enviar" % cv, {"corpo": "Segue a proposta."})
+        self.assertEqual(chamar(p, "GET", "/api/clientes/12")[1]["proposta"]["rascunho"], "")
+        self.assertIsNone(chamar(p, "GET", "/api/clientes/12/proposta")[1]["rascunho"])
+
+    def test_frete_zero_e_validade_antes_da_chegada(self):
+        """Sobras de 18/12 (idade 1): frete zero não dizia se é grátis; vencer antes de a mercadoria chegar não avisava."""
+        p = apoio.painel()
+        corpo = dict(PROPOSTA, frete="", chegada="2026-12-20", validade="2026-12-15")
+        c = chamar(p, "POST", "/api/clientes/12/proposta/calcular", corpo)[1]
+        self.assertEqual(c["frete_rotulo"], "Grátis")
+        self.assertIn("Vale até 15/12, antes da chegada em 20/12: confira as datas.", c["avisos"])
+        chamar(p, "POST", "/api/clientes/12/proposta/rascunho", corpo)
+        r = chamar(p, "GET", "/api/clientes/12/proposta")[1]
+        self.assertIn("Frete: grátis", r["texto"])
+        self.assertIn("Vale até 15/12, antes da chegada em 20/12: confira as datas.", r["conta"]["avisos"])
+        self.assertEqual(chamar(p, "POST", "/api/clientes/12/proposta/calcular", dict(corpo, validade="2026-12-30"))[1]["avisos"], [])
+        self.assertEqual(chamar(p, "POST", "/api/clientes/12/proposta/calcular", dict(corpo, validade="31/12"))[0], 200)  # data estranha só não avisa
+        if shutil.which("node"):
+            passos = [["POST", "/api/clientes/12/proposta/calcular", corpo], ["POST", "/api/clientes/12/proposta/rascunho", corpo],
+                      ["GET", "/api/clientes/12/proposta"], ["POST", "/api/clientes/12/proposta/calcular", dict(corpo, validade="31/12")]]
+            p = apoio.painel()
+            self.assertEqual([chamar(p, *x)[1] for x in passos], js_passos(passos))
+
     @unittest.skipUnless(shutil.which("node"), "sem node")
     def test_funil_e_caixa_iguais_na_demonstracao(self):
         passos = [["GET", "/api/funil"], ["GET", "/api/caixa/6"], ["GET", "/api/caixa/2"], ["GET", "/api/caixa/3"],
                   ["POST", "/api/clientes/7/proposta/rascunho", dict(PROPOSTA, itens=[{"codigo": "SC-03", "quantidade": 100}])],
                   ["POST", "/api/clientes/7/proposta/email", {}], ["POST", "/api/caixa/13/enviar", {"corpo": "Segue a proposta."}],
-                  ["GET", "/api/caixa/2"], ["GET", "/api/propostas"]]
+                  ["GET", "/api/caixa/2"], ["GET", "/api/propostas"], ["POST", "/api/relogio", {"dias": 7}], ["GET", "/api/propostas"], ["GET", "/api/hoje"]]
         p = apoio.painel()
         self.assertEqual([chamar(p, *x)[1] for x in passos], js_passos(passos))
 
