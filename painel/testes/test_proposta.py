@@ -142,7 +142,8 @@ class TestCondicoes(unittest.TestCase):
         self.assertEqual(st, 200, r)
         self.assertNotIn("cumprir", r)  # a proposta não resolve o atraso da entrega (usuária de teste, 18/12)
         f = chamar(self.p, "GET", "/api/clientes/1")[1]
-        self.assertEqual(f["proposta"], {"rascunho": "", "enviada": "07/12", "valor_rotulo": "R$ 5.210,00", "encerrada": ""})
+        # sobra de 18/12 (19/12): o frete de R$ 500,00 guardado depois de levar não saiu; segue como proposta nova
+        self.assertEqual(f["proposta"], {"rascunho": "07/12", "enviada": "07/12", "valor_rotulo": "R$ 5.210,00", "encerrada": ""})
         self.assertEqual([(n["etapa"], n["valor"]) for n in f["negocios"]], [("Proposta enviada", 5210.0)])
         chamar(self.p, "POST", "/api/desfazer", {})  # o Desfazer do e-mail volta o negócio junto
         f = chamar(self.p, "GET", "/api/clientes/1")[1]

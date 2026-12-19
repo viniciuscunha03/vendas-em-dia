@@ -382,7 +382,7 @@ class Painel(Reunioes):
             cond.update({k: v for k, v in rasc.get("condicoes", {}).items() if k in cond})
         else:
             ps = [{"data": p["data"], "itens": json.loads(p["itens"])} for p in self.pedidos_de(cid)]
-            itens, frete = prop.itens_sugeridos(ps, tabela, self.hoje(), u.dias_entre), 0
+            itens, frete = prop.itens_sugeridos(ps, tabela, self.hoje(), u.dias_entre), None
         conta = self._giro_na_proposta(cid, prop.calcular(itens, None, tabela, self.regras.get("pedido_minimo_centavos", 0), frete_centavos=frete))
         prop.avisar_datas(conta, cond["chegada"], cond["validade"])
         falta = prop.faltam(conta, cond, self.hoje())
@@ -414,7 +414,7 @@ class Painel(Reunioes):
         try:  # data estranha aqui só não avisa; quem recusa é o guardar
             return prop.avisar_datas(conta, u.data_valida(corpo.get("chegada")), u.data_valida(corpo.get("validade")))
         except Erro:
-            return conta
+            return dict(conta, aviso_datas="")
 
     def guardar_proposta(self, cid, corpo):
         """Guarda o rascunho da proposta (fora do Desfazer: é rascunho, como o texto de um e-mail). Não envia nada."""
@@ -424,9 +424,9 @@ class Painel(Reunioes):
         cond = prop.condicoes(corpo, self.hoje(), u.data_valida, u.limpo)
         itens = [{"codigo": x["codigo"], "produto": x["produto"], "quantidade": x["quantidade"]} for x in conta["itens"]]
         antes = self.reg.pref("proposta:%d" % cid) or {}
-        novo = {"itens": itens, "frete": conta["frete"], "condicoes": cond, "salvo_em": self.agora()}
-        if antes.get("levado_em"):  # guarda quando foi levado ao e-mail: o que mudar depois ainda não saiu
-            novo["levado_em"] = antes["levado_em"]
+        novo = {"itens": itens, "frete": conta["frete"] if conta["frete_informado"] else None, "condicoes": cond, "salvo_em": self.agora()}
+        if antes.get("levado"):  # revisor (19/12): guardar depois de levar ao e-mail marca que mudou, sem comparar minutos
+            novo.update(levado=True, mudou_depois=True)
         self.reg.definir_pref("proposta:%d" % cid, novo)
         conta = prop.avisar_datas(self._giro_na_proposta(cid, conta), cond["chegada"], cond["validade"])
         return {"ok": True, "mensagem": "Rascunho da proposta guardado. Nada foi enviado", "desfazer": False, "conta": conta}
@@ -463,7 +463,7 @@ class Painel(Reunioes):
     def _marcar_levado(self, cid):
         """O rascunho foi levado ao e-mail agora (fora do Desfazer, como o rascunho)."""
         rasc = self.reg.pref("proposta:%d" % cid)
-        self.reg.definir_pref("proposta:%d" % cid, dict(rasc, levado_em=self.agora()))
+        self.reg.definir_pref("proposta:%d" % cid, dict(rasc, levado=True, mudou_depois=False))
 
     def descartar_proposta(self, cid):
         self.contato(cid)
@@ -1475,6 +1475,10 @@ class Painel(Reunioes):
         # tarefa 18 (decisão do Vini, 18/12 às 14h29): o cliente pediu orçamento na última mensagem dele; a tela oferece
         # Montar proposta ao lado do Enviar. Igual na demonstração (PEDE_ORCAMENTO)
         deles = [m for m in msgs if not m["minha"]]
+        # revisor (19/12): o rascunho da proposta mudou depois de vir para a Caixa; o texto daqui é o antigo
+        dono = self.reg.primeiro("conversa", cv["id"], "contato")
+        rasc = self.reg.pref("proposta:%d" % dono) if dono and cv["origem"] == "proposta" and cv["rascunho"] else None
+        r["proposta_mudou"] = bool(rasc and rasc.get("mudou_depois"))
         r["pede_orcamento"] = bool(deles) and cv["estado"] == "precisa" and cv["origem"] != "proposta" and not r["nao_chamar"] and bool(PEDE_ORCAMENTO.search(deles[-1]["corpo"] or ""))
         return r
 
@@ -1555,7 +1559,8 @@ class Painel(Reunioes):
                     self.reg.atualizar("conversas", cv["id"], {"estado": "aguardando"})
         # descoberta de 16/12 (revisor, 18/12): enviada, o "Enviar a proposta" some e o próximo contato fica marcado
         passo = self.proximo_do_cliente(c)[0] or ""
-        if re.match(r"\s*(enviar|mandar)\b.*\bproposta\b", passo, re.I):
+        # usuária de teste (19/12): "Mandar a tabela nova" da Rita também se cumpre com a proposta
+        if re.match(r"\s*(enviar|mandar)\b.*\b(proposta|tabela|or[cç]amento)", passo, re.I):
             self.mudar_proximo_do_cliente(cid, "Acompanhar a proposta de " + u.ddmm(self.hoje()), u.mais_dias(self.hoje(), self.regras["dias_proposta_aberta"]))
 
     def _cobrancas_da_proposta(self, cid, desde, hoje):
@@ -1595,7 +1600,7 @@ class Painel(Reunioes):
                 if ms and ms[-1]["quando"] > enviada:
                     enviada, valor = ms[-1]["quando"], cv["proposta_centavos"]
         # sobra de 18/12: rascunho mudado depois de levar ao e-mail, e antes do envio, segue sendo proposta nova
-        nova = bool(rasc) and (not enviada or rasc["salvo_em"] > enviada or rasc["salvo_em"] > rasc.get("levado_em", rasc["salvo_em"]))
+        nova = bool(rasc) and (not enviada or rasc["salvo_em"] > enviada or bool(rasc.get("mudou_depois")))
         # usuária de teste (18/12): encerrada em Tarefas, a ficha ainda dizia só "enviada"
         # revisor (18/12): vale a última mudança de etapa depois do envio; reaberta, deixa de estar encerrada
         etapas = [a for a in self.atividades_de(cid) if a["titulo"].startswith("Etapa: ") and enviada and a["quando"] >= enviada]

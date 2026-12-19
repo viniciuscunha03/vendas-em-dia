@@ -105,7 +105,9 @@ def calcular(itens, frete, tabela, pedido_minimo_centavos=0, frete_centavos=None
                        "preco": preco, "preco_rotulo": rotulo(preco), "valor": q * preco, "valor_rotulo": rotulo(q * preco)})
     if not linhas:
         trava.append("A proposta não tem nenhum item.")
-    frete_c = int(frete_centavos) if frete_centavos is not None else centavos(frete if frete not in (None, "") else 0)
+    # revisor (19/12): frete em branco é "a definir", não grátis; grátis só com 0 escrito por ela
+    informado = frete_centavos is not None or str(frete if frete is not None else "").strip() != ""
+    frete_c = int(frete_centavos) if frete_centavos is not None else centavos(frete if informado else 0)
     if frete_c > MAX_FRETE_CENTAVOS:
         raise Erro("Frete alto demais: confira o valor.")
     subtotal = sum(x["valor"] for x in linhas if x["valor"] is not None)
@@ -113,7 +115,8 @@ def calcular(itens, frete, tabela, pedido_minimo_centavos=0, frete_centavos=None
     if linhas and not trava and pedido_minimo_centavos and subtotal < pedido_minimo_centavos:
         avisos.append("Abaixo do pedido mínimo da empresa (%s): faltam %s." % (rotulo(pedido_minimo_centavos), rotulo(pedido_minimo_centavos - subtotal)))
     # sobra de 18/12: frete zero diz que é grátis, na tela e no texto do cliente
-    return {"itens": linhas, "subtotal": subtotal, "subtotal_rotulo": rotulo(subtotal), "frete": frete_c, "frete_rotulo": rotulo(frete_c) if frete_c else "Grátis",
+    return {"itens": linhas, "subtotal": subtotal, "subtotal_rotulo": rotulo(subtotal), "frete": frete_c, "frete_informado": informado,
+            "frete_rotulo": rotulo(frete_c) if frete_c else ("Grátis" if informado else "A definir"),
             "total": subtotal + frete_c, "total_rotulo": rotulo(subtotal + frete_c), "tabela_em": (tabela or {}).get("em", ""),
             "trava": trava, "avisos": avisos}
 
@@ -158,6 +161,8 @@ def faltam(conta, cond, hoje):
     """O que falta para a proposta poder sair: a trava da conta, as condições em branco e as datas que já passaram
     (revisor, 18/12: rascunho vencido não pode aparecer pronto; vencida não sai sem rever)."""
     f = list(conta["trava"])
+    if not conta.get("frete_informado", True):
+        f.append("Falta o frete: ponha 0 se for grátis.")
     for k, nome in (("chegada", "a data de chegada"), ("pagamento", "a forma de pagamento"), ("validade", "até quando vale")):
         if not cond.get(k):
             f.append("Falta " + nome + ".")
@@ -169,9 +174,10 @@ def faltam(conta, cond, hoje):
 
 
 def avisar_datas(conta, chegada, validade):
-    """Sobra de 18/12: a proposta que vence antes de a mercadoria chegar só avisa (pode ser de propósito). Junta em avisos."""
-    if chegada and validade and validade < chegada:
-        conta["avisos"].append("Vale até %s, antes da chegada em %s: confira as datas." % (_dm(validade)[:5], _dm(chegada)[:5]))
+    """Sobra de 18/12: a proposta que vence antes de a mercadoria chegar só avisa (pode ser de propósito). A tela mostra
+    junto das datas (usuária de teste, 19/12)."""
+    conta["aviso_datas"] = ("Vale até %s, antes da chegada em %s: confira as datas." % (_dm(validade)[:5], _dm(chegada)[:5])
+                            if chegada and validade and validade < chegada else "")
     return conta
 
 

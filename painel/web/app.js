@@ -1569,6 +1569,9 @@ function telaConversa(c, proxima) {
         : (c.rascunho_texto ? el("p", { "class": "origem" }, [icone("sugestao", 16), el("span", { k: "conv-rascunho", text: c.rascunho_origem === "proposta" ? "Rascunho da proposta. Confira e toque em Enviar." : "Rascunho do pós-reunião." })]) : null),
       c.falou_hoje && (c.sugestao || c.rascunho_texto) ? el("p", { "class": "falou-hoje", k: "conv-falou", text: "Você já fez contato hoje (" + c.falou_hoje + "). Confira se o texto ainda vale." + (/^reunião/.test(c.falou_hoje) ? "" : avisoDias) })
         : avisoDias ? el("p", { "class": "falou-hoje", k: "conv-dia", text: avisoDias.trim() }) : null,
+      /* revisor (19/12): o Enviar mandaria o texto antigo calado */
+      c.proposta_mudou ? el("p", { "class": "falou-hoje", k: "conv-prop-mudou", role: "status" }, ["A proposta mudou depois de vir para cá. ",
+        link("Leve de novo", "#/proposta/" + c.cliente.id, { k: "conv-prop-levar" }), " para trocar este texto."]) : null,
       texto, erro,
       el("div", { "class": "compor-acoes" + (c.pede_orcamento ? " com-proposta" : "") }, [enviar, montarProposta(c), celular ? null : quietos]),
       celular ? null : nota
@@ -3762,7 +3765,7 @@ var PT = { cid: null, itens: [], frete: "", conta: null, erro: "" };
 
 function ptRecomecar(cid, p) {
   PT = { cid: cid, itens: p.itens.map(function (i) { return { codigo: i.codigo, produto: i.produto, quantidade: String(i.quantidade) }; }),
-    frete: p.conta.frete ? p.conta.frete_rotulo.replace("R$ ", "") : "", conta: p.conta, erro: "", produtos: p.produtos, tabela: p.tabela_em_rotulo, rascunho: p.rascunho,
+    frete: p.conta.frete ? p.conta.frete_rotulo.replace("R$ ", "") : p.conta.frete_informado ? "0,00" : "", conta: p.conta, erro: "", produtos: p.produtos, tabela: p.tabela_em_rotulo, rascunho: p.rascunho,
     cond: { chegada: p.condicoes.chegada, pagamento: p.condicoes.pagamento, validade: p.condicoes.validade }, falta: p.falta, texto: p.texto };
 }
 function quandoRascunho(r) { return /^\d{2}:\d{2}$/.test(r) ? "às " + r : /^\d/.test(r) ? "em " + r : r.toLowerCase(); }
@@ -3775,13 +3778,15 @@ function ptCorpo() {
 function blocoCondicoes() {
   function data(k, rot) {
     var i = el("input", { type: "date", k: "pt-" + k, value: PT.cond[k] });
-    i.addEventListener("change", function () { PT.cond[k] = i.value; PT.mudou = true; atualizar(); });
+    i.addEventListener("change", function () { PT.cond[k] = i.value; PT.mudou = true; ptRecalcular(); });  /* refaz o aviso das datas na hora */
     return campo(rot, i);
   }
   var pag = el("input", { type: "text", k: "pt-pagamento", value: PT.cond.pagamento, maxlength: "120", placeholder: "Ex.: boleto em 28 dias", autocomplete: "off" });
   pag.addEventListener("change", function () { PT.cond.pagamento = pag.value; PT.mudou = true; atualizar(); });
   return el("section", { "class": "bloco-f pt-cond", "aria-label": "Condições" }, [el("h2", { text: "Condições" }),
-    data("chegada", "Chega até"), campo("Pagamento", pag), data("validade", "Vale até")]);
+    data("chegada", "Chega até"), campo("Pagamento", pag), data("validade", "Vale até"),
+    /* usuária de teste (19/12): o aviso das datas fica junto delas, e não no quadro do frete */
+    PT.conta && PT.conta.aviso_datas ? el("p", { "class": "pt-aviso", k: "pt-datas", role: "status", text: PT.conta.aviso_datas }) : null]);
 }
 function blocoTexto() {
   if (PT.mudou) return el("p", { "class": "nota", k: "pt-texto-guardar", text: "Guarde o rascunho para ver o texto que o cliente vai ler." });
@@ -3841,7 +3846,7 @@ function telaProposta(f) {
   var faltam = (PT.produtos || []).filter(function (p) { return !ja[p.codigo]; });
   var escolha = el("select", { k: "pt-produto", "aria-label": "Produto para acrescentar" },
     [el("option", { value: "", text: "Outro produto" })].concat(faltam.map(function (p) { return el("option", { value: p.codigo, text: p.produto + ", " + p.preco_rotulo }); })));
-  var frete = el("input", { type: "text", inputmode: "decimal", k: "pt-frete", value: PT.frete, placeholder: "0,00", autocomplete: "off" });
+  var frete = el("input", { type: "text", inputmode: "decimal", k: "pt-frete", value: PT.frete, placeholder: "0 se for grátis", autocomplete: "off" });
   frete.addEventListener("change", function () { PT.frete = frete.value.trim(); PT.mudou = true; ptRecalcular(); });
   var p = f.problema_aberto;
   return [cab, el("main", { "class": "pt-main" }, [

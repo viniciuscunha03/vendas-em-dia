@@ -149,6 +149,9 @@ function telaConversa(c, proxima) {
         : (c.rascunho_texto ? el("p", { "class": "origem" }, [icone("sugestao", 16), el("span", { k: "conv-rascunho", text: c.rascunho_origem === "proposta" ? "Rascunho da proposta. Confira e toque em Enviar." : "Rascunho do pós-reunião." })]) : null),
       c.falou_hoje && (c.sugestao || c.rascunho_texto) ? el("p", { "class": "falou-hoje", k: "conv-falou", text: "Você já fez contato hoje (" + c.falou_hoje + "). Confira se o texto ainda vale." + (/^reunião/.test(c.falou_hoje) ? "" : avisoDias) })
         : avisoDias ? el("p", { "class": "falou-hoje", k: "conv-dia", text: avisoDias.trim() }) : null,
+      /* revisor (19/12): o Enviar mandaria o texto antigo calado */
+      c.proposta_mudou ? el("p", { "class": "falou-hoje", k: "conv-prop-mudou", role: "status" }, ["A proposta mudou depois de vir para cá. ",
+        link("Leve de novo", "#/proposta/" + c.cliente.id, { k: "conv-prop-levar" }), " para trocar este texto."]) : null,
       texto, erro,
       el("div", { "class": "compor-acoes" + (c.pede_orcamento ? " com-proposta" : "") }, [enviar, montarProposta(c), celular ? null : quietos]),
       celular ? null : nota

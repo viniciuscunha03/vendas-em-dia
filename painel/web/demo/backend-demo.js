@@ -976,6 +976,8 @@
     r.nao_chamar = !!semRespostaPossivel(cv);
     r.falou_hoje = falouDepoisDoEmail(cv);
     var deles = todos("mensagens", function (m) { return m.conversa_id === cv.id && !m.minha; }, porChaves("quando", "id"));  /* igual ao servidor */
+    var cliP = primeiro("conversa", cv.id, "contato"), rascP = cliP && cv.origem === "proposta" && cv.rascunho ? pref("proposta:" + cliP, null) : null;  /* igual ao servidor */
+    r.proposta_mudou = !!(rascP && rascP.mudou_depois);
     r.pede_orcamento = deles.length > 0 && cv.estado === "precisa" && cv.origem !== "proposta" && !r.nao_chamar && PEDE_ORCAMENTO.test(deles[deles.length - 1].corpo || "");
     return r;
   }
@@ -2849,11 +2851,12 @@
       linhas.push({ codigo: cod, produto: t.produto, quantidade: q, unidade: t.unidade || "", preco: pr, preco_rotulo: propRotulo(pr), valor: q * pr, valor_rotulo: propRotulo(q * pr) });
     });
     if (!linhas.length) trava.push("A proposta não tem nenhum item.");
-    var fc = freteCentavos != null ? freteCentavos : propCentavos(frete != null && frete !== "" ? frete : 0);
+    var informado = freteCentavos != null || String(frete != null ? frete : "").trim() !== "";  /* igual ao servidor: em branco é a definir */
+    var fc = freteCentavos != null ? freteCentavos : propCentavos(informado ? frete : 0);
     if (fc > PROP.MAX_FRETE) throw new Erro("Frete alto demais: confira o valor.");
     var sub = linhas.reduce(function (s, x) { return s + (x.valor == null ? 0 : x.valor); }, 0), avisos = [];
     if (linhas.length && !trava.length && minimo && sub < minimo) avisos.push("Abaixo do pedido mínimo da empresa (" + propRotulo(minimo) + "): faltam " + propRotulo(minimo - sub) + ".");
-    return { itens: linhas, subtotal: sub, subtotal_rotulo: propRotulo(sub), frete: fc, frete_rotulo: fc ? propRotulo(fc) : "Grátis", total: sub + fc, total_rotulo: propRotulo(sub + fc),
+    return { itens: linhas, subtotal: sub, subtotal_rotulo: propRotulo(sub), frete: fc, frete_informado: informado, frete_rotulo: fc ? propRotulo(fc) : (informado ? "Grátis" : "A definir"), total: sub + fc, total_rotulo: propRotulo(sub + fc),
       tabela_em: tab.em || "", trava: trava, avisos: avisos };
   }
   function propCondicoes(c, h) {  /* igual a proposta.condicoes */
@@ -2869,13 +2872,14 @@
   }
   function propFaltam(conta, cond, h) {  /* igual a proposta.faltam */
     var f = conta.trava.slice();
+    if (conta.frete_informado === false) f.push("Falta o frete: ponha 0 se for grátis.");
     [["chegada", "a data de chegada"], ["pagamento", "a forma de pagamento"], ["validade", "até quando vale"]].forEach(function (k) { if (!cond[k[0]]) f.push("Falta " + k[1] + "."); });
     if (cond.chegada && cond.chegada < h) f.push("A data de chegada já passou: reveja.");
     if (cond.validade && cond.validade < h) f.push("A proposta venceu em " + ddmmaaaa(cond.validade) + ": reveja os preços e a validade.");
     return f;
   }
   function propAvisarDatas(conta, chegada, validade) {  /* igual a proposta.avisar_datas */
-    if (chegada && validade && validade < chegada) conta.avisos.push("Vale até " + ddmmaaaa(validade).slice(0, 5) + ", antes da chegada em " + ddmmaaaa(chegada).slice(0, 5) + ": confira as datas.");
+    conta.aviso_datas = chegada && validade && validade < chegada ? "Vale até " + ddmmaaaa(validade).slice(0, 5) + ", antes da chegada em " + ddmmaaaa(chegada).slice(0, 5) + ": confira as datas." : "";
     return conta;
   }
   function propTexto(pessoa, conta, cond) {  /* igual a proposta.texto */
@@ -2904,7 +2908,7 @@
       if (deles.length && PEDE_ORCAMENTO.test(deles[deles.length - 1].corpo || "")) atualizar("conversas", cv.id, { estado: "aguardando" });
     });
     var passo = proximoDoCliente(c)[0] || "";  /* igual ao servidor: o "Enviar a proposta" some */
-    if (/^\s*(enviar|mandar)\b.*\bproposta\b/i.test(passo)) mudarProximoDoCliente(cid, "Acompanhar a proposta de " + ddmm(hoje()), maisDias(hoje(), REGRAS.dias_proposta_aberta));
+    if (/^\s*(enviar|mandar)\b.*\b(proposta|tabela|or[cç]amento)/i.test(passo)) mudarProximoDoCliente(cid, "Acompanhar a proposta de " + ddmm(hoje()), maisDias(hoje(), REGRAS.dias_proposta_aberta));
   }
   function propostaDaFicha(cid) {  /* igual a nucleo._proposta_da_ficha */
     var rasc = pref("proposta:" + cid, null), enviada = "", valor = 0;
@@ -2913,7 +2917,7 @@
       var ms = todos("mensagens", function (m) { return m.conversa_id === cv.id && m.minha; }, porChaves("quando", "id"));
       if (ms.length && ms[ms.length - 1].quando > enviada) { enviada = ms[ms.length - 1].quando; valor = cv.proposta_centavos; }
     });
-    var nova = !!rasc && (!enviada || rasc.salvo_em > enviada || rasc.salvo_em > (rasc.levado_em || rasc.salvo_em));  /* igual ao servidor */
+    var nova = !!rasc && (!enviada || rasc.salvo_em > enviada || !!rasc.mudou_depois);  /* igual ao servidor */
     var et = atividadesDe(cid).filter(function (a) { return a.titulo.indexOf("Etapa: ") === 0 && enviada && a.quando >= enviada; });  /* igual ao servidor */
     var fim = et.length && et[et.length - 1].titulo === "Etapa: Encerrado" ? et[et.length - 1].quando : "";
     return { rascunho: nova ? ddmm(rasc.salvo_em) : "", enviada: enviada ? ddmm(enviada) : "", valor_rotulo: enviada ? propRotulo(valor) : "", encerrada: fim ? ddmm(fim) : "" };
@@ -2951,7 +2955,7 @@
     var c = propCliente(cid);
     var tab = propTabela(), rasc = propostaDaFicha(cid).rascunho ? pref("proposta:" + cid, null) : null, itens, frete, cond = { chegada: "", pagamento: "", validade: "" };
     if (rasc) { itens = rasc.itens; frete = rasc.frete; Object.keys(cond).forEach(function (k) { if (rasc.condicoes && rasc.condicoes[k]) cond[k] = rasc.condicoes[k]; }); }
-    else { itens = propSugeridos(cid, tab, hoje()); frete = 0; }
+    else { itens = propSugeridos(cid, tab, hoje()); frete = null; }
     var conta = propGiro(cid, propCalcular(itens, null, tab, REGRAS.pedido_minimo_centavos || 0, frete));
     propAvisarDatas(conta, cond.chegada, cond.validade);
     var falta = propFaltam(conta, cond, hoje());
@@ -2969,15 +2973,15 @@
   function calcularProposta(cid, c) {
     propCliente(cid); c = c && typeof c === "object" ? c : {};
     var conta = propGiro(cid, propCalcular(c.itens || [], c.frete, propTabela(), REGRAS.pedido_minimo_centavos || 0));
-    try { return propAvisarDatas(conta, dataValida(c.chegada), dataValida(c.validade)); } catch (e) { if (e instanceof Erro) return conta; throw e; }  /* igual ao servidor */
+    try { return propAvisarDatas(conta, dataValida(c.chegada), dataValida(c.validade)); } catch (e) { if (e instanceof Erro) { conta.aviso_datas = ""; return conta; } throw e; }  /* igual ao servidor */
   }
   function guardarProposta(cid, c) {
     propCliente(cid); c = c && typeof c === "object" ? c : {};
     var conta = propCalcular(c.itens || [], c.frete, propTabela(), REGRAS.pedido_minimo_centavos || 0);
     var cond = propCondicoes(c, hoje());
     var antes = pref("proposta:" + cid, null) || {};
-    S.prefs["proposta:" + cid] = { itens: conta.itens.map(function (x) { return { codigo: x.codigo, produto: x.produto, quantidade: x.quantidade }; }), frete: conta.frete, condicoes: cond, salvo_em: agora() };
-    if (antes.levado_em) S.prefs["proposta:" + cid].levado_em = antes.levado_em;  /* igual ao servidor */
+    S.prefs["proposta:" + cid] = { itens: conta.itens.map(function (x) { return { codigo: x.codigo, produto: x.produto, quantidade: x.quantidade }; }), frete: conta.frete_informado ? conta.frete : null, condicoes: cond, salvo_em: agora() };
+    if (antes.levado) Object.assign(S.prefs["proposta:" + cid], { levado: true, mudou_depois: true });  /* igual ao servidor */
     return { ok: true, mensagem: "Rascunho da proposta guardado. Nada foi enviado", desfazer: false, conta: propAvisarDatas(propGiro(cid, conta), cond.chegada, cond.validade) };
   }
   function propostaParaEmail(cid) {  /* igual a nucleo.proposta_para_email */
@@ -2997,7 +3001,7 @@
     marcarLevado(cid);
     return { ok: true, mensagem: "Proposta no e-mail, como rascunho. Confira e toque em Enviar", desfazer: true, conversa_id: id };
   }
-  function marcarLevado(cid) { S.prefs["proposta:" + cid] = Object.assign({}, pref("proposta:" + cid, null), { levado_em: agora() }); }  /* igual a _marcar_levado */
+  function marcarLevado(cid) { S.prefs["proposta:" + cid] = Object.assign({}, pref("proposta:" + cid, null), { levado: true, mudou_depois: false }); }  /* igual a _marcar_levado */
   function descartarProposta(cid) { contato(cid); S.prefs["proposta:" + cid] = null; return { ok: true, mensagem: "Rascunho da proposta descartado", desfazer: false }; }
   var ROTAS = [
     ["GET", /^\/api\/inicio$/, function (q) { return inicio(); }],

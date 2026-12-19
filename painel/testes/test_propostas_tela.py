@@ -116,6 +116,18 @@ class TestTelaPropostas(unittest.TestCase):
         f = chamar(p, "GET", "/api/clientes/12")[1]["proposta"]
         self.assertEqual((f["rascunho"], f["enviada"]), ("07/12", "07/12"))
         self.assertEqual(chamar(p, "GET", "/api/clientes/12/proposta")[1]["conta"]["frete_rotulo"], "R$ 70,00")
+        # revisor (19/12): no mesmo minuto, com o relógio parado, a mudança também conta, e a Caixa avisa
+        p = apoio.painel()
+        parado = p.relogio()
+        p.relogio = lambda: parado
+        chamar(p, "POST", "/api/clientes/12/proposta/rascunho", PROPOSTA)
+        cv = chamar(p, "POST", "/api/clientes/12/proposta/email", {})[1]["conversa_id"]
+        self.assertFalse(chamar(p, "GET", "/api/caixa/%d" % cv)[1]["proposta_mudou"])
+        chamar(p, "POST", "/api/clientes/12/proposta/rascunho", dict(PROPOSTA, frete="70,00"))
+        self.assertTrue(chamar(p, "GET", "/api/caixa/%d" % cv)[1]["proposta_mudou"])
+        chamar(p, "POST", "/api/caixa/%d/enviar" % cv, {"corpo": "Segue a proposta."})
+        self.assertEqual(chamar(p, "GET", "/api/clientes/12")[1]["proposta"]["rascunho"], "07/12")
+        self.assertEqual(chamar(p, "GET", "/api/clientes/12/proposta")[1]["conta"]["frete_rotulo"], "R$ 70,00")
         p = apoio.painel()
         chamar(p, "POST", "/api/clientes/12/proposta/rascunho", PROPOSTA)
         cv = chamar(p, "POST", "/api/clientes/12/proposta/email", {})[1]["conversa_id"]
@@ -126,15 +138,22 @@ class TestTelaPropostas(unittest.TestCase):
     def test_frete_zero_e_validade_antes_da_chegada(self):
         """Sobras de 18/12 (idade 1): frete zero não dizia se é grátis; vencer antes de a mercadoria chegar não avisava."""
         p = apoio.painel()
-        corpo = dict(PROPOSTA, frete="", chegada="2026-12-20", validade="2026-12-15")
+        corpo = dict(PROPOSTA, frete="0", chegada="2026-12-20", validade="2026-12-15")
         c = chamar(p, "POST", "/api/clientes/12/proposta/calcular", corpo)[1]
         self.assertEqual(c["frete_rotulo"], "Grátis")
-        self.assertIn("Vale até 15/12, antes da chegada em 20/12: confira as datas.", c["avisos"])
+        # revisor (19/12): em branco é a definir, e a proposta não fica pronta sem o frete
+        branco = dict(corpo, frete="")
+        self.assertEqual(chamar(p, "POST", "/api/clientes/12/proposta/calcular", branco)[1]["frete_rotulo"], "A definir")
+        chamar(p, "POST", "/api/clientes/12/proposta/rascunho", branco)
+        r = chamar(p, "GET", "/api/clientes/12/proposta")[1]
+        self.assertEqual((r["texto"], r["conta"]["frete_rotulo"]), ("", "A definir"))
+        self.assertIn("Falta o frete: ponha 0 se for grátis.", r["falta"])
+        self.assertEqual(c["aviso_datas"], "Vale até 15/12, antes da chegada em 20/12: confira as datas.")
         chamar(p, "POST", "/api/clientes/12/proposta/rascunho", corpo)
         r = chamar(p, "GET", "/api/clientes/12/proposta")[1]
         self.assertIn("Frete: grátis", r["texto"])
-        self.assertIn("Vale até 15/12, antes da chegada em 20/12: confira as datas.", r["conta"]["avisos"])
-        self.assertEqual(chamar(p, "POST", "/api/clientes/12/proposta/calcular", dict(corpo, validade="2026-12-30"))[1]["avisos"], [])
+        self.assertEqual(r["conta"]["aviso_datas"], "Vale até 15/12, antes da chegada em 20/12: confira as datas.")
+        self.assertEqual(chamar(p, "POST", "/api/clientes/12/proposta/calcular", dict(corpo, validade="2026-12-30"))[1]["aviso_datas"], "")
         self.assertEqual(chamar(p, "POST", "/api/clientes/12/proposta/calcular", dict(corpo, validade="31/12"))[0], 200)  # data estranha só não avisa
         if shutil.which("node"):
             passos = [["POST", "/api/clientes/12/proposta/calcular", corpo], ["POST", "/api/clientes/12/proposta/rascunho", corpo],
@@ -146,8 +165,10 @@ class TestTelaPropostas(unittest.TestCase):
     def test_funil_e_caixa_iguais_na_demonstracao(self):
         passos = [["GET", "/api/funil"], ["GET", "/api/caixa/6"], ["GET", "/api/caixa/2"], ["GET", "/api/caixa/3"],
                   ["POST", "/api/clientes/7/proposta/rascunho", dict(PROPOSTA, itens=[{"codigo": "SC-03", "quantidade": 100}])],
-                  ["POST", "/api/clientes/7/proposta/email", {}], ["POST", "/api/caixa/13/enviar", {"corpo": "Segue a proposta."}],
-                  ["GET", "/api/caixa/2"], ["GET", "/api/propostas"], ["POST", "/api/relogio", {"dias": 7}], ["GET", "/api/propostas"], ["GET", "/api/hoje"]]
+                  ["POST", "/api/clientes/7/proposta/email", {}], ["GET", "/api/caixa/13"],
+                  ["POST", "/api/clientes/7/proposta/rascunho", dict(PROPOSTA, itens=[{"codigo": "SC-03", "quantidade": 90}])], ["GET", "/api/caixa/13"],
+                  ["GET", "/api/clientes/7"], ["POST", "/api/caixa/13/enviar", {"corpo": "Segue a proposta."}],
+                  ["GET", "/api/caixa/2"], ["GET", "/api/clientes/7"], ["GET", "/api/clientes/7/proposta"], ["GET", "/api/propostas"], ["POST", "/api/relogio", {"dias": 7}], ["GET", "/api/propostas"], ["GET", "/api/hoje"]]
         p = apoio.painel()
         self.assertEqual([chamar(p, *x)[1] for x in passos], js_passos(passos))
 
