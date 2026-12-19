@@ -2374,6 +2374,9 @@ class Painel(Reunioes):
                     "hora": s["hora"]}
         primeiro = c["nome"].split()[0]
         e = self.empresa_de(cid)
+        historia = self._mensagem_pela_historia(cid, primeiro)
+        if historia:
+            return dict(historia, passo=passo, telefone=c["telefone"], origem="Modelo de mensagem", hora="")
         if e:
             texto = "Oi, %s! %s, da %s. Faz um tempo que a gente não se fala e lembrei de vocês. Posso te mandar a tabela atual?" % (
                 primeiro, self.vendedor, self.empresa)
@@ -2383,6 +2386,26 @@ class Painel(Reunioes):
                 primeiro, self.vendedor, self.empresa)
             modelo = "Modelo C4"
         return {"passo": passo, "telefone": c["telefone"], "texto": texto, "origem": "Modelo de mensagem", "fontes": [modelo], "hora": ""}
+
+    def _mensagem_pela_historia(self, cid, primeiro):
+        """Tarefa 18, etapa 7 (descoberta de 16/12; usuária de teste, 18/12): a mensagem pronta lê a história do cliente. Com
+        problema aberto, fala dele primeiro (resolver vem antes de vender; a Aurora recebia "faz um tempo que a gente não se
+        fala"). Com proposta enviada e sem resposta, fala da proposta, do valor e de até quando vale, e oferece ajustar. Sem
+        nada disso, fica o modelo de sempre (None). Não promete prazo. Igual na demonstração (mensagemPelaHistoria)."""
+        oi = "Oi, %s! %s, da %s. " % (primeiro, self.vendedor, self.empresa)
+        p = self.problema_aberto(cid)
+        if p:
+            assunto = p["texto"].rstrip(".")
+            assunto = assunto[:1].lower() + assunto[1:]
+            return {"texto": oi + "Quero falar com você sobre o que aconteceu: %s. Você pode falar agora?" % assunto, "fontes": ["Problema aberto " + p["quando_rotulo"]]}
+        for n in (self.reg.um("negocios", i) for i in self.reg.associados("contato", cid, "negocio")):
+            if n and n["etapa"] in ("Proposta enviada", "Oferta enviada") and not self.respondeu_desde(cid, self._desde_da_proposta(cid, n)):
+                val = self._validade_enviada(cid)
+                vale = " Ela vale até %s." % u.ddmm(val) if val and val >= self.hoje() else ""
+                texto = oi + "Conseguiu ver a proposta de %s que te mandei em %s?%s Se precisar, ajusto quantidade, prazo ou frete." % (
+                    u.dinheiro(n["valor"]), u.ddmm(n["etapa_desde"]), vale)
+                return {"texto": texto, "fontes": ["Proposta de " + u.ddmm(n["etapa_desde"])]}
+        return None
 
     def whatsapp_abrir(self, cid, corpo):
         c = self.contato(cid)

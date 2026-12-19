@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-anwpK8gNpvZ0OeULGzX7EY59WOofWs4VUTV3UTQezWU='; style-src 'sha256-1/Ygd6lNpzjzQnJ0dNN7efJYRw52qfb5tblp2D8MaKo='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SGxXYcArK6v0HcDTaPeQV/zVCf9wU1cCbiszgbkYYGs='; style-src 'sha256-1/Ygd6lNpzjzQnJ0dNN7efJYRw52qfb5tblp2D8MaKo='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2804,9 +2804,28 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var c = contato(cid); exigirPodeChamar(c);
     var s = sugestao("rascunho_whatsapp", "contato", cid), passo = proximoDoCliente(c)[0];
     if (s) return { passo: passo, telefone: c.telefone, texto: s.conteudo.texto, origem: s.origem, fontes: s.fontes, hora: s.hora };
-    var p = c.nome.split(" ")[0], e = empresaDe(cid);
+    var p = c.nome.split(" ")[0], e = empresaDe(cid), hist = mensagemPelaHistoria(cid, p);
+    if (hist) return { passo: passo, telefone: c.telefone, texto: hist.texto, origem: "Modelo de mensagem", fontes: hist.fontes, hora: "" };
     if (e) return { passo: passo, telefone: c.telefone, texto: "Oi, " + p + "! " + F.vendedor + ", da " + F.empresa + ". Faz um tempo que a gente não se fala e lembrei de vocês. Posso te mandar a tabela atual?", origem: "Modelo de mensagem", fontes: ["Modelo L1, variação B"], hora: "" };
     return { passo: passo, telefone: c.telefone, texto: "Oi, " + p + "! Aqui é a " + F.vendedor + ", da " + F.empresa + ". Passando para saber se posso te ajudar com alguma coisa. Quer ver o que chegou de novo?", origem: "Modelo de mensagem", fontes: ["Modelo C4"], hora: "" };
+  }
+  function mensagemPelaHistoria(cid, primeiro) {  /* igual a nucleo._mensagem_pela_historia (tarefa 18, etapa 7) */
+    var oi = "Oi, " + primeiro + "! " + F.vendedor + ", da " + F.empresa + ". ", pr = problemaAberto(cid);
+    if (pr) {
+      var assunto = String(pr.texto).replace(/\.+$/, "");
+      assunto = assunto.charAt(0).toLowerCase() + assunto.slice(1);
+      return { texto: oi + "Quero falar com você sobre o que aconteceu: " + assunto + ". Você pode falar agora?", fontes: ["Problema aberto " + pr.quando_rotulo] };
+    }
+    var negs = associados("contato", cid, "negocio").map(function (i) { return um("negocios", i); });
+    for (var k = 0; k < negs.length; k++) {
+      var n = negs[k];
+      if (n && (n.etapa === "Proposta enviada" || n.etapa === "Oferta enviada") && !respondeuDesde(cid, desdeDaProposta(cid, n))) {
+        var val = validadeEnviada(cid), vale = val && val >= hoje() ? " Ela vale até " + ddmm(val) + "." : "";
+        return { texto: oi + "Conseguiu ver a proposta de " + dinheiro(n.valor) + " que te mandei em " + ddmm(n.etapa_desde) + "?" + vale + " Se precisar, ajusto quantidade, prazo ou frete.",
+          fontes: ["Proposta de " + ddmm(n.etapa_desde)] };
+      }
+    }
+    return null;
   }
   function whatsappAbrir(cid, b) {
     var c = contato(cid); exigirPodeChamar(c);
