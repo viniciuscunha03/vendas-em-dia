@@ -3103,7 +3103,7 @@
     var junto = "";
     for (var i = 0; i <= ps.length; i++) {
       var p = i < ps.length ? ps[i] : "";
-      if (/^(?=.*[0-9])[0-9A-Fa-f-]+$/.test(p) && !/^(?:[0-9]*[A-Za-z]*|[A-Za-z]*[0-9]*)$/.test(p)) { junto += p.replace(/-/g, ""); continue; }
+      if (/^(?=.*[0-9])[0-9A-Fa-f-]+$/.test(p) && !/^[0-9]+[dD]+$/.test(p)) { junto += p.replace(/-/g, ""); continue; }
       if (junto.length >= 8 && (junto.match(/[0-9]/g) || []).length >= 3 && /[A-Za-z]/.test(junto)) return true;
       junto = "";
     }

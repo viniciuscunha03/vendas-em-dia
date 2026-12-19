@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GOGXgVKmU2z5E/2EY+5hH4y7ZLVFCgfX5k/iBl7s/9o='; style-src 'sha256-DZuHelC4CHK4v5wgwSlLxy9PWp7PjaT92kX5FyadbiI='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LQyu293cKruVp50CQCapkLlFDyge59b+6hUTXsmP+WM='; style-src 'sha256-DZuHelC4CHK4v5wgwSlLxy9PWp7PjaT92kX5FyadbiI='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -4464,7 +4464,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var junto = "";
     for (var i = 0; i <= ps.length; i++) {
       var p = i < ps.length ? ps[i] : "";
-      if (/^(?=.*[0-9])[0-9A-Fa-f-]+$/.test(p) && !/^(?:[0-9]*[A-Za-z]*|[A-Za-z]*[0-9]*)$/.test(p)) { junto += p.replace(/-/g, ""); continue; }
+      if (/^(?=.*[0-9])[0-9A-Fa-f-]+$/.test(p) && !/^[0-9]+[dD]+$/.test(p)) { junto += p.replace(/-/g, ""); continue; }
       if (junto.length >= 8 && (junto.match(/[0-9]/g) || []).length >= 3 && /[A-Za-z]/.test(junto)) return true;
       junto = "";
     }
