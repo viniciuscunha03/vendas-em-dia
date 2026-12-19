@@ -173,7 +173,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 4. Sala de comando: melhoria contínua
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: esperando o Vini na etapa 22 e nas sobras da etapa 20 (19/12). Etapas 1 a 21 aprovadas pelo Vini (19 a 21 em 18/12 às 13h34, 14 a 18 em 17/12 às 15h45, recados na Sala; a ida ao main espera, porque o main está parado).
+- Estado: esperando o Vini nas etapas 22 e 26 e nas sobras da etapa 20 (19/12). Etapas 1 a 21 aprovadas pelo Vini (19 a 21 em 18/12 às 13h34, 14 a 18 em 17/12 às 15h45, recados na Sala; a ida ao main espera, porque o main está parado).
 - Objetivo: a Sala de comando (`sala-de-comando/`, ver o LEIA-ME de lá) é o painel do Vini: o que espera por ele, o que cada um está fazendo, quanto falta, com pouco texto e sempre verdade. O revisor acrescenta aqui as etapas que sugerir.
 - Decisões que valem: visual com carinhas dos agentes só com pedido do Vini (maquete com 2 estilos); registro não é dividido por dia (as tarefas agendadas gravam em `diario/registro.jsonl`).
 - Etapas:
@@ -202,7 +202,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   23. Marcar "a conferir" quando um commit do dia muda os arquivos de uma tela, e não só pelo campo tela do registro (sugestão do revisor em 19/12, 05h55)
   24. Avisar no cartão do agente quando ele não gravou as etapas no dia, em vez de não mostrar barra (sugestão do revisor em 19/12, 05h55)
   25. Nas capturas de teste, trocar "Dados reais do repositório" por "Dados de teste" (sugestão do revisor em 19/12, 05h55)
-  26. Rodada fechada e sem próxima agendada: a linha de baixo volta a dizer "Começou às"; escrever "Sem rodada agendada" (sugestão do revisor em 19/12, 06h30)
+  26. Rodada fechada e sem próxima agendada: a linha de baixo volta a dizer "Começou às"; escrever "Sem rodada agendada" (sugestão do revisor em 19/12, 06h30) (feito 19/12, eb0fb71, aprovado às 06h45; Sala atualizada às 06h44)
 
 ### 18. Envio de Proposta
 - Origem: descoberta de 16/12 (`descoberta/2026-12-16/proposta.md`); o Vini disse sim aos 8 itens em 17/12 às 15h44 (recado na Sala)
