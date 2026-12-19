@@ -70,6 +70,32 @@ class TestContas(unittest.TestCase):
                                  {"codigo": "SC-99", "produto": "Caixa redonda", "quantidade": 3, "sem_preco": True}])
         self.assertEqual(prop.itens_sugeridos(pedidos[:1], TABELA, "2026-12-07", u.dias_entre), [])
 
+    def test_pedido_antigo_ou_em_texto_nao_quebra(self):
+        """Revisor (19/12): item só com o nome e quantidade "1.000,5" derrubavam a conta; "1.000" era lido como 1."""
+        import json as _json
+        p = apoio.painel()
+        ped = p.pedidos_de(1)[-1]
+        with p.reg.sem_diario():
+            p.reg.atualizar("pedidos", ped["id"], {"itens": _json.dumps(["Caixa antiga", {"codigo": "SC-03", "produto": "Caixa para presente", "quantidade": "1.000"},
+                                                                         {"codigo": "SC-02", "produto": "Sacola de papel com alça", "quantidade": "1.000,5"}])})
+        r = chamar(p, "GET", "/api/clientes/1/proposta")
+        self.assertEqual(r[0], 200, r)
+        self.assertIn(("SC-03", 1000), [(i["codigo"], i["quantidade"]) for i in r[1]["itens"]])
+        c = chamar(p, "POST", "/api/clientes/1/proposta/calcular", {"itens": [{"codigo": "SC-03", "quantidade": 500}]})[1]
+        self.assertNotIn("SC-03", c["giro"])  # já comprou 1.000 de uma vez
+        if shutil.which("node"):
+            import os
+            import subprocess
+            from servidor import giro
+            casos = [{"itens": ["Caixa antiga", {"codigo": "SC-03", "quantidade": "1.000"}, {"codigo": "SC-02", "quantidade": "1.000,5"},
+                                {"codigo": "SC-04", "quantidade": None}, {"codigo": "", "quantidade": 9}]}, {"itens": "estranho"},
+                     {"itens": [{"codigo": "SC-03", "quantidade": 300.0}]}]
+            js = "var path=require('path');global.window={DADOS_FICTICIOS:require(path.join(process.argv[1],'dados','ficticios.json')),DESCRICOES_CONEXOES:require(path.join(process.argv[1],'conectores','descricoes.json')),console:console,ATRASO_ANALISE:0};" \
+                 "require(path.join(process.argv[1],'web','demo','backend-demo.js'));process.stdout.write(JSON.stringify(window.BackendDemo.maiorPorCodigo(JSON.parse(require('fs').readFileSync(0,'utf8')))))"
+            saida = subprocess.run(["node", "-e", js, apoio.RAIZ], input=_json.dumps(casos), capture_output=True, text=True, check=True).stdout
+            self.assertEqual(_json.loads(saida), {k: v for k, v in giro.maior_por_codigo(casos).items()})
+            self.assertEqual(giro.maior_por_codigo(casos), {"SC-03": 1000, "SC-02": 1000.5})
+
     def test_rita_comeca_pelo_ultimo_pedido_sem_aviso_de_giro(self):
         """Usuária de teste (19/12, duas vezes): a Rita só pediu a tabela e a proposta vinha com 10 produtos, R$ 6.798,75, e
         aviso de giro em quase todos. Ela compra a cada 6 semanas: o que já comprou de uma vez não avisa; 1.000 da Aurora avisa."""

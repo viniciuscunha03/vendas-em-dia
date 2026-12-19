@@ -50,6 +50,24 @@ def _texto_brasileiro(q):
     return float(t)
 
 
+def quantidade_do_item(it):
+    """A quantidade de um item de pedido, no jeito brasileiro; 0 se não der para usar."""
+    return _quantidade(it)
+
+
+def maior_por_codigo(pedidos):
+    """A maior quantidade que o cliente já comprou de uma vez, por código do produto. Item antigo, vazio ou em texto
+    estranho fica fora, sem erro, como no giro (revisor, 19/12). Igual na demonstração (maiorJaComprado)."""
+    maior = {}
+    for p in pedidos:
+        for it in p.get("itens") if isinstance(p.get("itens"), list) else []:
+            q = _quantidade(it)
+            cod = str(it.get("codigo") or "") if isinstance(it, dict) else ""
+            if cod and q > maior.get(cod, 0):
+                maior[cod] = q
+    return maior
+
+
 def _quantidade(it):
     """Quantidade do item como número, ou 0 se não der para usar (item antigo só com o nome, vazio, texto)."""
     if not isinstance(it, dict):

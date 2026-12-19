@@ -12,6 +12,7 @@ import re
 from datetime import date, timedelta
 from decimal import Decimal
 
+from .giro import quantidade_do_item
 from .util import Erro
 
 MAX_ITENS = 30
@@ -53,11 +54,13 @@ def itens_sugeridos(pedidos, tabela, hoje, dias_entre):
     recentes = [p for p in sorted(pedidos, key=lambda x: x["data"], reverse=True) if dias_entre(p["data"], hoje) <= 365]
     for p in recentes[:1]:
         for it in p.get("itens") or []:
+            if not isinstance(it, dict):  # revisor (19/12): item antigo só com o nome fica fora, sem erro
+                continue
             codigo = str(it.get("codigo") or "")
             if not codigo or codigo in vistos:
                 continue
             vistos.add(codigo)
-            q = int(round(float(it.get("quantidade") or 0)))
+            q = int(round(quantidade_do_item(it)))  # "1.000" é mil, como no giro
             saida.append({"codigo": codigo, "produto": (precos.get(codigo) or it).get("produto", ""), "quantidade": max(q, 1),
                           "sem_preco": codigo not in precos})
     return saida

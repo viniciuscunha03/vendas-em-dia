@@ -68,6 +68,11 @@
     else if (!/^\d+(\.\d+)?$/.test(t)) return 0;
     return +t;
   }
+  function quantidadeDoItem(it) {  /* igual a giro._quantidade: item antigo, vazio ou estranho vale 0, sem erro */
+    var v = (typeof it === "object" && it) ? it.quantidade : null;
+    var q = typeof v === "number" ? v : typeof v === "string" ? textoBrasileiro(v) : 0;
+    return isFinite(q) && q > 0 ? q : 0;
+  }
   function giroPorProduto(pedidos, h) {
     var jan = pedidos.filter(function (p) { var d = diasEntre(p.data, h); return d >= 0 && d <= 365; }).sort(function (a, b) { return cmp(a.data, b.data); });
     if (!jan.length) return [];
@@ -2852,8 +2857,8 @@
     var precos = propPorCodigo(tab), vistos = {}, saida = [];
     pedidosDe(cid).slice().sort(function (a, b) { return a.data < b.data ? 1 : a.data > b.data ? -1 : 0; }).filter(function (p) { return diasEntre(p.data, h) <= 365; }).slice(0, 1).forEach(function (p) {  /* igual ao servidor: o último pedido */
       JSON.parse(p.itens || "[]").forEach(function (it) {
-        var cod = String(it.codigo || ""); if (!cod || vistos[cod]) return; vistos[cod] = 1;
-        var q = Math.round(Number(it.quantidade || 0));
+        var cod = it && typeof it === "object" ? String(it.codigo || "") : ""; if (!cod || vistos[cod]) return; vistos[cod] = 1;
+        var q = Math.round(quantidadeDoItem(it));  /* igual ao servidor: "1.000" é mil; item estranho, nada */
         saida.push({ codigo: cod, produto: (precos[cod] || it).produto || "", quantidade: Math.max(q, 1), sem_preco: !precos[cod] });
       });
     });
@@ -3006,11 +3011,15 @@
       condicoes: cond, falta: falta, texto: falta.length ? "" : propTexto(c.nome, conta, cond),
       produtos: (tab.itens || []).map(function (i) { return { codigo: i.codigo, produto: i.produto, preco_rotulo: propRotulo(i.preco_centavos) }; }) };
   }
-  function maiorJaComprado(cid) {  /* igual a nucleo._maior_ja_comprado */
+  function maiorPorCodigo(pedidos) {  /* igual a giro.maior_por_codigo */
     var m = {};
-    pedidosDe(cid).forEach(function (p) { JSON.parse(p.itens || "[]").forEach(function (it) { var cod = String(it.codigo || ""), q = Number(it.quantidade || 0); if (cod && q > (m[cod] || 0)) m[cod] = q; }); });
+    pedidos.forEach(function (p) {
+      if (!Array.isArray(p.itens)) return;
+      p.itens.forEach(function (it) { var cod = it && typeof it === "object" ? String(it.codigo || "") : "", q = quantidadeDoItem(it); if (cod && q > (m[cod] || 0)) m[cod] = q; });
+    });
     return m;
   }
+  function maiorJaComprado(cid) { return maiorPorCodigo(pedidosDe(cid).map(function (p) { return { itens: JSON.parse(p.itens || "[]") }; })); }
   function propGiro(cid, conta) {  /* igual a nucleo._giro_na_proposta */
     var g = {}; giroPorProduto(pedidosDe(cid).map(function (p) { return { data: p.data, itens: JSON.parse(p.itens) }; }), hoje()).forEach(function (x) { if (x.por_mes) g[x.produto] = x; });
     conta.giro = {};
@@ -3159,7 +3168,8 @@
     recomecar: function () { if (ARM) { try { ARM.removeItem(CHAVE); } catch (e) {} } novoEstado(); sincronizar(); INICIO = Date.now(); },
     armazena: !!ARM,
     transcricao: TR,  /* para o teste de paridade da leitura de arquivos */
-    giroPorProduto: giroPorProduto,  /* para o teste de paridade do giro (test_giro.py) */
+    giroPorProduto: giroPorProduto,
+    maiorPorCodigo: maiorPorCodigo,  /* para o teste de paridade (test_proposta.py) */  /* para o teste de paridade do giro (test_giro.py) */
     retornosEmDia: retornosEmDia,  /* para o teste da regra dos retornos em dia (test_retornos_em_dia.py) */
     temposDeResposta: ESPERA.temposDeResposta, mediana: ESPERA.mediana, rotuloTempo: ESPERA.rotuloTempo,  /* test_tempo_de_resposta.py */
     porcentagem: porcentagem,  /* para o teste do arredondamento (test_positivacao.py) */
