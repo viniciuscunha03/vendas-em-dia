@@ -62,7 +62,11 @@ class TestTextoAMao(unittest.TestCase):
         self.assertEqual(frases_a_mao("Total: R$ 500,00", auto), "")  # só número mudado não é frase
         # revisor (19/12): mudança no meio da linha não vira pedaço solto no e-mail; fica só no texto antigo inteiro
         self.assertEqual(frases_a_mao("Oi, Rita querida! Tudo bem?", auto), "")
-        self.assertEqual(frases_a_mao("Total: R$ 540,00 no boleto, me avisa.", auto), "no boleto, me avisa.")
+        self.assertEqual(frases_a_mao("Total: R$ 540,00 no boleto, me avisa.", auto), "")  # pedaço solto não volta
+        self.assertEqual(frases_a_mao("Proposta válida até 30/12. Depois disso, me chama.", auto), "Depois disso, me chama.")
+        self.assertEqual(frases_a_mao("Proposta válida até 30/12. ou no Pix", auto), "")
+        self.assertEqual(frases_a_mao("Atenção: Proposta válida até 30/12.", auto), "")
+        self.assertEqual(frases_a_mao("Total: R$ 540,00 (pode ser 2x)", auto), "")
         self.assertEqual(frases_a_mao("Proposta válida até o fim do mês, me avisa.", auto), "")
         self.assertEqual(frases_a_mao("Bom dia! Oi, Rita! Tudo bem?", auto), "Bom dia!")
 
@@ -95,7 +99,10 @@ class TestTextoAMao(unittest.TestCase):
                   ["POST", "/api/clientes/7/proposta/rascunho", r1], ["POST", "/api/clientes/7/proposta/email", {}], ["GET", "/api/caixa/13"],
                   ["POST", "/api/caixa/13/rascunho", {"corpo": "Oi, Rita querida! Tudo bem?\nBom dia! Segue a proposta da Serra Clara:\nFrete: até o fim do mês, me avisa.\nObrigada!"}],
                   ["POST", "/api/clientes/7/proposta/rascunho", r2], ["POST", "/api/clientes/7/proposta/email", {}], ["GET", "/api/caixa/13"],
-                  ["POST", "/api/caixa/13/rascunho", {"corpo": "Bom dia!\nOutro texto"}], ["GET", "/api/caixa/13"]]
+                  ["POST", "/api/caixa/13/rascunho", {"corpo": "Bom dia!\nOutro texto"}], ["GET", "/api/caixa/13"],
+                  ["POST", "/api/clientes/7/proposta/rascunho", r1], ["POST", "/api/clientes/7/proposta/email", {}], ["GET", "/api/caixa/13"],
+                  ["POST", "/api/caixa/13/rascunho", {"corpo": "Frete: R$ 60,00, grátis se fechar hoje\nAtenção: Chegada: até 15/12/2026.\nOi, Rita! Tudo bem? Vamos fechar?\nPagamento: Boleto em 28 dias. Ou no Pix."}],
+                  ["POST", "/api/clientes/7/proposta/rascunho", r2], ["POST", "/api/clientes/7/proposta/email", {}], ["GET", "/api/caixa/13"]]
         p = apoio.painel()
         self.assertEqual([chamar(p, *x)[1] for x in passos], js_passos(passos))
 

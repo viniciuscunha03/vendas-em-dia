@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PnEdT6F4401U+472vcTgtW50+OhIYCGXgpSFpytU9rY='; style-src 'sha256-OkTRfnIFVbQw4pS+WZtkLvTy2nv7wmjiAtaCNeAy854='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RUr0Hu55q4p/WwcoGbT43sydta629VM/Zov3iPu0fx0='; style-src 'sha256-OkTRfnIFVbQw4pS+WZtkLvTy2nv7wmjiAtaCNeAy854='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -4442,12 +4442,13 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var linhasAuto = String(auto || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean), saida = [];
     String(mao || "").split("\n").forEach(function (l) {
       var linha = l.trim(); if (!linha || linhasAuto.some(function (a) { return a.indexOf(linha) >= 0; })) return;
-      var extra = linha;
+      var extra = linha, frase = false;
       linhasAuto.forEach(function (a) {
         if (a.length < 5) return;
-        if (linha.slice(0, a.length) === a && linha.length - a.length < extra.length) extra = linha.slice(a.length);
-        if (linha.length >= a.length && linha.slice(linha.length - a.length) === a && linha.length - a.length < extra.length) extra = linha.slice(0, linha.length - a.length);
+        if (linha.slice(0, a.length) === a && linha.length - a.length < extra.length) { extra = linha.slice(a.length); frase = /[.!?]$/.test(a) && /^[A-ZÀ-Ý]/.test(extra.trim()); }
+        if (linha.length >= a.length && linha.slice(linha.length - a.length) === a && linha.length - a.length < extra.length) { extra = linha.slice(0, linha.length - a.length); frase = /[.!?]$/.test(extra.trim()); }
       });
+      if (extra !== linha && !frase) return;  /* igual ao servidor: só frase inteira volta */
       if (extra === linha && linhasAuto.some(function (a) {  /* igual a _parecida */
         var p = 0; while (p < Math.min(linha.length, a.length) && linha[p] === a[p]) p++;
         var s = 0; while (s < Math.min(linha.length, a.length) - p && linha[linha.length - 1 - s] === a[a.length - 1 - s]) s++;
@@ -6173,7 +6174,7 @@ function telaConversa(c, proxima) {
       /* a origem da sugestão sem cortar: no computador, com a base em seguida (quebra a linha se precisar);
          no celular, só a origem e a hora, e a base vai para baixo, junto do aviso, para a resposta e o Enviar seguirem à vista */
       c.sugestao ? el("p", { "class": "origem" + (celular ? "" : " com-fontes") }, [icone("sugestao", 16), el("span", null, ["Sugestão do ", el("b", { text: c.sugestao.origem }), ", às " + c.sugestao.hora + (celular ? "." : ", com base em: " + semQuebra(c.sugestao.fontes.join(", ")) + ".")])])
-        : (c.rascunho_texto ? el("p", { "class": "origem" }, [icone("sugestao", 16), el("span", { k: "conv-rascunho", text: c.rascunho_origem === "proposta" ? (c.rascunho_mao ? "Rascunho da proposta. Ponha a sua frase de volta antes de enviar." : "Rascunho da proposta. Confira e toque em Enviar.") : "Rascunho do pós-reunião." })]) : null),
+        : (c.rascunho_texto ? el("p", { "class": "origem" }, [icone("sugestao", 16), el("span", { k: "conv-rascunho", text: c.rascunho_origem === "proposta" ? (c.rascunho_mao ? "Rascunho da proposta. Sua frase ficou de fora: ponha de volta se quiser." : "Rascunho da proposta. Confira e toque em Enviar.") : "Rascunho do pós-reunião." })]) : null),
       c.falou_hoje && (c.sugestao || c.rascunho_texto) ? el("p", { "class": "falou-hoje", k: "conv-falou", text: "Você já fez contato hoje (" + c.falou_hoje + "). Confira se o texto ainda vale." + (/^reunião/.test(c.falou_hoje) ? "" : avisoDias) })
         : avisoDias ? el("p", { "class": "falou-hoje", k: "conv-dia", text: avisoDias.trim() }) : null,
       /* revisor (19/12): o Enviar mandaria o texto antigo calado */

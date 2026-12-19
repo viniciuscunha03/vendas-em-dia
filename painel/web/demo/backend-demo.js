@@ -3082,12 +3082,13 @@
     var linhasAuto = String(auto || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean), saida = [];
     String(mao || "").split("\n").forEach(function (l) {
       var linha = l.trim(); if (!linha || linhasAuto.some(function (a) { return a.indexOf(linha) >= 0; })) return;
-      var extra = linha;
+      var extra = linha, frase = false;
       linhasAuto.forEach(function (a) {
         if (a.length < 5) return;
-        if (linha.slice(0, a.length) === a && linha.length - a.length < extra.length) extra = linha.slice(a.length);
-        if (linha.length >= a.length && linha.slice(linha.length - a.length) === a && linha.length - a.length < extra.length) extra = linha.slice(0, linha.length - a.length);
+        if (linha.slice(0, a.length) === a && linha.length - a.length < extra.length) { extra = linha.slice(a.length); frase = /[.!?]$/.test(a) && /^[A-ZÀ-Ý]/.test(extra.trim()); }
+        if (linha.length >= a.length && linha.slice(linha.length - a.length) === a && linha.length - a.length < extra.length) { extra = linha.slice(0, linha.length - a.length); frase = /[.!?]$/.test(extra.trim()); }
       });
+      if (extra !== linha && !frase) return;  /* igual ao servidor: só frase inteira volta */
       if (extra === linha && linhasAuto.some(function (a) {  /* igual a _parecida */
         var p = 0; while (p < Math.min(linha.length, a.length) && linha[p] === a[p]) p++;
         var s = 0; while (s < Math.min(linha.length, a.length) - p && linha[linha.length - 1 - s] === a[a.length - 1 - s]) s++;

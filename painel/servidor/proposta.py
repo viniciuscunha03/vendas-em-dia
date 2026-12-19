@@ -218,9 +218,12 @@ def frases_a_mao(mao, auto):
                 continue
             if linha.startswith(a) and len(linha) - len(a) < len(extra):
                 extra = linha[len(a):]
+                frase = re.search(r"[.!?]$", a) and re.match(r"[A-ZÀ-Ý]", extra.strip())
             if linha.endswith(a) and len(linha) - len(a) < len(extra):
                 extra = linha[:-len(a)]
-        if extra == linha and any(_parecida(linha, a) for a in linhas_auto):
+                frase = re.search(r"[.!?]$", extra.strip())
+        # revisor (19/12): só frase inteira volta; um pedaço (", grátis se fechar hoje") fica no texto antigo inteiro
+        if extra == linha and any(_parecida(linha, a) for a in linhas_auto) or extra != linha and not frase:
             continue
         extra = extra.strip()
         if re.search(r"[A-Za-zÀ-ÿ]", extra) and extra not in saida:
