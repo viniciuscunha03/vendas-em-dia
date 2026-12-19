@@ -127,14 +127,31 @@ def calcular(itens, frete, tabela, pedido_minimo_centavos=0, frete_centavos=None
 _DATAS = re.compile(r"\d{1,2}/\d{1,2}/\d{4}|\d{4}-\d{2}-\d{2}")
 # sobra de 18/12: chave Pix aleatória, inteira ou em pedaço ("7d9f8b6a-3c2e", "ab12cd34"): 8 ou mais letras, números ou
 # hífens, com 3 números e 1 letra. Passa o prazo escrito junto, em que cada pedaço entre hífens é números e depois letras, ou
-# letras e depois números ("30-60-90DDL", "1x-2x-3x", "NF-e123456"; revisor, 18/12). Limite conhecido: "abcdef12-3456" e pedaços separados
-# por espaço ainda passam
+# letras e depois números ("30-60-90DDL", "1x-2x-3x", "NF-e123456"; revisor, 18/12). Sobra fechada em 19/12: a chave em letras de a a f
+# e números, com hífen ("abcdef12-3456") ou em pedaços separados por espaço ("7d9f 8b6a 3c2e"), também trava
 _PALAVRA_CHAVE = re.compile(r"^(?=(?:[^0-9]*[0-9]){3})(?=.*[A-Za-z])[A-Za-z0-9-]{8,}$")
 _PEDACO_SIMPLES = re.compile(r"^(?:[0-9]*[A-Za-z]*|[A-Za-z]*[0-9]*)$")
 
 
+_PEDACO_HEX = re.compile(r"^(?=.*[0-9])[0-9A-Fa-f-]+$")
+
+
 def _parece_chave(palavra):
     return bool(_PALAVRA_CHAVE.match(palavra)) and not all(_PEDACO_SIMPLES.match(p) for p in palavra.split("-"))
+
+
+def _chave_em_pedacos(palavras):
+    """Pedaços seguidos só de 0 a 9, a a f e hífen, cada um com número, que juntos dão 8 ou mais, com 3 números e 1 letra.
+    Igual na demonstração."""
+    junto = ""
+    for p in palavras + [""]:
+        if _PEDACO_HEX.match(p):
+            junto += p.replace("-", "")
+            continue
+        if len(junto) >= 8 and sum(ch.isdigit() for ch in junto) >= 3 and any(ch.isalpha() for ch in junto):
+            return True
+        junto = ""
+    return False
 
 
 _CONTATO = re.compile(r"@|(?<!\d)(?:\d[\s.,()/-]?){8,}")  # auditor (18/12): também com vírgulas ("123,456,789,09")  # e-mail, telefone ou chave Pix escritos no pagamento
@@ -149,7 +166,7 @@ def condicoes(corpo, hoje, data_valida, limpo):
     # revisor (18/12): o pagamento vai no texto ao cliente; CPF, CNPJ, e-mail, telefone ou chave Pix não entram
     pagamento = limpo(" ".join(str(corpo.get("pagamento") or "").split()), 120, False, "pagamento")
     sem_datas = _DATAS.sub(" ", pagamento)  # revisor (18/12): "boleto em 15/01/2027" é data, não chave
-    if _CONTATO.search(sem_datas) or any(_parece_chave(t) for t in sem_datas.split()):
+    if _CONTATO.search(sem_datas) or any(_parece_chave(t) for t in sem_datas.split()) or _chave_em_pedacos(sem_datas.split()):
         raise Erro("Não ponha documento, telefone, e-mail nem chave Pix no pagamento.")
     if chegada and chegada < hoje:
         raise Erro("A chegada não pode ser antes de hoje.")

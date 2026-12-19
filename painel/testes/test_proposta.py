@@ -135,12 +135,13 @@ class TestCondicoes(unittest.TestCase):
                       {"pagamento": "Pix na chave 123.456.789-00"}, {"pagamento": "Pix para bia@serraclara.example"}, {"pagamento": "Pix (00) 90000-0001"},
                       {"pagamento": "Boleto, CNPJ 12.345.678/0001-90"}, {"pagamento": "Pix 123,456,789,09"},
                       {"pagamento": "Pix 7d9f8b6a-3c2e"}, {"pagamento": "Pix 123e4567-e89b-12d3-a456-426614174000"}, {"pagamento": "Pix a1b2c3d4e5"},
-                      {"pagamento": "Pix 9f8e7d6c"}, {"pagamento": "Pix ab12cd34"}):  # revisor (18/12): pedaço com poucas trocas
+                      {"pagamento": "Pix 9f8e7d6c"}, {"pagamento": "Pix ab12cd34"},  # revisor (18/12): pedaço com poucas trocas
+                      {"pagamento": "Pix abcdef12-3456"}, {"pagamento": "Pix 7d9f8b6a 3c2e"}, {"pagamento": "Pix 7d9f 8b6a 3c2e 4f5a"}):  # sobra de 18/12 (idade 2)
             st, r = chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, **troca))
             self.assertEqual(st, 400, troca)
         self.assertEqual(chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, validade="2027-02-05"))[0], 200)  # 60 dias
         for ok in ("Boleto em 15/01/2027", "Boleto em 2027-01-15", "30/60/90 dias", "3 vezes de R$ 1.620,00", "Boleto 28DDL", "Cartão em 10x sem juros", "Pix à vista",
-                   "Boleto 30-60-90DDL", "1x-2x-3x no cartão", "Com NF-e123456"):  # revisor (18/12): prazo escrito junto não é chave  # revisor (18/12): data não é chave Pix
+                   "Boleto 30-60-90DDL", "1x-2x-3x no cartão", "Com NF-e123456", "Boleto 30 60 90 dias", "Cartão em 2 x de 10"):  # revisor (18/12): prazo escrito junto não é chave  # revisor (18/12): data não é chave Pix
             self.assertEqual(chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento=ok))[0], 200, ok)
 
     def test_rascunho_vencido_nao_fica_pronto(self):
@@ -286,6 +287,9 @@ class TestIgualNaDemonstracao(unittest.TestCase):
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="Pix 7d9f8b6a-3c2e")],
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="Boleto 30-60-90DDL")],
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="Pix ab12cd34")],
+                  ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="Pix abcdef12-3456")],
+                  ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="Pix 7d9f 8b6a 3c2e")],
+                  ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="Boleto 30 60 90 dias")],
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="  Boleto   em 28 dias. ")], ["GET", "/api/clientes/1/proposta"],
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, itens=[{"codigo": "SC-03", "quantidade": 1}])], ["GET", "/api/clientes/1/proposta"],
                   ["POST", "/api/clientes/1/proposta/email", {}],

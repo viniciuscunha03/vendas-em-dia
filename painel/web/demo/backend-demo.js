@@ -2923,7 +2923,7 @@
     var chegada = dataValida(c.chegada), validade = dataValida(c.validade);
     var pagamento = limpo(String(c.pagamento || "").split(/\s+/).filter(Boolean).join(" "), 120, false, "pagamento");
     var semDatas = pagamento.replace(/\d{1,2}\/\d{1,2}\/\d{4}|\d{4}-\d{2}-\d{2}/g, " ");
-    if (/@|(^|[^\d])(\d[\s.,()\/-]?){8,}/.test(semDatas) || semDatas.split(/\s+/).some(function (t) { return /^(?=(?:[^0-9]*[0-9]){3})(?=.*[A-Za-z])[A-Za-z0-9-]{8,}$/.test(t) && !t.split("-").every(function (p) { return /^(?:[0-9]*[A-Za-z]*|[A-Za-z]*[0-9]*)$/.test(p); }); })) throw new Erro("Não ponha documento, telefone, e-mail nem chave Pix no pagamento.");
+    if (/@|(^|[^\d])(\d[\s.,()\/-]?){8,}/.test(semDatas) || semDatas.split(/\s+/).some(function (t) { return /^(?=(?:[^0-9]*[0-9]){3})(?=.*[A-Za-z])[A-Za-z0-9-]{8,}$/.test(t) && !t.split("-").every(function (p) { return /^(?:[0-9]*[A-Za-z]*|[A-Za-z]*[0-9]*)$/.test(p); }); }) || chaveEmPedacos(semDatas.split(/\s+/).filter(Boolean))) throw new Erro("Não ponha documento, telefone, e-mail nem chave Pix no pagamento.");
     if (chegada && chegada < h) throw new Erro("A chegada não pode ser antes de hoje.");
     if (validade && validade < h) throw new Erro("A validade não pode ser antes de hoje.");
     if (validade && validade > maisDias(h, 60)) throw new Erro("A validade vai até 60 dias a partir de hoje.");
@@ -3098,6 +3098,16 @@
       if (/[A-Za-zÀ-ÿ]/.test(extra) && saida.indexOf(extra) < 0) saida.push(extra);
     });
     return saida.join("\n");
+  }
+  function chaveEmPedacos(ps) {  /* igual a proposta._chave_em_pedacos */
+    var junto = "";
+    for (var i = 0; i <= ps.length; i++) {
+      var p = i < ps.length ? ps[i] : "";
+      if (/^(?=.*[0-9])[0-9A-Fa-f-]+$/.test(p)) { junto += p.replace(/-/g, ""); continue; }
+      if (junto.length >= 8 && (junto.match(/[0-9]/g) || []).length >= 3 && /[A-Za-z]/.test(junto)) return true;
+      junto = "";
+    }
+    return false;
   }
   function guardarTextoProposta(id, c) {  /* igual a nucleo.guardar_texto_proposta */
     var cv = um("conversas", id); if (!cv) throw new Erro("Conversa não encontrada.", 404);
