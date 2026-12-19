@@ -22,10 +22,16 @@ class TestTelaPropostas(unittest.TestCase):
         self.assertIn(12, ids)
         self.assertEqual([c["nome"].lower() for c in d["clientes"]], sorted(c["nome"].lower() for c in d["clientes"]))
 
-    def test_ja_enviadas_aparecem_esperando_o_cliente(self):
+    def test_quem_respondeu_nao_esta_esperando_o_cliente(self):
+        """Revisor (19/12): o Bistrô e a Camila já responderam; quem deve agir é a vendedora."""
         d = chamar(apoio.painel(), "GET", "/api/propostas")[1]
-        self.assertEqual(linha(d["esperando"], 3)["situacao"], "Respondeu depois do envio")
-        self.assertEqual(d["terminar"], [])
+        self.assertEqual(linha(d["respondeu"], 3)["situacao"], "Enviada em 24/11. O cliente respondeu depois")
+        self.assertEqual((d["esperando"], d["terminar"]), ([], []))
+
+    def test_rascunho_sem_itens_nao_diz_zero_reais(self):
+        p = apoio.painel()
+        chamar(p, "POST", "/api/clientes/12/proposta/rascunho", dict(PROPOSTA, itens=[]))
+        self.assertEqual(linha(chamar(p, "GET", "/api/propostas")[1]["terminar"], 12)["valor_rotulo"], "Sem itens")
 
     def test_caminho_da_proposta_na_lista(self):
         p = apoio.painel()
@@ -42,15 +48,16 @@ class TestTelaPropostas(unittest.TestCase):
         e = linha(d["esperando"], 12)
         self.assertEqual((e["situacao"], e["valor_rotulo"], e["alerta"]), ("Enviada hoje. Vale até 30/12", t["valor_rotulo"], False))
         chamar(p, "POST", "/api/relogio", {"dias": 7})
-        self.assertEqual(linha(chamar(p, "GET", "/api/propostas")[1]["esperando"], 12)["situacao"], "Sem resposta há 7 dias. Vale até 30/12")
+        self.assertEqual(linha(chamar(p, "GET", "/api/propostas")[1]["esperando"], 12)["situacao"], "Enviada em 07/12, sem resposta há 7 dias. Vale até 30/12")
         chamar(p, "POST", "/api/relogio", {"dias": 25})
         e = linha(chamar(p, "GET", "/api/propostas")[1]["esperando"], 12)
-        self.assertEqual((e["situacao"], e["alerta"]), ("Venceu em 30/12", True))
+        self.assertEqual((e["situacao"], e["alerta"]), ("Enviada em 07/12. Venceu em 30/12", True))
 
     def test_funil_oferece_proposta_so_em_conversa(self):
         p = apoio.painel()
         negs = {n["id"]: n for e in chamar(p, "GET", "/api/funil")[1]["etapas"] for n in e["negocios"]}
         self.assertTrue(negs[1]["proposta"])  # Empório Aurora, Em conversa
+        self.assertTrue(negs[7]["proposta"])  # Loja Ninho, Novo contato (usuária de teste, 19/12)
         self.assertFalse(negs[3]["proposta"])  # Bistrô, Proposta enviada
         with p.reg.sem_diario():
             p.reg.atualizar("contatos", 1, {"nao_chamar": 1})
@@ -64,9 +71,24 @@ class TestTelaPropostas(unittest.TestCase):
         self.assertFalse(chamar(p, "GET", "/api/caixa/3")[1]["pede_orcamento"])  # data da entrega
         self.assertFalse(chamar(p, "GET", "/api/caixa/5")[1]["pede_orcamento"])  # prazo do kit
 
+    def test_proposta_enviada_responde_o_pedido_de_orcamento(self):
+        """Revisor (19/12): a Rita pediu a tabela nova; mandada a proposta, aquele e-mail sai de Responder. Desfazer volta."""
+        p = apoio.painel()
+        chamar(p, "POST", "/api/clientes/7/proposta/rascunho", dict(PROPOSTA, itens=[{"codigo": "SC-03", "quantidade": 100}]))
+        cv = chamar(p, "POST", "/api/clientes/7/proposta/email", {})[1]["conversa_id"]
+        self.assertEqual(chamar(p, "GET", "/api/caixa/2")[1]["estado"], "precisa")
+        chamar(p, "POST", "/api/caixa/%d/enviar" % cv, {"corpo": "Segue a proposta."})
+        self.assertEqual(chamar(p, "GET", "/api/caixa/2")[1]["estado"], "aguardando")
+        self.assertEqual(chamar(p, "GET", "/api/caixa/3")[1]["estado"], "precisa")  # o da entrega, de outro cliente, fica
+        chamar(p, "POST", "/api/desfazer", {})
+        self.assertEqual(chamar(p, "GET", "/api/caixa/2")[1]["estado"], "precisa")
+
     @unittest.skipUnless(shutil.which("node"), "sem node")
     def test_funil_e_caixa_iguais_na_demonstracao(self):
-        passos = [["GET", "/api/funil"], ["GET", "/api/caixa/6"], ["GET", "/api/caixa/2"], ["GET", "/api/caixa/3"]]
+        passos = [["GET", "/api/funil"], ["GET", "/api/caixa/6"], ["GET", "/api/caixa/2"], ["GET", "/api/caixa/3"],
+                  ["POST", "/api/clientes/7/proposta/rascunho", dict(PROPOSTA, itens=[{"codigo": "SC-03", "quantidade": 100}])],
+                  ["POST", "/api/clientes/7/proposta/email", {}], ["POST", "/api/caixa/13/enviar", {"corpo": "Segue a proposta."}],
+                  ["GET", "/api/caixa/2"], ["GET", "/api/propostas"]]
         p = apoio.painel()
         self.assertEqual([chamar(p, *x)[1] for x in passos], js_passos(passos))
 

@@ -71,13 +71,17 @@ function linhaItemProposta(it, i) {
       function () { PT.itens.splice(i, 1); PT.mudou = true; ptRecalcular(); })]);
 }
 
+/* a montagem volta para a tela de onde veio: Propostas, Funil ou o e-mail da Caixa (usuária de teste e revisor, 19/12) */
+var VOLTA_PROPOSTA = { propostas: "Propostas", funil: "Funil", caixa: "Caixa" };
+function voltaDaProposta(f) {
+  var antes = ESTADO.rotaAntes || "", de = antes.split("/")[0];
+  if (VOLTA_PROPOSTA[de]) PT.volta = { href: "#/" + antes, rot: VOLTA_PROPOSTA[de] };
+  else if (de !== "proposta" && de !== "") PT.volta = null;
+  return PT.volta || { href: "#/clientes/" + f.id, rot: "Ficha" };
+}
 function telaProposta(f) {
   var c = PT.conta || { itens: [], trava: [], avisos: [] };
-  var de = (ESTADO.rotaAntes || "").split("/")[0];
-  if (de === "propostas" || de === "funil") PT.volta = de;
-  else if (de !== "proposta" && de !== "") PT.volta = "";
-  var cab = topo("Proposta", el("p", { "class": "sub-topo", text: f.nome + (f.pessoa && f.pessoa !== f.nome ? ", " + f.pessoa : "") }),
-    PT.volta ? { href: "#/" + PT.volta, rot: PT.volta === "funil" ? "Funil" : "Propostas" } : { href: "#/clientes/" + f.id, rot: "Ficha" });
+  var cab = topo("Proposta", el("p", { "class": "sub-topo", text: f.nome + (f.pessoa && f.pessoa !== f.nome ? ", " + f.pessoa : "") }), voltaDaProposta(f));
   var ja = {}; PT.itens.forEach(function (i) { ja[i.codigo] = 1; });
   var faltam = (PT.produtos || []).filter(function (p) { return !ja[p.codigo]; });
   var escolha = el("select", { k: "pt-produto", "aria-label": "Produto para acrescentar" },
@@ -159,19 +163,21 @@ function folhaNovaProposta(clientes) {
 }
 TELAS.propostas = function () {
   return api("GET", "/api/propostas").then(function (r) {
-    var nT = r.terminar.length, nE = r.esperando.length;
-    var sub = !nT && !nE ? "Nenhuma proposta em aberto" : [nT ? plural(nT, "para terminar", "para terminar") : "", nE ? plural(nE, "esperando o cliente", "esperando o cliente") : ""].filter(Boolean).join(", ");
+    var nT = r.terminar.length, nR = r.respondeu.length, nE = r.esperando.length;
+    var sub = !nT && !nR && !nE ? "Nenhuma proposta em aberto" : [nT ? nT + " para terminar" : "", nR ? plural(nR, "cliente respondeu", "clientes responderam") : "",
+      nE ? nE + " esperando o cliente" : ""].filter(Boolean).join(", ");
     return [topo("Propostas", el("p", { "class": "sub-topo", k: "pr-resumo", text: sub })), el("main", { "class": "pr-main" }, [
       botao([icone("nota", 18), "Nova proposta"], { "class": "bt cheio", k: "pr-nova" }, function () { folhaNovaProposta(r.clientes); }),
       nT ? el("section", { "aria-label": "Para terminar" }, [el("h2", { "class": "sec-t", text: "Para terminar" }),
         el("ul", { "class": "lista", k: "pr-terminar" }, r.terminar.map(function (x) {
           return linhaPropostas(x, x.conversa_id ? "#/caixa/" + x.conversa_id : "#/proposta/" + x.contato_id, x.situacao, false);
         }))]) : null,
+      /* revisor (19/12): quem respondeu espera a vendedora, não o contrário; vem antes e separado */
+      nR ? el("section", { "aria-label": "O cliente respondeu" }, [el("h2", { "class": "sec-t", text: "O cliente respondeu: sua vez" }),
+        el("ul", { "class": "lista", k: "pr-respondeu" }, r.respondeu.map(function (x) { return linhaPropostas(x, "#/clientes/" + x.contato_id, x.situacao, false); }))]) : null,
       nE ? el("section", { "aria-label": "Esperando o cliente" }, [el("h2", { "class": "sec-t", text: "Esperando o cliente" }),
-        el("ul", { "class": "lista", k: "pr-esperando" }, r.esperando.map(function (x) {
-          return linhaPropostas(x, "#/clientes/" + x.contato_id, "Enviada em " + x.enviada + ". " + x.situacao, x.alerta);
-        }))]) : null,
-      !nT && !nE ? el("div", { "class": "papel vazio", role: "status" }, [el("b", { text: "Nenhuma proposta em aberto" }), "Toque em Nova proposta para começar."]) : null
+        el("ul", { "class": "lista", k: "pr-esperando" }, r.esperando.map(function (x) { return linhaPropostas(x, "#/clientes/" + x.contato_id, x.situacao, x.alerta); }))]) : null,
+      !nT && !nR && !nE ? el("div", { "class": "papel vazio", role: "status" }, [el("b", { text: "Nenhuma proposta em aberto" }), "Toque em Nova proposta para começar."]) : null
     ])];
   });
 };

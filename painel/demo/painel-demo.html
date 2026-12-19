@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-V30pWl68ddzJFcDh4oM4rt9SQjEGo3Lhli82TQldcu8='; style-src 'sha256-2qMsqlIOJiu5Sfsj/CmlZZyUme24FUslCLOydL6UqKc='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7q630/bhyoLOEcRquFUETH3EshKHKnZ99d6OtSyIQCQ='; style-src 'sha256-r93Tl3kQq+y0xToT6YevgvrArbjKNj7qGa8WVIoqJdY='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -460,7 +460,9 @@ details.dobra[open] > summary::after{transform:rotate(-135deg);margin:3px 0 0 2p
 .card .lado{display:flex;flex-direction:column;align-items:center;padding:2px}
 .card .card-prop{grid-column:1 / -1;justify-self:start;margin:0 var(--e3) var(--e3) var(--e4)}
 /* tela Propostas (tarefa 18, etapa 4): a situação pode ter duas frases; quebra a linha em vez de cortar */
+/* o main segue com a largura das outras telas (alinhado ao título); só o conteúdo fica estreito (revisor, 19/12) */
 .pr-main{display:grid;gap:var(--e4);align-content:start}
+.pr-main > section{max-width:760px}
 .pr-main > .bt{justify-self:start}
 .pr-lin .b{white-space:normal}
 .alca{width:var(--alvo);height:var(--alvo);display:grid;place-items:center;border-radius:var(--raio);cursor:grab;touch-action:none;color:var(--suave)}
@@ -2818,7 +2820,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
         var cid = primeiro("negocio", n.id, "contato"), dias = diasEntre(n.etapa_desde, h);
         return { id: n.id, titulo: n.titulo, valor: n.valor, valor_rotulo: dinheiro(n.valor), cliente: resumoCliente(cid), dias_na_etapa: dias,
           parado: ["Ativo", "Comprou", "Encerrado"].indexOf(et) < 0 && dias >= REGRAS.dias_sem_movimento, proximo: proximoCombinado(n.id),
-          proposta: (et === "Em conversa" || et === "Em atendimento") && !!cid && !naoChamarDe(um("contatos", cid)) };  /* igual ao servidor */
+          proposta: ["Novo contato", "Em conversa", "Em atendimento"].indexOf(et) >= 0 && !!cid && !naoChamarDe(um("contatos", cid)) };  /* igual ao servidor */
       });
       var v = 0; negs.forEach(function (n) { v += n.valor; });
       if (["Ativo", "Comprou", "Encerrado"].indexOf(et) < 0) aberto += v;
@@ -4234,6 +4236,11 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       var nid = inserir("negocios", { titulo: "Proposta de " + ddmm(hoje()), valor: valor, funil: funil, etapa: etapa, etapa_desde: hoje(), criado_em: hoje(), hubspot_id: "" });
       associar("contato", cid, "negocio", nid);
     }
+    associados("contato", cid, "conversa").forEach(function (i) {  /* igual ao servidor: o pedido de orçamento fica respondido */
+      var cv = um("conversas", i); if (!cv || cv.estado !== "precisa" || cv.origem === "proposta") return;
+      var deles = todos("mensagens", function (m) { return m.conversa_id === cv.id && !m.minha; }, porChaves("quando", "id"));
+      if (deles.length && PEDE_ORCAMENTO.test(deles[deles.length - 1].corpo || "")) atualizar("conversas", cv.id, { estado: "aguardando" });
+    });
     var passo = proximoDoCliente(c)[0] || "";  /* igual ao servidor: o "Enviar a proposta" some */
     if (/^\s*(enviar|mandar)\b.*\bproposta\b/i.test(passo)) mudarProximoDoCliente(cid, "Acompanhar a proposta de " + ddmm(hoje()), maisDias(hoje(), REGRAS.dias_proposta_aberta));
   }
@@ -4250,31 +4257,32 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     return { rascunho: nova ? ddmm(rasc.salvo_em) : "", enviada: enviada ? ddmm(enviada) : "", valor_rotulo: enviada ? propRotulo(valor) : "", encerrada: fim ? ddmm(fim) : "" };
   }
   function propostasEmAberto() {  /* igual a nucleo.propostas_em_aberto (tarefa 18, etapa 4) */
-    var h = hoje(), livres = {}, terminar = [], esperando = [];
+    var h = hoje(), livres = {}, terminar = [], respondeu = [], esperando = [];
     todos("contatos", function (c) { return !naoChamarDe(c) && c.etapa !== "Encerrado"; }, porChaves("id")).forEach(function (c) {
       livres[c.id] = c;
       var caixa = null;
       associados("contato", c.id, "conversa").forEach(function (i) { var cv = um("conversas", i); if (cv && cv.origem === "proposta" && cv.rascunho) caixa = cv; });
       if (caixa) terminar.push({ contato_id: c.id, nome: nomeCliente(c), valor_rotulo: propRotulo(caixa.proposta_centavos), situacao: "No e-mail, falta enviar", conversa_id: caixa.id });
       else if (propostaDaFicha(c.id).rascunho) {
-        var q = rotuloQuando(pref("proposta:" + c.id, null).salvo_em, h);
-        terminar.push({ contato_id: c.id, nome: nomeCliente(c), valor_rotulo: proposta(c.id).conta.total_rotulo,
+        var q = rotuloQuando(pref("proposta:" + c.id, null).salvo_em, h), conta = proposta(c.id).conta;
+        terminar.push({ contato_id: c.id, nome: nomeCliente(c), valor_rotulo: conta.itens.length ? conta.total_rotulo : "Sem itens",
           situacao: "Rascunho guardado " + (q.indexOf(":") >= 0 ? "às " + q : q === "Ontem" ? "ontem" : "em " + q), conversa_id: null });
       }
     });
     todos("negocios", function (n) { return n.etapa === "Proposta enviada" || n.etapa === "Oferta enviada"; }, porChaves("etapa_desde", "id")).forEach(function (n) {
       var cid = primeiro("negocio", n.id, "contato");
       if (!livres[cid]) return;
-      var val = validadeEnviada(cid), dias = diasEntre(n.etapa_desde, h), situacao, alerta = false;
-      if (val && val < h) { situacao = "Venceu em " + ddmm(val); alerta = true; }
-      else if (respondeuDesde(cid, n.etapa_desde)) situacao = "Respondeu depois do envio";
-      else situacao = dias <= 0 ? "Enviada hoje" : "Sem resposta há " + plural(dias, "dia", "dias");
-      if (val && !alerta) situacao += ". Vale até " + ddmm(val);
-      esperando.push({ contato_id: cid, negocio_id: n.id, nome: nomeCliente(livres[cid]), valor_rotulo: dinheiro(n.valor), enviada: ddmm(n.etapa_desde), situacao: situacao, alerta: alerta });
+      var val = validadeEnviada(cid), dias = diasEntre(n.etapa_desde, h), situacao, alerta = false, grupo = esperando;
+      var enviada = dias <= 0 ? "Enviada hoje" : "Enviada em " + ddmm(n.etapa_desde);
+      if (respondeuDesde(cid, n.etapa_desde)) { situacao = enviada + ". O cliente respondeu depois"; grupo = respondeu; }
+      else if (val && val < h) { situacao = enviada + ". Venceu em " + ddmm(val); alerta = true; }
+      else situacao = dias <= 0 ? enviada : enviada + ", sem resposta há " + plural(dias, "dia", "dias");
+      if (val && val >= h) situacao += ". Vale até " + ddmm(val);
+      grupo.push({ contato_id: cid, negocio_id: n.id, nome: nomeCliente(livres[cid]), valor_rotulo: dinheiro(n.valor), situacao: situacao, alerta: alerta });
     });
     var clientes = Object.keys(livres).map(function (k) { var c = livres[k]; return { id: c.id, nome: nomeCliente(c), pessoa: c.nome }; });
     clientes.sort(function (a, b) { var x = a.nome.toLowerCase(), y = b.nome.toLowerCase(); return x < y ? -1 : x > y ? 1 : a.id - b.id; });
-    return { terminar: terminar, esperando: esperando, clientes: clientes };
+    return { terminar: terminar, respondeu: respondeu, esperando: esperando, clientes: clientes };
   }
   function propCliente(cid) { var c = contato(cid); if (naoChamarDe(c)) throw new Erro("Este cliente pediu para não ser chamado: sem proposta.", 409); return c; }
   function proposta(cid) {  /* igual a nucleo.proposta */
@@ -6040,6 +6048,8 @@ function folhaLigarCliente(c, titulo, depois) {
   function buscar() {
     api("GET", "/api/clientes" + qs({ q: q.value })).then(function (r) {
       limpar(res);
+      /* usuária de teste (19/12): a busca vazia não dizia nada */
+      if (!r.clientes.length) res.appendChild(el("li", { "class": "nota", k: "ligar-vazio", text: "Nenhum cliente com esse nome." + (depois ? " Quem ainda não é cliente entra pelo Bling; até lá, responda por aqui." : "") }));
       r.clientes.slice(0, 8).forEach(function (x) {
         res.appendChild(el("li", null, el("button", { type: "button", "class": "lin", on: { click: function () {
           fecharFolha(); agir("POST", "/api/caixa/" + c.id + "/ligar", { contato_id: x.id }, depois ? function () { depois(x); } : null);
@@ -8262,13 +8272,17 @@ function linhaItemProposta(it, i) {
       function () { PT.itens.splice(i, 1); PT.mudou = true; ptRecalcular(); })]);
 }
 
+/* a montagem volta para a tela de onde veio: Propostas, Funil ou o e-mail da Caixa (usuária de teste e revisor, 19/12) */
+var VOLTA_PROPOSTA = { propostas: "Propostas", funil: "Funil", caixa: "Caixa" };
+function voltaDaProposta(f) {
+  var antes = ESTADO.rotaAntes || "", de = antes.split("/")[0];
+  if (VOLTA_PROPOSTA[de]) PT.volta = { href: "#/" + antes, rot: VOLTA_PROPOSTA[de] };
+  else if (de !== "proposta" && de !== "") PT.volta = null;
+  return PT.volta || { href: "#/clientes/" + f.id, rot: "Ficha" };
+}
 function telaProposta(f) {
   var c = PT.conta || { itens: [], trava: [], avisos: [] };
-  var de = (ESTADO.rotaAntes || "").split("/")[0];
-  if (de === "propostas" || de === "funil") PT.volta = de;
-  else if (de !== "proposta" && de !== "") PT.volta = "";
-  var cab = topo("Proposta", el("p", { "class": "sub-topo", text: f.nome + (f.pessoa && f.pessoa !== f.nome ? ", " + f.pessoa : "") }),
-    PT.volta ? { href: "#/" + PT.volta, rot: PT.volta === "funil" ? "Funil" : "Propostas" } : { href: "#/clientes/" + f.id, rot: "Ficha" });
+  var cab = topo("Proposta", el("p", { "class": "sub-topo", text: f.nome + (f.pessoa && f.pessoa !== f.nome ? ", " + f.pessoa : "") }), voltaDaProposta(f));
   var ja = {}; PT.itens.forEach(function (i) { ja[i.codigo] = 1; });
   var faltam = (PT.produtos || []).filter(function (p) { return !ja[p.codigo]; });
   var escolha = el("select", { k: "pt-produto", "aria-label": "Produto para acrescentar" },
@@ -8350,19 +8364,21 @@ function folhaNovaProposta(clientes) {
 }
 TELAS.propostas = function () {
   return api("GET", "/api/propostas").then(function (r) {
-    var nT = r.terminar.length, nE = r.esperando.length;
-    var sub = !nT && !nE ? "Nenhuma proposta em aberto" : [nT ? plural(nT, "para terminar", "para terminar") : "", nE ? plural(nE, "esperando o cliente", "esperando o cliente") : ""].filter(Boolean).join(", ");
+    var nT = r.terminar.length, nR = r.respondeu.length, nE = r.esperando.length;
+    var sub = !nT && !nR && !nE ? "Nenhuma proposta em aberto" : [nT ? nT + " para terminar" : "", nR ? plural(nR, "cliente respondeu", "clientes responderam") : "",
+      nE ? nE + " esperando o cliente" : ""].filter(Boolean).join(", ");
     return [topo("Propostas", el("p", { "class": "sub-topo", k: "pr-resumo", text: sub })), el("main", { "class": "pr-main" }, [
       botao([icone("nota", 18), "Nova proposta"], { "class": "bt cheio", k: "pr-nova" }, function () { folhaNovaProposta(r.clientes); }),
       nT ? el("section", { "aria-label": "Para terminar" }, [el("h2", { "class": "sec-t", text: "Para terminar" }),
         el("ul", { "class": "lista", k: "pr-terminar" }, r.terminar.map(function (x) {
           return linhaPropostas(x, x.conversa_id ? "#/caixa/" + x.conversa_id : "#/proposta/" + x.contato_id, x.situacao, false);
         }))]) : null,
+      /* revisor (19/12): quem respondeu espera a vendedora, não o contrário; vem antes e separado */
+      nR ? el("section", { "aria-label": "O cliente respondeu" }, [el("h2", { "class": "sec-t", text: "O cliente respondeu: sua vez" }),
+        el("ul", { "class": "lista", k: "pr-respondeu" }, r.respondeu.map(function (x) { return linhaPropostas(x, "#/clientes/" + x.contato_id, x.situacao, false); }))]) : null,
       nE ? el("section", { "aria-label": "Esperando o cliente" }, [el("h2", { "class": "sec-t", text: "Esperando o cliente" }),
-        el("ul", { "class": "lista", k: "pr-esperando" }, r.esperando.map(function (x) {
-          return linhaPropostas(x, "#/clientes/" + x.contato_id, "Enviada em " + x.enviada + ". " + x.situacao, x.alerta);
-        }))]) : null,
-      !nT && !nE ? el("div", { "class": "papel vazio", role: "status" }, [el("b", { text: "Nenhuma proposta em aberto" }), "Toque em Nova proposta para começar."]) : null
+        el("ul", { "class": "lista", k: "pr-esperando" }, r.esperando.map(function (x) { return linhaPropostas(x, "#/clientes/" + x.contato_id, x.situacao, x.alerta); }))]) : null,
+      !nT && !nR && !nE ? el("div", { "class": "papel vazio", role: "status" }, [el("b", { text: "Nenhuma proposta em aberto" }), "Toque em Nova proposta para começar."]) : null
     ])];
   });
 };

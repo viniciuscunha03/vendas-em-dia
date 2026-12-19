@@ -182,6 +182,8 @@ function folhaLigarCliente(c, titulo, depois) {
   function buscar() {
     api("GET", "/api/clientes" + qs({ q: q.value })).then(function (r) {
       limpar(res);
+      /* usuária de teste (19/12): a busca vazia não dizia nada */
+      if (!r.clientes.length) res.appendChild(el("li", { "class": "nota", k: "ligar-vazio", text: "Nenhum cliente com esse nome." + (depois ? " Quem ainda não é cliente entra pelo Bling; até lá, responda por aqui." : "") }));
       r.clientes.slice(0, 8).forEach(function (x) {
         res.appendChild(el("li", null, el("button", { type: "button", "class": "lin", on: { click: function () {
           fecharFolha(); agir("POST", "/api/caixa/" + c.id + "/ligar", { contato_id: x.id }, depois ? function () { depois(x); } : null);

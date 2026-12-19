@@ -1467,7 +1467,7 @@
         var cid = primeiro("negocio", n.id, "contato"), dias = diasEntre(n.etapa_desde, h);
         return { id: n.id, titulo: n.titulo, valor: n.valor, valor_rotulo: dinheiro(n.valor), cliente: resumoCliente(cid), dias_na_etapa: dias,
           parado: ["Ativo", "Comprou", "Encerrado"].indexOf(et) < 0 && dias >= REGRAS.dias_sem_movimento, proximo: proximoCombinado(n.id),
-          proposta: (et === "Em conversa" || et === "Em atendimento") && !!cid && !naoChamarDe(um("contatos", cid)) };  /* igual ao servidor */
+          proposta: ["Novo contato", "Em conversa", "Em atendimento"].indexOf(et) >= 0 && !!cid && !naoChamarDe(um("contatos", cid)) };  /* igual ao servidor */
       });
       var v = 0; negs.forEach(function (n) { v += n.valor; });
       if (["Ativo", "Comprou", "Encerrado"].indexOf(et) < 0) aberto += v;
@@ -2883,6 +2883,11 @@
       var nid = inserir("negocios", { titulo: "Proposta de " + ddmm(hoje()), valor: valor, funil: funil, etapa: etapa, etapa_desde: hoje(), criado_em: hoje(), hubspot_id: "" });
       associar("contato", cid, "negocio", nid);
     }
+    associados("contato", cid, "conversa").forEach(function (i) {  /* igual ao servidor: o pedido de orçamento fica respondido */
+      var cv = um("conversas", i); if (!cv || cv.estado !== "precisa" || cv.origem === "proposta") return;
+      var deles = todos("mensagens", function (m) { return m.conversa_id === cv.id && !m.minha; }, porChaves("quando", "id"));
+      if (deles.length && PEDE_ORCAMENTO.test(deles[deles.length - 1].corpo || "")) atualizar("conversas", cv.id, { estado: "aguardando" });
+    });
     var passo = proximoDoCliente(c)[0] || "";  /* igual ao servidor: o "Enviar a proposta" some */
     if (/^\s*(enviar|mandar)\b.*\bproposta\b/i.test(passo)) mudarProximoDoCliente(cid, "Acompanhar a proposta de " + ddmm(hoje()), maisDias(hoje(), REGRAS.dias_proposta_aberta));
   }
@@ -2899,31 +2904,32 @@
     return { rascunho: nova ? ddmm(rasc.salvo_em) : "", enviada: enviada ? ddmm(enviada) : "", valor_rotulo: enviada ? propRotulo(valor) : "", encerrada: fim ? ddmm(fim) : "" };
   }
   function propostasEmAberto() {  /* igual a nucleo.propostas_em_aberto (tarefa 18, etapa 4) */
-    var h = hoje(), livres = {}, terminar = [], esperando = [];
+    var h = hoje(), livres = {}, terminar = [], respondeu = [], esperando = [];
     todos("contatos", function (c) { return !naoChamarDe(c) && c.etapa !== "Encerrado"; }, porChaves("id")).forEach(function (c) {
       livres[c.id] = c;
       var caixa = null;
       associados("contato", c.id, "conversa").forEach(function (i) { var cv = um("conversas", i); if (cv && cv.origem === "proposta" && cv.rascunho) caixa = cv; });
       if (caixa) terminar.push({ contato_id: c.id, nome: nomeCliente(c), valor_rotulo: propRotulo(caixa.proposta_centavos), situacao: "No e-mail, falta enviar", conversa_id: caixa.id });
       else if (propostaDaFicha(c.id).rascunho) {
-        var q = rotuloQuando(pref("proposta:" + c.id, null).salvo_em, h);
-        terminar.push({ contato_id: c.id, nome: nomeCliente(c), valor_rotulo: proposta(c.id).conta.total_rotulo,
+        var q = rotuloQuando(pref("proposta:" + c.id, null).salvo_em, h), conta = proposta(c.id).conta;
+        terminar.push({ contato_id: c.id, nome: nomeCliente(c), valor_rotulo: conta.itens.length ? conta.total_rotulo : "Sem itens",
           situacao: "Rascunho guardado " + (q.indexOf(":") >= 0 ? "às " + q : q === "Ontem" ? "ontem" : "em " + q), conversa_id: null });
       }
     });
     todos("negocios", function (n) { return n.etapa === "Proposta enviada" || n.etapa === "Oferta enviada"; }, porChaves("etapa_desde", "id")).forEach(function (n) {
       var cid = primeiro("negocio", n.id, "contato");
       if (!livres[cid]) return;
-      var val = validadeEnviada(cid), dias = diasEntre(n.etapa_desde, h), situacao, alerta = false;
-      if (val && val < h) { situacao = "Venceu em " + ddmm(val); alerta = true; }
-      else if (respondeuDesde(cid, n.etapa_desde)) situacao = "Respondeu depois do envio";
-      else situacao = dias <= 0 ? "Enviada hoje" : "Sem resposta há " + plural(dias, "dia", "dias");
-      if (val && !alerta) situacao += ". Vale até " + ddmm(val);
-      esperando.push({ contato_id: cid, negocio_id: n.id, nome: nomeCliente(livres[cid]), valor_rotulo: dinheiro(n.valor), enviada: ddmm(n.etapa_desde), situacao: situacao, alerta: alerta });
+      var val = validadeEnviada(cid), dias = diasEntre(n.etapa_desde, h), situacao, alerta = false, grupo = esperando;
+      var enviada = dias <= 0 ? "Enviada hoje" : "Enviada em " + ddmm(n.etapa_desde);
+      if (respondeuDesde(cid, n.etapa_desde)) { situacao = enviada + ". O cliente respondeu depois"; grupo = respondeu; }
+      else if (val && val < h) { situacao = enviada + ". Venceu em " + ddmm(val); alerta = true; }
+      else situacao = dias <= 0 ? enviada : enviada + ", sem resposta há " + plural(dias, "dia", "dias");
+      if (val && val >= h) situacao += ". Vale até " + ddmm(val);
+      grupo.push({ contato_id: cid, negocio_id: n.id, nome: nomeCliente(livres[cid]), valor_rotulo: dinheiro(n.valor), situacao: situacao, alerta: alerta });
     });
     var clientes = Object.keys(livres).map(function (k) { var c = livres[k]; return { id: c.id, nome: nomeCliente(c), pessoa: c.nome }; });
     clientes.sort(function (a, b) { var x = a.nome.toLowerCase(), y = b.nome.toLowerCase(); return x < y ? -1 : x > y ? 1 : a.id - b.id; });
-    return { terminar: terminar, esperando: esperando, clientes: clientes };
+    return { terminar: terminar, respondeu: respondeu, esperando: esperando, clientes: clientes };
   }
   function propCliente(cid) { var c = contato(cid); if (naoChamarDe(c)) throw new Erro("Este cliente pediu para não ser chamado: sem proposta.", 409); return c; }
   function proposta(cid) {  /* igual a nucleo.proposta */

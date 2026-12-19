@@ -450,7 +450,9 @@ details.dobra[open] > summary::after{transform:rotate(-135deg);margin:3px 0 0 2p
 .card .lado{display:flex;flex-direction:column;align-items:center;padding:2px}
 .card .card-prop{grid-column:1 / -1;justify-self:start;margin:0 var(--e3) var(--e3) var(--e4)}
 /* tela Propostas (tarefa 18, etapa 4): a situação pode ter duas frases; quebra a linha em vez de cortar */
-.pr-main{display:grid;gap:var(--e4);align-content:start;max-width:760px}
+/* o main segue com a largura das outras telas (alinhado ao título); só o conteúdo fica estreito (revisor, 19/12) */
+.pr-main{display:grid;gap:var(--e4);align-content:start}
+.pr-main > section{max-width:760px}
 .pr-main > .bt{justify-self:start}
 .pr-lin .b{white-space:normal}
 .alca{width:var(--alvo);height:var(--alvo);display:grid;place-items:center;border-radius:var(--raio);cursor:grab;touch-action:none;color:var(--suave)}
