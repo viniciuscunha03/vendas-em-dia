@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Teste no Chromium, na demonstração, em 390 e 1280 px: tarefa 18, etapa 4 (decisão do Vini, 18/12 às 14h29).
+
+1. A tela Propostas tem entrada no menu (no computador, na lateral; no celular, no Mais).
+2. Ela mostra o que espera o cliente e, depois de guardar um rascunho, o que falta terminar.
+3. Nova proposta pede o cliente pelo nome e abre a tela de montar, que volta para Propostas.
+4. No Funil, o negócio Em conversa tem Enviar proposta (o de Proposta enviada não), e a montagem volta para o Funil.
+5. Na Caixa, o e-mail que pede orçamento tem Montar proposta ao lado do Enviar; sem cliente ligado, pede o cliente antes.
+6. Nada cortado, toques de 44 px, nenhum erro no console.
+
+Uso: python3 testes/navegador_propostas_tela.py
+"""
+import os
+import sys
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, RAIZ)
+sys.path.insert(0, os.path.join(RAIZ, "ferramentas"))
+
+from playwright.sync_api import sync_playwright  # noqa: E402
+
+from testes.navegador import DEMO, contexto, vigiar  # noqa: E402
+
+FOTOS = os.environ.get("FOTOS")
+
+
+def rodar(b, largo, falhas):
+    nome = "1280" if largo else "390"
+    c = contexto(b, largo)
+    pg = c.new_page()
+    erros, fora = vigiar(pg, "file://")
+
+    def conferir(certo, frase):
+        if not certo:
+            falhas.append("%s: %s" % (nome, frase))
+
+    def ir(h):
+        pg.evaluate("h => { location.hash = h; }", h)
+        pg.wait_for_timeout(400)
+
+    def cortes(sel):
+        return pg.evaluate("s => [...document.querySelectorAll(s)].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)", sel)
+
+    def pequenos(sel):
+        return pg.evaluate("s => [...document.querySelectorAll(s)].filter(e => e.getBoundingClientRect().height < 44 && e.offsetParent).map(e => e.dataset.k || e.textContent)", sel)
+
+    pg.goto(DEMO + "#/inicio")
+    pg.wait_for_selector("#titulo-tela")
+    # 1. entrada no menu
+    if largo:
+        conferir(pg.locator("[data-k=lat-propostas]").count() == 1, "a lateral não tem Propostas")
+        pg.click("[data-k=lat-propostas]")
+    else:
+        conferir(pg.locator("[data-k=aba-propostas]").count() == 0, "a barra de baixo ganhou uma oitava aba")
+        pg.click("[data-k=topo-mais]")
+        pg.click("[data-k=mais-propostas]")
+    pg.wait_for_selector("[data-k=pr-nova]")
+    conferir(pg.inner_text("#titulo-tela") == "Propostas", "o menu não abriu a tela Propostas")
+    # 2. o que espera o cliente
+    conferir(pg.inner_text("[data-k=pr-resumo]") == "2 esperando o cliente", "o resumo do topo: " + pg.inner_text("[data-k=pr-resumo]"))
+    esp = pg.inner_text("[data-k=pr-esperando]")
+    conferir("Bistrô do Vale" in esp and "Enviada em 24/11. Respondeu depois do envio" in esp, "o Bistrô não aparece esperando: " + esp)
+    conferir(pg.locator("[data-k=pr-terminar]").count() == 0, "aparece o que terminar sem rascunho nenhum")
+    if FOTOS:
+        pg.screenshot(path="%s/propostas-%s.png" % (FOTOS, nome))
+    # 3. Nova proposta: escolhe pelo nome, sem acento, e abre a tela de montar
+    pg.click("[data-k=pr-nova]")
+    pg.wait_for_selector("[data-k=np-q]")
+    pg.fill("[data-k=np-q]", "rogerio")
+    pg.wait_for_timeout(200)
+    conferir("Nenhum cliente" in pg.inner_text("[data-k=np-lista]"), "quem pediu para não ser chamado aparece na Nova proposta")
+    pg.fill("[data-k=np-q]", "ninho")
+    pg.wait_for_timeout(200)
+    alvo = pg.locator("[data-k=np-lista] a")
+    conferir(alvo.count() == 1 and "Loja Ninho" in alvo.first.inner_text(), "a busca por ninho não achou só a Loja Ninho")
+    conferir(not pequenos("[data-k=np-lista] a, [data-k=np-q]"), "toque pequeno na Nova proposta")
+    alvo.first.click()
+    pg.wait_for_selector("[data-k=pt-guardar]")
+    conferir(pg.inner_text("[data-k=voltar]").strip() == "Propostas", "a montagem não volta para Propostas")
+    pg.click("[data-k=pt-guardar]")
+    pg.wait_for_timeout(400)
+    conferir(pg.inner_text("[data-k=voltar]").strip() == "Propostas", "depois de guardar, a montagem esqueceu de onde veio")
+    pg.click("[data-k=voltar]")
+    pg.wait_for_selector("[data-k=pr-terminar]")
+    ter = pg.inner_text("[data-k=pr-terminar]")
+    conferir("Loja Ninho" in ter and "Rascunho guardado às" in ter, "o rascunho não aparece para terminar: " + ter)
+    conferir(pg.inner_text("[data-k=pr-resumo]") == "1 para terminar, 2 esperando o cliente", "o resumo depois do rascunho: " + pg.inner_text("[data-k=pr-resumo]"))
+    conferir(not cortes(".pr-lin .nome, .pr-lin .q, .pr-lin .b"), "cortado na tela Propostas: %s" % cortes(".pr-lin .nome, .pr-lin .q, .pr-lin .b"))
+    conferir(not pequenos("[data-k=pr-nova], .pr-lin"), "toque pequeno na tela Propostas: %s" % pequenos("[data-k=pr-nova], .pr-lin"))
+    # 4. Funil: Enviar proposta só no negócio Em conversa
+    ir("#/funil")
+    pg.wait_for_selector("[data-negocio='1']")
+    conferir(pg.locator("[data-k='neg-prop:1']").count() == 1, "o negócio Em conversa da Aurora não tem Enviar proposta")
+    conferir(pg.locator("[data-k='neg-prop:3']").count() == 0, "o negócio com proposta enviada tem Enviar proposta")
+    conferir(not pequenos("[data-k^='neg-prop']"), "Enviar proposta do Funil menor que 44 px")
+    pg.locator("[data-k='neg-prop:1']").scroll_into_view_if_needed()
+    pg.click("[data-k='neg-prop:1']")
+    pg.wait_for_selector("[data-k=pt-guardar]")
+    conferir("Empório Aurora" in pg.inner_text(".sub-topo") and pg.inner_text("[data-k=voltar]").strip() == "Funil", "do Funil, a montagem não é da Aurora ou não volta ao Funil")
+    # 5. Caixa: o pedido de orçamento
+    ir("#/caixa/3")
+    pg.wait_for_selector("[data-k=enviar]")
+    conferir(pg.locator("[data-k=conv-proposta]").count() == 0, "o e-mail da data da entrega oferece proposta")
+    ir("#/caixa/2")
+    pg.wait_for_selector("[data-k=conv-proposta]")
+    conferir(pg.get_attribute("[data-k=conv-proposta]", "href") == "#/proposta/7", "a tabela nova da Rita não leva à proposta dela")
+    ir("#/caixa/6")
+    pg.wait_for_selector("[data-k=conv-proposta]")
+    b_env, b_pro = pg.locator("[data-k=enviar]").bounding_box(), pg.locator("[data-k=conv-proposta]").bounding_box()
+    conferir(b_env and b_pro and abs(b_env["y"] - b_pro["y"]) < 4, "Montar proposta não fica ao lado do Enviar")
+    conferir(b_pro and b_pro["height"] >= 44 and b_pro["y"] + b_pro["height"] <= pg.viewport_size["height"], "Montar proposta pequeno ou fora da tela")
+    pg.click("[data-k=conv-proposta]")
+    pg.wait_for_selector("#ligar-q")
+    conferir("de qual cliente" in pg.inner_text("dialog"), "sem cliente ligado, não pergunta de qual cliente é")
+    pg.keyboard.press("Escape")
+    conferir(not erros, "erros no console: %s" % erros)
+    conferir(not fora, "pedidos para fora: %s" % fora)
+    c.close()
+
+
+def main():
+    import gerar_demo
+    gerar_demo.gerar()
+    falhas = []
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        for largo in (False, True):
+            rodar(b, largo, falhas)
+        b.close()
+    for f in falhas:
+        print(f)
+    if falhas:
+        sys.exit(1)
+    print("Tela Propostas: tudo certo")
+
+
+if __name__ == "__main__":
+    main()

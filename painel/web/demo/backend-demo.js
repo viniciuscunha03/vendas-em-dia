@@ -8,6 +8,7 @@
   var CAMPOS_POS = ["resumo", "quer", "objecoes", "combinados", "etapa", "tarefa", "email"];
   var TIPOS_CONTATO = { ligacao: 1, whatsapp: 1, email: 1, reuniao: 1, anotacao: 1 }, NAO_E_CONVERSA = { nota: 1, detrator: 1, problema: 1, resp_nao: 1, resp_depois: 1, anotado: 1 };
   /* tarefa 18, etapa 3 (igual ao servidor): no máximo 3 cobranças sem resposta, cada uma pedindo uma novidade */
+  var PEDE_ORCAMENTO = /\b(or[cç]amentos?|or[cç]ar|cota[cç](?:ão|ões)|cotar|pre[cç]os?|tabela nova|quanto (?:custa|sai|fica|ficaria))(?![\wÀ-ÿ])/i;  /* igual ao servidor */
   var LIMITE_COBRANCAS = 3, COBRANCA_NOVA = { 1: ". Segunda cobrança: leve uma novidade, como prazo ou frete", 2: ". Última cobrança: leve uma novidade, como prazo ou frete" }, ESPERAR_PROPOSTA = "Proposta: esperar mais o cliente";
   /* ativo há menos de 60 dias, parado há 60 ou mais (igual ao servidor, pedido_recente) */
   function pedidoRecente(data, dia) { var x = diasEntre(data, dia); return x >= 0 && x < REGRAS.dias_parado; }
@@ -963,6 +964,8 @@
     r.rascunho_origem = cv.origem === "proposta" ? "proposta" : (cv.rascunho ? "reuniao" : "");
     r.nao_chamar = !!semRespostaPossivel(cv);
     r.falou_hoje = falouDepoisDoEmail(cv);
+    var deles = todos("mensagens", function (m) { return m.conversa_id === cv.id && !m.minha; }, porChaves("quando", "id"));  /* igual ao servidor */
+    r.pede_orcamento = deles.length > 0 && cv.origem !== "proposta" && !r.nao_chamar && PEDE_ORCAMENTO.test(deles[deles.length - 1].corpo || "");
     return r;
   }
   function falouDepoisDoEmail(cv) {  /* igual ao servidor, _falou_depois_do_email */
@@ -1463,7 +1466,8 @@
       var negs = todos("negocios", function (n) { return n.funil === nome && n.etapa === et; }, porChaves("etapa_desde", "id")).map(function (n) {
         var cid = primeiro("negocio", n.id, "contato"), dias = diasEntre(n.etapa_desde, h);
         return { id: n.id, titulo: n.titulo, valor: n.valor, valor_rotulo: dinheiro(n.valor), cliente: resumoCliente(cid), dias_na_etapa: dias,
-          parado: ["Ativo", "Comprou", "Encerrado"].indexOf(et) < 0 && dias >= REGRAS.dias_sem_movimento, proximo: proximoCombinado(n.id) };
+          parado: ["Ativo", "Comprou", "Encerrado"].indexOf(et) < 0 && dias >= REGRAS.dias_sem_movimento, proximo: proximoCombinado(n.id),
+          proposta: (et === "Em conversa" || et === "Em atendimento") && !!cid && !naoChamarDe(um("contatos", cid)) };  /* igual ao servidor */
       });
       var v = 0; negs.forEach(function (n) { v += n.valor; });
       if (["Ativo", "Comprou", "Encerrado"].indexOf(et) < 0) aberto += v;
@@ -2894,6 +2898,33 @@
     var fim = et.length && et[et.length - 1].titulo === "Etapa: Encerrado" ? et[et.length - 1].quando : "";
     return { rascunho: nova ? ddmm(rasc.salvo_em) : "", enviada: enviada ? ddmm(enviada) : "", valor_rotulo: enviada ? propRotulo(valor) : "", encerrada: fim ? ddmm(fim) : "" };
   }
+  function propostasEmAberto() {  /* igual a nucleo.propostas_em_aberto (tarefa 18, etapa 4) */
+    var h = hoje(), livres = {}, terminar = [], esperando = [];
+    todos("contatos", function (c) { return !naoChamarDe(c) && c.etapa !== "Encerrado"; }, porChaves("id")).forEach(function (c) {
+      livres[c.id] = c;
+      var caixa = null;
+      associados("contato", c.id, "conversa").forEach(function (i) { var cv = um("conversas", i); if (cv && cv.origem === "proposta" && cv.rascunho) caixa = cv; });
+      if (caixa) terminar.push({ contato_id: c.id, nome: nomeCliente(c), valor_rotulo: propRotulo(caixa.proposta_centavos), situacao: "No e-mail, falta enviar", conversa_id: caixa.id });
+      else if (propostaDaFicha(c.id).rascunho) {
+        var q = rotuloQuando(pref("proposta:" + c.id, null).salvo_em, h);
+        terminar.push({ contato_id: c.id, nome: nomeCliente(c), valor_rotulo: proposta(c.id).conta.total_rotulo,
+          situacao: "Rascunho guardado " + (q.indexOf(":") >= 0 ? "às " + q : q === "Ontem" ? "ontem" : "em " + q), conversa_id: null });
+      }
+    });
+    todos("negocios", function (n) { return n.etapa === "Proposta enviada" || n.etapa === "Oferta enviada"; }, porChaves("etapa_desde", "id")).forEach(function (n) {
+      var cid = primeiro("negocio", n.id, "contato");
+      if (!livres[cid]) return;
+      var val = validadeEnviada(cid), dias = diasEntre(n.etapa_desde, h), situacao, alerta = false;
+      if (val && val < h) { situacao = "Venceu em " + ddmm(val); alerta = true; }
+      else if (respondeuDesde(cid, n.etapa_desde)) situacao = "Respondeu depois do envio";
+      else situacao = dias <= 0 ? "Enviada hoje" : "Sem resposta há " + plural(dias, "dia", "dias");
+      if (val && !alerta) situacao += ". Vale até " + ddmm(val);
+      esperando.push({ contato_id: cid, negocio_id: n.id, nome: nomeCliente(livres[cid]), valor_rotulo: dinheiro(n.valor), enviada: ddmm(n.etapa_desde), situacao: situacao, alerta: alerta });
+    });
+    var clientes = Object.keys(livres).map(function (k) { var c = livres[k]; return { id: c.id, nome: nomeCliente(c), pessoa: c.nome }; });
+    clientes.sort(function (a, b) { var x = a.nome.toLowerCase(), y = b.nome.toLowerCase(); return x < y ? -1 : x > y ? 1 : a.id - b.id; });
+    return { terminar: terminar, esperando: esperando, clientes: clientes };
+  }
   function propCliente(cid) { var c = contato(cid); if (naoChamarDe(c)) throw new Erro("Este cliente pediu para não ser chamado: sem proposta.", 409); return c; }
   function proposta(cid) {  /* igual a nucleo.proposta */
     var c = propCliente(cid);
@@ -2962,6 +2993,7 @@
     ["POST", /^\/api\/clientes\/(\d+)\/email$/, function (q, c, i) { return emailNovo(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/proximo$/, function (q, c, i) { return mudarProximo(i, c); }],
     ["GET", /^\/api\/clientes\/(\d+)\/whatsapp$/, function (q, c, i) { return whatsapp(i); }],
+    ["GET", /^\/api\/propostas$/, function () { return propostasEmAberto(); }],
     ["GET", /^\/api\/clientes\/(\d+)\/proposta$/, function (q, c, i) { return proposta(i); }],
     ["POST", /^\/api\/clientes\/(\d+)\/proposta\/calcular$/, function (q, c, i) { return calcularProposta(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/proposta\/rascunho$/, function (q, c, i) { return guardarProposta(i, c); }],

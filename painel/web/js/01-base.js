@@ -312,6 +312,9 @@ var NAV = [
   { r: "clientes", rot: "Clientes", ic: "clientes", conta: "clientes", alerta: true },
   { r: "funil", rot: "Funil", ic: "funil", conta: "funil", alerta: true }
 ];
+/* decisão do Vini (18/12, 14h29): a proposta ganha entrada no menu do computador, logo depois do Funil. No celular a barra
+   de baixo segue com 7 abas: lá ela fica no Mais, e no Funil e na Caixa pelo botão de cada negócio ou e-mail */
+var NAV_PROPOSTAS = { r: "propostas", rot: "Propostas", ic: "nota" };
 var NAV_MAIS = [{ r: "bem-estar", rot: "Bem-estar", ic: "bem" }, { r: "numeros", rot: "Números do mês", ic: "numeros" }, { r: "conexoes", rot: "Conexões", ic: "conexoes" }];
 var NOME_CONTA = { hoje: ["pendência", "pendências"], caixa: ["para responder", "para responder"], agenda: ["reunião para registrar", "reuniões para registrar"],
   clientes: ["retorno atrasado", "retornos atrasados"], funil: ["negócio sem movimento", "negócios sem movimento"] };
@@ -337,10 +340,10 @@ function desenharCasca() {
   lat.appendChild(el("div", { "class": "marca-p", text: "Vendas em Dia" }));
   lat.appendChild(el("div", { "class": "emp", text: ESTADO.inicio ? ESTADO.inicio.empresa + ", " + ESTADO.inicio.vendedor : "" }));
   lat.appendChild(el("button", { type: "button", "class": "buscar", k: "lat-buscar", on: { click: abrirBusca } }, [icone("busca", 18), "Buscar", el("kbd", { text: "/" })]));
-  NAV.concat([null], NAV_MAIS).forEach(function (it) {
+  NAV.concat([NAV_PROPOSTAS, null], NAV_MAIS).forEach(function (it) {
     if (!it) { lat.appendChild(el("div", { "class": "lat-sep", "aria-hidden": "true" })); return; }
     /* 11/12: a Agenda mostra o número (reuniões para registrar), o mesmo do Início e da tela da Agenda */
-    lat.appendChild(el("a", { "class": "lat", href: "#/" + it.r, "aria-current": base === it.r ? "page" : null, "aria-label": rotuloNav(it, true), k: "lat-" + it.r },
+    lat.appendChild(el("a", { "class": "lat", href: "#/" + it.r, "aria-current": base === it.r || base === "proposta" && it.r === "propostas" ? "page" : null, "aria-label": rotuloNav(it, true), k: "lat-" + it.r },
       [icone(it.ic), el("span", { text: it.longo || it.rot }), it.conta ? contaNav(it) : null]));
   });
   lat.appendChild(el("div", { "class": "pe" }, [
@@ -359,7 +362,7 @@ function desenharCasca() {
 function botoesTopo() {
   return [
     el("button", { type: "button", "class": "icb so-celular", "aria-label": "Buscar cliente, empresa ou e-mail", k: "topo-buscar", on: { click: abrirBusca } }, icone("busca")),
-    el("button", { type: "button", "class": "icb so-celular", "aria-label": "Mais: bem-estar, números, conexões e tema", k: "topo-mais", on: { click: folhaMais } }, icone("mais"))
+    el("button", { type: "button", "class": "icb so-celular", "aria-label": "Mais: propostas, bem-estar, números, conexões e tema", k: "topo-mais", on: { click: folhaMais } }, icone("mais"))
   ];
 }
 function topo(titulo, extra, voltar) {
@@ -372,6 +375,7 @@ function topo(titulo, extra, voltar) {
 
 function folhaMais() {
   abrirFolha("Mais", [el("div", { "class": "opcoes" }, [
+    opcao("Propostas", "Nova proposta e as que estão em aberto", function () { fecharFolha(); location.hash = "#/propostas"; }, { k: "mais-propostas" }),
     opcao("Bem-estar", "", function () { fecharFolha(); location.hash = "#/bem-estar"; }, { k: "mais-bem-estar" }),
     opcao("Números do mês", "", function () { fecharFolha(); location.hash = "#/numeros"; }, { k: "mais-numeros" }),
     opcao("Conexões", "", function () { fecharFolha(); location.hash = "#/conexoes"; }, { k: "mais-conexoes" }),
@@ -521,6 +525,7 @@ function mostrarEntrada() {
 var TELAS = {};
 function irPara() {
   var h = location.hash.replace(/^#\/?/, "");
+  ESTADO.rotaAntes = ESTADO.rota || "";  /* a montagem da proposta volta para a tela de onde veio (Propostas ou Funil) */
   ESTADO.rota = h || "inicio";
   /* revisor (14/12): o caminho de volta das listas de Números (voltar "Números" e o foco no item) vale só
      entre a ficha aberta por ela e Números; qualquer outra tela apaga */

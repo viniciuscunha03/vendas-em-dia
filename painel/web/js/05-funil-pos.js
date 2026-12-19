@@ -20,7 +20,10 @@ function cartaoNegocio(n, etapa) {
       n.parado ? el("span", { "class": "pa" }, [icone("alerta", 14), "Sem movimento há " + plural(n.dias_na_etapa, "dia", "dias")])
         : el("span", { "class": "di", text: "Nesta etapa há " + plural(n.dias_na_etapa, "dia", "dias") }),
       n.proximo ? el("span", { "class": "px" }, [icone("tarefa", 14), el("span", null, [el("span", { "class": "so-leitor", text: "Próximo passo: " }), n.proximo])]) : null]),
-    el("div", { "class": "lado" }, [alca])
+    el("div", { "class": "lado" }, [alca]),
+    /* decisão do Vini (18/12, 14h29): no negócio em conversa, a proposta sai daqui, já com o cliente escolhido */
+    n.proposta && n.cliente ? el("a", { "class": "bt contorno pequeno card-prop", href: "#/proposta/" + n.cliente.id, k: "neg-prop:" + n.id,
+      "aria-label": "Enviar proposta para " + n.cliente.nome }, [icone("nota", 16), "Enviar proposta"]) : null
   ]);
 }
 var FORA_DO_ABERTO = ["Ativo", "Comprou", "Encerrado"];

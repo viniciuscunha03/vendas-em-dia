@@ -313,6 +313,9 @@ var NAV = [
   { r: "clientes", rot: "Clientes", ic: "clientes", conta: "clientes", alerta: true },
   { r: "funil", rot: "Funil", ic: "funil", conta: "funil", alerta: true }
 ];
+/* decisão do Vini (18/12, 14h29): a proposta ganha entrada no menu do computador, logo depois do Funil. No celular a barra
+   de baixo segue com 7 abas: lá ela fica no Mais, e no Funil e na Caixa pelo botão de cada negócio ou e-mail */
+var NAV_PROPOSTAS = { r: "propostas", rot: "Propostas", ic: "nota" };
 var NAV_MAIS = [{ r: "bem-estar", rot: "Bem-estar", ic: "bem" }, { r: "numeros", rot: "Números do mês", ic: "numeros" }, { r: "conexoes", rot: "Conexões", ic: "conexoes" }];
 var NOME_CONTA = { hoje: ["pendência", "pendências"], caixa: ["para responder", "para responder"], agenda: ["reunião para registrar", "reuniões para registrar"],
   clientes: ["retorno atrasado", "retornos atrasados"], funil: ["negócio sem movimento", "negócios sem movimento"] };
@@ -338,10 +341,10 @@ function desenharCasca() {
   lat.appendChild(el("div", { "class": "marca-p", text: "Vendas em Dia" }));
   lat.appendChild(el("div", { "class": "emp", text: ESTADO.inicio ? ESTADO.inicio.empresa + ", " + ESTADO.inicio.vendedor : "" }));
   lat.appendChild(el("button", { type: "button", "class": "buscar", k: "lat-buscar", on: { click: abrirBusca } }, [icone("busca", 18), "Buscar", el("kbd", { text: "/" })]));
-  NAV.concat([null], NAV_MAIS).forEach(function (it) {
+  NAV.concat([NAV_PROPOSTAS, null], NAV_MAIS).forEach(function (it) {
     if (!it) { lat.appendChild(el("div", { "class": "lat-sep", "aria-hidden": "true" })); return; }
     /* 11/12: a Agenda mostra o número (reuniões para registrar), o mesmo do Início e da tela da Agenda */
-    lat.appendChild(el("a", { "class": "lat", href: "#/" + it.r, "aria-current": base === it.r ? "page" : null, "aria-label": rotuloNav(it, true), k: "lat-" + it.r },
+    lat.appendChild(el("a", { "class": "lat", href: "#/" + it.r, "aria-current": base === it.r || base === "proposta" && it.r === "propostas" ? "page" : null, "aria-label": rotuloNav(it, true), k: "lat-" + it.r },
       [icone(it.ic), el("span", { text: it.longo || it.rot }), it.conta ? contaNav(it) : null]));
   });
   lat.appendChild(el("div", { "class": "pe" }, [
@@ -360,7 +363,7 @@ function desenharCasca() {
 function botoesTopo() {
   return [
     el("button", { type: "button", "class": "icb so-celular", "aria-label": "Buscar cliente, empresa ou e-mail", k: "topo-buscar", on: { click: abrirBusca } }, icone("busca")),
-    el("button", { type: "button", "class": "icb so-celular", "aria-label": "Mais: bem-estar, números, conexões e tema", k: "topo-mais", on: { click: folhaMais } }, icone("mais"))
+    el("button", { type: "button", "class": "icb so-celular", "aria-label": "Mais: propostas, bem-estar, números, conexões e tema", k: "topo-mais", on: { click: folhaMais } }, icone("mais"))
   ];
 }
 function topo(titulo, extra, voltar) {
@@ -373,6 +376,7 @@ function topo(titulo, extra, voltar) {
 
 function folhaMais() {
   abrirFolha("Mais", [el("div", { "class": "opcoes" }, [
+    opcao("Propostas", "Nova proposta e as que estão em aberto", function () { fecharFolha(); location.hash = "#/propostas"; }, { k: "mais-propostas" }),
     opcao("Bem-estar", "", function () { fecharFolha(); location.hash = "#/bem-estar"; }, { k: "mais-bem-estar" }),
     opcao("Números do mês", "", function () { fecharFolha(); location.hash = "#/numeros"; }, { k: "mais-numeros" }),
     opcao("Conexões", "", function () { fecharFolha(); location.hash = "#/conexoes"; }, { k: "mais-conexoes" }),
@@ -522,6 +526,7 @@ function mostrarEntrada() {
 var TELAS = {};
 function irPara() {
   var h = location.hash.replace(/^#\/?/, "");
+  ESTADO.rotaAntes = ESTADO.rota || "";  /* a montagem da proposta volta para a tela de onde veio (Propostas ou Funil) */
   ESTADO.rota = h || "inicio";
   /* revisor (14/12): o caminho de volta das listas de Números (voltar "Números" e o foco no item) vale só
      entre a ficha aberta por ela e Números; qualquer outra tela apaga */
@@ -1565,7 +1570,7 @@ function telaConversa(c, proxima) {
       c.falou_hoje && (c.sugestao || c.rascunho_texto) ? el("p", { "class": "falou-hoje", k: "conv-falou", text: "Você já fez contato hoje (" + c.falou_hoje + "). Confira se o texto ainda vale." + (/^reunião/.test(c.falou_hoje) ? "" : avisoDias) })
         : avisoDias ? el("p", { "class": "falou-hoje", k: "conv-dia", text: avisoDias.trim() }) : null,
       texto, erro,
-      el("div", { "class": "compor-acoes" }, [enviar, celular ? null : quietos]),
+      el("div", { "class": "compor-acoes" + (c.pede_orcamento ? " com-proposta" : "") }, [enviar, montarProposta(c), celular ? null : quietos]),
       celular ? null : nota
     ]),
     /* no celular, a resposta fica presa acima da barra de abas (sempre à vista, em qualquer altura de tela);
@@ -1573,6 +1578,14 @@ function telaConversa(c, proxima) {
     enviada || c.nao_chamar ? (celular ? el("div", { "class": "compor-depois" }, [quietos]) : el("div", { "class": "compor-acoes" }, [quietos]))
       : celular ? el("div", { "class": "compor-depois" }, [quietos, c.sugestao ? fontesSugestao(c) : null, nota]) : null
   ]);
+}
+/* decisão do Vini (18/12, 14h29): o cliente pediu orçamento, a proposta começa daqui. Sem cliente ligado, primeiro liga */
+function montarProposta(c) {
+  if (!c.pede_orcamento) return null;
+  return c.cliente ? link([icone("nota", 18), "Montar proposta"], "#/proposta/" + c.cliente.id, { "class": "bt contorno", k: "conv-proposta" })
+    : botao([icone("nota", 18), "Montar proposta"], { "class": "bt contorno", k: "conv-proposta" }, function () {
+      folhaLigarCliente(c, "Montar proposta: de qual cliente?", function (x) { location.hash = "#/proposta/" + x.id; });
+    });
 }
 function fontesSugestao(c) {
   return el("p", { "class": "nota fontes-sug", text: "A sugestão teve como base: " + semQuebra(c.sugestao.fontes.join(", ")) + "." });
@@ -1583,7 +1596,7 @@ function iniciaisConv(nome) {
   var p = String(nome || "?").replace(/[^A-Za-zÀ-ÿ ]/g, " ").trim().split(/\s+/);
   return ((p[0] || "?").charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : "")).toUpperCase();
 }
-function folhaLigarCliente(c) {
+function folhaLigarCliente(c, titulo, depois) {
   var q = el("input", { type: "search", id: "ligar-q", placeholder: "Nome ou loja", autocomplete: "off" });
   var res = el("ul", { "class": "lista" });
   function buscar() {
@@ -1591,13 +1604,13 @@ function folhaLigarCliente(c) {
       limpar(res);
       r.clientes.slice(0, 8).forEach(function (x) {
         res.appendChild(el("li", null, el("button", { type: "button", "class": "lin", on: { click: function () {
-          fecharFolha(); agir("POST", "/api/caixa/" + c.id + "/ligar", { contato_id: x.id });
+          fecharFolha(); agir("POST", "/api/caixa/" + c.id + "/ligar", { contato_id: x.id }, depois ? function () { depois(x); } : null);
         } } }, [el("div", { "class": "tx" }, [el("div", { "class": "nome", text: x.nome }), el("div", { "class": "b", text: x.pessoa })])])));
       });
     });
   }
   q.addEventListener("input", buscar);
-  abrirFolha("Ligar ao cliente", [el("p", { "class": "nota", text: "De: " + (c.para || c.de) }), campo("Buscar cliente", q, "ligar-q"), res]);
+  abrirFolha(titulo || "Ligar ao cliente", [el("p", { "class": "nota", text: "De: " + (c.para || c.de) }), campo("Buscar cliente", q, "ligar-q"), res]);
   buscar();
 }
 function folhaTarefa(caminho, sugestao, aviso) {
@@ -2416,7 +2429,10 @@ function cartaoNegocio(n, etapa) {
       n.parado ? el("span", { "class": "pa" }, [icone("alerta", 14), "Sem movimento há " + plural(n.dias_na_etapa, "dia", "dias")])
         : el("span", { "class": "di", text: "Nesta etapa há " + plural(n.dias_na_etapa, "dia", "dias") }),
       n.proximo ? el("span", { "class": "px" }, [icone("tarefa", 14), el("span", null, [el("span", { "class": "so-leitor", text: "Próximo passo: " }), n.proximo])]) : null]),
-    el("div", { "class": "lado" }, [alca])
+    el("div", { "class": "lado" }, [alca]),
+    /* decisão do Vini (18/12, 14h29): no negócio em conversa, a proposta sai daqui, já com o cliente escolhido */
+    n.proposta && n.cliente ? el("a", { "class": "bt contorno pequeno card-prop", href: "#/proposta/" + n.cliente.id, k: "neg-prop:" + n.id,
+      "aria-label": "Enviar proposta para " + n.cliente.nome }, [icone("nota", 16), "Enviar proposta"]) : null
   ]);
 }
 var FORA_DO_ABERTO = ["Ativo", "Comprou", "Encerrado"];
@@ -3810,8 +3826,11 @@ function linhaItemProposta(it, i) {
 
 function telaProposta(f) {
   var c = PT.conta || { itens: [], trava: [], avisos: [] };
+  var de = (ESTADO.rotaAntes || "").split("/")[0];
+  if (de === "propostas" || de === "funil") PT.volta = de;
+  else if (de !== "proposta" && de !== "") PT.volta = "";
   var cab = topo("Proposta", el("p", { "class": "sub-topo", text: f.nome + (f.pessoa && f.pessoa !== f.nome ? ", " + f.pessoa : "") }),
-    { href: "#/clientes/" + f.id, rot: "Ficha" });
+    PT.volta ? { href: "#/" + PT.volta, rot: PT.volta === "funil" ? "Funil" : "Propostas" } : { href: "#/clientes/" + f.id, rot: "Ficha" });
   var ja = {}; PT.itens.forEach(function (i) { ja[i.codigo] = 1; });
   var faltam = (PT.produtos || []).filter(function (p) { return !ja[p.codigo]; });
   var escolha = el("select", { k: "pt-produto", "aria-label": "Produto para acrescentar" },
@@ -3859,3 +3878,53 @@ function telaProposta(f) {
       }) : null])
   ])];
 }
+
+/* ------------------------------------------------------------------ tela Propostas (tarefa 18, etapa 4)
+   Decisão do Vini (18/12, 14h29): a proposta precisa de uma entrada visível, e não só o link dentro da ficha. Em cima, a
+   Nova proposta, que pede o cliente (busca por nome) e abre a mesma tela de montar; abaixo, o que está em aberto: o que
+   falta terminar e o que espera o cliente. Quem pediu para não ser chamado não aparece (o servidor já tira). */
+function linhaPropostas(x, href, b, alerta) {
+  return el("li", null, el("a", { "class": "lin pr-lin", href: href, k: "pr:" + (x.negocio_id ? "n" + x.negocio_id : "c" + x.contato_id) }, [
+    el("div", { "class": "tx" }, [
+      el("div", { "class": "t1" }, [el("span", { "class": "nome", text: x.nome }), el("span", { "class": "q", text: x.valor_rotulo })]),
+      el("div", { "class": "b" + (alerta ? " atrasado" : "") }, alerta ? [icone("alerta", 14), b] : [b])]),
+    icone("seta", 18)]));
+}
+function folhaNovaProposta(clientes) {
+  var q = el("input", { type: "search", id: "np-q", placeholder: "Nome da loja ou da pessoa", autocomplete: "off", k: "np-q" });
+  var res = el("ul", { "class": "lista", k: "np-lista" });
+  function sem(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+  function mostrar() {
+    var t = sem(q.value.trim());
+    var achados = clientes.filter(function (c) { return !t || sem(c.nome).indexOf(t) >= 0 || sem(c.pessoa).indexOf(t) >= 0; });
+    limpar(res);
+    achados.slice(0, 8).forEach(function (c) {
+      res.appendChild(el("li", null, el("a", { "class": "lin", href: "#/proposta/" + c.id, k: "np:" + c.id, on: { click: fecharFolha } }, [
+        el("div", { "class": "tx" }, [el("div", { "class": "nome", text: c.nome }), c.pessoa !== c.nome ? el("div", { "class": "b", text: c.pessoa }) : null]),
+        icone("seta", 18)])));
+    });
+    if (!achados.length) res.appendChild(el("li", { "class": "nota", text: "Nenhum cliente com esse nome." }));
+  }
+  q.addEventListener("input", mostrar);
+  abrirFolha("Nova proposta", [campo("Para qual cliente?", q, "np-q"), res,
+    el("p", { "class": "nota", text: "Quem pediu para não ser chamado não aparece aqui." })]);
+  mostrar();
+}
+TELAS.propostas = function () {
+  return api("GET", "/api/propostas").then(function (r) {
+    var nT = r.terminar.length, nE = r.esperando.length;
+    var sub = !nT && !nE ? "Nenhuma proposta em aberto" : [nT ? plural(nT, "para terminar", "para terminar") : "", nE ? plural(nE, "esperando o cliente", "esperando o cliente") : ""].filter(Boolean).join(", ");
+    return [topo("Propostas", el("p", { "class": "sub-topo", k: "pr-resumo", text: sub })), el("main", { "class": "pr-main" }, [
+      botao([icone("nota", 18), "Nova proposta"], { "class": "bt cheio", k: "pr-nova" }, function () { folhaNovaProposta(r.clientes); }),
+      nT ? el("section", { "aria-label": "Para terminar" }, [el("h2", { "class": "sec-t", text: "Para terminar" }),
+        el("ul", { "class": "lista", k: "pr-terminar" }, r.terminar.map(function (x) {
+          return linhaPropostas(x, x.conversa_id ? "#/caixa/" + x.conversa_id : "#/proposta/" + x.contato_id, x.situacao, false);
+        }))]) : null,
+      nE ? el("section", { "aria-label": "Esperando o cliente" }, [el("h2", { "class": "sec-t", text: "Esperando o cliente" }),
+        el("ul", { "class": "lista", k: "pr-esperando" }, r.esperando.map(function (x) {
+          return linhaPropostas(x, "#/clientes/" + x.contato_id, "Enviada em " + x.enviada + ". " + x.situacao, x.alerta);
+        }))]) : null,
+      !nT && !nE ? el("div", { "class": "papel vazio", role: "status" }, [el("b", { text: "Nenhuma proposta em aberto" }), "Toque em Nova proposta para começar."]) : null
+    ])];
+  });
+};

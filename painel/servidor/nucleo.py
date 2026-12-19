@@ -27,6 +27,9 @@ CONTATO_CATS = {"retorno_vencido", "retorno_hoje", "cliente_parado", "proposta_a
 TIPOS_CONTATO = {"ligacao", "whatsapp", "email", "reuniao", "anotacao"}
 # gravações do painel que não são conversa com o cliente: a nota e o problema registrados, a espera que continua e Só anotar
 # tarefa 18, etapa 3 (descoberta de 16/12): no máximo 3 cobranças sem resposta; cada uma pede uma novidade, não "viu a proposta?"
+# o pedido de orçamento na mensagem do cliente; as palavras começam por letra sem acento, para o \b valer igual no JavaScript
+PEDE_ORCAMENTO = re.compile(r"\b(or[cç]amentos?|or[cç]ar|cota[cç](?:ão|ões)|cotar|pre[cç]os?|tabela nova|quanto (?:custa|sai|fica|ficaria))(?![\wÀ-ÿ])", re.I)
+ETAPAS_DE_PROPOSTA = ("Em conversa", "Em atendimento")  # onde o Funil oferece Enviar proposta
 LIMITE_COBRANCAS = 3
 COBRANCA_NOVA = {1: ". Segunda cobrança: leve uma novidade, como prazo ou frete", 2: ". Última cobrança: leve uma novidade, como prazo ou frete"}
 ESPERAR_PROPOSTA = "Proposta: esperar mais o cliente"
@@ -1431,6 +1434,10 @@ class Painel(Reunioes):
         r["rascunho_origem"] = "proposta" if cv["origem"] == "proposta" else ("reuniao" if cv["rascunho"] else "")
         r["nao_chamar"] = bool(self._sem_resposta_possivel(cv, msgs))
         r["falou_hoje"] = self._falou_depois_do_email(cv, msgs)
+        # tarefa 18 (decisão do Vini, 18/12 às 14h29): o cliente pediu orçamento na última mensagem dele; a tela oferece
+        # Montar proposta ao lado do Enviar. Igual na demonstração (PEDE_ORCAMENTO)
+        deles = [m for m in msgs if not m["minha"]]
+        r["pede_orcamento"] = bool(deles) and cv["origem"] != "proposta" and not r["nao_chamar"] and bool(PEDE_ORCAMENTO.search(deles[-1]["corpo"] or ""))
         return r
 
     def _falou_depois_do_email(self, cv, msgs):
@@ -1549,6 +1556,48 @@ class Painel(Reunioes):
         fim = etapas[-1]["quando"] if etapas and etapas[-1]["titulo"] == "Etapa: Encerrado" else ""
         return {"rascunho": u.ddmm(rasc["salvo_em"]) if nova else "", "enviada": u.ddmm(enviada) if enviada else "",
                 "valor_rotulo": prop.rotulo(valor) if enviada else "", "encerrada": u.ddmm(fim) if fim else ""}
+
+    def propostas_em_aberto(self):
+        """Tarefa 18, etapa 4 (decisão do Vini, 18/12 às 14h29): a tela Propostas. O que falta terminar (rascunho guardado ou
+        e-mail da proposta na Caixa sem enviar), o que espera o cliente (negócio em Proposta enviada) e os clientes para a
+        Nova proposta. Quem pediu para não ser chamado ou está encerrado fica de fora, como em Tarefas. Igual na demonstração
+        (propostasEmAberto)."""
+        hoje = self.hoje()
+        livres = {c["id"]: c for c in self.reg.todos("contatos", ordem="id") if not self.nao_chamar(c) and c["etapa"] != "Encerrado"}
+        terminar, esperando = [], []
+        for cid, c in livres.items():
+            nome = self.nome_cliente(c)
+            caixa = None
+            for i in self.reg.associados("contato", cid, "conversa"):
+                cv = self.reg.um("conversas", i)
+                if cv and cv["origem"] == "proposta" and cv["rascunho"]:
+                    caixa = cv
+            if caixa:
+                terminar.append({"contato_id": cid, "nome": nome, "valor_rotulo": prop.rotulo(caixa["proposta_centavos"]),
+                                 "situacao": "No e-mail, falta enviar", "conversa_id": caixa["id"]})
+            elif self._proposta_da_ficha(cid)["rascunho"]:
+                q = u.rotulo_quando(self.reg.pref("proposta:%d" % cid)["salvo_em"], hoje)
+                terminar.append({"contato_id": cid, "nome": nome, "valor_rotulo": self.proposta(cid)["conta"]["total_rotulo"],
+                                 "situacao": "Rascunho guardado " + ("às " + q if ":" in q else "ontem" if q == "Ontem" else "em " + q),
+                                 "conversa_id": None})
+        for n in self.reg.todos("negocios", "etapa IN ('Proposta enviada','Oferta enviada')", (), "etapa_desde, id"):
+            cid = self.reg.primeiro("negocio", n["id"], "contato")
+            if cid not in livres:
+                continue
+            val, dias = self._validade_enviada(cid), u.dias_entre(n["etapa_desde"], hoje)
+            if val and val < hoje:
+                situacao, alerta = "Venceu em " + u.ddmm(val), True
+            elif self.respondeu_desde(cid, n["etapa_desde"]):
+                situacao, alerta = "Respondeu depois do envio", False
+            else:
+                situacao, alerta = ("Enviada hoje" if dias <= 0 else "Sem resposta há " + u.plural(dias, "dia", "dias")), False
+            if val and not alerta:
+                situacao += ". Vale até " + u.ddmm(val)
+            esperando.append({"contato_id": cid, "negocio_id": n["id"], "nome": self.nome_cliente(livres[cid]), "valor_rotulo": u.dinheiro(n["valor"]),
+                              "enviada": u.ddmm(n["etapa_desde"]), "situacao": situacao, "alerta": alerta})
+        clientes = sorted(({"id": c["id"], "nome": self.nome_cliente(c), "pessoa": c["nome"]} for c in livres.values()),
+                          key=lambda x: (x["nome"].lower(), x["id"]))
+        return {"terminar": terminar, "esperando": esperando, "clientes": clientes}
 
     def _passo_vencido(self, cid):
         """Usuária de teste (17/12): respondeu o e-mail da Loja Ninho e, no dia seguinte, foi cobrada do retorno que era aquele
@@ -2311,7 +2360,10 @@ class Painel(Reunioes):
                 parado = et not in ("Ativo", "Comprou", "Encerrado") and dias >= self.regras["dias_sem_movimento"]
                 negs.append({"id": n["id"], "titulo": n["titulo"], "valor": n["valor"], "valor_rotulo": u.dinheiro(n["valor"]),
                              "cliente": self.resumo_cliente(cid), "dias_na_etapa": dias, "parado": parado,
-                             "proximo": self.proximo_combinado(n["id"])})
+                             "proximo": self.proximo_combinado(n["id"]),
+                             # tarefa 18 (decisão do Vini, 18/12 às 14h29): Enviar proposta no negócio em conversa, nunca para quem
+                             # pediu para não ser chamado
+                             "proposta": et in ETAPAS_DE_PROPOSTA and bool(cid) and not self.nao_chamar(self.reg.um("contatos", cid))})
             valor = sum(n["valor"] for n in negs)
             etapas.append({"nome": et, "valor": valor, "valor_rotulo": u.dinheiro(valor), "quantidade": len(negs), "negocios": negs})
         aberto = sum(e["valor"] for e in etapas if e["nome"] not in ("Ativo", "Comprou", "Encerrado"))

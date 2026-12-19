@@ -340,6 +340,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .sem-toque main{pointer-events:none}
 .compor-acoes{display:flex;gap:var(--e2);align-items:center;flex-wrap:wrap}
 .compor-acoes .cheio{min-width:160px}
+/* tarefa 18: com Montar proposta, o Enviar encolhe para os dois caberem lado a lado no celular */
+.compor-acoes.com-proposta .cheio{min-width:120px}
 .compor-acoes .quietos{display:flex;gap:var(--e1);margin-left:auto;flex-wrap:wrap}
 .nota{font-size:var(--t-meta);color:var(--suave)}
 .nota.sim{display:flex;gap:6px;align-items:flex-start}
@@ -446,6 +448,11 @@ details.dobra[open] > summary::after{transform:rotate(-135deg);margin:3px 0 0 2p
 .card .abre .pa{font-size:var(--t-meta);color:var(--urgente);font-weight:var(--p-medio);display:flex;gap:5px;align-items:center}
 .card .abre .di{font-size:var(--t-meta);color:var(--suave)}
 .card .lado{display:flex;flex-direction:column;align-items:center;padding:2px}
+.card .card-prop{grid-column:1 / -1;justify-self:start;margin:0 var(--e3) var(--e3) var(--e4)}
+/* tela Propostas (tarefa 18, etapa 4): a situação pode ter duas frases; quebra a linha em vez de cortar */
+.pr-main{display:grid;gap:var(--e4);align-content:start;max-width:760px}
+.pr-main > .bt{justify-self:start}
+.pr-lin .b{white-space:normal}
 .alca{width:var(--alvo);height:var(--alvo);display:grid;place-items:center;border-radius:var(--raio);cursor:grab;touch-action:none;color:var(--suave)}
 .fantasma{position:fixed;z-index:60;pointer-events:none;left:0;top:0;padding:10px 14px;border-radius:var(--raio);background:var(--escuro);color:var(--sobre-escuro);font-weight:var(--p-forte);font-size:var(--t-corpo);box-shadow:var(--sombra);max-width:260px}
 .fantasma small{display:block;font-weight:var(--p-medio);font-size:var(--t-meta);opacity:.85}

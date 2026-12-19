@@ -150,7 +150,7 @@ function telaConversa(c, proxima) {
       c.falou_hoje && (c.sugestao || c.rascunho_texto) ? el("p", { "class": "falou-hoje", k: "conv-falou", text: "Você já fez contato hoje (" + c.falou_hoje + "). Confira se o texto ainda vale." + (/^reunião/.test(c.falou_hoje) ? "" : avisoDias) })
         : avisoDias ? el("p", { "class": "falou-hoje", k: "conv-dia", text: avisoDias.trim() }) : null,
       texto, erro,
-      el("div", { "class": "compor-acoes" }, [enviar, celular ? null : quietos]),
+      el("div", { "class": "compor-acoes" + (c.pede_orcamento ? " com-proposta" : "") }, [enviar, montarProposta(c), celular ? null : quietos]),
       celular ? null : nota
     ]),
     /* no celular, a resposta fica presa acima da barra de abas (sempre à vista, em qualquer altura de tela);
@@ -158,6 +158,14 @@ function telaConversa(c, proxima) {
     enviada || c.nao_chamar ? (celular ? el("div", { "class": "compor-depois" }, [quietos]) : el("div", { "class": "compor-acoes" }, [quietos]))
       : celular ? el("div", { "class": "compor-depois" }, [quietos, c.sugestao ? fontesSugestao(c) : null, nota]) : null
   ]);
+}
+/* decisão do Vini (18/12, 14h29): o cliente pediu orçamento, a proposta começa daqui. Sem cliente ligado, primeiro liga */
+function montarProposta(c) {
+  if (!c.pede_orcamento) return null;
+  return c.cliente ? link([icone("nota", 18), "Montar proposta"], "#/proposta/" + c.cliente.id, { "class": "bt contorno", k: "conv-proposta" })
+    : botao([icone("nota", 18), "Montar proposta"], { "class": "bt contorno", k: "conv-proposta" }, function () {
+      folhaLigarCliente(c, "Montar proposta: de qual cliente?", function (x) { location.hash = "#/proposta/" + x.id; });
+    });
 }
 function fontesSugestao(c) {
   return el("p", { "class": "nota fontes-sug", text: "A sugestão teve como base: " + semQuebra(c.sugestao.fontes.join(", ")) + "." });
@@ -168,7 +176,7 @@ function iniciaisConv(nome) {
   var p = String(nome || "?").replace(/[^A-Za-zÀ-ÿ ]/g, " ").trim().split(/\s+/);
   return ((p[0] || "?").charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : "")).toUpperCase();
 }
-function folhaLigarCliente(c) {
+function folhaLigarCliente(c, titulo, depois) {
   var q = el("input", { type: "search", id: "ligar-q", placeholder: "Nome ou loja", autocomplete: "off" });
   var res = el("ul", { "class": "lista" });
   function buscar() {
@@ -176,13 +184,13 @@ function folhaLigarCliente(c) {
       limpar(res);
       r.clientes.slice(0, 8).forEach(function (x) {
         res.appendChild(el("li", null, el("button", { type: "button", "class": "lin", on: { click: function () {
-          fecharFolha(); agir("POST", "/api/caixa/" + c.id + "/ligar", { contato_id: x.id });
+          fecharFolha(); agir("POST", "/api/caixa/" + c.id + "/ligar", { contato_id: x.id }, depois ? function () { depois(x); } : null);
         } } }, [el("div", { "class": "tx" }, [el("div", { "class": "nome", text: x.nome }), el("div", { "class": "b", text: x.pessoa })])])));
       });
     });
   }
   q.addEventListener("input", buscar);
-  abrirFolha("Ligar ao cliente", [el("p", { "class": "nota", text: "De: " + (c.para || c.de) }), campo("Buscar cliente", q, "ligar-q"), res]);
+  abrirFolha(titulo || "Ligar ao cliente", [el("p", { "class": "nota", text: "De: " + (c.para || c.de) }), campo("Buscar cliente", q, "ligar-q"), res]);
   buscar();
 }
 function folhaTarefa(caminho, sugestao, aviso) {

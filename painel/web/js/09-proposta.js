@@ -73,8 +73,11 @@ function linhaItemProposta(it, i) {
 
 function telaProposta(f) {
   var c = PT.conta || { itens: [], trava: [], avisos: [] };
+  var de = (ESTADO.rotaAntes || "").split("/")[0];
+  if (de === "propostas" || de === "funil") PT.volta = de;
+  else if (de !== "proposta" && de !== "") PT.volta = "";
   var cab = topo("Proposta", el("p", { "class": "sub-topo", text: f.nome + (f.pessoa && f.pessoa !== f.nome ? ", " + f.pessoa : "") }),
-    { href: "#/clientes/" + f.id, rot: "Ficha" });
+    PT.volta ? { href: "#/" + PT.volta, rot: PT.volta === "funil" ? "Funil" : "Propostas" } : { href: "#/clientes/" + f.id, rot: "Ficha" });
   var ja = {}; PT.itens.forEach(function (i) { ja[i.codigo] = 1; });
   var faltam = (PT.produtos || []).filter(function (p) { return !ja[p.codigo]; });
   var escolha = el("select", { k: "pt-produto", "aria-label": "Produto para acrescentar" },
@@ -122,3 +125,53 @@ function telaProposta(f) {
       }) : null])
   ])];
 }
+
+/* ------------------------------------------------------------------ tela Propostas (tarefa 18, etapa 4)
+   Decisão do Vini (18/12, 14h29): a proposta precisa de uma entrada visível, e não só o link dentro da ficha. Em cima, a
+   Nova proposta, que pede o cliente (busca por nome) e abre a mesma tela de montar; abaixo, o que está em aberto: o que
+   falta terminar e o que espera o cliente. Quem pediu para não ser chamado não aparece (o servidor já tira). */
+function linhaPropostas(x, href, b, alerta) {
+  return el("li", null, el("a", { "class": "lin pr-lin", href: href, k: "pr:" + (x.negocio_id ? "n" + x.negocio_id : "c" + x.contato_id) }, [
+    el("div", { "class": "tx" }, [
+      el("div", { "class": "t1" }, [el("span", { "class": "nome", text: x.nome }), el("span", { "class": "q", text: x.valor_rotulo })]),
+      el("div", { "class": "b" + (alerta ? " atrasado" : "") }, alerta ? [icone("alerta", 14), b] : [b])]),
+    icone("seta", 18)]));
+}
+function folhaNovaProposta(clientes) {
+  var q = el("input", { type: "search", id: "np-q", placeholder: "Nome da loja ou da pessoa", autocomplete: "off", k: "np-q" });
+  var res = el("ul", { "class": "lista", k: "np-lista" });
+  function sem(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+  function mostrar() {
+    var t = sem(q.value.trim());
+    var achados = clientes.filter(function (c) { return !t || sem(c.nome).indexOf(t) >= 0 || sem(c.pessoa).indexOf(t) >= 0; });
+    limpar(res);
+    achados.slice(0, 8).forEach(function (c) {
+      res.appendChild(el("li", null, el("a", { "class": "lin", href: "#/proposta/" + c.id, k: "np:" + c.id, on: { click: fecharFolha } }, [
+        el("div", { "class": "tx" }, [el("div", { "class": "nome", text: c.nome }), c.pessoa !== c.nome ? el("div", { "class": "b", text: c.pessoa }) : null]),
+        icone("seta", 18)])));
+    });
+    if (!achados.length) res.appendChild(el("li", { "class": "nota", text: "Nenhum cliente com esse nome." }));
+  }
+  q.addEventListener("input", mostrar);
+  abrirFolha("Nova proposta", [campo("Para qual cliente?", q, "np-q"), res,
+    el("p", { "class": "nota", text: "Quem pediu para não ser chamado não aparece aqui." })]);
+  mostrar();
+}
+TELAS.propostas = function () {
+  return api("GET", "/api/propostas").then(function (r) {
+    var nT = r.terminar.length, nE = r.esperando.length;
+    var sub = !nT && !nE ? "Nenhuma proposta em aberto" : [nT ? plural(nT, "para terminar", "para terminar") : "", nE ? plural(nE, "esperando o cliente", "esperando o cliente") : ""].filter(Boolean).join(", ");
+    return [topo("Propostas", el("p", { "class": "sub-topo", k: "pr-resumo", text: sub })), el("main", { "class": "pr-main" }, [
+      botao([icone("nota", 18), "Nova proposta"], { "class": "bt cheio", k: "pr-nova" }, function () { folhaNovaProposta(r.clientes); }),
+      nT ? el("section", { "aria-label": "Para terminar" }, [el("h2", { "class": "sec-t", text: "Para terminar" }),
+        el("ul", { "class": "lista", k: "pr-terminar" }, r.terminar.map(function (x) {
+          return linhaPropostas(x, x.conversa_id ? "#/caixa/" + x.conversa_id : "#/proposta/" + x.contato_id, x.situacao, false);
+        }))]) : null,
+      nE ? el("section", { "aria-label": "Esperando o cliente" }, [el("h2", { "class": "sec-t", text: "Esperando o cliente" }),
+        el("ul", { "class": "lista", k: "pr-esperando" }, r.esperando.map(function (x) {
+          return linhaPropostas(x, "#/clientes/" + x.contato_id, "Enviada em " + x.enviada + ". " + x.situacao, x.alerta);
+        }))]) : null,
+      !nT && !nE ? el("div", { "class": "papel vazio", role: "status" }, [el("b", { text: "Nenhuma proposta em aberto" }), "Toque em Nova proposta para começar."]) : null
+    ])];
+  });
+};
