@@ -531,6 +531,14 @@ async def main():
       assert l2f.startswith("Próxima rodada") == (quando == "12:40") and ("Começou" in l2f) == (quando != "12:40"), "linha de baixo com fechamento das %s: %s" % (quando, l2f)
       if quando == "12:40": await fc.screenshot(path="/tmp/sala-fechada.png")
       await ctx3.close()
+    # etapa 26 (revisor, 19/12): fechada e sem próxima rodada agendada
+    trig_sem_prox = json.loads(json.dumps(trig_viva)); trig_sem_prox["data"][0]["next_run_at"] = None
+    ctx4 = await b.new_context(viewport={"width":390,"height":844}); fs = await ctx4.new_page(); fs.on("pageerror",lambda e:erros.append(str(e)))
+    await fs.add_init_script(mock); await fs.add_init_script("window.__TRIG=%s;window.__FS['diario/registro.jsonl']=%s;window.__COMMITS=[{sha:'d'.repeat(40),html_url:'x',commit:{message:'Fechamento: fim',committer:{date:'%sT12:40:00-03:00'}}}];" % (json.dumps(trig_sem_prox), json.dumps(reg_viva), HOJE))
+    await fs.goto(PAGINA+"#geral"); await fs.wait_for_timeout(1500)
+    l2s = await fs.inner_text("#vista-geral .linha2"); print("fechada sem próxima:", l2s)
+    assert l2s == "Sem rodada agendada.", "fechada e sem próxima rodada: " + l2s
+    await ctx4.close()
     agora_txt = await pg.evaluate("[...document.querySelectorAll('.agora-txt')].map(x=>x.textContent).join(' | ')"); print("agora:", agora_txt)
     assert "Desenhando o modulo Agenda" in agora_txt, "o agora do agente nao apareceu"
     print("tarefas:", await pg.evaluate("document.querySelectorAll('.agente .tarefa-atual')[0].textContent"));print("faixa:", await pg.inner_text("#faixaTxt")); print("erros:",erros)
