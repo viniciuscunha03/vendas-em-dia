@@ -654,3 +654,5 @@
 {"data": "2026-12-19", "rodada": "04h", "tarefa": 18, "hora": "05:44", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir de novo (6c7d443): quantidade lida como no giro e item estranho fora."}
 {"data": "2026-12-19", "rodada": "04h", "tarefa": 18, "hora": "05:46", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvido (6c7d443): giro da demonstração ainda lia a quantidade à mão; comentários trocados."}
 {"data": "2026-12-19", "rodada": "04h", "tarefa": 18, "hora": "05:49", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (19e1978): proposta começa pelo último pedido; giro não avisa o que o cliente já comprou."}
+{"data": "2026-12-19", "rodada": "04h", "tarefa": 4, "hora": "05:52", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir a Sala com a tela Propostas na Gestão (último commit)."}
+{"data": "2026-12-19", "rodada": "04h", "tarefa": 4, "hora": "05:55", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (d080544). Supervisão: Tarefas e Clientes faltavam na linha de mudança nova; registro sem etapas hoje."}

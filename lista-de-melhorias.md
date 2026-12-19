@@ -56,7 +56,7 @@ Horário de Brasília. Fábrica nova desde 11/12 às 12h51 (decisão do Vini): u
 - Estado: entregue (aprovada pelo Vini em 11/12 às 16h28, recado na Sala) (histórico em arquivo/lista-de-melhorias-ate-2026-12-12.md)
 - Objetivo: o painel inteiro com o design system novo (bloco DESIGN SYSTEM de `painel/web/estilo.css`, explicado em `painel/web/css/LEIA-ME-design.md`), tema claro e escuro, celular primeiro.
 - Telas aprovadas pelo Vini em 17/12: Início, Tarefas (desde 18/12), Caixa de entrada (desde 18/12), Agenda (desde 15/12), Reuniões (desde 18/12), Clientes (desde 18/12), Funil (desde 11/12), Bem-estar (desde 15/12), Números do mês, Conexões (desde 11/12).
-- Telas com mudança nova esperando o Vini: Propostas, Funil, Caixa de entrada.
+- Telas com mudança nova esperando o Vini: Propostas, Funil, Caixa de entrada, Tarefas, Clientes.
 
 ### 17. Descoberta de 16/12: Envio de Proposta
 - Origem: pedido do Vini em 15/12 às 16h08
@@ -173,7 +173,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 4. Sala de comando: melhoria contínua
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: em construção, etapas 1 a 21 aprovadas pelo Vini (19 a 21 em 18/12 às 13h34, 14 a 18 em 17/12 às 15h45, recados na Sala; a ida ao main espera, porque o main está parado).
+- Estado: esperando o Vini na etapa 22 (19/12). Etapas 1 a 21 aprovadas pelo Vini (19 a 21 em 18/12 às 13h34, 14 a 18 em 17/12 às 15h45, recados na Sala; a ida ao main espera, porque o main está parado).
 - Objetivo: a Sala de comando (`sala-de-comando/`, ver o LEIA-ME de lá) é o painel do Vini: o que espera por ele, o que cada um está fazendo, quanto falta, com pouco texto e sempre verdade. O revisor acrescenta aqui as etapas que sugerir.
 - Decisões que valem: visual com carinhas dos agentes só com pedido do Vini (maquete com 2 estilos); registro não é dividido por dia (as tarefas agendadas gravam em `diario/registro.jsonl`).
 - Etapas:
@@ -198,6 +198,10 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   19. Pergunta respondida por recado na Sala sai de Esperando você, mesmo que o diário não marque a resposta (sugestão do revisor em 18/12, 07h01) (feito 18/12: conferido com os 42 recados reais, as duas perguntas respondidas já não aparecem; sem mudança de código; a confirmar no navegador do Vini)
   20. Fora de rodada aberta, o topo diz "Rodada fechada às HH:MM", e não "em andamento" (sugestão do revisor em 18/12, 07h01) (feito 18/12, 547ded3: commit "Fechamento" depois do começo da rodada viva muda o topo para "Rodada fechada às HH:MM". Sobras do revisor: a linha de baixo segue "Começou às", o Assistir ao vivo segue e os cartões podem seguir Trabalhando até a tarefa agendada parar)
   21. O andamento da tarefa vem das etapas marcadas na lista, e não do número que o agente escreveu no registro (sugestão do revisor em 18/12, 07h01) (feito 18/12, d0b3dc0: conta "feito", "feita", "pronto" ou [x], e não conta etapa com "Falta"; sem marca, vale o registro; a janela marca a etapa onde está, com a data; "Etapas (...)" com parênteses passou a ser lido. Ponto fraco do revisor: a etapa feita mostra a data, não mais quem fez)
+  22. A Gestão lista a tela Propostas (feito 19/12, d080544, aprovado pelo revisor às 05h55; Sala atualizada às 05h56)
+  23. Marcar "a conferir" quando um commit do dia muda os arquivos de uma tela, e não só pelo campo tela do registro (sugestão do revisor em 19/12, 05h55)
+  24. Avisar no cartão do agente quando ele não gravou as etapas no dia, em vez de não mostrar barra (sugestão do revisor em 19/12, 05h55)
+  25. Nas capturas de teste, trocar "Dados reais do repositório" por "Dados de teste" (sugestão do revisor em 19/12, 05h55)
 
 ### 18. Envio de Proposta
 - Origem: descoberta de 16/12 (`descoberta/2026-12-16/proposta.md`); o Vini disse sim aos 8 itens em 17/12 às 15h44 (recado na Sala)
