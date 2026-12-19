@@ -676,3 +676,8 @@
 {"data": "2026-12-19", "rodada": "04h", "tarefa": 4, "hora": "06:45", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (eb0fb71). Conferi: as linhas de dias anteriores estão iguais às de 0f132cf."}
 {"data": "2026-12-19", "rodada": "04h", "tarefa": 4, "hora": "06:48", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir a etapa 24 da Sala: trabalhou sem etapas (último commit)."}
 {"data": "2026-12-19", "rodada": "04h", "tarefa": 4, "hora": "06:50", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (261b82e): quem trabalhou sem etapas aparece assim. Etapa 23 travada: pergunta ao Vini."}
+{"data": "2026-12-19", "rodada": "04h", "tarefa": 18, "hora": "06:53", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Conferir o aviso do WhatsApp com problema aberto (980cf06)."}
+{"data": "2026-12-19", "rodada": "04h", "tarefa": 18, "hora": "06:57", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvido (980cf06): o aviso manda tocar em Resolvido e a ficha mostra Resolve, que fecha só o passo."}
+{"data": "2026-12-19", "rodada": "04h", "tarefa": 18, "hora": "06:57", "de": "sessao", "para": "revisor", "tipo": "decisao", "texto": "Desfiz a mudança; o nome dos dois botões fica para a próxima sessão, com a usuária de teste."}
+{"data": "2026-12-19", "rodada": "04h", "tarefa": 18, "hora": "06:54", "de": "sessao", "para": "auditor", "tipo": "pedido", "texto": "Auditar o dia inteiro: sessão das 04h de 19/12."}
+{"data": "2026-12-19", "rodada": "04h", "tarefa": 4, "hora": "06:54", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Supervisão da Sala no fechamento do dia 19/12."}
