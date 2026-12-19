@@ -143,11 +143,14 @@ def _parece_chave(palavra):
 
 def _chave_em_pedacos(palavras):
     """Pedaços seguidos só de 0 a 9, a a f e hífen, cada um com número, que juntos dão 8 ou mais, com 3 números e 1 letra.
-    Prazo com d ("30dd", "15d") não entra (revisor, 19/12: "30dd 60dd 90dd" travava). Limite conhecido: grupo só de
-    letras ("abcd") quebra a sequência. Igual na demonstração."""
+    Prazo com d ("30dd", "15d") e pedaço curto, de menos de 4 ("30", "1a"), são pulados sem zerar (revisor, 19/12:
+    "30dd 60dd 90dd" e "30 60 90 1a parcela" travavam). Limite conhecido: grupo só de letras ("abcd") quebra a sequência.
+    Igual na demonstração."""
     junto = ""
     for p in palavras + [""]:
-        if _PEDACO_HEX.match(p) and not _PRAZO_D.match(p):
+        if _PEDACO_HEX.match(p) and (_PRAZO_D.match(p) or len(p.replace("-", "")) < 4):
+            continue
+        if _PEDACO_HEX.match(p):
             junto += p.replace("-", "")
             continue
         if len(junto) >= 8 and sum(ch.isdigit() for ch in junto) >= 3 and any(ch.isalpha() for ch in junto):
