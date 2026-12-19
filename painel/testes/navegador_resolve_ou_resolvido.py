@@ -41,8 +41,15 @@ def rodar(b, largo, falhas):
     conferir("Passo feito" in pg.inner_text("[data-k=f-passo-feito-sim]"), "o botão do passo não diz Passo feito: " + pg.inner_text("[data-k=f-passo-feito-sim]"))
     conferir("problema continua aberto" in passo, "a pergunta do passo não diz que o problema continua aberto: " + passo)
     conferir(pg.inner_text("[data-k=f-resolvido]").strip() == "Resolvido" and "Resolvido" in passo, "a pergunta do passo não aponta o Resolvido do problema")
-    for sel in ("[data-k=f-passo-feito-sim]", "[data-k=f-resolvido]"):
+    for sel in ("[data-k=f-passo-feito-sim]", "[data-k=f-resolvido]", "[data-k=f-ver-problema]"):
         conferir(pg.locator(sel).bounding_box()["height"] >= 44, "toque menor que 44 px: " + sel)
+    # usuária de teste (19/12): no celular o Resolvido ficava sob o título; Ver o problema leva até ele, à vista
+    pg.click("[data-k=f-ver-problema]")
+    pg.wait_for_timeout(800)
+    vis = pg.evaluate("""() => { var r = document.querySelector('[data-k=f-resolvido]').getBoundingClientRect(),
+        t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!t && !!t.closest('[data-k=f-resolvido]'); }""")
+    conferir(vis, "depois de Ver o problema, o Resolvido não fica à vista")
+    conferir(pg.evaluate("document.activeElement && document.activeElement.dataset.k") == "f-resolvido", "o foco não vai para o Resolvido")
     conferir(pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "a ficha rola de lado")
     pg.screenshot(path="/tmp/resolve-%s.png" % nome)
     conferir(not erros, "erros no console: %s" % erros)

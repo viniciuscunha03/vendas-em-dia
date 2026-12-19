@@ -2069,7 +2069,12 @@ function blocoPorQue(f, escreveu) {
           function () { agir("POST", "/api/clientes/" + f.id + "/proximo", { proximo_passo: f.passo_seguinte.passo, proximo_data: f.passo_seguinte.data }); })]) : null,
       CUMPRIR && CUMPRIR.passo && CUMPRIR.texto === f.proximo_passo ? el("div", { "class": "cumprir-junto", k: "f-passo-feito", role: "group", "aria-label": "O próximo passo está feito?" }, [
         el("p", { text: CUMPRIR.cid ? "O que você fez agora cumpre este passo?" : "A mensagem que você mandou cumpre este passo?" }),
-        f.problema_aberto ? el("p", { "class": "nota", k: "f-passo-problema", text: "O problema continua aberto: toque em Resolvido, lá em cima, quando o cliente confirmar." }) : null,
+        /* usuária de teste (19/12): no celular o Resolvido ficava escondido sob o título; um toque leva até ele */
+        f.problema_aberto ? el("p", { "class": "nota", k: "f-passo-problema", text: "O problema continua aberto: toque em Resolvido quando o cliente confirmar." }) : null,
+        f.problema_aberto ? botao("Ver o problema", { "class": "bt quieto pequeno", k: "f-ver-problema" }, function () {
+            var b = document.querySelector("[data-k=f-problema-aberto]");
+            if (b) { b.scrollIntoView({ block: "center", behavior: semMovimento() ? "auto" : "smooth" }); var r = b.querySelector("[data-k=f-resolvido]"); if (r) r.focus({ preventScroll: true }); }
+          }) : null,
         el("div", { "class": "cumprir-bts" }, [botao([icone("check", 18), "Passo feito"], { "class": "bt contorno pequeno", k: "f-passo-feito-sim", "aria-label": "Passo feito: " + f.proximo_passo }, function () { agir("POST", "/api/clientes/" + f.id + "/proximo", { feito: true }); }),
           botao("Ainda não", { "class": "bt quieto pequeno", k: "f-passo-feito-nao" }, function () { CUMPRIR = null; atualizar(); })])]) : null,
       el("div", { "class": "proximo-bts" }, [f.nao_chamar ? null : botao("Mudar", { "class": "bt quieto pequeno", k: "f-proximo", "aria-label": "Mudar o próximo passo" }, function () { folhaProximo(f); }), escreveu])]),
