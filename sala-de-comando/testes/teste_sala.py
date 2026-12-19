@@ -12,7 +12,7 @@ lista=open(repo+"/lista-de-melhorias.md",encoding="utf-8").read()
 lista+="\n### 99. Tarefa de teste da Sala\n- Agente: sessao\n- Estado: esperando o Vini (aprovada pelo revisor; antes estava em construção)\n- Objetivo: teste.\n- Etapas:\n  1. Uma etapa\n"
 # C3 Gestão: tarefa 14 fixa no teste (a real é renomeada para não ser lida)
 lista=lista.replace("### 14. ","### 14x. ",1)+("\n### 14. Redesenho de teste\n- Agente: sessao\n- Estado: em construção. Sobras esperando o Vini.\n"
- "- Telas aprovadas pelo Vini em 10/12: Sala (tarefa 4), Clientes, Agenda, Início, Tarefas, Caixa de entrada, Reuniões, Funil, Bem-estar, Números do mês e Conexões.\n"
+ "- Telas aprovadas pelo Vini em 10/12: Sala (tarefa 4), Clientes, Agenda, Início, Tarefas, Caixa de entrada, Reuniões, Funil, Propostas, Bem-estar, Números do mês e Conexões.\n"
  "- Telas com mudança nova esperando o Vini: Números do mês, Conexões.\n"
  "- Rodada de teste: nota da vendedora para Agenda: 4\n"
  "\n### 97. Construção com parte esperando\n- Agente: sessao\n- Estado: em construção (a parte 1 está esperando o Vini)\n- Objetivo: teste.\n"
@@ -208,13 +208,13 @@ async def main():
     assert ordemSec[:3] == ["g-pend","g-dec","g-telas"], "Pendências e Decisões deviam vir antes das telas: %s" % ordemSec
     vis = await pg.evaluate("[...document.querySelectorAll('#vista-gestao .tela-prod')].filter(li => li.offsetParent).map(li => li.querySelector('h3').textContent)"); print("telas abertas:", vis)
     assert sorted(vis) == ["Conexões","Números do mês"], "telas aprovadas sem mudança nova deviam vir recolhidas: %s" % vis
-    btn = await pg.inner_text("#btnTelasAprov"); assert "aprovadas sem mudança nova (8)" in btn and await pg.get_attribute("#btnTelasAprov","aria-expanded") == "false", "botão de telas recolhidas errado: " + btn
+    btn = await pg.inner_text("#btnTelasAprov"); assert "aprovadas sem mudança nova (9)" in btn and await pg.get_attribute("#btnTelasAprov","aria-expanded") == "false", "botão de telas recolhidas errado: " + btn
     await pg.click("#btnTelasAprov"); await pg.wait_for_timeout(300)
     assert await pg.get_attribute("#btnTelasAprov","aria-expanded") == "true", "um toque devia abrir as telas aprovadas"
     ges = await pg.evaluate("Object.fromEntries([...document.querySelectorAll('#vista-gestao .tela-prod')].map(li => [li.querySelector('h3').textContent, li.innerText.replace(/\\n/g,' | ')]))"); print("gestao:", ges)
     ordem = await pg.evaluate("[...document.querySelectorAll('#vista-gestao .tela-prod h3')].slice(0,2).map(h => h.textContent)")
     assert sorted(ordem) == ["Conexões","Números do mês"], "telas que esperam o sim deviam vir primeiro: %s" % ordem
-    assert len(ges) == 10, "Gestão devia listar as 10 telas do produto"
+    assert len(ges) == 11, "Gestão devia listar as 11 telas do produto (Propostas desde 19/12)"
     assert "Mudança nova esperando você" in ges["Números do mês"] and "Aprovar Números do mês" in ges["Números do mês"], "tela com mudança nova sem botão de aprovar"
     assert "Aprovada por você em 10/12" in ges["Agenda"] and "Aprovar" not in ges["Agenda"].replace("aprovou",""), "tela já aprovada mostra botão de aprovar"
     assert "Nota da vendedora: 4" in ges["Agenda"] and "Sem nota da vendedora ainda" in ges["Clientes"], "nota da vendedora inventada ou faltando"
@@ -251,7 +251,7 @@ async def main():
     # 15/12 (revisor e auditor): a linha das telas mexidas muda a cada sessão; aqui ela é fixa, sem a Agenda, para o teste não
     # quebrar quando a lista muda
     lista_real=open(repo+"/lista-de-melhorias.md",encoding="utf-8").read()
-    lista_real, trocas = re.subn(r"(?m)^(- Telas com mudança nova esperando o Vini:).*$", r"\1 Tarefas, Números do mês (teste).", lista_real)
+    lista_real, trocas = re.subn(r"(?m)^(- Telas com mudança nova esperando o Vini:).*$", r"\1 Tarefas, Números do mês, Propostas (teste).", lista_real)  # Propostas (19/12) ainda não tem versão aprovada
     assert trocas == 1, "a linha fixa das telas com mudança nova sumiu da tarefa 14"
     rp=await b.new_page(viewport={"width":1200,"height":900}); await rp.add_init_script(mock)
     await rp.add_init_script("window.__FS['lista-de-melhorias.md']=%s;" % json.dumps(lista_real))
@@ -385,7 +385,7 @@ async def main():
     assert "Aprovada por você em 02/12" in sit14["Funil"] and "Aprovada por você em 10/12" in sit14["Início"], "data de cada tela: %s" % sit14
     assert "fora da lista: a conferir" in sit14["Conexões"], "mexida depois da data dela devia ficar a conferir: %s" % sit14["Conexões"]
     assert "entregas" not in tres and "6 tarefas andaram" in tres.replace("\n"," "), "números do topo errados: %s" % tres
-    assert len(sit_real) == 10 and not any("Sem situação escrita" in s for s in sit_real), "com a lista real, alguma tela ficou sem situação: %s" % sit_real
+    assert len(sit_real) == 11 and not any("Sem situação escrita" in s for s in sit_real), "com a lista real, alguma tela ficou sem situação: %s" % sit_real
     # C3 (5), 11/12: lista numerada e linha sem "quem:" também são plano (antes sumiam e a tela dizia que não havia plano)
     dn = "# Diário\n\n### De onde a rodada das 6h continua\n\n1. Item (3) da ordem do Vini, próxima tela: Reuniões, depois Funil.\n2. Cada agente usa nome próprio nos scripts.\n- Tarefa 16 (construtor): pé da revisão dizendo o que cada botão faz; Confirmar do lado pessoal também no quadro Entrou agora; contador de Tarefas igual no ícone e no Início (16 contra 15). Depois o item 2.\n  - detalhe recuado não é item\n\n### Para o Vini\n\n- Nenhuma pergunta.\n"
     for larg in (390, 320):

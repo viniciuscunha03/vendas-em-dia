@@ -1383,7 +1383,7 @@ async function enviarConversa(){
 }
 
 /* ===================== GESTÃO: progresso do produto tela por tela (tarefa 14 da lista) ===================== */
-const TELAS = [["Início","#/inicio"],["Tarefas","#/hoje"],["Caixa de entrada","#/caixa"],["Agenda","#/agenda"],["Reuniões","#/reunioes"],["Clientes","#/clientes"],["Funil","#/funil"],["Bem-estar","#/bem-estar"],["Números do mês","#/numeros"],["Conexões","#/conexoes"]];
+const TELAS = [["Início","#/inicio"],["Tarefas","#/hoje"],["Caixa de entrada","#/caixa"],["Agenda","#/agenda"],["Reuniões","#/reunioes"],["Clientes","#/clientes"],["Funil","#/funil"],["Propostas","#/propostas"],["Bem-estar","#/bem-estar"],["Números do mês","#/numeros"],["Conexões","#/conexoes"]];
 /* O nome da tela como está escrito no registro, com os apelidos antigos; "" quando não é nenhuma tela do painel (sobra do revisor, 13/12) */
 function nomeTela(t){ const n = {"Caixa":"Caixa de entrada", "Números":"Números do mês"}[t] || t; return TELAS.some(x => x[0] === n) ? n : ""; }
 function blocoTarefa(md, n){ const m = String(md || "").split(/\n(?=### )/).find(b => new RegExp("^### " + n + "\\.").test(b)); return m || ""; }
