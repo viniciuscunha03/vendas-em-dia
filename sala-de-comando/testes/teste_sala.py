@@ -525,6 +525,10 @@ async def main():
       await fc.goto(PAGINA+"#geral"); await fc.wait_for_timeout(1500)
       h1f = await fc.inner_text("#h-geral"); print("topo com fechamento das %s:" % quando, h1f)
       assert h1f == esperado, "topo depois do fechamento das %s: %s" % (quando, h1f)
+      bt = await fc.inner_text("#vista-geral .hero-sis")
+      assert ("Ver a sessão" in bt) == (quando == "12:40") and ("Assistir ao vivo" in bt) == (quando != "12:40"), "botão da sessão com fechamento das %s: %s" % (quando, bt)
+      l2f = await fc.inner_text("#vista-geral .linha2")  # sobra de 18/12: fechada, a linha de baixo diz a próxima, e não "Começou às"
+      assert l2f.startswith("Próxima rodada") == (quando == "12:40") and ("Começou" in l2f) == (quando != "12:40"), "linha de baixo com fechamento das %s: %s" % (quando, l2f)
       if quando == "12:40": await fc.screenshot(path="/tmp/sala-fechada.png")
       await ctx3.close()
     agora_txt = await pg.evaluate("[...document.querySelectorAll('.agora-txt')].map(x=>x.textContent).join(' | ')"); print("agora:", agora_txt)
