@@ -60,7 +60,7 @@ def rodar(b, largo, falhas):
     pg.wait_for_selector("[data-k=f-passo-feito]")
     conferir("E-mail enviado" in pg.inner_text("body") and "Texto guardado" not in pg.inner_text("body"), "depois de enviar, o aviso não é o do envio")
     caixa = pg.locator("[data-k=f-passo-feito-sim]").bounding_box()
-    conferir(caixa["height"] >= 44, "o botão Resolve tem menos de 44 px")
+    conferir(caixa["height"] >= 44, "o botão Passo feito tem menos de 44 px")
     conferir(pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "a ficha rola de lado")
     pg.screenshot(path="/tmp/email-ficha-%s.png" % nome)
     pg.click("[data-k=f-passo-feito-sim]")

@@ -1281,6 +1281,7 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
 .passo-seguinte{flex:1 1 100%}
 .cumprir-junto,.passo-seguinte{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e2) var(--e3);background:var(--fundo);border-radius:calc(var(--raio) - 4px);padding:var(--e3);margin-bottom:var(--e3)}
 .cumprir-junto p,.passo-seguinte p{flex:1 1 200px}
+.cumprir-junto p.nota{flex-basis:100%;margin:0}
 .cl-outros svg{flex:none;color:var(--suave)}
 /* celular estreito (revisor, 15/12): as três ações da ficha quebram de linha em vez de sair da tela */
 @media (max-width:374px){
