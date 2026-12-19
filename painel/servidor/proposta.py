@@ -142,10 +142,11 @@ def _parece_chave(palavra):
 
 def _chave_em_pedacos(palavras):
     """Pedaços seguidos só de 0 a 9, a a f e hífen, cada um com número, que juntos dão 8 ou mais, com 3 números e 1 letra.
-    Igual na demonstração."""
+    Prazo simples ("30dd", "15d", números e depois letras) não entra (revisor, 19/12: "30dd 60dd 90dd" travava). Igual na
+    demonstração."""
     junto = ""
     for p in palavras + [""]:
-        if _PEDACO_HEX.match(p):
+        if _PEDACO_HEX.match(p) and not _PEDACO_SIMPLES.match(p):
             junto += p.replace("-", "")
             continue
         if len(junto) >= 8 and sum(ch.isdigit() for ch in junto) >= 3 and any(ch.isalpha() for ch in junto):
