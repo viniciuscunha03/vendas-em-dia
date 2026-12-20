@@ -737,3 +737,7 @@
 {"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "05:59", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado cc95bcf: cobrança diz qual é; no dia do envio, só se o e-mail saiu."}
 {"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "06:06", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise 1cfb100: aviso do rascunho sem reticências em 320 px; hoje no lugar de agora."}
 {"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "06:09", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado 1cfb100: aviso do rascunho quebra linha em 320 px; hoje no lugar de agora."}
+{"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "06:12", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise b76dfab: chave Pix com grupo só de letras no meio trava; palavra sozinha passa."}
+{"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "06:12", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi b76dfab: 3 boletos de 1500 cada passou a ser tomado por chave Pix."}
+{"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "06:13", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise a correção: grupo de letras só entre pedaços de chave com letra antes."}
+{"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "06:15", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado e0f2691: 7d9f abcd 8b6a trava; 1500 cada passa."}
