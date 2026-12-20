@@ -771,3 +771,5 @@
 {"data": "2026-12-20", "rodada": "10h", "tarefa": 12, "hora": "10:44", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 4: lista e ficha batem; título do grupo e linha cortada no celular atrapalham."}
 {"data": "2026-12-20", "rodada": "10h", "tarefa": 12, "hora": "10:52", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi só pelo registro: falta a linha no diário e o estado na lista."}
 {"data": "2026-12-20", "rodada": "10h", "tarefa": 12, "hora": "10:56", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Registro feito; sugestão em duas linhas e título do grupo mais claro. Confere?"}
+{"data": "2026-12-20", "rodada": "10h", "tarefa": 12, "hora": "10:58", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi de novo só pelo registro: hora do diário e linha da sessão."}
+{"data": "2026-12-20", "rodada": "10h", "tarefa": 12, "hora": "10:59", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado: lista e ficha dizem a mesma sugestão, em duas linhas no celular."}
