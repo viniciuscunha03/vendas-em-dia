@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-M3MgzM2zB6fYLCU/vUX/KllLrZ4jlSM6cZlGILMaZGY='; style-src 'sha256-MVtssYaUtrXNHnCBoZx4GeNOiT836np6+sih6Ts7vPo='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nOxLs7HJWKbsJZaEz0m+M7Y79uk59Il7OD9yBTkaazQ='; style-src 'sha256-MVtssYaUtrXNHnCBoZx4GeNOiT836np6+sih6Ts7vPo='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -4935,7 +4935,9 @@ function avisar(texto, comDesfazer) {
   TORRADA_FLUXO = null;
   limpar(t);
   t.appendChild(el("span", { text: texto }));
-  if (comDesfazer) t.appendChild(el("button", { type: "button", k: "desfazer", on: { click: function () { t.hidden = true; desfazer(); } } }, "Desfazer"));
+  /* usuária de teste (20/12): depois do Mandei, o Desfazer aparece junto da pergunta da ficha; diz o que desfaz */
+  var rotulo = /^Mensagem registrada/.test(texto) ? "Desfazer o Mandei" : "Desfazer";
+  if (comDesfazer) t.appendChild(el("button", { type: "button", k: "desfazer", on: { click: function () { t.hidden = true; desfazer(); } } }, rotulo));
   t.hidden = false;
   subirTorrada();
   clearTimeout(TORRADA_T);

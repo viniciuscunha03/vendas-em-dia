@@ -55,6 +55,8 @@ def rodar(b, largo, falhas):
         t = document.elementFromPoint(r.left + 20, r.top + r.height / 2); return !!t && p.contains(t); }""")
     conferir(frase, "a pergunta fica escondida (sob o topo ou fora da tela) depois do Mandei")
     conferir(pg.locator("[data-k=f-problema-aberto] .tx-prob").count() == 0, "o texto do problema aparece duas vezes")
+    # sobra da usuária de teste (20/12): ao lado da pergunta, o Desfazer do aviso não dizia o que desfaz
+    conferir(pg.inner_text("#torrada [data-k=desfazer]") == "Desfazer o Mandei", "o Desfazer do aviso não diz que desfaz o Mandei")
     conferir(pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "a ficha rola de lado")
     pg.screenshot(path="/tmp/junto-%s.png" % nome)
     pg.click("[data-k=f-junto-sim]")

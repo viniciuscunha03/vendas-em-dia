@@ -773,3 +773,4 @@
 {"data": "2026-12-20", "rodada": "10h", "tarefa": 12, "hora": "10:56", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Registro feito; sugestão em duas linhas e título do grupo mais claro. Confere?"}
 {"data": "2026-12-20", "rodada": "10h", "tarefa": 12, "hora": "10:58", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi de novo só pelo registro: hora do diário e linha da sessão."}
 {"data": "2026-12-20", "rodada": "10h", "tarefa": 12, "hora": "10:59", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado: lista e ficha dizem a mesma sugestão, em duas linhas no celular."}
+{"data": "2026-12-20", "rodada": "10h", "tarefa": 12, "hora": "11:06", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Confere o Desfazer o Mandei no aviso ao lado da pergunta da ficha."}

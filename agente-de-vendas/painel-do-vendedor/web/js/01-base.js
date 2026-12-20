@@ -234,7 +234,9 @@ function avisar(texto, comDesfazer) {
   TORRADA_FLUXO = null;
   limpar(t);
   t.appendChild(el("span", { text: texto }));
-  if (comDesfazer) t.appendChild(el("button", { type: "button", k: "desfazer", on: { click: function () { t.hidden = true; desfazer(); } } }, "Desfazer"));
+  /* usuária de teste (20/12): depois do Mandei, o Desfazer aparece junto da pergunta da ficha; diz o que desfaz */
+  var rotulo = /^Mensagem registrada/.test(texto) ? "Desfazer o Mandei" : "Desfazer";
+  if (comDesfazer) t.appendChild(el("button", { type: "button", k: "desfazer", on: { click: function () { t.hidden = true; desfazer(); } } }, rotulo));
   t.hidden = false;
   subirTorrada();
   clearTimeout(TORRADA_T);
