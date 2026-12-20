@@ -1500,10 +1500,17 @@
       var n = negs[k];
       if (n && (n.etapa === "Proposta enviada" || n.etapa === "Oferta enviada") && n.etapa_desde < h && !respondeuDesde(cid, desdeDaProposta(cid, n))) {
         var feitas = cobrancasDaProposta(cid, n.etapa_desde, maisDias(h, 1)).feitas;
-        return feitas <= LIMITE_COBRANCAS ? ": cobrança " + feitas + " de " + LIMITE_COBRANCAS + " da proposta" : ": cobrança a mais, as " + LIMITE_COBRANCAS + " já foram feitas";  /* igual ao servidor */
+        return (feitas <= LIMITE_COBRANCAS ? ": cobrança " + feitas + " de " + LIMITE_COBRANCAS + " da proposta" : ": cobrança a mais, as " + LIMITE_COBRANCAS + " já foram feitas") + seNaoResponder(cid);  /* igual ao servidor */
       }
     }
     return "";
+  }
+  function seNaoResponder(cid) {  /* igual a _se_nao_responder (sobra da usuária de teste, 20/12) */
+    var e = esperaDaProposta(um("contatos", cid));
+    if (!e || !e.acao) return "";
+    var r = e.cobrar_rotulo, q = r === "Hoje" ? "hoje" : r === "Amanhã" ? "amanhã" : "em " + r;
+    var faz = { cobrar: "cobra de novo " + q, decidir: "pergunta " + q + " se encerra", rever: "pede " + q + " para rever a proposta vencida" }[e.acao];
+    return ". Sem resposta, não precisa marcar: Tarefas " + faz;
   }
   function mensagemPelaHistoria(cid, primeiro) {  /* igual a nucleo._mensagem_pela_historia (tarefa 18, etapa 7) */
     var oi = "Oi, " + primeiro + "! " + F.vendedor + ", da " + F.empresa + ". ", pr = problemaAberto(cid);

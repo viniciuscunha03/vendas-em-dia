@@ -108,6 +108,22 @@ class TestMensagemPelaHistoria(unittest.TestCase):
         if shutil.which("node"):
             self.assertEqual(res, js_passos(passos))
 
+    def test_mandei_diz_que_sem_resposta_nao_precisa_marcar(self):
+        """Sobra da usuária de teste (20/12): no WhatsApp não havia como marcar "sem resposta". Não precisa: o Mandei já é a
+        cobrança, e o aviso diz o que Tarefas faz se o cliente não responder, e quando."""
+        passos = list(MANDAR) + [["POST", "/api/relogio", {"dias": 7}], ["POST", "/api/clientes/12/whatsapp", {"texto": "Oi, Davi"}],
+                                 ["POST", "/api/relogio", {"dias": 14}], ["POST", "/api/clientes/12/whatsapp", {"texto": "Oi de novo"}],
+                                 ["POST", "/api/relogio", {"dias": 21}], ["POST", "/api/clientes/12/whatsapp", {"texto": "Oi, terceira"}]]
+        p = apoio.painel()
+        res = [chamar(p, *x)[1] for x in passos]
+        n = len(MANDAR)
+        self.assertEqual(res[n + 1]["mensagem"], "Mensagem registrada: cobrança 1 de 3 da proposta. Sem resposta, não precisa marcar: "
+                                                 "Tarefas cobra de novo em 21/12")
+        self.assertTrue(res[n + 3]["mensagem"].endswith("Sem resposta, não precisa marcar: Tarefas cobra de novo em 28/12"), res[n + 3])
+        self.assertTrue(res[n + 5]["mensagem"].endswith("Sem resposta, não precisa marcar: Tarefas pede em 31/12 para rever a proposta vencida"), res[n + 5])
+        if shutil.which("node"):
+            self.assertEqual(res, js_passos(passos))
+
     def test_problema_no_dia_oferece_a_mensagem(self):
         """Usuária de teste (19/12): no cartão Agora, o problema da Aurora tinha Ligar e não a mensagem pronta."""
         p = apoio.painel()

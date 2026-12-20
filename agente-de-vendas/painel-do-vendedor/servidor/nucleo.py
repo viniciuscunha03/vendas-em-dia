@@ -2583,8 +2583,20 @@ class Painel(Reunioes):
                 feitas = self._cobrancas_da_proposta(cid, n["etapa_desde"], u.mais_dias(hoje, 1))[0]
                 # revisor (20/12): da quarta em diante não repete "3 de 3"
                 return (": cobrança %d de %d da proposta" % (feitas, LIMITE_COBRANCAS) if feitas <= LIMITE_COBRANCAS
-                        else ": cobrança a mais, as %d já foram feitas" % LIMITE_COBRANCAS)
+                        else ": cobrança a mais, as %d já foram feitas" % LIMITE_COBRANCAS) + self._se_nao_responder(cid)
         return ""
+
+    def _se_nao_responder(self, cid):
+        """Sobra da usuária de teste (20/12): no WhatsApp não há "sem resposta" para marcar, e não precisa: o Mandei já é a
+        cobrança. Diz o que Tarefas faz se o cliente não responder, e quando. Igual na demonstração (seNaoResponder)."""
+        e = self._espera_da_proposta(self.reg.um("contatos", cid))
+        if not e or not e["acao"]:
+            return ""
+        r = e["cobrar_rotulo"]
+        q = "hoje" if r == "Hoje" else "amanhã" if r == "Amanhã" else "em " + r
+        faz = {"cobrar": "cobra de novo " + q, "decidir": "pergunta %s se encerra" % q,
+               "rever": "pede %s para rever a proposta vencida" % q}[e["acao"]]
+        return ". Sem resposta, não precisa marcar: Tarefas " + faz
 
     # ================================================================ Funil
     def funil(self, nome):
