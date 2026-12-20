@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0fUpKa+NyuPglDMYnMA1rqTBsTq+qbh4bEG+Z5W1m98='; style-src 'sha256-lMct39pmDvrLNj+pjdor+9es7qoL3Ji8xAl7SI8EkqY='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OSS1xWyOotegi3NC3n5X+JASomuXOF2ErsF1d9xI614='; style-src 'sha256-lMct39pmDvrLNj+pjdor+9es7qoL3Ji8xAl7SI8EkqY='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2845,6 +2845,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     return { passo: passo, telefone: c.telefone, texto: "Oi, " + p + "! Aqui é a " + F.vendedor + ", da " + F.empresa + ". Passando para saber se posso te ajudar com alguma coisa. Quer ver o que chegou de novo?", origem: "Modelo de mensagem", fontes: ["Modelo C4"], hora: "" };
   }
   var ORDINAL = ["primeira", "segunda", "terceira"], DIA_DA_SEMANA = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"];
+  function nomeCobranca(n) { return n <= LIMITE_COBRANCAS ? ORDINAL[n - 1] + " cobrança" : "cobrança a mais (as " + LIMITE_COBRANCAS + " já foram feitas)"; }  /* igual a nome_cobranca */
   function quandoVale(val, h) {  /* igual a quando_vale */
     var falta = diasEntre(h, val);
     if (falta === 0) return "hoje";
@@ -2858,7 +2859,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       var n = negs[k];
       if (n && (n.etapa === "Proposta enviada" || n.etapa === "Oferta enviada") && n.etapa_desde < h && !respondeuDesde(cid, desdeDaProposta(cid, n))) {
         var feitas = cobrancasDaProposta(cid, n.etapa_desde, maisDias(h, 1)).feitas;
-        return ": cobrança " + Math.min(feitas, LIMITE_COBRANCAS) + " de " + LIMITE_COBRANCAS + " da proposta";
+        return feitas <= LIMITE_COBRANCAS ? ": cobrança " + feitas + " de " + LIMITE_COBRANCAS + " da proposta" : ": cobrança a mais, as " + LIMITE_COBRANCAS + " já foram feitas";  /* igual ao servidor */
       }
     }
     return "";
@@ -2879,9 +2880,10 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
         var feitas = cobrancasDaProposta(cid, n.etapa_desde, hoje()).feitas;  /* igual ao servidor: a terceira não repete a segunda */
         var oferta = !feitas ? "se ajudar, ajusto quantidade, prazo ou frete." : feitas === 1 ? "quer que eu monte uma opção com outra quantidade ou outro prazo?" : "se não for o momento, me avisa que eu deixo para mais adiante, sem problema.";
         /* igual ao servidor (usuária de teste, 20/12): da segunda em diante, sem se apresentar de novo; a base diz qual cobrança */
+        if (n.etapa_desde >= hoje()) return { texto: oi + "Te mandei a proposta por e-mail agora: qualquer dúvida, me chama por aqui.", fontes: ["Proposta de " + ddmm(n.etapa_desde) + ", enviada hoje"] };  /* igual ao servidor */
         return { texto: feitas ? "Oi, " + primeiro + "! Sobre a proposta de " + ddmm(n.etapa_desde) + ": " + oferta + vale
             : oi + "Sobre a proposta de " + dinheiro(n.valor) + " de " + ddmm(n.etapa_desde) + ": " + oferta + vale,
-          fontes: ["Proposta de " + ddmm(n.etapa_desde) + ", " + ORDINAL[Math.min(feitas, 2)] + " cobrança"] };
+          fontes: ["Proposta de " + ddmm(n.etapa_desde) + ", " + nomeCobranca(feitas + 1)] };
       }
     }
     return null;

@@ -67,17 +67,33 @@ class TestMensagemPelaHistoria(unittest.TestCase):
         chamar(p, "POST", "/api/clientes/12/registrar", {"tipo": "ligacao", "resultado": "respondeu", "texto": "Vai pensar"})
         self.assertIn("Faz um tempo", chamar(p, "GET", "/api/clientes/12/whatsapp")[1]["texto"])  # respondeu: não cobra a proposta
 
+    def test_no_dia_do_envio_nao_e_cobranca(self):
+        """Revisor (20/12): no dia do envio a base dizia "primeira cobrança" e a mensagem oferecia ajustar o que acabou de sair."""
+        passos = list(MANDAR) + [["GET", "/api/clientes/12/whatsapp"]]
+        p = apoio.painel()
+        r = [chamar(p, *x)[1] for x in passos][-1]
+        self.assertEqual((r["texto"], r["fontes"]), ("Oi, Davi! Bia, da Serra Clara. Te mandei a proposta por e-mail agora: qualquer dúvida, "
+                                                     "me chama por aqui.", ["Proposta de 07/12, enviada hoje"]))
+        if shutil.which("node"):
+            self.assertEqual(r, js_passos(passos)[-1])
+
     def test_mandei_diz_qual_cobranca(self):
         """Usuária de teste (20/12): "queria ler Cobrança 1 de 3 registrada"."""
         passos = list(MANDAR) + [["POST", "/api/clientes/12/whatsapp", {"texto": "Oi, Davi"}], ["POST", "/api/relogio", {"dias": 7}],
                                  ["POST", "/api/clientes/12/whatsapp", {"texto": "Oi, Davi, sobre a proposta"}], ["POST", "/api/relogio", {"dias": 14}],
-                                 ["POST", "/api/clientes/12/whatsapp", {"texto": "Oi de novo"}]]
+                                 ["POST", "/api/clientes/12/whatsapp", {"texto": "Oi de novo"}], ["POST", "/api/relogio", {"dias": 21}],
+                                 ["POST", "/api/clientes/12/whatsapp", {"texto": "Oi, terceira"}], ["POST", "/api/relogio", {"dias": 28}],
+                                 ["GET", "/api/clientes/12/whatsapp"], ["POST", "/api/clientes/12/whatsapp", {"texto": "Oi, quarta"}]]
         p = apoio.painel()
         res = [chamar(p, *x)[1] for x in passos]
         n = len(MANDAR)
         self.assertNotIn("cobrança", res[n]["mensagem"])  # no dia do envio não é cobrança
         self.assertTrue(res[n + 2]["mensagem"].startswith("Mensagem registrada: cobrança 1 de 3 da proposta"), res[n + 2])
         self.assertTrue(res[n + 4]["mensagem"].startswith("Mensagem registrada: cobrança 2 de 3 da proposta"), res[n + 4])
+        self.assertTrue(res[n + 6]["mensagem"].startswith("Mensagem registrada: cobrança 3 de 3 da proposta"), res[n + 6])
+        # revisor (20/12): da quarta em diante não repete "3 de 3" nem "terceira"
+        self.assertEqual(res[n + 8]["fontes"], ["Proposta de 07/12, cobrança a mais (as 3 já foram feitas)"])
+        self.assertTrue(res[n + 9]["mensagem"].startswith("Mensagem registrada: cobrança a mais, as 3 já foram feitas"), res[n + 9])
         if shutil.which("node"):
             self.assertEqual(res, js_passos(passos))
 

@@ -1481,6 +1481,7 @@
     return { passo: passo, telefone: c.telefone, texto: "Oi, " + p + "! Aqui é a " + F.vendedor + ", da " + F.empresa + ". Passando para saber se posso te ajudar com alguma coisa. Quer ver o que chegou de novo?", origem: "Modelo de mensagem", fontes: ["Modelo C4"], hora: "" };
   }
   var ORDINAL = ["primeira", "segunda", "terceira"], DIA_DA_SEMANA = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"];
+  function nomeCobranca(n) { return n <= LIMITE_COBRANCAS ? ORDINAL[n - 1] + " cobrança" : "cobrança a mais (as " + LIMITE_COBRANCAS + " já foram feitas)"; }  /* igual a nome_cobranca */
   function quandoVale(val, h) {  /* igual a quando_vale */
     var falta = diasEntre(h, val);
     if (falta === 0) return "hoje";
@@ -1494,7 +1495,7 @@
       var n = negs[k];
       if (n && (n.etapa === "Proposta enviada" || n.etapa === "Oferta enviada") && n.etapa_desde < h && !respondeuDesde(cid, desdeDaProposta(cid, n))) {
         var feitas = cobrancasDaProposta(cid, n.etapa_desde, maisDias(h, 1)).feitas;
-        return ": cobrança " + Math.min(feitas, LIMITE_COBRANCAS) + " de " + LIMITE_COBRANCAS + " da proposta";
+        return feitas <= LIMITE_COBRANCAS ? ": cobrança " + feitas + " de " + LIMITE_COBRANCAS + " da proposta" : ": cobrança a mais, as " + LIMITE_COBRANCAS + " já foram feitas";  /* igual ao servidor */
       }
     }
     return "";
@@ -1515,9 +1516,10 @@
         var feitas = cobrancasDaProposta(cid, n.etapa_desde, hoje()).feitas;  /* igual ao servidor: a terceira não repete a segunda */
         var oferta = !feitas ? "se ajudar, ajusto quantidade, prazo ou frete." : feitas === 1 ? "quer que eu monte uma opção com outra quantidade ou outro prazo?" : "se não for o momento, me avisa que eu deixo para mais adiante, sem problema.";
         /* igual ao servidor (usuária de teste, 20/12): da segunda em diante, sem se apresentar de novo; a base diz qual cobrança */
+        if (n.etapa_desde >= hoje()) return { texto: oi + "Te mandei a proposta por e-mail agora: qualquer dúvida, me chama por aqui.", fontes: ["Proposta de " + ddmm(n.etapa_desde) + ", enviada hoje"] };  /* igual ao servidor */
         return { texto: feitas ? "Oi, " + primeiro + "! Sobre a proposta de " + ddmm(n.etapa_desde) + ": " + oferta + vale
             : oi + "Sobre a proposta de " + dinheiro(n.valor) + " de " + ddmm(n.etapa_desde) + ": " + oferta + vale,
-          fontes: ["Proposta de " + ddmm(n.etapa_desde) + ", " + ORDINAL[Math.min(feitas, 2)] + " cobrança"] };
+          fontes: ["Proposta de " + ddmm(n.etapa_desde) + ", " + nomeCobranca(feitas + 1)] };
       }
     }
     return null;

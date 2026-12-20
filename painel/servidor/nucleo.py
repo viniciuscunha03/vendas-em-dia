@@ -40,6 +40,12 @@ ORDINAL = ("primeira", "segunda", "terceira")
 DIA_DA_SEMANA = ("segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo")
 
 
+def nome_cobranca(n):
+    """A n-ésima cobrança da proposta, para a base da mensagem: "primeira cobrança"; da quarta em diante, "cobrança a mais"
+    (revisor, 20/12: repetir "terceira" mentia). Igual na demonstração (nomeCobranca)."""
+    return "%s cobrança" % ORDINAL[n - 1] if n <= LIMITE_COBRANCAS else "cobrança a mais (as %d já foram feitas)" % LIMITE_COBRANCAS
+
+
 def quando_vale(val, hoje):
     """Usuária de teste (20/12): perto de vencer, "vale até quarta, 30/12" chama mais atenção que só a data. Até 6 dias diz o dia
     da semana (hoje e amanhã pelo nome); depois, só a data. Igual na demonstração (quandoVale)."""
@@ -2507,11 +2513,15 @@ class Painel(Reunioes):
                           else "se não for o momento, me avisa que eu deixo para mais adiante, sem problema.")
                 # usuária de teste (20/12): da segunda cobrança em diante, sem se apresentar de novo nem repetir o valor ("parece
                 # robô"); a base diz qual cobrança é
+                # revisor (20/12): no dia do envio não é cobrança; a mensagem só avisa que a proposta saiu
+                if n["etapa_desde"] >= self.hoje():
+                    return {"texto": oi + "Te mandei a proposta por e-mail agora: qualquer dúvida, me chama por aqui.",
+                            "fontes": ["Proposta de %s, enviada hoje" % u.ddmm(n["etapa_desde"])]}
                 if feitas:
                     texto = "Oi, %s! Sobre a proposta de %s: %s%s" % (primeiro, u.ddmm(n["etapa_desde"]), oferta, vale)
                 else:
                     texto = oi + "Sobre a proposta de %s de %s: %s%s" % (u.dinheiro(n["valor"]), u.ddmm(n["etapa_desde"]), oferta, vale)
-                return {"texto": texto, "fontes": ["Proposta de %s, %s cobrança" % (u.ddmm(n["etapa_desde"]), ORDINAL[min(feitas, 2)])]}
+                return {"texto": texto, "fontes": ["Proposta de %s, %s" % (u.ddmm(n["etapa_desde"]), nome_cobranca(feitas + 1))]}
         return None
 
     def whatsapp_abrir(self, cid, corpo):
@@ -2560,7 +2570,9 @@ class Painel(Reunioes):
             if n and n["etapa"] in ("Proposta enviada", "Oferta enviada") and n["etapa_desde"] < hoje \
                     and not self.respondeu_desde(cid, self._desde_da_proposta(cid, n)):
                 feitas = self._cobrancas_da_proposta(cid, n["etapa_desde"], u.mais_dias(hoje, 1))[0]
-                return ": cobrança %d de %d da proposta" % (min(feitas, LIMITE_COBRANCAS), LIMITE_COBRANCAS)
+                # revisor (20/12): da quarta em diante não repete "3 de 3"
+                return (": cobrança %d de %d da proposta" % (feitas, LIMITE_COBRANCAS) if feitas <= LIMITE_COBRANCAS
+                        else ": cobrança a mais, as %d já foram feitas" % LIMITE_COBRANCAS)
         return ""
 
     # ================================================================ Funil
