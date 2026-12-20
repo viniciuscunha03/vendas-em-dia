@@ -1509,7 +1509,7 @@
     var e = esperaDaProposta(um("contatos", cid));
     if (!e || !e.acao) return "";
     var r = e.cobrar_rotulo, q = r === "Hoje" ? "hoje" : r === "Amanhã" ? "amanhã" : "em " + r;
-    var faz = { cobrar: "cobra de novo " + q, decidir: "pergunta " + q + " se encerra", rever: "pede " + q + " para rever a proposta vencida" }[e.acao];
+    var faz = { cobrar: "lembra de cobrar " + q, decidir: "pergunta " + q + " se encerra", rever: "pede " + q + " para rever a proposta vencida" }[e.acao];
     return ". Sem resposta, não precisa marcar: Tarefas " + faz;
   }
   function mensagemPelaHistoria(cid, primeiro) {  /* igual a nucleo._mensagem_pela_historia (tarefa 18, etapa 7) */

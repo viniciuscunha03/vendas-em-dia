@@ -118,8 +118,8 @@ class TestMensagemPelaHistoria(unittest.TestCase):
         res = [chamar(p, *x)[1] for x in passos]
         n = len(MANDAR)
         self.assertEqual(res[n + 1]["mensagem"], "Mensagem registrada: cobrança 1 de 3 da proposta. Sem resposta, não precisa marcar: "
-                                                 "Tarefas cobra de novo em 21/12")
-        self.assertTrue(res[n + 3]["mensagem"].endswith("Sem resposta, não precisa marcar: Tarefas cobra de novo em 28/12"), res[n + 3])
+                                                 "Tarefas lembra de cobrar em 21/12")
+        self.assertTrue(res[n + 3]["mensagem"].endswith("Sem resposta, não precisa marcar: Tarefas lembra de cobrar em 28/12"), res[n + 3])
         self.assertTrue(res[n + 5]["mensagem"].endswith("Sem resposta, não precisa marcar: Tarefas pede em 31/12 para rever a proposta vencida"), res[n + 5])
         if shutil.which("node"):
             self.assertEqual(res, js_passos(passos))

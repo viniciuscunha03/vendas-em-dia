@@ -2594,7 +2594,7 @@ class Painel(Reunioes):
             return ""
         r = e["cobrar_rotulo"]
         q = "hoje" if r == "Hoje" else "amanhã" if r == "Amanhã" else "em " + r
-        faz = {"cobrar": "cobra de novo " + q, "decidir": "pergunta %s se encerra" % q,
+        faz = {"cobrar": "lembra de cobrar " + q, "decidir": "pergunta %s se encerra" % q,
                "rever": "pede %s para rever a proposta vencida" % q}[e["acao"]]
         return ". Sem resposta, não precisa marcar: Tarefas " + faz
 
