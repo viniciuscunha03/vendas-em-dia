@@ -1202,7 +1202,7 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
   .compor-depois .quietos{display:flex;gap:var(--e1);flex-wrap:wrap}
 }
 /* Clientes: o texto do atraso quebra em até 2 linhas, sem cortar no meio da palavra */
-.lin.cli .b.atrasado{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;text-overflow:clip}
+.lin.cli .b.atrasado,.lin.cli .b.sugerido{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;text-overflow:clip}
 
 /* =============================================================== AGENDA (tarefa 14, 09/12 11h)
    Celular: cartão do próximo compromisso e, abaixo, a lista do dia em ordem de hora.

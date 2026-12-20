@@ -1899,6 +1899,7 @@ function linhaAtraso(x) { return x.proximo_rotulo + ". " + (x.retorno_motivo || 
 function combinadoPara(iso) { var p = String(iso || "").split("-"); return p.length === 3 ? ", combinado para " + p[2] + "/" + p[1] : ""; }
 /* sobra de 19/12 (usuária de teste e revisor): depois da proposta, sem passo, a lista e a ficha dizem que espera a resposta e o
    dia em que a cobrança aparece em Tarefas (o servidor decide pelo mesmo critério de Tarefas) */
+function sugerida(x) { return !x.encerrado && !x.atrasado && !x.proximo_passo && !x.proximo_rotulo && !!x.passo_sugerido; }
 function quandoCobrar(e) { var r = e && e.cobrar_rotulo; return !r ? "" : r === "Hoje" ? "hoje" : r === "Amanhã" ? "amanhã" : "em " + r; }
 /* revisor (20/12): o verbo segue o que Tarefas vai pedir naquele dia (cobrar, rever a proposta vencida ou decidir se encerra) */
 var VERBO_ESPERA = { cobrar: "cobrar", rever: "rever a proposta", decidir: "decidir se encerra" };
@@ -1917,7 +1918,8 @@ function linhaCliente(x, ativa) {
       el("div", { "class": "b", text: (x.nome !== x.pessoa ? x.pessoa + ", " : "") + ultimoContato(x.ultimo_rotulo) }),
       /* usuária de teste (13/12): achado pelo segundo contato, a linha diz por quê */
       x.achado ? el("div", { "class": "b achado", k: "cli-achado:" + x.id, text: x.achado }) : null,
-      el("div", { "class": "b" + (x.atrasado && !x.encerrado ? " atrasado" : "") }, x.encerrado ? "Não chamar" : x.atrasado ? [icone("alerta", 14), linhaAtraso(x)] : (x.proximo_passo || x.proximo_rotulo ? (x.proximo_rotulo ? x.proximo_rotulo + ": " : "Sem data: ") + (x.proximo_passo || "próximo contato") : x.passo_sugerido ? "Sugestão para " + x.passo_sugerido.data_rotulo + ": " + x.passo_sugerido.passo
+      /* usuária de teste e revisor (20/12): a sugestão longa perdia o que importa ("1000 caixas"); duas linhas, como o atraso */
+      el("div", { "class": "b" + (x.atrasado && !x.encerrado ? " atrasado" : sugerida(x) ? " sugerido" : ""), k: sugerida(x) ? "cli-sugestao:" + x.id : null }, x.encerrado ? "Não chamar" : x.atrasado ? [icone("alerta", 14), linhaAtraso(x)] : (x.proximo_passo || x.proximo_rotulo ? (x.proximo_rotulo ? x.proximo_rotulo + ": " : "Sem data: ") + (x.proximo_passo || "próximo contato") : x.passo_sugerido ? "Sugestão para " + x.passo_sugerido.data_rotulo + ": " + x.passo_sugerido.passo
         : x.espera_proposta ? linhaEspera(x.espera_proposta) : "Sem próximo passo")),
       /* usuária de teste (20/12): com passo marcado, a proposta sem resposta sumia da lista; vem depois do passo (revisor) */
       x.proximo_passo && x.espera_proposta && quandoCobrar(x.espera_proposta) && !x.encerrado && !/proposta|or[cç]amento|tabela/i.test(x.proximo_passo) ?
@@ -1928,7 +1930,7 @@ function linhaCliente(x, ativa) {
 function gruposClientes(clientes, ativa) {
   /* usuária de teste (15/12: "sem próximo passo foi lá para o fim da lista, tenho medo de esquecer"): grupo próprio, antes dos
      que já têm data */
-  var gs = [["atrasado", "Retorno atrasado"], ["sem", "Sem próximo passo ou sem data"], ["proximos", "Próximos contatos"], ["encerrado", "Não chamar"]];
+  var gs = [["atrasado", "Retorno atrasado"], ["sem", "Sem próximo passo marcado ou sem data"], ["proximos", "Próximos contatos"], ["encerrado", "Não chamar"]];
   var de = function (x) { return x.encerrado ? "encerrado" : x.atrasado ? "atrasado" : x.proximo_data || (!x.proximo_passo && x.espera_proposta) ? "proximos" : "sem"; };  /* passo sem data não aparece em dia nenhum (usuária de teste, 17/12) */
   var saida = [];
   gs.forEach(function (g) {

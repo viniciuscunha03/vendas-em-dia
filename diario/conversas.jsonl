@@ -766,3 +766,8 @@
 {"data": "2026-12-20", "rodada": "10h", "tarefa": 18, "hora": "10:34", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 4: agora sei que não preciso marcar nada; li duas vezes Tarefas cobra de novo."}
 {"data": "2026-12-20", "rodada": "10h", "tarefa": 18, "hora": "10:35", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi: Tarefas cobra de novo parece que o painel manda sozinho; falta a linha no diário."}
 {"data": "2026-12-20", "rodada": "10h", "tarefa": 18, "hora": "10:39", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado (43f2adf): o aviso diz que Tarefas lembra de cobrar."}
+{"data": "2026-12-20", "rodada": "10h", "tarefa": 12, "hora": "10:42", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Confere a sugestão de passo na lista depois do Resolvi tudo."}
+{"data": "2026-12-20", "rodada": "10h", "tarefa": 12, "hora": "10:42", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "texto": "Resolva tudo da Aurora e veja se a lista e a ficha dizem a mesma coisa."}
+{"data": "2026-12-20", "rodada": "10h", "tarefa": 12, "hora": "10:44", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 4: lista e ficha batem; título do grupo e linha cortada no celular atrapalham."}
+{"data": "2026-12-20", "rodada": "10h", "tarefa": 12, "hora": "10:52", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi só pelo registro: falta a linha no diário e o estado na lista."}
+{"data": "2026-12-20", "rodada": "10h", "tarefa": 12, "hora": "10:56", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Registro feito; sugestão em duas linhas e título do grupo mais claro. Confere?"}
