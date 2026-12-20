@@ -1,7 +1,7 @@
-"""CRM simulado em planilhas: lê a base fictícia de painel/dados/crm/ (tarefa 15) como leria um CRM de verdade.
+"""CRM simulado em planilhas: lê a base fictícia de agente-de-vendas/painel-do-vendedor/dados/crm/ (tarefa 15) como leria um CRM de verdade.
 
 Só leitura. Nada sai do computador. Os quatro arquivos CSV se ligam pelo campo `id` (CLI-001 a CLI-030);
-o formato está em painel/dados/crm/LEIA-ME.md. Dado fora do padrão fictício (telefone que não seja
+o formato está em agente-de-vendas/painel-do-vendedor/dados/crm/LEIA-ME.md. Dado fora do padrão fictício (telefone que não seja
 (00) 90000-xxxx ou e-mail que não termine em .example) faz a leitura parar com erro, para nunca
 entrar dado real por engano.
 """

@@ -14,7 +14,7 @@ Testar com dado vazio esconde problema. A fábrica testa com dados fictícios ri
 
 ## Bases
 
-Uma linha por registro, ligadas por um identificador (no Vendas em Dia: `painel/dados/crm/`, explicado no LEIA-ME de lá). Cada base nova tem um LEIA-ME dizendo os campos e o que cada um quer dizer.
+Uma linha por registro, ligadas por um identificador (no Vendas em Dia: `agente-de-vendas/painel-do-vendedor/dados/crm/`, explicado no LEIA-ME de lá). Cada base nova tem um LEIA-ME dizendo os campos e o que cada um quer dizer.
 
 ## Conversas e reuniões
 

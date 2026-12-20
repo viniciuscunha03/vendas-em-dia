@@ -10,7 +10,7 @@ import unittest
 from testes import apoio
 
 ENTRADA = os.path.join(apoio.RAIZ, "reunioes", "entrada")
-GABARITOS = os.path.join(os.path.dirname(apoio.RAIZ), "cenarios", "gabaritos")
+GABARITOS = os.path.join(apoio.REPOSITORIO, "cenarios", "gabaritos")
 
 
 def data_do_cabecalho(caminho):

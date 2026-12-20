@@ -102,12 +102,12 @@ NEUTRAS_18H = [
     "Deu PT? Não, deu certo.", "Deu PT? Não, deu tudo certo!", "Deu PT? Não, chegou inteiro.", "Deu PT no carro do entregador.",
     "Deu PT no carro.",
 ]
-# Falso positivo aceito (painel/sugestoes/LEIA-ME.md): "Deu PT?" só passa se a resposta for "não, deu certo" (ou
+# Falso positivo aceito (agente-de-vendas/painel-do-vendedor/sugestoes/LEIA-ME.md): "Deu PT?" só passa se a resposta for "não, deu certo" (ou
 # "chegou inteiro", "tudo bem") e acabar ali; o resto sai, porque proteger dado sensível pesa mais.
 FALSO_POSITIVO_ACEITO = ["Deu PT? Não.", "Deu PT? Não, deu certo, a encomenda chegou.", "Deu PT? Acho que não."]
 SENSIVEIS = SENSIVEIS + SENSIVEIS_18H
 NEUTRAS = NEUTRAS + NEUTRAS_18H
-# Limite conhecido (painel/sugestoes/LEIA-ME.md): só dá para pegar com contexto, a lista de palavras não pega.
+# Limite conhecido (agente-de-vendas/painel-do-vendedor/sugestoes/LEIA-ME.md): só dá para pegar com contexto, a lista de palavras não pega.
 LIMITE_CONHECIDO = ["Minha namorada e eu moramos juntas"]
 # Devolvidas pelo revisor em 11/12 (sessão das 13h30): ainda passavam.
 SENSIVEIS_11_12 = [

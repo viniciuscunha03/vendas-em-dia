@@ -1,6 +1,6 @@
 # Gabaritos das reuniões de teste (tarefa 16)
 
-Cada gabarito diz o que o Vendas em Dia deveria fazer com uma transcrição de `painel/reunioes/entrada/`. Serve para a vendedora comparar o que o sistema fez com o que era esperado: acertou, errou, faltou ou inventou. Tudo é fictício. Os clientes vêm da base `painel/dados/crm/` (ids CLI-xxx).
+Cada gabarito diz o que o Vendas em Dia deveria fazer com uma transcrição de `agente-de-vendas/painel-do-vendedor/reunioes/entrada/`. Serve para a vendedora comparar o que o sistema fez com o que era esperado: acertou, errou, faltou ou inventou. Tudo é fictício. Os clientes vêm da base `agente-de-vendas/painel-do-vendedor/dados/crm/` (ids CLI-xxx).
 
 ## Gabaritos
 

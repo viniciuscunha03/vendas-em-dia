@@ -23,7 +23,7 @@ _PARTE_FALADA = re.compile(r"\b(?:(" + _DOIS + r")|" + _ALGARISMO + r")\b", re.I
 # data, hora, dinheiro e milhar (até 99 milhões: com mais algarismos é telefone escrito com ponto; decimal com até 3 casas,
 # porque "98888,7777" é telefone) ficam legíveis: a busca de telefone só olha o que sobra entre eles
 _FICA = re.compile(r"((?<!\d)(?<!\d\.)(?:\d{4}-\d{2}-\d{2}|\d{1,2}([/.-])\d{1,2}\2\d{4}|\d{1,2}:\d{2}(?::\d{2})?|(?:\d{1,2}(?:\.\d{3}){2}|\d{1,3}\.\d{3})(?:,\d{1,3})?|\d{1,6},\d{1,3})(?![\d]|[.,-]\d))")
-# auditor (18/12): CPF e CNPJ com pontos e barra ("12.345.678/0001-90") e telefone com vírgula e espaço ("98888, 7777")
+# auditor (18/12): CPF e CNPJ com pontos e barra (no formato de pontos, barra e hífen) e telefone com vírgula e espaço ("98888, 7777")
 # passavam; saem antes de tudo, como número. O mesmo padrão de documento do painel (util._DOC)
 _DOCUMENTO = re.compile(r"(?<!\d)(\d{3}\.?\d{3}\.?\d{3}-?\d{2}|\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2})(?!\d)")
 _FONE_VIRGULA = re.compile(r"(?<!\d)(?:\(?\d{2}\)?\s?)?\d{4,5},\s?\d{4}(?!\d)")

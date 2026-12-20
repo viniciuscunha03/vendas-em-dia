@@ -4,7 +4,7 @@
    cria a reunião passada com a data da conversa e guarda a transcrição, tudo num passo do Desfazer.
 7. Antes de ligar a conversa, a conferência roda no arquivo: data diferente da reunião, ou cliente que não fala e cuja
    loja não aparece, vira aviso.
-Só dados fictícios (as conversas de teste de painel/reunioes/entrada/)."""
+Só dados fictícios (as conversas de teste de agente-de-vendas/painel-do-vendedor/reunioes/entrada/)."""
 import base64
 import json
 import os

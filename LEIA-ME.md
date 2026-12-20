@@ -6,7 +6,7 @@ Protótipo da Lumina. Tudo aqui usa dados fictícios. Nenhum dado de cliente rea
 
 | Pasta | O que é | Como ver |
 |---|---|---|
-| `painel/` | O painel do vendedor (Hoje, Caixa de entrada, Agenda, Reuniões, Clientes, Funil, Números, Conexões) | Abra `painel/demo/painel-demo.html` no navegador, ou rode `python3 app.py` dentro da pasta |
+| `agente-de-vendas/painel-do-vendedor/` | O painel do vendedor (Hoje, Caixa de entrada, Agenda, Reuniões, Clientes, Funil, Números, Conexões) | Abra `agente-de-vendas/painel-do-vendedor/demo/painel-demo.html` no navegador, ou rode `python3 app.py` dentro da pasta |
 | `agente-de-vendas/` | O agente do Claude Code com a rotina do vendedor, o modo protegido e a ligação com o Bling | Guia em `agente-de-vendas/implantacao/primeiro-uso-modo-protegido.md` |
 | `sala-de-comando/` | A Sala de comando, onde a Lumina acompanha os agentes que desenvolvem o produto | Abra `sala-de-comando/maquete.html` no navegador (maquete, dados fictícios) |
 

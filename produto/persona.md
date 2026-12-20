@@ -11,4 +11,4 @@ O que importa para você:
 - lembrar das pessoas (o aniversário, o filho, a viagem que o cliente contou) e tratar cada um como gente;
 - terminar o dia mais leve, não mais cansada.
 
-Os clientes que você atende nos testes estão em `painel/dados/crm/` e os perfis da Marta (lojista) e do Rafael (consumidor) em `produto/clientes-ficticios.md`.
+Os clientes que você atende nos testes estão em `agente-de-vendas/painel-do-vendedor/dados/crm/` e os perfis da Marta (lojista) e do Rafael (consumidor) em `produto/clientes-ficticios.md`.

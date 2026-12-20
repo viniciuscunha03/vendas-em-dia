@@ -2,9 +2,9 @@
 
 Dados fictícios. Nenhuma pessoa, loja, telefone ou e-mail é real. A empresa é a Serra Clara, e a vendedora é a Bia. A data de referência é 07/12/2026, o mesmo dia de exemplo do painel (desde 11/12: os próximos passos que venciam de 10/12 em diante andaram 3 dias para trás, e o painel mostra a data da base sem mudar nada; na rodada das 5h de 11/12, os 6 contatos do histórico de 08/12 e 09/12 andaram os mesmos 3 dias para trás, para 05/12 e 06/12, e nada no histórico passa de 07/12).
 
-Como ainda não temos CRM, o sistema lê estes arquivos como se fossem um CRM de verdade. Os clientes CLI-001 a CLI-025 são os mesmos 25 contatos de `painel/dados/ficticios.json` (mesma ordem, nome, loja, cidade, telefone, e-mail e etapa). Os clientes CLI-026 a CLI-030 são novos.
+Como ainda não temos CRM, o sistema lê estes arquivos como se fossem um CRM de verdade. Os clientes CLI-001 a CLI-025 são os mesmos 25 contatos de `agente-de-vendas/painel-do-vendedor/dados/ficticios.json` (mesma ordem, nome, loja, cidade, telefone, e-mail e etapa). Os clientes CLI-026 a CLI-030 são novos.
 
-Pedidos vêm só do Bling simulado (`painel/dados/ficticios.json`). O CRM não guarda pedidos: guarda contatos, reuniões, relacionamento e próximos passos. Assim não há duas fontes para o mesmo pedido. Quando um texto do CRM cita um pedido, ele usa o número que existe no Bling simulado (ex.: pedido 1011 da Marta, 1082 da Giovana, 1118 do Rafael). Os clientes CLI-026 a CLI-030 ainda não têm pedido no Bling.
+Pedidos vêm só do Bling simulado (`agente-de-vendas/painel-do-vendedor/dados/ficticios.json`). O CRM não guarda pedidos: guarda contatos, reuniões, relacionamento e próximos passos. Assim não há duas fontes para o mesmo pedido. Quando um texto do CRM cita um pedido, ele usa o número que existe no Bling simulado (ex.: pedido 1011 da Marta, 1082 da Giovana, 1118 do Rafael). Os clientes CLI-026 a CLI-030 ainda não têm pedido no Bling.
 
 ## Formato
 

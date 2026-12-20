@@ -3,7 +3,7 @@
    da agenda herdava o local "Fora da agenda" e contava como já acontecida. Reunião depois de hoje no painel fica em
    Próximas, não em Para registrar.
 2. "A Agenda mostra 3 contas diferentes": o número da Agenda (/api/contadores) é o mesmo da lista Para registrar.
-Só dados fictícios (a conversa de teste de painel/reunioes/entrada/)."""
+Só dados fictícios (a conversa de teste de agente-de-vendas/painel-do-vendedor/reunioes/entrada/)."""
 import base64
 import json
 import os

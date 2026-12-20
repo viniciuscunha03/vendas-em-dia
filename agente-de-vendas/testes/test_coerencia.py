@@ -31,9 +31,14 @@ def ler(*partes):
         return f.read()
 
 
+# Os testes do painel do vendedor (dentro do agente desde 20/12) escrevem travessão e documento falso de propósito,
+# para provar que a tela os recusa. O resto do painel continua conferido aqui.
+TESTES_DO_PAINEL = os.path.join(PROJETO, "painel-do-vendedor", "testes")
+
+
 def arquivos_de_texto():
     for raiz, pastas, nomes in os.walk(PROJETO):
-        pastas[:] = [p for p in pastas if p not in ("__pycache__", ".git")]
+        pastas[:] = [p for p in pastas if p not in ("__pycache__", ".git") and os.path.join(raiz, p) != TESTES_DO_PAINEL]
         for n in nomes:
             if n.lower().endswith(EXT_TEXTO):
                 yield os.path.join(raiz, n)

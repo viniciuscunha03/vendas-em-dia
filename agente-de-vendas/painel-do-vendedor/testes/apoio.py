@@ -7,6 +7,9 @@ import urllib.request
 from datetime import datetime
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# Desde 20/12 (tarefa 1, etapa 4) o painel mora dentro do agente de vendas: agente-de-vendas/painel-do-vendedor/.
+AGENTE = os.path.dirname(RAIZ)
+REPOSITORIO = os.path.dirname(AGENTE)
 sys.path.insert(0, RAIZ)
 
 from servidor.montar import montar  # noqa: E402

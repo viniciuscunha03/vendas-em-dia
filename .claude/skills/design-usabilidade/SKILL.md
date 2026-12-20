@@ -8,7 +8,7 @@ Quem usa os sistemas da Lumina é gente ocupada, no celular, entre um atendiment
 
 ## Padrão visual
 
-- Use só as variáveis do bloco DESIGN SYSTEM do projeto (no Vendas em Dia, o topo de `painel/web/estilo.css`, explicado em `painel/web/css/LEIA-ME-design.md`). Nenhuma cor, tamanho ou espaçamento escrito à mão na tela.
+- Use só as variáveis do bloco DESIGN SYSTEM do projeto (no Vendas em Dia, o topo de `agente-de-vendas/painel-do-vendedor/web/estilo.css`, explicado em `agente-de-vendas/painel-do-vendedor/web/css/LEIA-ME-design.md`). Nenhuma cor, tamanho ou espaçamento escrito à mão na tela.
 - Nível de acabamento combinado com o Vini: Linear ou Notion, sem copiar. Alinhado, espaçado, sem ruído.
 - Tema claro e escuro: toda tela nova funciona nos dois.
 

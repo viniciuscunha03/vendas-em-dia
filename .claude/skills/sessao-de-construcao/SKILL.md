@@ -21,7 +21,7 @@ Repita até o objetivo ou até 15 minutos antes do fim da janela:
 
 1. Pegue o próximo pedaço pequeno (cabe em 20 a 40 minutos).
 2. Construa seguindo as skills. Teste que falha sem a mudança, rode todos os testes da pasta.
-3. Se mudou tela: gere a demonstração (`python3 ferramentas/gerar_demo.py`, dentro de `painel/`) e chame o **usuario-de-teste** para o teste de verdade.
+3. Se mudou tela: gere a demonstração (`python3 ferramentas/gerar_demo.py`, dentro de `agente-de-vendas/painel-do-vendedor/`) e chame o **usuario-de-teste** para o teste de verdade.
 4. Chame o **revisor** com o que mudou (commits) e como ver. Devolvido: corrija na hora, sem abrir outra frente. Aprovado: a tarefa vai para "esperando o Vini" com o resumo do revisor. Na hora da resposta, não no fechamento: uma linha em `conversas.jsonl` com o veredito e o commit, e uma no `registro.jsonl` do revisor com `inicio` e `fim` daquela chamada.
 5. Grave e envie ao `homologacao` a cada pedaço aprovado (traga o `homologacao` antes de enviar). Nunca envie ao `main`, nunca faça merge, nunca abra pedido de aprovação.
 6. Uma linha em `diario/registro.jsonl` a cada mudança de atividade (formato em `diario/LEIA-ME.md`, `agente` = `sessao`, `revisor`, `usuario-de-teste` ou `auditor`) e uma linha curta em `diario/conversas.jsonl` a cada pedido, devolução ou decisão entre você e quem confere. É isso que o Vini vê ao vivo na Sala.
@@ -30,7 +30,7 @@ Sobras que o revisor ou o usuário de teste apontarem: resolva na mesma sessão 
 
 ## 3. Publicar
 
-- Demonstração mudou: `python3 ferramentas/preparar_publicacao_demo.py` (dentro de `painel/`) e publique `/tmp/vendas-demo/index.html` como `index.html` no artefato `02e23ec4-161b-4824-a4bd-f473e13c80bf`, com a versão atual como base.
+- Demonstração mudou: `python3 ferramentas/preparar_publicacao_demo.py` (dentro de `agente-de-vendas/painel-do-vendedor/`) e publique `/tmp/vendas-demo/index.html` como `index.html` no artefato `02e23ec4-161b-4824-a4bd-f473e13c80bf`, com a versão atual como base.
 - Sala mudou: siga `sala-de-comando/LEIA-ME.md`.
 - Sem ferramenta de publicar: registre no diário que a página ficou desatualizada.
 

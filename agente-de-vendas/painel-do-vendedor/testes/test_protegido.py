@@ -124,7 +124,7 @@ class TestPedidoAoAssistente(unittest.TestCase):
         """Tarefa 1, etapa 5: o agente escreve a resposta com as marcas do pedido; o programa dele recusa marca inventada e
         trecho que não existe, e só grava o que está certo. O painel põe os nomes de volta."""
         import importlib.util
-        caminho = os.path.join(os.path.dirname(apoio.RAIZ), "agente-de-vendas", "scripts", "painel_analise.py")
+        caminho = os.path.join(apoio.AGENTE, "scripts", "painel_analise.py")
         spec = importlib.util.spec_from_file_location("painel_analise", caminho)
         pa = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(pa)
@@ -176,13 +176,22 @@ class TestLocais(unittest.TestCase):
         return c
 
     def test_tudo_em_privado_e_a_trava_existe(self):
-        """A trava vale a partir da pasta onde o agente roda: só cobre o painel quando ele estiver dentro dela (etapa 4)."""
-        with open(os.path.join(os.path.dirname(apoio.RAIZ), "agente-de-vendas", ".claude", "settings.json"), encoding="utf-8") as f:
+        """A trava vale a partir da pasta onde o agente roda; desde a etapa 4 o painel está dentro dela."""
+        with open(os.path.join(apoio.AGENTE, ".claude", "settings.json"), encoding="utf-8") as f:
             negados = json.load(f)["permissions"]["deny"]
         for regra in ("Read(**/privado/**)", "Edit(**/privado/**)"):
             self.assertIn(regra, negados)
         for c in (locais.banco(self.raiz), os.path.join(locais.processadas(self.raiz), "conversa.txt")):
             self.assertTrue(fnmatch.fnmatch(c, "*/privado/*"), c)
+
+    def test_a_pasta_privado_do_painel_fica_dentro_da_pasta_do_agente(self):
+        """Tarefa 1, etapa 4: o registro e as transcrições do painel de verdade caem na trava do agente, contada a partir da pasta dele."""
+        self.assertEqual(os.path.realpath(locais.RAIZ), os.path.realpath(apoio.RAIZ))
+        for c in (os.path.join(locais.RAIZ, locais.PASTA, locais.BANCO), os.path.join(locais.RAIZ, locais.PASTA, locais.PROCESSADAS, "x.txt")):
+            rel = os.path.relpath(c, apoio.AGENTE)
+            self.assertFalse(rel.startswith(".."), rel)
+            self.assertTrue(fnmatch.fnmatch(rel, "*/privado/*"), rel)
+        self.assertTrue(os.path.isfile(os.path.join(apoio.AGENTE, "scripts", "vendas_core.py")), "o painel não está dentro do agente")
 
     def test_registro_da_versao_antiga_muda_de_lugar_com_tudo(self):
         self.gravar("dados", "painel.db", texto="registro")

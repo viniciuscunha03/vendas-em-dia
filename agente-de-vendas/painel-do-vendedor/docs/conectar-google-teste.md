@@ -1,6 +1,6 @@
 # Conectar o Google na conta de teste (passo a passo para o Vini)
 
-Conta de teste: boletobom.boletopago@gmail.com (Gmail comum). Quem faz tudo isto é o Vini, no computador dele. Nenhum agente vê senha, código ou chave. Nada disto entra no repositório: o resultado fica só em `painel/privado/google-credenciais.json`, que o Git ignora.
+Conta de teste: boletobom.boletopago@gmail.com (Gmail comum). Quem faz tudo isto é o Vini, no computador dele. Nenhum agente vê senha, código ou chave. Nada disto entra no repositório: o resultado fica só em `agente-de-vendas/painel-do-vendedor/privado/google-credenciais.json`, que o Git ignora.
 
 O que o painel vai poder fazer depois: ver os eventos da agenda principal, criar e remarcar evento quando você clicar em Salvar (sem convidar o cliente, a menos que você marque) e enviar e-mail quando você clicar em Enviar (com alguns segundos para Desfazer). O painel não lê os seus e-mails.
 
@@ -34,7 +34,7 @@ Os nomes dos botões abaixo podem estar um pouco diferentes na tela do Google (a
 
 ## Parte 3. Ligar no painel
 
-1. Em `painel/config/conectores.json`, troque `"agenda": "simulado_google_agenda"` por `"agenda": "google_agenda"`. Para o e-mail, troque `"email": "simulado_gmail"` por `"email": "gmail"`.
+1. Em `agente-de-vendas/painel-do-vendedor/config/conectores.json`, troque `"agenda": "simulado_google_agenda"` por `"agenda": "google_agenda"`. Para o e-mail, troque `"email": "simulado_gmail"` por `"email": "gmail"`.
 2. Abra o painel. Teste nesta ordem, só com dados de teste:
    - a agenda mostra os eventos da conta de teste;
    - marque um retorno de teste e veja no Google Agenda; remarque; clique em Desfazer;

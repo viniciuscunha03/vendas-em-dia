@@ -17,7 +17,7 @@ HOJE = "2026-12-07"
 
 def nucleo_do_agente():
     """scripts/vendas_core.py do agente de vendas, sem misturar a pasta dele com a do painel."""
-    c = os.path.join(os.path.dirname(apoio.RAIZ), "agente-de-vendas", "scripts", "vendas_core.py")
+    c = os.path.join(apoio.AGENTE, "scripts", "vendas_core.py")
     spec = importlib.util.spec_from_file_location("vendas_core_do_agente", c)
     m = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = m
