@@ -34,6 +34,13 @@ MOTIVOS_RECUSA = ("Preço", "Prazo de entrega", "Comprou de outro", "Não precis
 ETAPAS_ANTES_DA_PROPOSTA = ("Parado", "Novo contato", "Em conversa", "Em atendimento")  # a proposta enviada muda a etapa do cliente
 ETAPAS_DE_PROPOSTA = ("Novo contato", "Em conversa", "Em atendimento")  # onde o Funil oferece Enviar proposta
 LIMITE_COBRANCAS = 3
+
+
+def passo_so_da_proposta(passo):
+    """Sobra de 19/12 (revisor): resolvida a proposta, só sai o passo que fala só dela. "Mandar a tabela e ligar sexta" tem
+    outra coisa junto e fica para ela decidir. Igual na demonstração (passoSoDaProposta)."""
+    passo = passo or ""
+    return bool(re.search(r"proposta|or[cç]amento|tabela", passo, re.I)) and not re.search(r"\se\s|;|,", passo)
 COBRANCA_NOVA = {1: ". Segunda cobrança: leve uma novidade, como prazo ou frete", 2: ". Última cobrança: leve uma novidade, como prazo ou frete"}
 ESPERAR_PROPOSTA = "Proposta: esperar mais o cliente"
 NAO_E_CONVERSA = {"nota", "detrator", "problema", "resp_nao", "resp_depois", "anotado"}
@@ -2464,15 +2471,23 @@ class Painel(Reunioes):
         oi = "Oi, %s! %s, da %s. " % (primeiro, self.vendedor, self.empresa)
         p = self.problema_aberto(cid)
         if p:
-            return {"texto": oi + "Desculpa pelo problema com o seu pedido. Quero resolver isso com você: pode falar agora?",
-                    "fontes": ["Problema aberto %s: %s" % (p["quando_rotulo"], p["texto"].rstrip("."))]}
+            # sobra de 19/12 (usuária de teste: "genérica, ela vai perguntar qual pedido"): diz o pedido do Bling mais recente até o
+            # dia do problema, sem copiar a nota; a base mostra de onde veio, para ela conferir antes de mandar
+            ped = [x for x in self.pedidos_de(cid) if x["data"] <= p["desde"]]
+            qual = "o pedido %s, de %s" % (ped[-1]["numero"], u.ddmm(ped[-1]["data"])) if ped else "o seu pedido"
+            fontes = ["Problema aberto %s: %s" % (p["quando_rotulo"], p["texto"].rstrip("."))]
+            if ped:
+                fontes.append("Pedido mais recente até o problema, no Bling: %s, de %s" % (ped[-1]["numero"], u.ddmm(ped[-1]["data"])))
+            return {"texto": oi + "Desculpa pelo problema com %s. Quero resolver isso com você: pode falar agora?" % qual, "fontes": fontes}
         for n in (self.reg.um("negocios", i) for i in self.reg.associados("contato", cid, "negocio")):
             if n and n["etapa"] in ("Proposta enviada", "Oferta enviada") and not self.respondeu_desde(cid, self._desde_da_proposta(cid, n)):
                 val = self._validade_enviada(cid)
                 vale = " Ela vale até %s." % u.ddmm(val) if val and val >= self.hoje() else ""
                 feitas = self._cobrancas_da_proposta(cid, n["etapa_desde"], self.hoje())[0]
+                # sobra de 19/12 (revisor): a terceira cobrança repetia a segunda
                 oferta = ("se ajudar, ajusto quantidade, prazo ou frete." if not feitas
-                          else "quer que eu monte uma opção com outra quantidade ou outro prazo?")
+                          else "quer que eu monte uma opção com outra quantidade ou outro prazo?" if feitas == 1
+                          else "se não for o momento, me avisa que eu deixo para mais adiante, sem problema.")
                 texto = oi + "Sobre a proposta de %s de %s: %s%s" % (u.dinheiro(n["valor"]), u.ddmm(n["etapa_desde"]), oferta, vale)
                 return {"texto": texto, "fontes": ["Proposta de " + u.ddmm(n["etapa_desde"])]}
         return None
@@ -2567,7 +2582,8 @@ class Painel(Reunioes):
             valor = prop.centavos(corpo.get("valor")) if str(corpo.get("valor") or "").strip() else int(round(n["valor"] * 100))
             if not valor:
                 raise Erro("Ponha o valor final da venda.")
-            proposto = int(round(n["valor"] * 100))
+            # sobra de 19/12 (revisor): negócio de valor zero ficava sem teto; vale o total da última proposta enviada
+            proposto = int(round(n["valor"] * 100)) or (self._ultima_proposta_centavos(cid) if cid else 0)
             if proposto and valor > 3 * proposto:  # revisor (19/12): um zero a mais estragava o negócio e os números do mês
                 raise Erro("O valor final passa de 3 vezes o da proposta (%s): confira." % prop.rotulo(proposto))
             etapa = "Comprou" if n["funil"] == "consumidor" else "Ativo"
@@ -2589,6 +2605,17 @@ class Painel(Reunioes):
                 self._cliente_depois_da_proposta(c, etapa)
         return {"ok": True, "mensagem": msg, "desfazer": True}
 
+    def _ultima_proposta_centavos(self, cid):
+        """O total, em centavos, da última proposta enviada ao cliente (0 se nenhuma)."""
+        quando, valor = "", 0
+        for i in self.reg.associados("contato", cid, "conversa"):
+            cv = self.reg.um("conversas", i)
+            if cv and cv["origem"] == "proposta":
+                ms = [m["quando"] for m in self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id") if m["minha"]]
+                if ms and ms[-1] > quando:
+                    quando, valor = ms[-1], cv["proposta_centavos"] or 0
+        return valor
+
     def _cliente_depois_da_proposta(self, c, etapa):
         """Usuária de teste (19/12): resolvida a proposta, a ficha seguia "Oferta enviada" e o retorno "Cobrar resposta da
         proposta" seguia atrasado no dia. A etapa do cliente acompanha (recusada volta a Parado) e o passo que falava da
@@ -2596,8 +2623,9 @@ class Painel(Reunioes):
         if etapa != "Encerrado":
             self.reg.atualizar("contatos", c["id"], {"etapa": etapa})
         elif c["etapa"] in ("Proposta enviada", "Oferta enviada"):
-            self.reg.atualizar("contatos", c["id"], {"etapa": "Parado"})
-        if re.search(r"proposta|or[cç]amento|tabela", self.proximo_do_cliente(c)[0] or "", re.I):
+            # sobra de 19/12 (revisor): quem nunca comprou não fica "Parado"; volta a "Em conversa"
+            self.reg.atualizar("contatos", c["id"], {"etapa": "Parado" if self.pedidos_de(c["id"]) else "Em conversa"})
+        if passo_so_da_proposta(self.proximo_do_cliente(c)[0]):
             self.mudar_proximo_do_cliente(c["id"], "", "")
 
     def _mudar_etapa(self, n, etapa):

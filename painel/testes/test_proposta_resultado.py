@@ -95,7 +95,9 @@ class TestResultadoDaProposta(unittest.TestCase):
         dia = {i["id"]: i for b in chamar(p, "GET", "/api/hoje")[1]["blocos"] for i in b["itens"]}
         f = chamar(p, "GET", "/api/clientes/3")[1]
         self.assertNotIn("Cobrar resposta da proposta", dia["m-1"]["motivo"])  # o e-mail segue para responder, sem a cobrança
-        self.assertEqual((f["proximo_passo"], p.reg.um("contatos", 3)["etapa"]), ("", "Parado"))
+        # sobra de 19/12 (revisor): o Bistrô nunca comprou, então volta a "Em conversa", não a "Parado"
+        self.assertEqual(p.pedidos_de(3), [])
+        self.assertEqual((f["proximo_passo"], p.reg.um("contatos", 3)["etapa"]), ("", "Em conversa"))
         chamar(p, "POST", "/api/negocios/8/proposta", {"resultado": "aceita", "valor": "350"})
         self.assertEqual(p.reg.um("contatos", 21)["etapa"], "Comprou")
         chamar(p, "POST", "/api/desfazer", {})

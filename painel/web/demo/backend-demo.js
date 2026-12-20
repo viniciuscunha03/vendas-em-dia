@@ -1482,13 +1482,19 @@
   }
   function mensagemPelaHistoria(cid, primeiro) {  /* igual a nucleo._mensagem_pela_historia (tarefa 18, etapa 7) */
     var oi = "Oi, " + primeiro + "! " + F.vendedor + ", da " + F.empresa + ". ", pr = problemaAberto(cid);
-    if (pr) return { texto: oi + "Desculpa pelo problema com o seu pedido. Quero resolver isso com você: pode falar agora?", fontes: ["Problema aberto " + pr.quando_rotulo + ": " + String(pr.texto).replace(/\.+$/, "")] };
+    if (pr) {  /* igual ao servidor: o pedido do Bling mais recente até o dia do problema (sobra de 19/12) */
+      var ped = pedidosDe(cid).filter(function (x) { return x.data <= pr.desde; }), ult = ped[ped.length - 1];
+      var fontes = ["Problema aberto " + pr.quando_rotulo + ": " + String(pr.texto).replace(/\.+$/, "")];
+      if (ult) fontes.push("Pedido mais recente até o problema, no Bling: " + ult.numero + ", de " + ddmm(ult.data));
+      return { texto: oi + "Desculpa pelo problema com " + (ult ? "o pedido " + ult.numero + ", de " + ddmm(ult.data) : "o seu pedido") + ". Quero resolver isso com você: pode falar agora?", fontes: fontes };
+    }
     var negs = associados("contato", cid, "negocio").map(function (i) { return um("negocios", i); });
     for (var k = 0; k < negs.length; k++) {
       var n = negs[k];
       if (n && (n.etapa === "Proposta enviada" || n.etapa === "Oferta enviada") && !respondeuDesde(cid, desdeDaProposta(cid, n))) {
         var val = validadeEnviada(cid), vale = val && val >= hoje() ? " Ela vale até " + ddmm(val) + "." : "";
-        var oferta = cobrancasDaProposta(cid, n.etapa_desde, hoje()).feitas ? "quer que eu monte uma opção com outra quantidade ou outro prazo?" : "se ajudar, ajusto quantidade, prazo ou frete.";
+        var feitas = cobrancasDaProposta(cid, n.etapa_desde, hoje()).feitas;  /* igual ao servidor: a terceira não repete a segunda */
+        var oferta = !feitas ? "se ajudar, ajusto quantidade, prazo ou frete." : feitas === 1 ? "quer que eu monte uma opção com outra quantidade ou outro prazo?" : "se não for o momento, me avisa que eu deixo para mais adiante, sem problema.";
         return { texto: oi + "Sobre a proposta de " + dinheiro(n.valor) + " de " + ddmm(n.etapa_desde) + ": " + oferta + vale,
           fontes: ["Proposta de " + ddmm(n.etapa_desde)] };
       }
@@ -1562,7 +1568,7 @@
     if (c.resultado === "aceita") {
       valor = String(c.valor == null ? "" : c.valor).trim() ? propCentavos(c.valor) : Math.round(n.valor * 100);
       if (!valor) throw new Erro("Ponha o valor final da venda.");
-      var proposto = Math.round(n.valor * 100);  /* igual ao servidor: um zero a mais estragava os números */
+      var proposto = Math.round(n.valor * 100) || (cid ? ultimaPropostaCentavos(cid) : 0);  /* igual ao servidor: um zero a mais estragava os números; valor zero usa a última proposta */
       if (proposto && valor > 3 * proposto) throw new Erro("O valor final passa de 3 vezes o da proposta (" + propRotulo(proposto) + "): confira.");
       etapa = n.funil === "consumidor" ? "Comprou" : "Ativo"; titulo = "Proposta aceita: " + propRotulo(valor); msg = "Proposta aceita, " + propRotulo(valor);
     } else if (c.resultado === "recusada") {
@@ -1578,10 +1584,20 @@
     }); });
     return { ok: true, mensagem: msg, desfazer: true };
   }
+  function passoSoDaProposta(passo) { passo = passo || ""; return /proposta|or[cç]amento|tabela/i.test(passo) && !/\se\s|;|,/.test(passo); }  /* igual a passo_so_da_proposta */
+  function ultimaPropostaCentavos(cid) {  /* igual a _ultima_proposta_centavos */
+    var quando = "", valor = 0;
+    associados("contato", cid, "conversa").forEach(function (i) {
+      var cv = um("conversas", i); if (!cv || cv.origem !== "proposta") return;
+      var ms = todos("mensagens", function (m) { return m.conversa_id === cv.id && m.minha; }, porChaves("quando", "id"));
+      if (ms.length && ms[ms.length - 1].quando > quando) { quando = ms[ms.length - 1].quando; valor = cv.proposta_centavos || 0; }
+    });
+    return valor;
+  }
   function clienteDepoisDaProposta(c, etapa) {  /* igual a nucleo._cliente_depois_da_proposta */
     if (etapa !== "Encerrado") atualizar("contatos", c.id, { etapa: etapa });
-    else if (c.etapa === "Proposta enviada" || c.etapa === "Oferta enviada") atualizar("contatos", c.id, { etapa: "Parado" });
-    if (/proposta|or[cç]amento|tabela/i.test(proximoDoCliente(um("contatos", c.id))[0] || "")) {
+    else if (c.etapa === "Proposta enviada" || c.etapa === "Oferta enviada") atualizar("contatos", c.id, { etapa: pedidosDe(c.id).length ? "Parado" : "Em conversa" });
+    if (passoSoDaProposta(proximoDoCliente(um("contatos", c.id))[0])) {
       mudarProximoDoCliente(c.id, "", "");
     }
   }

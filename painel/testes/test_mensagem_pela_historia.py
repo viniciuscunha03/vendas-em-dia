@@ -14,9 +14,20 @@ from testes.test_proposta_resultado import MANDAR
 class TestMensagemPelaHistoria(unittest.TestCase):
     def test_problema_aberto_vem_primeiro(self):
         r = chamar(apoio.painel(), "GET", "/api/clientes/1/whatsapp")[1]
-        self.assertEqual(r["texto"], "Oi, Marta! Bia, da Serra Clara. Desculpa pelo problema com o seu pedido. Quero resolver isso com você: pode falar agora?")
-        self.assertEqual(r["fontes"], ["Problema aberto desde 02/12: Entrega atrasada em 27/11 e pedido incompleto em 02/12"])
+        # sobra de 19/12 (usuária de teste): diz qual pedido, pelo Bling, sem copiar a nota
+        self.assertEqual(r["texto"], "Oi, Marta! Bia, da Serra Clara. Desculpa pelo problema com o pedido 1011, de 25/11. Quero resolver isso com você: pode falar agora?")
+        self.assertEqual(r["fontes"], ["Problema aberto desde 02/12: Entrega atrasada em 27/11 e pedido incompleto em 02/12",
+                                       "Pedido mais recente até o problema, no Bling: 1011, de 25/11"])
         self.assertIsNone(promessas.achar(r["texto"], "2026-12-07"))  # não promete prazo
+
+    def test_sem_pedido_antes_do_problema_fica_o_seu_pedido(self):
+        p = apoio.painel()
+        aid = p.problema_aberto(1)["id"]
+        with p.reg.sem_diario():
+            p.reg.atualizar("atividades", aid, {"quando": "2025-11-01T10:00"})
+        r = chamar(p, "GET", "/api/clientes/1/whatsapp")[1]
+        self.assertIn("Desculpa pelo problema com o seu pedido.", r["texto"])
+        self.assertEqual(len(r["fontes"]), 1)
 
     def test_a_nota_da_vendedora_nao_vai_para_o_cliente(self):
         """Revisor (19/12): a nota é dela para ela mesma, em terceira pessoa; ia inteira para a cliente."""
