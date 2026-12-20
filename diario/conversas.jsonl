@@ -746,3 +746,9 @@
 {"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "06:25", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 5 (antes 3): sei em que cobrança estou; só o Ela da terceira li duas vezes."}
 {"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "06:27", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise o texto: A proposta vale até, no lugar de Ela vale até."}
 {"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "06:28", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado f0825d0: A proposta vale até."}
+{"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "06:38", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise cabcb69: com passo marcado, a ficha lembra a proposta sem resposta embaixo."}
+{"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "06:38", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "texto": "Olhe a ficha de quem tem passo marcado e proposta sem resposta."}
+{"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "06:39", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado cabcb69: a linha Também só informa e não aparece quando o passo é a proposta."}
+{"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "06:40", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Ficha nota 4: não diz onde a cobrança aparece. Lista nota 3: a proposta some."}
+{"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "06:46", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise a45d184: a lista lembra a proposta; a ficha diz que Tarefas lembra."}
+{"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "06:48", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado a45d184. Sobra: na lista, a linha da proposta vem antes do passo, mesmo com o passo antes."}
