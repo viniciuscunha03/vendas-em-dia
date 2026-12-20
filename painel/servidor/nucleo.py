@@ -2514,7 +2514,11 @@ class Painel(Reunioes):
                 # usuária de teste (20/12): da segunda cobrança em diante, sem se apresentar de novo nem repetir o valor ("parece
                 # robô"); a base diz qual cobrança é
                 # revisor (20/12): no dia do envio não é cobrança; a mensagem só avisa que a proposta saiu
+                # revisor (20/12, segunda vez): só diz que mandou por e-mail se o e-mail da proposta saiu hoje mesmo; movida à mão
+                # no Funil ou pela reunião, no mesmo dia, não há mensagem da proposta
                 if n["etapa_desde"] >= self.hoje():
+                    if self._enviada_em(cid)[:10] != self.hoje():
+                        return None
                     return {"texto": oi + "Te mandei a proposta por e-mail agora: qualquer dúvida, me chama por aqui.",
                             "fontes": ["Proposta de %s, enviada hoje" % u.ddmm(n["etapa_desde"])]}
                 if feitas:

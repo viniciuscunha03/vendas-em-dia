@@ -1516,6 +1516,7 @@
         var feitas = cobrancasDaProposta(cid, n.etapa_desde, hoje()).feitas;  /* igual ao servidor: a terceira não repete a segunda */
         var oferta = !feitas ? "se ajudar, ajusto quantidade, prazo ou frete." : feitas === 1 ? "quer que eu monte uma opção com outra quantidade ou outro prazo?" : "se não for o momento, me avisa que eu deixo para mais adiante, sem problema.";
         /* igual ao servidor (usuária de teste, 20/12): da segunda em diante, sem se apresentar de novo; a base diz qual cobrança */
+        if (n.etapa_desde >= hoje() && String(enviadaEm(cid)).slice(0, 10) !== hoje()) return null;  /* igual ao servidor: movida à mão, sem e-mail */
         if (n.etapa_desde >= hoje()) return { texto: oi + "Te mandei a proposta por e-mail agora: qualquer dúvida, me chama por aqui.", fontes: ["Proposta de " + ddmm(n.etapa_desde) + ", enviada hoje"] };  /* igual ao servidor */
         return { texto: feitas ? "Oi, " + primeiro + "! Sobre a proposta de " + ddmm(n.etapa_desde) + ": " + oferta + vale
             : oi + "Sobre a proposta de " + dinheiro(n.valor) + " de " + ddmm(n.etapa_desde) + ": " + oferta + vale,

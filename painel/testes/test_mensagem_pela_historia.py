@@ -77,6 +77,17 @@ class TestMensagemPelaHistoria(unittest.TestCase):
         if shutil.which("node"):
             self.assertEqual(r, js_passos(passos)[-1])
 
+    def test_movida_a_mao_no_dia_nao_diz_que_mandou(self):
+        """Revisor (20/12): a Renata movida no Funil para Proposta enviada recebia "Te mandei a proposta por e-mail agora" sem e-mail."""
+        passos = [["GET", "/api/clientes/2/whatsapp"], ["POST", "/api/negocios/2/etapa", {"etapa": "Proposta enviada"}], ["GET", "/api/clientes/2/whatsapp"]]
+        p = apoio.painel()
+        res = [chamar(p, *x)[1] for x in passos]
+        self.assertTrue(res[1]["ok"], res[1])
+        self.assertNotIn("Te mandei", res[2]["texto"])
+        self.assertFalse([f for f in res[2]["fontes"] if "enviada hoje" in f])
+        if shutil.which("node"):
+            self.assertEqual(res, js_passos(passos))
+
     def test_mandei_diz_qual_cobranca(self):
         """Usuária de teste (20/12): "queria ler Cobrança 1 de 3 registrada"."""
         passos = list(MANDAR) + [["POST", "/api/clientes/12/whatsapp", {"texto": "Oi, Davi"}], ["POST", "/api/relogio", {"dias": 7}],
