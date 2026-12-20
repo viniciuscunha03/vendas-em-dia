@@ -1587,7 +1587,7 @@ function telaConversa(c, proxima) {
       /* a origem da sugestão sem cortar: no computador, com a base em seguida (quebra a linha se precisar);
          no celular, só a origem e a hora, e a base vai para baixo, junto do aviso, para a resposta e o Enviar seguirem à vista */
       c.sugestao ? el("p", { "class": "origem" + (celular ? "" : " com-fontes") }, [icone("sugestao", 16), el("span", null, ["Sugestão do ", el("b", { text: c.sugestao.origem }), ", às " + c.sugestao.hora + (celular ? "." : ", com base em: " + semQuebra(c.sugestao.fontes.join(", ")) + ".")])])
-        : (c.rascunho_texto ? el("p", { "class": "origem" }, [icone("sugestao", 16), el("span", { k: "conv-rascunho", text: c.rascunho_origem === "proposta" ? (c.rascunho_mao ? "Rascunho da proposta. Sua frase ficou de fora: ponha de volta se quiser." : "Rascunho da proposta. Confira e toque em Enviar.") : "Rascunho do pós-reunião." })]) : null),
+        : (c.rascunho_texto ? el("p", { "class": "origem quebra" /* sobra de 19/12: em 320 px a frase cortava com reticências */ }, [icone("sugestao", 16), el("span", { k: "conv-rascunho", text: c.rascunho_origem === "proposta" ? (c.rascunho_mao ? "Rascunho da proposta. Sua frase ficou de fora: ponha de volta se quiser." : "Rascunho da proposta. Confira e toque em Enviar.") : "Rascunho do pós-reunião." })]) : null),
       c.falou_hoje && (c.sugestao || c.rascunho_texto) ? el("p", { "class": "falou-hoje", k: "conv-falou", text: "Você já fez contato hoje (" + c.falou_hoje + "). Confira se o texto ainda vale." + (/^reunião/.test(c.falou_hoje) ? "" : avisoDias) })
         : avisoDias ? el("p", { "class": "falou-hoje", k: "conv-dia", text: avisoDias.trim() }) : null,
       /* revisor (19/12): o Enviar mandaria o texto antigo calado */

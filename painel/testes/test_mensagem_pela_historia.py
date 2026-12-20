@@ -72,7 +72,7 @@ class TestMensagemPelaHistoria(unittest.TestCase):
         passos = list(MANDAR) + [["GET", "/api/clientes/12/whatsapp"]]
         p = apoio.painel()
         r = [chamar(p, *x)[1] for x in passos][-1]
-        self.assertEqual((r["texto"], r["fontes"]), ("Oi, Davi! Bia, da Serra Clara. Te mandei a proposta por e-mail agora: qualquer dúvida, "
+        self.assertEqual((r["texto"], r["fontes"]), ("Oi, Davi! Bia, da Serra Clara. Te mandei a proposta por e-mail hoje: qualquer dúvida, "
                                                      "me chama por aqui.", ["Proposta de 07/12, enviada hoje"]))
         if shutil.which("node"):
             self.assertEqual(r, js_passos(passos)[-1])

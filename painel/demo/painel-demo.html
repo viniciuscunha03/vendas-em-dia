@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSeWE1ZyYIw9QspxMuIsKU7TAybM9jVcuuoFHeY2a4s='; style-src 'sha256-lMct39pmDvrLNj+pjdor+9es7qoL3Ji8xAl7SI8EkqY='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jgdsRFsCiTF4LLoilD55Oln7lLd1aQpVAV642H3XAMc='; style-src 'sha256-lMct39pmDvrLNj+pjdor+9es7qoL3Ji8xAl7SI8EkqY='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2881,7 +2881,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
         var oferta = !feitas ? "se ajudar, ajusto quantidade, prazo ou frete." : feitas === 1 ? "quer que eu monte uma opção com outra quantidade ou outro prazo?" : "se não for o momento, me avisa que eu deixo para mais adiante, sem problema.";
         /* igual ao servidor (usuária de teste, 20/12): da segunda em diante, sem se apresentar de novo; a base diz qual cobrança */
         if (n.etapa_desde >= hoje() && String(enviadaEm(cid)).slice(0, 10) !== hoje()) return null;  /* igual ao servidor: movida à mão, sem e-mail */
-        if (n.etapa_desde >= hoje()) return { texto: oi + "Te mandei a proposta por e-mail agora: qualquer dúvida, me chama por aqui.", fontes: ["Proposta de " + ddmm(n.etapa_desde) + ", enviada hoje"] };  /* igual ao servidor */
+        if (n.etapa_desde >= hoje()) return { texto: oi + "Te mandei a proposta por e-mail hoje: qualquer dúvida, me chama por aqui.", fontes: ["Proposta de " + ddmm(n.etapa_desde) + ", enviada hoje"] };  /* igual ao servidor */
         return { texto: feitas ? "Oi, " + primeiro + "! Sobre a proposta de " + ddmm(n.etapa_desde) + ": " + oferta + vale
             : oi + "Sobre a proposta de " + dinheiro(n.valor) + " de " + ddmm(n.etapa_desde) + ": " + oferta + vale,
           fontes: ["Proposta de " + ddmm(n.etapa_desde) + ", " + nomeCobranca(feitas + 1)] };
@@ -6274,7 +6274,7 @@ function telaConversa(c, proxima) {
       /* a origem da sugestão sem cortar: no computador, com a base em seguida (quebra a linha se precisar);
          no celular, só a origem e a hora, e a base vai para baixo, junto do aviso, para a resposta e o Enviar seguirem à vista */
       c.sugestao ? el("p", { "class": "origem" + (celular ? "" : " com-fontes") }, [icone("sugestao", 16), el("span", null, ["Sugestão do ", el("b", { text: c.sugestao.origem }), ", às " + c.sugestao.hora + (celular ? "." : ", com base em: " + semQuebra(c.sugestao.fontes.join(", ")) + ".")])])
-        : (c.rascunho_texto ? el("p", { "class": "origem" }, [icone("sugestao", 16), el("span", { k: "conv-rascunho", text: c.rascunho_origem === "proposta" ? (c.rascunho_mao ? "Rascunho da proposta. Sua frase ficou de fora: ponha de volta se quiser." : "Rascunho da proposta. Confira e toque em Enviar.") : "Rascunho do pós-reunião." })]) : null),
+        : (c.rascunho_texto ? el("p", { "class": "origem quebra" /* sobra de 19/12: em 320 px a frase cortava com reticências */ }, [icone("sugestao", 16), el("span", { k: "conv-rascunho", text: c.rascunho_origem === "proposta" ? (c.rascunho_mao ? "Rascunho da proposta. Sua frase ficou de fora: ponha de volta se quiser." : "Rascunho da proposta. Confira e toque em Enviar.") : "Rascunho do pós-reunião." })]) : null),
       c.falou_hoje && (c.sugestao || c.rascunho_texto) ? el("p", { "class": "falou-hoje", k: "conv-falou", text: "Você já fez contato hoje (" + c.falou_hoje + "). Confira se o texto ainda vale." + (/^reunião/.test(c.falou_hoje) ? "" : avisoDias) })
         : avisoDias ? el("p", { "class": "falou-hoje", k: "conv-dia", text: avisoDias.trim() }) : null,
       /* revisor (19/12): o Enviar mandaria o texto antigo calado */

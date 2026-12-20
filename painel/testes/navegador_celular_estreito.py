@@ -40,6 +40,14 @@ def checar(b):
             fora = pg.evaluate(FORA)
             if fora:
                 falhas.append("%d px, %s: sai da tela: %s" % (largura, tela, fora))
+        # sobra de 19/12: "Rascunho da proposta..." na Caixa cortava com reticências em 320 px
+        cv = pg.evaluate("""async () => { await api('POST', '/api/clientes/12/proposta/rascunho', {itens: [{codigo: 'SC-03', quantidade: 1000}],
+            frete: '60,00', chegada: '2026-12-15', pagamento: 'Boleto em 28 dias', validade: '2026-12-30'});
+            return (await api('POST', '/api/clientes/12/proposta/email', {})).conversa_id; }""")
+        pg.evaluate("t => { location.hash = '#/caixa/' + t; }", cv)
+        pg.wait_for_selector("[data-k=conv-rascunho]")
+        if pg.evaluate("() => { var e = document.querySelector('[data-k=conv-rascunho]'); return e.scrollWidth > e.clientWidth + 1; }"):
+            falhas.append("%d px: o aviso do rascunho da proposta corta com reticências" % largura)
         colados = pg.evaluate("""() => { var r = Array.from(document.querySelectorAll(".aba .rot")).map(e => [e.textContent, e.getBoundingClientRect()]);
           return r.slice(1).map((x, i) => [r[i][0] + " e " + x[0], x[1].left - r[i][1].right]).filter(x => x[1] < 2); }""")
         if colados:
