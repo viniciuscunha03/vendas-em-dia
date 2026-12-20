@@ -724,3 +724,7 @@
 {"data": "2026-12-20", "rodada": "04h", "tarefa": 12, "hora": "05:00", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi 37e6fee: pergunta sob o topo fixo no celular, teste não pega, lista desatualizada."}
 {"data": "2026-12-20", "rodada": "04h", "tarefa": 12, "hora": "05:08", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise 3e84cda: pergunta à vista, sem repetir o problema, Só o problema sem nova pergunta."}
 {"data": "2026-12-20", "rodada": "04h", "tarefa": 12, "hora": "05:13", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado 3e84cda: pergunta à vista no celular, Só o problema sem nova pergunta."}
+{"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "05:26", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise 66516b8: mensagem do problema com o pedido, terceira cobrança, recusada, passo junto, teto."}
+{"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "05:26", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "texto": "Leia as mensagens prontas da Aurora e da terceira cobrança do Davi."}
+{"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "05:29", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Mandaria a da Aurora como está; na terceira cobrança não sei em que cobrança estou."}
+{"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "05:34", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado 66516b8: as cinco sobras iguais no servidor e na demonstração."}
