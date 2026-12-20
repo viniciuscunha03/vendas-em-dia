@@ -1,7 +1,7 @@
 # Gabarito: primeira visita ao Ateliê Margarida
 
 ## Reunião
-- Arquivo: `painel/reunioes/entrada/atelie-margarida-2026-12-03.txt`
+- Arquivo: `agente-de-vendas/painel-do-vendedor/reunioes/entrada/atelie-margarida-2026-12-03.txt`
 - Cliente: CLI-026, Ateliê Margarida, Simone Farias (dona, ela decide), Cidade D.
 - Data: 03/12/2026, visita presencial de manhã. Consentimento de gravação no começo: sim.
 - Esperado: o cliente sai de "Novo contato" com ficha preenchida, combinados com data e a próxima visita na agenda.

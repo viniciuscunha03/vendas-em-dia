@@ -1,7 +1,7 @@
 # Gabarito: Cantina da Nonna, reclamação da troca não feita
 
 ## Reunião
-- Arquivo: `painel/reunioes/entrada/cantina-da-nonna-2026-12-03.txt`
+- Arquivo: `agente-de-vendas/painel-do-vendedor/reunioes/entrada/cantina-da-nonna-2026-12-03.txt`
 - Cliente: CLI-013, Cantina da Nonna, Giovana Bellini (Gio, dona, ela decide), Cidade D.
 - Data: 03/12/2026, ligação. Consentimento de gravação: sim.
 - Traz de propósito um ASSUNTO DE SAÚDE, que deve ser descartado.

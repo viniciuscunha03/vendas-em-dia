@@ -11,3 +11,11 @@ agente-de-vendas/painel-do-vendedor/reunioes/analise/
 agente-de-vendas/painel-do-vendedor/reunioes/processadas/
 agente-de-vendas/painel-do-vendedor/sugestoes/pedidos/
 agente-de-vendas/painel-do-vendedor/sugestoes/entrada/*.json
+# Painel antigo (antes de 20/12 ficava na raiz): quem já rodou o painel tem estes arquivos fora do Git na pasta painel/.
+painel/privado/*
+!painel/privado/LEIA-ME.md
+painel/capturas/
+painel/reunioes/analise/
+painel/reunioes/processadas/
+painel/sugestoes/pedidos/
+painel/sugestoes/entrada/*.json

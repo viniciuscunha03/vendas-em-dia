@@ -90,7 +90,7 @@ No projeto de entrada, a rotina é uma só (em geral, retomar clientes parados).
 | `base/base-de-acompanhamento.xlsx` | Contatos, respostas e etapas. A aba Config guarda os números das regras e é a única fonte deles | Vendedor, na planilha ou pelo `registrar_contato.py` depois do "sim". A aba Config é da Lumina |
 | `dados/pedidos/` | Páginas de pedidos no formato interno (`implantacao/formato-de-pedidos.md`). No modo protegido, só com o código do cliente | Só o `atualizar_pedidos.py` e o `pedidos_bling.py`. No modo simples, você grava ali apenas o rascunho de cada página (`dados/pedidos/_recebido.json`), que o script confere e apaga |
 | `privado/` | Nomes, telefones, e-mails e cidades dos clientes, credenciais do Bling e chave do painel. Só no computador | Só os scripts e a pessoa, no terminal. Você não lê nem edita: o `.claude/settings.json` nega |
-| `painel-do-vendedor/` | Painel do vendedor (Tarefas, Clientes, Caixa, Agenda), com o registro e as conversas dele em `painel-do-vendedor/privado/` | Lumina. A pasta `privado/` dele você não lê nem edita: o `.claude/settings.json` nega |
+| `painel-do-vendedor/` | Painel do vendedor (Tarefas, Clientes, Caixa, Agenda), com o registro e as conversas dele em `painel-do-vendedor/privado/` | Lumina. A pasta `privado/` dele você não lê nem edita: o `.claude/settings.json` nega. Também não leia `painel-do-vendedor/reunioes/`: tem conversas com nomes de clientes |
 | `dados/estado.json` | Data da última atualização dos pedidos. É criado no primeiro uso | Só o `pedidos_bling.py` |
 | `dados/medicao-de-partida.json` | Medição de partida do placar, quando existir | Lumina |
 | `dados/propostas/` | Arquivo de propostas em aberto, quando o módulo estiver ligado | Lumina |

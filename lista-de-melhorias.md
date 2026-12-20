@@ -28,12 +28,12 @@ Horário de Brasília. Fábrica nova desde 11/12 às 12h51 (decisão do Vini): u
 - Agente: sessao (conferido por revisor e usuario-de-teste)
 - Estado: em construção. Mudanças até as 11h de 11/12 aprovadas pelo Vini em 11/12 às 13h11. Nenhuma sobra aberta; a última (frase da base passa pelo filtro de dado sensível) foi feita em 11/12 às 11h. (histórico em arquivo/lista-de-melhorias-ate-2026-12-12.md)
 - Objetivo: como não temos CRM, uma base de dados fictícia e rica, dentro do projeto, que o sistema lê como leria um CRM de verdade. Hoje 18 dos 25 clientes aparecem com "nenhum contato ainda, sem próximo passo", e os testes ficam rasos.
-- O que tem: uns 30 clientes da Serra Clara, coerentes entre si, em arquivos de planilha (CSV, uma linha por cliente) em `painel/dados/crm/`: `clientes.csv` (loja, pessoa, cargo, quem decide, cidade, telefone e e-mail fictícios, segmento, porte, etapa no funil, valor em aberto), `relacionamento.csv` (o que o cliente contou e quer que lembremos: aniversário, filhos, time, hobby, data de abertura da loja, assunto a retomar; nada de dado sensível), `historico.csv` (contatos, reuniões, pedidos com data, produto, quantidade em unidades e valor) e `proximos-passos.csv` (o que fazer, quando, quem). Variedade de propósito: clientes fiéis, sumidos, novos, com reclamação, com proposta parada.
+- O que tem: uns 30 clientes da Serra Clara, coerentes entre si, em arquivos de planilha (CSV, uma linha por cliente) em `agente-de-vendas/painel-do-vendedor/dados/crm/`: `clientes.csv` (loja, pessoa, cargo, quem decide, cidade, telefone e e-mail fictícios, segmento, porte, etapa no funil, valor em aberto), `relacionamento.csv` (o que o cliente contou e quer que lembremos: aniversário, filhos, time, hobby, data de abertura da loja, assunto a retomar; nada de dado sensível), `historico.csv` (contatos, reuniões, pedidos com data, produto, quantidade em unidades e valor) e `proximos-passos.csv` (o que fazer, quando, quem). Variedade de propósito: clientes fiéis, sumidos, novos, com reclamação, com proposta parada.
 - Regras: só dados fictícios (telefone (00) 90000-xxxx, e-mail .example); o sistema e a demonstração passam a ler daí; o gerente publica uma cópia em planilha para o Vini ver e editar.
 - Etapas:
-  1. Estrutura dos 4 arquivos e LEIA-ME em `painel/dados/crm/` (feito 10/12)
+  1. Estrutura dos 4 arquivos e LEIA-ME em `agente-de-vendas/painel-do-vendedor/dados/crm/` (feito 10/12)
   2. Os 30 clientes com histórico e relacionamento (feito 10/12)
-  3. Servidor e demonstração leem a base; testes em `painel/testes/test_crm_planilhas.py` (feito 10/12)
+  3. Servidor e demonstração leem a base; testes em `agente-de-vendas/painel-do-vendedor/testes/test_crm_planilhas.py` (feito 10/12)
   4. Revisor confere coerência, privacidade e se as telas ficaram mais vivas (feito 11/12 às 06h26: 30 clientes, nenhuma ligação quebrada, histórico até 07/12, só fictício; telas vivas a confirmar pelo Vini)
 
 ### 16. Teste de reunião com gabarito
@@ -42,7 +42,7 @@ Horário de Brasília. Fábrica nova desde 11/12 às 12h51 (decisão do Vini): u
 - Estado: entregue (aprovada pelo Vini em 15/12 às 16h02, recado na Sala; histórico no diário)
 - Objetivo: testar de ponta a ponta o que acontece depois de uma reunião: transcrição, resumo, o que vai para a ficha do cliente, o lado pessoal que o cliente contou, tarefas, agenda e follow-up, comparando com um gabarito.
 - Etapas:
-  1. Três transcrições novas com clientes da base em `painel/reunioes/entrada/` (uma com assunto de saúde, uma bagunçada com combinado vago) (feito)
+  1. Três transcrições novas com clientes da base em `agente-de-vendas/painel-do-vendedor/reunioes/entrada/` (uma com assunto de saúde, uma bagunçada com combinado vago) (feito)
   2. Gabaritos em `cenarios/gabaritos/` (feito)
   3. Teste de verdade da usuária nas três, comparando com o gabarito (feito 11/12: Ateliê 4, Cantina 4, Boa Mesa 3)
   4. Construir o que faltou: lado pessoal a confirmar, combinado sem data vira pergunta, registrar conversa da pasta, e-mail em branco não trava (feito 11/12)
@@ -54,7 +54,7 @@ Horário de Brasília. Fábrica nova desde 11/12 às 12h51 (decisão do Vini): u
 - Origem: pedido do Vini em 08/12 às 18h49
 - Agente: sessao (conferido por revisor e usuario-de-teste)
 - Estado: entregue (aprovada pelo Vini em 11/12 às 16h28, recado na Sala) (histórico em arquivo/lista-de-melhorias-ate-2026-12-12.md)
-- Objetivo: o painel inteiro com o design system novo (bloco DESIGN SYSTEM de `painel/web/estilo.css`, explicado em `painel/web/css/LEIA-ME-design.md`), tema claro e escuro, celular primeiro.
+- Objetivo: o painel inteiro com o design system novo (bloco DESIGN SYSTEM de `agente-de-vendas/painel-do-vendedor/web/estilo.css`, explicado em `agente-de-vendas/painel-do-vendedor/web/css/LEIA-ME-design.md`), tema claro e escuro, celular primeiro.
 - Telas aprovadas pelo Vini em 17/12: Início, Tarefas (desde 18/12), Caixa de entrada (desde 18/12), Agenda (desde 15/12), Reuniões (desde 18/12), Clientes (desde 18/12), Funil (desde 11/12), Bem-estar (desde 15/12), Números do mês, Conexões (desde 11/12).
 - Telas com mudança nova esperando o Vini: Propostas, Funil, Caixa de entrada, Tarefas, Clientes, Início.
 
@@ -140,7 +140,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 - Agente: sessao (conferido por revisor e usuario-de-teste)
 - Estado: esperando o Vini nas sobras de 19/12 e 20/12 (Passo feito; pergunta única com Resolvi tudo, que tirou a nota e o Ver o problema de 19/12). Falta a etapa 8. Etapas 1 a 7 e 9 a 13 aprovadas pelo Vini (as últimas em 11/12 às 16h28). Esperando o Vini (19/12, sessão das 10h, aprovado pelo revisor): a pergunta do passo diz Passo feito no lugar de Resolve (ficha, Caixa, Tarefas). Também esperando o Vini (20/12, sessão das 04h, aprovado pelo revisor às 05h13): com o problema aberto, a ficha faz uma pergunta só, com o que fecha junto (problema, passo e combinado); Resolvi tudo fecha os três num toque, com Desfazer; Só o problema fecha só ele. Saíram a nota que apontava o Resolvido e o Ver o problema. Falta a etapa 8 (Bling real, depende da tarefa 1 e da conta de teste) (a sobra do aviso "Confirmado na ficha" foi fechada em 12/12: nenhum caminho cria mais lado pessoal a confirmar, porque o que ela marca já entra confirmado). (histórico em arquivo/lista-de-melhorias-ate-2026-12-12.md)
 - Objetivo: item 7 da proposta. Último pedido e giro, último combinado e problema aberto, e o que a pessoa contou (só com o sim da vendedora, com Desfazer, só como lembrete, nunca mensagem pronta).
-- Regra do giro (em `painel/servidor/giro.py` e igual na demonstração): soma das quantidades do produto nos pedidos dos últimos 365 dias, dividida pelos meses de histórico (do primeiro pedido na janela até hoje, entre 1 e 12, meses sem compra contam zero). Arredonda para o inteiro; só há giro com 2 pedidos ou mais do produto.
+- Regra do giro (em `agente-de-vendas/painel-do-vendedor/servidor/giro.py` e igual na demonstração): soma das quantidades do produto nos pedidos dos últimos 365 dias, dividida pelos meses de histórico (do primeiro pedido na janela até hoje, entre 1 e 12, meses sem compra contam zero). Arredonda para o inteiro; só há giro com 2 pedidos ou mais do produto.
 - Etapas:
   1. Itens com quantidade no Bling simulado (feito 08/12)
   2. Dados fictícios coerentes com os cenários (feito 08/12)
@@ -232,12 +232,13 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   2. O nome, o telefone e o e-mail do cliente que o painel reconhece saem do pedido de análise antes de ir para o assistente, e voltam aqui no computador; também o telefone falado de dois em dois ou com pontos e o nome curto em minúsculas (feito 17/12, test_protegido.py)
   3. Decidir qual tela do dia fica (feito: o Vini escolheu a tela Tarefas do painel em 18/12, recado na Sala)
   4. Mudar a pasta `painel/` para dentro do `agente-de-vendas/` e ajustar caminhos, testes, Sala e demonstração
+     Devolvida pelo revisor em 20/12 (b0adaa7). Corrigir: (a) o .gitignore perdeu as linhas antigas de `painel/privado/*`, `painel/capturas/`, `painel/reunioes/analise/`, `painel/reunioes/processadas/` e `painel/sugestoes/`; num computador que já rodou o painel, o registro e a credencial do Google ficam na pasta antiga sem proteção e podem ir para o Git; manter as linhas antigas (ou uma regra para toda pasta privado/) e dizer o que fazer com a pasta antiga; (b) a Sala publicada procura a demonstração no caminho antigo: quando o envio for para o homologacao, ela deixa de achar; publicar a Sala junto com o envio (designer) ou ela tentar os dois caminhos, a confirmar no navegador do Vini; (c) caminhos esquecidos: `cenarios/gabaritos/2026-12-03-*.md` (3 arquivos, linha Arquivo), comentários de `agente-de-vendas/scripts/painel_analise.py` (linhas 8, 37 e 39) e `agente-de-vendas/testes/test_painel_analise.py` (linhas 5 e 7), que dentro do agente apontam para a outra pasta `painel/`; (d) registrar como limite: `painel-do-vendedor/reunioes/entrada/` (conversa crua, com nomes) agora fica dentro da pasta do agente e fora da trava.
   5. O agente responde aos pedidos de análise do painel (skill pos-reuniao e leitor-de-reunioes), usando as marcas no lugar dos nomes (primeira parte feita 18/12: `agente-de-vendas/scripts/painel_analise.py` confere e só grava resposta certa, test_painel_analise.py e teste de ponta a ponta em test_protegido.py. Falta: liberar o programa no `.claude/settings.json` do agente, pergunta ao Vini, e citar na skill pos-reuniao; depende também da etapa 4)
   6. O painel lê os pedidos que o agente já baixa do Bling em modo protegido (`dados/pedidos/`), no lugar dos simulados; liga com a etapa 8 da tarefa 12
   7. Um número só para cliente ativo: ativo há menos de 60 dias, parado há 60 ou mais, no painel e no agente (feito 17/12, test_cliente_ativo.py)
 
 ### 3. Conectar o Google em conta de teste (Agenda primeiro, depois envio de e-mail)
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: entregue (aprovada pelo Vini em 08/12 às 17h37, pedido de aprovação #1; o primeiro uso real depende do Vini seguir painel/docs/conectar-google-teste.md)
+- Estado: entregue (aprovada pelo Vini em 08/12 às 17h37, pedido de aprovação #1; o primeiro uso real depende do Vini seguir agente-de-vendas/painel-do-vendedor/docs/conectar-google-teste.md)
 - Objetivo: adaptador real de Google Agenda e de envio pelo Gmail, testado contra servidor falso, com o passo a passo de autorização para o Vini fazer numa conta de teste.
 - Resposta do Vini (08/12, 14h14): usar a conta boletobom.boletopago@gmail.com. É Gmail comum, não Workspace: o app fica como "Externo" em modo de teste, e a autorização expira a cada 7 dias (ver painel/docs/conexoes.md). Quem autoriza é o Vini; nenhuma senha ou token entra no repositório.

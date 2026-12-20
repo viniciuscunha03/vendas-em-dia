@@ -5,7 +5,7 @@ painel_analise.py: o agente responde aos pedidos de análise de reunião do pain
 
 O painel grava o pedido em <painel>/sugestoes/pedidos/<código>.json e a conversa, uma fala por linha, em
 <painel>/reunioes/analise/<código>.txt. No modo protegido, nome, telefone, e-mail e site do cliente já chegam
-trocados por marcas ({cliente}, {nome}, {numero_1}...). O formato da resposta está em painel/sugestoes/LEIA-ME.md.
+trocados por marcas ({cliente}, {nome}, {numero_1}...). O formato da resposta está em painel-do-vendedor/sugestoes/LEIA-ME.md.
 
 Comandos:
   pendentes --painel <pasta>                     lista os pedidos esperando resposta (só código, data e tamanho)
@@ -34,9 +34,9 @@ import tempfile
 from datetime import date
 
 LIMITE = 64 * 1024
-CODIGO = re.compile(r"^R\d{1,9}-\d{8}T\d{4}(-\d{1,3})?$")  # igual a painel/sugestoes/__init__.py
+CODIGO = re.compile(r"^R\d{1,9}-\d{8}T\d{4}(-\d{1,3})?$")  # igual a painel-do-vendedor/sugestoes/__init__.py
 MARCA = re.compile(r"\{([a-z_]+?)(_\d+)?\}", re.I)
-TIPOS_DE_MARCA = {"cliente", "nome", "nome_completo", "sobrenome", "numero", "email", "site"}  # igual a painel/servidor/protegido.py
+TIPOS_DE_MARCA = {"cliente", "nome", "nome_completo", "sobrenome", "numero", "email", "site"}  # igual a painel-do-vendedor/servidor/protegido.py
 # {cliente} e {nome} o painel sempre tem; {nome_completo} e {sobrenome} só quando a pessoa tem sobrenome, então só valem se vieram
 MARCAS_DE_SEMPRE = {"{cliente}", "{nome}"}
 FALA = re.compile(r"^(f\d{1,5}) ")

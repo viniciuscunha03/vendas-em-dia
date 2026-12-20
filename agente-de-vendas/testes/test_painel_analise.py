@@ -2,9 +2,9 @@
 # -*- coding: utf-8 -*-
 """Tarefa 1, etapa 5: o agente responde ao pedido de análise do painel, e a resposta é conferida antes de gravar.
 
-Pedido e conversa fictícios, no formato de painel/sugestoes/LEIA-ME.md, já com as marcas do modo protegido.
+Pedido e conversa fictícios, no formato de painel-do-vendedor/sugestoes/LEIA-ME.md, já com as marcas do modo protegido.
 O teste de ponta a ponta, com o painel de verdade gerando o pedido e lendo a resposta, está em
-painel/testes/test_protegido.py (test_o_agente_responde_pelo_programa_de_conferencia).
+painel-do-vendedor/testes/test_protegido.py (test_o_agente_responde_pelo_programa_de_conferencia).
 """
 import contextlib
 import io

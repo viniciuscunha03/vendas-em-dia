@@ -89,7 +89,10 @@ def conferir(pg, base, nome, altura, pasta):
             elif rotulo == "Enviar" and m["alt"] < 44 - 0.5:
                 falhas.append("%s %s px, conversa %d: Enviar com menos de 44 px (%.0f)" % (nome, altura, cid, m["alt"]))
         # usuária de teste (15/12): sem texto cortado, a caixa mostra tudo ou só linhas inteiras
-        corte = pg.evaluate("""() => { const t = document.querySelector("[data-k=resposta]"), e = getComputedStyle(t);
+        # 20/12: a conversa pode ser desenhada de novo entre uma leitura e outra (falhou 1 vez em 42 no navegador_todos);
+        # espera o campo voltar e mede no mesmo instante, sem deixar de medir.
+        pg.wait_for_selector("[data-k=resposta]", state="attached", timeout=5000)
+        corte = pg.locator("[data-k=resposta]").evaluate("""t => { const e = getComputedStyle(t);
           return t.scrollHeight <= t.clientHeight + 1 ? 0 : (t.clientHeight - parseFloat(e.paddingTop)) % parseFloat(e.lineHeight); }""")
         if min(corte, 23.2 - corte) > 1.5:
             falhas.append("%s %s px, conversa %d: a última linha da resposta aparece cortada (%.1f px)" % (nome, altura, cid, corte))
