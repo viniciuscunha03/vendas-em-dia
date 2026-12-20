@@ -1631,8 +1631,10 @@ class Painel(Reunioes):
                 continue
             # cobrou ou escolheu esperar hoje: a linha de hoje em Tarefas já foi feita, a ficha diz a próxima
             k0 = 1 if self._cobrancas_da_proposta(c["id"], n["etapa_desde"], u.mais_dias(hoje, 1))[1] == hoje else 0
-            dia = next((d for d in (u.mais_dias(hoje, k) for k in range(k0, 61)) if self._cobrar_proposta_em(c["id"], n, d)), "")
-            return {"cobrar_em": dia, "cobrar_rotulo": u.rotulo_data(dia, hoje)}
+            dia, cobrar = next(((d, x) for d, x in ((d, self._cobrar_proposta_em(c["id"], n, d)) for d in (u.mais_dias(hoje, k) for k in range(k0, 61))) if x), ("", None))
+            # revisor (20/12): diz o que Tarefas vai pedir naquele dia; vencida pede para rever, 3 cobranças perguntam se encerra
+            acao = "" if not cobrar else "rever" if cobrar[3] else "decidir" if cobrar[2] >= LIMITE_COBRANCAS else "cobrar"
+            return {"cobrar_em": dia, "cobrar_rotulo": u.rotulo_data(dia, hoje), "acao": acao}
         return None
 
     def _cobrancas_da_proposta(self, cid, desde, hoje):

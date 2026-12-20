@@ -3,12 +3,18 @@
 cobrança, pelo mesmo critério de Tarefas: no dia que a ficha diz, a cobrança está em Tarefas; quem respondeu, recusou ou
 pediu para não ser chamado não espera nada."""
 import shutil
+from datetime import date
 import unittest
 
 from testes import apoio
 from testes.apoio import chamar
 from testes.test_ficha_combinado import js_passos
 from testes.test_proposta_cobrar import PROPOSTA, mandar, propostas
+
+
+def u_dias(dia, desde="2026-12-07"):
+    """Quantos dias o relógio anda, a partir do dia do exemplo, até `dia` (o /api/relogio conta desde o começo)."""
+    return (date.fromisoformat(dia) - date.fromisoformat(desde)).days
 
 
 def espera(p, cid=12):
@@ -27,7 +33,7 @@ class TestFichaEsperaAProposta(unittest.TestCase):
         p = apoio.painel()
         mandar(p)
         e = espera(p)
-        self.assertEqual(e, {"cobrar_em": "2026-12-14", "cobrar_rotulo": "14/12"})
+        self.assertEqual(e, {"cobrar_em": "2026-12-14", "cobrar_rotulo": "14/12", "acao": "cobrar"})
         self.assertEqual(linha(p)["espera_proposta"], e)
         chamar(p, "POST", "/api/relogio", {"dias": 6})
         self.assertNotIn(12, propostas(chamar(p, "GET", "/api/hoje")[1]))
@@ -71,10 +77,54 @@ class TestFichaEsperaAProposta(unittest.TestCase):
     def test_com_proximo_passo_a_ficha_fala_do_passo(self):
         p = apoio.painel()
         mandar(p)
-        chamar(p, "POST", "/api/clientes/12/proximo", {"passo": "Ligar para saber da proposta", "data": "2026-12-10"})
+        st, r = chamar(p, "POST", "/api/clientes/12/proximo", {"proximo_passo": "Ligar para saber da proposta", "proximo_data": "2026-12-10"})
+        self.assertEqual(st, 200, r)
         f = chamar(p, "GET", "/api/clientes/12")[1]
-        if f["proximo_passo"]:
-            self.assertIsNone(f["espera_proposta"])
+        self.assertEqual(f["proximo_passo"], "Ligar para saber da proposta")
+        self.assertIsNone(f["espera_proposta"])
+
+    def test_vencida_diz_rever_e_tarefas_pede_rever(self):
+        """Revisor (20/12): com validade em 10/12, no dia 13/12 a ficha prometia cobrança e Tarefas pedia para rever."""
+        p = apoio.painel()
+        chamar(p, "POST", "/api/clientes/12/proposta/rascunho", dict(PROPOSTA, validade="2026-12-10"))
+        cv = chamar(p, "POST", "/api/clientes/12/proposta/email", {})[1]["conversa_id"]
+        chamar(p, "POST", "/api/caixa/%d/enviar" % cv, {"corpo": "Segue a proposta."})
+        chamar(p, "POST", "/api/relogio", {"dias": 1})
+        chamar(p, "POST", "/api/clientes/12/registrar", {"tipo": "whatsapp", "resultado": "sem_resposta", "texto": "Cobrei"})
+        e = espera(p)
+        self.assertEqual(e["acao"], "rever", e)
+        chamar(p, "POST", "/api/relogio", {"dias": u_dias(e["cobrar_em"])})
+        self.assertTrue(propostas(chamar(p, "GET", "/api/hoje")[1]).get(12, "").startswith("Proposta venceu"))
+
+    def test_tres_cobrancas_dizem_decidir_e_tarefas_pergunta(self):
+        p = apoio.painel()
+        chamar(p, "POST", "/api/clientes/12/proposta/rascunho", dict(PROPOSTA, validade="2027-02-05"))
+        cv = chamar(p, "POST", "/api/clientes/12/proposta/email", {})[1]["conversa_id"]
+        chamar(p, "POST", "/api/caixa/%d/enviar" % cv, {"corpo": "Segue a proposta."})
+        for _ in range(3):
+            chamar(p, "POST", "/api/relogio", {"dias": u_dias(espera(p)["cobrar_em"])})
+            self.assertEqual(espera(p)["acao"], "cobrar")
+            chamar(p, "POST", "/api/clientes/12/registrar", {"tipo": "whatsapp", "resultado": "sem_resposta", "texto": "Cobrei"})
+        e = espera(p)
+        self.assertEqual(e["acao"], "decidir", e)
+        chamar(p, "POST", "/api/relogio", {"dias": u_dias(e["cobrar_em"])})
+        self.assertTrue(propostas(chamar(p, "GET", "/api/hoje")[1]).get(12, "").startswith("Encerrar a proposta?"))
+
+    @unittest.skipUnless(shutil.which("node"), "Node não instalado")
+    def test_demonstracao_igual_vencida(self):
+        corpo = dict(PROPOSTA, validade="2026-12-10")
+        passos = [["POST", "/api/clientes/12/proposta/rascunho", corpo], ["POST", "/api/clientes/12/proposta/email", {}]]
+        p = apoio.painel()
+        cv = [chamar(p, *x)[1] for x in passos][-1]["conversa_id"]
+        passos += [["POST", "/api/caixa/%d/enviar" % cv, {"corpo": "Segue a proposta."}], ["POST", "/api/relogio", {"dias": 1}],
+                   ["POST", "/api/clientes/12/registrar", {"tipo": "whatsapp", "resultado": "sem_resposta", "texto": "Cobrei"}],
+                   ["GET", "/api/clientes/12"], ["GET", "/api/clientes"]]
+        p = apoio.painel()
+        py = [chamar(p, *x)[1] for x in passos]
+        js = js_passos(passos)
+        self.assertEqual(py[5]["espera_proposta"]["acao"], "rever")
+        self.assertEqual(py[5], js[5])
+        self.assertEqual(py[6], js[6])
 
     @unittest.skipUnless(shutil.which("node"), "Node não instalado")
     def test_demonstracao_igual(self):

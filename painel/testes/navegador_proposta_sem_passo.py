@@ -44,10 +44,13 @@ def rodar(b, largo, falhas):
     t = pg.inner_text("[data-k=f-passo-texto]")
     conferir(t == "Esperando a resposta da proposta", "a ficha não diz que espera a proposta: " + t)
     cob = pg.inner_text("[data-k=f-cobrar]") if pg.query_selector("[data-k=f-cobrar]") else ""
-    conferir(cob == "Se ela não vier, a cobrança aparece em Tarefas em 14/12", "a ficha não diz o dia da cobrança: " + cob)
-    if largo:
-        li = pg.inner_text("[data-k='cli:12']")
-        conferir("Esperando a proposta, cobrar em 14/12" in li and "Sem próximo passo" not in li, "a lista não diz que espera: " + li)
+    conferir(cob.startswith("Se ") and cob.endswith(" não responder, a cobrança aparece em Tarefas em 14/12"), "a ficha não diz o dia da cobrança: " + cob)
+    if not largo:  # revisor (20/12): no celular, a lista é outra tela
+        pg.evaluate("h => { location.hash = h; }", "#/clientes")
+        pg.wait_for_selector("[data-k='cli:12']")
+    li = pg.inner_text("[data-k='cli:12']")
+    conferir("Esperando a proposta, cobrar em 14/12" in li and "Sem próximo passo" not in li, "a lista não diz que espera: " + li)
+    conferir(pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "a lista rola de lado")
     conferir(pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "a ficha rola de lado")
     nid = pg.evaluate("async () => { const r = await api('GET', '/api/propostas'); const x = r.esperando.concat(r.respondeu).find(i => i.contato_id === 12); return x && x.negocio_id; }")
     pg.evaluate("n => api('POST', '/api/negocios/' + n + '/proposta', {resultado: 'recusada', motivo: 'Preço'})", nid)

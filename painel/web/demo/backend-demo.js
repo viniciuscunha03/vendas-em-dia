@@ -339,8 +339,10 @@
     for (var i = 0; i < ns.length; i++) {
       if (respondeuDesde(c.id, desdeDaProposta(c.id, ns[i]))) continue;
       var dia = "", k0 = cobrancasDaProposta(c.id, ns[i].etapa_desde, maisDias(h, 1)).ultima === h ? 1 : 0;  /* igual ao servidor */
-      for (var k = k0; k <= 60 && !dia; k++) if (cobrarPropostaEm(c.id, ns[i], maisDias(h, k))) dia = maisDias(h, k);
-      return { cobrar_em: dia, cobrar_rotulo: rotuloData(dia, h) };
+      var cobrar = null;
+      for (var k = k0; k <= 60 && !dia; k++) { cobrar = cobrarPropostaEm(c.id, ns[i], maisDias(h, k)); if (cobrar) dia = maisDias(h, k); }
+      var acao = !cobrar ? "" : cobrar.vencida ? "rever" : cobrar.cob.feitas >= LIMITE_COBRANCAS ? "decidir" : "cobrar";  /* igual ao servidor */
+      return { cobrar_em: dia, cobrar_rotulo: rotuloData(dia, h), acao: acao };
     }
     return null;
   }
