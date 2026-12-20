@@ -1517,7 +1517,7 @@
     for (var k = 0; k < negs.length; k++) {
       var n = negs[k];
       if (n && (n.etapa === "Proposta enviada" || n.etapa === "Oferta enviada") && !respondeuDesde(cid, desdeDaProposta(cid, n))) {
-        var val = validadeEnviada(cid), vale = val && val >= hoje() ? " Ela vale até " + quandoVale(val, hoje()) + "." : "";
+        var val = validadeEnviada(cid), vale = val && val >= hoje() ? " A proposta vale até " + quandoVale(val, hoje()) + "." : "";
         var feitas = cobrancasDaProposta(cid, n.etapa_desde, hoje()).feitas;  /* igual ao servidor: a terceira não repete a segunda */
         var oferta = !feitas ? "se ajudar, ajusto quantidade, prazo ou frete." : feitas === 1 ? "quer que eu monte uma opção com outra quantidade ou outro prazo?" : "se não for o momento, me avisa que eu deixo para mais adiante, sem problema.";
         /* igual ao servidor (usuária de teste, 20/12): da segunda em diante, sem se apresentar de novo; a base diz qual cobrança */

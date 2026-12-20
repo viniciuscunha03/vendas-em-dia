@@ -2511,7 +2511,8 @@ class Painel(Reunioes):
             if n and n["etapa"] in ("Proposta enviada", "Oferta enviada") and not self.respondeu_desde(cid, self._desde_da_proposta(cid, n)):
                 val = self._validade_enviada(cid)
                 feitas = self._cobrancas_da_proposta(cid, n["etapa_desde"], self.hoje())[0]
-                vale = " Ela vale até %s." % quando_vale(val, self.hoje()) if val and val >= self.hoje() else ""
+                # usuária de teste (20/12): "Ela" ficava longe de proposta; diz "A proposta"
+                vale = " A proposta vale até %s." % quando_vale(val, self.hoje()) if val and val >= self.hoje() else ""
                 # sobra de 19/12 (revisor): a terceira cobrança repetia a segunda
                 oferta = ("se ajudar, ajusto quantidade, prazo ou frete." if not feitas
                           else "quer que eu monte uma opção com outra quantidade ou outro prazo?" if feitas == 1
