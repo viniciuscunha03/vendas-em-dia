@@ -554,7 +554,7 @@ function fichaCurta(cid) {
         link("Ligar", "tel:" + f.telefone.replace(/[^\d+]/g, ""), { "class": "bt quieto pequeno", k: "ligar-tel", "aria-label": "Ligar para " + f.telefone, on: { click: function () { LIGOU = f.id; } } }),
         botao("Copiar número", { "class": "bt quieto pequeno", k: "copiar-tel" }, function () { copiar(f.telefone); })]) : null,
       el("dl", { "class": "dl" }, [
-        el("dt", { text: "Próximo" }), el("dd", { text: f.proximo_passo ? f.proximo_passo + (f.proximo_rotulo ? ", " + f.proximo_rotulo.toLowerCase() : "") : "Sem próximo passo" }),
+        el("dt", { text: "Próximo" }), el("dd", { text: f.proximo_passo ? f.proximo_passo + (f.proximo_rotulo ? ", " + f.proximo_rotulo.toLowerCase() : "") : f.espera_proposta ? "Esperando a proposta" + (quandoCobrar(f.espera_proposta) ? ", cobrar " + quandoCobrar(f.espera_proposta) : "") : "Sem próximo passo" }),
         el("dt", { text: "Pedidos" }), el("dd", { text: f.pedidos.ultimo ? "Último em " + f.pedidos.ultimo.data_rotulo + ", " + f.pedidos.ultimo.valor_rotulo + ". " + plural(f.pedidos.quantidade, "pedido", "pedidos") + " em 12 meses." : "Nenhum pedido no Bling." }),
         el("dt", { text: "Último contato" }), el("dd", { text: f.ultimo_rotulo })
       ]),

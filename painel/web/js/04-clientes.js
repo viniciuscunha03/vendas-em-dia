@@ -9,6 +9,9 @@ function rotuloRetorno(r, atrasado) { return atrasado && /^Atrasado/.test(r) ? "
 /* 11/12 (vendedora, 04h18): o atraso mostra o combinado e a data, igual a Tarefas; a data vem antes do texto longo */
 function linhaAtraso(x) { return x.proximo_rotulo + ". " + (x.retorno_motivo || x.proximo_passo || "próximo contato"); }
 function combinadoPara(iso) { var p = String(iso || "").split("-"); return p.length === 3 ? ", combinado para " + p[2] + "/" + p[1] : ""; }
+/* sobra de 19/12 (usuária de teste e revisor): depois da proposta, sem passo, a lista e a ficha dizem que espera a resposta e o
+   dia em que a cobrança aparece em Tarefas (o servidor decide pelo mesmo critério de Tarefas) */
+function quandoCobrar(e) { var r = e && e.cobrar_rotulo; return !r ? "" : r === "Hoje" ? "hoje" : r === "Amanhã" ? "amanhã" : "em " + r; }
 function linhaCliente(x, ativa) {
   return el("li", null, el("a", { "class": "lin cli" + (ativa ? " ativa" : "") + (x.atrasado && !x.encerrado ? " atrasado" : ""), href: "#/clientes/" + x.id, k: "cli:" + x.id, "aria-current": ativa ? "true" : null }, [
     el("div", { "class": "tx" }, [
@@ -17,7 +20,7 @@ function linhaCliente(x, ativa) {
       el("div", { "class": "b", text: (x.nome !== x.pessoa ? x.pessoa + ", " : "") + ultimoContato(x.ultimo_rotulo) }),
       /* usuária de teste (13/12): achado pelo segundo contato, a linha diz por quê */
       x.achado ? el("div", { "class": "b achado", k: "cli-achado:" + x.id, text: x.achado }) : null,
-      el("div", { "class": "b" + (x.atrasado && !x.encerrado ? " atrasado" : "") }, x.encerrado ? "Não chamar" : x.atrasado ? [icone("alerta", 14), linhaAtraso(x)] : (x.proximo_passo || x.proximo_rotulo ? (x.proximo_rotulo ? x.proximo_rotulo + ": " : "Sem data: ") + (x.proximo_passo || "próximo contato") : "Sem próximo passo"))
+      el("div", { "class": "b" + (x.atrasado && !x.encerrado ? " atrasado" : "") }, x.encerrado ? "Não chamar" : x.atrasado ? [icone("alerta", 14), linhaAtraso(x)] : (x.proximo_passo || x.proximo_rotulo ? (x.proximo_rotulo ? x.proximo_rotulo + ": " : "Sem data: ") + (x.proximo_passo || "próximo contato") : x.espera_proposta ? "Esperando a proposta" + (quandoCobrar(x.espera_proposta) ? ", cobrar " + quandoCobrar(x.espera_proposta) : "") : "Sem próximo passo"))
     ]), icone("seta", 18)]));
 }
 /* a lista em grupos, na ordem do servidor (atrasados primeiro, do mais atrasado para o menos) */
@@ -25,7 +28,7 @@ function gruposClientes(clientes, ativa) {
   /* usuária de teste (15/12: "sem próximo passo foi lá para o fim da lista, tenho medo de esquecer"): grupo próprio, antes dos
      que já têm data */
   var gs = [["atrasado", "Retorno atrasado"], ["sem", "Sem próximo passo ou sem data"], ["proximos", "Próximos contatos"], ["encerrado", "Não chamar"]];
-  var de = function (x) { return x.encerrado ? "encerrado" : x.atrasado ? "atrasado" : x.proximo_data ? "proximos" : "sem"; };  /* passo sem data não aparece em dia nenhum (usuária de teste, 17/12) */
+  var de = function (x) { return x.encerrado ? "encerrado" : x.atrasado ? "atrasado" : x.proximo_data || x.espera_proposta ? "proximos" : "sem"; };  /* passo sem data não aparece em dia nenhum (usuária de teste, 17/12) */
   var saida = [];
   gs.forEach(function (g) {
     var xs = clientes.filter(function (x) { return de(x) === g[0]; });
@@ -177,7 +180,9 @@ function blocoPorQue(f, escreveu) {
       el("div", { "class": "d nb-linha" + (f.nota_baixa.urgente ? " atrasado" : ""), k: "f-nota-baixa-prazo" }, [f.nota_baixa.urgente ? icone("alerta", 14) : null,
         f.nota_baixa.passou ? f.nota_baixa.prazo_rotulo : "Prazo: até " + f.nota_baixa.prazo])])]) : null,
     el("div", { "class": "proximo" }, [el("div", { "class": "tx" }, [
-      f.passo_seguinte ? null : el("div", { text: f.proximo_passo || "Nenhum próximo passo combinado" }),
+      f.passo_seguinte ? null : el("div", { k: "f-passo-texto", text: f.proximo_passo || (f.espera_proposta ? "Esperando a resposta da proposta" : "Nenhum próximo passo combinado") }),
+      !f.proximo_passo && !f.passo_seguinte && f.espera_proposta && quandoCobrar(f.espera_proposta) ? el("div", { "class": "d", k: "f-cobrar" },
+        f.espera_proposta.cobrar_rotulo === "Hoje" ? "A cobrança está em Tarefas hoje" : "Se ela não vier, a cobrança aparece em Tarefas " + quandoCobrar(f.espera_proposta)) : null,
       f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, (vencendo(f).length && !f.atrasado ? "Próximo passo: " + f.proximo_rotulo.charAt(0).toLowerCase() + f.proximo_rotulo.slice(1) : rotuloRetorno(f.proximo_rotulo, f.atrasado)) + (f.atrasado ? combinadoPara(f.proximo_data) : "")]) : null]),
       f.passo_seguinte ? el("div", { "class": "passo-seguinte", k: "f-seguinte" }, [
         el("p", null, ["Próximo passo sugerido, para " + f.passo_seguinte.data_rotulo + ": ", el("b", { text: f.passo_seguinte.passo })]),

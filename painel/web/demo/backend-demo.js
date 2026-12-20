@@ -324,6 +324,26 @@
   function resumoCliente(cid) { if (!cid) return null; var c = um("contatos", cid); return c ? { id: c.id, nome: nomeCliente(c), pessoa: c.nome } : null; }
   function pedidosDe(cid) { return associados("contato", cid, "pedido").map(function (i) { return um("pedidos", i); }).filter(Boolean).sort(porChaves("data")); }
   function ultimoPedido(cid) { var p = pedidosDe(cid); return p.length ? p[p.length - 1] : null; }
+  function cobrarPropostaEm(cid, n, dia) {  /* igual a _cobrar_proposta_em: a regra da cobrança num lugar só */
+    var dias = diasEntre(n.etapa_desde, dia), val = validadeEnviada(cid), vence = val ? diasEntre(dia, val) : null, cob = cobrancasDaProposta(cid, n.etapa_desde, dia);
+    var vencida = vence !== null && vence < 0, perto = vence !== null && vence <= 2 && dias >= 1 && (vencida || cob.ultima < maisDias(val, -2));
+    if (diasEntre(cob.ultima || n.etapa_desde, dia) < REGRAS.dias_proposta_aberta && !perto) return null;
+    return { val: val, vence: vence, cob: cob, vencida: vencida, perto: perto };
+  }
+  function esperaDaProposta(c) {  /* igual a _espera_da_proposta (sobra de 19/12) */
+    if (naoChamarDe(c) || c.etapa === "Encerrado") return null;
+    var h = hoje();
+    var ns = associados("contato", c.id, "negocio").map(function (i) { return um("negocios", i); })
+      .filter(function (n) { return n && (n.etapa === "Proposta enviada" || n.etapa === "Oferta enviada"); })
+      .sort(function (a, b) { return cmp(a.etapa_desde, b.etapa_desde) || (a.id - b.id); });
+    for (var i = 0; i < ns.length; i++) {
+      if (respondeuDesde(c.id, desdeDaProposta(c.id, ns[i]))) continue;
+      var dia = "", k0 = cobrancasDaProposta(c.id, ns[i].etapa_desde, maisDias(h, 1)).ultima === h ? 1 : 0;  /* igual ao servidor */
+      for (var k = k0; k <= 60 && !dia; k++) if (cobrarPropostaEm(c.id, ns[i], maisDias(h, k))) dia = maisDias(h, k);
+      return { cobrar_em: dia, cobrar_rotulo: rotuloData(dia, h) };
+    }
+    return null;
+  }
   function cobrancasDaProposta(cid, desde, h) {  /* igual a _cobrancas_da_proposta */
     var r = { feitas: 0, ultima: "" }, dias = {};
     atividadesDe(cid).forEach(function (a) {
@@ -587,9 +607,9 @@
       var c = livres[cid]; /* só quem pode ser chamado (igual ao servidor) */
       if (!c || respondeuDesde(cid, desdeDaProposta(cid, n))) return;  /* tarefa 18, etapa 3 */
       /* igual ao servidor: 7 dias da proposta ou da última cobrança, uma vez perto de vencer, no máximo 3 cobranças */
-      var val = validadeEnviada(cid), vence = val ? diasEntre(h, val) : null, cob = cobrancasDaProposta(cid, n.etapa_desde, h);
-      var vencida = vence !== null && vence < 0, perto = vence !== null && vence <= 2 && dias >= 1 && (vencida || cob.ultima < maisDias(val, -2));
-      if (diasEntre(cob.ultima || n.etapa_desde, h) < REGRAS.dias_proposta_aberta && !perto) return;
+      var cobrar = cobrarPropostaEm(cid, n, h);
+      if (!cobrar) return;
+      var val = cobrar.val, vence = cobrar.vence, cob = cobrar.cob, vencida = cobrar.vencida, perto = cobrar.perto;
       if (vencida) {
         its.push(item("v-" + n.id, nomeCliente(c), "Proposta venceu em " + ddmm(val) + ": reveja antes de cobrar", "hoje", 5, { tipo: "rever_proposta", contato_id: cid, negocio_id: n.id }));
         usados[cid] = 1;
@@ -1121,7 +1141,8 @@
       retorno_motivo: atrasado ? motivoAtraso(data, passo) : "", atrasado: atrasado, ultimo_contato: ult, ultimo_rotulo: rotuloHa(ult, h),
       ultimo_dia: ult ? ddmm(ult) : "", /* 11/12 (vendedora, 10h08): a ficha diz a data do último contato, da mesma conta da lista */
       encerrado: c.etapa === "Encerrado" || naoChamar, nao_chamar: naoChamar,
-      novo: !!(base && base.novo) };
+      novo: !!(base && base.novo),
+      espera_proposta: passo ? null : esperaDaProposta(c) };  /* sobra de 19/12, igual ao servidor */
   }
   function clientes(q) {
     q = semAcento(q).trim();
@@ -1136,7 +1157,7 @@
       }
       l.push(x);
     });
-    l.sort(function (a, b) { return (a.encerrado - b.encerrado) || ((a.atrasado ? 0 : 1) - (b.atrasado ? 0 : 1)) || cmp(a.proximo_data || "9999", b.proximo_data || "9999") || cmp(semAcento(a.nome), semAcento(b.nome)); });
+    l.sort(function (a, b) { return (a.encerrado - b.encerrado) || ((a.atrasado ? 0 : 1) - (b.atrasado ? 0 : 1)) || cmp(a.proximo_data || (a.espera_proposta || {}).cobrar_em || "9999", b.proximo_data || (b.espera_proposta || {}).cobrar_em || "9999") || cmp(semAcento(a.nome), semAcento(b.nome)); });
     return { clientes: l, total: l.length };
   }
   /* 11/12 (vendedora, 10h08): o contato da base que a lista usa como último contato aparece também na linha do tempo

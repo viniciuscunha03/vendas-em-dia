@@ -902,13 +902,10 @@ class Painel(Reunioes):
             # tarefa 18, etapa 3 (descoberta de 16/12, Bistrô): quem já respondeu depois da proposta não aparece para cobrar.
             # Lembra aos 7 dias da proposta ou da última cobrança, ou uma vez até 2 dias antes de vencer; no máximo 3 cobranças
             # sem resposta, cada uma pedindo uma novidade, e então pergunta se encerra; vencida, só pede para rever
-            val = self._validade_enviada(cid)
-            vence = u.dias_entre(hoje, val) if val else None
-            feitas, ultima = self._cobrancas_da_proposta(cid, n["etapa_desde"], hoje)
-            vencida = vence is not None and vence < 0
-            perto = vence is not None and vence <= 2 and dias >= 1 and (vencida or ultima < u.mais_dias(val, -2))
-            if u.dias_entre(ultima or n["etapa_desde"], hoje) < self.regras["dias_proposta_aberta"] and not perto:
+            cobrar = self._cobrar_proposta_em(cid, n, hoje)
+            if not cobrar:
                 continue
+            val, vence, feitas, vencida, perto = cobrar
             if vencida:
                 its.append(item("v-%d" % n["id"], self.nome_cliente(c), "Proposta venceu em %s: reveja antes de cobrar" % u.ddmm(val),
                                 "hoje", 5, {"tipo": "rever_proposta", "contato_id": cid, "negocio_id": n["id"]}))
@@ -1606,6 +1603,38 @@ class Painel(Reunioes):
         if re.match(r"\s*(enviar|mandar)\b.*\b(proposta|tabela|or[cç]amento)", passo, re.I):
             self.mudar_proximo_do_cliente(cid, "Acompanhar a proposta de " + u.ddmm(self.hoje()), u.mais_dias(self.hoje(), self.regras["dias_proposta_aberta"]))
 
+    def _cobrar_proposta_em(self, cid, n, dia):
+        """Se a proposta do negócio `n` entra em Tarefas no `dia`: aos 7 dias da proposta ou da última cobrança, ou uma vez
+        até 2 dias antes de vencer. Devolve (validade, dias até vencer, cobranças feitas, vencida, perto) ou None. A regra
+        mora aqui só, para Tarefas e a ficha dizerem o mesmo dia. Igual na demonstração (cobrarPropostaEm)."""
+        dias = u.dias_entre(n["etapa_desde"], dia)
+        val = self._validade_enviada(cid)
+        vence = u.dias_entre(dia, val) if val else None
+        feitas, ultima = self._cobrancas_da_proposta(cid, n["etapa_desde"], dia)
+        vencida = vence is not None and vence < 0
+        perto = vence is not None and vence <= 2 and dias >= 1 and (vencida or ultima < u.mais_dias(val, -2))
+        if u.dias_entre(ultima or n["etapa_desde"], dia) < self.regras["dias_proposta_aberta"] and not perto:
+            return None
+        return val, vence, feitas, vencida, perto
+
+    def _espera_da_proposta(self, c):
+        """Sobra de 19/12 (usuária de teste e revisor): a proposta saiu e o cliente não respondeu. Mesmo critério de Tarefas e
+        de Propostas (negócio em Proposta enviada, cliente que pode ser chamado, sem resposta depois do envio) e o dia em que
+        a cobrança aparece em Tarefas. Vazio se não espera. Igual na demonstração (esperaDaProposta)."""
+        if self.nao_chamar(c) or c["etapa"] == "Encerrado":
+            return None
+        hoje = self.hoje()
+        ns = [self.reg.um("negocios", i) for i in self.reg.associados("contato", c["id"], "negocio")]
+        ns = sorted((n for n in ns if n and n["etapa"] in ("Proposta enviada", "Oferta enviada")), key=lambda n: (n["etapa_desde"], n["id"]))
+        for n in ns:
+            if self.respondeu_desde(c["id"], self._desde_da_proposta(c["id"], n)):
+                continue
+            # cobrou ou escolheu esperar hoje: a linha de hoje em Tarefas já foi feita, a ficha diz a próxima
+            k0 = 1 if self._cobrancas_da_proposta(c["id"], n["etapa_desde"], u.mais_dias(hoje, 1))[1] == hoje else 0
+            dia = next((d for d in (u.mais_dias(hoje, k) for k in range(k0, 61)) if self._cobrar_proposta_em(c["id"], n, d)), "")
+            return {"cobrar_em": dia, "cobrar_rotulo": u.rotulo_data(dia, hoje)}
+        return None
+
     def _cobrancas_da_proposta(self, cid, desde, hoje):
         """Em quantos dias ela cobrou a proposta enviada em `desde`, antes de hoje (a de hoje não muda a linha do dia), e o dia
         da última cobrança ou do "Esperar mais". Contato do próprio dia do envio é o envio. Igual na demonstração (cobrancasDaProposta)."""
@@ -1919,7 +1948,9 @@ class Painel(Reunioes):
                 # 11/12 (vendedora, 10h08): a ficha diz a data do último contato, da mesma conta da lista
                 "ultimo_dia": u.ddmm(ult) if ult else "",
                 "encerrado": c["etapa"] == "Encerrado" or nao_chamar, "nao_chamar": nao_chamar,
-                "novo": bool(base and base.get("novo"))}
+                "novo": bool(base and base.get("novo")),
+                # sobra de 19/12: sem próximo passo, a lista e a ficha dizem que espera a proposta e o dia da cobrança
+                "espera_proposta": None if passo else self._espera_da_proposta(c)}
 
     def _contatos_da_base(self, c, linha):
         """11/12 (vendedora, 10h08): o contato da base de clientes que a lista usa como último contato aparece também
@@ -1958,7 +1989,8 @@ class Painel(Reunioes):
                     continue
                 l = dict(l, achado=outros[0])
             linhas.append(l)
-        linhas.sort(key=lambda l: (l["encerrado"], 0 if l["atrasado"] else 1, l["proximo_data"] or "9999", u.sem_acento(l["nome"])))
+        linhas.sort(key=lambda l: (l["encerrado"], 0 if l["atrasado"] else 1, l["proximo_data"] or (l["espera_proposta"] or {}).get("cobrar_em") or "9999",
+                                   u.sem_acento(l["nome"])))
         return {"clientes": linhas, "total": len(linhas)}
 
     def _nomes_outros_contatos(self, c):
