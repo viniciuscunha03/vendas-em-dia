@@ -1,39 +1,42 @@
 # Estado da fábrica: Vendas em Dia
 
-Última atualização: 19/12/2026, no fechamento da sessão das 10h (às 11h20). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
+Última atualização: 20/12/2026, no fechamento da sessão das 04h (às 07h). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
 
 ## Esperando o Vini (aprovar ou devolver na Sala)
 
-- Tarefa 18, sobra fechada hoje às 10h (aprovada pelo revisor): o texto da proposta mudado à mão na Caixa fica guardado; ao levar de novo, a frase inteira que ela escreveu aparece sozinha com "Pôr de volta no texto". Tela: Caixa de entrada.
-- Tarefa 12, hoje às 10h (aprovada pelo revisor): a pergunta do passo diz "Passo feito" no lugar de "Resolve" (ficha, Caixa, Tarefas); com problema aberto, lembra do Resolvido e tem "Ver o problema", que leva até ele no celular. Telas: Clientes, Caixa de entrada, Tarefas.
-- Tarefa 18, sobra da chave Pix (aprovada pelo revisor às 11h19): "abcdef12-3456" e a chave em pedaços separados por espaço travam no pagamento; prazos como "30dd 60dd 90dd" e "1a parcela" passam. Sem tela nova.
-- Da sessão das 04h: tarefa 18, etapas 4, 6 e 7 (Propostas no menu, aceita ou recusada, mensagem que lê a história); tarefa 4, etapas 22, 24, 26 e sobras da 20.
-- Já aprovado por você e ainda fora do main, porque o main está parado: tarefas 11, 18 (etapas 1, 2, 3 e 5), 4 (etapas 1 a 21) e 1 (etapas 1, 2, 7 e parte da 5).
-- Fábrica nova no main: você disse sim em 15/12 às 16h01, mas NÃO foi feito. A tarefa agendada proíbe enviar ao main. Combinar numa conversa.
+- Da sessão das 04h de 20/12 (tudo aprovado pelo revisor; tela Clientes, salvo onde diz):
+  - Tarefa 18: depois de enviar a proposta, a ficha e a lista dizem "Esperando a proposta" e o dia em que Tarefas vai cobrar, rever a vencida ou perguntar se encerra; no dia, onde fica em Tarefas. Com passo marcado, a ficha e a lista também lembram a proposta sem resposta.
+  - Tarefa 18: cobranças mais naturais (WhatsApp): da segunda em diante não se apresenta de novo; a base diz qual cobrança é; o Mandei diz "cobrança 2 de 3"; perto de vencer, o dia da semana; no dia do envio, só avisa que saiu (se o e-mail saiu). Usuária de teste: nota 5 (antes 3).
+  - Tarefa 18: mensagem do problema diz qual pedido; recusada só põe "Parado" em quem já comprou; passo com outra coisa junto não some; teto do valor final para negócio de valor zero; chave Pix com grupo de letras no meio trava. Na Caixa, o aviso do rascunho não corta mais em 320 px.
+  - Tarefa 12: na ficha com problema aberto, uma pergunta só, com o que fecha junto; "Resolvi tudo" fecha problema, passo e combinado num toque, com Desfazer. Usuária de teste: nota 4.
+- Da sessão das 10h de 19/12: tarefa 18, texto mudado à mão na Caixa fica guardado; tarefa 12, "Passo feito" no lugar de "Resolve" (Clientes, Caixa, Tarefas); chave Pix em pedaços.
+- Da sessão das 04h de 19/12: tarefa 18, etapas 4, 6 e 7; tarefa 4, etapas 22, 24, 26 e sobras da 20.
+- Já aprovado por você e ainda fora do main (main parado): tarefas 11, 18 (etapas 1, 2, 3 e 5), 4 (etapas 1 a 21) e 1 (etapas 1, 2, 7 e parte da 5).
+- Fábrica nova no main: você disse sim em 15/12 às 16h01, mas NÃO foi feito (a tarefa agendada proíbe enviar ao main). Combinar numa conversa.
 
 ## Em andamento e onde parou
 
-- Ficha depois de enviar a proposta: dizer "Esperando a resposta da proposta" no lugar de "Nenhum próximo passo". Devolvido pelo revisor às 11h03 e tirado do homologacao; o código está no ramo `proposta-esperando-ficha` (72f173b). Corrigir: a ficha decide pelo mesmo critério de Tarefas (negócio em Proposta enviada e sem resposta, como em propostas_em_aberto), no servidor e igual na demonstração; não prometer cobrança a quem respondeu; a lista de clientes não pode dizer "Sem próximo passo" ao lado; a usuária quer o dia da cobrança.
 - Tarefa 18: falta a etapa 8 (Bling real) e, na etapa 1, o envio pelo WhatsApp e o desconto (teto do dono).
-- Tarefa 1: etapa 4 (mudar a pasta do painel para dentro do agente) é a próxima. O resto da 5 está travado (precisa mudar um settings.json, que a sessão não pode tocar). A 6 não começou.
+- Tarefa 1: etapa 4 (mudar a pasta `painel/` para dentro do `agente-de-vendas/`) não começou. Atenção: já existe `agente-de-vendas/painel/` (alteracoes.md, ideias.md, versoes); a mudança precisa decidir onde ficam esses arquivos. O resto da 5 está travado (settings.json). A 6 não começou.
 - Tarefa 4: etapa 23 travada numa pergunta abaixo; etapa 25 a fazer. Tarefa 12: falta a etapa 8 (Bling real).
-- Demonstração atualizada às 11h20 (versão 1797689997-ab8f). Sala sem mudança (versão 1797673848-9049).
+- Demonstração atualizada às 06h48 (versão 1797760129-cbed; falta a última troca de ordem na lista, e6c0127). Sala sem mudança de código.
+- O ramo antigo `proposta-esperando-ficha` segue no GitHub sem uso (apagar ramo foi bloqueado nesta sessão).
 
 ## Sobras abertas (idade em sessões)
 
-- Ficha com problema aberto: tocar em Resolvido antes do Passo feito some com a pergunta do passo, e ficam três perguntas sobre o mesmo assunto (passo, combinado, problema). A usuária quer uma pergunta só (0).
-- Ficha depois da proposta (acima, devolvido) (0).
-- Mensagem pronta do problema é genérica; a usuária quer o que aconteceu, o revisor não quer a nota da vendedora no texto (1).
-- Limites da etapa 6: negócio de valor zero sem teto; recusada põe Parado em quem nunca comprou; passo com proposta, orçamento ou tabela sai inteiro; terceira cobrança repete o texto da segunda (1).
-- Conversas de proposta de antes de hoje não guardam o texto de origem: nelas, a mudança à mão ainda some ao levar de novo (0, pequeno). Em 320 px, "Rascunho da proposta..." corta com reticências (0).
-- Chave Pix: grupo só de letras ("abcd") no meio da chave quebra a contagem; raro (0).
-- Campos de data mês antes do dia no navegador de teste: a confirmar no celular do Vini (3). Relógio do menu da demonstração no computador não muda quando o dia anda (3).
-- Resolver o problema e cumprir o combinado parecem a mesma pergunta duas vezes (fica assim, decisão de 17/12; ver a primeira sobra).
+- Depois do "Resolvi tudo", a lista põe o cliente em "Sem próximo passo" enquanto a ficha sugere um passo (0).
+- Logo depois do Mandei, o aviso "Mensagem registrada" com Desfazer aparece junto da pergunta única, e não fica claro o que desfaz (0).
+- WhatsApp: não há como marcar "sem resposta" na folha; o Mandei já conta como cobrança (0).
+- Revisor, pequenas (0): pedido feito no mesmo dia do problema entra na mensagem; com dois negócios, o teto pode vir da proposta do outro; "Mandar tabela depois ligar" sai inteiro; uma resposta dela na conversa da proposta conta como envio do dia; "Pix 7d9f abcd" (grupo de letras no fim) passa; os testes de navegador da lista com a proposta são só em 1280 px; o recuo de 140 px da pergunta única depende da altura do topo.
+- Conversas de proposta de antes de 19/12 não guardam o texto de origem (1, pequeno; dado antigo).
+- Campos de data mês antes do dia no navegador de teste: a confirmar no celular do Vini (4).
+- Fechadas hoje: ficha depois da proposta; pergunta única; mensagem do problema; limites da etapa 6; chave Pix "abcd"; 320 px do rascunho; relógio do menu (conferido, funciona pelo menu).
 
 ## Próximo objetivo
 
 1. Recados do Vini na Sala (devolução primeiro).
-2. Corrigir a ficha depois da proposta (ramo proposta-esperando-ficha). Depois, a pergunta única na ficha com problema aberto, com a usuária de teste. Depois, tarefa 1, etapa 4. Não mexer em nenhum settings.json.
+2. Tarefa 1, etapa 4: primeiro decidir, por escrito no diário, o nome da pasta (conflito com `agente-de-vendas/painel/`), depois mudar em pedaços com os testes. Não mexer em nenhum settings.json.
+3. Sobras de idade 0 acima, a começar pelo "sem resposta" no WhatsApp, com a usuária de teste.
 
 ## Perguntas ao Vini
 
@@ -44,4 +47,4 @@ Na fila, quando abrir vaga: qual é o teto de desconto do dono na proposta (até
 
 Pendente dele, sem pressa: autorizar a conta Google de teste (`painel/docs/conectar-google-teste.md`); liberar no settings.json do agente o programa que confere a análise (a sessão não pode mexer nesse arquivo).
 
-Regras que seguem: enviar ao GitHub só depois da resposta do revisor (pedaço devolvido sai do homologacao para um ramo à parte); nada de hora que ainda não chegou (confira com `TZ=America/Sao_Paulo date` antes de gravar); gravar etapas_total e etapas_concluidas em toda linha do registro; antes de entregar tela, rodar testes/navegador_todos.py numa cópia à parte (git worktree), porque teste de outra tela quebra com texto mudado; rode ferramentas/gerar_demo.py e grave a demonstração no mesmo commit; o web/app.js é montado de web/js/ (mude lá); na demonstração, confira se o nome de função novo já existe (guardarRascunho existia e foi sobrescrito hoje, pego pelos testes); mexeu na lista, rodar de novo o teste da Sala; o topo da Sala reconhece o fechamento pelo commit que começa com "Fechamento". Publicar exige copiar o arquivo para a pasta de rascunho da sessão.
+Regras que seguem: enviar ao GitHub só depois da resposta do revisor; nada de hora que ainda não chegou (confira com `TZ=America/Sao_Paulo date` antes de gravar; hoje escapou três vezes por 1 a 5 minutos e foi corrigido); gravar etapas_total e etapas_concluidas em toda linha do registro; antes de entregar tela, rodar testes/navegador_todos.py numa cópia à parte (git worktree); rode ferramentas/gerar_demo.py e grave a demonstração no mesmo commit; o web/app.js é montado de web/js/ (mude lá); a paridade com a demonstração acha defeitos de verdade (hoje achou um); mexeu na lista, rodar de novo o teste da Sala; o topo da Sala reconhece o fechamento pelo commit que começa com "Fechamento". Publicar exige copiar o arquivo para a pasta de rascunho da sessão.

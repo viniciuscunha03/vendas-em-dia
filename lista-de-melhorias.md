@@ -207,7 +207,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 ### 18. Envio de Proposta
 - Origem: descoberta de 16/12 (`descoberta/2026-12-16/proposta.md`); o Vini disse sim aos 8 itens em 17/12 às 15h44 (recado na Sala)
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: esperando o Vini nas etapas 4, 6 e 7 e nas sobras de 18/12 (19/12, aprovadas pelo revisor: tela Propostas, Enviar proposta no Funil, Montar proposta na Caixa; aceita ou recusada; frete, datas e resposta antes do envio). Etapas 1, 2, 3 e 5 (o que estava pronto em 18/12) aprovadas pelo Vini em 18/12 às 13h34 (recado na Sala; a ida ao main espera). Lugar na lista: antes da tarefa 1 (decisão do Vini em 18/12).
+- Estado: esperando o Vini nas etapas 4, 6 e 7 e nas sobras de 18/12 (19/12, aprovadas pelo revisor: tela Propostas, Enviar proposta no Funil, Montar proposta na Caixa; aceita ou recusada; frete, datas e resposta antes do envio). Também esperando o Vini (20/12, sessão das 04h, aprovado pelo revisor): ficha e lista dizem que esperam a proposta e quando Tarefas cobra; cobranças mais naturais no WhatsApp (qual cobrança, sem se apresentar de novo); mensagem do problema com o pedido; sobras da etapa 6 e da chave Pix. Etapas 1, 2, 3 e 5 (o que estava pronto em 18/12) aprovadas pelo Vini em 18/12 às 13h34 (recado na Sala; a ida ao main espera). Lugar na lista: antes da tarefa 1 (decisão do Vini em 18/12).
 - Objetivo: a Bia monta, envia e acompanha a proposta dentro do painel, e o painel sabe o que foi enviado.
 - Decisões do Vini (17/12, recados na Sala): a proposta é montada no painel, não no Bling; a Bia pode dar desconto até um teto do dono, e acima dele o dono decide.
 - Etapas (os 8 itens da proposta, na ordem dela):

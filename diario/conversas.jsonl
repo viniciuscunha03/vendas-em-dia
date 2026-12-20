@@ -752,3 +752,5 @@
 {"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "06:40", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Ficha nota 4: não diz onde a cobrança aparece. Lista nota 3: a proposta some."}
 {"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "06:46", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise a45d184: a lista lembra a proposta; a ficha diz que Tarefas lembra."}
 {"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "06:48", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado a45d184. Sobra: na lista, a linha da proposta vem antes do passo, mesmo com o passo antes."}
+{"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "06:54", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise e6c0127: na lista, a linha da proposta vem depois da do passo."}
+{"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "06:55", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado e6c0127: na lista, o passo vem antes da proposta."}
