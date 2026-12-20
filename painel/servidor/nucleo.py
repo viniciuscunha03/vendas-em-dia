@@ -36,6 +36,23 @@ ETAPAS_DE_PROPOSTA = ("Novo contato", "Em conversa", "Em atendimento")  # onde o
 LIMITE_COBRANCAS = 3
 
 
+ORDINAL = ("primeira", "segunda", "terceira")
+DIA_DA_SEMANA = ("segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo")
+
+
+def quando_vale(val, hoje):
+    """Usuária de teste (20/12): perto de vencer, "vale até quarta, 30/12" chama mais atenção que só a data. Até 6 dias diz o dia
+    da semana (hoje e amanhã pelo nome); depois, só a data. Igual na demonstração (quandoVale)."""
+    falta = u.dias_entre(hoje, val)
+    if falta == 0:
+        return "hoje"
+    if falta == 1:
+        return "amanhã, " + u.ddmm(val)
+    if falta <= 6:
+        return "%s, %s" % (DIA_DA_SEMANA[date.fromisoformat(val).weekday()], u.ddmm(val))
+    return u.ddmm(val)
+
+
 def passo_so_da_proposta(passo):
     """Sobra de 19/12 (revisor): resolvida a proposta, só sai o passo que fala só dela. "Mandar a tabela e ligar sexta" tem
     outra coisa junto e fica para ela decidir. Igual na demonstração (passoSoDaProposta)."""
@@ -2482,14 +2499,19 @@ class Painel(Reunioes):
         for n in (self.reg.um("negocios", i) for i in self.reg.associados("contato", cid, "negocio")):
             if n and n["etapa"] in ("Proposta enviada", "Oferta enviada") and not self.respondeu_desde(cid, self._desde_da_proposta(cid, n)):
                 val = self._validade_enviada(cid)
-                vale = " Ela vale até %s." % u.ddmm(val) if val and val >= self.hoje() else ""
                 feitas = self._cobrancas_da_proposta(cid, n["etapa_desde"], self.hoje())[0]
+                vale = " Ela vale até %s." % quando_vale(val, self.hoje()) if val and val >= self.hoje() else ""
                 # sobra de 19/12 (revisor): a terceira cobrança repetia a segunda
                 oferta = ("se ajudar, ajusto quantidade, prazo ou frete." if not feitas
                           else "quer que eu monte uma opção com outra quantidade ou outro prazo?" if feitas == 1
                           else "se não for o momento, me avisa que eu deixo para mais adiante, sem problema.")
-                texto = oi + "Sobre a proposta de %s de %s: %s%s" % (u.dinheiro(n["valor"]), u.ddmm(n["etapa_desde"]), oferta, vale)
-                return {"texto": texto, "fontes": ["Proposta de " + u.ddmm(n["etapa_desde"])]}
+                # usuária de teste (20/12): da segunda cobrança em diante, sem se apresentar de novo nem repetir o valor ("parece
+                # robô"); a base diz qual cobrança é
+                if feitas:
+                    texto = "Oi, %s! Sobre a proposta de %s: %s%s" % (primeiro, u.ddmm(n["etapa_desde"]), oferta, vale)
+                else:
+                    texto = oi + "Sobre a proposta de %s de %s: %s%s" % (u.dinheiro(n["valor"]), u.ddmm(n["etapa_desde"]), oferta, vale)
+                return {"texto": texto, "fontes": ["Proposta de %s, %s cobrança" % (u.ddmm(n["etapa_desde"]), ORDINAL[min(feitas, 2)])]}
         return None
 
     def whatsapp_abrir(self, cid, corpo):
@@ -2527,8 +2549,19 @@ class Painel(Reunioes):
                                           vence=prom["prazo"], feito=0, origem="whatsapp")
                 self.reg.inserir("combinados", {"evento_id": None, "contato_id": cid, "negocio_id": nid, "quem": "Nós", "tipo": "tarefa",
                                                 "texto": tc, "data": prom["prazo"], "atividade_id": aid, "cumprido": 0, "criado_em": self.agora()})
-        return self._com_passo(cid, {"ok": True, "desfazer": True, "mensagem": "Mensagem registrada"
+        return self._com_passo(cid, {"ok": True, "desfazer": True, "mensagem": "Mensagem registrada" + self._qual_cobranca(cid)
                                      + (". Promessa virou combinado até " + u.ddmm(prom["prazo"]) if prom else "")})
+
+    def _qual_cobranca(self, cid):
+        """Usuária de teste (20/12: "queria ler Cobrança 1 de 3 registrada"): o WhatsApp para quem tem proposta sem resposta
+        diz qual cobrança foi. No dia do envio não é cobrança. Igual na demonstração (qualCobranca)."""
+        hoje = self.hoje()
+        for n in (self.reg.um("negocios", i) for i in self.reg.associados("contato", cid, "negocio")):
+            if n and n["etapa"] in ("Proposta enviada", "Oferta enviada") and n["etapa_desde"] < hoje \
+                    and not self.respondeu_desde(cid, self._desde_da_proposta(cid, n)):
+                feitas = self._cobrancas_da_proposta(cid, n["etapa_desde"], u.mais_dias(hoje, 1))[0]
+                return ": cobrança %d de %d da proposta" % (min(feitas, LIMITE_COBRANCAS), LIMITE_COBRANCAS)
+        return ""
 
     # ================================================================ Funil
     def funil(self, nome):

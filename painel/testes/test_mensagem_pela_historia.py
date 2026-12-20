@@ -49,16 +49,37 @@ class TestMensagemPelaHistoria(unittest.TestCase):
         chamar(p, "POST", "/api/relogio", {"dias": 7})
         r = chamar(p, "GET", "/api/clientes/12/whatsapp")[1]
         self.assertEqual((r["texto"], r["fontes"]), ("Oi, Davi! Bia, da Serra Clara. Sobre a proposta de R$ 4.860,00 de 07/12: se ajudar, ajusto "
-                                                     "quantidade, prazo ou frete. Ela vale até 30/12.", ["Proposta de 07/12"]))
+                                                     "quantidade, prazo ou frete. Ela vale até 30/12.", ["Proposta de 07/12, primeira cobrança"]))
         self.assertNotIn("viu a proposta", r["texto"].lower())
         # revisor (19/12): da segunda cobrança em diante, o texto muda
         chamar(p, "POST", "/api/clientes/12/registrar", {"tipo": "ligacao", "resultado": "sem_resposta", "texto": "Não atendeu"})
         chamar(p, "POST", "/api/relogio", {"dias": 8})
-        self.assertIn("quer que eu monte uma opção com outra quantidade ou outro prazo?", chamar(p, "GET", "/api/clientes/12/whatsapp")[1]["texto"])
+        r = chamar(p, "GET", "/api/clientes/12/whatsapp")[1]
+        self.assertIn("quer que eu monte uma opção com outra quantidade ou outro prazo?", r["texto"])
+        # usuária de teste (20/12): da segunda em diante, sem se apresentar de novo; a base diz qual cobrança; perto de vencer, o dia
+        self.assertEqual(r["texto"], "Oi, Davi! Sobre a proposta de 07/12: quer que eu monte uma opção com outra quantidade ou outro prazo? "
+                                     "Ela vale até 30/12.")
+        self.assertEqual(r["fontes"], ["Proposta de 07/12, segunda cobrança"])
+        chamar(p, "POST", "/api/relogio", {"dias": 20})
+        self.assertIn("Ela vale até quarta, 30/12.", chamar(p, "GET", "/api/clientes/12/whatsapp")[1]["texto"])
         chamar(p, "POST", "/api/relogio", {"dias": 25})  # vencida: não diz que vale
         self.assertNotIn("vale até", chamar(p, "GET", "/api/clientes/12/whatsapp")[1]["texto"])
         chamar(p, "POST", "/api/clientes/12/registrar", {"tipo": "ligacao", "resultado": "respondeu", "texto": "Vai pensar"})
         self.assertIn("Faz um tempo", chamar(p, "GET", "/api/clientes/12/whatsapp")[1]["texto"])  # respondeu: não cobra a proposta
+
+    def test_mandei_diz_qual_cobranca(self):
+        """Usuária de teste (20/12): "queria ler Cobrança 1 de 3 registrada"."""
+        passos = list(MANDAR) + [["POST", "/api/clientes/12/whatsapp", {"texto": "Oi, Davi"}], ["POST", "/api/relogio", {"dias": 7}],
+                                 ["POST", "/api/clientes/12/whatsapp", {"texto": "Oi, Davi, sobre a proposta"}], ["POST", "/api/relogio", {"dias": 14}],
+                                 ["POST", "/api/clientes/12/whatsapp", {"texto": "Oi de novo"}]]
+        p = apoio.painel()
+        res = [chamar(p, *x)[1] for x in passos]
+        n = len(MANDAR)
+        self.assertNotIn("cobrança", res[n]["mensagem"])  # no dia do envio não é cobrança
+        self.assertTrue(res[n + 2]["mensagem"].startswith("Mensagem registrada: cobrança 1 de 3 da proposta"), res[n + 2])
+        self.assertTrue(res[n + 4]["mensagem"].startswith("Mensagem registrada: cobrança 2 de 3 da proposta"), res[n + 4])
+        if shutil.which("node"):
+            self.assertEqual(res, js_passos(passos))
 
     def test_problema_no_dia_oferece_a_mensagem(self):
         """Usuária de teste (19/12): no cartão Agora, o problema da Aurora tinha Ligar e não a mensagem pronta."""
