@@ -735,3 +735,5 @@
 {"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "05:51", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi 7ac546b: movida à mão no Funil, a mensagem dizia que a proposta foi por e-mail."}
 {"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "05:57", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise cc95bcf: só diz que mandou se o e-mail saiu hoje; movida à mão, sem mensagem da proposta."}
 {"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "05:59", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado cc95bcf: cobrança diz qual é; no dia do envio, só se o e-mail saiu."}
+{"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "06:06", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise 1cfb100: aviso do rascunho sem reticências em 320 px; hoje no lugar de agora."}
+{"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "06:09", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado 1cfb100: aviso do rascunho quebra linha em 320 px; hoje no lugar de agora."}
