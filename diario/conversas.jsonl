@@ -743,3 +743,6 @@
 {"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "06:15", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado e0f2691: 7d9f abcd 8b6a trava; 1500 cada passa."}
 {"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "06:21", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise 9f3aeca: no dia, a ficha diz em que parte de Tarefas está a cobrança."}
 {"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "06:23", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado 9f3aeca. Achado: quem tem passo marcado e proposta sem resposta não vê a espera na ficha."}
+{"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "06:25", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 5 (antes 3): sei em que cobrança estou; só o Ela da terceira li duas vezes."}
+{"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "06:27", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise o texto: A proposta vale até, no lugar de Ela vale até."}
+{"data": "2026-12-20", "rodada": "04h", "tarefa": 18, "hora": "06:28", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado f0825d0: A proposta vale até."}
