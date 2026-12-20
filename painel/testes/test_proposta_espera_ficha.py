@@ -78,14 +78,15 @@ class TestFichaEsperaAProposta(unittest.TestCase):
         chamar(p, "POST", "/api/negocios/%d/proposta" % nid, {"resultado": "recusada", "motivo": "Preço"})
         self.assertIsNone(espera(p))
 
-    def test_com_proximo_passo_a_ficha_fala_do_passo(self):
+    def test_com_proximo_passo_a_espera_segue(self):
         p = apoio.painel()
         mandar(p)
         st, r = chamar(p, "POST", "/api/clientes/12/proximo", {"proximo_passo": "Ligar para saber da proposta", "proximo_data": "2026-12-10"})
         self.assertEqual(st, 200, r)
         f = chamar(p, "GET", "/api/clientes/12")[1]
         self.assertEqual(f["proximo_passo"], "Ligar para saber da proposta")
-        self.assertIsNone(f["espera_proposta"])
+        # revisor (20/12): com passo marcado, a espera segue (a ficha lembra a proposta embaixo, se o passo não fala dela)
+        self.assertEqual(f["espera_proposta"]["cobrar_em"], "2026-12-14")
 
     def test_vencida_diz_rever_e_tarefas_pede_rever(self):
         """Revisor (20/12): com validade em 10/12, no dia 13/12 a ficha prometia cobrança e Tarefas pedia para rever."""

@@ -1982,7 +1982,8 @@ class Painel(Reunioes):
                 "encerrado": c["etapa"] == "Encerrado" or nao_chamar, "nao_chamar": nao_chamar,
                 "novo": bool(base and base.get("novo")),
                 # sobra de 19/12: sem próximo passo, a lista e a ficha dizem que espera a proposta e o dia da cobrança
-                "espera_proposta": None if passo else self._espera_da_proposta(c)}
+                # revisor (20/12): com passo marcado também; a ficha lembra a proposta sem resposta abaixo do passo
+                "espera_proposta": self._espera_da_proposta(c)}
 
     def _contatos_da_base(self, c, linha):
         """11/12 (vendedora, 10h08): o contato da base de clientes que a lista usa como último contato aparece também

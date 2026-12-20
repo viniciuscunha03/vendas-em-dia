@@ -1925,7 +1925,7 @@ function gruposClientes(clientes, ativa) {
   /* usuária de teste (15/12: "sem próximo passo foi lá para o fim da lista, tenho medo de esquecer"): grupo próprio, antes dos
      que já têm data */
   var gs = [["atrasado", "Retorno atrasado"], ["sem", "Sem próximo passo ou sem data"], ["proximos", "Próximos contatos"], ["encerrado", "Não chamar"]];
-  var de = function (x) { return x.encerrado ? "encerrado" : x.atrasado ? "atrasado" : x.proximo_data || x.espera_proposta ? "proximos" : "sem"; };  /* passo sem data não aparece em dia nenhum (usuária de teste, 17/12) */
+  var de = function (x) { return x.encerrado ? "encerrado" : x.atrasado ? "atrasado" : x.proximo_data || (!x.proximo_passo && x.espera_proposta) ? "proximos" : "sem"; };  /* passo sem data não aparece em dia nenhum (usuária de teste, 17/12) */
   var saida = [];
   gs.forEach(function (g) {
     var xs = clientes.filter(function (x) { return de(x) === g[0]; });
@@ -2105,7 +2105,10 @@ function blocoPorQue(f, escreveu) {
       f.passo_seguinte ? null : el("div", { k: "f-passo-texto", text: f.proximo_passo || (f.espera_proposta ? "Esperando a resposta da proposta" : "Nenhum próximo passo combinado") }),
       !f.proximo_passo && !f.passo_seguinte && f.espera_proposta && quandoCobrar(f.espera_proposta) ? el("div", { "class": "d", k: "f-cobrar" },
         fraseEspera(f.espera_proposta, f.pessoa)) : null,
-      f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, (vencendo(f).length && !f.atrasado ? "Próximo passo: " + f.proximo_rotulo.charAt(0).toLowerCase() + f.proximo_rotulo.slice(1) : rotuloRetorno(f.proximo_rotulo, f.atrasado)) + (f.atrasado ? combinadoPara(f.proximo_data) : "")]) : null]),
+      f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, (vencendo(f).length && !f.atrasado ? "Próximo passo: " + f.proximo_rotulo.charAt(0).toLowerCase() + f.proximo_rotulo.slice(1) : rotuloRetorno(f.proximo_rotulo, f.atrasado)) + (f.atrasado ? combinadoPara(f.proximo_data) : "")]) : null,
+      /* revisor (20/12): com passo marcado, a proposta sem resposta sumia da ficha; uma linha embaixo, se o passo não for ela */
+      f.proximo_passo && f.espera_proposta && quandoCobrar(f.espera_proposta) && !/proposta|or[cç]amento|tabela/i.test(f.proximo_passo) ?
+        el("div", { "class": "d", k: "f-cobrar-tambem" }, "Também: proposta sem resposta, " + (VERBO_ESPERA[f.espera_proposta.acao] || "cobrar") + " " + quandoCobrar(f.espera_proposta)) : null]),
       f.passo_seguinte ? el("div", { "class": "passo-seguinte", k: "f-seguinte" }, [
         el("p", null, ["Próximo passo sugerido, para " + f.passo_seguinte.data_rotulo + ": ", el("b", { text: f.passo_seguinte.passo })]),
         botao("Lembrar em " + f.passo_seguinte.data_rotulo, { "class": "bt contorno pequeno", k: "f-seguinte-marcar", "aria-label": "Lembrar em " + f.passo_seguinte.data_rotulo + ": " + f.passo_seguinte.passo },

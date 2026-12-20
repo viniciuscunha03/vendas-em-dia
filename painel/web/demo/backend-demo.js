@@ -1144,7 +1144,7 @@
       ultimo_dia: ult ? ddmm(ult) : "", /* 11/12 (vendedora, 10h08): a ficha diz a data do último contato, da mesma conta da lista */
       encerrado: c.etapa === "Encerrado" || naoChamar, nao_chamar: naoChamar,
       novo: !!(base && base.novo),
-      espera_proposta: passo ? null : esperaDaProposta(c) };  /* sobra de 19/12, igual ao servidor */
+      espera_proposta: esperaDaProposta(c) };  /* sobra de 19/12, igual ao servidor (com passo marcado também, revisor 20/12) */
   }
   function clientes(q) {
     q = semAcento(q).trim();
