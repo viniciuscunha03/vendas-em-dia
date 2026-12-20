@@ -914,7 +914,8 @@ class Reunioes:
             raise Erro("O próximo passo mudou. Confira na ficha.", 409)
         kid = corpo.get("combinado_id")
         k = self.reg.um("combinados", kid) if kid else None
-        if kid and (not k or k["contato_id"] != cid or k["cumprido"]):
+        # revisor (20/12): só o combinado que a pergunta oferece (o de falta_cumprir), nunca outro aberto do cliente
+        if kid and (not k or k["contato_id"] != cid or k["cumprido"] or (self.falta_cumprir(cid) or {}).get("id") != kid):
             raise Erro("O combinado mudou. Confira na ficha.", 409)
         feito = ["o problema"]
         with self.reg.grupo("Resolvido junto"):

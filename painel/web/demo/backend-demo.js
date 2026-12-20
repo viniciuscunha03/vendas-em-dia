@@ -2841,7 +2841,7 @@
     var passo = b.passo || "";
     if (passo && passo !== proximoDoCliente(c)[0]) throw new Erro("O próximo passo mudou. Confira na ficha.", 409);
     var kid = b.combinado_id, k = kid ? um("combinados", kid) : null;
-    if (kid && (!k || k.contato_id !== cid || k.cumprido)) throw new Erro("O combinado mudou. Confira na ficha.", 409);
+    if (kid && (!k || k.contato_id !== cid || k.cumprido || (faltaCumprir(cid) || {}).id !== kid)) throw new Erro("O combinado mudou. Confira na ficha.", 409);
     var feito = ["o problema"];
     grupo("Resolvido junto", function () {
       resolverProblema(prob.id, { resolvido: true });

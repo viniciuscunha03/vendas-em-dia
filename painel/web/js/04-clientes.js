@@ -158,7 +158,7 @@ function blocoProblema(f, naPergunta) {
        celular sem empurrar o Registrar contato para fora da primeira tela (test_antes_de_ligar) */
     naPergunta ? null : botao([icone("check", 18), "Resolvido"], { "class": "bt quieto pequeno", k: "f-resolvido", "aria-label": "Problema resolvido: " + p.texto },
       function () { agir("POST", "/api/problemas/" + p.id, { resolvido: true }); }),
-    el("p", { "class": "tx-prob", text: p.texto })]) : null;
+    naPergunta ? null : el("p", { "class": "tx-prob", text: p.texto })]) : null;  /* com a pergunta única, o texto não repete (usuária de teste, 20/12) */
 }
 /* usuária de teste (15/12): "Por que falar hoje e embaixo Amanhã, é hoje ou amanhã?". Só diz hoje quando há motivo hoje. */
 function motivoHoje(f) { return !!(vencendo(f).length || f.nota_baixa || f.problema_aberto || f.espera || f.atrasado || f.proximo_rotulo === "Hoje"); }
@@ -177,7 +177,7 @@ function itensJunto(f) {
   return { passo: passo, combinado: k && k.texto !== passo ? k : null };
 }
 function perguntaJunto(f, j) {
-  var p = f.problema_aberto, antes = CUMPRIR;
+  var p = f.problema_aberto;
   return el("div", { "class": "cumprir-junto", k: "f-junto", role: "group", "aria-label": "O que você fez resolve tudo isto?" }, [
     el("p", { text: "O que você fez agora resolve tudo isto?" }),
     el("ul", { "class": "junto-l" }, [el("li", null, ["Problema: ", el("b", { text: p.texto })]),
@@ -186,8 +186,11 @@ function perguntaJunto(f, j) {
     el("div", { "class": "cumprir-bts" }, [
       botao([icone("check", 18), "Resolvi tudo"], { "class": "bt contorno pequeno", k: "f-junto-sim" }, function () {
         agir("POST", "/api/clientes/" + f.id + "/resolver-junto", { problema_id: p.id, passo: j.passo, combinado_id: j.combinado ? j.combinado.id : null }); }),
+      /* usuária de teste (20/12: "já respondi que só o problema, por que perguntar do passo de novo?"): fecha só o problema e
+         não pergunta mais nada; o aviso lembra o combinado que segue aberto (sobra do revisor) */
       botao("Só o problema", { "class": "bt quieto pequeno", k: "f-junto-problema", "aria-label": "Só o problema resolvido: " + p.texto }, function () {
-        agir("POST", "/api/problemas/" + p.id, { resolvido: true }).then(function () { if (antes && antes.passo) { CUMPRIR = antes; atualizar(); } }); }),
+        api("POST", "/api/problemas/" + p.id, { resolvido: true }).then(function (r) { CUMPRIR = null; avisar(r.mensagem, !!r.desfazer); return atualizar(); },
+          function (e) { avisar(e.message, false); }); }),
       botao("Ainda não", { "class": "bt quieto pequeno", k: "f-junto-nao" }, function () { CUMPRIR = null; atualizar(); })])]);
 }
 function blocoPorQue(f, escreveu) {

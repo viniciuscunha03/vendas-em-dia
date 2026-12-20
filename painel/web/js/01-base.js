@@ -580,11 +580,15 @@ function totalTarefas(c) { return c.urgente + c.hoje + c.extra; }
 /* depois de cada ação: contadores e tela de novo, devolvendo o foco ao mesmo controle */
 function atualizar() {
   var ativo = document.activeElement, k = ativo && ativo.dataset ? ativo.dataset.k : null, y = window.scrollY;
+  var juntoAntes = !!document.querySelector("[data-k=f-junto]");
   return api("GET", "/api/contadores").then(function (c) {
     ESTADO.contadores = c;
     if (!ESTADO.tela) return;
     return pintar().then(function () {
       window.scrollTo(0, y);
+      /* revisor e usuária de teste (20/12): no celular a pergunta única nascia sob o topo fixo; ela aparece inteira, abaixo dele */
+      var junto = !juntoAntes && document.querySelector("[data-k=f-junto]");
+      if (junto && junto.getBoundingClientRect().top < 140) junto.scrollIntoView({ block: "start" });
       subirTorrada();
       if (k && !(FOLHA && FOLHA.open)) { var a = document.querySelector("[data-k='" + k.replace(/['\\]/g, "") + "']"); if (a) a.focus({ preventScroll: true }); }
     });

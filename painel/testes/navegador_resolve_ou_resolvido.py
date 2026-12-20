@@ -50,6 +50,11 @@ def rodar(b, largo, falhas):
         conferir(pg.locator(sel).bounding_box()["height"] >= 44, "toque menor que 44 px: " + sel)
     vis = pg.evaluate("""() => { var r = document.querySelector('[data-k=f-junto-sim]').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }""")
     conferir(vis, "o Resolvi tudo não fica à vista depois do Mandei")
+    # revisor (20/12): no celular a pergunta nascia sob o topo fixo; o ponto do meio da frase tem de ser a própria frase
+    frase = pg.evaluate("""() => { var p = document.querySelector('[data-k=f-junto] > p'), r = p.getBoundingClientRect(),
+        t = document.elementFromPoint(r.left + 20, r.top + r.height / 2); return !!t && p.contains(t); }""")
+    conferir(frase, "a pergunta fica escondida (sob o topo ou fora da tela) depois do Mandei")
+    conferir(pg.locator("[data-k=f-problema-aberto] .tx-prob").count() == 0, "o texto do problema aparece duas vezes")
     conferir(pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "a ficha rola de lado")
     pg.screenshot(path="/tmp/junto-%s.png" % nome)
     pg.click("[data-k=f-junto-sim]")
@@ -65,8 +70,11 @@ def rodar(b, largo, falhas):
     pg = c.new_page()
     mandar_whatsapp(pg)
     pg.click("[data-k=f-junto-problema]")
-    pg.wait_for_selector("[data-k=f-passo-feito]")
+    pg.wait_for_function("!document.querySelector('[data-k=f-junto]')")
     conferir(pg.locator("[data-k=f-problema-aberto]").count() == 0, "Só o problema não fechou o problema")
+    # usuária de teste (20/12): depois do Só o problema, nenhuma pergunta a mais; o aviso lembra o combinado aberto
+    conferir(pg.locator("[data-k=f-passo-feito]").count() == 0 and pg.locator("[data-k=f-cumprir]").count() == 0, "Só o problema ainda faz outra pergunta")
+    conferir("Ainda aberto: Verificar a entrega atrasada" in pg.inner_text("body"), "o aviso não lembra o combinado aberto")
     c.close()
     conferir(not erros, "erros no console: %s" % erros)
     conferir(not fora, "pedidos para fora: %s" % fora)

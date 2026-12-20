@@ -65,6 +65,16 @@ class TestResolverJunto(unittest.TestCase):
         self.assertEqual(st, 409, r)
         self.assertEqual(ficha(p)["problema_aberto"]["id"], 15)
 
+    def test_so_o_combinado_da_pergunta(self):
+        """Revisor (20/12): outro combinado aberto do cliente (do lado dele) não fecha por aqui."""
+        p = apoio.painel()
+        with p.reg.grupo("Combinado do cliente"):
+            dele = p.reg.inserir("combinados", {"contato_id": 1, "quem": "Cliente", "tipo": "tarefa", "texto": "Mandar o comprovante", "data": "",
+                                                "cumprido": 0, "cumprido_em": "", "cobrado_em": "", "criado_em": "2026-12-01T10:00"})
+        st, r = chamar(p, "POST", "/api/clientes/1/resolver-junto", {"problema_id": 15, "passo": PASSO, "combinado_id": dele})
+        self.assertEqual(st, 409, r)
+        self.assertEqual(ficha(p)["problema_aberto"]["id"], 15)
+
     @unittest.skipUnless(shutil.which("node"), "Node não instalado")
     def test_demonstracao_igual(self):
         passos = [["GET", "/api/clientes/1"], ["POST", "/api/clientes/1/resolver-junto", {"problema_id": 15, "passo": "x", "combinado_id": 1}],

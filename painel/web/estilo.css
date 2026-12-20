@@ -1282,6 +1282,7 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
 .cumprir-junto,.passo-seguinte{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e2) var(--e3);background:var(--fundo);border-radius:calc(var(--raio) - 4px);padding:var(--e3);margin-bottom:var(--e3)}
 .cumprir-junto p,.passo-seguinte p{flex:1 1 200px}
 .cumprir-junto p.nota{flex-basis:100%;margin:0}
+.cumprir-junto[data-k=f-junto]{scroll-margin-top:140px}
 .cumprir-junto[data-k=f-junto]>p{flex-basis:100%;margin:0}
 .cumprir-junto .junto-l{flex-basis:100%;margin:0;padding-left:var(--e4);display:grid;gap:var(--e1)}
 .cl-outros svg{flex:none;color:var(--suave)}

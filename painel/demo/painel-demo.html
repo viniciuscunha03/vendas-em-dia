@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hUip/B6y896fHahbB2CsaP/zvAsCPmKymIMgzvtyDxo='; style-src 'sha256-O8aAyWbhDESjEHXKzguwOE3QcMdSF8GECw85uekKBlU='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-yuw1ejUUIcCVnQwAIlCZBdpSf3GQO7z+XsSBSAfScnU='; style-src 'sha256-lMct39pmDvrLNj+pjdor+9es7qoL3Ji8xAl7SI8EkqY='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -1292,6 +1292,7 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
 .cumprir-junto,.passo-seguinte{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e2) var(--e3);background:var(--fundo);border-radius:calc(var(--raio) - 4px);padding:var(--e3);margin-bottom:var(--e3)}
 .cumprir-junto p,.passo-seguinte p{flex:1 1 200px}
 .cumprir-junto p.nota{flex-basis:100%;margin:0}
+.cumprir-junto[data-k=f-junto]{scroll-margin-top:140px}
 .cumprir-junto[data-k=f-junto]>p{flex-basis:100%;margin:0}
 .cumprir-junto .junto-l{flex-basis:100%;margin:0;padding-left:var(--e4);display:grid;gap:var(--e1)}
 .cl-outros svg{flex:none;color:var(--suave)}
@@ -4204,7 +4205,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var passo = b.passo || "";
     if (passo && passo !== proximoDoCliente(c)[0]) throw new Erro("O próximo passo mudou. Confira na ficha.", 409);
     var kid = b.combinado_id, k = kid ? um("combinados", kid) : null;
-    if (kid && (!k || k.contato_id !== cid || k.cumprido)) throw new Erro("O combinado mudou. Confira na ficha.", 409);
+    if (kid && (!k || k.contato_id !== cid || k.cumprido || (faltaCumprir(cid) || {}).id !== kid)) throw new Erro("O combinado mudou. Confira na ficha.", 409);
     var feito = ["o problema"];
     grupo("Resolvido junto", function () {
       resolverProblema(prob.id, { resolvido: true });
@@ -5227,11 +5228,15 @@ function totalTarefas(c) { return c.urgente + c.hoje + c.extra; }
 /* depois de cada ação: contadores e tela de novo, devolvendo o foco ao mesmo controle */
 function atualizar() {
   var ativo = document.activeElement, k = ativo && ativo.dataset ? ativo.dataset.k : null, y = window.scrollY;
+  var juntoAntes = !!document.querySelector("[data-k=f-junto]");
   return api("GET", "/api/contadores").then(function (c) {
     ESTADO.contadores = c;
     if (!ESTADO.tela) return;
     return pintar().then(function () {
       window.scrollTo(0, y);
+      /* revisor e usuária de teste (20/12): no celular a pergunta única nascia sob o topo fixo; ela aparece inteira, abaixo dele */
+      var junto = !juntoAntes && document.querySelector("[data-k=f-junto]");
+      if (junto && junto.getBoundingClientRect().top < 140) junto.scrollIntoView({ block: "start" });
       subirTorrada();
       if (k && !(FOLHA && FOLHA.open)) { var a = document.querySelector("[data-k='" + k.replace(/['\\]/g, "") + "']"); if (a) a.focus({ preventScroll: true }); }
     });
@@ -6688,7 +6693,7 @@ function blocoProblema(f, naPergunta) {
        celular sem empurrar o Registrar contato para fora da primeira tela (test_antes_de_ligar) */
     naPergunta ? null : botao([icone("check", 18), "Resolvido"], { "class": "bt quieto pequeno", k: "f-resolvido", "aria-label": "Problema resolvido: " + p.texto },
       function () { agir("POST", "/api/problemas/" + p.id, { resolvido: true }); }),
-    el("p", { "class": "tx-prob", text: p.texto })]) : null;
+    naPergunta ? null : el("p", { "class": "tx-prob", text: p.texto })]) : null;  /* com a pergunta única, o texto não repete (usuária de teste, 20/12) */
 }
 /* usuária de teste (15/12): "Por que falar hoje e embaixo Amanhã, é hoje ou amanhã?". Só diz hoje quando há motivo hoje. */
 function motivoHoje(f) { return !!(vencendo(f).length || f.nota_baixa || f.problema_aberto || f.espera || f.atrasado || f.proximo_rotulo === "Hoje"); }
@@ -6707,7 +6712,7 @@ function itensJunto(f) {
   return { passo: passo, combinado: k && k.texto !== passo ? k : null };
 }
 function perguntaJunto(f, j) {
-  var p = f.problema_aberto, antes = CUMPRIR;
+  var p = f.problema_aberto;
   return el("div", { "class": "cumprir-junto", k: "f-junto", role: "group", "aria-label": "O que você fez resolve tudo isto?" }, [
     el("p", { text: "O que você fez agora resolve tudo isto?" }),
     el("ul", { "class": "junto-l" }, [el("li", null, ["Problema: ", el("b", { text: p.texto })]),
@@ -6716,8 +6721,11 @@ function perguntaJunto(f, j) {
     el("div", { "class": "cumprir-bts" }, [
       botao([icone("check", 18), "Resolvi tudo"], { "class": "bt contorno pequeno", k: "f-junto-sim" }, function () {
         agir("POST", "/api/clientes/" + f.id + "/resolver-junto", { problema_id: p.id, passo: j.passo, combinado_id: j.combinado ? j.combinado.id : null }); }),
+      /* usuária de teste (20/12: "já respondi que só o problema, por que perguntar do passo de novo?"): fecha só o problema e
+         não pergunta mais nada; o aviso lembra o combinado que segue aberto (sobra do revisor) */
       botao("Só o problema", { "class": "bt quieto pequeno", k: "f-junto-problema", "aria-label": "Só o problema resolvido: " + p.texto }, function () {
-        agir("POST", "/api/problemas/" + p.id, { resolvido: true }).then(function () { if (antes && antes.passo) { CUMPRIR = antes; atualizar(); } }); }),
+        api("POST", "/api/problemas/" + p.id, { resolvido: true }).then(function (r) { CUMPRIR = null; avisar(r.mensagem, !!r.desfazer); return atualizar(); },
+          function (e) { avisar(e.message, false); }); }),
       botao("Ainda não", { "class": "bt quieto pequeno", k: "f-junto-nao" }, function () { CUMPRIR = null; atualizar(); })])]);
 }
 function blocoPorQue(f, escreveu) {
