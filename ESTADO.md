@@ -1,42 +1,39 @@
 # Estado da fábrica: Vendas em Dia
 
-Última atualização: 20/12/2026, no fechamento da sessão das 04h (às 07h13). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
+Última atualização: 20/12/2026, no fechamento da sessão das 10h (às 11h10). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
 
 ## Esperando o Vini (aprovar ou devolver na Sala)
 
-- Da sessão das 04h de 20/12 (tudo aprovado pelo revisor; tela Clientes, salvo onde diz):
-  - Tarefa 18: depois de enviar a proposta, a ficha e a lista dizem "Esperando a proposta" e o dia em que Tarefas vai cobrar, rever a vencida ou perguntar se encerra; no dia, onde fica em Tarefas. Com passo marcado, a ficha e a lista também lembram a proposta sem resposta.
-  - Tarefa 18: cobranças mais naturais (WhatsApp): da segunda em diante não se apresenta de novo; a base diz qual cobrança é; o Mandei diz "cobrança 2 de 3"; perto de vencer, o dia da semana; no dia do envio, só avisa que saiu (se o e-mail saiu). Usuária de teste: nota 5 (antes 3).
-  - Tarefa 18: mensagem do problema diz qual pedido; recusada só põe "Parado" em quem já comprou; passo com outra coisa junto não some; teto do valor final para negócio de valor zero; chave Pix com grupo de letras no meio trava. Na Caixa, o aviso do rascunho não corta mais em 320 px.
-  - Tarefa 12: na ficha com problema aberto, uma pergunta só, com o que fecha junto; "Resolvi tudo" fecha problema, passo e combinado num toque, com Desfazer. Usuária de teste: nota 4.
-- Da sessão das 10h de 19/12: tarefa 18, texto mudado à mão na Caixa fica guardado; tarefa 12, "Passo feito" no lugar de "Resolve" (Clientes, Caixa, Tarefas; a nota que apontava o Resolvido e o "Ver o problema" saíram hoje com a pergunta única); chave Pix em pedaços.
-- Da sessão das 04h de 19/12: tarefa 18, etapas 4, 6 e 7; tarefa 4, etapas 22, 24, 26 e sobras da 20.
+- Da sessão das 10h de 20/12 (tudo aprovado pelo revisor):
+  - Tarefa 1, etapa 4: o painel do vendedor mudou para dentro do agente (`agente-de-vendas/painel-do-vendedor/`); a trava do agente passa a proteger o registro e as conversas ligadas. Quem já usava o painel move `painel/privado/` uma vez.
+  - Tarefa 18 (Clientes): no Mandei da cobrança, o aviso diz que sem resposta não precisa marcar e quando Tarefas lembra de cobrar. Usuária de teste: nota 4.
+  - Tarefa 12 (Clientes): depois do "Resolvi tudo", a lista mostra a mesma sugestão de passo da ficha, em duas linhas (nota 4); o botão do aviso do Mandei diz "Desfazer o Mandei" (nota 4).
+- Da sessão das 04h de 20/12: tarefa 18 (ficha e lista esperam a proposta; cobranças do WhatsApp mais naturais; mensagem do problema com o pedido; sobras da etapa 6 e da chave Pix); tarefa 12 (pergunta única e "Resolvi tudo").
+- Das sessões de 19/12: tarefa 18, etapas 4, 6 e 7 e texto mudado à mão; tarefa 12, "Passo feito"; tarefa 4, etapas 22, 24, 26 e sobras da 20.
 - Já aprovado por você e ainda fora do main (main parado): tarefas 11, 18 (etapas 1, 2, 3 e 5), 4 (etapas 1 a 21) e 1 (etapas 1, 2, 7 e parte da 5).
 - Fábrica nova no main: você disse sim em 15/12 às 16h01, mas NÃO foi feito (a tarefa agendada proíbe enviar ao main). Combinar numa conversa.
 
 ## Em andamento e onde parou
 
-- Tarefa 18: falta a etapa 8 (Bling real) e, na etapa 1, o envio pelo WhatsApp e o desconto (teto do dono).
-- Tarefa 1: etapa 4 (mudar a pasta `painel/` para dentro do `agente-de-vendas/`) não começou. Atenção: já existe `agente-de-vendas/painel/` (alteracoes.md, ideias.md, versoes); a mudança precisa decidir onde ficam esses arquivos. O resto da 5 está travado (settings.json). A 6 não começou.
-- Tarefa 4: etapa 23 travada numa pergunta abaixo; etapa 25 a fazer. Tarefa 12: falta a etapa 8 (Bling real).
-- Demonstração atualizada no fechamento (versão 1797761610-ca0b, inclui e6c0127). Sala sem mudança de código; sugestões do revisor são as etapas 27 a 29 da tarefa 4.
-- O ramo antigo `proposta-esperando-ficha` segue no GitHub sem uso (apagar ramo foi bloqueado nesta sessão).
+- Tarefa 1: etapa 8 nova (levar a pasta de entrada das conversas para dentro de `privado/`), com plano escrito na lista; até lá a conversa crua fica fora da trava, e o agente é orientado a não ler. Etapa 5 travada no settings.json; 6 a fazer.
+- Tarefa 18: falta a etapa 8 (Bling real) e, na etapa 1, o envio pelo WhatsApp e o desconto (teto do dono). Tarefa 12: falta a etapa 8. Tarefa 4: etapa 23 travada numa pergunta abaixo; 25, 27, 28 e 29 a fazer.
+- Sala e demonstração atualizadas hoje (Sala 1797773304-535b, já no caminho novo da demonstração, a confirmar no navegador do Vini; demonstração 1797775742-39bd).
+- O ramo antigo `proposta-esperando-ficha` segue no GitHub sem uso.
 
 ## Sobras abertas (idade em sessões)
 
-- Depois do "Resolvi tudo", a lista põe o cliente em "Sem próximo passo" enquanto a ficha sugere um passo (0).
-- Logo depois do Mandei, o aviso "Mensagem registrada" com Desfazer aparece junto da pergunta única, e não fica claro o que desfaz (0).
-- WhatsApp: não há como marcar "sem resposta" na folha; o Mandei já conta como cobrança (0).
-- Revisor, pequenas (0): pedido feito no mesmo dia do problema entra na mensagem; com dois negócios, o teto pode vir da proposta do outro; "Mandar tabela depois ligar" sai inteiro; uma resposta dela na conversa da proposta conta como envio do dia; "Pix 7d9f abcd" (grupo de letras no fim) passa; os testes de navegador da lista com a proposta são só em 1280 px; o recuo de 140 px da pergunta única depende da altura do topo.
-- Conversas de proposta de antes de 19/12 não guardam o texto de origem (1, pequeno; dado antigo).
-- Campos de data mês antes do dia no navegador de teste: a confirmar no celular do Vini (4).
-- Fechadas hoje: ficha depois da proposta; pergunta única; mensagem do problema; limites da etapa 6; chave Pix "abcd"; 320 px do rascunho; relógio do menu (conferido, funciona pelo menu).
+- Logo depois de um Mandei comum, o "Resolvi tudo" da pergunta única tem destaque, e "Ainda não" é o mais provável (0; usuária de teste). Atenção: a pergunta pode vir de mensagem, e-mail ou registro; achar de onde antes de mudar o destaque.
+- Tarefas: a linha da cobrança da proposta corta no celular ("como prazo ou...") e o bloco "Propostas em aberto" vem fechado (0; usuária de teste).
+- Ficha: "Lembrar em 11/12" parece alarme, e a linha do tempo diz "Problema resolvido" com a data do problema (0; usuária de teste).
+- Revisor, pequenas: com duas propostas abertas do mesmo cliente, a contagem da cobrança e o dia da próxima podem falar de propostas diferentes (0); pedido feito no mesmo dia do problema entra na mensagem; teto pode vir da proposta do outro negócio; "Mandar tabela depois ligar" sai inteiro; resposta na conversa da proposta conta como envio do dia; "Pix 7d9f abcd" passa; testes da lista com proposta só em 1280 px; recuo de 140 px da pergunta única depende do topo (1).
+- Conversas de proposta de antes de 19/12 não guardam o texto de origem (2, dado antigo). Campos de data mês antes do dia no navegador de teste: a confirmar no celular do Vini (5).
+- Fechadas hoje: "sem resposta" no WhatsApp; lista sem o passo sugerido; Desfazer sem dizer o quê.
 
 ## Próximo objetivo
 
 1. Recados do Vini na Sala (devolução primeiro).
-2. Tarefa 1, etapa 4: primeiro decidir, por escrito no diário, o nome da pasta (conflito com `agente-de-vendas/painel/`), depois mudar em pedaços com os testes. Não mexer em nenhum settings.json.
-3. Sobras de idade 0 acima, a começar pelo "sem resposta" no WhatsApp, com a usuária de teste.
+2. Tarefa 1, etapa 8 (segurança: conversa crua dentro da trava), seguindo o plano da lista.
+3. Sobras de idade 0 acima, com a usuária de teste nos dois tamanhos.
 
 ## Perguntas ao Vini
 
@@ -45,6 +42,6 @@
 
 Na fila, quando abrir vaga: qual é o teto de desconto do dono na proposta (até lá, sem desconto).
 
-Pendente dele, sem pressa: autorizar a conta Google de teste (`painel/docs/conectar-google-teste.md`); liberar no settings.json do agente o programa que confere a análise (a sessão não pode mexer nesse arquivo).
+Pendente dele, sem pressa: autorizar a conta Google de teste (`agente-de-vendas/painel-do-vendedor/docs/conectar-google-teste.md`); liberar no settings.json do agente o programa que confere a análise.
 
-Regras que seguem: enviar ao GitHub só depois da resposta do revisor; nada de hora que ainda não chegou (confira com `TZ=America/Sao_Paulo date` antes de gravar; hoje escapou em seis commits, até 6 minutos, corrigido no fechamento); gravar etapas_total e etapas_concluidas em toda linha do registro; antes de entregar tela, rodar testes/navegador_todos.py numa cópia à parte (git worktree); rode ferramentas/gerar_demo.py e grave a demonstração no mesmo commit; o web/app.js é montado de web/js/ (mude lá); a paridade com a demonstração acha defeitos de verdade (hoje achou um); mexeu na lista, rodar de novo o teste da Sala; o topo da Sala reconhece o fechamento pelo commit que começa com "Fechamento". Publicar exige copiar o arquivo para a pasta de rascunho da sessão.
+Regras que seguem: o painel agora está em `agente-de-vendas/painel-do-vendedor/` (dentro do agente, `painel/` é a outra pasta, do painel do mês); enviar ao GitHub só depois da resposta do revisor; nada de hora que ainda não chegou (o revisor gravou horas à frente hoje; peça a hora real no pedido); gravar etapas_total e etapas_concluidas em toda linha do registro; antes de entregar tela, rodar testes/navegador_todos.py numa cópia à parte (git worktree); rode ferramentas/gerar_demo.py e grave a demonstração no mesmo commit; o web/app.js é montado de web/js/ (mude lá); mexeu na lista, rodar de novo o teste da Sala; o topo da Sala reconhece o fechamento pelo commit que começa com "Fechamento". Mudou caminho que a Sala lê: atualizar a Sala no mesmo minuto do envio. Publicar exige copiar o arquivo para a pasta de rascunho da sessão.
