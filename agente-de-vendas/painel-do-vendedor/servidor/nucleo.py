@@ -1983,7 +1983,10 @@ class Painel(Reunioes):
                 "novo": bool(base and base.get("novo")),
                 # sobra de 19/12: sem próximo passo, a lista e a ficha dizem que espera a proposta e o dia da cobrança
                 # revisor (20/12): com passo marcado também; a ficha lembra a proposta sem resposta abaixo do passo
-                "espera_proposta": self._espera_da_proposta(c)}
+                "espera_proposta": self._espera_da_proposta(c),
+                # sobra de 20/12 (usuária de teste): depois do "Resolvi tudo" a lista dizia "Sem próximo passo" e a ficha
+                # sugeria um; a lista mostra a mesma sugestão, ainda não marcada
+                "passo_sugerido": self.passo_seguinte(c)}
 
     def _contatos_da_base(self, c, linha):
         """11/12 (vendedora, 10h08): o contato da base de clientes que a lista usa como último contato aparece também

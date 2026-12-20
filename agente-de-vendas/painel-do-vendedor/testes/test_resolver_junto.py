@@ -40,6 +40,22 @@ class TestResolverJunto(unittest.TestCase):
         self.assertEqual(f["proximo_passo"], PASSO)
         self.assertTrue([k for k in f["combinados"]["nos"]["abertos"] if k["id"] == 1])
 
+    def test_lista_diz_a_sugestao_que_a_ficha_mostra(self):
+        """Sobra de 20/12 (usuária de teste): depois do "Resolvi tudo", a lista dizia "Sem próximo passo" enquanto a ficha
+        sugeria um passo. A linha da lista traz a mesma sugestão; continua não marcada (ela marca na ficha)."""
+        passos = [["POST", "/api/clientes/1/resolver-junto", {"problema_id": 15, "passo": PASSO, "combinado_id": 1}], ["GET", "/api/clientes"],
+                  ["GET", "/api/clientes/1"]]
+        p = apoio.painel()
+        res = [chamar(p, *x)[1] for x in passos]
+        linha = [c for c in res[1]["clientes"] if c["id"] == 1][0]
+        self.assertEqual(linha["passo_sugerido"], res[2]["passo_seguinte"])
+        self.assertEqual(linha["passo_sugerido"]["data_rotulo"], "11/12")
+        self.assertEqual(linha["proximo_passo"], "")
+        outros = [c for c in res[1]["clientes"] if c["id"] != 1 and c["proximo_passo"]]
+        self.assertTrue(outros and all(c["passo_sugerido"] is None for c in outros))  # com passo marcado, não sugere
+        if shutil.which("node"):
+            self.assertEqual(res, js_passos(passos))
+
     def test_so_problema_e_combinado(self):
         p = apoio.painel()
         st, r = chamar(p, "POST", "/api/clientes/1/resolver-junto", {"problema_id": 15, "passo": "", "combinado_id": 1})

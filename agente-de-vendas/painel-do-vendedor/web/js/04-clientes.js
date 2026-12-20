@@ -29,7 +29,8 @@ function linhaCliente(x, ativa) {
       el("div", { "class": "b", text: (x.nome !== x.pessoa ? x.pessoa + ", " : "") + ultimoContato(x.ultimo_rotulo) }),
       /* usuária de teste (13/12): achado pelo segundo contato, a linha diz por quê */
       x.achado ? el("div", { "class": "b achado", k: "cli-achado:" + x.id, text: x.achado }) : null,
-      el("div", { "class": "b" + (x.atrasado && !x.encerrado ? " atrasado" : "") }, x.encerrado ? "Não chamar" : x.atrasado ? [icone("alerta", 14), linhaAtraso(x)] : (x.proximo_passo || x.proximo_rotulo ? (x.proximo_rotulo ? x.proximo_rotulo + ": " : "Sem data: ") + (x.proximo_passo || "próximo contato") : x.espera_proposta ? linhaEspera(x.espera_proposta) : "Sem próximo passo")),
+      el("div", { "class": "b" + (x.atrasado && !x.encerrado ? " atrasado" : "") }, x.encerrado ? "Não chamar" : x.atrasado ? [icone("alerta", 14), linhaAtraso(x)] : (x.proximo_passo || x.proximo_rotulo ? (x.proximo_rotulo ? x.proximo_rotulo + ": " : "Sem data: ") + (x.proximo_passo || "próximo contato") : x.passo_sugerido ? "Sugestão para " + x.passo_sugerido.data_rotulo + ": " + x.passo_sugerido.passo
+        : x.espera_proposta ? linhaEspera(x.espera_proposta) : "Sem próximo passo")),
       /* usuária de teste (20/12): com passo marcado, a proposta sem resposta sumia da lista; vem depois do passo (revisor) */
       x.proximo_passo && x.espera_proposta && quandoCobrar(x.espera_proposta) && !x.encerrado && !/proposta|or[cç]amento|tabela/i.test(x.proximo_passo) ?
         el("div", { "class": "b", k: "cli-proposta:" + x.id, text: "Proposta sem resposta: " + (VERBO_ESPERA[x.espera_proposta.acao] || "cobrar") + " " + quandoCobrar(x.espera_proposta) }) : null
