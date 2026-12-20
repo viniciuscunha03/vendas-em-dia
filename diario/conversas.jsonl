@@ -722,5 +722,5 @@
 {"data": "2026-12-20", "rodada": "04h", "tarefa": 12, "hora": "04:50", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "texto": "Teste a ficha da Aurora: mande WhatsApp e responda a pergunta única."}
 {"data": "2026-12-20", "rodada": "04h", "tarefa": 12, "hora": "04:52", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 4: um toque fecha tudo; no celular a pergunta fica escondida e o problema se repete."}
 {"data": "2026-12-20", "rodada": "04h", "tarefa": 12, "hora": "05:00", "de": "revisor", "para": "sessao", "tipo": "devolucao", "texto": "Devolvi 37e6fee: pergunta sob o topo fixo no celular, teste não pega, lista desatualizada."}
-{"data": "2026-12-20", "rodada": "04h", "tarefa": 12, "hora": "05:12", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise 3e84cda: pergunta à vista, sem repetir o problema, Só o problema sem nova pergunta."}
+{"data": "2026-12-20", "rodada": "04h", "tarefa": 12, "hora": "05:08", "de": "sessao", "para": "revisor", "tipo": "pedido", "texto": "Revise 3e84cda: pergunta à vista, sem repetir o problema, Só o problema sem nova pergunta."}
 {"data": "2026-12-20", "rodada": "04h", "tarefa": 12, "hora": "05:13", "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado 3e84cda: pergunta à vista no celular, Só o problema sem nova pergunta."}
