@@ -29,6 +29,9 @@ function linhaCliente(x, ativa) {
       el("div", { "class": "b", text: (x.nome !== x.pessoa ? x.pessoa + ", " : "") + ultimoContato(x.ultimo_rotulo) }),
       /* usuária de teste (13/12): achado pelo segundo contato, a linha diz por quê */
       x.achado ? el("div", { "class": "b achado", k: "cli-achado:" + x.id, text: x.achado }) : null,
+      /* usuária de teste (20/12): com passo marcado, a proposta sem resposta sumia da lista */
+      x.proximo_passo && x.espera_proposta && quandoCobrar(x.espera_proposta) && !x.encerrado && !/proposta|or[cç]amento|tabela/i.test(x.proximo_passo) ?
+        el("div", { "class": "b", k: "cli-proposta:" + x.id, text: "Proposta sem resposta: " + (VERBO_ESPERA[x.espera_proposta.acao] || "cobrar") + " " + quandoCobrar(x.espera_proposta) }) : null,
       el("div", { "class": "b" + (x.atrasado && !x.encerrado ? " atrasado" : "") }, x.encerrado ? "Não chamar" : x.atrasado ? [icone("alerta", 14), linhaAtraso(x)] : (x.proximo_passo || x.proximo_rotulo ? (x.proximo_rotulo ? x.proximo_rotulo + ": " : "Sem data: ") + (x.proximo_passo || "próximo contato") : x.espera_proposta ? linhaEspera(x.espera_proposta) : "Sem próximo passo"))
     ]), icone("seta", 18)]));
 }
@@ -220,7 +223,7 @@ function blocoPorQue(f, escreveu) {
       f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, (vencendo(f).length && !f.atrasado ? "Próximo passo: " + f.proximo_rotulo.charAt(0).toLowerCase() + f.proximo_rotulo.slice(1) : rotuloRetorno(f.proximo_rotulo, f.atrasado)) + (f.atrasado ? combinadoPara(f.proximo_data) : "")]) : null,
       /* revisor (20/12): com passo marcado, a proposta sem resposta sumia da ficha; uma linha embaixo, se o passo não for ela */
       f.proximo_passo && f.espera_proposta && quandoCobrar(f.espera_proposta) && !/proposta|or[cç]amento|tabela/i.test(f.proximo_passo) ?
-        el("div", { "class": "d", k: "f-cobrar-tambem" }, "Também: proposta sem resposta, " + (VERBO_ESPERA[f.espera_proposta.acao] || "cobrar") + " " + quandoCobrar(f.espera_proposta)) : null]),
+        el("div", { "class": "d", k: "f-cobrar-tambem" }, "Também: proposta sem resposta; Tarefas lembra de " + (VERBO_ESPERA[f.espera_proposta.acao] || "cobrar") + " " + quandoCobrar(f.espera_proposta)) : null]),
       f.passo_seguinte ? el("div", { "class": "passo-seguinte", k: "f-seguinte" }, [
         el("p", null, ["Próximo passo sugerido, para " + f.passo_seguinte.data_rotulo + ": ", el("b", { text: f.passo_seguinte.passo })]),
         botao("Lembrar em " + f.passo_seguinte.data_rotulo, { "class": "bt contorno pequeno", k: "f-seguinte-marcar", "aria-label": "Lembrar em " + f.passo_seguinte.data_rotulo + ": " + f.passo_seguinte.passo },
