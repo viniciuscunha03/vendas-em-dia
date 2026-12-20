@@ -3185,7 +3185,7 @@
       var p = i < ps.length ? ps[i] : "";
       if (/^(?=.*[0-9])[0-9A-Fa-f-]+$/.test(p) && (/^[0-9]+[dD]+$/.test(p) || p.replace(/-/g, "").length < 4)) continue;
       if (/^(?=.*[0-9])[0-9A-Fa-f-]+$/.test(p)) { junto += p.replace(/-/g, ""); continue; }
-      if (junto && /^[A-Fa-f]{4}$/.test(p)) { junto += p; continue; }  /* igual ao servidor: grupo só de letras no meio da chave */
+      if (/^[A-Fa-f]{4}$/.test(p) && /[A-Za-z]/.test(junto) && i + 1 < ps.length && /^(?=.*[0-9])[0-9A-Fa-f-]+$/.test(ps[i + 1])) { junto += p; continue; }  /* igual ao servidor: só entre dois pedaços de chave */
       if (junto.length >= 8 && (junto.match(/[0-9]/g) || []).length >= 3 && /[A-Za-z]/.test(junto)) return true;
       junto = "";
     }

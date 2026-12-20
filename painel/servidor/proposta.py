@@ -145,16 +145,20 @@ def _parece_chave(palavra):
 def _chave_em_pedacos(palavras):
     """Pedaços seguidos só de 0 a 9, a a f e hífen, cada um com número, que juntos dão 8 ou mais, com 3 números e 1 letra.
     Prazo com d ("30dd", "15d") e pedaço curto, de menos de 4 ("30", "1a"), são pulados sem zerar (revisor, 19/12:
-    "30dd 60dd 90dd" e "30 60 90 1a parcela" travavam). Grupo de 4 só de letras de a a f ("abcd") no meio da sequência conta junto (sobra de 19/12); sozinho, ou no começo, não.
+    "30dd 60dd 90dd" e "30 60 90 1a parcela" travavam). Grupo de 4 só de letras de a a f ("abcd") entre dois pedaços de chave, com letra no de antes, conta junto (sobra de 19/12);
+    "1500 cada" não.
     Igual na demonstração."""
     junto = ""
-    for p in palavras + [""]:
+    palavras = palavras + [""]
+    for i, p in enumerate(palavras):
         if _PEDACO_HEX.match(p) and (_PRAZO_D.match(p) or len(p.replace("-", "")) < 4):
             continue
         if _PEDACO_HEX.match(p):
             junto += p.replace("-", "")
             continue
-        if junto and _GRUPO_LETRAS.match(p):  # sobra de 19/12: "7d9f abcd 8b6a", grupo só de letras no meio da chave
+        # sobra de 19/12: "7d9f abcd 8b6a", grupo só de letras no meio da chave; só entre dois pedaços de chave e com letra no
+        # de antes (revisor, 20/12: "3 boletos de 1500 cada" travava)
+        if _GRUPO_LETRAS.match(p) and any(ch.isalpha() for ch in junto) and i + 1 < len(palavras) and _PEDACO_HEX.match(palavras[i + 1]):
             junto += p
             continue
         if len(junto) >= 8 and sum(ch.isdigit() for ch in junto) >= 3 and any(ch.isalpha() for ch in junto):

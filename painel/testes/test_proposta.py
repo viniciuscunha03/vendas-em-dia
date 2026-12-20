@@ -146,7 +146,8 @@ class TestCondicoes(unittest.TestCase):
                    "Boleto 30-60-90DDL", "1x-2x-3x no cartão", "Com NF-e123456", "Boleto 30 60 90 dias", "Cartão em 2 x de 10",
                    "Boleto 30dd 60dd 90dd", "30DD 60DD 90DD", "Boleto 7dd 14dd 21dd", "30d 60d 90d", "entrada 30% + 30dd 60dd",
                    "Boleto 30 60 90 1a parcela", "Boleto 1a 30 2a 60 3a 90", "Boleto 30 60 90 2a via",
-                   "Boleto 15d cafe 30d", "Boleto 30 dias, face a face"):  # sobra de 19/12: palavra de a a f sozinha não é chave  # revisor (19/12)  # revisor (18/12): prazo escrito junto não é chave  # revisor (18/12): data não é chave Pix
+                   "Boleto 15d cafe 30d", "Boleto 30 dias, face a face", "3 boletos de 1500 cada", "Boleto 2x 1620 cada",
+                   "Pix 2000 cada parcela", "Cartão 3x 1000 cada"):  # revisor (20/12)  # sobra de 19/12: palavra de a a f sozinha não é chave  # revisor (19/12)  # revisor (18/12): prazo escrito junto não é chave  # revisor (18/12): data não é chave Pix
             self.assertEqual(chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento=ok))[0], 200, ok)
 
     def test_rascunho_vencido_nao_fica_pronto(self):
@@ -299,6 +300,7 @@ class TestIgualNaDemonstracao(unittest.TestCase):
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="Pix 7d9f 1234 3c2e")],
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="Pix 7d9f abcd 8b6a")],
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="Boleto 15d cafe 30d")],
+                  ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="Pix 2000 cada parcela")],
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="Boleto 1a 30 2a 60 3a 90")],
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="  Boleto   em 28 dias. ")], ["GET", "/api/clientes/1/proposta"],
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, itens=[{"codigo": "SC-03", "quantidade": 1}])], ["GET", "/api/clientes/1/proposta"],
