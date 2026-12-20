@@ -1201,6 +1201,11 @@
     var esp = esperaDe(cid);
     var tarefas = linha.filter(function (x) { return x.tipo === "tarefa" && !x.feito && !deComb[x.id] && !(esp && x.id === esp.tarefa_id); });
     var ult = ps.length ? ps[ps.length - 1] : null;
+    if (l.espera_proposta && l.espera_proposta.cobrar_em === hoje()) {  /* igual ao servidor: em que parte de Tarefas está a cobrança */
+      var dia = itensDoDia(), onde = "";
+      Object.keys(dia).forEach(function (k) { var x = dia[k]; if (!onde && x.item.acao.contato_id === cid && x.item.motivo.indexOf("Proposta") >= 0) onde = x.bloco.titulo; });
+      l = Object.assign({}, l, { espera_proposta: Object.assign({}, l.espera_proposta, { onde: onde }) });
+    }
     return Object.assign(l, { proposta: propostaDaFicha(cid), cargo: c.cargo, email: c.email, telefone: c.telefone, cidade: c.cidade, empresa: e ? { id: e.id, nome: e.nome } : null, negocios: negs,
       pedidos: { total_12m: total, total_rotulo: dinheiro(total), quantidade: ano.length,
         ultimo: ult ? { data: ult.data, data_rotulo: ddmmaaaa(ult.data), valor_rotulo: dinheiro(ult.valor), dias: diasEntre(ult.data, h), itens: JSON.parse(ult.itens) } : null,

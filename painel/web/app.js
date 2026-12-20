@@ -1904,7 +1904,7 @@ function quandoCobrar(e) { var r = e && e.cobrar_rotulo; return !r ? "" : r === 
 var VERBO_ESPERA = { cobrar: "cobrar", rever: "rever a proposta", decidir: "decidir se encerra" };
 function linhaEspera(e) { var q = quandoCobrar(e); return "Esperando a proposta" + (q ? ", " + (VERBO_ESPERA[e.acao] || "cobrar") + " " + q : ""); }
 function fraseEspera(e, pessoa) {
-  var q = quandoCobrar(e), hoje = e.cobrar_rotulo === "Hoje", onde = "em Tarefas, em Propostas em aberto", quem = String(pessoa || "").split(" ")[0] || "o cliente";
+  var q = quandoCobrar(e), hoje = e.cobrar_rotulo === "Hoje", onde = "em Tarefas" + (e.onde ? ", em " + e.onde : ""), quem = String(pessoa || "").split(" ")[0] || "o cliente";
   if (e.acao === "rever") return hoje ? "A proposta venceu: reveja hoje " + onde : "Sem resposta, Tarefas pede " + q + " para rever a proposta vencida";
   if (e.acao === "decidir") return hoje ? "Três cobranças sem resposta: decida hoje se encerra, " + onde : "Três cobranças sem resposta: Tarefas pergunta " + q + " se encerra";
   return hoje ? "A cobrança está hoje " + onde : "Se " + quem + " não responder, a cobrança aparece em Tarefas " + q;

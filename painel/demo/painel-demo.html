@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9CASAmDdDAev/QCbFu439SEMB/GjKLMOZl9ud+aKshc='; style-src 'sha256-lMct39pmDvrLNj+pjdor+9es7qoL3Ji8xAl7SI8EkqY='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-J5VY2XmpOyEIwo1y06CGzqhsAFLurLojHlRIOieU4lc='; style-src 'sha256-lMct39pmDvrLNj+pjdor+9es7qoL3Ji8xAl7SI8EkqY='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2565,6 +2565,11 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var esp = esperaDe(cid);
     var tarefas = linha.filter(function (x) { return x.tipo === "tarefa" && !x.feito && !deComb[x.id] && !(esp && x.id === esp.tarefa_id); });
     var ult = ps.length ? ps[ps.length - 1] : null;
+    if (l.espera_proposta && l.espera_proposta.cobrar_em === hoje()) {  /* igual ao servidor: em que parte de Tarefas está a cobrança */
+      var dia = itensDoDia(), onde = "";
+      Object.keys(dia).forEach(function (k) { var x = dia[k]; if (!onde && x.item.acao.contato_id === cid && x.item.motivo.indexOf("Proposta") >= 0) onde = x.bloco.titulo; });
+      l = Object.assign({}, l, { espera_proposta: Object.assign({}, l.espera_proposta, { onde: onde }) });
+    }
     return Object.assign(l, { proposta: propostaDaFicha(cid), cargo: c.cargo, email: c.email, telefone: c.telefone, cidade: c.cidade, empresa: e ? { id: e.id, nome: e.nome } : null, negocios: negs,
       pedidos: { total_12m: total, total_rotulo: dinheiro(total), quantidade: ano.length,
         ultimo: ult ? { data: ult.data, data_rotulo: ddmmaaaa(ult.data), valor_rotulo: dinheiro(ult.valor), dias: diasEntre(ult.data, h), itens: JSON.parse(ult.itens) } : null,
@@ -6592,7 +6597,7 @@ function quandoCobrar(e) { var r = e && e.cobrar_rotulo; return !r ? "" : r === 
 var VERBO_ESPERA = { cobrar: "cobrar", rever: "rever a proposta", decidir: "decidir se encerra" };
 function linhaEspera(e) { var q = quandoCobrar(e); return "Esperando a proposta" + (q ? ", " + (VERBO_ESPERA[e.acao] || "cobrar") + " " + q : ""); }
 function fraseEspera(e, pessoa) {
-  var q = quandoCobrar(e), hoje = e.cobrar_rotulo === "Hoje", onde = "em Tarefas, em Propostas em aberto", quem = String(pessoa || "").split(" ")[0] || "o cliente";
+  var q = quandoCobrar(e), hoje = e.cobrar_rotulo === "Hoje", onde = "em Tarefas" + (e.onde ? ", em " + e.onde : ""), quem = String(pessoa || "").split(" ")[0] || "o cliente";
   if (e.acao === "rever") return hoje ? "A proposta venceu: reveja hoje " + onde : "Sem resposta, Tarefas pede " + q + " para rever a proposta vencida";
   if (e.acao === "decidir") return hoje ? "Três cobranças sem resposta: decida hoje se encerra, " + onde : "Três cobranças sem resposta: Tarefas pergunta " + q + " se encerra";
   return hoje ? "A cobrança está hoje " + onde : "Se " + quem + " não responder, a cobrança aparece em Tarefas " + q;

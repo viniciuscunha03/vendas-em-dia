@@ -40,7 +40,11 @@ class TestFichaEsperaAProposta(unittest.TestCase):
         self.assertEqual(espera(p)["cobrar_rotulo"], "Amanhã")
         chamar(p, "POST", "/api/relogio", {"dias": 7})
         self.assertIn(12, propostas(chamar(p, "GET", "/api/hoje")[1]))
-        self.assertEqual(espera(p)["cobrar_rotulo"], "Hoje")
+        e = espera(p)
+        self.assertEqual(e["cobrar_rotulo"], "Hoje")
+        # revisor (20/12): no dia, a ficha diz em que parte de Tarefas está a cobrança
+        self.assertEqual(e["onde"], "Propostas em aberto")
+        self.assertNotIn("onde", linha(p)["espera_proposta"])
 
     def test_perto_de_vencer_a_cobranca_vem_antes(self):
         p = apoio.painel()

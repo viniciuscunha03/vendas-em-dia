@@ -2068,6 +2068,11 @@ class Painel(Reunioes):
                    and not (esp and x["id"] == esp["tarefa_id"])]
         convs = [{"id": i, "assunto": self.reg.um("conversas", i)["assunto"]} for i in self.reg.associados("contato", cid, "conversa")]
         # usuária de teste (18/12): a ficha não dizia que havia proposta começada, nem que ela já tinha saído
+        # revisor (20/12): no dia da cobrança, a ficha diz em que parte de Tarefas ela está (a proposta pode ir junto de outra linha)
+        if l["espera_proposta"] and l["espera_proposta"]["cobrar_em"] == hoje:
+            onde = next((b["titulo"] for b, it in self._itens_do_dia().values()
+                         if it["acao"].get("contato_id") == cid and "Proposta" in it["motivo"]), "")
+            l = dict(l, espera_proposta=dict(l["espera_proposta"], onde=onde))
         return dict(l, proposta=self._proposta_da_ficha(cid), cargo=c["cargo"], email=c["email"], telefone=c["telefone"], cidade=c["cidade"],
                     empresa={"id": e["id"], "nome": e["nome"]} if e else None, negocios=negs,
                     pedidos={"total_12m": total, "total_rotulo": u.dinheiro(total), "quantidade": len(ano),
