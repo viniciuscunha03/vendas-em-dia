@@ -901,6 +901,33 @@ class Reunioes:
         cid = self.reg.primeiro("atividade", aid, "contato")
         return dict(r, cumprir=self.falta_cumprir(cid)) if sim and cid else r
 
+    def resolver_junto(self, cid, corpo):
+        """Sobra de 19/12 (usuária de teste: "três perguntas sobre a mesma coisa"): com o problema aberto, a ficha pergunta uma
+        vez só e "Resolvi tudo" fecha o problema, o próximo passo e o combinado que ela viu na pergunta, num passo só do
+        Desfazer. Cada um é conferido de novo aqui: o que mudou desde a pergunta não fecha. Igual na demonstração."""
+        c = self.contato(cid)
+        prob = self.problema_aberto(cid)
+        if not prob or prob["id"] != corpo.get("problema_id"):
+            raise Erro("O problema mudou. Confira na ficha.", 409)
+        passo = corpo.get("passo") or ""
+        if passo and passo != self.proximo_do_cliente(c)[0]:
+            raise Erro("O próximo passo mudou. Confira na ficha.", 409)
+        kid = corpo.get("combinado_id")
+        k = self.reg.um("combinados", kid) if kid else None
+        if kid and (not k or k["contato_id"] != cid or k["cumprido"]):
+            raise Erro("O combinado mudou. Confira na ficha.", 409)
+        feito = ["o problema"]
+        with self.reg.grupo("Resolvido junto"):
+            self.resolver_problema(prob["id"], {"resolvido": True})
+            if passo:
+                self._proximo_feito(c)
+                feito.append("o próximo passo")
+            if k and not self.reg.um("combinados", kid)["cumprido"]:  # o passo igual ao combinado já o fechou
+                self.marcar_combinado(kid, {"cumprido": True})
+            if k:
+                feito.append("o combinado")
+        return {"ok": True, "mensagem": "Resolvido: " + (feito[0] if len(feito) == 1 else ", ".join(feito[:-1]) + " e " + feito[-1]), "desfazer": True}
+
     def falta_cumprir(self, cid):
         """Usuária de teste (15/12: "tenho que dar baixa três vezes na mesma coisa"): depois de resolver o problema ou de falar
         com o cliente, o único combinado nosso que segue aberto, sem data ou já no prazo, pode ser cumprido ali mesmo na ficha,

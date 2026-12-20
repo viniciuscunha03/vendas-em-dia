@@ -1207,7 +1207,7 @@
         giro: giroPorProduto(ps.map(function (p) { return { data: p.data, itens: JSON.parse(p.itens) }; }), h),
         lista: ps.slice().reverse().map(function (p) { return { numero: p.numero, data_rotulo: ddmmaaaa(p.data), valor_rotulo: dinheiro(p.valor), situacao: p.situacao, itens: JSON.parse(p.itens) }; }) },
       linha: linha.filter(function (x) { return !(x.tipo === "tarefa" && !x.feito); }), tarefas: tarefas, combinados: combinadosDoCliente(cid), proxima_reuniao: proximaReuniao(cid),
-      ultimo_combinado: ultimoCombinado(cid), combinados_vencendo: combinadosVencendo(cid), problema_aberto: problemaAberto(cid), passo_seguinte: passoSeguinte(c), nota_baixa: notaBaixaAberta(cid), contou: oQueContou(c, linha),
+      ultimo_combinado: ultimoCombinado(cid), combinados_vencendo: combinadosVencendo(cid), problema_aberto: problemaAberto(cid), combinado_junto: problemaAberto(cid) ? faltaCumprir(cid) : null, passo_seguinte: passoSeguinte(c), nota_baixa: notaBaixaAberta(cid), contou: oQueContou(c, linha),
       conversas: associados("contato", cid, "conversa").map(function (i) { return { id: i, assunto: um("conversas", i).assunto }; }),
       whatsapp: !!c.telefone && !l.nao_chamar, espera: esp,
       pode_ligar: !!c.telefone && !l.nao_chamar, pode_email: !!c.email && !l.nao_chamar,
@@ -2834,6 +2834,23 @@
     if (sim && cid) r.cumprir = faltaCumprir(cid);
     return r;
   }
+  /* sobra de 19/12: "Resolvi tudo" fecha o problema, o passo e o combinado num passo só do Desfazer (igual a resolver_junto) */
+  function resolverJunto(cid, b) {
+    var c = contato(cid), prob = problemaAberto(cid);
+    if (!prob || prob.id !== b.problema_id) throw new Erro("O problema mudou. Confira na ficha.", 409);
+    var passo = b.passo || "";
+    if (passo && passo !== proximoDoCliente(c)[0]) throw new Erro("O próximo passo mudou. Confira na ficha.", 409);
+    var kid = b.combinado_id, k = kid ? um("combinados", kid) : null;
+    if (kid && (!k || k.contato_id !== cid || k.cumprido)) throw new Erro("O combinado mudou. Confira na ficha.", 409);
+    var feito = ["o problema"];
+    grupo("Resolvido junto", function () {
+      resolverProblema(prob.id, { resolvido: true });
+      if (passo) { proximoFeito(c, "", ""); feito.push("o próximo passo"); }
+      if (k && !um("combinados", kid).cumprido) marcarCombinado(kid, { cumprido: true });
+      if (k) feito.push("o combinado");
+    });
+    return { ok: true, mensagem: "Resolvido: " + (feito.length === 1 ? feito[0] : feito.slice(0, -1).join(", ") + " e " + feito[feito.length - 1]), desfazer: true };
+  }
   /* o único combinado nosso que segue aberto, sem data ou já no prazo: a ficha oferece cumprir junto (igual ao servidor, falta_cumprir) */
   function faltaCumprir(cid) {
     var nos = combinadosDoCliente(cid).nos.abertos;
@@ -3205,6 +3222,7 @@
     ["POST", /^\/api\/combinados\/(\d+)$/, function (q, c, i) { return marcarCombinado(i, c); }],
     ["GET", /^\/api\/combinados\/(\d+)\/cobranca$/, function (q, c, i) { return cobranca(i); }],
     ["POST", /^\/api\/problemas\/(\d+)$/, function (q, c, i) { return resolverProblema(i, c); }],
+    ["POST", /^\/api\/clientes\/(\d+)\/resolver-junto$/, function (q, c, i) { return resolverJunto(i, c); }],
     ["POST", /^\/api\/agenda\/(\d+)\/convite$/, function (q, c, i) { return enviarConvite(i); }],
     ["POST", /^\/api\/relogio$/, function (q, c) { return mudarRelogio(c); }],
     ["GET", /^\/api\/numeros$/, function () { return numeros(); }],

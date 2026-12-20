@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9JZlO/0F17gd4OFcbNDHsce+D7RLx+tpV6chNUKBI+k='; style-src 'sha256-DZuHelC4CHK4v5wgwSlLxy9PWp7PjaT92kX5FyadbiI='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hUip/B6y896fHahbB2CsaP/zvAsCPmKymIMgzvtyDxo='; style-src 'sha256-O8aAyWbhDESjEHXKzguwOE3QcMdSF8GECw85uekKBlU='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -1292,6 +1292,8 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
 .cumprir-junto,.passo-seguinte{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e2) var(--e3);background:var(--fundo);border-radius:calc(var(--raio) - 4px);padding:var(--e3);margin-bottom:var(--e3)}
 .cumprir-junto p,.passo-seguinte p{flex:1 1 200px}
 .cumprir-junto p.nota{flex-basis:100%;margin:0}
+.cumprir-junto[data-k=f-junto]>p{flex-basis:100%;margin:0}
+.cumprir-junto .junto-l{flex-basis:100%;margin:0;padding-left:var(--e4);display:grid;gap:var(--e1)}
 .cl-outros svg{flex:none;color:var(--suave)}
 /* celular estreito (revisor, 15/12): as três ações da ficha quebram de linha em vez de sair da tela */
 @media (max-width:374px){
@@ -2568,7 +2570,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
         giro: giroPorProduto(ps.map(function (p) { return { data: p.data, itens: JSON.parse(p.itens) }; }), h),
         lista: ps.slice().reverse().map(function (p) { return { numero: p.numero, data_rotulo: ddmmaaaa(p.data), valor_rotulo: dinheiro(p.valor), situacao: p.situacao, itens: JSON.parse(p.itens) }; }) },
       linha: linha.filter(function (x) { return !(x.tipo === "tarefa" && !x.feito); }), tarefas: tarefas, combinados: combinadosDoCliente(cid), proxima_reuniao: proximaReuniao(cid),
-      ultimo_combinado: ultimoCombinado(cid), combinados_vencendo: combinadosVencendo(cid), problema_aberto: problemaAberto(cid), passo_seguinte: passoSeguinte(c), nota_baixa: notaBaixaAberta(cid), contou: oQueContou(c, linha),
+      ultimo_combinado: ultimoCombinado(cid), combinados_vencendo: combinadosVencendo(cid), problema_aberto: problemaAberto(cid), combinado_junto: problemaAberto(cid) ? faltaCumprir(cid) : null, passo_seguinte: passoSeguinte(c), nota_baixa: notaBaixaAberta(cid), contou: oQueContou(c, linha),
       conversas: associados("contato", cid, "conversa").map(function (i) { return { id: i, assunto: um("conversas", i).assunto }; }),
       whatsapp: !!c.telefone && !l.nao_chamar, espera: esp,
       pode_ligar: !!c.telefone && !l.nao_chamar, pode_email: !!c.email && !l.nao_chamar,
@@ -4195,6 +4197,23 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     if (sim && cid) r.cumprir = faltaCumprir(cid);
     return r;
   }
+  /* sobra de 19/12: "Resolvi tudo" fecha o problema, o passo e o combinado num passo só do Desfazer (igual a resolver_junto) */
+  function resolverJunto(cid, b) {
+    var c = contato(cid), prob = problemaAberto(cid);
+    if (!prob || prob.id !== b.problema_id) throw new Erro("O problema mudou. Confira na ficha.", 409);
+    var passo = b.passo || "";
+    if (passo && passo !== proximoDoCliente(c)[0]) throw new Erro("O próximo passo mudou. Confira na ficha.", 409);
+    var kid = b.combinado_id, k = kid ? um("combinados", kid) : null;
+    if (kid && (!k || k.contato_id !== cid || k.cumprido)) throw new Erro("O combinado mudou. Confira na ficha.", 409);
+    var feito = ["o problema"];
+    grupo("Resolvido junto", function () {
+      resolverProblema(prob.id, { resolvido: true });
+      if (passo) { proximoFeito(c, "", ""); feito.push("o próximo passo"); }
+      if (k && !um("combinados", kid).cumprido) marcarCombinado(kid, { cumprido: true });
+      if (k) feito.push("o combinado");
+    });
+    return { ok: true, mensagem: "Resolvido: " + (feito.length === 1 ? feito[0] : feito.slice(0, -1).join(", ") + " e " + feito[feito.length - 1]), desfazer: true };
+  }
   /* o único combinado nosso que segue aberto, sem data ou já no prazo: a ficha oferece cumprir junto (igual ao servidor, falta_cumprir) */
   function faltaCumprir(cid) {
     var nos = combinadosDoCliente(cid).nos.abertos;
@@ -4566,6 +4585,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     ["POST", /^\/api\/combinados\/(\d+)$/, function (q, c, i) { return marcarCombinado(i, c); }],
     ["GET", /^\/api\/combinados\/(\d+)\/cobranca$/, function (q, c, i) { return cobranca(i); }],
     ["POST", /^\/api\/problemas\/(\d+)$/, function (q, c, i) { return resolverProblema(i, c); }],
+    ["POST", /^\/api\/clientes\/(\d+)\/resolver-junto$/, function (q, c, i) { return resolverJunto(i, c); }],
     ["POST", /^\/api\/agenda\/(\d+)\/convite$/, function (q, c, i) { return enviarConvite(i); }],
     ["POST", /^\/api\/relogio$/, function (q, c) { return mudarRelogio(c); }],
     ["GET", /^\/api\/numeros$/, function () { return numeros(); }],
@@ -6659,14 +6679,14 @@ function listaVencendo(f) {
 }
 /* usuária de teste (15/12: "se eu ligar sem rolar, passo vergonha"): o problema aberto, com o Resolvido da etapa 12 da tarefa
    12, sai de Antes de ligar e vem primeiro. Vale também para quem pediu para não ser chamado: resolver não é contato. */
-function blocoProblema(f) {
+function blocoProblema(f, naPergunta) {
   var p = f.problema_aberto;
   return p && p.texto ? el("div", { "class": "prob-f", k: "f-problema-aberto" }, [
     el("div", null, [el("p", { "class": "r" }, [icone("alerta", 14), el("span", { text: "Problema aberto " + (p.quando_rotulo || "") })]),
       el("p", { "class": "nota prazo" + (p.urgente ? " atrasado" : ""), k: "f-problema-prazo", text: p.prazo_rotulo })]),
     /* sobra de 19/12: o "Resolve" do passo parecia este; o passo virou "Passo feito". "Problema resolvido" não cabe no
        celular sem empurrar o Registrar contato para fora da primeira tela (test_antes_de_ligar) */
-    botao([icone("check", 18), "Resolvido"], { "class": "bt quieto pequeno", k: "f-resolvido", "aria-label": "Problema resolvido: " + p.texto },
+    naPergunta ? null : botao([icone("check", 18), "Resolvido"], { "class": "bt quieto pequeno", k: "f-resolvido", "aria-label": "Problema resolvido: " + p.texto },
       function () { agir("POST", "/api/problemas/" + p.id, { resolvido: true }); }),
     el("p", { "class": "tx-prob", text: p.texto })]) : null;
 }
@@ -6678,6 +6698,28 @@ function perguntaCumprir(f) {
     el("p", null, ["Também cumpriu o combinado? ", el("b", { text: k.texto })]),
     botao([icone("check", 18), "Cumpri"], { "class": "bt contorno pequeno", k: "f-cumprir-sim", "aria-label": "Cumpri: " + k.texto }, function () { agir("POST", "/api/combinados/" + k.id, { cumprido: true }); })]) : null;
 }
+/* sobra de 19/12 (usuária de teste: "três perguntas sobre a mesma coisa"): com o problema aberto e uma pergunta de cumprir
+   (passo ou combinado), a ficha pergunta uma vez só, com o que fecha junto. "Só o problema" mantém a pergunta do passo. */
+function itensJunto(f) {
+  if (!f.problema_aberto || !CUMPRIR || (CUMPRIR.passo && CUMPRIR.texto !== f.proximo_passo)) return null;
+  var passo = CUMPRIR.passo ? CUMPRIR.texto : "", k = CUMPRIR.passo ? f.combinado_junto : CUMPRIR;
+  if (!CUMPRIR.passo && !(f.combinados.nos.abertos.some(function (x) { return x.id === CUMPRIR.id; }))) return null;
+  return { passo: passo, combinado: k && k.texto !== passo ? k : null };
+}
+function perguntaJunto(f, j) {
+  var p = f.problema_aberto, antes = CUMPRIR;
+  return el("div", { "class": "cumprir-junto", k: "f-junto", role: "group", "aria-label": "O que você fez resolve tudo isto?" }, [
+    el("p", { text: "O que você fez agora resolve tudo isto?" }),
+    el("ul", { "class": "junto-l" }, [el("li", null, ["Problema: ", el("b", { text: p.texto })]),
+      j.passo ? el("li", null, ["Próximo passo: ", el("b", { text: j.passo })]) : null,
+      j.combinado ? el("li", null, ["Combinado: ", el("b", { text: j.combinado.texto })]) : null]),
+    el("div", { "class": "cumprir-bts" }, [
+      botao([icone("check", 18), "Resolvi tudo"], { "class": "bt contorno pequeno", k: "f-junto-sim" }, function () {
+        agir("POST", "/api/clientes/" + f.id + "/resolver-junto", { problema_id: p.id, passo: j.passo, combinado_id: j.combinado ? j.combinado.id : null }); }),
+      botao("Só o problema", { "class": "bt quieto pequeno", k: "f-junto-problema", "aria-label": "Só o problema resolvido: " + p.texto }, function () {
+        agir("POST", "/api/problemas/" + p.id, { resolvido: true }).then(function () { if (antes && antes.passo) { CUMPRIR = antes; atualizar(); } }); }),
+      botao("Ainda não", { "class": "bt quieto pequeno", k: "f-junto-nao" }, function () { CUMPRIR = null; atualizar(); })])]);
+}
 function blocoPorQue(f, escreveu) {
   var acoes = el("div", { "class": "acoes-ficha" }, [
     /* 10/12 18h (vendedora, 17h24): quem pediu para não ser chamado não tem ação em destaque nem "Mudar" o próximo passo */
@@ -6687,11 +6729,11 @@ function blocoPorQue(f, escreveu) {
       title: f.nao_chamar ? "Pediu para não ser chamado" : null }, function () { folhaEmail(f); }),
     botao([icone("tarefa", 20), "Tarefa"], { "class": "bt quieto", k: "f-tarefa" }, function () { folhaTarefa("/api/clientes/" + f.id + "/tarefa", "", f.nao_chamar ? "Pediu para não ser chamado: só tarefa sua, sem contato com ele." : ""); })
   ]);
-  var pr = f.proxima_reuniao;
+  var pr = f.proxima_reuniao, junto = itensJunto(f);
   var titulo = f.nao_chamar ? "Próximo passo" : f.encerrado ? "Não chamar" : motivoHoje(f) ? "Por que falar hoje" : "Próximo passo";
   return el("section", { "class": "bloco-f porque-f", "aria-label": titulo }, [
     el("h2", { text: titulo }),
-    perguntaCumprir(f), blocoProblema(f), listaVencendo(f),
+    junto ? perguntaJunto(f, junto) : perguntaCumprir(f), blocoProblema(f, !!junto), listaVencendo(f),
     /* usuária de teste (13/12, cenário do detrator): a nota baixa que espera a ligação vem antes do próximo passo */
     f.nota_baixa ? el("div", { "class": "proximo", k: "f-nota-baixa" }, [el("div", { "class": "tx" }, [
       el("div", { text: f.nota_baixa.texto }),
@@ -6707,14 +6749,8 @@ function blocoPorQue(f, escreveu) {
         el("p", null, ["Próximo passo sugerido, para " + f.passo_seguinte.data_rotulo + ": ", el("b", { text: f.passo_seguinte.passo })]),
         botao("Lembrar em " + f.passo_seguinte.data_rotulo, { "class": "bt contorno pequeno", k: "f-seguinte-marcar", "aria-label": "Lembrar em " + f.passo_seguinte.data_rotulo + ": " + f.passo_seguinte.passo },
           function () { agir("POST", "/api/clientes/" + f.id + "/proximo", { proximo_passo: f.passo_seguinte.passo, proximo_data: f.passo_seguinte.data }); })]) : null,
-      CUMPRIR && CUMPRIR.passo && CUMPRIR.texto === f.proximo_passo ? el("div", { "class": "cumprir-junto", k: "f-passo-feito", role: "group", "aria-label": "O próximo passo está feito?" }, [
+      !junto && CUMPRIR && CUMPRIR.passo && CUMPRIR.texto === f.proximo_passo ? el("div", { "class": "cumprir-junto", k: "f-passo-feito", role: "group", "aria-label": "O próximo passo está feito?" }, [
         el("p", { text: CUMPRIR.cid ? "O que você fez agora cumpre este passo?" : "A mensagem que você mandou cumpre este passo?" }),
-        /* usuária de teste (19/12): no celular o Resolvido ficava escondido sob o título; um toque leva até ele */
-        f.problema_aberto ? el("p", { "class": "nota", k: "f-passo-problema", text: "O problema continua aberto: toque em Resolvido quando o cliente confirmar." }) : null,
-        f.problema_aberto ? botao("Ver o problema", { "class": "bt quieto pequeno", k: "f-ver-problema" }, function () {
-            var b = document.querySelector("[data-k=f-problema-aberto]");
-            if (b) { b.scrollIntoView({ block: "center", behavior: semMovimento() ? "auto" : "smooth" }); var r = b.querySelector("[data-k=f-resolvido]"); if (r) r.focus({ preventScroll: true }); }
-          }) : null,
         el("div", { "class": "cumprir-bts" }, [botao([icone("check", 18), "Passo feito"], { "class": "bt contorno pequeno", k: "f-passo-feito-sim", "aria-label": "Passo feito: " + f.proximo_passo }, function () { agir("POST", "/api/clientes/" + f.id + "/proximo", { feito: true }); }),
           botao("Ainda não", { "class": "bt quieto pequeno", k: "f-passo-feito-nao" }, function () { CUMPRIR = null; atualizar(); })])]) : null,
       el("div", { "class": "proximo-bts" }, [f.nao_chamar ? null : botao("Mudar", { "class": "bt quieto pequeno", k: "f-proximo", "aria-label": "Mudar o próximo passo" }, function () { folhaProximo(f); }), escreveu])]),

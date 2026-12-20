@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Teste no Chromium, na demonstração, em 390 e 1280 px: sobra de 19/12 (nomes na ficha com problema aberto).
+"""Teste no Chromium, na demonstração, em 390 e 1280 px: a pergunta única na ficha com problema aberto (sobra de 19/12).
 
-A Bia manda WhatsApp para a Aurora, que tem problema aberto. Depois do Mandei, a ficha pergunta se a mensagem cumpre o
-próximo passo e mostra o botão do problema. Os dois não podem parecer a mesma coisa: o do passo diz "Passo feito", o do
-problema segue "Resolvido" (cabe no celular), e a pergunta diz que o problema continua aberto e aponta o Resolvido. Toques de 44 px.
+A Bia manda WhatsApp para a Aurora, que tem problema aberto. Antes, a ficha fazia até três perguntas sobre o mesmo assunto
+(passo, combinado, problema) e o Resolvido sumia com a pergunta do passo. Agora pergunta uma vez só, no alto, com o que
+fecha junto: "Resolvi tudo" fecha o problema e o passo num toque, com Desfazer; "Só o problema" deixa a pergunta do passo.
+Toques de 44 px, nada rolando de lado.
 
 Uso: python3 testes/navegador_resolve_ou_resolvido.py
 """
@@ -19,16 +20,7 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 from testes.navegador import DEMO, contexto, vigiar  # noqa: E402
 
 
-def rodar(b, largo, falhas):
-    nome = "1280" if largo else "390"
-    c = contexto(b, largo)
-    pg = c.new_page()
-    erros, fora = vigiar(pg, "file://")
-
-    def conferir(certo, frase):
-        if not certo:
-            falhas.append("%s: %s" % (nome, frase))
-
+def mandar_whatsapp(pg):
     pg.goto(DEMO + "#/clientes/1")
     pg.wait_for_selector("[data-k=f-problema-aberto]")
     pg.click("[data-k=f-whats]")
@@ -36,25 +28,48 @@ def rodar(b, largo, falhas):
     pg.click("[data-k=wa-abrir]")
     pg.wait_for_selector("[data-k=wa-mandei]")
     pg.click("[data-k=wa-mandei]")
-    pg.wait_for_selector("[data-k=f-passo-feito]")
-    passo = pg.inner_text("[data-k=f-passo-feito]")
-    conferir("Passo feito" in pg.inner_text("[data-k=f-passo-feito-sim]"), "o botão do passo não diz Passo feito: " + pg.inner_text("[data-k=f-passo-feito-sim]"))
-    conferir("problema continua aberto" in passo, "a pergunta do passo não diz que o problema continua aberto: " + passo)
-    conferir(pg.inner_text("[data-k=f-resolvido]").strip() == "Resolvido" and "Resolvido" in passo, "a pergunta do passo não aponta o Resolvido do problema")
-    for sel in ("[data-k=f-passo-feito-sim]", "[data-k=f-resolvido]", "[data-k=f-ver-problema]"):
+    pg.wait_for_selector("[data-k=f-junto]")
+
+
+def rodar(b, largo, falhas):
+    nome = "1280" if largo else "390"
+
+    def conferir(certo, frase):
+        if not certo:
+            falhas.append("%s: %s" % (nome, frase))
+
+    c = contexto(b, largo)
+    pg = c.new_page()
+    erros, fora = vigiar(pg, "file://")
+    mandar_whatsapp(pg)
+    t = pg.inner_text("[data-k=f-junto]")
+    conferir("Problema:" in t and "Próximo passo:" in t and "Combinado:" in t, "a pergunta não diz o que fecha junto: " + t)
+    conferir(pg.locator("[data-k=f-passo-feito]").count() == 0 and pg.locator("[data-k=f-cumprir]").count() == 0
+             and pg.locator("[data-k=f-resolvido]").count() == 0, "ainda há outra pergunta ou outro Resolvido na ficha")
+    for sel in ("[data-k=f-junto-sim]", "[data-k=f-junto-problema]", "[data-k=f-junto-nao]"):
         conferir(pg.locator(sel).bounding_box()["height"] >= 44, "toque menor que 44 px: " + sel)
-    # usuária de teste (19/12): no celular o Resolvido ficava sob o título; Ver o problema leva até ele, à vista
-    pg.click("[data-k=f-ver-problema]")
-    pg.wait_for_timeout(800)
-    vis = pg.evaluate("""() => { var r = document.querySelector('[data-k=f-resolvido]').getBoundingClientRect(),
-        t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!t && !!t.closest('[data-k=f-resolvido]'); }""")
-    conferir(vis, "depois de Ver o problema, o Resolvido não fica à vista")
-    conferir(pg.evaluate("document.activeElement && document.activeElement.dataset.k") == "f-resolvido", "o foco não vai para o Resolvido")
+    vis = pg.evaluate("""() => { var r = document.querySelector('[data-k=f-junto-sim]').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }""")
+    conferir(vis, "o Resolvi tudo não fica à vista depois do Mandei")
     conferir(pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "a ficha rola de lado")
-    pg.screenshot(path="/tmp/resolve-%s.png" % nome)
+    pg.screenshot(path="/tmp/junto-%s.png" % nome)
+    pg.click("[data-k=f-junto-sim]")
+    pg.wait_for_function("!document.querySelector('[data-k=f-junto]')")
+    conferir(pg.locator("[data-k=f-problema-aberto]").count() == 0, "Resolvi tudo não fechou o problema")
+    conferir(pg.locator("[data-k=f-passo-feito]").count() == 0, "Resolvi tudo deixou a pergunta do passo")
+    conferir("Resolvido: o problema, o próximo passo e o combinado" in pg.inner_text("body"), "o aviso não diz o que foi resolvido")
+    pg.click("text=Desfazer")
+    pg.wait_for_selector("[data-k=f-problema-aberto]")
+    c.close()
+
+    c = contexto(b, largo)
+    pg = c.new_page()
+    mandar_whatsapp(pg)
+    pg.click("[data-k=f-junto-problema]")
+    pg.wait_for_selector("[data-k=f-passo-feito]")
+    conferir(pg.locator("[data-k=f-problema-aberto]").count() == 0, "Só o problema não fechou o problema")
+    c.close()
     conferir(not erros, "erros no console: %s" % erros)
     conferir(not fora, "pedidos para fora: %s" % fora)
-    c.close()
 
 
 def main():
@@ -70,7 +85,7 @@ def main():
         print(f)
     if falhas:
         sys.exit(1)
-    print("Passo feito e Resolvido: tudo certo")
+    print("Pergunta única com problema aberto: tudo certo")
 
 
 if __name__ == "__main__":
