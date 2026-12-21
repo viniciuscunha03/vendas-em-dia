@@ -81,12 +81,14 @@ function proximaAcao(D) {
   return null;
 }
 
-/* revisor (21/12): a falha do envio já virou aviso na tela (agir); não fica erro de página solto */
-function jaAvisou() {}
+/* revisor (21/12): a falha do envio já virou aviso na tela (agir) e não fica erro de página solto; outra falha (no redesenho,
+   por exemplo) continua aparecendo */
+function jaAvisou(e) { if (!e || !e.avisado) throw e; }
 function marcar(id, estado, rotulo, canal) {
   /* revisor (21/12): a marca de que ligou só sai depois que o servidor gravou a ligação; se falhar, o segundo toque ainda é Ligação */
   return agir("POST", "/api/hoje", { estados: (function () { var o = {}; o[id] = estado; return o; })(), rotulo: rotulo, canal: canal || "" })
-    .then(function (r) { if (canal) LIGOU = null; return r; });
+    .then(function (r) { if (canal) LIGOU = null; return r; },
+      function (e) { if (canal && !(e && e.avisado)) LIGOU = null; throw e; });  /* gravou e falhou depois: a ligação já está lá */
 }
 function abrirItem(it) {
   var a = it.acao;

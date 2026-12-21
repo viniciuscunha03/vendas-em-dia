@@ -154,7 +154,7 @@ function agir(metodo, caminho, corpo, depois) {
   return api(metodo, caminho, corpo).then(function (r) {
     avisarFeito(r);
     return atualizar().then(function () { if (depois) depois(r); return r; });
-  }, function (e) { avisar(e.message, false); throw e; });
+  }, function (e) { avisar(e.message, false); if (e && typeof e === "object") e.avisado = true; throw e; });
 }
 function desfazer() {
   var desfeita = ULTIMA_GRAVACAO;

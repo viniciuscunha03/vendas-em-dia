@@ -65,8 +65,13 @@ def rodar(b, largo, falhas):
     conferir(vis, "Tarefas sem Copiar número visível")
     if vis:
         tel.nth(vis[0]).click()
+        # revisor (21/12): gravou, mas o redesenho quebra; esse erro não pode sumir calado (só a falha do envio vira aviso)
+        pg.evaluate("""() => { const p0 = pintar; window.pintar = function () { window.pintar = p0; throw new Error('Quebrou ao redesenhar'); }; }""")
         pg.click("[data-k=ag-respondeu]")
         pg.wait_for_timeout(800)
+        conferir(any("Quebrou ao redesenhar" in e for e in erros), "o erro do redesenho sumiu calado: %s" % erros)
+        erros[:] = [e for e in erros if "Quebrou ao redesenhar" not in e]
+        pg.evaluate("() => pintar()")
         aviso = pg.evaluate("() => [...document.querySelectorAll('[role=status], .aviso, #aviso')].map(e => e.textContent).join(' ')")
         conferir("Ligação com resposta: " in aviso, "o aviso não diz que ficou Ligação: %s" % aviso[:200])
         achou = pg.evaluate("""async () => { const cs = (await api('GET', '/api/clientes')).clientes; const r = [];

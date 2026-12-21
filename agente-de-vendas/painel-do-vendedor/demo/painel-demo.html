@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qtX8X4MzcMpLigGuk1lT/B8+Lkn698w9vs8cQVRBsJ4='; style-src 'sha256-yWSM/cMS2Y32JQY/F5RJEfjMZFBjno+J1daKAdaRZM8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Aq8AMWjCC4BTA+9eXehT3osaMlz3hJ83tVBdu3ZIAzw='; style-src 'sha256-yWSM/cMS2Y32JQY/F5RJEfjMZFBjno+J1daKAdaRZM8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -4875,7 +4875,7 @@ function agir(metodo, caminho, corpo, depois) {
   return api(metodo, caminho, corpo).then(function (r) {
     avisarFeito(r);
     return atualizar().then(function () { if (depois) depois(r); return r; });
-  }, function (e) { avisar(e.message, false); throw e; });
+  }, function (e) { avisar(e.message, false); if (e && typeof e === "object") e.avisado = true; throw e; });
 }
 function desfazer() {
   var desfeita = ULTIMA_GRAVACAO;
@@ -5431,12 +5431,14 @@ function proximaAcao(D) {
   return null;
 }
 
-/* revisor (21/12): a falha do envio já virou aviso na tela (agir); não fica erro de página solto */
-function jaAvisou() {}
+/* revisor (21/12): a falha do envio já virou aviso na tela (agir) e não fica erro de página solto; outra falha (no redesenho,
+   por exemplo) continua aparecendo */
+function jaAvisou(e) { if (!e || !e.avisado) throw e; }
 function marcar(id, estado, rotulo, canal) {
   /* revisor (21/12): a marca de que ligou só sai depois que o servidor gravou a ligação; se falhar, o segundo toque ainda é Ligação */
   return agir("POST", "/api/hoje", { estados: (function () { var o = {}; o[id] = estado; return o; })(), rotulo: rotulo, canal: canal || "" })
-    .then(function (r) { if (canal) LIGOU = null; return r; });
+    .then(function (r) { if (canal) LIGOU = null; return r; },
+      function (e) { if (canal && !(e && e.avisado)) LIGOU = null; throw e; });  /* gravou e falhou depois: a ligação já está lá */
 }
 function abrirItem(it) {
   var a = it.acao;
