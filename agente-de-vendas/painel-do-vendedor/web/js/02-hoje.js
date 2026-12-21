@@ -575,11 +575,15 @@ function linhaTelefone(cid) {
   }, function () {});
   return caixa;
 }
-function copiar(texto, oque) {
-  var falhou = "Não deu para copiar. Selecione " + (oque || "o número") + ".";
+/* alvo: o texto na tela. Sem licença para copiar, ele já fica marcado (usuária de teste, 21/12) */
+function copiar(texto, oque, alvo) {
   function ok() { avisar("Copiado", false); }
-  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(texto).then(ok, function () { avisar(falhou, false); });
-  else avisar(falhou, false);
+  function falhou() {
+    if (alvo && window.getSelection) { window.getSelection().selectAllChildren(alvo); avisar("Não deu para copiar. O texto ficou marcado: copie com o menu.", false); }
+    else avisar("Não deu para copiar. Selecione " + (oque || "o número") + ".", false);
+  }
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(texto).then(ok, falhou);
+  else falhou();
 }
 
 /* ------------------------------------------------------------------ dashboard: resumo de cada área

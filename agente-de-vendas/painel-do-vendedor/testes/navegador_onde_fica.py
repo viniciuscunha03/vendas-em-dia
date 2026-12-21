@@ -29,6 +29,12 @@ def conferir(pg, nome, onde, falhas):
     caixa = bt.bounding_box()
     if not caixa or caixa["height"] < 44:
         falhas.append("%s, %s: Copiar o caminho com menos de 44 px de altura" % (nome, onde))
+    topo = pg.locator("#folha .nota", has_text="Arquivos novos").first.inner_text()
+    if CAMINHO in topo:
+        falhas.append("%s, %s: a pasta aparece duas vezes (em cima e no caminho): %r" % (nome, onde, topo))
+    altos = pg.evaluate("""() => [...document.querySelectorAll('#folha .opcao .sub')].map(s => s.getClientRects().length)""")
+    if any(n > 1 for n in altos):
+        falhas.append("%s, %s: o tamanho do arquivo quebra a linha" % (nome, onde))
     largo = pg.evaluate("""() => { const f = document.querySelector('[data-k=onde-fica]');
         return [f.scrollWidth, f.clientWidth, document.documentElement.scrollWidth, window.innerWidth]; }""")
     if largo[0] > largo[1] + 1 or largo[2] > largo[3] + 1:
@@ -51,7 +57,13 @@ def rodar(b, largura, tema, falhas):
     pg.wait_for_selector("[data-k=tx-adicionar]")
     pg.click("[data-k=tx-adicionar]")
     pg.click("[data-k=tx-de-pasta]")
-    conferir(pg, nome, "Já está na pasta", falhas)
+    conferir(pg, nome, "Da pasta do computador", falhas)
+    # sem licença para copiar: o caminho fica marcado, para copiar pelo menu
+    pg.evaluate("Object.defineProperty(navigator, 'clipboard', { value: { writeText: function () { return Promise.reject(new Error('negado')); } } })")
+    pg.click("[data-k=copiar-caminho]")
+    pg.wait_for_timeout(200)
+    if CAMINHO not in pg.evaluate("String(window.getSelection())"):
+        falhas.append("%s: sem licença para copiar, o caminho não ficou marcado" % nome)
     pg.click("[data-k=fechar-folha]")
 
     pg.evaluate("location.hash = '#/reunioes'")
