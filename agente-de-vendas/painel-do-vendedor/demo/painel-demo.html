@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PSeDwHnvIp3lepiTvqNlg5f8wNpjnb+qv5RDVh++zx4='; style-src 'sha256-yWSM/cMS2Y32JQY/F5RJEfjMZFBjno+J1daKAdaRZM8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nE3rmj+RH1QtE65CyPegwRlDEnj7bazzwg2s9/+TFDM='; style-src 'sha256-yWSM/cMS2Y32JQY/F5RJEfjMZFBjno+J1daKAdaRZM8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -5768,8 +5768,9 @@ function cartaoAgora(D, p) {
     ]);
   } else if (a.tipo === "contato") {
     botoes = el("div", { "class": "agora-botoes" }, [
-      botao("Respondeu", { "class": "bt cheio", k: "ag-respondeu" }, function () { baixa("feito", "Respondeu: " + it.titulo, ligou()); }),
-      botao("Sem resposta", { k: "ag-sem" }, function () { baixa("sem_resposta", "Sem resposta: " + it.titulo, ligou()); }),
+      /* usuária de teste (21/12): o aviso não dizia que ficou como Ligação, e ela abria a ficha para conferir */
+      botao("Respondeu", { "class": "bt cheio", k: "ag-respondeu" }, function () { var c = ligou(); baixa("feito", (c ? "Ligação com resposta: " : "Respondeu: ") + it.titulo, c); }),
+      botao("Sem resposta", { k: "ag-sem" }, function () { var c = ligou(); baixa("sem_resposta", (c ? "Ligação sem resposta: " : "Sem resposta: ") + it.titulo, c); }),
       botao("Depois", { k: "ag-depois" }, function () { folhaDepois(D, it); })
     ]);
   } else {

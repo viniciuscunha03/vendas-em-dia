@@ -1048,8 +1048,9 @@ function cartaoAgora(D, p) {
     ]);
   } else if (a.tipo === "contato") {
     botoes = el("div", { "class": "agora-botoes" }, [
-      botao("Respondeu", { "class": "bt cheio", k: "ag-respondeu" }, function () { baixa("feito", "Respondeu: " + it.titulo, ligou()); }),
-      botao("Sem resposta", { k: "ag-sem" }, function () { baixa("sem_resposta", "Sem resposta: " + it.titulo, ligou()); }),
+      /* usuária de teste (21/12): o aviso não dizia que ficou como Ligação, e ela abria a ficha para conferir */
+      botao("Respondeu", { "class": "bt cheio", k: "ag-respondeu" }, function () { var c = ligou(); baixa("feito", (c ? "Ligação com resposta: " : "Respondeu: ") + it.titulo, c); }),
+      botao("Sem resposta", { k: "ag-sem" }, function () { var c = ligou(); baixa("sem_resposta", (c ? "Ligação sem resposta: " : "Sem resposta: ") + it.titulo, c); }),
       botao("Depois", { k: "ag-depois" }, function () { folhaDepois(D, it); })
     ]);
   } else {

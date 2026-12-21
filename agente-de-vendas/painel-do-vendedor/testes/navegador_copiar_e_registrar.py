@@ -67,6 +67,8 @@ def rodar(b, largo, falhas):
         tel.nth(vis[0]).click()
         pg.click("[data-k=ag-respondeu]")
         pg.wait_for_timeout(800)
+        aviso = pg.evaluate("() => [...document.querySelectorAll('[role=status], .aviso, #aviso')].map(e => e.textContent).join(' ')")
+        conferir("Ligação com resposta: " in aviso, "o aviso não diz que ficou Ligação: %s" % aviso[:200])
         achou = pg.evaluate("""async () => { const cs = (await api('GET', '/api/clientes')).clientes; const r = [];
             for (const c of cs) { const f = await api('GET', '/api/clientes/' + c.id);
               (f.linha || []).forEach(a => { if ((a.corpo || '').startsWith('Marcado em Tarefas')) r.push([a.tipo, a.titulo]); }); }
