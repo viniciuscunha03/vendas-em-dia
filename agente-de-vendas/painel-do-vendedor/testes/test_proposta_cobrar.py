@@ -283,10 +283,6 @@ class TestCobrancaComLimite(unittest.TestCase):
         self.assertNotIn(12, propostas(chamar(p, "GET", "/api/hoje")[1]))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TestLinhaQueAbreACobranca(unittest.TestCase):
     """Usuária de teste e revisor (21/12): tocar na linha só da proposta abre a mensagem pronta; a linha juntada a outro
     retorno do cliente abre a ficha, onde está o retorno. A tela decide pela marca so_proposta da ação."""
@@ -307,3 +303,7 @@ class TestLinhaQueAbreACobranca(unittest.TestCase):
         self.assertEqual(len(juntada), 1)
         self.assertIn("Retorno combinado", juntada[0]["motivo"])
         self.assertNotIn("so_proposta", juntada[0]["acao"])
+
+
+if __name__ == "__main__":
+    unittest.main()
