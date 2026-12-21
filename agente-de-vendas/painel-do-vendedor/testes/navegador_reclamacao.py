@@ -77,7 +77,7 @@ def rodar(b, largo, falhas):
     if not pg.locator("[data-k=f-seguinte-marcar]").inner_text().startswith("Marcar para "):
         falhas.append("%s: o botão do passo seguinte não diz Marcar para: %r" % (nome, pg.locator("[data-k=f-seguinte-marcar]").inner_text()))
     # e a linha do tempo diz quando o problema foi resolvido, não só a data do problema
-    if not pg.locator("text=/Problema resolvido em \\d\\d\\/\\d\\d/").count():
+    if not pg.locator("text=/Problema resolvido, aberto em \\d\\d\\/\\d\\d/").count():
         falhas.append("%s: a linha do tempo não diz quando o problema foi resolvido" % nome)
     pg.click("[data-k=f-seguinte-marcar]")
     pg.wait_for_selector("[data-k=f-seguinte]", state="detached")

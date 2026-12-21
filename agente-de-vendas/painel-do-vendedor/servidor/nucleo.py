@@ -2057,11 +2057,13 @@ class Painel(Reunioes):
         for a in reversed(self.atividades_de(cid)):
             # usuária de teste (12/12, 06h13: "a linha do tempo ainda diz Problema aberto, sem registro de que resolvi")
             titulo = "Problema resolvido" if a["resultado"] == "problema" and a["feito"] else a["titulo"]
-            # usuária de teste (20/12): a linha dizia "Problema resolvido" com a data do problema; diz quando resolveu
+            # usuária de teste (20 e 21/12): a linha dizia "Problema resolvido" na data do problema, e duas datas confundiam;
+            # resolvido em outro dia, a linha fica no dia em que resolveu e diz quando o problema abriu
+            quando = a["quando"]
             if titulo == "Problema resolvido" and (a["feito_em"] or "")[:10] not in ("", (a["quando"] or "")[:10]):
-                titulo += " em " + u.ddmm(a["feito_em"])
+                titulo, quando = "Problema resolvido, aberto em " + u.ddmm(a["quando"]), a["feito_em"]
             linha.append({"id": a["id"], "tipo": a["tipo"], "tipo_rotulo": NOME_TIPO.get(a["tipo"], a["tipo"]), "titulo": titulo,
-                          "corpo": a["corpo"], "quando": a["quando"], "quando_rotulo": u.ddmm(a["quando"]) if a["quando"] else "",
+                          "corpo": a["corpo"], "quando": quando, "quando_rotulo": u.ddmm(quando) if quando else "",
                           "origem": a["origem"], "origem_rotulo": NOME_ORIGEM.get(a["origem"], a["origem"]),
                           "feito": bool(a["feito"]), "vence": a["vence"], "vence_rotulo": u.rotulo_data(a["vence"], hoje)})
         for p in reversed(ps[-3:]):

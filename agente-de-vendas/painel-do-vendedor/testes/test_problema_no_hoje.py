@@ -83,7 +83,8 @@ class TestProblemaNoHoje(unittest.TestCase):
         self.assertEqual([x["estado"] for x in problemas(p)], ["feito"])  # continua no dia, como feito
         titulos = [a["titulo"] for a in chamar(p, "GET", "/api/clientes/%d" % it["acao"]["contato_id"])[1]["linha"] if a["id"] == it["acao"]["atividade_id"]]
         # usuária de teste (12/12, 06h13): a linha do tempo diz que resolveu; (20/12) e quando, se não foi no dia do problema
-        self.assertEqual(titulos, ["Problema resolvido em 07/12"])
+        linha = [a for a in chamar(p, "GET", "/api/clientes/%d" % it["acao"]["contato_id"])[1]["linha"] if a["id"] == it["acao"]["atividade_id"]]
+        self.assertEqual([(a["titulo"], a["quando_rotulo"]) for a in linha], [("Problema resolvido, aberto em 02/12", "07/12")])
         chamar(p, "POST", "/api/desfazer", {})
         self.assertIsNotNone(chamar(p, "GET", "/api/clientes/%d" % it["acao"]["contato_id"])[1]["problema_aberto"])
         self.assertEqual([x["estado"] for x in problemas(p)], ["pendente"])
