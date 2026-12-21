@@ -938,6 +938,9 @@ class Painel(Reunioes):
             # tarefa 18, etapa 3 (descoberta de 16/12, Bistrô): quem já respondeu depois da proposta não aparece para cobrar.
             # Lembra aos 7 dias da proposta ou da última cobrança, ou uma vez até 2 dias antes de vencer; no máximo 3 cobranças
             # sem resposta, cada uma pedindo uma novidade, e então pergunta se encerra; vencida, só pede para rever
+            # sobra do revisor (20/12): com duas propostas do mesmo cliente, só a mais nova é cobrada (a validade é a dela)
+            if self._proposta_a_cobrar(cid)["id"] != n["id"]:
+                continue
             cobrar = self._cobrar_proposta_em(cid, n, hoje)
             if not cobrar:
                 continue
@@ -1661,9 +1664,8 @@ class Painel(Reunioes):
         if self.nao_chamar(c) or c["etapa"] == "Encerrado":
             return None
         hoje = self.hoje()
-        ns = [self.reg.um("negocios", i) for i in self.reg.associados("contato", c["id"], "negocio")]
-        ns = sorted((n for n in ns if n and n["etapa"] in ("Proposta enviada", "Oferta enviada")), key=lambda n: (n["etapa_desde"], n["id"]))
-        for n in ns:
+        n = self._proposta_a_cobrar(c["id"])
+        for n in [n] if n else []:
             if self.respondeu_desde(c["id"], self._desde_da_proposta(c["id"], n)):
                 continue
             # cobrou ou escolheu esperar hoje: a linha de hoje em Tarefas já foi feita, a ficha diz a próxima
@@ -1673,6 +1675,14 @@ class Painel(Reunioes):
             acao = "" if not cobrar else "rever" if cobrar[3] else "decidir" if cobrar[2] >= LIMITE_COBRANCAS else "cobrar"
             return {"cobrar_em": dia, "cobrar_rotulo": u.rotulo_data(dia, hoje), "acao": acao}
         return None
+
+    def _proposta_a_cobrar(self, cid):
+        """Sobra do revisor (20/12): o negócio cuja proposta Tarefas cobra, a ficha conta e o WhatsApp numera. Com mais de um em
+        Proposta enviada, o mais novo: a validade que vale é a da última proposta enviada. None se nenhum. Igual na demonstração
+        (propostaACobrar)."""
+        ns = [self.reg.um("negocios", i) for i in self.reg.associados("contato", cid, "negocio")]
+        ns = [n for n in ns if n and n["etapa"] in ("Proposta enviada", "Oferta enviada")]
+        return max(ns, key=lambda n: (n["etapa_desde"], n["id"])) if ns else None
 
     def _cobrancas_da_proposta(self, cid, desde, hoje):
         """Em quantos dias ela cobrou a proposta enviada em `desde`, antes de hoje (a de hoje não muda a linha do dia), e o dia
@@ -2595,8 +2605,9 @@ class Painel(Reunioes):
         """Usuária de teste (20/12: "queria ler Cobrança 1 de 3 registrada"): o WhatsApp para quem tem proposta sem resposta
         diz qual cobrança foi. No dia do envio não é cobrança. Igual na demonstração (qualCobranca)."""
         hoje = self.hoje()
-        for n in (self.reg.um("negocios", i) for i in self.reg.associados("contato", cid, "negocio")):
-            if n and n["etapa"] in ("Proposta enviada", "Oferta enviada") and n["etapa_desde"] < hoje \
+        n = self._proposta_a_cobrar(cid)
+        for n in [n] if n else []:
+            if n["etapa_desde"] < hoje \
                     and not self.respondeu_desde(cid, self._desde_da_proposta(cid, n)):
                 feitas = self._cobrancas_da_proposta(cid, n["etapa_desde"], u.mais_dias(hoje, 1))[0]
                 # revisor (20/12): da quarta em diante não repete "3 de 3"

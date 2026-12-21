@@ -333,9 +333,7 @@
   function esperaDaProposta(c) {  /* igual a _espera_da_proposta (sobra de 19/12) */
     if (naoChamarDe(c) || c.etapa === "Encerrado") return null;
     var h = hoje();
-    var ns = associados("contato", c.id, "negocio").map(function (i) { return um("negocios", i); })
-      .filter(function (n) { return n && (n.etapa === "Proposta enviada" || n.etapa === "Oferta enviada"); })
-      .sort(function (a, b) { return cmp(a.etapa_desde, b.etapa_desde) || (a.id - b.id); });
+    var n0 = propostaACobrar(c.id), ns = n0 ? [n0] : [];
     for (var i = 0; i < ns.length; i++) {
       if (respondeuDesde(c.id, desdeDaProposta(c.id, ns[i]))) continue;
       var dia = "", k0 = cobrancasDaProposta(c.id, ns[i].etapa_desde, maisDias(h, 1)).ultima === h ? 1 : 0;  /* igual ao servidor */
@@ -345,6 +343,12 @@
       return { cobrar_em: dia, cobrar_rotulo: rotuloData(dia, h), acao: acao };
     }
     return null;
+  }
+  function propostaACobrar(cid) {  /* igual a _proposta_a_cobrar (sobra do revisor, 20/12): com duas, a mais nova */
+    var ns = associados("contato", cid, "negocio").map(function (i) { return um("negocios", i); })
+      .filter(function (n) { return n && (n.etapa === "Proposta enviada" || n.etapa === "Oferta enviada"); })
+      .sort(function (a, b) { return cmp(a.etapa_desde, b.etapa_desde) || (a.id - b.id); });
+    return ns.length ? ns[ns.length - 1] : null;
   }
   function cobrancasDaProposta(cid, desde, h) {  /* igual a _cobrancas_da_proposta */
     var r = { feitas: 0, ultima: "" }, dias = {};
@@ -608,6 +612,7 @@
       var dias = diasEntre(n.etapa_desde, h), cid = primeiro("negocio", n.id, "contato");
       var c = livres[cid]; /* só quem pode ser chamado (igual ao servidor) */
       if (!c || respondeuDesde(cid, desdeDaProposta(cid, n))) return;  /* tarefa 18, etapa 3 */
+      if (propostaACobrar(cid).id !== n.id) return;  /* igual ao servidor: com duas propostas, só a mais nova */
       /* igual ao servidor: 7 dias da proposta ou da última cobrança, uma vez perto de vencer, no máximo 3 cobranças */
       var cobrar = cobrarPropostaEm(cid, n, h);
       if (!cobrar) return;
@@ -1500,10 +1505,10 @@
     return ddmm(val);
   }
   function qualCobranca(cid) {  /* igual a _qual_cobranca */
-    var h = hoje(), negs = associados("contato", cid, "negocio").map(function (i) { return um("negocios", i); });
+    var h = hoje(), n0 = propostaACobrar(cid), negs = n0 ? [n0] : [];
     for (var k = 0; k < negs.length; k++) {
       var n = negs[k];
-      if (n && (n.etapa === "Proposta enviada" || n.etapa === "Oferta enviada") && n.etapa_desde < h && !respondeuDesde(cid, desdeDaProposta(cid, n))) {
+      if (n.etapa_desde < h && !respondeuDesde(cid, desdeDaProposta(cid, n))) {
         var feitas = cobrancasDaProposta(cid, n.etapa_desde, maisDias(h, 1)).feitas;
         return (feitas <= LIMITE_COBRANCAS ? ": cobrança " + feitas + " de " + LIMITE_COBRANCAS + " da proposta" : ": cobrança a mais, as " + LIMITE_COBRANCAS + " já foram feitas") + seNaoResponder(cid);  /* igual ao servidor */
       }
