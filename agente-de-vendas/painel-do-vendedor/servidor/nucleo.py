@@ -65,7 +65,8 @@ def passo_so_da_proposta(passo):
     passo = passo or ""
     return bool(re.search(r"proposta|or[cç]amento|tabela", passo, re.I)) and not re.search(r"\se\s|;|,", passo)
 # usuária de teste (20/12): no celular a linha cortava em "como prazo ou..."; a contagem é a mesma do aviso do Mandei
-COBRANCA_NOVA = {1: ". Cobrança 2 de 3: leve prazo ou frete novo", 2: ". Cobrança 3 de 3: leve prazo ou frete novo"}
+# usuária de teste (21/12): a linha falava em frete e a mensagem não; a dica segue a mensagem pronta de cada cobrança
+COBRANCA_NOVA = {1: ". Cobrança 2 de 3: ofereça outra opção", 2: ". Cobrança 3 de 3: pergunte se é o momento"}
 ESPERAR_PROPOSTA = "Proposta: esperar mais o cliente"
 NAO_E_CONVERSA = {"nota", "detrator", "problema", "resp_nao", "resp_depois", "anotado"}
 PASSO = ("proximo_passo", "proximo_data", "proximo_desde")
@@ -954,7 +955,7 @@ class Painel(Reunioes):
             # antigo; ela ganha linha própria, urgente no último dia
             if perto:
                 its.append(item("v-%d" % n["id"], self.nome_cliente(c), motivo, "urgente" if vence == 0 else "hoje", 10,
-                                {"tipo": "contato", "contato_id": cid, "negocio_id": n["id"]}, "", True))
+                                {"tipo": "contato", "contato_id": cid, "negocio_id": n["id"], "so_proposta": True}, "", True))
                 usados.add(cid)
                 continue
             if cid in usados:
@@ -969,8 +970,9 @@ class Painel(Reunioes):
                         alvo["acao"]["negocio_id"] = n["id"]
                     continue
             usados.add(cid)
+            # revisor (21/12): só a linha que é só da proposta abre a cobrança direto; a juntada a outro retorno abre a ficha
             its.append(item("c-%d" % cid, self.nome_cliente(c), motivo, "hoje", 10,
-                            {"tipo": "contato", "contato_id": cid, "negocio_id": n["id"]}, "", True))
+                            {"tipo": "contato", "contato_id": cid, "negocio_id": n["id"], "so_proposta": True}, "", True))
         bloco("b-propostas", "proposta_aberta", "Propostas em aberto", u.minutos("15:00"), its)
 
         # 6b. tarefa 11, etapa 6: pedir a nota poucos dias depois do pedido atendido, só para quem pode receber o pedido

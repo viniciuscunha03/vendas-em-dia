@@ -146,8 +146,8 @@ class TestCobrancaComLimite(unittest.TestCase):
     """Tarefa 18, etapa 3 (descoberta de 16/12): no máximo 3 cobranças sem resposta, cada uma pedindo uma novidade; depois,
     ela decide se encerra. A vencida não é cobrada, é revista."""
     LONGA = dict(PROPOSTA, validade="2027-01-30")
-    NOVA = "Cobrança 2 de 3: leve prazo ou frete novo"
-    ULTIMA = "Cobrança 3 de 3: leve prazo ou frete novo"
+    NOVA = "Cobrança 2 de 3: ofereça outra opção"
+    ULTIMA = "Cobrança 3 de 3: pergunte se é o momento"
 
     def passos(self):
         def dia(n, *extra):
@@ -285,3 +285,25 @@ class TestCobrancaComLimite(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestLinhaQueAbreACobranca(unittest.TestCase):
+    """Usuária de teste e revisor (21/12): tocar na linha só da proposta abre a mensagem pronta; a linha juntada a outro
+    retorno do cliente abre a ficha, onde está o retorno. A tela decide pela marca so_proposta da ação."""
+
+    def test_so_a_linha_so_da_proposta_tem_a_marca(self):
+        p = apoio.painel()
+        for cid in (12, 1):
+            chamar(p, "POST", "/api/clientes/%d/proposta/rascunho" % cid, dict(PROPOSTA, validade="2027-01-30"))
+            cv = chamar(p, "POST", "/api/clientes/%d/proposta/email" % cid, {})[1]["conversa_id"]
+            chamar(p, "POST", "/api/caixa/%d/enviar" % cv, {"corpo": "Segue a proposta."})
+        chamar(p, "POST", "/api/relogio", {"dias": 7})
+        hoje = chamar(p, "GET", "/api/hoje")[1]
+        itens = [(b["id"], i) for b in hoje["blocos"] for i in b["itens"] if "Proposta" in i["motivo"]]
+        pura = [i for b, i in itens if i["acao"]["contato_id"] == 12]
+        self.assertTrue(pura and pura[0]["acao"].get("so_proposta"))
+        # a Aurora tem retorno atrasado: a proposta vai na frente daquela linha, que segue abrindo a ficha
+        juntada = [i for b, i in itens if i["acao"]["contato_id"] == 1]
+        self.assertEqual(len(juntada), 1)
+        self.assertIn("Retorno combinado", juntada[0]["motivo"])
+        self.assertNotIn("so_proposta", juntada[0]["acao"])

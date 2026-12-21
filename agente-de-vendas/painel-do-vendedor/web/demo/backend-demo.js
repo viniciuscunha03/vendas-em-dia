@@ -9,7 +9,7 @@
   var TIPOS_CONTATO = { ligacao: 1, whatsapp: 1, email: 1, reuniao: 1, anotacao: 1 }, NAO_E_CONVERSA = { nota: 1, detrator: 1, problema: 1, resp_nao: 1, resp_depois: 1, anotado: 1 };
   /* tarefa 18, etapa 3 (igual ao servidor): no máximo 3 cobranças sem resposta, cada uma pedindo uma novidade */
   var PEDE_ORCAMENTO = /\b(or[cç]amentos?|or[cç]ar|cota[cç](?:ão|ões)|cotar|pre[cç]os?|tabela nova|quanto (?:custa|sai|fica|ficaria))(?![\wÀ-ÿ])/i;  /* igual ao servidor */
-  var LIMITE_COBRANCAS = 3, COBRANCA_NOVA = { 1: ". Cobrança 2 de 3: leve prazo ou frete novo", 2: ". Cobrança 3 de 3: leve prazo ou frete novo" }, ESPERAR_PROPOSTA = "Proposta: esperar mais o cliente";
+  var LIMITE_COBRANCAS = 3, COBRANCA_NOVA = { 1: ". Cobrança 2 de 3: ofereça outra opção", 2: ". Cobrança 3 de 3: pergunte se é o momento" }, ESPERAR_PROPOSTA = "Proposta: esperar mais o cliente";
   /* ativo há menos de 60 dias, parado há 60 ou mais (igual ao servidor, pedido_recente) */
   function pedidoRecente(data, dia) { var x = diasEntre(data, dia); return x >= 0 && x < REGRAS.dias_parado; }
   function soTentouHoje(l) { return !!l.length && l[l.length - 1].resultado === "sem_resposta" && !l.some(function (a) { return a.resultado === "respondeu"; }); }
@@ -624,7 +624,7 @@
       }
       var motivo = (perto ? "Proposta de " + dinheiro(n.valor) + " vence " + (vence === 0 ? "hoje" : "em " + ddmm(val)) + ", sem resposta" : "Proposta sem resposta há " + dias + " dias") + (COBRANCA_NOVA[cob.feitas] || "");
       if (perto) {  /* igual ao servidor: linha própria, urgente no último dia */
-        its.push(item("v-" + n.id, nomeCliente(c), motivo, vence === 0 ? "urgente" : "hoje", 10, { tipo: "contato", contato_id: cid, negocio_id: n.id }, "", true));
+        its.push(item("v-" + n.id, nomeCliente(c), motivo, vence === 0 ? "urgente" : "hoje", 10, { tipo: "contato", contato_id: cid, negocio_id: n.id, so_proposta: true }, "", true));
         usados[cid] = 1;
         return;
       }
@@ -635,7 +635,7 @@
       }
       {
         usados[cid] = 1;
-        its.push(item("c-" + cid, nomeCliente(c), motivo, "hoje", 10, { tipo: "contato", contato_id: cid, negocio_id: n.id }, "", true));
+        its.push(item("c-" + cid, nomeCliente(c), motivo, "hoje", 10, { tipo: "contato", contato_id: cid, negocio_id: n.id, so_proposta: true }, "", true));
       }
     });
     bloco("b-propostas", "proposta_aberta", "Propostas em aberto", minutos("15:00"), its);

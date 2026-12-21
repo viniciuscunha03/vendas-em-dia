@@ -5,6 +5,7 @@
 2. No dia da cobrança, a ficha tem "Ver em Tarefas", que abre Tarefas com o bloco Propostas em aberto já aberto e à vista.
    Fechar o bloco depois continua valendo.
 3. Tocar na linha da cobrança abre a mensagem pronta do WhatsApp, não a ficha (usuária de teste, 21/12).
+4. A proposta juntada à linha de outro retorno do cliente (Aurora) segue abrindo a ficha, onde está o retorno (revisor, 21/12).
 
 Uso: python3 testes/navegador_proposta_em_tarefas.py
 """
@@ -78,6 +79,31 @@ def rodar(b, largura, falhas):
         falhas.append("%s: requisições para fora: %s" % (nome, fora))
 
 
+def juntada(b, falhas):
+    c = contexto(b, False)
+    pg = c.new_page()
+    erros, fora = vigiar(pg, "file://")
+    pg.goto(DEMO + "#/hoje")
+    pg.wait_for_selector("[data-k=topo-fechar]")
+    pg.evaluate(ENVIAR.replace("/clientes/12/", "/clientes/1/").replace("clientes/12'", "clientes/1'"), "2027-01-30")
+    pg.evaluate(RELOGIO, 7)
+    bid = pg.evaluate("() => { var it = H.D.todos.filter(i => i.id === 'c-1')[0]; return it && /^Proposta /.test(it.motivo) ? H.D.blocoDe(it).id : null; }")
+    if not bid or bid == "b-propostas":
+        falhas.append("juntada: o cenário não juntou a proposta da Aurora a outra linha (%s)" % bid)
+    else:
+        pg.evaluate("b => { location.hash = '#/hoje/' + b; }", bid)
+        pg.wait_for_selector("[data-k='abre:c-1']")
+        pg.click("[data-k='abre:c-1']")
+        pg.wait_for_function("() => location.hash === '#/clientes/1'", timeout=5000)
+        if pg.locator("[data-k=wa-texto]").count():
+            falhas.append("juntada: a linha com o retorno da Aurora abriu a mensagem da cobrança")
+    c.close()
+    if erros:
+        falhas.append("juntada: erros no console: %s" % erros)
+    if fora:
+        falhas.append("juntada: requisições para fora: %s" % fora)
+
+
 def principal():
     import gerar_demo
     gerar_demo.gerar()
@@ -86,6 +112,7 @@ def principal():
         b = pw.chromium.launch()
         for largura in (320, 390, 1280):
             rodar(b, largura, falhas)
+        juntada(b, falhas)
         b.close()
     if falhas:
         print("\n".join(falhas))
