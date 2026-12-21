@@ -61,6 +61,8 @@ def rodar(b, largo, falhas):
     # usuária de teste (20/12): logo depois do Mandei, o mais provável é Ainda não; o destaque é dele, não do Resolvi tudo
     conferir("contorno" in (pg.get_attribute("[data-k=f-junto-nao]", "class") or "")
              and "contorno" not in (pg.get_attribute("[data-k=f-junto-sim]", "class") or ""), "depois do Mandei, o destaque não está no Ainda não")
+    conferir(pg.evaluate("document.querySelector('[data-k=f-junto] .cumprir-bts').firstElementChild.dataset.k") == "f-junto-nao",
+             "depois do Mandei, o Ainda não em destaque não vem primeiro")
     pg.screenshot(path="/tmp/junto-%s.png" % nome)
     pg.click("[data-k=f-junto-sim]")
     pg.wait_for_function("!document.querySelector('[data-k=f-junto]')")
@@ -80,6 +82,27 @@ def rodar(b, largo, falhas):
     # usuária de teste (20/12): depois do Só o problema, nenhuma pergunta a mais; o aviso lembra o combinado aberto
     conferir(pg.locator("[data-k=f-passo-feito]").count() == 0 and pg.locator("[data-k=f-cumprir]").count() == 0, "Só o problema ainda faz outra pergunta")
     conferir("Ainda aberto: Verificar a entrega atrasada" in pg.inner_text("body"), "o aviso não lembra o combinado aberto")
+    c.close()
+
+    # revisor (21/12): o caminho contrário; depois de Registrar contato (a conversa aconteceu), o destaque é do Resolvi tudo
+    c = contexto(b, largo)
+    pg = c.new_page()
+    pg.goto(DEMO + "#/clientes/1")
+    pg.wait_for_selector("[data-k=f-problema-aberto]")
+    pg.click("[data-k=f-registrar]")
+    pg.locator("input[name=reg-res][value=respondeu]").check()
+    pg.click("[data-k=reg-salvar]")
+    pg.wait_for_selector("[data-k=f-junto]")
+    conferir("contorno" in (pg.get_attribute("[data-k=f-junto-sim]", "class") or "")
+             and pg.evaluate("document.querySelector('[data-k=f-junto] .cumprir-bts').firstElementChild.dataset.k") == "f-junto-sim",
+             "depois de Registrar contato, o destaque não está no Resolvi tudo, primeiro")
+    # usuária de teste (21/12): no celular, o aviso cobria o Marcar para do passo sugerido que vem em seguida
+    pg.click("[data-k=f-junto-sim]")
+    pg.wait_for_selector("[data-k=f-seguinte-marcar]")
+    pg.wait_for_timeout(300)
+    conferir(pg.evaluate("""() => { const b = document.querySelector('[data-k=f-seguinte-marcar]').getBoundingClientRect();
+        const e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!e && !!e.closest('[data-k=f-seguinte-marcar]'); }"""),
+             "o aviso tapa o Marcar para do passo sugerido")
     c.close()
     conferir(not erros, "erros no console: %s" % erros)
     conferir(not fora, "pedidos para fora: %s" % fora)

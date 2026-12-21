@@ -204,7 +204,7 @@ function perguntaJunto(f, j) {
     el("ul", { "class": "junto-l" }, [el("li", null, ["Problema: ", el("b", { text: p.texto })]),
       j.passo ? el("li", null, ["Próximo passo: ", el("b", { text: j.passo })]) : null,
       j.combinado ? el("li", null, ["Combinado: ", el("b", { text: j.combinado.texto })]) : null]),
-    el("div", { "class": "cumprir-bts" }, [
+    el("div", { "class": "cumprir-bts" }, ordemJunto(deMensagem, [
       botao([icone("check", 18), "Resolvi tudo"], { "class": "bt " + (deMensagem ? "quieto" : "contorno") + " pequeno", k: "f-junto-sim" }, function () {
         agir("POST", "/api/clientes/" + f.id + "/resolver-junto", { problema_id: p.id, passo: j.passo, combinado_id: j.combinado ? j.combinado.id : null }); }),
       /* usuária de teste (20/12: "já respondi que só o problema, por que perguntar do passo de novo?"): fecha só o problema e
@@ -212,8 +212,10 @@ function perguntaJunto(f, j) {
       botao("Só o problema", { "class": "bt quieto pequeno", k: "f-junto-problema", "aria-label": "Só o problema resolvido: " + p.texto }, function () {
         api("POST", "/api/problemas/" + p.id, { resolvido: true }).then(function (r) { CUMPRIR = null; avisar(r.mensagem, !!r.desfazer); return atualizar(); },
           function (e) { avisar(e.message, false); }); }),
-      botao("Ainda não", { "class": "bt " + (deMensagem ? "contorno" : "quieto") + " pequeno", k: "f-junto-nao" }, function () { CUMPRIR = null; atualizar(); })])]);
+      botao("Ainda não", { "class": "bt " + (deMensagem ? "contorno" : "quieto") + " pequeno", k: "f-junto-nao" }, function () { CUMPRIR = null; atualizar(); })]))]);
 }
+/* revisor (21/12): com o destaque no Ainda não, ele vem primeiro; no fim, descia sozinho para a linha de baixo em 390 px */
+function ordemJunto(deMensagem, bts) { return deMensagem ? [bts[2], bts[0], bts[1]] : bts; }
 function blocoPorQue(f, escreveu) {
   var acoes = el("div", { "class": "acoes-ficha" }, [
     /* 10/12 18h (vendedora, 17h24): quem pediu para não ser chamado não tem ação em destaque nem "Mudar" o próximo passo */

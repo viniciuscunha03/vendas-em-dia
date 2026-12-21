@@ -60,6 +60,14 @@ def rodar(b, largura, falhas):
         falhas.append("%s: depois de Cumpri os dois, a ficha ainda pergunta do passo" % nome)
     if toques != 2:
         falhas.append("%s: %d toques" % (nome, toques))
+    # usuária de teste (21/12): no celular o aviso cobria o Marcar para 11/12 que aparece em seguida
+    if pg.locator("[data-k=f-seguinte-marcar]").count():
+        livre = pg.evaluate("""() => { const b = document.querySelector('[data-k=f-seguinte-marcar]').getBoundingClientRect();
+            const e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!e && !!e.closest('[data-k=f-seguinte-marcar]'); }""")
+        if not livre:
+            falhas.append("%s: o aviso tapa o Marcar para do passo sugerido" % nome)
+    else:
+        falhas.append("%s: depois de Cumpri os dois, a ficha não sugere o passo seguinte" % nome)
 
     # Só o combinado: fecha só ele, e a pergunta do passo não volta (revisor, 21/12)
     pg.evaluate("() => { localStorage.clear(); }")
