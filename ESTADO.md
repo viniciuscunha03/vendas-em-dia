@@ -1,12 +1,12 @@
 # Estado da fábrica: Vendas em Dia
 
-Última atualização: 21/12/2026, no fechamento da sessão das 10h (às 11h20). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
+Última atualização: 21/12/2026, no fechamento da sessão das 10h (às 11h35). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
 
 ## Esperando o Vini (aprovar ou devolver na Sala)
 
 - Da sessão das 10h de 21/12 (tudo aprovado pelo revisor):
   - Tarefa 18: com duas propostas do mesmo cliente, Tarefas mostra uma linha só e cobra a mais nova; ficha, aviso e mensagem pronta falam dela.
-  - Tarefa 12: copiar o número também faz o Registrar contato vir em Ligação; em Tarefas, depois de ligar ou copiar, Respondeu e Sem resposta gravam Ligação, e o aviso diz isso (usuária de teste: nota 4).
+  - Tarefa 12: copiar o número também faz o Registrar contato vir em Ligação; em Tarefas, depois de ligar ou copiar, Respondeu e Sem resposta gravam Ligação, e o aviso diz isso (usuária de teste: nota 4). Se o envio falhar, o segundo toque ainda grava Ligação, e a falha fica só no aviso.
 - Da sessão das 04h de 21/12: tarefa 1 (etapa 8, conversa crua na pasta privada), 18 (cobrança no celular) e 12 (Cumpri os dois).
 - De 19 e 20/12: tarefas 1 (etapa 4), 18, 12 e 4 (detalhe na lista).
 - Já aprovado por você e ainda fora do main (main parado): tarefas 11, 18 (etapas 1, 2, 3 e 5), 4 (etapas 1 a 21) e 1 (etapas 1, 2, 7 e parte da 5).
@@ -15,12 +15,12 @@
 ## Em andamento e onde parou
 
 - Tarefa 1: etapa 5 travada no settings.json; etapa 6 a fazer. Tarefa 18: falta a etapa 8 (Bling real) e, na etapa 1, o envio pelo WhatsApp e o desconto. Tarefa 12: falta a etapa 8. Tarefa 4: etapa 23 travada; 25, 27, 28, 29 e 30 a fazer.
-- Demonstração atualizada hoje às 11h10 (1797862197-7c28). A Sala não mudou.
+- Demonstração atualizada hoje às 11h30 (1797863448-3c94). A Sala não mudou.
 
 ## Sobras abertas (idade em sessões)
 
 - Usuária de teste e revisor (1): a tarefa do mesmo problema fica fora do Cumpri os dois; depois do Mandei em Tarefas só o aviso conta que cobrou; teste de seFalhar (sem telefone) e de "Proposta 2/visita" e "entao"; botões da pergunta única que mudam de lugar.
-- Revisor (0): tela Propostas mostra as duas propostas do mesmo cliente como esperando; a antiga reaberta em outro dia usa a validade da outra; o Mandei no WhatsApp liga ao primeiro negócio aberto; a marca de "ligou" some antes da resposta do servidor; falta teste de Ligar na ficha e Respondeu em Tarefas.
+- Revisor (0): tela Propostas mostra as duas propostas do mesmo cliente como esperando; a antiga reaberta em outro dia usa a validade da outra; o Mandei no WhatsApp liga ao primeiro negócio aberto; falta teste de Ligar na ficha e Respondeu em Tarefas; copiar outro número enquanto o envio volta perde a marca nova; o cartão Agora sem teste de falha no envio (some antes da resposta).
 - Usuária de teste (0): o atalho Respondeu do cartão Agora não pede o que conversaram; Copiar da lista de Clientes e Copiar número parecem coisas diferentes no celular.
 - A confirmar no celular do Vini: aviso cobrindo o Marcar para; copiar o caminho pelo menu; campos de data.
 
