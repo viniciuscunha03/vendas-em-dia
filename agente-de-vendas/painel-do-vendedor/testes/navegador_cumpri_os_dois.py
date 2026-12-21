@@ -60,6 +60,21 @@ def rodar(b, largura, falhas):
         falhas.append("%s: depois de Cumpri os dois, a ficha ainda pergunta do passo" % nome)
     if toques != 2:
         falhas.append("%s: %d toques" % (nome, toques))
+
+    # Só o combinado: fecha só ele, e a pergunta do passo não volta (revisor, 21/12)
+    pg.evaluate("() => { localStorage.clear(); }")
+    pg.goto(DEMO + "#/clientes/1")
+    pg.reload()
+    pg.wait_for_selector("[data-k=f-resolvido]")
+    pg.click("[data-k=f-resolvido]")
+    pg.click("[data-k=f-cumprir-sim]")
+    pg.wait_for_selector("[data-k=f-cumprir]", state="detached")
+    pg.wait_for_timeout(300)
+    if pg.locator("[data-k=f-passo-feito], [data-k=f-cumprir], [data-k=f-junto]").count():
+        falhas.append("%s: depois de Só o combinado, a ficha perguntou de novo" % nome)
+    f = pg.evaluate("async () => { const f = await api('GET', '/api/clientes/1'); return [f.combinados.nos.abertos.length, f.proximo_passo]; }")
+    if f[0] or not f[1].startswith("Dar retorno"):
+        falhas.append("%s: Só o combinado não fechou só o combinado: %s" % (nome, f))
     c.close()
     if erros:
         falhas.append("%s: erros no console: %s" % (nome, erros))

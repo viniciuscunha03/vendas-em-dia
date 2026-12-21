@@ -116,6 +116,18 @@ class TestCumpriOsDois(unittest.TestCase):
         st, _ = apoio.chamar(p, "POST", "/api/clientes/1/resolver-junto", {"passo": "x", "combinado_id": 1})
         self.assertEqual(st, 409)
 
+    def test_sem_problema_id_recusa_o_que_a_pergunta_nao_ofereceu(self):
+        """Revisor (21/12): sem problema, só fecha o par que a pergunta mostrou; passo ou combinado mudados recusam."""
+        p = apoio.painel()
+        k = apoio.chamar(p, *self.PASSOS[0])[1]["cumprir"]
+        for corpo in ({"combinado_id": k["id"]}, {"passo": k["passo_junto"]},
+                      {"passo": "Outro passo", "combinado_id": k["id"]}, {"passo": k["passo_junto"], "combinado_id": k["id"] + 99}):
+            st, r = apoio.chamar(p, "POST", "/api/clientes/1/resolver-junto", corpo)
+            self.assertEqual(st, 409, corpo)
+        f = apoio.chamar(p, "GET", "/api/clientes/1")[1]
+        self.assertEqual(f["proximo_passo"], k["passo_junto"])  # nada fechou
+        self.assertTrue([x for x in f["combinados"]["nos"]["abertos"] if x["id"] == k["id"]])
+
     def test_igual_na_demonstracao(self):
         passos = self.PASSOS + [["POST", "/api/clientes/1/resolver-junto", {"passo": py_passos(self.PASSOS)[0]["cumprir"]["passo_junto"],
                                                                                "combinado_id": py_passos(self.PASSOS)[0]["cumprir"]["id"]}],
