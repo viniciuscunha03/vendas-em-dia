@@ -782,7 +782,8 @@
     p.blocos.forEach(function (b) { b.itens.forEach(function (it) { itens[it.id] = it; }); });
     var rotulo = String(c.rotulo || "Mudança no dia").slice(0, 80);
     if (c.inicial) { if (plano(h, "ref", null) == null) semDiario(function () { definirPlano(h, "ref", parseInt(c.ref, 10) || 0); }); guardar(); return { ok: true }; }
-    var avisos = [], cumprir = null;
+    var avisos = [], cumprir = null, canal = c.canal || "";
+    if (canal !== "" && canal !== "ligacao") throw new Erro("Ação desconhecida.");  /* igual ao servidor (usuária de teste, 21/12) */
     grupo(rotulo, function () { feitoFicaNoDia(function () {
       var ests = c.estados || {};
       if (Object.keys(ests).length) {
@@ -794,7 +795,7 @@
           if ((e === "feito" || e === "sem_resposta") && itens[iid].acao.tipo === "rever_proposta" || e === "sem_resposta" && itens[iid].acao.tipo === "decidir_proposta") throw new Erro("Esta proposta não é para cobrar: reveja ou decida antes.");  /* igual ao servidor */
           atual[iid] = e;
           if (itens[iid].acao.tipo === "contato" && e === "pendente" && voltarContato(itens[iid].acao.contato_id)) delete atual[iid];
-          var extra = efeitoDoEstado(itens[iid], e) || "";
+          var extra = efeitoDoEstado(itens[iid], e, canal) || "";
           var a = itens[iid].acao;
           if (a.tipo === "problema" && e === "feito" && a.contato_id) { var falta = faltaFechar(a.contato_id); cumprir = falta ? Object.assign({}, falta, { cliente: nomeCliente(um("contatos", a.contato_id)) }) : null; }
           if (a.tipo === "tarefa" && e === "feito") cumprir = passoDaTarefa(a.atividade_id) || cumprir;
@@ -835,7 +836,7 @@
   }
   function voltarContato(cid) {
     var h = hoje(), saiu = plano(h, "retornos_feitos", {}), volta = saiu[String(cid)];
-    atividadesDe(cid).filter(function (a) { return a.tipo === "anotacao" && a.corpo.indexOf("Marcado em Tarefas") === 0 && String(a.quando).slice(0, 10) === h; })
+    atividadesDe(cid).filter(function (a) { return (a.tipo === "anotacao" || a.tipo === "ligacao" && (a.titulo === "Respondeu" || a.titulo === "Sem resposta")) && a.corpo.indexOf("Marcado em Tarefas") === 0 && String(a.quando).slice(0, 10) === h; })
       .forEach(function (a) { apagar("atividades", a.id); });
     var c = um("contatos", cid);
     if (!volta || c.proximo_passo || c.proximo_data) return false;
@@ -863,10 +864,10 @@
     var m = plano(hoje(), "estados", {});
     if ((m["c-" + cid] || "feito") !== "feito") { delete m["c-" + cid]; definirPlano(hoje(), "estados", m); }
   }
-  function efeitoDoEstado(it, e) {
+  function efeitoDoEstado(it, e, canal) {
     var a = it.acao;
     if (a.tipo === "contato" && (e === "feito" || e === "sem_resposta")) {
-      novaAtividade("anotacao", e === "feito" ? "Respondeu" : "Sem resposta", "Marcado em Tarefas: " + it.motivo, a.contato_id, a.negocio_id, { resultado: e === "feito" ? "respondeu" : "sem_resposta" });
+      novaAtividade(canal || "anotacao", e === "feito" ? "Respondeu" : "Sem resposta", "Marcado em Tarefas: " + it.motivo, a.contato_id, a.negocio_id, { resultado: e === "feito" ? "respondeu" : "sem_resposta" });
       return e === "feito" ? cumprirRetorno(a.contato_id) : "";
     }
     if (a.tipo === "decidir_proposta" && e === "feito") {  /* igual ao servidor: Esperar mais volta a lembrar em 7 dias */

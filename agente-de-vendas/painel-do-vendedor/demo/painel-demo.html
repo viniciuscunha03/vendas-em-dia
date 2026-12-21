@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ColNY+QKFrLJPiHO3hoXAJpfXy99/Zda+ItZCVVO6Zs='; style-src 'sha256-yWSM/cMS2Y32JQY/F5RJEfjMZFBjno+J1daKAdaRZM8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PSeDwHnvIp3lepiTvqNlg5f8wNpjnb+qv5RDVh++zx4='; style-src 'sha256-yWSM/cMS2Y32JQY/F5RJEfjMZFBjno+J1daKAdaRZM8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2149,7 +2149,8 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     p.blocos.forEach(function (b) { b.itens.forEach(function (it) { itens[it.id] = it; }); });
     var rotulo = String(c.rotulo || "Mudança no dia").slice(0, 80);
     if (c.inicial) { if (plano(h, "ref", null) == null) semDiario(function () { definirPlano(h, "ref", parseInt(c.ref, 10) || 0); }); guardar(); return { ok: true }; }
-    var avisos = [], cumprir = null;
+    var avisos = [], cumprir = null, canal = c.canal || "";
+    if (canal !== "" && canal !== "ligacao") throw new Erro("Ação desconhecida.");  /* igual ao servidor (usuária de teste, 21/12) */
     grupo(rotulo, function () { feitoFicaNoDia(function () {
       var ests = c.estados || {};
       if (Object.keys(ests).length) {
@@ -2161,7 +2162,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
           if ((e === "feito" || e === "sem_resposta") && itens[iid].acao.tipo === "rever_proposta" || e === "sem_resposta" && itens[iid].acao.tipo === "decidir_proposta") throw new Erro("Esta proposta não é para cobrar: reveja ou decida antes.");  /* igual ao servidor */
           atual[iid] = e;
           if (itens[iid].acao.tipo === "contato" && e === "pendente" && voltarContato(itens[iid].acao.contato_id)) delete atual[iid];
-          var extra = efeitoDoEstado(itens[iid], e) || "";
+          var extra = efeitoDoEstado(itens[iid], e, canal) || "";
           var a = itens[iid].acao;
           if (a.tipo === "problema" && e === "feito" && a.contato_id) { var falta = faltaFechar(a.contato_id); cumprir = falta ? Object.assign({}, falta, { cliente: nomeCliente(um("contatos", a.contato_id)) }) : null; }
           if (a.tipo === "tarefa" && e === "feito") cumprir = passoDaTarefa(a.atividade_id) || cumprir;
@@ -2202,7 +2203,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
   }
   function voltarContato(cid) {
     var h = hoje(), saiu = plano(h, "retornos_feitos", {}), volta = saiu[String(cid)];
-    atividadesDe(cid).filter(function (a) { return a.tipo === "anotacao" && a.corpo.indexOf("Marcado em Tarefas") === 0 && String(a.quando).slice(0, 10) === h; })
+    atividadesDe(cid).filter(function (a) { return (a.tipo === "anotacao" || a.tipo === "ligacao" && (a.titulo === "Respondeu" || a.titulo === "Sem resposta")) && a.corpo.indexOf("Marcado em Tarefas") === 0 && String(a.quando).slice(0, 10) === h; })
       .forEach(function (a) { apagar("atividades", a.id); });
     var c = um("contatos", cid);
     if (!volta || c.proximo_passo || c.proximo_data) return false;
@@ -2230,10 +2231,10 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var m = plano(hoje(), "estados", {});
     if ((m["c-" + cid] || "feito") !== "feito") { delete m["c-" + cid]; definirPlano(hoje(), "estados", m); }
   }
-  function efeitoDoEstado(it, e) {
+  function efeitoDoEstado(it, e, canal) {
     var a = it.acao;
     if (a.tipo === "contato" && (e === "feito" || e === "sem_resposta")) {
-      novaAtividade("anotacao", e === "feito" ? "Respondeu" : "Sem resposta", "Marcado em Tarefas: " + it.motivo, a.contato_id, a.negocio_id, { resultado: e === "feito" ? "respondeu" : "sem_resposta" });
+      novaAtividade(canal || "anotacao", e === "feito" ? "Respondeu" : "Sem resposta", "Marcado em Tarefas: " + it.motivo, a.contato_id, a.negocio_id, { resultado: e === "feito" ? "respondeu" : "sem_resposta" });
       return e === "feito" ? cumprirRetorno(a.contato_id) : "";
     }
     if (a.tipo === "decidir_proposta" && e === "feito") {  /* igual ao servidor: Esperar mais volta a lembrar em 7 dias */
@@ -5430,8 +5431,8 @@ function proximaAcao(D) {
   return null;
 }
 
-function marcar(id, estado, rotulo) {
-  return agir("POST", "/api/hoje", { estados: (function () { var o = {}; o[id] = estado; return o; })(), rotulo: rotulo });
+function marcar(id, estado, rotulo, canal) {
+  return agir("POST", "/api/hoje", { estados: (function () { var o = {}; o[id] = estado; return o; })(), rotulo: rotulo, canal: canal || "" });
 }
 function abrirItem(it) {
   var a = it.acao;
@@ -5743,7 +5744,9 @@ function cartaoAgora(D, p) {
   var it = px.it, b = px.b, a = it.acao, urg = it.prioridade === "urgente";
   var atraso = b.tipo !== "fixo" ? D.agoraM - b.ini : 0;
   var botoes, card;
-  function baixa(estado, rotulo) { saiE(card, function () { H.entra = true; marcar(it.id, estado, rotulo); }); }
+  function baixa(estado, rotulo, canal) { saiE(card, function () { H.entra = true; marcar(it.id, estado, rotulo, canal); }); }
+  /* usuária de teste (21/12): tocou em Ligar ou copiou o número deste cliente; o Respondeu ou Sem resposta registra Ligação */
+  function ligou() { var sim = !!a.contato_id && LIGOU === a.contato_id; if (sim) LIGOU = null; return sim ? "ligacao" : ""; }
   if (a.tipo === "cobranca") {
     botoes = el("div", { "class": "agora-botoes" }, [
       botao("Cobrar", { "class": "bt cheio", k: "ag-cobrar" }, function () { folhaCobranca(a.combinado_id); }),
@@ -5765,8 +5768,8 @@ function cartaoAgora(D, p) {
     ]);
   } else if (a.tipo === "contato") {
     botoes = el("div", { "class": "agora-botoes" }, [
-      botao("Respondeu", { "class": "bt cheio", k: "ag-respondeu" }, function () { baixa("feito", "Respondeu: " + it.titulo); }),
-      botao("Sem resposta", { k: "ag-sem" }, function () { baixa("sem_resposta", "Sem resposta: " + it.titulo); }),
+      botao("Respondeu", { "class": "bt cheio", k: "ag-respondeu" }, function () { baixa("feito", "Respondeu: " + it.titulo, ligou()); }),
+      botao("Sem resposta", { k: "ag-sem" }, function () { baixa("sem_resposta", "Sem resposta: " + it.titulo, ligou()); }),
       botao("Depois", { k: "ag-depois" }, function () { folhaDepois(D, it); })
     ]);
   } else {

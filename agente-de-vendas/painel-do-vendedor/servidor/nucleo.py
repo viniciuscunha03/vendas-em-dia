@@ -1235,6 +1235,10 @@ class Painel(Reunioes):
                     self.reg.definir_plano(hoje, "ref", int(corpo.get("ref") or 0))
             return {"ok": True}
         avisos, cumprir = [], None
+        # usuária de teste (21/12): copiou o número, ligou e tocou em Respondeu no cartão Agora; ficava Anotação, não Ligação
+        canal = corpo.get("canal") or ""
+        if canal not in ("", "ligacao"):
+            raise Erro("Ação desconhecida.")
         with self.reg.grupo(rotulo), self._feito_fica_no_dia():
             ests = corpo.get("estados") or {}
             if ests:
@@ -1252,7 +1256,7 @@ class Painel(Reunioes):
                     atual[iid] = est
                     if itens[iid]["acao"]["tipo"] == "contato" and est == "pendente" and self._voltar_contato(itens[iid]["acao"]["contato_id"]):
                         del atual[iid]
-                    extra = self._efeito_do_estado(itens[iid], est) or ""
+                    extra = self._efeito_do_estado(itens[iid], est, canal) or ""
                     a = itens[iid]["acao"]
                     if a["tipo"] == "problema" and est == "feito" and a["contato_id"]:
                         falta = self.falta_fechar(a["contato_id"])  # a mesma pergunta da ficha, também em Tarefas
@@ -1276,11 +1280,12 @@ class Painel(Reunioes):
         r = {"ok": True, "mensagem": rotulo, "desfazer": True}
         return dict(r, cumprir=cumprir) if cumprir else r
 
-    def _efeito_do_estado(self, it, est):
-        """Resultado dado no Hoje vira registro: contato vira atividade, tarefa vira feita."""
+    def _efeito_do_estado(self, it, est, canal=""):
+        """Resultado dado no Hoje vira registro: contato vira atividade (ligação, se ela tocou em Ligar ou copiou o número), tarefa
+        vira feita."""
         a = it["acao"]
         if a["tipo"] == "contato" and est in ("feito", "sem_resposta"):
-            self.nova_atividade("anotacao", "Respondeu" if est == "feito" else "Sem resposta",
+            self.nova_atividade(canal or "anotacao", "Respondeu" if est == "feito" else "Sem resposta",
                                 "Marcado em Tarefas: " + it["motivo"], a["contato_id"], a.get("negocio_id"),
                                 resultado="respondeu" if est == "feito" else "sem_resposta")
             return self._cumprir_retorno(a["contato_id"]) if est == "feito" else ""
@@ -1331,7 +1336,8 @@ class Painel(Reunioes):
         Devolve se a lista já mostra o cliente sozinha, sem a marca de pendente."""
         hoje = self.hoje()
         for a in self.atividades_de(cid):
-            if a["tipo"] == "anotacao" and a["corpo"].startswith("Marcado em Tarefas") and a["quando"][:10] == hoje:
+            if (a["tipo"] == "anotacao" or a["tipo"] == "ligacao" and a["titulo"] in ("Respondeu", "Sem resposta")) \
+                    and a["corpo"].startswith("Marcado em Tarefas") and a["quando"][:10] == hoje:
                 self.reg.apagar("atividades", a["id"])
         saiu = self.reg.plano(hoje, "retornos_feitos", {})
         volta = saiu.pop(str(cid), None)

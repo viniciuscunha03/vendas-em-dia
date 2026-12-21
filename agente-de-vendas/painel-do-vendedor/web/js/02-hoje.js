@@ -81,8 +81,8 @@ function proximaAcao(D) {
   return null;
 }
 
-function marcar(id, estado, rotulo) {
-  return agir("POST", "/api/hoje", { estados: (function () { var o = {}; o[id] = estado; return o; })(), rotulo: rotulo });
+function marcar(id, estado, rotulo, canal) {
+  return agir("POST", "/api/hoje", { estados: (function () { var o = {}; o[id] = estado; return o; })(), rotulo: rotulo, canal: canal || "" });
 }
 function abrirItem(it) {
   var a = it.acao;
@@ -394,7 +394,9 @@ function cartaoAgora(D, p) {
   var it = px.it, b = px.b, a = it.acao, urg = it.prioridade === "urgente";
   var atraso = b.tipo !== "fixo" ? D.agoraM - b.ini : 0;
   var botoes, card;
-  function baixa(estado, rotulo) { saiE(card, function () { H.entra = true; marcar(it.id, estado, rotulo); }); }
+  function baixa(estado, rotulo, canal) { saiE(card, function () { H.entra = true; marcar(it.id, estado, rotulo, canal); }); }
+  /* usuária de teste (21/12): tocou em Ligar ou copiou o número deste cliente; o Respondeu ou Sem resposta registra Ligação */
+  function ligou() { var sim = !!a.contato_id && LIGOU === a.contato_id; if (sim) LIGOU = null; return sim ? "ligacao" : ""; }
   if (a.tipo === "cobranca") {
     botoes = el("div", { "class": "agora-botoes" }, [
       botao("Cobrar", { "class": "bt cheio", k: "ag-cobrar" }, function () { folhaCobranca(a.combinado_id); }),
@@ -416,8 +418,8 @@ function cartaoAgora(D, p) {
     ]);
   } else if (a.tipo === "contato") {
     botoes = el("div", { "class": "agora-botoes" }, [
-      botao("Respondeu", { "class": "bt cheio", k: "ag-respondeu" }, function () { baixa("feito", "Respondeu: " + it.titulo); }),
-      botao("Sem resposta", { k: "ag-sem" }, function () { baixa("sem_resposta", "Sem resposta: " + it.titulo); }),
+      botao("Respondeu", { "class": "bt cheio", k: "ag-respondeu" }, function () { baixa("feito", "Respondeu: " + it.titulo, ligou()); }),
+      botao("Sem resposta", { k: "ag-sem" }, function () { baixa("sem_resposta", "Sem resposta: " + it.titulo, ligou()); }),
       botao("Depois", { k: "ag-depois" }, function () { folhaDepois(D, it); })
     ]);
   } else {

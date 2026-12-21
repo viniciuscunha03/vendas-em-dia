@@ -3,7 +3,8 @@
 
 Ela ligou para a cliente e o Registrar contato veio em WhatsApp. No computador, ela não toca em Ligar: copia o número e liga
 do celular. Agora Copiar o telefone também faz o Registrar contato vir em Ligação; abrir sem ter tocado em nada segue em
-WhatsApp, e depois de salvar, o próximo registro volta ao normal.
+WhatsApp, e depois de salvar, o próximo registro volta ao normal. Em Tarefas, copiar o número no cartão Agora e tocar em
+Respondeu grava Ligação, e não Anotação.
 
 Uso: python3 testes/navegador_copiar_e_registrar.py
 """
@@ -47,6 +48,30 @@ def rodar(b, largo, falhas):
         pg.keyboard.press("Escape")
         pg.wait_for_timeout(200)
 
+    # usuária de teste (21/12, 10h): copiou o número no cartão Agora de Tarefas e tocou em Respondeu; ficava Anotação
+    pg.goto(DEMO + "#/inicio")
+    pg.wait_for_selector("#titulo-tela")
+    # o que vem antes da Casa Pimenta fica para amanhã, e ela vira o cartão Agora
+    pg.evaluate("""async () => { const h = await api('GET', '/api/hoje'), e = {};
+        h.blocos.forEach(b => b.itens.forEach(i => { if (i.id !== 'c-4') e[i.id] = 'amanha'; }));
+        await api('POST', '/api/hoje', {estados: e, rotulo: 'Para amanhã'}); }""")
+    pg.evaluate("h => { location.hash = h; }", "#/hoje")
+    pg.wait_for_selector("[data-k=ag-respondeu]")
+    if pg.locator("[data-k=dica-pular]").count() and pg.locator("[data-k=dica-pular]").first.is_visible():
+        pg.click("[data-k=dica-pular]")
+    pg.wait_for_timeout(300)
+    tel = pg.locator("[data-k=copiar-tel]")
+    vis = [i for i in range(tel.count()) if tel.nth(i).is_visible()]
+    conferir(vis, "Tarefas sem Copiar número visível")
+    if vis:
+        tel.nth(vis[0]).click()
+        pg.click("[data-k=ag-respondeu]")
+        pg.wait_for_timeout(800)
+        achou = pg.evaluate("""async () => { const cs = (await api('GET', '/api/clientes')).clientes; const r = [];
+            for (const c of cs) { const f = await api('GET', '/api/clientes/' + c.id);
+              (f.linha || []).forEach(a => { if ((a.corpo || '').startsWith('Marcado em Tarefas')) r.push([a.tipo, a.titulo]); }); }
+            return r; }""")
+        conferir(achou == [["ligacao", "Respondeu"]], "Respondeu do cartão Agora depois de copiar o número gravou %s" % achou)
     pg.goto(DEMO + "#/inicio")
     pg.wait_for_selector("#titulo-tela")
     ficha(4)
