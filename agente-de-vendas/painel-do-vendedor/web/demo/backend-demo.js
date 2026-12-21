@@ -1522,7 +1522,7 @@
     if (pr) {  /* igual ao servidor: o pedido do Bling mais recente até o dia do problema (sobra de 19/12) */
       var ped = pedidosDe(cid).filter(function (x) { return x.data < String(pr.desde).slice(0, 10); }), ult = ped[ped.length - 1];  /* revisor (20/12): o do mesmo dia, não */
       var fontes = ["Problema aberto " + pr.quando_rotulo + ": " + String(pr.texto).replace(/\.+$/, "")];
-      if (ult) fontes.push("Pedido mais recente até o problema, no Bling: " + ult.numero + ", de " + ddmm(ult.data));
+      if (ult) fontes.push("Pedido mais recente antes do dia do problema, no Bling: " + ult.numero + ", de " + ddmm(ult.data));
       return { texto: oi + "Desculpa pelo problema com " + (ult ? "o pedido " + ult.numero + ", de " + ddmm(ult.data) : "o seu pedido") + ". Quero resolver isso com você: pode falar agora?", fontes: fontes };
     }
     var negs = associados("contato", cid, "negocio").map(function (i) { return um("negocios", i); });
@@ -1625,7 +1625,7 @@
     }); });
     return { ok: true, mensagem: msg, desfazer: true };
   }
-  function passoSoDaProposta(passo) { passo = passo || ""; return /proposta|or[cç]amento|tabela/i.test(passo) && !/\s(?:e|depois|então|aí)\s|;|,|\+|\//i.test(passo); }  /* igual a passo_so_da_proposta */
+  function passoSoDaProposta(passo) { passo = passo || ""; return /proposta|or[cç]amento|tabela/i.test(passo) && !/\s(?:e|depois|dps|então|entao|aí|ai)\s|;|,|\+|(?<!\d)\/|\/(?!\d)/i.test(passo); }  /* igual a passo_so_da_proposta */
   function ultimaPropostaCentavos(cid) {  /* igual a _ultima_proposta_centavos */
     var quando = "", valor = 0;
     associados("contato", cid, "conversa").forEach(function (i) {

@@ -41,8 +41,10 @@ class TestSobrasEtapa6(unittest.TestCase):
         self.assertFalse(passo_so_da_proposta("Mandar a tabela e ligar sexta"))
         self.assertFalse(passo_so_da_proposta("Ver o orçamento, depois visitar a loja"))
         # revisor (20/12): outra coisa junto sem vírgula nem "e"
-        for passo in ("Mandar tabela depois ligar", "Mandar a proposta então visitar", "Proposta + amostra", "Orçamento / visita"):
+        for passo in ("Mandar tabela depois ligar", "Mandar a proposta então visitar", "Proposta + amostra", "Orçamento / visita",
+                      "Mandar tabela ai ligar", "Mandar tabela dps ligar"):
             self.assertFalse(passo_so_da_proposta(passo), passo)
+        self.assertTrue(passo_so_da_proposta("Mandar proposta até 20/12"))  # revisor (21/12): a barra da data não é outra coisa
         self.assertFalse(passo_so_da_proposta("Ligar sexta"))
         self.assertFalse(passo_so_da_proposta(""))
 

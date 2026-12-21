@@ -64,7 +64,7 @@ def passo_so_da_proposta(passo):
     outra coisa junto e fica para ela decidir. Igual na demonstração (passoSoDaProposta)."""
     passo = passo or ""
     # revisor (20/12): "Mandar tabela depois ligar" também tem outra coisa junto
-    return bool(re.search(r"proposta|or[cç]amento|tabela", passo, re.I)) and not re.search(r"\s(?:e|depois|então|aí)\s|;|,|\+|/", passo, re.I)
+    return bool(re.search(r"proposta|or[cç]amento|tabela", passo, re.I)) and not re.search(r"\s(?:e|depois|dps|então|entao|aí|ai)\s|;|,|\+|(?<!\d)/|/(?!\d)", passo, re.I)
 # usuária de teste (20/12): no celular a linha cortava em "como prazo ou..."; a contagem é a mesma do aviso do Mandei
 # usuária de teste (21/12): a linha falava em frete e a mensagem não; a dica segue a mensagem pronta de cada cobrança
 COBRANCA_NOVA = {1: ". Cobrança 2 de 3: ofereça outra opção", 2: ". Cobrança 3 de 3: pergunte se é o momento"}
@@ -2522,7 +2522,7 @@ class Painel(Reunioes):
             qual = "o pedido %s, de %s" % (ped[-1]["numero"], u.ddmm(ped[-1]["data"])) if ped else "o seu pedido"
             fontes = ["Problema aberto %s: %s" % (p["quando_rotulo"], p["texto"].rstrip("."))]
             if ped:
-                fontes.append("Pedido mais recente até o problema, no Bling: %s, de %s" % (ped[-1]["numero"], u.ddmm(ped[-1]["data"])))
+                fontes.append("Pedido mais recente antes do dia do problema, no Bling: %s, de %s" % (ped[-1]["numero"], u.ddmm(ped[-1]["data"])))
             return {"texto": oi + "Desculpa pelo problema com %s. Quero resolver isso com você: pode falar agora?" % qual, "fontes": fontes}
         for n in (self.reg.um("negocios", i) for i in self.reg.associados("contato", cid, "negocio")):
             if n and n["etapa"] in ("Proposta enviada", "Oferta enviada") and not self.respondeu_desde(cid, self._desde_da_proposta(cid, n)):

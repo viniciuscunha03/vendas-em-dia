@@ -17,7 +17,7 @@ class TestMensagemPelaHistoria(unittest.TestCase):
         # sobra de 19/12 (usuária de teste): diz qual pedido, pelo Bling, sem copiar a nota
         self.assertEqual(r["texto"], "Oi, Marta! Bia, da Serra Clara. Desculpa pelo problema com o pedido 1011, de 25/11. Quero resolver isso com você: pode falar agora?")
         self.assertEqual(r["fontes"], ["Problema aberto desde 02/12: Entrega atrasada em 27/11 e pedido incompleto em 02/12",
-                                       "Pedido mais recente até o problema, no Bling: 1011, de 25/11"])
+                                       "Pedido mais recente antes do dia do problema, no Bling: 1011, de 25/11"])
         self.assertIsNone(promessas.achar(r["texto"], "2026-12-07"))  # não promete prazo
 
     def test_sem_pedido_antes_do_problema_fica_o_seu_pedido(self):
