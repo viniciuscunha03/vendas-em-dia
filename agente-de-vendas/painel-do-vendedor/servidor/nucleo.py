@@ -553,7 +553,7 @@ class Painel(Reunioes):
         return t if t and t[:10] == n["etapa_desde"] else n["etapa_desde"]
 
     def _enviada_em(self, cid):
-        """O momento do último envio de proposta ao cliente (vazio se nenhum). Cada proposta enviada tem a sua conversa; o envio é
+        """O momento do envio da proposta mais recente ao cliente (vazio se nenhum). Cada proposta enviada tem a sua conversa; o envio é
         a primeira mensagem dela ali. Revisor (21/12): pela última, a resposta dela depois da do cliente virava o envio, e o
         cliente que respondeu era cobrado aos 7 dias."""
         enviada = ""

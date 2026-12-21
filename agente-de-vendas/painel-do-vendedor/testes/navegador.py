@@ -87,7 +87,8 @@ def percorrer(pg, nome, largo):
     r.comeca("responder um e-mail")
     r.nav("caixa")
     r.toque("[data-k='conv:1']")
-    assert pg.locator("[data-k=resposta]").input_value().startswith("Oi, Caio")
+    # 21/12: o campo da resposta pode chegar antes do texto sugerido (falha às vezes no aplicativo); espera o texto, até 5 s
+    pg.wait_for_function("() => { const c = document.querySelector('[data-k=resposta]'); return !!c && c.value.startsWith('Oi, Caio'); }", timeout=5000)
     r.toque("[data-k=enviar]")
     pg.wait_for_timeout(200)
     assert r.api("/api/caixa/1")["estado"] == "aguardando"
