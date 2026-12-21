@@ -40,6 +40,9 @@ class TestSobrasEtapa6(unittest.TestCase):
         self.assertTrue(passo_so_da_proposta("Mandar a tabela nova"))
         self.assertFalse(passo_so_da_proposta("Mandar a tabela e ligar sexta"))
         self.assertFalse(passo_so_da_proposta("Ver o orçamento, depois visitar a loja"))
+        # revisor (20/12): outra coisa junto sem vírgula nem "e"
+        for passo in ("Mandar tabela depois ligar", "Mandar a proposta então visitar", "Proposta + amostra", "Orçamento / visita"):
+            self.assertFalse(passo_so_da_proposta(passo), passo)
         self.assertFalse(passo_so_da_proposta("Ligar sexta"))
         self.assertFalse(passo_so_da_proposta(""))
 
@@ -66,10 +69,14 @@ class TestSobrasEtapa6(unittest.TestCase):
         for dias in (7, 14, 21):
             passos += [["POST", "/api/relogio", {"dias": dias}], ["GET", "/api/clientes/12/whatsapp"],
                        ["POST", "/api/clientes/12/registrar", {"tipo": "whatsapp", "resultado": "sem_resposta", "texto": "Cobrei"}]]
-        passos += [["POST", "/api/negocios/%d/proposta" % nid, {"resultado": "recusada", "motivo": "Preço"}], ["GET", "/api/clientes/12"],
+        # revisor (20/12): o passo com outra coisa junto, sem vírgula, fica também na demonstração
+        passos += [["POST", "/api/clientes/12/proximo", {"proximo_passo": "Mandar tabela depois ligar", "proximo_data": "2026-12-31"}],
+                   ["POST", "/api/negocios/%d/proposta" % nid, {"resultado": "recusada", "motivo": "Preço"}], ["GET", "/api/clientes/12"],
                    ["GET", "/api/clientes/3"]]
         p = apoio.painel()
-        self.assertEqual([chamar(p, *x)[1] for x in passos], js_passos(passos))
+        py = [chamar(p, *x)[1] for x in passos]
+        self.assertEqual(py, js_passos(passos))
+        self.assertEqual(py[-2]["proximo_passo"], "Mandar tabela depois ligar")
 
 
 if __name__ == "__main__":

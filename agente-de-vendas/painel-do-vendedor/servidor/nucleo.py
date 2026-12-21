@@ -63,7 +63,8 @@ def passo_so_da_proposta(passo):
     """Sobra de 19/12 (revisor): resolvida a proposta, só sai o passo que fala só dela. "Mandar a tabela e ligar sexta" tem
     outra coisa junto e fica para ela decidir. Igual na demonstração (passoSoDaProposta)."""
     passo = passo or ""
-    return bool(re.search(r"proposta|or[cç]amento|tabela", passo, re.I)) and not re.search(r"\se\s|;|,", passo)
+    # revisor (20/12): "Mandar tabela depois ligar" também tem outra coisa junto
+    return bool(re.search(r"proposta|or[cç]amento|tabela", passo, re.I)) and not re.search(r"\s(?:e|depois|então|aí)\s|;|,|\+|/", passo, re.I)
 # usuária de teste (20/12): no celular a linha cortava em "como prazo ou..."; a contagem é a mesma do aviso do Mandei
 # usuária de teste (21/12): a linha falava em frete e a mensagem não; a dica segue a mensagem pronta de cada cobrança
 COBRANCA_NOVA = {1: ". Cobrança 2 de 3: ofereça outra opção", 2: ". Cobrança 3 de 3: pergunte se é o momento"}

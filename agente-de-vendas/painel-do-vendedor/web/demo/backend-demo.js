@@ -1625,7 +1625,7 @@
     }); });
     return { ok: true, mensagem: msg, desfazer: true };
   }
-  function passoSoDaProposta(passo) { passo = passo || ""; return /proposta|or[cç]amento|tabela/i.test(passo) && !/\se\s|;|,/.test(passo); }  /* igual a passo_so_da_proposta */
+  function passoSoDaProposta(passo) { passo = passo || ""; return /proposta|or[cç]amento|tabela/i.test(passo) && !/\s(?:e|depois|então|aí)\s|;|,|\+|\//i.test(passo); }  /* igual a passo_so_da_proposta */
   function ultimaPropostaCentavos(cid) {  /* igual a _ultima_proposta_centavos */
     var quando = "", valor = 0;
     associados("contato", cid, "conversa").forEach(function (i) {
