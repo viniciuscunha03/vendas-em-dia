@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nnXjKnZHS8drZqe9QJZ90qwlZokptMO1oKJnD1dW1OU='; style-src 'sha256-yWSM/cMS2Y32JQY/F5RJEfjMZFBjno+J1daKAdaRZM8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FbkXzhyIHQHLv0djhkFUmJjX876957Sj0AYqBuehsy4='; style-src 'sha256-yWSM/cMS2Y32JQY/F5RJEfjMZFBjno+J1daKAdaRZM8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -5418,6 +5418,8 @@ function abrirItem(it) {
   else if (a.tipo === "fechar") folhaFecharDia();
   else if (a.tipo === "decidir_proposta" || a.tipo === "rever_proposta") folhaProposta(it);  /* usuária de teste (18/12): a vencida também mostra o Encerrar */
   else if (a.tipo === "evento" && !a.contato_id) location.hash = "#/agenda";
+  /* usuária de teste (21/12): tocou na cobrança esperando a mensagem pronta e voltava para a ficha. Sem WhatsApp, a ficha */
+  else if (a.tipo === "contato" && a.negocio_id && /^Proposta /.test(it.motivo || "")) folhaWhatsApp(a.contato_id, false, function () { location.hash = "#/clientes/" + a.contato_id; });
   else if (a.contato_id) location.hash = "#/clientes/" + a.contato_id;
   else location.hash = "#/agenda";
 }
@@ -6830,7 +6832,7 @@ function blocoPorQue(f, escreveu) {
         fraseEspera(f.espera_proposta, f.pessoa)) : null,
       /* usuária de teste (20/12): em Tarefas o bloco vinha fechado e ela procurava; o link abre o bloco */
       !f.proximo_passo && !f.passo_seguinte && f.espera_proposta && f.espera_proposta.onde_bloco ?
-        link("Ver em Tarefas", "#/hoje/" + encodeURIComponent(f.espera_proposta.onde_bloco), { "class": "bt quieto pequeno", k: "f-ver-tarefas" }) : null,
+        link("Ver em Tarefas", "#/hoje/" + encodeURIComponent(f.espera_proposta.onde_bloco), { "class": "bt contorno pequeno", k: "f-ver-tarefas" }) : null,
       f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, (vencendo(f).length && !f.atrasado ? "Próximo passo: " + f.proximo_rotulo.charAt(0).toLowerCase() + f.proximo_rotulo.slice(1) : rotuloRetorno(f.proximo_rotulo, f.atrasado)) + (f.atrasado ? combinadoPara(f.proximo_data) : "")]) : null,
       /* revisor (20/12): com passo marcado, a proposta sem resposta sumia da ficha; uma linha embaixo, se o passo não for ela */
       f.proximo_passo && f.espera_proposta && quandoCobrar(f.espera_proposta) && !/proposta|or[cç]amento|tabela/i.test(f.proximo_passo) ?
@@ -7181,9 +7183,10 @@ function folhaEmail(f) {
 /* WhatsApp: o painel prepara a mensagem; o vendedor envia no aplicativo e volta para marcar Mandei */
 /* tarefa 11, etapas 3 e 4: com pesquisa, a mesma folha pede a nota; o servidor trava (problema aberto, nota baixa sem
    ligação, 90 dias) e só registra no Mandei, o sim da vendedora */
-function folhaWhatsApp(cid, pesquisa) {
+function folhaWhatsApp(cid, pesquisa, seFalhar) {
   var base = "/api/clientes/" + cid + (pesquisa ? "/pesquisa" : "/whatsapp");
   api("GET", base).then(function (w) {
+    if (seFalhar && !w.telefone) { seFalhar(); return; }
     if (pesquisa && !w.pode) {
       abrirFolha("Pedir a nota", [el("p", { k: "pq-motivo", text: w.motivo }), botao("Entendi", { "class": "bt cheio", k: "pq-ok" }, fecharFolha)]);
       return;
@@ -7216,7 +7219,7 @@ function folhaWhatsApp(cid, pesquisa) {
       !pesquisa && w.passo ? el("p", { "class": "nota", k: "wa-passo", text: "Próximo passo: " + w.passo + "." }) : null,
       el("label", { "for": "wa-texto", "class": "so-leitor", text: "Texto da mensagem" }), texto, erro, abrir, passo2
     ]);
-  }, function (e) { avisar(e.message, false); });
+  }, function (e) { if (seFalhar) seFalhar(e); else avisar(e.message, false); });
 }
 
 /* ---- 05-funil-pos.js ---- */

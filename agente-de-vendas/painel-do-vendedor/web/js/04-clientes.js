@@ -225,7 +225,7 @@ function blocoPorQue(f, escreveu) {
         fraseEspera(f.espera_proposta, f.pessoa)) : null,
       /* usuária de teste (20/12): em Tarefas o bloco vinha fechado e ela procurava; o link abre o bloco */
       !f.proximo_passo && !f.passo_seguinte && f.espera_proposta && f.espera_proposta.onde_bloco ?
-        link("Ver em Tarefas", "#/hoje/" + encodeURIComponent(f.espera_proposta.onde_bloco), { "class": "bt quieto pequeno", k: "f-ver-tarefas" }) : null,
+        link("Ver em Tarefas", "#/hoje/" + encodeURIComponent(f.espera_proposta.onde_bloco), { "class": "bt contorno pequeno", k: "f-ver-tarefas" }) : null,
       f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, (vencendo(f).length && !f.atrasado ? "Próximo passo: " + f.proximo_rotulo.charAt(0).toLowerCase() + f.proximo_rotulo.slice(1) : rotuloRetorno(f.proximo_rotulo, f.atrasado)) + (f.atrasado ? combinadoPara(f.proximo_data) : "")]) : null,
       /* revisor (20/12): com passo marcado, a proposta sem resposta sumia da ficha; uma linha embaixo, se o passo não for ela */
       f.proximo_passo && f.espera_proposta && quandoCobrar(f.espera_proposta) && !/proposta|or[cç]amento|tabela/i.test(f.proximo_passo) ?
@@ -576,9 +576,10 @@ function folhaEmail(f) {
 /* WhatsApp: o painel prepara a mensagem; o vendedor envia no aplicativo e volta para marcar Mandei */
 /* tarefa 11, etapas 3 e 4: com pesquisa, a mesma folha pede a nota; o servidor trava (problema aberto, nota baixa sem
    ligação, 90 dias) e só registra no Mandei, o sim da vendedora */
-function folhaWhatsApp(cid, pesquisa) {
+function folhaWhatsApp(cid, pesquisa, seFalhar) {
   var base = "/api/clientes/" + cid + (pesquisa ? "/pesquisa" : "/whatsapp");
   api("GET", base).then(function (w) {
+    if (seFalhar && !w.telefone) { seFalhar(); return; }
     if (pesquisa && !w.pode) {
       abrirFolha("Pedir a nota", [el("p", { k: "pq-motivo", text: w.motivo }), botao("Entendi", { "class": "bt cheio", k: "pq-ok" }, fecharFolha)]);
       return;
@@ -611,5 +612,5 @@ function folhaWhatsApp(cid, pesquisa) {
       !pesquisa && w.passo ? el("p", { "class": "nota", k: "wa-passo", text: "Próximo passo: " + w.passo + "." }) : null,
       el("label", { "for": "wa-texto", "class": "so-leitor", text: "Texto da mensagem" }), texto, erro, abrir, passo2
     ]);
-  }, function (e) { avisar(e.message, false); });
+  }, function (e) { if (seFalhar) seFalhar(e); else avisar(e.message, false); });
 }

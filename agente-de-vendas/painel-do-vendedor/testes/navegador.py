@@ -176,8 +176,8 @@ def percorrer(pg, nome, largo):
         t = pg.locator("[data-k=w-bem]").inner_text()
         assert "Seu dia termina às" in t or "resolveu" in t or "terminou" in t or "fechado" in t, t
         r.toque("[data-k=w-bem]")
-    pg.wait_for_selector("#titulo-tela")
-    assert "Bem-estar" in pg.locator("#titulo-tela").inner_text()
+    # 21/12: o título da tela anterior já existe; esperar só o seletor lia o título velho às vezes (falha intermitente)
+    pg.wait_for_function("() => /Bem-estar/.test((document.getElementById('titulo-tela') || {}).textContent || '')", timeout=5000)
     assert r.toques[r.tarefa] == 1, "Bem-estar deveria abrir com um toque"
 
     r.comeca("ver o Fechar o dia em Tarefas sem rolar")

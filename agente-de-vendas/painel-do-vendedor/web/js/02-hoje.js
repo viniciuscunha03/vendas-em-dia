@@ -92,6 +92,8 @@ function abrirItem(it) {
   else if (a.tipo === "fechar") folhaFecharDia();
   else if (a.tipo === "decidir_proposta" || a.tipo === "rever_proposta") folhaProposta(it);  /* usuária de teste (18/12): a vencida também mostra o Encerrar */
   else if (a.tipo === "evento" && !a.contato_id) location.hash = "#/agenda";
+  /* usuária de teste (21/12): tocou na cobrança esperando a mensagem pronta e voltava para a ficha. Sem WhatsApp, a ficha */
+  else if (a.tipo === "contato" && a.negocio_id && /^Proposta /.test(it.motivo || "")) folhaWhatsApp(a.contato_id, false, function () { location.hash = "#/clientes/" + a.contato_id; });
   else if (a.contato_id) location.hash = "#/clientes/" + a.contato_id;
   else location.hash = "#/agenda";
 }

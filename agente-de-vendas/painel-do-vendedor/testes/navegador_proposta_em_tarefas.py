@@ -4,6 +4,7 @@
 1. Na segunda cobrança da proposta, a linha de Tarefas cabe inteira (antes cortava em "como prazo ou...").
 2. No dia da cobrança, a ficha tem "Ver em Tarefas", que abre Tarefas com o bloco Propostas em aberto já aberto e à vista.
    Fechar o bloco depois continua valendo.
+3. Tocar na linha da cobrança abre a mensagem pronta do WhatsApp, não a ficha (usuária de teste, 21/12).
 
 Uso: python3 testes/navegador_proposta_em_tarefas.py
 """
@@ -55,6 +56,13 @@ def rodar(b, largura, falhas):
     cortadas = pg.evaluate("s => [...document.querySelectorAll(s)].filter(e => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)", LINHA)
     if cortadas:
         falhas.append("%s: linha cortada: %s" % (nome, cortadas))
+
+    # 3. a linha abre a mensagem pronta
+    pg.click("#itens-b-propostas [data-k^='abre:']")
+    pg.wait_for_selector("[data-k=wa-texto]")
+    if not pg.input_value("[data-k=wa-texto]").strip() or not pg.evaluate("location.hash").startswith("#/hoje"):
+        falhas.append("%s: tocar na cobrança não abriu a mensagem pronta em Tarefas" % nome)
+    pg.click("[data-k=fechar-folha]")
 
     # fechar depois continua valendo
     pg.click("[data-k='bloco:b-propostas']")
