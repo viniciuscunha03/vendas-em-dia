@@ -88,6 +88,44 @@ class TestFichaServidor(unittest.TestCase):
 
 
 @unittest.skipUnless(shutil.which("node"), "Node não instalado")
+class TestCumpriOsDois(unittest.TestCase):
+    """Usuária de teste (21/12: "pareceu dar baixa três vezes"): resolvido o problema da Marta, a pergunta do combinado leva
+    junto o próximo passo vencido, e Cumpri os dois fecha os dois num passo só do Desfazer. Servidor e demonstração iguais."""
+    PASSOS = [["POST", "/api/problemas/15", {"resolvido": True}], ["GET", "/api/clientes/1"]]
+
+    def test_pergunta_leva_o_passo_e_fecha_os_dois(self):
+        py = py_passos(self.PASSOS)
+        k = py[0]["cumprir"]
+        self.assertEqual(k["passo_junto"], py[1]["proximo_passo"])
+        p = apoio.painel()
+        for x in self.PASSOS:
+            apoio.chamar(p, *x)
+        st, r = apoio.chamar(p, "POST", "/api/clientes/1/resolver-junto", {"passo": k["passo_junto"], "combinado_id": k["id"]})
+        self.assertEqual((st, r["mensagem"]), (200, "Feito: o próximo passo e o combinado"))
+        f = apoio.chamar(p, "GET", "/api/clientes/1")[1]
+        self.assertFalse([x for x in f["combinados"]["nos"]["abertos"] if x["id"] == k["id"]])
+        self.assertNotEqual(f["proximo_passo"], k["passo_junto"])
+        apoio.chamar(p, "POST", "/api/desfazer", {})  # um passo só do Desfazer volta os dois, e o problema segue resolvido
+        f = apoio.chamar(p, "GET", "/api/clientes/1")[1]
+        self.assertEqual(f["proximo_passo"], k["passo_junto"])
+        self.assertTrue([x for x in f["combinados"]["nos"]["abertos"] if x["id"] == k["id"]])
+        self.assertIsNone(f["problema_aberto"])
+
+    def test_sem_problema_id_com_problema_aberto_recusa(self):
+        p = apoio.painel()
+        st, _ = apoio.chamar(p, "POST", "/api/clientes/1/resolver-junto", {"passo": "x", "combinado_id": 1})
+        self.assertEqual(st, 409)
+
+    def test_igual_na_demonstracao(self):
+        passos = self.PASSOS + [["POST", "/api/clientes/1/resolver-junto", {"passo": py_passos(self.PASSOS)[0]["cumprir"]["passo_junto"],
+                                                                               "combinado_id": py_passos(self.PASSOS)[0]["cumprir"]["id"]}],
+                                ["GET", "/api/clientes/1"]]
+        py, js = py_passos(passos), js_passos(passos)
+        self.assertEqual(py[0], js[0])
+        self.assertEqual(py[2], js[2])
+        self.assertEqual(py[3]["proximo_passo"], js[3]["proximo_passo"])
+
+
 class TestFichaParidade(unittest.TestCase):
     def test_demonstracao_igual_ao_servidor(self):
         passos = [["GET", "/api/clientes/1"]] + REUNIAO + [["GET", "/api/clientes/5"], ["POST", "/api/combinados/5", {"cumprido": True}],

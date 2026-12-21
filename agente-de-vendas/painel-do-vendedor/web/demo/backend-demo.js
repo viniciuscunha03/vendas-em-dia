@@ -2888,25 +2888,31 @@
     var sim = b.resolvido !== false;
     grupo(sim ? "Problema resolvido" : "Problema reaberto", function () { feitoFicaNoDia(function () { atualizar("atividades", aid, { feito: sim ? 1 : 0 }); }); });
     var r = { ok: true, mensagem: sim ? "Problema resolvido" + aindaAberto(aid) : "Problema reaberto", desfazer: true }, cid = primeiro("atividade", aid, "contato");
-    if (sim && cid) r.cumprir = faltaCumprir(cid);
+    if (sim && cid) r.cumprir = cumprirDepoisDoProblema(cid);
     return r;
+  }
+  /* igual a cumprir_depois_do_problema: a pergunta do combinado leva junto o próximo passo vencido (usuária de teste, 21/12) */
+  function cumprirDepoisDoProblema(cid) {
+    var k = faltaCumprir(cid), passo = k ? passoVencido(cid) : "";
+    return k && passo && passo !== k.texto ? Object.assign({}, k, { passo_junto: passo }) : k;
   }
   /* sobra de 19/12: "Resolvi tudo" fecha o problema, o passo e o combinado num passo só do Desfazer (igual a resolver_junto) */
   function resolverJunto(cid, b) {
-    var c = contato(cid), prob = problemaAberto(cid);
-    if (!prob || prob.id !== b.problema_id) throw new Erro("O problema mudou. Confira na ficha.", 409);
+    var c = contato(cid), prob = problemaAberto(cid), semProblema = b.problema_id == null;
+    if (semProblema ? prob : (!prob || prob.id !== b.problema_id)) throw new Erro("O problema mudou. Confira na ficha.", 409);
     var passo = b.passo || "";
+    if (semProblema && !(passo && b.combinado_id)) throw new Erro("Nada para fechar junto. Confira na ficha.", 409);
     if (passo && passo !== proximoDoCliente(c)[0]) throw new Erro("O próximo passo mudou. Confira na ficha.", 409);
     var kid = b.combinado_id, k = kid ? um("combinados", kid) : null;
     if (kid && (!k || k.contato_id !== cid || k.cumprido || (faltaCumprir(cid) || {}).id !== kid)) throw new Erro("O combinado mudou. Confira na ficha.", 409);
-    var feito = ["o problema"];
-    grupo("Resolvido junto", function () {
-      resolverProblema(prob.id, { resolvido: true });
+    var feito = semProblema ? [] : ["o problema"];
+    grupo(semProblema ? "Cumprido junto" : "Resolvido junto", function () {
+      if (!semProblema) resolverProblema(prob.id, { resolvido: true });
       if (passo) { proximoFeito(c, "", ""); feito.push("o próximo passo"); }
       if (k && !um("combinados", kid).cumprido) marcarCombinado(kid, { cumprido: true });
       if (k) feito.push("o combinado");
     });
-    return { ok: true, mensagem: "Resolvido: " + (feito.length === 1 ? feito[0] : feito.slice(0, -1).join(", ") + " e " + feito[feito.length - 1]), desfazer: true };
+    return { ok: true, mensagem: (semProblema ? "Feito: " : "Resolvido: ") + (feito.length === 1 ? feito[0] : feito.slice(0, -1).join(", ") + " e " + feito[feito.length - 1]), desfazer: true };
   }
   /* o único combinado nosso que segue aberto, sem data ou já no prazo: a ficha oferece cumprir junto (igual ao servidor, falta_cumprir) */
   function faltaCumprir(cid) {

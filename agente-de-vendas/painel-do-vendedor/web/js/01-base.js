@@ -592,6 +592,13 @@ function atualizar() {
       var junto = !juntoAntes && document.querySelector("[data-k=f-junto]");
       if (junto && junto.getBoundingClientRect().top < 140) junto.scrollIntoView({ block: "start" });
       subirTorrada();
+      /* usuária de teste (21/12): no celular o aviso com Desfazer tapava os botões da pergunta da ficha; ela sobe acima dele */
+      var bts = document.querySelector("[data-k=f-cumprir] .cumprir-bts, [data-k=f-junto] .cumprir-bts, [data-k=f-passo-feito] .cumprir-bts"),
+        tor = document.getElementById("torrada");
+      if (bts && tor && !tor.hidden) {
+        var falta = bts.getBoundingClientRect().bottom - tor.getBoundingClientRect().top + 8;
+        if (falta > 0) window.scrollBy(0, falta);
+      }
       if (k && !(FOLHA && FOLHA.open)) { var a = document.querySelector("[data-k='" + k.replace(/['\\]/g, "") + "']"); if (a) a.focus({ preventScroll: true }); }
     });
   });

@@ -593,6 +593,13 @@ function atualizar() {
       var junto = !juntoAntes && document.querySelector("[data-k=f-junto]");
       if (junto && junto.getBoundingClientRect().top < 140) junto.scrollIntoView({ block: "start" });
       subirTorrada();
+      /* usuária de teste (21/12): no celular o aviso com Desfazer tapava os botões da pergunta da ficha; ela sobe acima dele */
+      var bts = document.querySelector("[data-k=f-cumprir] .cumprir-bts, [data-k=f-junto] .cumprir-bts, [data-k=f-passo-feito] .cumprir-bts"),
+        tor = document.getElementById("torrada");
+      if (bts && tor && !tor.hidden) {
+        var falta = bts.getBoundingClientRect().bottom - tor.getBoundingClientRect().top + 8;
+        if (falta > 0) window.scrollBy(0, falta);
+      }
       if (k && !(FOLHA && FOLHA.open)) { var a = document.querySelector("[data-k='" + k.replace(/['\\]/g, "") + "']"); if (a) a.focus({ preventScroll: true }); }
     });
   });
@@ -2075,6 +2082,19 @@ function blocoProblema(f, naPergunta) {
 function motivoHoje(f) { return !!(vencendo(f).length || f.nota_baixa || f.problema_aberto || f.espera || f.atrasado || f.proximo_rotulo === "Hoje"); }
 function perguntaCumprir(f) {
   var k = CUMPRIR && f.combinados.nos.abertos.filter(function (x) { return x.id === CUMPRIR.id; })[0];
+  /* usuária de teste (21/12: "pareceu dar baixa três vezes"): logo depois do Resolvido, combinado e próximo passo numa pergunta */
+  var passo = k && CUMPRIR.passo_junto && CUMPRIR.passo_junto === f.proximo_passo ? CUMPRIR.passo_junto : "";
+  if (passo) return el("div", { "class": "cumprir-junto", k: "f-cumprir", role: "group", "aria-label": "Também cumpriu o combinado e o próximo passo?" }, [
+    el("p", { text: "Também cumpriu?" }),
+    el("ul", { "class": "junto-l" }, [el("li", null, ["Combinado: ", el("b", { text: k.texto })]), el("li", null, ["Próximo passo: ", el("b", { text: passo })])]),
+    el("div", { "class": "cumprir-bts" }, [
+      botao([icone("check", 18), "Cumpri os dois"], { "class": "bt contorno pequeno", k: "f-cumprir-tudo" }, function () {
+        agir("POST", "/api/clientes/" + f.id + "/resolver-junto", { passo: passo, combinado_id: k.id }); }),
+      /* só o combinado: não pergunta do passo de novo (usuária de teste, 20/12: "já respondi") */
+      botao("Só o combinado", { "class": "bt quieto pequeno", k: "f-cumprir-sim", "aria-label": "Só o combinado cumprido: " + k.texto }, function () {
+        api("POST", "/api/combinados/" + k.id, { cumprido: true }).then(function (r) { CUMPRIR = null; avisar(r.mensagem, !!r.desfazer); return atualizar(); },
+          function (e) { avisar(e.message, false); }); }),
+      botao("Ainda não", { "class": "bt quieto pequeno", k: "f-cumprir-nao" }, function () { CUMPRIR = null; atualizar(); })])]);
   return k ? el("div", { "class": "cumprir-junto", k: "f-cumprir", role: "group", "aria-label": "Também cumpriu este combinado?" }, [
     el("p", null, ["Também cumpriu o combinado? ", el("b", { text: k.texto })]),
     botao([icone("check", 18), "Cumpri"], { "class": "bt contorno pequeno", k: "f-cumprir-sim", "aria-label": "Cumpri: " + k.texto }, function () { agir("POST", "/api/combinados/" + k.id, { cumprido: true }); })]) : null;

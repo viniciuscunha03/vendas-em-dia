@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Teste no Chromium (usuária de teste, 21/12: "pareceu dar baixa três vezes"), na demonstração, em 320, 390 e 1280 px.
+
+Na ficha da Marta (Empório Aurora): Resolvido no problema, e a pergunta seguinte traz o combinado e o próximo passo juntos.
+Cumpri os dois fecha os dois: 2 toques no total, onde eram 3. Sem nada cortado e com alvos de 44 px.
+
+Uso: python3 testes/navegador_cumpri_os_dois.py
+"""
+import os
+import sys
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, RAIZ)
+sys.path.insert(0, os.path.join(RAIZ, "ferramentas"))
+
+from playwright.sync_api import sync_playwright  # noqa: E402
+
+from testes.navegador import DEMO, contexto, vigiar  # noqa: E402
+
+
+def rodar(b, largura, falhas):
+    nome = "%d px" % largura
+    c = contexto(b, largura >= 1000)
+    pg = c.new_page()
+    pg.set_viewport_size({"width": largura, "height": 800 if largura >= 1000 else 844})
+    erros, fora = vigiar(pg, "file://")
+    pg.goto(DEMO + "#/clientes/1")
+    pg.wait_for_selector("[data-k=f-resolvido]")
+    toques = 0
+    pg.click("[data-k=f-resolvido]")
+    toques += 1
+    pg.wait_for_selector("[data-k=f-cumprir-tudo]")
+    texto = pg.locator("[data-k=f-cumprir]").inner_text()
+    if "Combinado:" not in texto or "Próximo passo:" not in texto:
+        falhas.append("%s: a pergunta não traz o combinado e o passo juntos: %r" % (nome, texto))
+    for k in ("f-cumprir-tudo", "f-cumprir-sim", "f-cumprir-nao"):
+        cx = pg.locator("[data-k=%s]" % k).bounding_box()
+        if not cx or cx["height"] < 43.5 or cx["x"] + cx["width"] > largura:
+            falhas.append("%s: botão %s pequeno ou fora da tela: %s" % (nome, k, cx))
+    # o aviso com Desfazer não tapa nenhum botão da pergunta
+    tapados = pg.evaluate("""() => ['f-cumprir-tudo', 'f-cumprir-sim', 'f-cumprir-nao'].filter(k => {
+        const b = document.querySelector('[data-k=' + k + ']').getBoundingClientRect();
+        const e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+        return !e || !e.closest('[data-k=' + k + ']'); })""")
+    if tapados:
+        falhas.append("%s: botões tapados ou fora da tela: %s" % (nome, tapados))
+    if pg.evaluate("document.documentElement.scrollWidth > innerWidth"):
+        falhas.append("%s: a ficha passa da largura da tela" % nome)
+    pg.click("[data-k=f-cumprir-tudo]")
+    toques += 1
+    pg.wait_for_selector("[data-k=f-cumprir]", state="detached")
+    pg.wait_for_timeout(300)
+    aviso = pg.locator("#torrada").inner_text()
+    if "Feito: o próximo passo e o combinado" not in aviso:
+        falhas.append("%s: o aviso não diz o que fechou: %r" % (nome, aviso))
+    abertos = pg.evaluate("async () => (await api('GET', '/api/clientes/1')).combinados.nos.abertos.length")
+    if abertos:
+        falhas.append("%s: o combinado continuou aberto" % nome)
+    if pg.locator("[data-k=f-passo-feito]").count():
+        falhas.append("%s: depois de Cumpri os dois, a ficha ainda pergunta do passo" % nome)
+    if toques != 2:
+        falhas.append("%s: %d toques" % (nome, toques))
+    c.close()
+    if erros:
+        falhas.append("%s: erros no console: %s" % (nome, erros))
+    if fora:
+        falhas.append("%s: requisições para fora: %s" % (nome, fora))
+
+
+def principal():
+    import gerar_demo
+    gerar_demo.gerar()
+    falhas = []
+    with sync_playwright() as pw:
+        b = pw.chromium.launch()
+        for largura in (320, 390, 1280):
+            rodar(b, largura, falhas)
+        b.close()
+    if falhas:
+        print("\n".join(falhas))
+        sys.exit(1)
+    print("OK: Resolvido e Cumpri os dois fecham problema, combinado e passo em 2 toques, 320, 390 e 1280 px.")
+
+
+if __name__ == "__main__":
+    principal()

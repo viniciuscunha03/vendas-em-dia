@@ -902,7 +902,14 @@ class Reunioes:
         # usuária de teste (12/12, 06h13): resolvido o problema, o que você combinou com o cliente pode seguir aberto; o aviso lembra
         r = {"ok": True, "mensagem": ("Problema resolvido" + self.ainda_aberto(aid)) if sim else "Problema reaberto", "desfazer": True}
         cid = self.reg.primeiro("atividade", aid, "contato")
-        return dict(r, cumprir=self.falta_cumprir(cid)) if sim and cid else r
+        return dict(r, cumprir=self.cumprir_depois_do_problema(cid)) if sim and cid else r
+
+    def cumprir_depois_do_problema(self, cid):
+        """Usuária de teste (21/12: "pareceu dar baixa três vezes"): resolvido o problema, a pergunta do combinado que segue
+        aberto leva junto o próximo passo vencido, para fechar os dois com um toque (Cumpri os dois). Igual na demonstração."""
+        k = self.falta_cumprir(cid)
+        passo = self._passo_vencido(cid) if k else ""
+        return dict(k, passo_junto=passo) if k and passo and passo != k["texto"] else k
 
     def resolver_junto(self, cid, corpo):
         """Sobra de 19/12 (usuária de teste: "três perguntas sobre a mesma coisa"): com o problema aberto, a ficha pergunta uma
@@ -910,9 +917,13 @@ class Reunioes:
         Desfazer. Cada um é conferido de novo aqui: o que mudou desde a pergunta não fecha. Igual na demonstração."""
         c = self.contato(cid)
         prob = self.problema_aberto(cid)
-        if not prob or prob["id"] != corpo.get("problema_id"):
+        # 21/12: sem problema_id, fecha só o passo e o combinado da pergunta que vem logo depois do Resolvido
+        sem_problema = corpo.get("problema_id") is None
+        if sem_problema and prob or not sem_problema and (not prob or prob["id"] != corpo.get("problema_id")):
             raise Erro("O problema mudou. Confira na ficha.", 409)
         passo = corpo.get("passo") or ""
+        if sem_problema and not (passo and corpo.get("combinado_id")):
+            raise Erro("Nada para fechar junto. Confira na ficha.", 409)
         if passo and passo != self.proximo_do_cliente(c)[0]:
             raise Erro("O próximo passo mudou. Confira na ficha.", 409)
         kid = corpo.get("combinado_id")
@@ -920,9 +931,10 @@ class Reunioes:
         # revisor (20/12): só o combinado que a pergunta oferece (o de falta_cumprir), nunca outro aberto do cliente
         if kid and (not k or k["contato_id"] != cid or k["cumprido"] or (self.falta_cumprir(cid) or {}).get("id") != kid):
             raise Erro("O combinado mudou. Confira na ficha.", 409)
-        feito = ["o problema"]
-        with self.reg.grupo("Resolvido junto"):
-            self.resolver_problema(prob["id"], {"resolvido": True})
+        feito = [] if sem_problema else ["o problema"]
+        with self.reg.grupo("Cumprido junto" if sem_problema else "Resolvido junto"):
+            if not sem_problema:
+                self.resolver_problema(prob["id"], {"resolvido": True})
             if passo:
                 self._proximo_feito(c)
                 feito.append("o próximo passo")
@@ -930,7 +942,7 @@ class Reunioes:
                 self.marcar_combinado(kid, {"cumprido": True})
             if k:
                 feito.append("o combinado")
-        return {"ok": True, "mensagem": "Resolvido: " + (feito[0] if len(feito) == 1 else ", ".join(feito[:-1]) + " e " + feito[-1]), "desfazer": True}
+        return {"ok": True, "mensagem": ("Feito: " if sem_problema else "Resolvido: ") + (feito[0] if len(feito) == 1 else ", ".join(feito[:-1]) + " e " + feito[-1]), "desfazer": True}
 
     def falta_cumprir(self, cid):
         """Usuária de teste (15/12: "tenho que dar baixa três vezes na mesma coisa"): depois de resolver o problema ou de falar
