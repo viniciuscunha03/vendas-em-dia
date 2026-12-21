@@ -305,5 +305,23 @@ class TestLinhaQueAbreACobranca(unittest.TestCase):
         self.assertNotIn("so_proposta", juntada[0]["acao"])
 
 
+class TestRespostaNaConversaDaProposta(unittest.TestCase):
+    """Revisor (21/12): a cliente respondeu na conversa da proposta e a Bia respondeu de volta; a resposta dela não pode virar
+    o envio, senão a cliente que respondeu é cobrada aos 7 dias."""
+
+    def test_cliente_que_respondeu_nao_e_cobrada(self):
+        p = apoio.painel()
+        mandar(p)
+        cv = max(c["id"] for c in p.reg.todos("conversas") if c["origem"] == "proposta")
+        with p.reg.sem_diario():
+            p.reg.inserir("mensagens", {"conversa_id": cv, "externo_id": "r1", "de": "davi@sabordocampo.example", "nome": "Davi",
+                                        "quando": "2026-12-07T10:50", "corpo": "Recebi, vou ver.", "minha": 0})
+            p.reg.inserir("mensagens", {"conversa_id": cv, "externo_id": "r2", "de": "", "nome": "Bia",
+                                        "quando": "2026-12-07T10:55", "corpo": "Qualquer dúvida, me chama.", "minha": 1})
+        self.assertEqual(p._enviada_em(12)[:16], "2026-12-07T10:40")
+        chamar(p, "POST", "/api/relogio", {"dias": 7})
+        self.assertNotIn(12, propostas(chamar(p, "GET", "/api/hoje")[1]))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -377,7 +377,7 @@
     associados("contato", cid, "conversa").forEach(function (i) {
       var cv = um("conversas", i); if (!cv || cv.origem !== "proposta") return;
       var ms = todos("mensagens", function (m) { return m.conversa_id === cv.id && m.minha; }, porChaves("quando", "id"));
-      if (ms.length && ms[ms.length - 1].quando > t) t = ms[ms.length - 1].quando;
+      if (ms.length && ms[0].quando > t) t = ms[0].quando;  /* revisor (21/12): o envio é a primeira mensagem dela, não a última */
     });
     return t;
   }
