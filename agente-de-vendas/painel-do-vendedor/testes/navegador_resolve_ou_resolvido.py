@@ -104,6 +104,17 @@ def rodar(b, largo, falhas):
         const e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!e && !!e.closest('[data-k=f-seguinte-marcar]'); }"""),
              "o aviso tapa o Marcar para do passo sugerido")
     c.close()
+    # revisor (20/12): com o topo mais alto que de costume, a pergunta ainda nasce inteira abaixo dele
+    c = contexto(b, largo)
+    pg = c.new_page()
+    pg.add_init_script("document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); "
+                       "s.textContent = '.topo{padding-bottom:160px}'; document.head.appendChild(s); })")
+    mandar_whatsapp(pg)
+    pg.wait_for_timeout(300)
+    conferir(pg.evaluate("""() => { var p = document.querySelector('[data-k=f-junto] > p'), r = p.getBoundingClientRect(),
+        t = document.elementFromPoint(r.left + 20, r.top + r.height / 2); return !!t && p.contains(t); }"""),
+             "com o topo mais alto, a pergunta fica sob ele depois do Mandei")
+    c.close()
     conferir(not erros, "erros no console: %s" % erros)
     conferir(not fora, "pedidos para fora: %s" % fora)
 
