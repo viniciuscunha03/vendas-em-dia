@@ -60,11 +60,15 @@ def rodar(b, largo, falhas):
     pg.wait_for_selector("[data-k=f-cobrar-tambem]")
     tb = pg.inner_text("[data-k=f-cobrar-tambem]")
     conferir(tb == "Também: proposta sem resposta; Tarefas lembra de cobrar em 14/12", "com passo, a ficha não lembra a proposta: " + tb)
-    if largo:  # usuária de teste (20/12): na lista também
-        lp = pg.inner_text("[data-k='cli-proposta:12']") if pg.query_selector("[data-k='cli-proposta:12']") else ""
-        conferir(lp == "Proposta sem resposta: cobrar em 14/12", "com passo, a lista não lembra a proposta: " + lp)
-        li = pg.inner_text("[data-k='cli:12']")
-        conferir(li.find("Ligar para combinar a visita") < li.find("Proposta sem resposta"), "na lista, a proposta vem antes do passo: " + li)
+    # usuária de teste (20/12): na lista também; revisor (sobra de 20/12): no celular também, onde a lista é outra tela
+    if not largo:
+        pg.evaluate("h => { location.hash = h; }", "#/clientes")
+        pg.wait_for_selector("[data-k='cli:12']")
+    lp = pg.inner_text("[data-k='cli-proposta:12']") if pg.query_selector("[data-k='cli-proposta:12']") else ""
+    conferir(lp == "Proposta sem resposta: cobrar em 14/12", "com passo, a lista não lembra a proposta: " + lp)
+    li = pg.inner_text("[data-k='cli:12']")
+    conferir(li.find("Ligar para combinar a visita") < li.find("Proposta sem resposta"), "na lista, a proposta vem antes do passo: " + li)
+    conferir(pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "com passo, a lista rola de lado")
     pg.evaluate("() => api('POST', '/api/clientes/12/proximo', {proximo_passo: '', proximo_data: ''})")
     nid = pg.evaluate("async () => { const r = await api('GET', '/api/propostas'); const x = r.esperando.concat(r.respondeu).find(i => i.contato_id === 12); return x && x.negocio_id; }")
     pg.evaluate("n => api('POST', '/api/negocios/' + n + '/proposta', {resultado: 'recusada', motivo: 'Preço'})", nid)
