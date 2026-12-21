@@ -126,7 +126,6 @@ def rodar(b, largo, falhas):
         f = pg.evaluate("c => api('GET', '/api/clientes/' + c)", cid)
         feitos = [[a["tipo"], a["titulo"]] for a in f["linha"] if (a.get("corpo") or "").startswith("Marcado em Tarefas")]
         conferir(feitos == [["ligacao", "Respondeu"]], "a caixa da lista depois de copiar o número gravou %s" % feitos)
-    erros = [e for e in erros if e != "pageerror: Sem conexão agora."]  # a falha que o próprio teste provoca
     conferir(not erros, "erros no console: %s" % erros)
     conferir(not fora, "pedidos para fora: %s" % fora)
     c.close()

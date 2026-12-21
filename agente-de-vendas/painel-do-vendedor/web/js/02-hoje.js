@@ -81,6 +81,8 @@ function proximaAcao(D) {
   return null;
 }
 
+/* revisor (21/12): a falha do envio já virou aviso na tela (agir); não fica erro de página solto */
+function jaAvisou() {}
 function marcar(id, estado, rotulo, canal) {
   /* revisor (21/12): a marca de que ligou só sai depois que o servidor gravou a ligação; se falhar, o segundo toque ainda é Ligação */
   return agir("POST", "/api/hoje", { estados: (function () { var o = {}; o[id] = estado; return o; })(), rotulo: rotulo, canal: canal || "" })
@@ -396,7 +398,7 @@ function cartaoAgora(D, p) {
   var it = px.it, b = px.b, a = it.acao, urg = it.prioridade === "urgente";
   var atraso = b.tipo !== "fixo" ? D.agoraM - b.ini : 0;
   var botoes, card;
-  function baixa(estado, rotulo, canal) { saiE(card, function () { H.entra = true; marcar(it.id, estado, rotulo, canal); }); }
+  function baixa(estado, rotulo, canal) { saiE(card, function () { H.entra = true; marcar(it.id, estado, rotulo, canal).catch(jaAvisou); }); }
   /* usuária de teste (21/12): tocou em Ligar ou copiou o número deste cliente; o Respondeu ou Sem resposta registra Ligação */
   function ligou() { return !!a.contato_id && LIGOU === a.contato_id ? "ligacao" : ""; }
   if (a.tipo === "cobranca") {
@@ -468,7 +470,7 @@ function caixaMarca(it, fixo) {
       if (folha) { folhaProposta(it); return; }
       /* revisor (21/12): a caixa da lista também grava Ligação se ela tocou em Ligar ou copiou o número deste cliente */
       var lig = !sim && it.acao.tipo === "contato" && !!it.acao.contato_id && LIGOU === it.acao.contato_id;
-      marcar(it.id, sim ? "pendente" : "feito", sim ? "Voltou para a lista: " + it.titulo : lig ? "Ligação com resposta: " + it.titulo : nome, lig ? "ligacao" : ""); } } }, el("i", null, icone(tentou ? "tel" : rever ? "nota" : "check", 20)));
+      marcar(it.id, sim ? "pendente" : "feito", sim ? "Voltou para a lista: " + it.titulo : lig ? "Ligação com resposta: " + it.titulo : nome, lig ? "ligacao" : "").catch(jaAvisou); } } }, el("i", null, icone(tentou ? "tel" : rever ? "nota" : "check", 20)));
 }
 /* usuária de teste (17/12): o e-mail por mandar junto do retorno atrasado são duas coisas a fazer, e a linha mostra as duas (inteiro).
    No celular, "1 dia de atraso. Retorno combinado para 07/12:" ocupava a linha e cortava o que fazer */
