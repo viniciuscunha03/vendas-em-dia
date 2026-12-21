@@ -196,21 +196,23 @@ function itensJunto(f) {
   return { passo: passo, combinado: k && k.texto !== passo ? k : null };
 }
 function perguntaJunto(f, j) {
-  var p = f.problema_aberto;
+  /* usuária de teste (20/12): logo depois de uma mensagem ou e-mail, o mais provável é Ainda não (o cliente ainda não
+     respondeu); o destaque vai para ele. Depois de Registrar contato (a conversa aconteceu), para Resolvi tudo */
+  var p = f.problema_aberto, deMensagem = !!(CUMPRIR && CUMPRIR.passo && !CUMPRIR.cid);  /* _com_passo: sem cid */
   return el("div", { "class": "cumprir-junto", k: "f-junto", role: "group", "aria-label": "O que você fez resolve tudo isto?" }, [
     el("p", { text: "O que você fez agora resolve tudo isto?" }),
     el("ul", { "class": "junto-l" }, [el("li", null, ["Problema: ", el("b", { text: p.texto })]),
       j.passo ? el("li", null, ["Próximo passo: ", el("b", { text: j.passo })]) : null,
       j.combinado ? el("li", null, ["Combinado: ", el("b", { text: j.combinado.texto })]) : null]),
     el("div", { "class": "cumprir-bts" }, [
-      botao([icone("check", 18), "Resolvi tudo"], { "class": "bt contorno pequeno", k: "f-junto-sim" }, function () {
+      botao([icone("check", 18), "Resolvi tudo"], { "class": "bt " + (deMensagem ? "quieto" : "contorno") + " pequeno", k: "f-junto-sim" }, function () {
         agir("POST", "/api/clientes/" + f.id + "/resolver-junto", { problema_id: p.id, passo: j.passo, combinado_id: j.combinado ? j.combinado.id : null }); }),
       /* usuária de teste (20/12: "já respondi que só o problema, por que perguntar do passo de novo?"): fecha só o problema e
          não pergunta mais nada; o aviso lembra o combinado que segue aberto (sobra do revisor) */
       botao("Só o problema", { "class": "bt quieto pequeno", k: "f-junto-problema", "aria-label": "Só o problema resolvido: " + p.texto }, function () {
         api("POST", "/api/problemas/" + p.id, { resolvido: true }).then(function (r) { CUMPRIR = null; avisar(r.mensagem, !!r.desfazer); return atualizar(); },
           function (e) { avisar(e.message, false); }); }),
-      botao("Ainda não", { "class": "bt quieto pequeno", k: "f-junto-nao" }, function () { CUMPRIR = null; atualizar(); })])]);
+      botao("Ainda não", { "class": "bt " + (deMensagem ? "contorno" : "quieto") + " pequeno", k: "f-junto-nao" }, function () { CUMPRIR = null; atualizar(); })])]);
 }
 function blocoPorQue(f, escreveu) {
   var acoes = el("div", { "class": "acoes-ficha" }, [

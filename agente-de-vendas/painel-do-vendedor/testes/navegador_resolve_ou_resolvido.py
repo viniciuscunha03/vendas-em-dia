@@ -58,6 +58,9 @@ def rodar(b, largo, falhas):
     # sobra da usuária de teste (20/12): ao lado da pergunta, o Desfazer do aviso não dizia o que desfaz
     conferir(pg.inner_text("#torrada [data-k=desfazer]") == "Desfazer o Mandei", "o Desfazer do aviso não diz que desfaz o Mandei")
     conferir(pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "a ficha rola de lado")
+    # usuária de teste (20/12): logo depois do Mandei, o mais provável é Ainda não; o destaque é dele, não do Resolvi tudo
+    conferir("contorno" in (pg.get_attribute("[data-k=f-junto-nao]", "class") or "")
+             and "contorno" not in (pg.get_attribute("[data-k=f-junto-sim]", "class") or ""), "depois do Mandei, o destaque não está no Ainda não")
     pg.screenshot(path="/tmp/junto-%s.png" % nome)
     pg.click("[data-k=f-junto-sim]")
     pg.wait_for_function("!document.querySelector('[data-k=f-junto]')")
