@@ -2535,7 +2535,7 @@
       privacidade: PRIVACIDADE, assistente: SUG.estado, decididos: dec, abertos: cid ? combinadosDoCliente(cid) : null };
   }
   function pastaArquivos() {
-    return { pasta: "privado/reunioes-entrada", arquivos: CON.reunioes.listar().map(function (a) { return { nome: a.nome, formato: a.nome.split(".").pop().toLowerCase(), tamanho_rotulo: Math.max(1, Math.floor(a.tamanho / 1024 + 0.5)) + " KB" }; }), hoje: hoje() };
+    return { pasta: "privado/reunioes-entrada", caminho: "/Users/bia/vendas-em-dia/agente-de-vendas/painel-do-vendedor/privado/reunioes-entrada", arquivos: CON.reunioes.listar().map(function (a) { return { nome: a.nome, formato: a.nome.split(".").pop().toLowerCase(), tamanho_rotulo: Math.max(1, Math.floor(a.tamanho / 1024 + 0.5)) + " KB" }; }), hoje: hoje() };
   }
   function textoDasFalas(falas) {  /* "[00:01:10] Marta: ..." uma por linha, igual a servidor/reunioes.py */
     return falas.map(function (f) { return (f.inicio ? "[" + f.inicio + "] " : "") + (f.falante ? f.falante + ": " : "") + f.texto + "\n"; }).join("");

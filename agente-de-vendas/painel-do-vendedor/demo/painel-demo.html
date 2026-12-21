@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VsyoVvnt3XFCuUk1F8Kl9VbcN90r3+h1G6bRNtS5FPo='; style-src 'sha256-MVtssYaUtrXNHnCBoZx4GeNOiT836np6+sih6Ts7vPo='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-U7tsh3F+DxQDKTZpM/U3cMnxQDqErj4VKrEJ4RN1HYI='; style-src 'sha256-/RTpNkcToo2MeB417DLRLCZuYAlX0YhatMsfTljlFSk='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -600,6 +600,8 @@ main.estreita{max-width:760px}
 .consente:has(input:checked){background:var(--feito-fundo);color:var(--feito)}
 .arq-escolhido{display:flex;align-items:center;gap:var(--e2);font-weight:var(--p-medio);overflow-wrap:anywhere}
 .arq-escolhido svg{color:var(--destaque)}
+.onde-fica{margin-top:var(--e4);display:flex;flex-direction:column;align-items:flex-start;gap:var(--e2)}
+.onde-fica .caminho{overflow-wrap:anywhere;user-select:all;font-size:var(--t-meta)}
 .convite{padding:var(--e4);display:grid;gap:var(--e3);justify-items:start}
 /* combinados: Nós e Cliente, abertos e cumpridos */
 .bloco-f.combinados.destaque{box-shadow:inset 4px 0 0 var(--destaque)}
@@ -785,7 +787,7 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
 .folha-corpo > .bt.cheio:last-child{position:sticky;bottom:var(--e3);z-index:1;box-shadow:0 0 0 var(--e3) var(--elevado)}
 .opcoes{display:grid;gap:var(--e1)}
 .opcao{min-height:52px;border-radius:var(--raio);background:var(--toque);display:flex;align-items:center;gap:var(--e3);padding:0 var(--e4);font-weight:var(--p-medio);width:100%}
-.opcao .sub{margin-left:auto;font-weight:var(--p-normal);color:var(--suave);font-size:var(--t-meta)}
+.opcao .sub{margin-left:auto;white-space:nowrap;font-weight:var(--p-normal);color:var(--suave);font-size:var(--t-meta)}
 .opcao[aria-current="true"]{background:var(--destaque-fundo);color:var(--destaque);font-weight:var(--p-forte)}
 .opcoes > li.papel{background:var(--toque)}
 .radios{display:flex;gap:6px;flex-wrap:wrap}
@@ -3899,7 +3901,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       privacidade: PRIVACIDADE, assistente: SUG.estado, decididos: dec, abertos: cid ? combinadosDoCliente(cid) : null };
   }
   function pastaArquivos() {
-    return { pasta: "privado/reunioes-entrada", arquivos: CON.reunioes.listar().map(function (a) { return { nome: a.nome, formato: a.nome.split(".").pop().toLowerCase(), tamanho_rotulo: Math.max(1, Math.floor(a.tamanho / 1024 + 0.5)) + " KB" }; }), hoje: hoje() };
+    return { pasta: "privado/reunioes-entrada", caminho: "/Users/bia/vendas-em-dia/agente-de-vendas/painel-do-vendedor/privado/reunioes-entrada", arquivos: CON.reunioes.listar().map(function (a) { return { nome: a.nome, formato: a.nome.split(".").pop().toLowerCase(), tamanho_rotulo: Math.max(1, Math.floor(a.tamanho / 1024 + 0.5)) + " KB" }; }), hoje: hoje() };
   }
   function textoDasFalas(falas) {  /* "[00:01:10] Marta: ..." uma por linha, igual a servidor/reunioes.py */
     return falas.map(function (f) { return (f.inicio ? "[" + f.inicio + "] " : "") + (f.falante ? f.falante + ": " : "") + f.texto + "\n"; }).join("");
@@ -5898,10 +5900,11 @@ function linhaTelefone(cid) {
   }, function () {});
   return caixa;
 }
-function copiar(texto) {
+function copiar(texto, oque) {
+  var falhou = "Não deu para copiar. Selecione " + (oque || "o número") + ".";
   function ok() { avisar("Copiado", false); }
-  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(texto).then(ok, function () { avisar("Não deu para copiar. Selecione o número.", false); });
-  else avisar("Não deu para copiar. Selecione o número.", false);
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(texto).then(ok, function () { avisar(falhou, false); });
+  else avisar(falhou, false);
 }
 
 /* ------------------------------------------------------------------ dashboard: resumo de cada área
@@ -8025,15 +8028,24 @@ function telaListaReunioes() {
 /* tarefa 16, item 1 da vendedora: reunião que não está na agenda. Ela escolhe o arquivo da pasta e o cliente (sugerido
    pelo nome do arquivo e por quem fala); o painel cria a reunião passada com a data da conversa e segue o fluxo de sempre.
    Toques: Registrar conversa da pasta, arquivo, cliente, consentimento, Guardar e analisar. */
+/* usuária de teste, 21/12: "não sei onde fica essa pasta privado no meu computador". O caminho inteiro, para copiar
+   e colar na janela de salvar da ferramenta de reunião. */
+function ondeFica(p) {
+  if (!p.caminho) return null;
+  return el("div", { "class": "onde-fica", k: "onde-fica" }, [
+    el("p", { "class": "nota", text: "No seu computador, essa pasta fica em:" }),
+    el("p", { "class": "caminho", text: p.caminho }),
+    botao("Copiar o caminho", { "class": "bt quieto pequeno", k: "copiar-caminho" }, function () { copiar(p.caminho, "o caminho"); })]);
+}
 function folhaRegistrarPasta() {
   var corpo = el("div", { "class": "sec" });
   function arquivos() {
     api("GET", "/api/reunioes/pasta").then(function (p) {
       limpar(corpo);
-      if (!p.arquivos.length) { junta(corpo, [el("div", { "class": "vazio" }, [el("b", { text: "Nenhum arquivo novo" }), "Salve a transcrição em " + p.pasta + " e volte aqui."])]); return; }
+      if (!p.arquivos.length) { junta(corpo, [el("div", { "class": "vazio" }, [el("b", { text: "Nenhum arquivo novo" }), "Salve a transcrição em " + p.pasta + " e volte aqui."]), ondeFica(p)]); return; }
       junta(corpo, [el("p", { "class": "nota", text: "Escolha a conversa. Arquivos novos em " + p.pasta + "." }), el("div", { "class": "opcoes" }, p.arquivos.map(function (a) {
         return opcao(a.nome, a.formato + ", " + a.tamanho_rotulo, function () { cliente(a.nome); }, { k: "reg-arq:" + a.nome });
-      }))]);
+      })), ondeFica(p)]);
       var b = corpo.querySelector("button"); if (b) b.focus();
     }, function (e) { avisar(e.message, false); });
   }
@@ -8172,12 +8184,12 @@ function folhaAdicionar(r) {
   function pasta() {
     api("GET", "/api/reunioes/pasta").then(function (p) {
       limpar(corpo);
-      if (!p.arquivos.length) { junta(corpo, [el("div", { "class": "vazio" }, [el("b", { text: "Nenhum arquivo novo" }), "Salve a transcrição em " + p.pasta + " e volte aqui."])]); return; }
+      if (!p.arquivos.length) { junta(corpo, [el("div", { "class": "vazio" }, [el("b", { text: "Nenhum arquivo novo" }), "Salve a transcrição em " + p.pasta + " e volte aqui."]), ondeFica(p)]); return; }
       junta(corpo, [el("p", { "class": "nota", text: "Arquivos novos em " + p.pasta + "." }), el("div", { "class": "opcoes" }, p.arquivos.map(function (a) {
         return opcao(a.nome, a.formato + ", " + a.tamanho_rotulo, function () {
           conferirAntes({ origem: "pasta", nome: a.nome }, el("p", { "class": "arq-escolhido" }, [icone("pasta", 18), el("span", { text: a.nome })]), pasta);
         }, { k: "pasta:" + a.nome });
-      }))]);
+      })), ondeFica(p)]);
       var b = corpo.querySelector("button"); if (b) b.focus();
     }, function (e) { avisar(e.message, false); });
   }

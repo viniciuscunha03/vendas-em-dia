@@ -10,7 +10,7 @@ from urllib.parse import parse_qsl, urlsplit
 from testes import apoio
 from testes.roteiro import ROTEIRO, com_consulta
 
-IGNORAR = {"armazena", "sincronizado_em", "demo"}  # o que é diferente de propósito
+IGNORAR = {"armazena", "sincronizado_em", "demo", "caminho"}  # o que é diferente de propósito (caminho: a pasta de cada computador)
 
 
 def normal(o):

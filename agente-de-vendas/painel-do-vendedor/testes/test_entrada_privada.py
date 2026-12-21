@@ -3,6 +3,7 @@ do agente. A da versão antiga (reunioes/entrada/) muda de lugar sozinha. Só da
 import os
 import shutil
 import stat
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
@@ -76,10 +77,19 @@ class PainelDeVerdade(unittest.TestCase):
         self.assertTrue(all(modo(os.path.join(p.pasta().entrada, n)) == 0o600 for n in os.listdir(p.pasta().entrada)))
         self.assertTrue(os.path.realpath(p.pasta().entrada).startswith(privado + os.sep))
         self.assertTrue(os.path.realpath(p.pasta().processadas).startswith(privado + os.sep))
-        self.assertEqual(chamar(p, "GET", "/api/reunioes/pasta")[1]["pasta"], "privado/reunioes-entrada")
+        resposta = chamar(p, "GET", "/api/reunioes/pasta")[1]
+        self.assertEqual(resposta["pasta"], "privado/reunioes-entrada")
+        self.assertEqual(resposta["caminho"], os.path.abspath(p.pasta().entrada))  # usuária de teste: onde fica no computador
 
-    def test_o_projeto_nao_tem_mais_a_pasta_de_entrada_fora_da_trava(self):
-        self.assertFalse(os.path.exists(os.path.join(apoio.RAIZ, "reunioes", "entrada")))
+    def test_o_projeto_nao_guarda_conversa_na_pasta_antiga(self):
+        """Confere o que vai ao Git, não o disco de quem roda (lá, uma versão antiga do painel pode ter recriado a pasta)."""
+        if not shutil.which("git"):
+            self.skipTest("git não instalado")
+        r = subprocess.run(["git", "ls-files", "reunioes/entrada"], cwd=apoio.RAIZ, capture_output=True, text=True)
+        if r.returncode:
+            self.skipTest("fora de um repositório git")
+        self.assertEqual(r.stdout.strip(), "")
+        self.assertTrue(os.path.isfile(os.path.join(apoio.EXEMPLOS, "aurora-2026-12-07.vtt")))
 
 
 if __name__ == "__main__":

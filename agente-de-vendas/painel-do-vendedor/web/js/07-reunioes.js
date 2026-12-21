@@ -78,15 +78,24 @@ function telaListaReunioes() {
 /* tarefa 16, item 1 da vendedora: reunião que não está na agenda. Ela escolhe o arquivo da pasta e o cliente (sugerido
    pelo nome do arquivo e por quem fala); o painel cria a reunião passada com a data da conversa e segue o fluxo de sempre.
    Toques: Registrar conversa da pasta, arquivo, cliente, consentimento, Guardar e analisar. */
+/* usuária de teste, 21/12: "não sei onde fica essa pasta privado no meu computador". O caminho inteiro, para copiar
+   e colar na janela de salvar da ferramenta de reunião. */
+function ondeFica(p) {
+  if (!p.caminho) return null;
+  return el("div", { "class": "onde-fica", k: "onde-fica" }, [
+    el("p", { "class": "nota", text: "No seu computador, essa pasta fica em:" }),
+    el("p", { "class": "caminho", text: p.caminho }),
+    botao("Copiar o caminho", { "class": "bt quieto pequeno", k: "copiar-caminho" }, function () { copiar(p.caminho, "o caminho"); })]);
+}
 function folhaRegistrarPasta() {
   var corpo = el("div", { "class": "sec" });
   function arquivos() {
     api("GET", "/api/reunioes/pasta").then(function (p) {
       limpar(corpo);
-      if (!p.arquivos.length) { junta(corpo, [el("div", { "class": "vazio" }, [el("b", { text: "Nenhum arquivo novo" }), "Salve a transcrição em " + p.pasta + " e volte aqui."])]); return; }
+      if (!p.arquivos.length) { junta(corpo, [el("div", { "class": "vazio" }, [el("b", { text: "Nenhum arquivo novo" }), "Salve a transcrição em " + p.pasta + " e volte aqui."]), ondeFica(p)]); return; }
       junta(corpo, [el("p", { "class": "nota", text: "Escolha a conversa. Arquivos novos em " + p.pasta + "." }), el("div", { "class": "opcoes" }, p.arquivos.map(function (a) {
         return opcao(a.nome, a.formato + ", " + a.tamanho_rotulo, function () { cliente(a.nome); }, { k: "reg-arq:" + a.nome });
-      }))]);
+      })), ondeFica(p)]);
       var b = corpo.querySelector("button"); if (b) b.focus();
     }, function (e) { avisar(e.message, false); });
   }
@@ -225,12 +234,12 @@ function folhaAdicionar(r) {
   function pasta() {
     api("GET", "/api/reunioes/pasta").then(function (p) {
       limpar(corpo);
-      if (!p.arquivos.length) { junta(corpo, [el("div", { "class": "vazio" }, [el("b", { text: "Nenhum arquivo novo" }), "Salve a transcrição em " + p.pasta + " e volte aqui."])]); return; }
+      if (!p.arquivos.length) { junta(corpo, [el("div", { "class": "vazio" }, [el("b", { text: "Nenhum arquivo novo" }), "Salve a transcrição em " + p.pasta + " e volte aqui."]), ondeFica(p)]); return; }
       junta(corpo, [el("p", { "class": "nota", text: "Arquivos novos em " + p.pasta + "." }), el("div", { "class": "opcoes" }, p.arquivos.map(function (a) {
         return opcao(a.nome, a.formato + ", " + a.tamanho_rotulo, function () {
           conferirAntes({ origem: "pasta", nome: a.nome }, el("p", { "class": "arq-escolhido" }, [icone("pasta", 18), el("span", { text: a.nome })]), pasta);
         }, { k: "pasta:" + a.nome });
-      }))]);
+      })), ondeFica(p)]);
       var b = corpo.querySelector("button"); if (b) b.focus();
     }, function (e) { avisar(e.message, false); });
   }

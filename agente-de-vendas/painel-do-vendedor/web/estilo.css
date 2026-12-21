@@ -590,6 +590,8 @@ main.estreita{max-width:760px}
 .consente:has(input:checked){background:var(--feito-fundo);color:var(--feito)}
 .arq-escolhido{display:flex;align-items:center;gap:var(--e2);font-weight:var(--p-medio);overflow-wrap:anywhere}
 .arq-escolhido svg{color:var(--destaque)}
+.onde-fica{margin-top:var(--e4);display:flex;flex-direction:column;align-items:flex-start;gap:var(--e2)}
+.onde-fica .caminho{overflow-wrap:anywhere;user-select:all;font-size:var(--t-meta)}
 .convite{padding:var(--e4);display:grid;gap:var(--e3);justify-items:start}
 /* combinados: Nós e Cliente, abertos e cumpridos */
 .bloco-f.combinados.destaque{box-shadow:inset 4px 0 0 var(--destaque)}
@@ -775,7 +777,7 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
 .folha-corpo > .bt.cheio:last-child{position:sticky;bottom:var(--e3);z-index:1;box-shadow:0 0 0 var(--e3) var(--elevado)}
 .opcoes{display:grid;gap:var(--e1)}
 .opcao{min-height:52px;border-radius:var(--raio);background:var(--toque);display:flex;align-items:center;gap:var(--e3);padding:0 var(--e4);font-weight:var(--p-medio);width:100%}
-.opcao .sub{margin-left:auto;font-weight:var(--p-normal);color:var(--suave);font-size:var(--t-meta)}
+.opcao .sub{margin-left:auto;white-space:nowrap;font-weight:var(--p-normal);color:var(--suave);font-size:var(--t-meta)}
 .opcao[aria-current="true"]{background:var(--destaque-fundo);color:var(--destaque);font-weight:var(--p-forte)}
 .opcoes > li.papel{background:var(--toque)}
 .radios{display:flex;gap:6px;flex-wrap:wrap}

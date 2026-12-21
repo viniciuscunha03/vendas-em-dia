@@ -575,10 +575,11 @@ function linhaTelefone(cid) {
   }, function () {});
   return caixa;
 }
-function copiar(texto) {
+function copiar(texto, oque) {
+  var falhou = "Não deu para copiar. Selecione " + (oque || "o número") + ".";
   function ok() { avisar("Copiado", false); }
-  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(texto).then(ok, function () { avisar("Não deu para copiar. Selecione o número.", false); });
-  else avisar("Não deu para copiar. Selecione o número.", false);
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(texto).then(ok, function () { avisar(falhou, false); });
+  else avisar(falhou, false);
 }
 
 /* ------------------------------------------------------------------ dashboard: resumo de cada área

@@ -462,7 +462,8 @@ class Reunioes:
     def pasta_arquivos(self):
         hoje = self.hoje()
         arqs = self.pasta().listar()
-        return {"pasta": getattr(self.pasta(), "rotulo", "privado/reunioes-entrada"), "arquivos": [{"nome": a["nome"], "formato": a["nome"].rsplit(".", 1)[-1].lower(),
+        pasta = self.pasta()
+        return {"pasta": getattr(pasta, "rotulo", "privado/reunioes-entrada"), "caminho": os.path.abspath(pasta.entrada), "arquivos": [{"nome": a["nome"], "formato": a["nome"].rsplit(".", 1)[-1].lower(),
                                                            "tamanho_rotulo": "%d KB" % max(1, int(a["tamanho"] / 1024 + 0.5))} for a in arqs],
                 "hoje": hoje}
 
