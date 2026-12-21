@@ -42,6 +42,9 @@ class TestDuasPropostas(unittest.TestCase):
         chamar(p, "POST", "/api/relogio", {"dias": 9})
         linha = linhas_do_12(chamar(p, "GET", "/api/hoje")[1])[0]
         ficha = chamar(p, "GET", "/api/clientes/12")[1]["espera_proposta"]
+        # revisor (21/12): o texto pronto do WhatsApp fala da mesma proposta (valor do negócio da linha)
+        valor = next(x for x in chamar(p, "GET", "/api/propostas")[1]["esperando"] if x["negocio_id"] == linha["acao"]["negocio_id"])["valor_rotulo"]
+        self.assertIn(valor, chamar(p, "GET", "/api/clientes/12/whatsapp")[1]["texto"])
         self.assertEqual(ficha["cobrar_rotulo"], "Hoje")
         msg = chamar(p, "POST", "/api/clientes/12/whatsapp", {"texto": "Oi, conseguiu ver a proposta?"})[1]["mensagem"]
         self.assertIn("cobrança 1 de 3 da proposta", msg)
@@ -71,13 +74,16 @@ class TestDuasPropostas(unittest.TestCase):
         faz("POST", "/api/negocios/%d/etapa" % nid, {"etapa": "Proposta enviada"})
         faz("POST", "/api/relogio", {"dias": 9})
         faz("GET", "/api/hoje")
+        faz("GET", "/api/clientes/12/whatsapp")
         faz("GET", "/api/clientes/12")
         faz("POST", "/api/clientes/12/whatsapp", {"texto": "Oi, conseguiu ver a proposta?"})
         p = apoio.painel()
         py = [chamar(p, *x)[1] for x in passos]
         js = js_passos(passos)
-        self.assertEqual(len(linhas_do_12(js[-3])), 1)
-        for i in (-3, -1):
+        self.assertEqual(len(linhas_do_12(js[-4])), 1)
+        self.assertEqual(py[-3]["texto"], js[-3]["texto"])
+        self.assertIn("4.860", js[-3]["texto"])
+        for i in (-4, -1):
             self.assertEqual(normal(py[i]), normal(js[i]))
         self.assertEqual(py[-2]["espera_proposta"], js[-2]["espera_proposta"])
 

@@ -938,7 +938,8 @@ class Painel(Reunioes):
             # tarefa 18, etapa 3 (descoberta de 16/12, Bistrô): quem já respondeu depois da proposta não aparece para cobrar.
             # Lembra aos 7 dias da proposta ou da última cobrança, ou uma vez até 2 dias antes de vencer; no máximo 3 cobranças
             # sem resposta, cada uma pedindo uma novidade, e então pergunta se encerra; vencida, só pede para rever
-            # sobra do revisor (20/12): com duas propostas do mesmo cliente, só a mais nova é cobrada (a validade é a dela)
+            # sobra do revisor (20/12): com duas propostas do mesmo cliente, só a mais nova é cobrada. Limite (revisor, 21/12): se a
+            # antiga é reaberta pelo Funil em outro dia, ela vira a mais nova, mas a validade segue a da última proposta enviada
             if self._proposta_a_cobrar(cid)["id"] != n["id"]:
                 continue
             cobrar = self._cobrar_proposta_em(cid, n, hoje)
@@ -2536,8 +2537,9 @@ class Painel(Reunioes):
             if ped:
                 fontes.append("Pedido mais recente antes do dia do problema, no Bling: %s, de %s" % (ped[-1]["numero"], u.ddmm(ped[-1]["data"])))
             return {"texto": oi + "Desculpa pelo problema com %s. Quero resolver isso com você: pode falar agora?" % qual, "fontes": fontes}
-        for n in (self.reg.um("negocios", i) for i in self.reg.associados("contato", cid, "negocio")):
-            if n and n["etapa"] in ("Proposta enviada", "Oferta enviada") and not self.respondeu_desde(cid, self._desde_da_proposta(cid, n)):
+        n = self._proposta_a_cobrar(cid)  # revisor (21/12): a mesma proposta que Tarefas cobra
+        for n in [n] if n else []:
+            if not self.respondeu_desde(cid, self._desde_da_proposta(cid, n)):
                 val = self._validade_enviada(cid)
                 feitas = self._cobrancas_da_proposta(cid, n["etapa_desde"], self.hoje())[0]
                 # usuária de teste (20/12): "Ela" ficava longe de proposta; diz "A proposta"

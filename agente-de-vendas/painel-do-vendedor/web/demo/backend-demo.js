@@ -1530,10 +1530,10 @@
       if (ult) fontes.push("Pedido mais recente antes do dia do problema, no Bling: " + ult.numero + ", de " + ddmm(ult.data));
       return { texto: oi + "Desculpa pelo problema com " + (ult ? "o pedido " + ult.numero + ", de " + ddmm(ult.data) : "o seu pedido") + ". Quero resolver isso com você: pode falar agora?", fontes: fontes };
     }
-    var negs = associados("contato", cid, "negocio").map(function (i) { return um("negocios", i); });
+    var n0 = propostaACobrar(cid), negs = n0 ? [n0] : [];  /* igual ao servidor (revisor, 21/12): a mesma que Tarefas cobra */
     for (var k = 0; k < negs.length; k++) {
       var n = negs[k];
-      if (n && (n.etapa === "Proposta enviada" || n.etapa === "Oferta enviada") && !respondeuDesde(cid, desdeDaProposta(cid, n))) {
+      if (!respondeuDesde(cid, desdeDaProposta(cid, n))) {
         var val = validadeEnviada(cid), vale = val && val >= hoje() ? " A proposta vale até " + quandoVale(val, hoje()) + "." : "";
         var feitas = cobrancasDaProposta(cid, n.etapa_desde, hoje()).feitas;  /* igual ao servidor: a terceira não repete a segunda */
         var oferta = !feitas ? "se ajudar, ajusto quantidade, prazo ou frete." : feitas === 1 ? "quer que eu monte uma opção com outra quantidade ou outro prazo?" : "se não for o momento, me avisa que eu deixo para mais adiante, sem problema.";
