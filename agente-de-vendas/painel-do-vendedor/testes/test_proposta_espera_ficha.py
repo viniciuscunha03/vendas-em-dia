@@ -44,6 +44,9 @@ class TestFichaEsperaAProposta(unittest.TestCase):
         self.assertEqual(e["cobrar_rotulo"], "Hoje")
         # revisor (20/12): no dia, a ficha diz em que parte de Tarefas está a cobrança
         self.assertEqual(e["onde"], "Propostas em aberto")
+        # usuária de teste (20/12): o bloco vinha fechado em Tarefas; a ficha leva até ele pelo id
+        hoje = chamar(p, "GET", "/api/hoje")[1]
+        self.assertEqual(e["onde_bloco"], next(b["id"] for b in hoje["blocos"] if b["titulo"] == "Propostas em aberto"))
         self.assertNotIn("onde", linha(p)["espera_proposta"])
 
     def test_perto_de_vencer_a_cobranca_vem_antes(self):

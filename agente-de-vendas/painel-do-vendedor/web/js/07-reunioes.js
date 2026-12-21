@@ -84,7 +84,7 @@ function ondeFica(p) {
   if (!p.caminho) return null;
   var caminho = el("p", { "class": "caminho", text: p.caminho, k: "caminho" });
   return el("div", { "class": "onde-fica", k: "onde-fica" }, [
-    el("p", { "class": "nota", text: "No seu computador, essa pasta fica em:" }),
+    el("p", { "class": "nota", text: "Salve as conversas das reuniões nesta pasta do seu computador:" }),
     caminho,
     botao("Copiar o caminho", { "class": "bt quieto pequeno", k: "copiar-caminho" }, function () { copiar(p.caminho, "o caminho", caminho); })]);
 }

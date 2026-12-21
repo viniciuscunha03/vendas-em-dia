@@ -1244,12 +1244,19 @@ function maisContatos(r) {
   if (r.outros.length) p.push("Também contatou: " + quem(r.outros) + ".");
   return p.length ? el("span", { "class": "falta-mais", k: "mais-contatos", text: p.join(" ") }) : null;
 }
-TELAS.hoje = function () {
+TELAS.hoje = function (args) {
+  /* vindo da ficha (#/hoje/<bloco>): o bloco já aberto e à vista, uma vez só (fechar depois continua valendo) */
+  var abrir = args && args[0] ? decodeURIComponent(args[0]) : "";
+  if (abrir) args[0] = "";
   return api("GET", "/api/hoje").then(function (p) {
     H.plano = p;
     /* usuária de teste (17/12): o painel ficou aberto e de manhã a tela ainda vinha filtrada como na véspera */
     if (H.dia && H.dia !== p.data) { H.filtro = null; H.aberto = {}; }
     H.dia = p.data;
+    if (abrir) {
+      H.aberto[abrir] = true;
+      setTimeout(function () { var b = document.querySelector('[data-k="bloco:' + CSS.escape(abrir) + '"]'); if (b) b.scrollIntoView({ block: "center" }); }, 0);
+    }
     var D = montarDia(p); H.D = D;
     if (D.refNula) api("POST", "/api/hoje", { inicial: true, ref: D.agoraM }).catch(function () {});
     var c = D.conta;
@@ -2118,6 +2125,9 @@ function blocoPorQue(f, escreveu) {
       f.passo_seguinte ? null : el("div", { k: "f-passo-texto", text: f.proximo_passo || (f.espera_proposta ? "Esperando a resposta da proposta" : "Nenhum próximo passo combinado") }),
       !f.proximo_passo && !f.passo_seguinte && f.espera_proposta && quandoCobrar(f.espera_proposta) ? el("div", { "class": "d", k: "f-cobrar" },
         fraseEspera(f.espera_proposta, f.pessoa)) : null,
+      /* usuária de teste (20/12): em Tarefas o bloco vinha fechado e ela procurava; o link abre o bloco */
+      !f.proximo_passo && !f.passo_seguinte && f.espera_proposta && f.espera_proposta.onde_bloco ?
+        link("Ver em Tarefas", "#/hoje/" + encodeURIComponent(f.espera_proposta.onde_bloco), { "class": "bt quieto pequeno", k: "f-ver-tarefas" }) : null,
       f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, (vencendo(f).length && !f.atrasado ? "Próximo passo: " + f.proximo_rotulo.charAt(0).toLowerCase() + f.proximo_rotulo.slice(1) : rotuloRetorno(f.proximo_rotulo, f.atrasado)) + (f.atrasado ? combinadoPara(f.proximo_data) : "")]) : null,
       /* revisor (20/12): com passo marcado, a proposta sem resposta sumia da ficha; uma linha embaixo, se o passo não for ela */
       f.proximo_passo && f.espera_proposta && quandoCobrar(f.espera_proposta) && !/proposta|or[cç]amento|tabela/i.test(f.proximo_passo) ?
@@ -3336,7 +3346,7 @@ function ondeFica(p) {
   if (!p.caminho) return null;
   var caminho = el("p", { "class": "caminho", text: p.caminho, k: "caminho" });
   return el("div", { "class": "onde-fica", k: "onde-fica" }, [
-    el("p", { "class": "nota", text: "No seu computador, essa pasta fica em:" }),
+    el("p", { "class": "nota", text: "Salve as conversas das reuniões nesta pasta do seu computador:" }),
     caminho,
     botao("Copiar o caminho", { "class": "bt quieto pequeno", k: "copiar-caminho" }, function () { copiar(p.caminho, "o caminho", caminho); })]);
 }

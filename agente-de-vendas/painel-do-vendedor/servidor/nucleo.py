@@ -64,7 +64,8 @@ def passo_so_da_proposta(passo):
     outra coisa junto e fica para ela decidir. Igual na demonstração (passoSoDaProposta)."""
     passo = passo or ""
     return bool(re.search(r"proposta|or[cç]amento|tabela", passo, re.I)) and not re.search(r"\se\s|;|,", passo)
-COBRANCA_NOVA = {1: ". Segunda cobrança: leve uma novidade, como prazo ou frete", 2: ". Última cobrança: leve uma novidade, como prazo ou frete"}
+# usuária de teste (20/12): no celular a linha cortava em "como prazo ou..."; a contagem é a mesma do aviso do Mandei
+COBRANCA_NOVA = {1: ". Cobrança 2 de 3: leve prazo ou frete novo", 2: ". Cobrança 3 de 3: leve prazo ou frete novo"}
 ESPERAR_PROPOSTA = "Proposta: esperar mais o cliente"
 NAO_E_CONVERSA = {"nota", "detrator", "problema", "resp_nao", "resp_depois", "anotado"}
 PASSO = ("proximo_passo", "proximo_data", "proximo_desde")
@@ -2075,9 +2076,10 @@ class Painel(Reunioes):
         # usuária de teste (18/12): a ficha não dizia que havia proposta começada, nem que ela já tinha saído
         # revisor (20/12): no dia da cobrança, a ficha diz em que parte de Tarefas ela está (a proposta pode ir junto de outra linha)
         if l["espera_proposta"] and l["espera_proposta"]["cobrar_em"] == hoje:
-            onde = next((b["titulo"] for b, it in self._itens_do_dia().values()
-                         if it["acao"].get("contato_id") == cid and "Proposta" in it["motivo"]), "")
-            l = dict(l, espera_proposta=dict(l["espera_proposta"], onde=onde))
+            b = next((b for b, it in self._itens_do_dia().values()
+                      if it["acao"].get("contato_id") == cid and "Proposta" in it["motivo"]), None)
+            # usuária de teste (20/12): em Tarefas o bloco vinha fechado; a ficha leva até ele, aberto
+            l = dict(l, espera_proposta=dict(l["espera_proposta"], onde=b["titulo"] if b else "", onde_bloco=b["id"] if b else ""))
         return dict(l, proposta=self._proposta_da_ficha(cid), cargo=c["cargo"], email=c["email"], telefone=c["telefone"], cidade=c["cidade"],
                     empresa={"id": e["id"], "nome": e["nome"]} if e else None, negocios=negs,
                     pedidos={"total_12m": total, "total_rotulo": u.dinheiro(total), "quantidade": len(ano),

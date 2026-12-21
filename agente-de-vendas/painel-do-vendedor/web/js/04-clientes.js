@@ -223,6 +223,9 @@ function blocoPorQue(f, escreveu) {
       f.passo_seguinte ? null : el("div", { k: "f-passo-texto", text: f.proximo_passo || (f.espera_proposta ? "Esperando a resposta da proposta" : "Nenhum próximo passo combinado") }),
       !f.proximo_passo && !f.passo_seguinte && f.espera_proposta && quandoCobrar(f.espera_proposta) ? el("div", { "class": "d", k: "f-cobrar" },
         fraseEspera(f.espera_proposta, f.pessoa)) : null,
+      /* usuária de teste (20/12): em Tarefas o bloco vinha fechado e ela procurava; o link abre o bloco */
+      !f.proximo_passo && !f.passo_seguinte && f.espera_proposta && f.espera_proposta.onde_bloco ?
+        link("Ver em Tarefas", "#/hoje/" + encodeURIComponent(f.espera_proposta.onde_bloco), { "class": "bt quieto pequeno", k: "f-ver-tarefas" }) : null,
       f.proximo_rotulo ? el("div", { "class": "d" + (f.atrasado ? " atrasado" : "") }, [f.atrasado ? icone("alerta", 14) : null, (vencendo(f).length && !f.atrasado ? "Próximo passo: " + f.proximo_rotulo.charAt(0).toLowerCase() + f.proximo_rotulo.slice(1) : rotuloRetorno(f.proximo_rotulo, f.atrasado)) + (f.atrasado ? combinadoPara(f.proximo_data) : "")]) : null,
       /* revisor (20/12): com passo marcado, a proposta sem resposta sumia da ficha; uma linha embaixo, se o passo não for ela */
       f.proximo_passo && f.espera_proposta && quandoCobrar(f.espera_proposta) && !/proposta|or[cç]amento|tabela/i.test(f.proximo_passo) ?

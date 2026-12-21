@@ -146,8 +146,8 @@ class TestCobrancaComLimite(unittest.TestCase):
     """Tarefa 18, etapa 3 (descoberta de 16/12): no máximo 3 cobranças sem resposta, cada uma pedindo uma novidade; depois,
     ela decide se encerra. A vencida não é cobrada, é revista."""
     LONGA = dict(PROPOSTA, validade="2027-01-30")
-    NOVA = "Segunda cobrança: leve uma novidade, como prazo ou frete"
-    ULTIMA = "Última cobrança: leve uma novidade, como prazo ou frete"
+    NOVA = "Cobrança 2 de 3: leve prazo ou frete novo"
+    ULTIMA = "Cobrança 3 de 3: leve prazo ou frete novo"
 
     def passos(self):
         def dia(n, *extra):

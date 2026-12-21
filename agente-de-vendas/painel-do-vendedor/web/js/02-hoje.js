@@ -621,12 +621,19 @@ function maisContatos(r) {
   if (r.outros.length) p.push("Também contatou: " + quem(r.outros) + ".");
   return p.length ? el("span", { "class": "falta-mais", k: "mais-contatos", text: p.join(" ") }) : null;
 }
-TELAS.hoje = function () {
+TELAS.hoje = function (args) {
+  /* vindo da ficha (#/hoje/<bloco>): o bloco já aberto e à vista, uma vez só (fechar depois continua valendo) */
+  var abrir = args && args[0] ? decodeURIComponent(args[0]) : "";
+  if (abrir) args[0] = "";
   return api("GET", "/api/hoje").then(function (p) {
     H.plano = p;
     /* usuária de teste (17/12): o painel ficou aberto e de manhã a tela ainda vinha filtrada como na véspera */
     if (H.dia && H.dia !== p.data) { H.filtro = null; H.aberto = {}; }
     H.dia = p.data;
+    if (abrir) {
+      H.aberto[abrir] = true;
+      setTimeout(function () { var b = document.querySelector('[data-k="bloco:' + CSS.escape(abrir) + '"]'); if (b) b.scrollIntoView({ block: "center" }); }, 0);
+    }
     var D = montarDia(p); H.D = D;
     if (D.refNula) api("POST", "/api/hoje", { inicial: true, ref: D.agoraM }).catch(function () {});
     var c = D.conta;

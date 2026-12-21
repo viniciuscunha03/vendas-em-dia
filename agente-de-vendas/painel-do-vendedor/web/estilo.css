@@ -839,6 +839,7 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
   .aba .rot{font-size:11px;letter-spacing:-.03em}
 }
 @media (max-width:359px){
+  .m.m2:not(.inteiro){-webkit-line-clamp:5;line-clamp:5} /* usuária de teste (20/12): a cobrança da proposta cortava; a coluna do texto tem 130 px aqui */
   .agora-botoes .bt{font-size:var(--t-meta)}
   .contas{gap:2px}
   .contas .conta{padding-inline:var(--e2)}
