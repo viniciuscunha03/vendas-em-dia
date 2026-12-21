@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Wny/3oOj19X836aN6ekA9Y5tUW12gcQ4jAqH1XKpwWM='; style-src 'sha256-yWSM/cMS2Y32JQY/F5RJEfjMZFBjno+J1daKAdaRZM8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ColNY+QKFrLJPiHO3hoXAJpfXy99/Zda+ItZCVVO6Zs='; style-src 'sha256-yWSM/cMS2Y32JQY/F5RJEfjMZFBjno+J1daKAdaRZM8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -5904,7 +5904,7 @@ function fichaCurta(cid) {
          chamado fica sem os dois, como na ficha */
       f.telefone && !(f.nao_chamar || f.pode_ligar === false) ? el("div", { "class": "proximo" }, [el("div", { "class": "tx" }, [el("div", { "class": "nota", text: "Telefone" }), el("b", { text: f.telefone })]),
         link("Ligar", "tel:" + f.telefone.replace(/[^\d+]/g, ""), { "class": "bt quieto pequeno", k: "ligar-tel", "aria-label": "Ligar para " + f.telefone, on: { click: function () { LIGOU = f.id; } } }),
-        botao("Copiar número", { "class": "bt quieto pequeno", k: "copiar-tel" }, function () { copiar(f.telefone); })]) : null,
+        botao("Copiar número", { "class": "bt quieto pequeno", k: "copiar-tel" }, function () { LIGOU = f.id; copiar(f.telefone); })]) : null,
       el("dl", { "class": "dl" }, [
         el("dt", { text: "Próximo" }), el("dd", { text: f.proximo_passo ? f.proximo_passo + (f.proximo_rotulo ? ", " + f.proximo_rotulo.toLowerCase() : "") : f.espera_proposta ? linhaEspera(f.espera_proposta) : "Sem próximo passo" }),
         el("dt", { text: "Pedidos" }), el("dd", { text: f.pedidos.ultimo ? "Último em " + f.pedidos.ultimo.data_rotulo + ", " + f.pedidos.ultimo.valor_rotulo + ". " + plural(f.pedidos.quantidade, "pedido", "pedidos") + " em 12 meses." : "Nenhum pedido no Bling." }),
@@ -5922,7 +5922,7 @@ function linhaTelefone(cid) {
     if (!f.telefone || f.nao_chamar || f.pode_ligar === false) return;
     junta(caixa, [el("span", null, [el("span", { "class": "nota", text: f.nome ? "Telefone de " + f.nome : "Telefone" }), el("b", { text: f.telefone })]),
       link("Ligar", "tel:" + f.telefone.replace(/[^\d+]/g, ""), { "class": "bt quieto pequeno", k: "ligar-tel", "aria-label": "Ligar para " + f.telefone, on: { click: function () { LIGOU = f.id; } } }),
-      botao("Copiar número", { "class": "bt quieto pequeno", k: "copiar-tel" }, function () { copiar(f.telefone); })]);
+      botao("Copiar número", { "class": "bt quieto pequeno", k: "copiar-tel" }, function () { LIGOU = f.id; copiar(f.telefone); })]);
     caixa.hidden = false;
   }, function () {});
   return caixa;
@@ -6747,14 +6747,14 @@ function cabecalhoFicha(f) {
       el("span", { "class": "cl-tel" }, f.telefone ? [icone("tel", 18), el("b", { text: f.telefone }),
         /* 10/12 (vendedora, 15h24): quem pediu para não ser chamado fica sem Ligar (e, desde as 17h, sem Copiar) */
         nc ? null : link("Ligar", "tel:" + f.telefone.replace(/[^\d+]/g, ""), { "class": "ligacao", k: "f-ligar", "aria-label": "Ligar para " + f.telefone, on: { click: function () { LIGOU = f.id; } } }),
-        nc ? null : el("button", { type: "button", "class": "ligacao", k: "f-copiar", "aria-label": "Copiar telefone", on: { click: function () { copiar(f.telefone); } } }, "Copiar")] : [icone("tel", 18), "Sem telefone"]),
+        nc ? null : el("button", { type: "button", "class": "ligacao", k: "f-copiar", "aria-label": "Copiar telefone", on: { click: function () { LIGOU = f.id; copiar(f.telefone); } } }, "Copiar")] : [icone("tel", 18), "Sem telefone"]),
       el("span", { "class": "cl-mail" }, [icone("email", 18), el("span", { text: f.email || "Sem e-mail" })])]),
     /* sobra da tarefa 16 (usuária de teste, 12/12 04h): o Pietro, só para entrega, como segundo contato, com Ligar */
     (f.outros_contatos || []).length ? el("ul", { "class": "cl-outros", "aria-label": "Outros contatos", k: "f-outros" }, f.outros_contatos.map(function (o, i) {
       return el("li", null, [el("span", { "class": "cl-outro-tx", text: o.texto }),
         el("span", { "class": "cl-tel" }, [icone("tel", 18), el("b", { text: o.telefone }),
           nc ? null : link("Ligar", "tel:" + o.telefone.replace(/[^\d+]/g, ""), { "class": "ligacao", k: "f-outro-ligar:" + i, "aria-label": "Ligar para " + o.telefone, on: { click: function () { LIGOU = f.id; } } }),
-          nc ? null : el("button", { type: "button", "class": "ligacao", k: "f-outro-copiar:" + i, "aria-label": "Copiar telefone " + o.telefone, on: { click: function () { copiar(o.telefone); } } }, "Copiar")])]);
+          nc ? null : el("button", { type: "button", "class": "ligacao", k: "f-outro-copiar:" + i, "aria-label": "Copiar telefone " + o.telefone, on: { click: function () { LIGOU = f.id; copiar(o.telefone); } } }, "Copiar")])]);
     })) : null,
     el("div", { "class": "cl-etapa" }, [
       nc ? el("span", { "class": "selo-etapa", k: "f-nao-chamar", text: "Pediu para não ser chamado" }) : el("span", { "class": "selo-etapa", text: f.encerrado ? "Não chamar" : f.etapa }),
@@ -7143,7 +7143,7 @@ function avisoSemData(passo, data, salvar, comAtalhos) {
     caixa.scrollIntoView({ block: "center" }); return true;
   } };
 }
-var LIGOU = null; /* o último cliente em que ela tocou em Ligar */
+var LIGOU = null; /* o último cliente em que ela tocou em Ligar ou em Copiar o telefone (usuária de teste, 21/12: no computador, ela copia o número e liga do celular) */
 function folhaRegistrar(f) {
   var tipos = [["whatsapp", "WhatsApp"], ["ligacao", "Ligação"], ["email", "E-mail"], ["reuniao", "Reunião"], ["anotacao", "Anotação"]];
   /* usuária de teste (13/12, nota baixa): com a ligação da nota esperando, a folha já vem em Ligação e diz o que acontece */
