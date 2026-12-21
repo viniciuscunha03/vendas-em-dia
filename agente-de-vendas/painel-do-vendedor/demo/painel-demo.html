@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-egwMDs6RPsqjshDxp/ZWL5EUlvDGhfDpzYqcjhU6ZBs='; style-src 'sha256-yWSM/cMS2Y32JQY/F5RJEfjMZFBjno+J1daKAdaRZM8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fvtjk2YYPUe/Y6Ef4EeLi3gOK6MJXp5nspUlKGnaWoY='; style-src 'sha256-yWSM/cMS2Y32JQY/F5RJEfjMZFBjno+J1daKAdaRZM8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2537,7 +2537,9 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     /* o que ela grava no painel não esconde o contato da base do mesmo dia; só a reunião registrada esconde a reunião (igual ao servidor) */
     var h = hoje(), dias = {}, diasReuniao = {}, saida = [], semente = {};
     ((F.registro || {}).atividades || []).forEach(function (a) { semente[a.id] = true; });
-    linha.forEach(function (x) { var d = String(x.quando).slice(0, 10); if (semente[x.id]) dias[d] = true; if (x.tipo === "reuniao") diasReuniao[d] = true; });
+    /* igual ao servidor (revisor, 21/12): o dia da atividade, não o da linha (o problema resolvido muda de dia nela) */
+    atividadesDe(c.id).forEach(function (a) { if (semente[a.id]) dias[String(a.quando).slice(0, 10)] = true; });
+    linha.forEach(function (x) { if (x.tipo === "reuniao") diasReuniao[String(x.quando).slice(0, 10)] = true; });
     (base.registros || []).forEach(function (r, i) {
       var reuniao = r.tipo === "reuniao";
       if (r.data > h || dias[r.data] || (reuniao && diasReuniao[r.data])) return;

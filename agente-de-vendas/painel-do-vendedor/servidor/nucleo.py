@@ -2002,7 +2002,8 @@ class Painel(Reunioes):
             return []
         hoje = self.hoje()
         semente = {a["id"] for a in (self.f.get("registro") or {}).get("atividades", [])}
-        dias = {x["quando"][:10] for x in linha if x["id"] in semente}
+        # revisor (21/12): pela data em que a atividade aconteceu, não pela da linha (o problema resolvido muda de dia nela)
+        dias = {a["quando"][:10] for a in self.atividades_de(c["id"]) if a["id"] in semente}
         dias_reuniao = {x["quando"][:10] for x in linha if x["tipo"] == "reuniao"}
         saida = []
         for i, r in enumerate(base.get("registros", [])):

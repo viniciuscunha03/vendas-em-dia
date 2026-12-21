@@ -1170,7 +1170,9 @@
     /* o que ela grava no painel não esconde o contato da base do mesmo dia; só a reunião registrada esconde a reunião (igual ao servidor) */
     var h = hoje(), dias = {}, diasReuniao = {}, saida = [], semente = {};
     ((F.registro || {}).atividades || []).forEach(function (a) { semente[a.id] = true; });
-    linha.forEach(function (x) { var d = String(x.quando).slice(0, 10); if (semente[x.id]) dias[d] = true; if (x.tipo === "reuniao") diasReuniao[d] = true; });
+    /* igual ao servidor (revisor, 21/12): o dia da atividade, não o da linha (o problema resolvido muda de dia nela) */
+    atividadesDe(c.id).forEach(function (a) { if (semente[a.id]) dias[String(a.quando).slice(0, 10)] = true; });
+    linha.forEach(function (x) { if (x.tipo === "reuniao") diasReuniao[String(x.quando).slice(0, 10)] = true; });
     (base.registros || []).forEach(function (r, i) {
       var reuniao = r.tipo === "reuniao";
       if (r.data > h || dias[r.data] || (reuniao && diasReuniao[r.data])) return;
