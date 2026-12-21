@@ -114,11 +114,19 @@ def rodar(b, largo, falhas):
                 pg.click("[aria-controls='%s']" % ul)
                 pg.wait_for_selector(sel, state="visible")
         pg.locator(sel).first.scroll_into_view_if_needed()
+        # revisor (21/12): se o primeiro envio falha, a marca de que ligou fica, e o segundo toque ainda grava Ligação
+        pg.evaluate("""() => { const api0 = api; window.api = function (m, c, b) {
+            if (m === 'POST' && c === '/api/hoje' && b && b.estados) { window.api = api0; return Promise.reject(new Error('Sem conexão agora.')); }
+            return api0(m, c, b); }; }""")
+        pg.click(sel)
+        pg.wait_for_timeout(600)
+        pg.wait_for_selector(sel, state="visible")
         pg.click(sel)
         pg.wait_for_timeout(800)
         f = pg.evaluate("c => api('GET', '/api/clientes/' + c)", cid)
         feitos = [[a["tipo"], a["titulo"]] for a in f["linha"] if (a.get("corpo") or "").startswith("Marcado em Tarefas")]
         conferir(feitos == [["ligacao", "Respondeu"]], "a caixa da lista depois de copiar o número gravou %s" % feitos)
+    erros = [e for e in erros if e != "pageerror: Sem conexão agora."]  # a falha que o próprio teste provoca
     conferir(not erros, "erros no console: %s" % erros)
     conferir(not fora, "pedidos para fora: %s" % fora)
     c.close()

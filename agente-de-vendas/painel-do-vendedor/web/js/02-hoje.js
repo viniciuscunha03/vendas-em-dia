@@ -82,7 +82,9 @@ function proximaAcao(D) {
 }
 
 function marcar(id, estado, rotulo, canal) {
-  return agir("POST", "/api/hoje", { estados: (function () { var o = {}; o[id] = estado; return o; })(), rotulo: rotulo, canal: canal || "" });
+  /* revisor (21/12): a marca de que ligou só sai depois que o servidor gravou a ligação; se falhar, o segundo toque ainda é Ligação */
+  return agir("POST", "/api/hoje", { estados: (function () { var o = {}; o[id] = estado; return o; })(), rotulo: rotulo, canal: canal || "" })
+    .then(function (r) { if (canal) LIGOU = null; return r; });
 }
 function abrirItem(it) {
   var a = it.acao;
@@ -396,7 +398,7 @@ function cartaoAgora(D, p) {
   var botoes, card;
   function baixa(estado, rotulo, canal) { saiE(card, function () { H.entra = true; marcar(it.id, estado, rotulo, canal); }); }
   /* usuária de teste (21/12): tocou em Ligar ou copiou o número deste cliente; o Respondeu ou Sem resposta registra Ligação */
-  function ligou() { var sim = !!a.contato_id && LIGOU === a.contato_id; if (sim) LIGOU = null; return sim ? "ligacao" : ""; }
+  function ligou() { return !!a.contato_id && LIGOU === a.contato_id ? "ligacao" : ""; }
   if (a.tipo === "cobranca") {
     botoes = el("div", { "class": "agora-botoes" }, [
       botao("Cobrar", { "class": "bt cheio", k: "ag-cobrar" }, function () { folhaCobranca(a.combinado_id); }),
@@ -466,7 +468,6 @@ function caixaMarca(it, fixo) {
       if (folha) { folhaProposta(it); return; }
       /* revisor (21/12): a caixa da lista também grava Ligação se ela tocou em Ligar ou copiou o número deste cliente */
       var lig = !sim && it.acao.tipo === "contato" && !!it.acao.contato_id && LIGOU === it.acao.contato_id;
-      if (lig) LIGOU = null;
       marcar(it.id, sim ? "pendente" : "feito", sim ? "Voltou para a lista: " + it.titulo : lig ? "Ligação com resposta: " + it.titulo : nome, lig ? "ligacao" : ""); } } }, el("i", null, icone(tentou ? "tel" : rever ? "nota" : "check", 20)));
 }
 /* usuária de teste (17/12): o e-mail por mandar junto do retorno atrasado são duas coisas a fazer, e a linha mostra as duas (inteiro).
