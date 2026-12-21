@@ -73,6 +73,12 @@ def rodar(b, largo, falhas):
     pg.wait_for_selector("[data-k=f-seguinte-marcar]")
     if pg.evaluate("document.documentElement.scrollWidth > innerWidth") or pg.locator("[data-k=f-seguinte-marcar]").bounding_box()["height"] < 44 - 0.5:
         falhas.append("%s: o passo seguinte sai da tela ou tem botão pequeno" % nome)
+    # usuária de teste (20/12): "Lembrar em 11/12" parecia alarme; o botão diz que marca o passo
+    if not pg.locator("[data-k=f-seguinte-marcar]").inner_text().startswith("Marcar para "):
+        falhas.append("%s: o botão do passo seguinte não diz Marcar para: %r" % (nome, pg.locator("[data-k=f-seguinte-marcar]").inner_text()))
+    # e a linha do tempo diz quando o problema foi resolvido, não só a data do problema
+    if not pg.locator("text=/Problema resolvido em \\d\\d\\/\\d\\d/").count():
+        falhas.append("%s: a linha do tempo não diz quando o problema foi resolvido" % nome)
     pg.click("[data-k=f-seguinte-marcar]")
     pg.wait_for_selector("[data-k=f-seguinte]", state="detached")
     if "Responder a cotação de 1000 caixas" not in pg.locator(".porque-f .proximo").last.inner_text():

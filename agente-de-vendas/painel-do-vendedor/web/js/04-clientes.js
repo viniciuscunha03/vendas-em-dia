@@ -232,7 +232,8 @@ function blocoPorQue(f, escreveu) {
         el("div", { "class": "d", k: "f-cobrar-tambem" }, "Também: proposta sem resposta; Tarefas lembra de " + (VERBO_ESPERA[f.espera_proposta.acao] || "cobrar") + " " + quandoCobrar(f.espera_proposta)) : null]),
       f.passo_seguinte ? el("div", { "class": "passo-seguinte", k: "f-seguinte" }, [
         el("p", null, ["Próximo passo sugerido, para " + f.passo_seguinte.data_rotulo + ": ", el("b", { text: f.passo_seguinte.passo })]),
-        botao("Lembrar em " + f.passo_seguinte.data_rotulo, { "class": "bt contorno pequeno", k: "f-seguinte-marcar", "aria-label": "Lembrar em " + f.passo_seguinte.data_rotulo + ": " + f.passo_seguinte.passo },
+        /* usuária de teste (20/12): "Lembrar em 11/12" parecia alarme; o botão marca o próximo passo para o dia */
+        botao("Marcar para " + f.passo_seguinte.data_rotulo, { "class": "bt contorno pequeno", k: "f-seguinte-marcar", "aria-label": "Marcar o próximo passo para " + f.passo_seguinte.data_rotulo + ": " + f.passo_seguinte.passo },
           function () { agir("POST", "/api/clientes/" + f.id + "/proximo", { proximo_passo: f.passo_seguinte.passo, proximo_data: f.passo_seguinte.data }); })]) : null,
       !junto && CUMPRIR && CUMPRIR.passo && CUMPRIR.texto === f.proximo_passo ? el("div", { "class": "cumprir-junto", k: "f-passo-feito", role: "group", "aria-label": "O próximo passo está feito?" }, [
         el("p", { text: CUMPRIR.cid ? "O que você fez agora cumpre este passo?" : "A mensagem que você mandou cumpre este passo?" }),
@@ -359,7 +360,7 @@ function blocoAntesDeLigar(f) {
   var recl = ult && (f.linha || []).filter(function (a) {
     return a.tipo !== "pedido" && (a.quando || "").slice(0, 10) >= ult.data && /^(reclamou|reclamação|problema aberto)/i.test(a.titulo || "");
   })[0];
-  if (recl && (f.linha || []).some(function (a) { return a.titulo === "Problema resolvido" && a.quando >= recl.quando; })) recl = null;
+  if (recl && (f.linha || []).some(function (a) { return /^Problema resolvido/.test(a.titulo || "") && a.quando >= recl.quando; })) recl = null;
   var itens = ult && Array.isArray(ult.itens) ? ult.itens.filter(function (i) { return i && i.produto && Number(i.quantidade) > 0; }) : [];
   if (itens.length) {
     var sit = pd.lista && pd.lista[0] && pd.lista[0].situacao;
