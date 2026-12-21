@@ -63,7 +63,7 @@ class TestPassoDaReuniao(unittest.TestCase):
         self.assertEqual(self.passo(), (TABELA, "2026-12-09"))
 
     def test_nao_levar_nada_para_a_ficha(self):
-        shutil.copy(os.path.join(apoio.RAIZ, "reunioes", "entrada", CANTINA), self.p.pasta().entrada)
+        shutil.copy(os.path.join(apoio.EXEMPLOS, CANTINA), self.p.pasta().entrada)
         arq = {"nome": CANTINA, "consentimento": True, "cliente_id": 13}
         eid = self.pedir(["POST", "/api/reunioes/registrar", arq])["id"]
         self.pedir(["POST", "/api/reunioes/%d/analisar" % eid, {}])

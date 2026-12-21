@@ -301,7 +301,7 @@ Etapas do negócio: o funil padrão tem Appointment scheduled, Qualified to buy,
 
 ## 11. Transcrições
 
-Não é conexão nova: a transcrição chega por arquivo escolhido, texto colado ou pela pasta `reunioes/entrada/`, e fica só no computador (no registro `privado/painel.db` e, quando veio da pasta, em `privado/reunioes-processadas/`). Só entra com a confirmação "Os participantes concordaram com a gravação". "Apagar transcrição" apaga de vez, inclusive do diário do Desfazer e das páginas livres do banco.
+Não é conexão nova: a transcrição chega por arquivo escolhido, texto colado ou pela pasta `privado/reunioes-entrada/`, e fica só no computador, dentro de `privado/` (no registro `privado/painel.db` e, quando veio da pasta, em `privado/reunioes-processadas/`). Só entra com a confirmação "Os participantes concordaram com a gravação". "Apagar transcrição" apaga de vez, inclusive do diário do Desfazer e das páginas livres do banco.
 
 **O que passa pela IA:** para analisar, o texto da transcrição é lido pelo assistente de IA. Antes, o painel tira o nome, o telefone e o e-mail do cliente que reconhecer (modo protegido, o padrão); apelido, endereço e outros nomes da conversa passam. Só quando a vendedora toca em Analisar, e o painel avisa isso na tela da reunião e em Conexões. No modo `arquivo`, o pedido e a cópia da transcrição ficam em `sugestoes/pedidos/` e `reunioes/analise/` até a resposta, e aí saem do disco; o formato está em `sugestoes/LEIA-ME.md`. LGPD (para o advogado revisar): gravação e transcrição pedem o consentimento de quem participou; a confirmação fica guardada com a transcrição.
 

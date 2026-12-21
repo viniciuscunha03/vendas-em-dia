@@ -9,7 +9,7 @@ import unittest
 
 from testes import apoio
 
-ENTRADA = os.path.join(apoio.RAIZ, "reunioes", "entrada")
+ENTRADA = apoio.EXEMPLOS
 GABARITOS = os.path.join(apoio.REPOSITORIO, "cenarios", "gabaritos")
 
 

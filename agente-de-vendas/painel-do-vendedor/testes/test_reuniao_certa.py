@@ -37,7 +37,7 @@ ENTREGA = "Marta Lins: A entrega fica para 15/12/2026, pode ser?"
 def conversa_certa_com_entrega():
     """A conversa certa da Marta (07/12), sem cabeçalho, com uma data de entrega dita no meio."""
     from servidor import reunioes as r, transcricao as tr
-    with open(os.path.join(apoio.RAIZ, "reunioes", "entrada", "aurora-2026-12-07.vtt"), encoding="utf-8") as f:
+    with open(os.path.join(apoio.EXEMPLOS, "aurora-2026-12-07.vtt"), encoding="utf-8") as f:
         falas = [dict(x, inicio=tr.fmt_tempo(x["inicio"])) for x in tr.converter_legenda(f.read())]
     linhas = r.texto_das_falas(falas).splitlines()
     return "\n".join(linhas[:10] + ["[%s] %s" % (falas[9]["inicio"], ENTREGA)] + linhas[10:]) + "\n"

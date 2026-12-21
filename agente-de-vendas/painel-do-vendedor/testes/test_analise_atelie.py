@@ -14,7 +14,7 @@ from decimal import Decimal
 from testes import apoio
 from testes.apoio import chamar
 
-ENTRADA = os.path.join(apoio.RAIZ, "reunioes", "entrada")
+ENTRADA = apoio.EXEMPLOS
 ATELIE = "atelie-margarida-2026-12-03.txt"
 
 

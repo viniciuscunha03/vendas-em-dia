@@ -25,7 +25,7 @@ META_TOQUES = 6
 
 def conversa_certa():
     """A conversa da reunião da Marta (arquivo fictício da pasta), como texto colado: "[hora] Nome: fala"."""
-    with open(os.path.join(RAIZ, "reunioes", "entrada", "aurora-2026-12-07.vtt"), "rb") as f:
+    with open(os.path.join(RAIZ, "testes", "conversas-de-exemplo", "aurora-2026-12-07.vtt"), "rb") as f:
         _, falas = tr.converter_arquivo("aurora-2026-12-07.vtt", f.read())
     return "".join("[%s] %s: %s\n" % (x["inicio"], x["falante"], x["texto"]) for x in falas if x["falante"])
 

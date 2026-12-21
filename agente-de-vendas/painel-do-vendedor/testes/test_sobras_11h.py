@@ -3,7 +3,7 @@
    da agenda herdava o local "Fora da agenda" e contava como já acontecida. Reunião depois de hoje no painel fica em
    Próximas, não em Para registrar.
 2. "A Agenda mostra 3 contas diferentes": o número da Agenda (/api/contadores) é o mesmo da lista Para registrar.
-Só dados fictícios (a conversa de teste de agente-de-vendas/painel-do-vendedor/reunioes/entrada/)."""
+Só dados fictícios (a conversa de teste de agente-de-vendas/painel-do-vendedor/testes/conversas-de-exemplo/)."""
 import base64
 import json
 import os
@@ -15,7 +15,7 @@ import unittest
 from testes import apoio
 from testes.apoio import chamar
 
-ENTRADA = os.path.join(apoio.RAIZ, "reunioes", "entrada")
+ENTRADA = apoio.EXEMPLOS
 ATELIE = "atelie-margarida-2026-12-03.txt"
 VISITA = {"quem": "Nós", "tipo": "reuniao", "texto": "Visita ao Ateliê Margarida", "data": "2026-12-10",
           "agenda": {"data": "2026-12-10", "inicio": "15:00", "fim": "16:00"}}

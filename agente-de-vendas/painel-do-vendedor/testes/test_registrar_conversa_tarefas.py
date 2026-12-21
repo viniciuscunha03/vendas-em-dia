@@ -2,7 +2,7 @@
 reunião (Registrar conversa) enquanto a revisão dizia "Nada foi gravado ainda". Decisão do orquestrador às 07h20:
 corrigir no plano do dia, onde nasce o item "Registrar reunião", igual no servidor e na demonstração. A conversa
 registrada hoje fora da agenda já é o registro: o item entra no dia como feito (a reunião não some do dia) e o número
-de Tarefas não sobe. Só dados fictícios (as conversas de teste de agente-de-vendas/painel-do-vendedor/reunioes/entrada/)."""
+de Tarefas não sobe. Só dados fictícios (as conversas de teste de agente-de-vendas/painel-do-vendedor/testes/conversas-de-exemplo/)."""
 import base64
 import json
 import os
@@ -14,7 +14,7 @@ import unittest
 from testes import apoio
 from testes.apoio import chamar
 
-ENTRADA = os.path.join(apoio.RAIZ, "reunioes", "entrada")
+ENTRADA = apoio.EXEMPLOS
 ATELIE = "atelie-margarida-2026-12-03.txt"
 
 

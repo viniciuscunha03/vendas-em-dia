@@ -13,7 +13,7 @@ import unittest
 from testes import apoio
 from testes.apoio import chamar
 
-ENTRADA = os.path.join(apoio.RAIZ, "reunioes", "entrada")
+ENTRADA = apoio.EXEMPLOS
 CANTINA = "cantina-da-nonna-2026-12-03.txt"
 SAUDE = ("internad", "pressão", "pressao", "cardiolog", "remédio", "remedio", "doente", "problema de saúde", "recuper", "melhorou", "saúde", "saude")
 

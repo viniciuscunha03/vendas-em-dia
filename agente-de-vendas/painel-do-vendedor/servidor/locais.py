@@ -11,6 +11,7 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PASTA = "privado"
 BANCO = "painel.db"
 PROCESSADAS = "reunioes-processadas"
+ENTRADA = "reunioes-entrada"
 
 
 def garantir(raiz=RAIZ):
@@ -34,14 +35,14 @@ def banco(raiz=RAIZ):
     return novo
 
 
-def processadas(raiz=RAIZ):
-    """As transcrições já ligadas a uma reunião. A pasta de entrada continua em reunioes/, porque é a pessoa quem põe lá."""
-    nova, antiga = os.path.join(garantir(raiz), PROCESSADAS), os.path.join(raiz, "reunioes", "processadas")
+def _mudar_para(nova, antiga):
+    """Muda tudo da pasta antiga para a nova, dentro de privado/. Nome repetido entra ao lado, em vez de ficar fora da trava."""
     os.makedirs(nova, mode=0o700, exist_ok=True)
-    if os.path.isdir(antiga):
+    os.chmod(nova, 0o700)
+    if os.path.isdir(antiga) and not os.path.islink(antiga):
         for nome in os.listdir(antiga):
             destino, n = os.path.join(nova, nome), 1
-            while os.path.exists(destino):  # já há uma com o mesmo nome: entra ao lado dela, em vez de ficar fora da trava
+            while os.path.exists(destino):
                 n += 1
                 destino = os.path.join(nova, "copia-%d-%s" % (n, nome))
             shutil.move(os.path.join(antiga, nome), destino)
@@ -49,3 +50,15 @@ def processadas(raiz=RAIZ):
         if not os.listdir(antiga):
             os.rmdir(antiga)
     return nova
+
+
+def processadas(raiz=RAIZ):
+    """As transcrições já ligadas a uma reunião."""
+    return _mudar_para(os.path.join(garantir(raiz), PROCESSADAS), os.path.join(raiz, "reunioes", "processadas"))
+
+
+def entrada(raiz=RAIZ):
+    """A conversa crua, como a ferramenta de reunião salvou, antes de ser ligada a uma reunião (tarefa 1, etapa 8).
+
+    Até 21/12 ficava em reunioes/entrada/, fora da trava do agente; o que a pessoa deixou lá muda de lugar na primeira abertura."""
+    return _mudar_para(os.path.join(garantir(raiz), ENTRADA), os.path.join(raiz, "reunioes", "entrada"))

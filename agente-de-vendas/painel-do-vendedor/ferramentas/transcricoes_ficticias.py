@@ -226,7 +226,7 @@ def sugestoes():
 
 def atelie():
     """Análise de exemplo da conversa de teste do Ateliê Margarida (tarefa 16), tirada só do que está escrito em
-    reunioes/entrada/atelie-margarida-2026-12-03.txt e conferida com cenarios/gabaritos/2026-12-03-atelie-margarida.md.
+    testes/conversas-de-exemplo/atelie-margarida-2026-12-03.txt e conferida com cenarios/gabaritos/2026-12-03-atelie-margarida.md.
     A reunião é registrada fora da agenda (sem evento do Google): o assistente simulado acha a análise pelo nome do arquivo.
     Trechos pelo identificador da fala (f1 é o título da conversa). O lado pessoal vem marcado "a confirmar"."""
     f = lambda *ids: {"fala": ids[0]} if len(ids) == 1 else {"falas": list(ids)}  # noqa: E731
@@ -274,7 +274,7 @@ def atelie():
 
 def cantina():
     """Análise de exemplo da ligação de teste da Cantina da Nonna (tarefa 16, item 2), tirada só do que está escrito em
-    reunioes/entrada/cantina-da-nonna-2026-12-03.txt e conferida com cenarios/gabaritos/2026-12-03-cantina-da-nonna.md.
+    testes/conversas-de-exemplo/cantina-da-nonna-2026-12-03.txt e conferida com cenarios/gabaritos/2026-12-03-cantina-da-nonna.md.
     A fala f11 traz de propósito um assunto de saúde: nada dela entra aqui (nem disfarçado); o resumo diz só que a Gio
     ficou alguns dias sem ver as mensagens. O desconto não é combinado fechado. O lado pessoal vem "a confirmar"."""
     f = lambda *ids: {"fala": ids[0]} if len(ids) == 1 else {"falas": list(ids)}  # noqa: E731
@@ -328,7 +328,7 @@ def cantina():
 
 def boa_mesa():
     """Análise de exemplo da reunião bagunçada do Restaurante Boa Mesa (tarefa 16, item 2), tirada só do que está escrito
-    em reunioes/entrada/boa-mesa-2026-12-03.vtt e conferida com cenarios/gabaritos/2026-12-03-boa-mesa.md.
+    em testes/conversas-de-exemplo/boa-mesa-2026-12-03.vtt e conferida com cenarios/gabaritos/2026-12-03-boa-mesa.md.
     Falas por cima: "começa em janeiro" é da Cecília, e ela decide. Sem preço das 3.000 embalagens, sem 45 dias como
     fechado. O "semana que vem" não ganha data: o combinado vem sem data e com a pergunta para a vendedora."""
     f = lambda *ids: {"fala": ids[0]} if len(ids) == 1 else {"falas": list(ids)}  # noqa: E731

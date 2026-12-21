@@ -353,7 +353,7 @@ def gerar():
         "sugestoes": sugestoes,
         # análises que o assistente simulado devolve quando a vendedora toca em Analisar
         "analises": transcricoes_ficticias.sugestoes(),
-        # transcrições que já estão na pasta reunioes/entrada/ (fictícias)
+        # transcrições fictícias que a demonstração põe na pasta de entrada (privado/reunioes-entrada no uso normal)
         "reunioes_entrada": [{"nome": n, "conteudo": f()} for n, f in sorted(transcricoes_ficticias.ARQUIVOS.items())],
     }
 

@@ -144,14 +144,16 @@ def loja_aparece(loja, texto):
 
 
 class PastaReunioes:
-    """A pasta reunioes/ do computador: entrada/ (onde as ferramentas de reunião salvam). As já ligadas a uma reunião moram em
-    privado/reunioes-processadas (locais.py), ou em processadas/ quando a pasta é outra."""
+    """As conversas de reunião no computador. No uso normal (locais.py), as novas ficam em privado/reunioes-entrada, onde a
+    ferramenta de reunião salva, e as já ligadas a uma reunião em privado/reunioes-processadas: as duas dentro da trava do
+    agente. Com outra pasta (testes), entrada/ e processadas/ ficam dentro dela."""
     estado = "local"
     sistema = "Pasta de reuniões"
 
-    def __init__(self, pasta, processadas=None):
+    def __init__(self, pasta, processadas=None, entrada=None, rotulo="privado/reunioes-entrada"):
         self.pasta = pasta
-        self.entrada = os.path.join(pasta, "entrada")
+        self.entrada = entrada or os.path.join(pasta, "entrada")
+        self.rotulo = rotulo  # como a tela diz onde salvar
         self.processadas = processadas or os.path.join(pasta, "processadas")
 
     def _dentro(self, base, nome):
@@ -221,7 +223,7 @@ class PastaReunioes:
         for a in arquivos:
             c = os.path.join(self.entrada, os.path.basename(a["nome"]))
             if not os.path.exists(c):
-                with open(c, "w", encoding="utf-8") as f:
+                with os.fdopen(os.open(c, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as f:
                     f.write(a["conteudo"])
 
 
@@ -460,7 +462,7 @@ class Reunioes:
     def pasta_arquivos(self):
         hoje = self.hoje()
         arqs = self.pasta().listar()
-        return {"pasta": "reunioes/entrada", "arquivos": [{"nome": a["nome"], "formato": a["nome"].rsplit(".", 1)[-1].lower(),
+        return {"pasta": getattr(self.pasta(), "rotulo", "privado/reunioes-entrada"), "arquivos": [{"nome": a["nome"], "formato": a["nome"].rsplit(".", 1)[-1].lower(),
                                                            "tamanho_rotulo": "%d KB" % max(1, int(a["tamanho"] / 1024 + 0.5))} for a in arqs],
                 "hoje": hoje}
 

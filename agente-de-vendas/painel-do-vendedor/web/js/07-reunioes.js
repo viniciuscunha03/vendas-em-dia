@@ -239,7 +239,7 @@ function folhaAdicionar(r) {
   junta(corpo, [campo("Cole aqui a conversa", area)].concat(confirmacao(function () { return { origem: "colado", texto: area.value }; }),
     [el("p", { "class": "nota", text: "Ou traga de um arquivo:" }), el("div", { "class": "opcoes" }, [
       opcao("Escolher arquivo", "vtt, srt, txt, md ou docx", function () { entrada.click(); }, { k: "tx-de-arquivo" }),
-      opcao("Já está na pasta", "reunioes/entrada", pasta, { k: "tx-de-pasta" })])]));
+      opcao("Já está na pasta", "privado/reunioes-entrada", pasta, { k: "tx-de-pasta" })])]));
   abrirFolha("Adicionar transcrição", [el("p", { "class": "nota", text: r.evento.titulo + ", " + r.evento.data_rotulo }), corpo, entrada]);
 }
 function folhaApagar(r) {

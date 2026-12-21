@@ -14,7 +14,7 @@ import unittest
 from testes import apoio
 from testes.apoio import chamar
 
-ENTRADA = os.path.join(apoio.RAIZ, "reunioes", "entrada")
+ENTRADA = apoio.EXEMPLOS
 BOA = "boa-mesa-2026-12-03.vtt"
 
 

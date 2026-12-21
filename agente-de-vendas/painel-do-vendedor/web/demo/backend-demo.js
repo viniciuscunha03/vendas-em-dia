@@ -280,7 +280,7 @@
     mensageria: { estado: "simulado", sistema: "WhatsApp Business",
       preparar: function (tel, texto) { return { acao: "abrir_conversa", telefone: tel, texto: texto, simulado: true, endereco: "https://wa.me/55" + String(tel || "").replace(/\D/g, "") + "?text=" + encodeURIComponent(texto || "").replace(/[!'()*]/g, function (c) { return "%" + c.charCodeAt(0).toString(16).toUpperCase(); }) }; } },
     crm_externo: { estado: "simulado", sistema: "HubSpot" },
-    /* a pasta reunioes/ do computador, simulada: entrada (transcrições novas) e processadas */
+    /* as pastas de reunião do computador, simuladas: entrada (transcrições novas, privado/reunioes-entrada) e processadas */
     reunioes: { estado: "local", sistema: "Pasta de reuniões",
       listar: function () { return S.sim.pasta.map(function (a) { return { nome: a.nome, tamanho: bytesUtf8(a.conteudo) }; }).sort(porChaves("nome")); },
       ler: function (nome) { var a = S.sim.pasta.filter(function (x) { return x.nome === nome; })[0]; if (!a) throw new Erro("Arquivo não encontrado na pasta.", 404); return new TextEncoder().encode(a.conteudo); },
@@ -2535,7 +2535,7 @@
       privacidade: PRIVACIDADE, assistente: SUG.estado, decididos: dec, abertos: cid ? combinadosDoCliente(cid) : null };
   }
   function pastaArquivos() {
-    return { pasta: "reunioes/entrada", arquivos: CON.reunioes.listar().map(function (a) { return { nome: a.nome, formato: a.nome.split(".").pop().toLowerCase(), tamanho_rotulo: Math.max(1, Math.floor(a.tamanho / 1024 + 0.5)) + " KB" }; }), hoje: hoje() };
+    return { pasta: "privado/reunioes-entrada", arquivos: CON.reunioes.listar().map(function (a) { return { nome: a.nome, formato: a.nome.split(".").pop().toLowerCase(), tamanho_rotulo: Math.max(1, Math.floor(a.tamanho / 1024 + 0.5)) + " KB" }; }), hoje: hoje() };
   }
   function textoDasFalas(falas) {  /* "[00:01:10] Marta: ..." uma por linha, igual a servidor/reunioes.py */
     return falas.map(function (f) { return (f.inicio ? "[" + f.inicio + "] " : "") + (f.falante ? f.falante + ": " : "") + f.texto + "\n"; }).join("");

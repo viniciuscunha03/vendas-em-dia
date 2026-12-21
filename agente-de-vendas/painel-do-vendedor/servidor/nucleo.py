@@ -350,7 +350,8 @@ class Painel(Reunioes):
         self.relogio = lambda: base_rel() + timedelta(days=self.desloc_dias)
         self.reg.relogio = self.agora  # o registro grava quando cada tarefa foi feita (tarefa 6, etapa 3)
         pasta = config.get("pasta_reunioes")
-        self.con.setdefault("reunioes", PastaReunioes(os.path.join(RAIZ, pasta)) if pasta else PastaReunioes(os.path.join(RAIZ, "reunioes"), locais.processadas()))
+        self.con.setdefault("reunioes", PastaReunioes(os.path.join(RAIZ, pasta)) if pasta else PastaReunioes(
+            os.path.join(RAIZ, "reunioes"), locais.processadas(), locais.entrada()))
         self.sincronizado_em = ""
         self.lidos = {}   # 10/12 14h: hora da última vez que cada conexão respondeu (cada uma a sua)
 

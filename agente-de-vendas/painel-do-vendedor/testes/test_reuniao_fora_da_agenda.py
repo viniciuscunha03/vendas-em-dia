@@ -4,7 +4,7 @@
    cria a reunião passada com a data da conversa e guarda a transcrição, tudo num passo do Desfazer.
 7. Antes de ligar a conversa, a conferência roda no arquivo: data diferente da reunião, ou cliente que não fala e cuja
    loja não aparece, vira aviso.
-Só dados fictícios (as conversas de teste de agente-de-vendas/painel-do-vendedor/reunioes/entrada/)."""
+Só dados fictícios (as conversas de teste de agente-de-vendas/painel-do-vendedor/testes/conversas-de-exemplo/)."""
 import base64
 import json
 import os
@@ -16,7 +16,7 @@ import unittest
 from testes import apoio
 from testes.apoio import chamar
 
-ENTRADA = os.path.join(apoio.RAIZ, "reunioes", "entrada")
+ENTRADA = apoio.EXEMPLOS
 ATELIE = "atelie-margarida-2026-12-03.txt"
 BOA_MESA = "boa-mesa-2026-12-03.vtt"
 

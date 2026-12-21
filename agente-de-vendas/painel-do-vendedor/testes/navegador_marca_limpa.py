@@ -66,7 +66,7 @@ def rodar(b, largo, falhas):
     pg.wait_for_selector("[data-k=tx-adicionar]", timeout=5000)
     r.toque("[data-k=tx-adicionar]")
     # o arquivo já saiu da pasta; ela escolhe o mesmo arquivo do computador
-    pg.locator("[data-k=tx-arquivo]").set_input_files(os.path.join(RAIZ, "reunioes", "entrada", CANTINA))
+    pg.locator("[data-k=tx-arquivo]").set_input_files(os.path.join(RAIZ, "testes", "conversas-de-exemplo", CANTINA))
     pg.wait_for_selector("#tx-ok")
     r.toque("label.consente")
 
