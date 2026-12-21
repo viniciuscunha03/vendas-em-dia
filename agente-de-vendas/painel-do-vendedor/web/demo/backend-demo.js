@@ -253,8 +253,9 @@
   /* armazenamento: cópia no localStorage, protegida para quando o navegador não deixa */
   var ARM = (function () { try { var a = window.localStorage, t = "__teste__"; a.setItem(t, "1"); a.removeItem(t); return a; } catch (e) { return null; } })();
   function guardar() { if (!ARM) return; try { ARM.setItem(CHAVE, JSON.stringify(S)); } catch (e) {} }
+  /* estado guardado por uma versão antiga, sem alguma tabela nova, recomeça do zero em vez de quebrar (erro visto pelo Vini em 21/12) */
   function carregar() {
-    if (ARM) { try { var x = JSON.parse(ARM.getItem(CHAVE) || "null"); if (x && x.t && x.sim && x.t.contatos.length) { S = x; return true; } } catch (e) {} }
+    if (ARM) { try { var x = JSON.parse(ARM.getItem(CHAVE) || "null"); if (x && x.t && x.sim && x.t.contatos && x.t.contatos.length && TABELAS.every(function (t) { return Array.isArray(x.t[t]); })) { S = x; return true; } } catch (e) {} }
     return false;
   }
 
