@@ -94,6 +94,24 @@ def rodar(b, largo, falhas):
     v = como_foi()
     conferir(v == "whatsapp", "depois de salvar, o registro seguinte ainda veio em %s" % v)
     fechar()
+    # revisor (21/12): copiou o número na ficha e marcou a caixa do cliente na lista de Tarefas: também Ligação
+    cid = pg.evaluate("""async () => { const h = await api('GET', '/api/hoje');
+        for (const b of h.blocos) for (const i of b.itens) if (i.acao.tipo === 'contato' && i.id === 'c-' + i.acao.contato_id && i.acao.contato_id !== 4) {
+          const f = await api('GET', '/api/clientes/' + i.acao.contato_id);
+          if (f.telefone && !f.nao_chamar) { await api('POST', '/api/hoje', {estados: {[i.id]: 'pendente'}, rotulo: 'Volta'}); return i.acao.contato_id; } }
+        return null; }""")
+    conferir(cid, "nenhum cliente com telefone na lista de Tarefas")
+    if cid:
+        ficha(cid)
+        pg.click("[data-k=f-copiar]")
+        pg.evaluate("h => { location.hash = h; }", "#/hoje")
+        sel = "[data-k='marca:c-%d']" % cid
+        pg.wait_for_selector(sel, state="attached")
+        pg.evaluate("s => document.querySelector(s).click()", sel)
+        pg.wait_for_timeout(800)
+        f = pg.evaluate("c => api('GET', '/api/clientes/' + c)", cid)
+        feitos = [[a["tipo"], a["titulo"]] for a in f["linha"] if (a.get("corpo") or "").startswith("Marcado em Tarefas")]
+        conferir(feitos == [["ligacao", "Respondeu"]], "a caixa da lista depois de copiar o número gravou %s" % feitos)
     conferir(not erros, "erros no console: %s" % erros)
     conferir(not fora, "pedidos para fora: %s" % fora)
     c.close()

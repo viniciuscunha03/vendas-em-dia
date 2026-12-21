@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nE3rmj+RH1QtE65CyPegwRlDEnj7bazzwg2s9/+TFDM='; style-src 'sha256-yWSM/cMS2Y32JQY/F5RJEfjMZFBjno+J1daKAdaRZM8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rI0f4GpoilmNCjxJHcfB1x8mYokdWJof4rwb95oBAug='; style-src 'sha256-yWSM/cMS2Y32JQY/F5RJEfjMZFBjno+J1daKAdaRZM8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -5814,7 +5814,10 @@ function caixaMarca(it, fixo) {
     on: { click: function () {
       if (nota) { if (sim) avisar("Nota já pedida hoje", false); else folhaWhatsApp(it.acao.contato_id, true); return; }
       if (folha) { folhaProposta(it); return; }
-      marcar(it.id, sim ? "pendente" : "feito", sim ? "Voltou para a lista: " + it.titulo : nome); } } }, el("i", null, icone(tentou ? "tel" : rever ? "nota" : "check", 20)));
+      /* revisor (21/12): a caixa da lista também grava Ligação se ela tocou em Ligar ou copiou o número deste cliente */
+      var lig = !sim && it.acao.tipo === "contato" && !!it.acao.contato_id && LIGOU === it.acao.contato_id;
+      if (lig) LIGOU = null;
+      marcar(it.id, sim ? "pendente" : "feito", sim ? "Voltou para a lista: " + it.titulo : lig ? "Ligação com resposta: " + it.titulo : nome, lig ? "ligacao" : ""); } } }, el("i", null, icone(tentou ? "tel" : rever ? "nota" : "check", 20)));
 }
 /* usuária de teste (17/12): o e-mail por mandar junto do retorno atrasado são duas coisas a fazer, e a linha mostra as duas (inteiro).
    No celular, "1 dia de atraso. Retorno combinado para 07/12:" ocupava a linha e cortava o que fazer */
