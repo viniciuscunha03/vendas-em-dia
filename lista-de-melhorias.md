@@ -56,7 +56,7 @@ Horário de Brasília. Fábrica nova desde 11/12 às 12h51 (decisão do Vini): u
 - Estado: entregue (aprovada pelo Vini em 11/12 às 16h28, recado na Sala) (histórico em arquivo/lista-de-melhorias-ate-2026-12-12.md)
 - Objetivo: o painel inteiro com o design system novo (bloco DESIGN SYSTEM de `agente-de-vendas/painel-do-vendedor/web/estilo.css`, explicado em `agente-de-vendas/painel-do-vendedor/web/css/LEIA-ME-design.md`), tema claro e escuro, celular primeiro.
 - Telas aprovadas pelo Vini em 17/12: Início, Tarefas (desde 18/12), Caixa de entrada (desde 18/12), Agenda (desde 15/12), Reuniões (desde 18/12), Clientes (desde 18/12), Funil (desde 11/12), Bem-estar (desde 15/12), Números do mês, Conexões (desde 11/12).
-- Telas com mudança nova esperando o Vini: Propostas, Funil, Caixa de entrada, Tarefas, Clientes, Início.
+- Telas com mudança nova esperando o Vini: Propostas, Funil, Caixa de entrada, Tarefas, Clientes, Início, Reuniões (21/12: folha da pasta).
 
 ### 17. Descoberta de 16/12: Envio de Proposta
 - Origem: pedido do Vini em 15/12 às 16h08
@@ -206,6 +206,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   27. Esperando você mostra toda tarefa que o ESTADO.md lista em "Esperando o Vini", mesmo que o Estado na lista comece por outra coisa; lista e ESTADO diferentes viram "a conferir" (sugestão do revisor na supervisão de 20/12)
   28. Com mais de 3 perguntas, ficar com as 3 mais novas e tirar as da descoberta que o Vini já decidiu (sugestão do revisor, 20/12)
   29. No cartão Aprovar de cada tarefa, uma linha com o que é novo e de qual sessão ("3 mudanças de 20/12, 2 de 19/12") (sugestão do revisor, 20/12)
+  30. Na Gestão, a nota da vendedora de cada tela vem também do registro (campo tela e "nota N" da usuária de teste), para não ficar a nota velha quando o diário não tem a seção de notas: hoje Tarefas mostra 2 de 18/12 e a nota de 21/12 foi 4 (sugestão do revisor na supervisão de 21/12)
 
 ### 18. Envio de Proposta
 - Origem: descoberta de 16/12 (`descoberta/2026-12-16/proposta.md`); o Vini disse sim aos 8 itens em 17/12 às 15h44 (recado na Sala)
