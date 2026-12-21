@@ -94,7 +94,8 @@ def rodar(b, largo, falhas):
     v = como_foi()
     conferir(v == "whatsapp", "depois de salvar, o registro seguinte ainda veio em %s" % v)
     fechar()
-    # revisor (21/12): copiou o número na ficha e marcou a caixa do cliente na lista de Tarefas: também Ligação
+    # revisor (21/12): copiou o número na ficha e marcou a caixa do cliente na lista de Tarefas: também Ligação. Antes, o
+    # cliente volta para pendente por código só porque o começo do teste mandou o dia todo para amanhã (não é passo dela)
     cid = pg.evaluate("""async () => { const h = await api('GET', '/api/hoje');
         for (const b of h.blocos) for (const i of b.itens) if (i.acao.tipo === 'contato' && i.id === 'c-' + i.acao.contato_id && i.acao.contato_id !== 4) {
           const f = await api('GET', '/api/clientes/' + i.acao.contato_id);
@@ -107,7 +108,13 @@ def rodar(b, largo, falhas):
         pg.evaluate("h => { location.hash = h; }", "#/hoje")
         sel = "[data-k='marca:c-%d']" % cid
         pg.wait_for_selector(sel, state="attached")
-        pg.evaluate("s => document.querySelector(s).click()", sel)
+        if not pg.locator(sel).first.is_visible():  # bloco fechado: abre pelo título, como ela faria
+            ul = pg.evaluate("s => (document.querySelector(s).closest('ul.itens') || {}).id || ''", sel)
+            if ul:
+                pg.click("[aria-controls='%s']" % ul)
+                pg.wait_for_selector(sel, state="visible")
+        pg.locator(sel).first.scroll_into_view_if_needed()
+        pg.click(sel)
         pg.wait_for_timeout(800)
         f = pg.evaluate("c => api('GET', '/api/clientes/' + c)", cid)
         feitos = [[a["tipo"], a["titulo"]] for a in f["linha"] if (a.get("corpo") or "").startswith("Marcado em Tarefas")]
