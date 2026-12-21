@@ -2516,7 +2516,8 @@ class Painel(Reunioes):
         if p:
             # sobra de 19/12 (usuária de teste: "genérica, ela vai perguntar qual pedido"): diz o pedido do Bling mais recente até o
             # dia do problema, sem copiar a nota; a base mostra de onde veio, para ela conferir antes de mandar
-            ped = [x for x in self.pedidos_de(cid) if x["data"] <= p["desde"]]
+            # revisor (20/12): o pedido feito no mesmo dia da reclamação ainda não chegou; é de um pedido de antes
+            ped = [x for x in self.pedidos_de(cid) if x["data"] < p["desde"][:10]]
             qual = "o pedido %s, de %s" % (ped[-1]["numero"], u.ddmm(ped[-1]["data"])) if ped else "o seu pedido"
             fontes = ["Problema aberto %s: %s" % (p["quando_rotulo"], p["texto"].rstrip("."))]
             if ped:

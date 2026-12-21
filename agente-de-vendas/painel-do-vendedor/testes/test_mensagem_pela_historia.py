@@ -29,6 +29,15 @@ class TestMensagemPelaHistoria(unittest.TestCase):
         self.assertIn("Desculpa pelo problema com o seu pedido.", r["texto"])
         self.assertEqual(len(r["fontes"]), 1)
 
+    def test_pedido_do_mesmo_dia_do_problema_nao_entra(self):
+        """Revisor (20/12): o pedido feito no dia da reclamação ainda não chegou; a mensagem fala do pedido de antes."""
+        p = apoio.painel()
+        aid = p.problema_aberto(1)["id"]
+        with p.reg.sem_diario():
+            p.reg.atualizar("atividades", aid, {"quando": "2026-11-25T10:00"})  # o dia do pedido 1011
+        r = chamar(p, "GET", "/api/clientes/1/whatsapp")[1]
+        self.assertIn("Desculpa pelo problema com o pedido 1010, de 27/10.", r["texto"])
+
     def test_a_nota_da_vendedora_nao_vai_para_o_cliente(self):
         """Revisor (19/12): a nota é dela para ela mesma, em terceira pessoa; ia inteira para a cliente."""
         p = apoio.painel()

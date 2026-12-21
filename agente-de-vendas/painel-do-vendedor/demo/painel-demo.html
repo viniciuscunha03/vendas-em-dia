@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hwLKpPXtnjzzcfc1fXzqAVX35C36xtGixAMpaXkaOz0='; style-src 'sha256-yWSM/cMS2Y32JQY/F5RJEfjMZFBjno+J1daKAdaRZM8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vPklaxzaVmbW+Zaupota+ZVvTysvcohF8TYrdDKF8Tc='; style-src 'sha256-yWSM/cMS2Y32JQY/F5RJEfjMZFBjno+J1daKAdaRZM8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2887,7 +2887,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
   function mensagemPelaHistoria(cid, primeiro) {  /* igual a nucleo._mensagem_pela_historia (tarefa 18, etapa 7) */
     var oi = "Oi, " + primeiro + "! " + F.vendedor + ", da " + F.empresa + ". ", pr = problemaAberto(cid);
     if (pr) {  /* igual ao servidor: o pedido do Bling mais recente até o dia do problema (sobra de 19/12) */
-      var ped = pedidosDe(cid).filter(function (x) { return x.data <= pr.desde; }), ult = ped[ped.length - 1];
+      var ped = pedidosDe(cid).filter(function (x) { return x.data < String(pr.desde).slice(0, 10); }), ult = ped[ped.length - 1];  /* revisor (20/12): o do mesmo dia, não */
       var fontes = ["Problema aberto " + pr.quando_rotulo + ": " + String(pr.texto).replace(/\.+$/, "")];
       if (ult) fontes.push("Pedido mais recente até o problema, no Bling: " + ult.numero + ", de " + ddmm(ult.data));
       return { texto: oi + "Desculpa pelo problema com " + (ult ? "o pedido " + ult.numero + ", de " + ddmm(ult.data) : "o seu pedido") + ". Quero resolver isso com você: pode falar agora?", fontes: fontes };
