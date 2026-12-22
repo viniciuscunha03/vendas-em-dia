@@ -35,6 +35,7 @@ ETAPAS_ANTES_DA_PROPOSTA = ("Parado", "Novo contato", "Em conversa", "Em atendim
 ETAPAS_DE_PROPOSTA = ("Novo contato", "Em conversa", "Em atendimento")  # onde o Funil oferece Enviar proposta
 LIMITE_COBRANCAS = 3
 # revisor (22/12): a parte pessoal sai do texto, e ela fica sabendo, para reescrever o que é de negócio
+AVISO_GUARDADO = ". Na ficha, a cópia guardada ficou sem a parte pessoal: o painel não guarda dado sensível"
 AVISO_PESSOAL = ". Uma parte pessoal saiu do texto: o painel não guarda dado sensível. Confira se o que é de negócio ficou"
 
 
@@ -2696,7 +2697,8 @@ class Painel(Reunioes):
     def whatsapp_mandei(self, cid, corpo):
         c = self.contato(cid)
         self.exigir_pode_chamar(c)
-        texto = u.limpo(corpo.get("texto"), 1500, True, "texto da mensagem")
+        # tarefa 19 (revisor, 22/12): a mensagem segue inteira no WhatsApp dela; a cópia que o painel guarda na ficha perde a parte pessoal
+        texto, pessoal = sensivel.limpar_texto(u.limpo(corpo.get("texto"), 1500, True, "texto da mensagem"))
         with self.reg.grupo("WhatsApp registrado"), self._feito_fica_no_dia():
             self._contato_novo(cid)
             neg = self.negocio_do_contato(cid)
@@ -2717,7 +2719,8 @@ class Painel(Reunioes):
                 self.reg.inserir("combinados", {"evento_id": None, "contato_id": cid, "negocio_id": nid, "quem": "Nós", "tipo": "tarefa",
                                                 "texto": tc, "data": prom["prazo"], "atividade_id": aid, "cumprido": 0, "criado_em": self.agora()})
         return self._com_passo(cid, {"ok": True, "desfazer": True, "mensagem": "Mensagem registrada" + self._qual_cobranca(cid)
-                                     + (". Promessa virou combinado até " + u.ddmm(prom["prazo"]) if prom else "")})
+                                     + (". Promessa virou combinado até " + u.ddmm(prom["prazo"]) if prom else "")
+                                     + (AVISO_GUARDADO if pessoal else "")})
 
     def _qual_cobranca(self, cid):
         """Usuária de teste (20/12: "queria ler Cobrança 1 de 3 registrada"): o WhatsApp para quem tem proposta sem resposta

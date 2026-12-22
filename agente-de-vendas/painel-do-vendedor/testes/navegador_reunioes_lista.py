@@ -60,6 +60,11 @@ def principal():
                 for rota in ("#/reunioes", "#/reunioes/1"):
                     pg.evaluate("location.hash = '%s'" % rota)
                     pg.wait_for_timeout(400)
+                    if rota == "#/reunioes":  # 22/12: com a máquina ocupada, 400 ms não bastavam; espera a dica abrir, sem afrouxar
+                        try:
+                            pg.wait_for_function("() => { const d = document.getElementById('dica'); return d && !d.hidden; }", timeout=5000)
+                        except Exception:
+                            pass
                     alt = pg.evaluate("() => { const d = document.getElementById('dica'); return d && !d.hidden ? d.getBoundingClientRect().height : -1; }")
                     if alt < 0 and rota == "#/reunioes":
                         falhas.append("%d %s: a dica da primeira vez não está aberta" % (w, rota))

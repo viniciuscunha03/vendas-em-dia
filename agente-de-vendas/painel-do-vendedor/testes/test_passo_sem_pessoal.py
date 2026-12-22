@@ -23,5 +23,19 @@ class TestPassoSemPessoal(unittest.TestCase):
                 self.assertFalse([t for t in r[4]["tarefas"] if "quimio" in t["titulo"]])
 
 
+    def test_whatsapp_guarda_a_copia_sem_a_parte_pessoal(self):
+        """Tarefa 19 (revisor, 22/12): a mensagem do WhatsApp fica na ficha; a cópia guardada perde a parte pessoal, e o aviso diz."""
+        texto = "Oi, Rita! Melhoras da quimioterapia. Te mando a tabela nova amanhã."
+        passos = [["POST", "/api/clientes/4/whatsapp", {"texto": texto}], ["GET", "/api/clientes/4"],
+                  ["POST", "/api/clientes/5/whatsapp", {"texto": "Oi! Te mando a tabela amanhã."}]]
+        for nome, r in (("servidor", py_passos(passos)), ("demonstração", js_passos(passos))):
+            with self.subTest(nome):
+                self.assertTrue(r[0]["mensagem"].endswith("Na ficha, a cópia guardada ficou sem a parte pessoal: o painel não guarda dado sensível"), r[0]["mensagem"])
+                corpos = [a.get("corpo") or "" for a in r[1]["linha"]]
+                self.assertFalse([c for c in corpos if "quimio" in c])
+                self.assertTrue([c for c in corpos if "Te mando a tabela nova amanhã." in c])
+                self.assertNotIn("parte pessoal", r[2]["mensagem"])
+
+
 if __name__ == "__main__":
     unittest.main()

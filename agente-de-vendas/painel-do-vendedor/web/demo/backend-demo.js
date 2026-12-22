@@ -9,6 +9,7 @@
   var TIPOS_CONTATO = { ligacao: 1, whatsapp: 1, email: 1, reuniao: 1, anotacao: 1 }, NAO_E_CONVERSA = { nota: 1, detrator: 1, problema: 1, resp_nao: 1, resp_depois: 1, anotado: 1 };
   /* tarefa 18, etapa 3 (igual ao servidor): no máximo 3 cobranças sem resposta, cada uma pedindo uma novidade */
   var PEDE_ORCAMENTO = /\b(or[cç]amentos?|or[cç]ar|cota[cç](?:ão|ões)|cotar|pre[cç]os?|tabela nova|quanto (?:custa|sai|fica|ficaria))(?![\wÀ-ÿ])/i;  /* igual ao servidor */
+  var AVISO_GUARDADO = ". Na ficha, a cópia guardada ficou sem a parte pessoal: o painel não guarda dado sensível";  /* igual ao servidor */
   var AVISO_PESSOAL = ". Uma parte pessoal saiu do texto: o painel não guarda dado sensível. Confira se o que é de negócio ficou";  /* igual ao servidor */
   var LIMITE_COBRANCAS = 3, COBRANCA_NOVA = { 1: ". Cobrança 2 de 3: ofereça outra opção", 2: ". Cobrança 3 de 3: pergunte se é o momento" }, ESPERAR_PROPOSTA = "Proposta: esperar mais o cliente";
   /* ativo há menos de 60 dias, parado há 60 ou mais (igual ao servidor, pedido_recente) */
@@ -1581,7 +1582,7 @@
   }
   function whatsappMandei(cid, b) {
     var c = contato(cid); exigirPodeChamar(c);
-    var texto = limpo(b.texto, 1500, true, "texto da mensagem"), prom = null;
+    var lt = SENSIVEL.texto(limpo(b.texto, 1500, true, "texto da mensagem")), texto = lt[0], prom = null;  /* igual ao servidor (tarefa 19) */
     grupo("WhatsApp registrado", function () { feitoFicaNoDia(function () {
       contatoNovo(cid);
       var n = negocioDoContato(cid);
@@ -1596,7 +1597,7 @@
         inserir("combinados", { evento_id: null, contato_id: cid, negocio_id: nid, quem: "Nós", tipo: "tarefa", texto: tc, data: prom.prazo, atividade_id: aid, cumprido: 0, criado_em: agora() });
       }
     }); });
-    return comPasso(cid, { ok: true, mensagem: "Mensagem registrada" + qualCobranca(cid) + (prom ? ". Promessa virou combinado até " + ddmm(prom.prazo) : ""), desfazer: true });
+    return comPasso(cid, { ok: true, mensagem: "Mensagem registrada" + qualCobranca(cid) + (prom ? ". Promessa virou combinado até " + ddmm(prom.prazo) : "") + (lt[1] ? AVISO_GUARDADO : ""), desfazer: true });
   }
 
   /* ------------------------------------------------------------ Funil */
