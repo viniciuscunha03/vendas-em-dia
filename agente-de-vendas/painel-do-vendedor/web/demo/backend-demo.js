@@ -3316,6 +3316,8 @@
       catch (e) {
         if (e instanceof Erro) return { status: e.status, dados: { ok: false, erro: e.mensagem } };
         if (window.console) console.warn("Pedido inválido", e);
+        /* revisor (22/12): Recomeçar só ajuda quando a demonstração abriu dados guardados de antes; sem eles, apagaria à toa */
+        if (!DO_NAVEGADOR) return { status: 500, dados: { ok: false, erro: "Algo deu errado na demonstração. Tente de novo." } };
         return { status: 500, dados: { ok: false, recomecar: true, erro: "A demonstração não conseguiu abrir os dados guardados neste navegador." } };
       }
     }
@@ -3323,7 +3325,8 @@
   }
 
   /* começo: estado guardado ou dados fictícios do zero */
-  if (!carregar()) { novoEstado(); }
+  var DO_NAVEGADOR = carregar();
+  if (!DO_NAVEGADOR) { novoEstado(); }
   sincronizar();
   window.BackendDemo = {
     tratar: function (metodo, caminho, corpo) {
@@ -3338,7 +3341,7 @@
       return Promise.resolve(tratarSincrono(metodo, caminho, corpo));
     },
     tratarSincrono: tratarSincrono,
-    recomecar: function () { if (ARM) { try { ARM.removeItem(CHAVE); } catch (e) {} } novoEstado(); sincronizar(); INICIO = Date.now(); },
+    recomecar: function () { if (ARM) { try { ARM.removeItem(CHAVE); } catch (e) {} } novoEstado(); sincronizar(); INICIO = Date.now(); DO_NAVEGADOR = false; },
     armazena: !!ARM,
     transcricao: TR,  /* para o teste de paridade da leitura de arquivos */
     giroPorProduto: giroPorProduto,  /* para o teste de paridade do giro (test_giro.py) */

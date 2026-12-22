@@ -585,6 +585,9 @@ function quadroDeErro(e, tentar) {
 }
 function botaoRecomecarNoAviso() {
   var t = document.getElementById("torrada");
+  /* revisor (22/12): é uma saída de recuperação; fica o mesmo tempo do Desfazer */
+  clearTimeout(TORRADA_T);
+  TORRADA_T = setTimeout(function () { t.hidden = true; proximaDica(); }, 7000);
   t.appendChild(el("button", { type: "button", k: "aviso-recomecar", on: { click: function () { t.hidden = true; folhaRecomecarDemo(); } } }, "Recomeçar"));
 }
 /* 09/12 17h (revisor): o número de Tarefas no menu é a mesma conta do cartão Tarefas do Início e da tela Tarefas:

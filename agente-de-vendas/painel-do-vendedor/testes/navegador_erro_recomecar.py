@@ -50,6 +50,18 @@ def main():
             if pg.locator(".erro-tela").count():
                 erros.append("%d: depois de Recomeçar, segue com erro" % largura)
             pg.close()
+        # a falha no meio (menu de pé): só a tela Clientes quebra, e ela também oferece Recomeçar
+        pg = nav.new_page(viewport={"width": 390, "height": 800})
+        pg.goto(DEMO)
+        pg.wait_for_timeout(1200)
+        pg.evaluate("""() => { const k = Object.keys(localStorage).find(c => c.startsWith('vendas-em-dia:demo'));
+            const s = JSON.parse(localStorage.getItem(k)); s.t.retornos.push(null); localStorage.setItem(k, JSON.stringify(s)); }""")
+        pg.reload()
+        pg.wait_for_timeout(1200)
+        pg.goto(DEMO + "#/clientes")
+        pg.wait_for_timeout(800)
+        if not pg.locator("[data-k=erro-recomecar]").count():
+            erros.append("Clientes quebrada: sem Recomeçar")
         nav.close()
     print(json.dumps({"erros": erros}, ensure_ascii=False))
     return 1 if erros else 0
