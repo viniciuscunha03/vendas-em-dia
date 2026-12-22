@@ -55,8 +55,21 @@ class TestAgendaSemPessoal(unittest.TestCase):
             finally:
                 del os.environ["DADOS_FICTICIOS"]
             py_semana = apoio.chamar(p, "GET", "/api/agenda", None, {"inicio": "2026-12-07", "dias": "7"})[1]
+            convites = {}
+            for nome, semana in (("servidor", py_semana), ("demonstração", js_semana[0])):
+                eid = next(e["id"] for d in semana["dias"] for e in d["eventos"] if e["titulo"].startswith("Visita à Casa Pimenta"))
+                if nome == "servidor":
+                    convites[nome] = apoio.chamar(p, "POST", "/api/agenda/%d/convite" % eid)[1].get("erro")
+                else:
+                    os.environ["DADOS_FICTICIOS"] = caminho
+                    try:
+                        convites[nome] = js_passos([["POST", "/api/agenda/%d/convite" % eid]])[0].get("erro")
+                    finally:
+                        del os.environ["DADOS_FICTICIOS"]
         finally:
             os.unlink(caminho)
+        aviso = "Este evento tem uma parte pessoal no título ou no local. Tire na sua Agenda antes de convidar o cliente."
+        self.assertEqual(convites, {"servidor": aviso, "demonstração": aviso})
         self.assertEqual(py["ev-teste-pessoal-1"], ("Compromisso pessoal", ""))
         self.assertEqual(py["ev-teste-pessoal-2"], ("Visita à Casa Pimenta. [trecho pessoal descartado]", "Rua das Flores, 10"))
         for nome, semana in (("servidor", py_semana), ("demonstração", js_semana[0])):

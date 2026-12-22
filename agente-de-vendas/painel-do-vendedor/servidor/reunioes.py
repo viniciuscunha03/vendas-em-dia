@@ -1029,6 +1029,9 @@ class Reunioes:
         if ev["convite"] == "enviado":
             return {"ok": True, "mensagem": "O convite já foi enviado", "desfazer": False}
         self.exigir_pode_chamar(c)
+        # tarefa 19 (revisor, 22/12): o convite leva ao cliente o título e o local inteiros, que estão na Agenda dela
+        if sensivel.MARCA in ev["titulo"] + ev["local"] or ev["titulo"] == "Compromisso pessoal":
+            raise Erro("Este evento tem uma parte pessoal no título ou no local. Tire na sua Agenda antes de convidar o cliente.")
         with self.reg.grupo("Convite enviado"):
             self.con["agenda"].mudar_evento(ev["google_event_id"], {"participantes": [c["email"]]})
             self.reg.compensar("agenda", "mudar_evento", {"event_id": ev["google_event_id"], "campos": {"participantes": []}})

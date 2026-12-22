@@ -3000,6 +3000,7 @@
     if (!c || !c.email) throw new Erro("Este evento não tem cliente com e-mail.");
     if (ev.convite === "enviado") return { ok: true, mensagem: "O convite já foi enviado", desfazer: false };
     exigirPodeChamar(c);
+    if ((ev.titulo + ev.local).indexOf(SENSIVEL.MARCA) >= 0 || ev.titulo === "Compromisso pessoal") throw new Erro("Este evento tem uma parte pessoal no título ou no local. Tire na sua Agenda antes de convidar o cliente.");  /* igual ao servidor */
     grupo("Convite enviado", function () {
       CON.agenda.mudar_evento(ev.google_event_id, { participantes: [c.email] });
       compensar("agenda", "mudar_evento", { event_id: ev.google_event_id, campos: { participantes: [] } });
