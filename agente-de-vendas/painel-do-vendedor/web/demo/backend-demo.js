@@ -1083,7 +1083,7 @@
     return { ok: true, mensagem: "Ligada a " + nomeCliente(ct), desfazer: true };
   }
   function criarTarefa(cid, c, rotulo) {
-    var titulo = limpo(c.titulo, 140, true, "nome da tarefa"), vence = dataValida(c.vence, true);
+    var titulo = semPessoal(limpo(c.titulo, 140, true, "nome da tarefa"), "nome da tarefa"), vence = dataValida(c.vence, true);
     grupo(rotulo, function () { var n = cid ? negocioAberto(cid) : null; novaAtividade("tarefa", titulo, "", cid, n ? n.id : null, { vence: vence, feito: 0 }); });
     return { ok: true, mensagem: rotulo + " para " + rotuloData(vence, hoje()).toLowerCase(), desfazer: true };
   }
@@ -1390,7 +1390,7 @@
     var c = contato(cid);
     var tipo = b.tipo; if (["ligacao", "whatsapp", "email", "reuniao", "anotacao"].indexOf(tipo) < 0) throw new Erro("Escolha como foi o contato.");
     var lt = SENSIVEL.texto(limpo(b.texto, 2000, false, "texto")), texto = lt[0], pessoal = lt[1];  /* igual ao servidor (revisor, 22/12) */
-    var passo = limpo(b.proximo_passo, 140, false, "próximo passo"), data = dataValida(b.proximo_data);
+    var passo = semPessoal(limpo(b.proximo_passo, 140, false, "próximo passo"), "próximo passo"), data = dataValida(b.proximo_data);
     /* Só anotar não é conversa: fica como Anotação (igual ao servidor) */
     var res = (b.resultado === "sem_resposta" || b.resultado === "respondeu") && tipo !== "anotacao" ? b.resultado : "anotado", notas = [], feito = res === "anotado" ? "Anotado na ficha" : "Contato registrado";
     if (res === "anotado") tipo = "anotacao";
@@ -1489,7 +1489,7 @@
     return r;
   }
   function mudarProximo(cid, b) {
-    var c = contato(cid), passo = limpo(b.proximo_passo, 140, false, "próximo passo"), data = dataValida(b.proximo_data);
+    var c = contato(cid), passo = semPessoal(limpo(b.proximo_passo, 140, false, "próximo passo"), "próximo passo"), data = dataValida(b.proximo_data);
     if (b.feito === true) {
       if (b.de && b.de !== proximoDoCliente(c)[0]) throw new Erro("O próximo passo mudou. Confira na ficha.", 409);  /* igual ao servidor */
       return proximoFeito(c, passo, passo ? data : "");
@@ -3166,6 +3166,10 @@
     return { terminar: terminar, respondeu: respondeu, esperando: esperando, clientes: clientes };
   }
   /* decisão do Vini (21/12): quem ainda não é cliente recebe proposta, cadastrado no painel (igual a nucleo.cliente_novo) */
+  function semPessoal(t, nome) {  /* igual a sem_pessoal (revisor, 22/12) */
+    if (t && SENSIVEL.texto(t)[1]) throw new Erro("Tire a parte pessoal do " + nome + ": o painel não guarda dado sensível.");
+    return t;
+  }
   function soDigitos(t) { return String(t || "").replace(/\D/g, ""); }
   function telefoneValido(t) {
     t = String(t == null ? "" : t).trim();

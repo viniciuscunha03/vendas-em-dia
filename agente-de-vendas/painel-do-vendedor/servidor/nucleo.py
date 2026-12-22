@@ -322,6 +322,15 @@ def texto_retornos(r, ant, periodo_ant):
     return frase + " %s: %s" % (periodo_ant, ("%d%%." % u.porcentagem(ant[0], ant[1])) if ant[1] else "nenhum venceu.")
 
 
+def sem_pessoal(t, nome):
+    """Revisor (22/12): o próximo passo e o nome da tarefa aparecem em Tarefas, na lista e na ficha. Texto curto com dado
+    sensível é recusado (cortar um pedaço dele deixaria o passo sem sentido); ela reescreve só a parte de negócio. Igual na
+    demonstração (semPessoal)."""
+    if t and sensivel.limpar_texto(t)[1]:
+        raise Erro("Tire a parte pessoal do %s: o painel não guarda dado sensível." % nome)
+    return t
+
+
 def so_digitos(t):
     return re.sub(r"\D", "", str(t or ""), flags=re.ASCII)
 
@@ -1915,7 +1924,7 @@ class Painel(Reunioes):
         return self._criar_tarefa(cli, corpo, "Tarefa criada")
 
     def _criar_tarefa(self, cid, corpo, rotulo):
-        titulo = u.limpo(corpo.get("titulo"), 140, True, "nome da tarefa")
+        titulo = sem_pessoal(u.limpo(corpo.get("titulo"), 140, True, "nome da tarefa"), "nome da tarefa")
         vence = u.data_valida(corpo.get("vence"), True)
         with self.reg.grupo(rotulo):
             neg = self.negocio_aberto(cid) if cid else None
@@ -2413,7 +2422,7 @@ class Painel(Reunioes):
             raise Erro("Escolha como foi o contato.")
         # revisor (22/12): o que ela escreve sobre o cliente também passa pelo filtro de dado sensível (limite 8 do agente)
         texto, pessoal = sensivel.limpar_texto(u.limpo(corpo.get("texto"), 2000, False, "texto"))
-        passo = u.limpo(corpo.get("proximo_passo"), 140, False, "próximo passo")
+        passo = sem_pessoal(u.limpo(corpo.get("proximo_passo"), 140, False, "próximo passo"), "próximo passo")
         data = u.data_valida(corpo.get("proximo_data"))
         # Só anotar não é conversa (revisor e usuária de teste, 17/12: "escrevi um aniversário e a ficha disse que falei com ela"):
         # fica como Anotação na linha do tempo, sem mudar o último contato, Tarefas nem Números
@@ -2564,7 +2573,7 @@ class Painel(Reunioes):
 
     def mudar_proximo(self, cid, corpo):
         c = self.contato(cid)
-        passo = u.limpo(corpo.get("proximo_passo"), 140, False, "próximo passo")
+        passo = sem_pessoal(u.limpo(corpo.get("proximo_passo"), 140, False, "próximo passo"), "próximo passo")
         data = u.data_valida(corpo.get("proximo_data"))
         if corpo.get("feito") is True:  # com passo e data, o feito dá lugar a eles
             if corpo.get("de") and corpo["de"] != self.proximo_do_cliente(c)[0]:  # revisor (17/12): não apaga o passo escrito depois da pergunta
