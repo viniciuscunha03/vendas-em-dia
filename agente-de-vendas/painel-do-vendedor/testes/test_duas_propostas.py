@@ -65,6 +65,16 @@ class TestDuasPropostas(unittest.TestCase):
         self.assertIn("Vale até", cobrada)
         self.assertEqual(list(do12.values()), ["Enviada em 09/12. Tarefas cobra a de R$ 4.860,00"])
 
+    def test_mandei_vai_para_o_negocio_da_proposta_cobrada(self):
+        """Sobra do revisor (21/12): o Mandei no WhatsApp ia para o primeiro negócio aberto do histórico."""
+        p = apoio.painel()
+        duas_propostas(p)
+        chamar(p, "POST", "/api/relogio", {"dias": 9})
+        cobrada = linhas_do_12(chamar(p, "GET", "/api/hoje")[1])[0]["acao"]["negocio_id"]
+        chamar(p, "POST", "/api/clientes/12/whatsapp", {"texto": "Oi, conseguiu ver a proposta?"})
+        a = max(p.atividades_de(12), key=lambda x: x["id"])
+        self.assertEqual((a["tipo"], p.reg.primeiro("atividade", a["id"], "negocio")), ("whatsapp", cobrada))
+
     @unittest.skipUnless(shutil.which("node"), "Node não instalado")
     def test_demonstracao_igual(self):
         p, passos = apoio.painel(), []

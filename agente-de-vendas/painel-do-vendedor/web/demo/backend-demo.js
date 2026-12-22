@@ -1561,7 +1561,7 @@
     var texto = limpo(b.texto, 1500, true, "texto da mensagem"), prom = null;
     grupo("WhatsApp registrado", function () { feitoFicaNoDia(function () {
       contatoNovo(cid);
-      var n = negocioAberto(cid);
+      var n = propostaACobrar(cid) || negocioAberto(cid);  /* igual ao servidor (sobra do revisor, 21/12) */
       novaAtividade("whatsapp", "Mensagem no WhatsApp", texto, cid, n ? n.id : null, { origem: "whatsapp", resultado: "enviada" });
       if (c.etapa === "Parado") atualizar("contatos", cid, { etapa: c.roteiro === "lojistas" ? "Em retomada" : "Em reativação" });
       var s = achar("sugestoes", { chave: "rascunho_whatsapp:contato:" + cid }); if (s) atualizar("sugestoes", s.id, { estado: "confirmada" });

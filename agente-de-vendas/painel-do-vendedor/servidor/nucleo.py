@@ -2652,7 +2652,8 @@ class Painel(Reunioes):
         texto = u.limpo(corpo.get("texto"), 1500, True, "texto da mensagem")
         with self.reg.grupo("WhatsApp registrado"), self._feito_fica_no_dia():
             self._contato_novo(cid)
-            neg = self.negocio_aberto(cid)
+            # sobra do revisor (21/12): com proposta esperando, a mensagem é a cobrança dela e vai para o negócio dela
+            neg = self._proposta_a_cobrar(cid) or self.negocio_aberto(cid)
             self.nova_atividade("whatsapp", "Mensagem no WhatsApp", texto, cid, neg["id"] if neg else None, origem="whatsapp",
                                 resultado="enviada")
             if c["etapa"] == "Parado":

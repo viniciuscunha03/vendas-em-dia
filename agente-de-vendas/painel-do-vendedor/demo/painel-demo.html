@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-X9DLg6vtwwtTb+gv3/AUeh5hIfUmx8tgWx/Ocq9Hx68='; style-src 'sha256-NqFwt4HldKchEVUrIo9ID0r6l+WGGiHJPgqumT8KvlI='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bd0lxjPmu5SgIsLRHhNIoMFABGJCRdeNPSxVZvgE5gM='; style-src 'sha256-NqFwt4HldKchEVUrIo9ID0r6l+WGGiHJPgqumT8KvlI='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2928,7 +2928,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var texto = limpo(b.texto, 1500, true, "texto da mensagem"), prom = null;
     grupo("WhatsApp registrado", function () { feitoFicaNoDia(function () {
       contatoNovo(cid);
-      var n = negocioAberto(cid);
+      var n = propostaACobrar(cid) || negocioAberto(cid);  /* igual ao servidor (sobra do revisor, 21/12) */
       novaAtividade("whatsapp", "Mensagem no WhatsApp", texto, cid, n ? n.id : null, { origem: "whatsapp", resultado: "enviada" });
       if (c.etapa === "Parado") atualizar("contatos", cid, { etapa: c.roteiro === "lojistas" ? "Em retomada" : "Em reativação" });
       var s = achar("sugestoes", { chave: "rascunho_whatsapp:contato:" + cid }); if (s) atualizar("sugestoes", s.id, { estado: "confirmada" });
