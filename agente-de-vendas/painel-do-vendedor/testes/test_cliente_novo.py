@@ -91,9 +91,10 @@ class TestTelefoneParecidoComCpf(unittest.TestCase):
         telefone, com o DDD entre parênteses, passa. Servidor e demonstração iguais."""
         numero = _com_digitos_de_cpf("009000001")
         passos = [["POST", "/api/clientes/novo", {"pessoa": "Lia Rocha", "telefone": numero}],
+                  ["POST", "/api/clientes/novo", {"pessoa": "Lia Rocha", "telefone": "(" + numero + ")"}],  # revisor (22/12)
                   ["POST", "/api/clientes/novo", {"pessoa": "Lia Rocha", "telefone": "(%s) %s-%s" % (numero[:2], numero[2:7], numero[7:])}]]
         for nome, r in zip(("servidor", "demonstração"), os_dois(passos)):
             with self.subTest(nome):
-                self.assertEqual(r[0].get("erro"), "Este número parece um CPF, e o painel não guarda CPF. Se é telefone, "
-                                                   "escreva o DDD entre parênteses, como (00) 90000-0101.")
-                self.assertIsNone(r[1].get("erro"))
+                erro = "Este número parece um CPF, e o painel não guarda CPF. Se é telefone, escreva o DDD entre parênteses, como (00) 90000-0101."
+                self.assertEqual([r[0].get("erro"), r[1].get("erro")], [erro, erro])
+                self.assertIsNone(r[2].get("erro"))

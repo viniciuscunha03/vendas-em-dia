@@ -343,7 +343,8 @@ def telefone_valido(t):
     t = str(t if t is not None else "").strip()
     if t and (len(t) > 30 or not re.match(r"^[\d\s()+-]+$", t, re.ASCII) or len(so_digitos(t)) not in (10, 11)):
         raise Erro("Telefone com DDD, como (00) 90000-0101.")
-    if "(" not in t and parece_cpf(so_digitos(t)):  # tarefa 19, etapa 8 (auditor, 22/12)
+    # tarefa 19, etapa 8 (auditor, 22/12): só o DDD entre parênteses no começo libera (revisor: qualquer parêntese liberava)
+    if not re.match(r"^(\+?\d{1,3}\s*)?\(\d{2}\)", t, re.ASCII) and parece_cpf(so_digitos(t)):
         raise Erro("Este número parece um CPF, e o painel não guarda CPF. Se é telefone, escreva o DDD entre parênteses, como (00) 90000-0101.")
     return t
 
