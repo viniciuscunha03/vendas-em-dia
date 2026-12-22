@@ -280,7 +280,7 @@ function erroCampo() { return el("p", { "class": "erro-campo", role: "alert" });
 /* envia um formulário de folha: mostra erro dentro da folha, fecha só se deu certo */
 function enviarFolha(botaoEnviar, erro, metodo, caminho, corpo, depois, campos) {
   botaoEnviar.disabled = true; erro.textContent = "";
-  Object.keys(campos || {}).forEach(function (k) { campos[k].removeAttribute("aria-invalid"); });
+  Object.keys(campos || {}).forEach(function (k) { campos[k].removeAttribute("aria-invalid"); campos[k].removeAttribute("aria-describedby"); });
   return api(metodo, caminho, corpo).then(function (r) {
     fecharFolha();
     avisarFeito(r);
@@ -289,11 +289,16 @@ function enviarFolha(botaoEnviar, erro, metodo, caminho, corpo, depois, campos) 
     botaoEnviar.disabled = false; erro.textContent = e.message;
     /* usuária de teste (22/12): "Tire a parte pessoal do título" aparecia longe do Título; o erro vai para baixo do campo
        que ele cita, o campo fica marcado e recebe o foco */
-    var alvo = Object.keys(campos || {}).filter(function (k) { return e.message.indexOf(" do " + k + ":") >= 0; })[0];
+    var msg = String(e.message || ""), alvo = Object.keys(campos || {}).filter(function (k) { return msg.indexOf(" do " + k + ":") >= 0; })[0];
+    if (campos && !erro._lugar) erro._lugar = { pai: erro.parentNode, antes: erro.nextSibling };
     if (alvo) {
+      erro.id = erro.id || "erro-" + Math.random().toString(36).slice(2, 8);
       campos[alvo].parentNode.after(erro);
       campos[alvo].setAttribute("aria-invalid", "true");
+      campos[alvo].setAttribute("aria-describedby", erro.id);
       campos[alvo].focus();
+    } else if (erro._lugar) {
+      erro._lugar.pai.insertBefore(erro, erro._lugar.antes);  /* revisor (22/12): o outro erro volta para perto do Salvar */
     }
     erro.scrollIntoView({ block: "nearest" }); /* o botão fica preso no pé: o erro precisa aparecer acima dele */
   });

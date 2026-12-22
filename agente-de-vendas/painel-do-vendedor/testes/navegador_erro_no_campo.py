@@ -31,14 +31,26 @@ def main():
             pg.wait_for_selector(".erro-campo:not(:empty)")
             r = pg.evaluate("""() => { var t = document.querySelector('[data-k=nv-titulo]'), e = document.querySelector('.erro-campo');
               return { foco: document.activeElement === t, marcado: t.getAttribute('aria-invalid'), valor: t.value,
-                       logo_abaixo: t.parentNode.nextElementSibling === e, texto: e.textContent }; }""")
+                       logo_abaixo: t.parentNode.nextElementSibling === e, texto: e.textContent,
+                       descrito: t.getAttribute('aria-describedby') === e.id }; }""")
             if r["texto"] != "Tire a parte pessoal do título: o painel não guarda dado sensível.":
                 falhas.append("%s: aviso %r" % (nome, r["texto"]))
-            if not (r["foco"] and r["marcado"] == "true" and r["logo_abaixo"]):
+            if not (r["foco"] and r["marcado"] == "true" and r["logo_abaixo"] and r["descrito"]):
                 falhas.append("%s: o aviso não ficou junto do Título marcado e com foco (%r)" % (nome, r))
             if r["valor"] != "Visita Joana, voltou da cirurgia":
                 falhas.append("%s: o título digitado se perdeu" % nome)
+            # revisor (22/12): o erro seguinte, que não fala de um campo, volta para perto do Salvar e o Título sai marcado
             pg.fill("[data-k=nv-titulo]", "Visita Joana")
+            pg.fill("[data-k=nv-ini]", "11:00")
+            pg.fill("[data-k=nv-fim]", "10:30")
+            pg.click("[data-k=nv-salvar]")
+            pg.wait_for_function("document.querySelector('.erro-campo').textContent.indexOf('fim') >= 0")
+            r = pg.evaluate("""() => { var t = document.querySelector('[data-k=nv-titulo]'), e = document.querySelector('.erro-campo');
+              return { marcado: t.getAttribute('aria-invalid'), descrito: t.getAttribute('aria-describedby'),
+                       perto_do_salvar: e.nextElementSibling === document.querySelector('[data-k=nv-salvar]') }; }""")
+            if r != {"marcado": None, "descrito": None, "perto_do_salvar": True}:
+                falhas.append("%s: o erro seguinte ficou embaixo do Título (%r)" % (nome, r))
+            pg.fill("[data-k=nv-fim]", "11:30")
             pg.click("[data-k=nv-salvar]")
             pg.wait_for_selector("#torrada:not([hidden])")
             if "Evento salvo" not in pg.inner_text("#torrada"):
