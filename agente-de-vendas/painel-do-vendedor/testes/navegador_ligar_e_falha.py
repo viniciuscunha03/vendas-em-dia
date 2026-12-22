@@ -3,6 +3,7 @@
 
 1. Ela toca em Ligar na ficha e volta para Tarefas: o Respondeu do cartão Agora grava Ligação, não Anotação.
 2. O envio do Respondeu falha: o aviso diz a falha, e o cliente continua no cartão Agora para ela tentar de novo.
+3. Depois do Respondeu, o aviso oferece Anotar a conversa, que grava o texto no mesmo registro da ficha.
 
 Uso: python3 testes/navegador_ligar_e_falha.py
 """
@@ -62,6 +63,18 @@ def rodar(b, largo, falhas):
     pg.click("[data-k=ag-respondeu]")
     pg.wait_for_timeout(900)
     conferir(pg.evaluate(REGISTRO) == [["ligacao", "Respondeu"]], "Ligar na ficha e Respondeu em Tarefas gravou %s" % pg.evaluate(REGISTRO))
+    # 3. usuária de teste (21/12): o aviso do Respondeu oferece anotar o que conversaram
+    an = pg.locator("#torrada [data-k=aviso-anotar]")
+    conferir(an.count() == 1 and an.is_visible(), "o aviso do Respondeu não oferece Anotar a conversa")
+    if an.count():
+        caixa = an.bounding_box()
+        conferir(caixa and caixa["height"] >= 43.5 and caixa["x"] + caixa["width"] <= pg.viewport_size["width"], "Anotar a conversa pequeno ou fora da tela: %s" % caixa)
+        an.click()
+        pg.fill("[data-k=an-texto]", "Vai fechar o pedido de janeiro na sexta.")
+        pg.click("[data-k=an-salvar]")
+        pg.wait_for_timeout(700)
+        corpos = pg.evaluate("async () => (await api('GET', '/api/clientes/4')).linha.map(a => a.corpo || '')")
+        conferir(any(c.startswith("Vai fechar o pedido") for c in corpos), "a conversa não foi para a ficha")
     c.close()
     if erros:
         falhas.append("%s: erros no console: %s" % (nome, erros))

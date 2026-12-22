@@ -1271,6 +1271,7 @@ class Painel(Reunioes):
                     self.reg.definir_plano(hoje, "ref", int(corpo.get("ref") or 0))
             return {"ok": True}
         avisos, cumprir = [], None
+        self._anotavel = None
         # usuária de teste (21/12): copiou o número, ligou e tocou em Respondeu no cartão Agora; ficava Anotação, não Ligação
         canal = corpo.get("canal") or ""
         if canal not in ("", "ligacao"):
@@ -1314,16 +1315,34 @@ class Painel(Reunioes):
             if "fechado" in corpo:
                 self.reg.definir_plano(hoje, "fechado", corpo["fechado"])
         r = {"ok": True, "mensagem": rotulo, "desfazer": True}
+        # usuária de teste (21/12): o Respondeu de Tarefas não pedia o que conversaram; a tela oferece anotar, sem toque a mais
+        if self._anotavel and len(ests) == 1:
+            r["anotar"] = self._anotavel
         return dict(r, cumprir=cumprir) if cumprir else r
+
+    def anotar_conversa(self, aid, corpo):
+        """O que conversaram, depois do Respondeu de Tarefas: entra no mesmo registro, na ficha. Só o registro de hoje marcado
+        em Tarefas; dado sensível sai do texto. Com Desfazer. Igual na demonstração (anotarConversa)."""
+        a = self.reg.um("atividades", aid)
+        if not a or a["resultado"] != "respondeu" or not a["corpo"].startswith("Marcado em Tarefas") or a["quando"][:10] != self.hoje():
+            raise Erro("Esse registro não pode mais ser anotado. Use Registrar contato na ficha.", 409)
+        texto = sensivel.limpar_texto(u.limpo(corpo.get("texto"), 1000, True, "texto"))[0]
+        if not texto.strip():
+            raise Erro("Preencha o texto.")
+        with self.reg.grupo("Conversa anotada"):
+            self.reg.atualizar("atividades", aid, {"corpo": texto + "\n\n" + a["corpo"]})
+        return {"ok": True, "mensagem": "Conversa anotada na ficha", "desfazer": True}
 
     def _efeito_do_estado(self, it, est, canal=""):
         """Resultado dado no Hoje vira registro: contato vira atividade (ligação, se ela tocou em Ligar ou copiou o número), tarefa
         vira feita."""
         a = it["acao"]
         if a["tipo"] == "contato" and est in ("feito", "sem_resposta"):
-            self.nova_atividade(canal or "anotacao", "Respondeu" if est == "feito" else "Sem resposta",
-                                "Marcado em Tarefas: " + it["motivo"], a["contato_id"], a.get("negocio_id"),
-                                resultado="respondeu" if est == "feito" else "sem_resposta")
+            aid = self.nova_atividade(canal or "anotacao", "Respondeu" if est == "feito" else "Sem resposta",
+                                      "Marcado em Tarefas: " + it["motivo"], a["contato_id"], a.get("negocio_id"),
+                                      resultado="respondeu" if est == "feito" else "sem_resposta")
+            if est == "feito":
+                self._anotavel = aid
             return self._cumprir_retorno(a["contato_id"]) if est == "feito" else ""
         if a["tipo"] == "decidir_proposta" and est == "feito":  # tarefa 18, etapa 3: "Esperar mais" volta a lembrar em 7 dias
             self.nova_atividade("anotacao", ESPERAR_PROPOSTA, "Marcado em Tarefas: " + it["motivo"], a["contato_id"], a.get("negocio_id"),

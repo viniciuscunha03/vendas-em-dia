@@ -792,6 +792,7 @@
     var rotulo = String(c.rotulo || "Mudança no dia").slice(0, 80);
     if (c.inicial) { if (plano(h, "ref", null) == null) semDiario(function () { definirPlano(h, "ref", parseInt(c.ref, 10) || 0); }); guardar(); return { ok: true }; }
     var avisos = [], cumprir = null, canal = c.canal || "";
+    ANOTAVEL = null;
     if (canal !== "" && canal !== "ligacao") throw new Erro("Ação desconhecida.");  /* igual ao servidor (usuária de teste, 21/12) */
     grupo(rotulo, function () { feitoFicaNoDia(function () {
       var ests = c.estados || {};
@@ -818,8 +819,19 @@
       if ("ref" in c) definirPlano(h, "ref", c.ref != null ? parseInt(c.ref, 10) : null);
       if ("fechado" in c) definirPlano(h, "fechado", c.fechado);
     }); });
-    var r = { ok: true, mensagem: rotulo, desfazer: true }; if (cumprir) r.cumprir = cumprir;
+    var r = { ok: true, mensagem: rotulo, desfazer: true };
+    if (ANOTAVEL && Object.keys(c.estados || {}).length === 1) r.anotar = ANOTAVEL;  /* igual ao servidor (usuária de teste, 21/12) */
+    if (cumprir) r.cumprir = cumprir;
     return r;
+  }
+  var ANOTAVEL = null;
+  function anotarConversa(aid, b) {  /* igual a anotar_conversa */
+    var a = um("atividades", aid);
+    if (!a || a.resultado !== "respondeu" || a.corpo.indexOf("Marcado em Tarefas") !== 0 || String(a.quando).slice(0, 10) !== hoje()) throw new Erro("Esse registro não pode mais ser anotado. Use Registrar contato na ficha.", 409);
+    var texto = SENSIVEL.texto(limpo(b.texto, 1000, true, "texto"))[0];
+    if (!texto.trim()) throw new Erro("Preencha o texto.");
+    grupo("Conversa anotada", function () { atualizar("atividades", aid, { corpo: texto + "\n\n" + a.corpo }); });
+    return { ok: true, mensagem: "Conversa anotada na ficha", desfazer: true };
   }
   /* igual a servidor/nucleo.py _ligacao_da_nota: marcar que ligou registra a ligação de hoje; voltar à lista a tira */
   function ligacaoDaNota(at, cid, motivo, feita) {
@@ -876,7 +888,8 @@
   function efeitoDoEstado(it, e, canal) {
     var a = it.acao;
     if (a.tipo === "contato" && (e === "feito" || e === "sem_resposta")) {
-      novaAtividade(canal || "anotacao", e === "feito" ? "Respondeu" : "Sem resposta", "Marcado em Tarefas: " + it.motivo, a.contato_id, a.negocio_id, { resultado: e === "feito" ? "respondeu" : "sem_resposta" });
+      var aid = novaAtividade(canal || "anotacao", e === "feito" ? "Respondeu" : "Sem resposta", "Marcado em Tarefas: " + it.motivo, a.contato_id, a.negocio_id, { resultado: e === "feito" ? "respondeu" : "sem_resposta" });
+      if (e === "feito") ANOTAVEL = aid;
       return e === "feito" ? cumprirRetorno(a.contato_id) : "";
     }
     if (a.tipo === "decidir_proposta" && e === "feito") {  /* igual ao servidor: Esperar mais volta a lembrar em 7 dias */
@@ -3332,6 +3345,7 @@
     ["POST", /^\/api\/clientes\/(\d+)\/pesquisa$/, function (q, c, i) { return pesquisaMandei(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/respondeu$/, function (q, c, i) { return clienteRespondeu(i, c); }],
     ["POST", /^\/api\/tarefas\/(\d+)$/, function (q, c, i) { return concluirTarefa(i, c); }],
+    ["POST", /^\/api\/atividades\/(\d+)\/conversa$/, function (q, c, i) { return anotarConversa(i, c); }],
     ["POST", /^\/api\/atividades\/(\d+)\/pessoal$/, function (q, c, i) { return pessoalConfirmar(i, c); }],
     ["GET", /^\/api\/funil$/, function (q) { return funil(q.funil || "lojistas"); }],
     ["POST", /^\/api\/negocios\/(\d+)\/etapa$/, function (q, c, i) { return moverNegocio(i, c); }],

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SYjxYpdEMo4vJxtPsN1pxxS0zX4O3m0uSrsEBhIjr18='; style-src 'sha256-NqFwt4HldKchEVUrIo9ID0r6l+WGGiHJPgqumT8KvlI='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-H9KfRoThVcfJTVXQMdgAdKVbCaOvhodIyzp9iujJZ+Y='; style-src 'sha256-NqFwt4HldKchEVUrIo9ID0r6l+WGGiHJPgqumT8KvlI='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2159,6 +2159,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var rotulo = String(c.rotulo || "Mudança no dia").slice(0, 80);
     if (c.inicial) { if (plano(h, "ref", null) == null) semDiario(function () { definirPlano(h, "ref", parseInt(c.ref, 10) || 0); }); guardar(); return { ok: true }; }
     var avisos = [], cumprir = null, canal = c.canal || "";
+    ANOTAVEL = null;
     if (canal !== "" && canal !== "ligacao") throw new Erro("Ação desconhecida.");  /* igual ao servidor (usuária de teste, 21/12) */
     grupo(rotulo, function () { feitoFicaNoDia(function () {
       var ests = c.estados || {};
@@ -2185,8 +2186,19 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       if ("ref" in c) definirPlano(h, "ref", c.ref != null ? parseInt(c.ref, 10) : null);
       if ("fechado" in c) definirPlano(h, "fechado", c.fechado);
     }); });
-    var r = { ok: true, mensagem: rotulo, desfazer: true }; if (cumprir) r.cumprir = cumprir;
+    var r = { ok: true, mensagem: rotulo, desfazer: true };
+    if (ANOTAVEL && Object.keys(c.estados || {}).length === 1) r.anotar = ANOTAVEL;  /* igual ao servidor (usuária de teste, 21/12) */
+    if (cumprir) r.cumprir = cumprir;
     return r;
+  }
+  var ANOTAVEL = null;
+  function anotarConversa(aid, b) {  /* igual a anotar_conversa */
+    var a = um("atividades", aid);
+    if (!a || a.resultado !== "respondeu" || a.corpo.indexOf("Marcado em Tarefas") !== 0 || String(a.quando).slice(0, 10) !== hoje()) throw new Erro("Esse registro não pode mais ser anotado. Use Registrar contato na ficha.", 409);
+    var texto = SENSIVEL.texto(limpo(b.texto, 1000, true, "texto"))[0];
+    if (!texto.trim()) throw new Erro("Preencha o texto.");
+    grupo("Conversa anotada", function () { atualizar("atividades", aid, { corpo: texto + "\n\n" + a.corpo }); });
+    return { ok: true, mensagem: "Conversa anotada na ficha", desfazer: true };
   }
   /* igual a servidor/nucleo.py _ligacao_da_nota: marcar que ligou registra a ligação de hoje; voltar à lista a tira */
   function ligacaoDaNota(at, cid, motivo, feita) {
@@ -2243,7 +2255,8 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
   function efeitoDoEstado(it, e, canal) {
     var a = it.acao;
     if (a.tipo === "contato" && (e === "feito" || e === "sem_resposta")) {
-      novaAtividade(canal || "anotacao", e === "feito" ? "Respondeu" : "Sem resposta", "Marcado em Tarefas: " + it.motivo, a.contato_id, a.negocio_id, { resultado: e === "feito" ? "respondeu" : "sem_resposta" });
+      var aid = novaAtividade(canal || "anotacao", e === "feito" ? "Respondeu" : "Sem resposta", "Marcado em Tarefas: " + it.motivo, a.contato_id, a.negocio_id, { resultado: e === "feito" ? "respondeu" : "sem_resposta" });
+      if (e === "feito") ANOTAVEL = aid;
       return e === "feito" ? cumprirRetorno(a.contato_id) : "";
     }
     if (a.tipo === "decidir_proposta" && e === "feito") {  /* igual ao servidor: Esperar mais volta a lembrar em 7 dias */
@@ -4699,6 +4712,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     ["POST", /^\/api\/clientes\/(\d+)\/pesquisa$/, function (q, c, i) { return pesquisaMandei(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/respondeu$/, function (q, c, i) { return clienteRespondeu(i, c); }],
     ["POST", /^\/api\/tarefas\/(\d+)$/, function (q, c, i) { return concluirTarefa(i, c); }],
+    ["POST", /^\/api\/atividades\/(\d+)\/conversa$/, function (q, c, i) { return anotarConversa(i, c); }],
     ["POST", /^\/api\/atividades\/(\d+)\/pessoal$/, function (q, c, i) { return pessoalConfirmar(i, c); }],
     ["GET", /^\/api\/funil$/, function (q) { return funil(q.funil || "lojistas"); }],
     ["POST", /^\/api\/negocios\/(\d+)\/etapa$/, function (q, c, i) { return moverNegocio(i, c); }],
@@ -5527,6 +5541,19 @@ function marcar(id, estado, rotulo, canal) {
     .then(function (r) { if (canal) LIGOU = null; return r; },
       function (e) { if (canal && !(e && e.avisado)) LIGOU = null; throw e; });  /* gravou e falhou depois: a ligação já está lá */
 }
+function botaoAnotarNoAviso(aid, nome) {
+  var t = document.getElementById("torrada");
+  if (!t || t.hidden) return;
+  clearTimeout(TORRADA_T);
+  TORRADA_T = setTimeout(function () { t.hidden = true; proximaDica(); }, 7000);
+  t.appendChild(el("button", { type: "button", k: "aviso-anotar", on: { click: function () { t.hidden = true; folhaAnotarConversa(aid, nome); } } }, "Anotar a conversa"));
+}
+function folhaAnotarConversa(aid, nome) {
+  var texto = el("textarea", { id: "an-texto", rows: "4", k: "an-texto", placeholder: "O que vocês combinaram" });
+  var erro = erroCampo();
+  var ok = botao("Salvar na ficha", { "class": "bt cheio", k: "an-salvar" }, function () { enviarFolha(ok, erro, "POST", "/api/atividades/" + aid + "/conversa", { texto: texto.value }); });
+  abrirFolha("O que conversou com " + nome, [el("label", { "for": "an-texto", "class": "so-leitor", text: "O que conversaram" }), texto, erro, ok]);
+}
 function abrirItem(it) {
   var a = it.acao;
   if (a.tipo === "email") location.hash = "#/caixa/" + a.conversa_id;
@@ -5862,7 +5889,11 @@ function cartaoAgora(D, p) {
   } else if (a.tipo === "contato") {
     botoes = el("div", { "class": "agora-botoes" }, [
       /* usuária de teste (21/12): o aviso não dizia que ficou como Ligação, e ela abria a ficha para conferir */
-      botao("Respondeu", { "class": "bt cheio", k: "ag-respondeu" }, function () { var c = ligou(); baixa("feito", (c ? "Ligação com resposta: " : "Respondeu: ") + it.titulo, c); }),
+      botao("Respondeu", { "class": "bt cheio", k: "ag-respondeu" }, function () {
+        var c = ligou();
+        /* usuária de teste (21/12): o Respondeu não pedia o que conversaram; o aviso oferece anotar, sem toque a mais para quem não quer */
+        saiE(card, function () { H.entra = true; marcar(it.id, "feito", (c ? "Ligação com resposta: " : "Respondeu: ") + it.titulo, c)
+          .then(function (r) { if (r && r.anotar) botaoAnotarNoAviso(r.anotar, it.titulo); }).catch(jaAvisou); }); }),
       botao("Sem resposta", { k: "ag-sem" }, function () { var c = ligou(); baixa("sem_resposta", (c ? "Ligação sem resposta: " : "Sem resposta: ") + it.titulo, c); }),
       botao("Depois", { k: "ag-depois" }, function () { folhaDepois(D, it); })
     ]);

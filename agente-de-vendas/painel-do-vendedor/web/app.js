@@ -743,6 +743,19 @@ function marcar(id, estado, rotulo, canal) {
     .then(function (r) { if (canal) LIGOU = null; return r; },
       function (e) { if (canal && !(e && e.avisado)) LIGOU = null; throw e; });  /* gravou e falhou depois: a ligação já está lá */
 }
+function botaoAnotarNoAviso(aid, nome) {
+  var t = document.getElementById("torrada");
+  if (!t || t.hidden) return;
+  clearTimeout(TORRADA_T);
+  TORRADA_T = setTimeout(function () { t.hidden = true; proximaDica(); }, 7000);
+  t.appendChild(el("button", { type: "button", k: "aviso-anotar", on: { click: function () { t.hidden = true; folhaAnotarConversa(aid, nome); } } }, "Anotar a conversa"));
+}
+function folhaAnotarConversa(aid, nome) {
+  var texto = el("textarea", { id: "an-texto", rows: "4", k: "an-texto", placeholder: "O que vocês combinaram" });
+  var erro = erroCampo();
+  var ok = botao("Salvar na ficha", { "class": "bt cheio", k: "an-salvar" }, function () { enviarFolha(ok, erro, "POST", "/api/atividades/" + aid + "/conversa", { texto: texto.value }); });
+  abrirFolha("O que conversou com " + nome, [el("label", { "for": "an-texto", "class": "so-leitor", text: "O que conversaram" }), texto, erro, ok]);
+}
 function abrirItem(it) {
   var a = it.acao;
   if (a.tipo === "email") location.hash = "#/caixa/" + a.conversa_id;
@@ -1078,7 +1091,11 @@ function cartaoAgora(D, p) {
   } else if (a.tipo === "contato") {
     botoes = el("div", { "class": "agora-botoes" }, [
       /* usuária de teste (21/12): o aviso não dizia que ficou como Ligação, e ela abria a ficha para conferir */
-      botao("Respondeu", { "class": "bt cheio", k: "ag-respondeu" }, function () { var c = ligou(); baixa("feito", (c ? "Ligação com resposta: " : "Respondeu: ") + it.titulo, c); }),
+      botao("Respondeu", { "class": "bt cheio", k: "ag-respondeu" }, function () {
+        var c = ligou();
+        /* usuária de teste (21/12): o Respondeu não pedia o que conversaram; o aviso oferece anotar, sem toque a mais para quem não quer */
+        saiE(card, function () { H.entra = true; marcar(it.id, "feito", (c ? "Ligação com resposta: " : "Respondeu: ") + it.titulo, c)
+          .then(function (r) { if (r && r.anotar) botaoAnotarNoAviso(r.anotar, it.titulo); }).catch(jaAvisou); }); }),
       botao("Sem resposta", { k: "ag-sem" }, function () { var c = ligou(); baixa("sem_resposta", (c ? "Ligação sem resposta: " : "Sem resposta: ") + it.titulo, c); }),
       botao("Depois", { k: "ag-depois" }, function () { folhaDepois(D, it); })
     ]);
