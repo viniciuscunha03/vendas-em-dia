@@ -3316,7 +3316,7 @@
       catch (e) {
         if (e instanceof Erro) return { status: e.status, dados: { ok: false, erro: e.mensagem } };
         if (window.console) console.warn("Pedido inválido", e);
-        return { status: 400, dados: { ok: false, erro: "Pedido inválido." } };
+        return { status: 500, dados: { ok: false, recomecar: true, erro: "A demonstração não conseguiu abrir os dados guardados neste navegador." } };
       }
     }
     return achou ? { status: 405, dados: { ok: false, erro: "Método não permitido." } } : { status: 404, dados: { ok: false, erro: "Não encontrado." } };

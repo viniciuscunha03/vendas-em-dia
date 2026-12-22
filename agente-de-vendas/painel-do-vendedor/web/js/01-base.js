@@ -95,7 +95,7 @@ function plural(n, um, muitos) { return n + " " + (n === 1 ? um : muitos); }
 function selo(classe, texto, leitor) { return el("span", { "class": "selo " + classe }, [leitor ? el("span", { "class": "so-leitor", text: leitor + ": " }) : null, texto]); }
 
 /* ------------------------------------------------------------------ comunicação com o backend */
-function ErroApi(msg, status) { this.message = msg; this.status = status; }
+function ErroApi(msg, status, recomecar) { this.message = msg; this.status = status; this.recomecar = !!recomecar; }
 /* revisor (15/12): o Desfazer fora do aviso (Reunião registrada e quadro Entrou agora) só vale enquanto aquela gravação
    for a última; depois de outra, ele desfaria a coisa errada. Guarda o caminho da última gravação que se desfaz. */
 var ULTIMA_GRAVACAO = "";
@@ -123,7 +123,7 @@ function pedirAoPainel(metodo, caminho, corpo) {
 }
 function trata(status, d) {
   if (status === 401 && !DEMO) { mostrarEntrada(); throw new ErroApi(d.erro || "Entre com a sua senha.", 401); }
-  if (status >= 400 || (d && d.ok === false && d.erro)) throw new ErroApi((d && d.erro) || "Não deu certo.", status);
+  if (status >= 400 || (d && d.ok === false && d.erro)) throw new ErroApi((d && d.erro) || "Não deu certo.", status, DEMO && d && d.recomecar);
   return d;
 }
 function qs(o) {
@@ -154,7 +154,7 @@ function agir(metodo, caminho, corpo, depois) {
   return api(metodo, caminho, corpo).then(function (r) {
     avisarFeito(r);
     return atualizar().then(function () { if (depois) depois(r); return r; });
-  }, function (e) { avisar(e.message, false); if (e && typeof e === "object") e.avisado = true; throw e; });
+  }, function (e) { avisar(e.message, false); if (e && e.recomecar) botaoRecomecarNoAviso(); if (e && typeof e === "object") e.avisado = true; throw e; });
 }
 function desfazer() {
   var desfeita = ULTIMA_GRAVACAO;
@@ -571,9 +571,20 @@ function pintar() {
     pronto();
     var m = limpar(tela);
     m.appendChild(topo("Não deu certo"));
-    m.appendChild(el("main", null, el("div", { "class": "papel vazio erro-tela", role: "alert" }, [el("b", { text: e.message || String(e) }),
-      botao("Tentar de novo", { "class": "bt cheio", k: "tentar" }, function () { pintar(); })])));
+    m.appendChild(el("main", null, quadroDeErro(e, function () { pintar(); })));
   });
+}
+/* recado do Vini (21/12): na demonstração, a falha inesperada (dados guardados de antes, quebrados) oferece Recomeçar,
+   em vez de só "Pedido inválido". Tentar de novo segue ao lado, porque a falha pode ser passageira. */
+function quadroDeErro(e, tentar) {
+  var recomecar = DEMO && e && e.recomecar;
+  return el("div", { "class": "papel vazio erro-tela", role: "alert" }, [el("b", { text: (e && e.message) || String(e) }),
+    recomecar ? botao("Recomeçar demonstração", { "class": "bt cheio", k: "erro-recomecar" }, folhaRecomecarDemo) : null,
+    botao("Tentar de novo", { "class": recomecar ? "bt contorno" : "bt cheio", k: "tentar" }, tentar)]);
+}
+function botaoRecomecarNoAviso() {
+  var t = document.getElementById("torrada");
+  t.appendChild(el("button", { type: "button", k: "aviso-recomecar", on: { click: function () { t.hidden = true; folhaRecomecarDemo(); } } }, "Recomeçar"));
 }
 /* 09/12 17h (revisor): o número de Tarefas no menu é a mesma conta do cartão Tarefas do Início e da tela Tarefas:
    pendentes de hoje (urgentes, para hoje e se der tempo), sem contar o Fechar o dia.
@@ -610,6 +621,10 @@ function iniciar() {
     ESTADO.inicio = ini; ESTADO.contadores = ini.contadores;
     aplicarTema(ini.prefs.tema);
     return irPara().then(function () { setTimeout(proximaDica, 300); });
+  }, function (e) {
+    /* sem o começo não há menu: a falha aparece no lugar da tela, e não numa página em branco */
+    var tela = limpar(document.getElementById("tela"));
+    tela.appendChild(el("main", null, quadroDeErro(e, function () { iniciar(); })));
   });
 }
 
