@@ -909,7 +909,23 @@ class Reunioes:
         aberto leva junto o próximo passo vencido, para fechar os dois com um toque (Cumpri os dois). Igual na demonstração."""
         k = self.falta_cumprir(cid)
         passo = self._passo_vencido(cid) if k else ""
-        return dict(k, passo_junto=passo) if k and passo and passo != k["texto"] else k
+        if not (k and passo and passo != k["texto"]):
+            return k
+        # usuária de teste (21/12): a tarefa de conferir o prazo, da mesma entrega, ficava de fora da pergunta
+        t = self.tarefa_junto(cid, (k["texto"], passo))
+        return dict(k, passo_junto=passo, tarefa_junto=t) if t else dict(k, passo_junto=passo)
+
+    def tarefa_junto(self, cid, textos):
+        """A única tarefa sua do cliente que segue aberta e já venceu (ou vence hoje), que não é a de um combinado nem repete o
+        combinado ou o passo: vai junto na pergunta depois do Resolvido. Mais de uma, nenhuma (o painel não sabe qual é o mesmo
+        assunto). Igual na demonstração (tarefaJunto)."""
+        de_combinado = {k["atividade_id"] for k in self.reg.todos("combinados", "contato_id=?", (cid,)) if k["atividade_id"]}
+        iguais = {u.sem_acento(x).strip(" .") for x in textos}
+        ts = [a for a in self.atividades_de(cid) if a["tipo"] == "tarefa" and not a["feito"] and a["id"] not in de_combinado
+              and (a["vence"] or "") <= self.hoje()]
+        if len(ts) != 1 or u.sem_acento(ts[0]["titulo"]).strip(" .") in iguais:
+            return None
+        return {"id": ts[0]["id"], "texto": ts[0]["titulo"]}
 
     def resolver_junto(self, cid, corpo):
         """Sobra de 19/12 (usuária de teste: "três perguntas sobre a mesma coisa"): com o problema aberto, a ficha pergunta uma
@@ -931,6 +947,10 @@ class Reunioes:
         # revisor (20/12): só o combinado que a pergunta oferece (o de falta_cumprir), nunca outro aberto do cliente
         if kid and (not k or k["contato_id"] != cid or k["cumprido"] or (self.falta_cumprir(cid) or {}).get("id") != kid):
             raise Erro("O combinado mudou. Confira na ficha.", 409)
+        tid = corpo.get("tarefa_id")
+        # usuária de teste (21/12): só a tarefa que a pergunta oferece, conferida de novo aqui
+        if tid and not (sem_problema and k and (self.tarefa_junto(cid, (k["texto"], passo)) or {}).get("id") == tid):
+            raise Erro("A tarefa mudou. Confira na ficha.", 409)
         feito = [] if sem_problema else ["o problema"]
         with self.reg.grupo("Cumprido junto" if sem_problema else "Resolvido junto"):
             if not sem_problema:
@@ -942,6 +962,9 @@ class Reunioes:
                 self.marcar_combinado(kid, {"cumprido": True})
             if k:
                 feito.append("o combinado")
+            if tid:
+                self.concluir_tarefa(tid, {"feito": True})
+                feito.append("a tarefa")
         return {"ok": True, "mensagem": ("Feito: " if sem_problema else "Resolvido: ") + (feito[0] if len(feito) == 1 else ", ".join(feito[:-1]) + " e " + feito[-1]), "desfazer": True}
 
     def falta_cumprir(self, cid):

@@ -172,12 +172,15 @@ function perguntaCumprir(f) {
   var k = CUMPRIR && f.combinados.nos.abertos.filter(function (x) { return x.id === CUMPRIR.id; })[0];
   /* usuária de teste (21/12: "pareceu dar baixa três vezes"): logo depois do Resolvido, combinado e próximo passo numa pergunta */
   var passo = k && CUMPRIR.passo_junto && CUMPRIR.passo_junto === f.proximo_passo ? CUMPRIR.passo_junto : "";
-  if (passo) return el("div", { "class": "cumprir-junto", k: "f-cumprir", role: "group", "aria-label": "Também cumpriu o combinado e o próximo passo?" }, [
+  /* usuária de teste (21/12): a tarefa sua da mesma entrega, já vencida, vem junto (só quando é uma; o servidor escolhe) */
+  var t = passo && CUMPRIR.tarefa_junto && (f.tarefas || []).some(function (x) { return x.id === CUMPRIR.tarefa_junto.id; }) ? CUMPRIR.tarefa_junto : null;
+  if (passo) return el("div", { "class": "cumprir-junto", k: "f-cumprir", role: "group", "aria-label": t ? "Também cumpriu o combinado, o próximo passo e a tarefa?" : "Também cumpriu o combinado e o próximo passo?" }, [
     el("p", { text: "Também cumpriu?" }),
-    el("ul", { "class": "junto-l" }, [el("li", null, ["Combinado: ", el("b", { text: k.texto })]), el("li", null, ["Próximo passo: ", el("b", { text: passo })])]),
+    el("ul", { "class": "junto-l" }, [el("li", null, ["Combinado: ", el("b", { text: k.texto })]), el("li", null, ["Próximo passo: ", el("b", { text: passo })]),
+      t ? el("li", { k: "f-cumprir-tarefa" }, ["Tarefa: ", el("b", { text: t.texto })]) : null]),
     el("div", { "class": "cumprir-bts" }, [
-      botao([icone("check", 18), "Cumpri os dois"], { "class": "bt contorno pequeno", k: "f-cumprir-tudo" }, function () {
-        agir("POST", "/api/clientes/" + f.id + "/resolver-junto", { passo: passo, combinado_id: k.id }); }),
+      botao([icone("check", 18), t ? "Cumpri os três" : "Cumpri os dois"], { "class": "bt contorno pequeno", k: "f-cumprir-tudo" }, function () {
+        agir("POST", "/api/clientes/" + f.id + "/resolver-junto", { passo: passo, combinado_id: k.id, tarefa_id: t ? t.id : null }); }),
       /* só o combinado: não pergunta do passo de novo (usuária de teste, 20/12: "já respondi") */
       botao("Só o combinado", { "class": "bt quieto pequeno", k: "f-cumprir-sim", "aria-label": "Só o combinado cumprido: " + k.texto }, function () {
         api("POST", "/api/combinados/" + k.id, { cumprido: true }).then(function (r) { CUMPRIR = null; avisar(r.mensagem, !!r.desfazer); return atualizar(); },

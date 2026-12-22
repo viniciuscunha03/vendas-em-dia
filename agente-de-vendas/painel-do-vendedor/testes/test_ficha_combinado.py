@@ -111,6 +111,33 @@ class TestCumpriOsDois(unittest.TestCase):
         self.assertTrue([x for x in f["combinados"]["nos"]["abertos"] if x["id"] == k["id"]])
         self.assertIsNone(f["problema_aberto"])
 
+    def test_cumpri_os_tres_fecha_tambem_a_tarefa(self):
+        """Usuária de teste (21/12): a tarefa de conferir o prazo, da mesma entrega, ficava de fora. Vem junto e fecha junto."""
+        py = py_passos(self.PASSOS)
+        k = py[0]["cumprir"]
+        self.assertEqual(k["tarefa_junto"], {"id": 12, "texto": "Conferir prazo de entrega com o dono"})
+        corpo = {"passo": k["passo_junto"], "combinado_id": k["id"], "tarefa_id": 12}
+        passos = self.PASSOS + [["POST", "/api/clientes/1/resolver-junto", corpo], ["GET", "/api/clientes/1"], ["POST", "/api/desfazer", {}],
+                                ["GET", "/api/clientes/1"]]
+        for nome, r in (("servidor", py_passos(passos)), ("demonstração", js_passos(passos))):
+            with self.subTest(nome):
+                self.assertEqual(r[2]["mensagem"], "Feito: o próximo passo, o combinado e a tarefa")
+                self.assertEqual([t for t in r[3]["tarefas"] if t["id"] == 12], [])  # feita, sai das abertas
+                self.assertEqual([t["feito"] for t in r[5]["tarefas"] if t["id"] == 12], [False])  # um passo só do Desfazer
+                self.assertEqual(r[5]["proximo_passo"], k["passo_junto"])
+
+    def test_tarefa_que_nao_e_a_da_pergunta_recusa(self):
+        """O servidor confere de novo: outra tarefa, ou a mesma já feita, não fecha junto."""
+        passos = self.PASSOS + [["POST", "/api/tarefas/12", {"feito": True}],
+                                ["POST", "/api/clientes/1/resolver-junto", {"passo": "x", "combinado_id": 1, "tarefa_id": 12}],
+                                ["POST", "/api/clientes/1/resolver-junto", {"passo": py_passos(self.PASSOS)[0]["cumprir"]["passo_junto"], "combinado_id": 1, "tarefa_id": 13}],
+                                ["GET", "/api/clientes/1"]]
+        for nome, r in (("servidor", py_passos(passos)), ("demonstração", js_passos(passos))):
+            with self.subTest(nome):
+                self.assertEqual(r[3]["erro"], "O próximo passo mudou. Confira na ficha.")
+                self.assertEqual(r[4]["erro"], "A tarefa mudou. Confira na ficha.")
+                self.assertTrue([x for x in r[5]["combinados"]["nos"]["abertos"] if x["id"] == 1])  # nada fechou
+
     def test_sem_problema_id_com_problema_aberto_recusa(self):
         p = apoio.painel()
         st, _ = apoio.chamar(p, "POST", "/api/clientes/1/resolver-junto", {"passo": "x", "combinado_id": 1})

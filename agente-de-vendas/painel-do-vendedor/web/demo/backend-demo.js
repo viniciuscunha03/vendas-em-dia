@@ -2901,7 +2901,16 @@
   /* igual a cumprir_depois_do_problema: a pergunta do combinado leva junto o próximo passo vencido (usuária de teste, 21/12) */
   function cumprirDepoisDoProblema(cid) {
     var k = faltaCumprir(cid), passo = k ? passoVencido(cid) : "";
-    return k && passo && passo !== k.texto ? Object.assign({}, k, { passo_junto: passo }) : k;
+    if (!(k && passo && passo !== k.texto)) return k;
+    var t = tarefaJunto(cid, [k.texto, passo]);  /* usuária de teste (21/12): a tarefa da mesma entrega vai junto */
+    return Object.assign({}, k, t ? { passo_junto: passo, tarefa_junto: t } : { passo_junto: passo });
+  }
+  function tarefaJunto(cid, textos) {  /* igual a tarefa_junto do servidor */
+    function limpa(t) { return semAcento(t).replace(/^[ .]+|[ .]+$/g, ""); }
+    var deCombinado = {}; todos("combinados", function (k) { return k.contato_id === cid && k.atividade_id; }).forEach(function (k) { deCombinado[k.atividade_id] = 1; });
+    var ts = atividadesDe(cid).filter(function (a) { return a.tipo === "tarefa" && !a.feito && !deCombinado[a.id] && (a.vence || "") <= hoje(); });
+    if (ts.length !== 1 || textos.map(limpa).indexOf(limpa(ts[0].titulo)) >= 0) return null;
+    return { id: ts[0].id, texto: ts[0].titulo };
   }
   /* sobra de 19/12: "Resolvi tudo" fecha o problema, o passo e o combinado num passo só do Desfazer (igual a resolver_junto) */
   function resolverJunto(cid, b) {
@@ -2912,12 +2921,15 @@
     if (passo && passo !== proximoDoCliente(c)[0]) throw new Erro("O próximo passo mudou. Confira na ficha.", 409);
     var kid = b.combinado_id, k = kid ? um("combinados", kid) : null;
     if (kid && (!k || k.contato_id !== cid || k.cumprido || (faltaCumprir(cid) || {}).id !== kid)) throw new Erro("O combinado mudou. Confira na ficha.", 409);
+    var tid = b.tarefa_id;
+    if (tid && !(semProblema && k && (tarefaJunto(cid, [k.texto, passo]) || {}).id === tid)) throw new Erro("A tarefa mudou. Confira na ficha.", 409);
     var feito = semProblema ? [] : ["o problema"];
     grupo(semProblema ? "Cumprido junto" : "Resolvido junto", function () {
       if (!semProblema) resolverProblema(prob.id, { resolvido: true });
       if (passo) { proximoFeito(c, "", ""); feito.push("o próximo passo"); }
       if (k && !um("combinados", kid).cumprido) marcarCombinado(kid, { cumprido: true });
       if (k) feito.push("o combinado");
+      if (tid) { concluirTarefa(tid, { feito: true }); feito.push("a tarefa"); }
     });
     return { ok: true, mensagem: (semProblema ? "Feito: " : "Resolvido: ") + (feito.length === 1 ? feito[0] : feito.slice(0, -1).join(", ") + " e " + feito[feito.length - 1]), desfazer: true };
   }

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fdzC4oupRZ9vHrdH59Tnhfx4OhptOZEdjURA/2kyb9M='; style-src 'sha256-NqFwt4HldKchEVUrIo9ID0r6l+WGGiHJPgqumT8KvlI='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-99H5RKzh+GKwk83k5pk2WTBWoK3ZsgqeW1WQEQa+nPM='; style-src 'sha256-NqFwt4HldKchEVUrIo9ID0r6l+WGGiHJPgqumT8KvlI='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -4268,7 +4268,16 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
   /* igual a cumprir_depois_do_problema: a pergunta do combinado leva junto o próximo passo vencido (usuária de teste, 21/12) */
   function cumprirDepoisDoProblema(cid) {
     var k = faltaCumprir(cid), passo = k ? passoVencido(cid) : "";
-    return k && passo && passo !== k.texto ? Object.assign({}, k, { passo_junto: passo }) : k;
+    if (!(k && passo && passo !== k.texto)) return k;
+    var t = tarefaJunto(cid, [k.texto, passo]);  /* usuária de teste (21/12): a tarefa da mesma entrega vai junto */
+    return Object.assign({}, k, t ? { passo_junto: passo, tarefa_junto: t } : { passo_junto: passo });
+  }
+  function tarefaJunto(cid, textos) {  /* igual a tarefa_junto do servidor */
+    function limpa(t) { return semAcento(t).replace(/^[ .]+|[ .]+$/g, ""); }
+    var deCombinado = {}; todos("combinados", function (k) { return k.contato_id === cid && k.atividade_id; }).forEach(function (k) { deCombinado[k.atividade_id] = 1; });
+    var ts = atividadesDe(cid).filter(function (a) { return a.tipo === "tarefa" && !a.feito && !deCombinado[a.id] && (a.vence || "") <= hoje(); });
+    if (ts.length !== 1 || textos.map(limpa).indexOf(limpa(ts[0].titulo)) >= 0) return null;
+    return { id: ts[0].id, texto: ts[0].titulo };
   }
   /* sobra de 19/12: "Resolvi tudo" fecha o problema, o passo e o combinado num passo só do Desfazer (igual a resolver_junto) */
   function resolverJunto(cid, b) {
@@ -4279,12 +4288,15 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     if (passo && passo !== proximoDoCliente(c)[0]) throw new Erro("O próximo passo mudou. Confira na ficha.", 409);
     var kid = b.combinado_id, k = kid ? um("combinados", kid) : null;
     if (kid && (!k || k.contato_id !== cid || k.cumprido || (faltaCumprir(cid) || {}).id !== kid)) throw new Erro("O combinado mudou. Confira na ficha.", 409);
+    var tid = b.tarefa_id;
+    if (tid && !(semProblema && k && (tarefaJunto(cid, [k.texto, passo]) || {}).id === tid)) throw new Erro("A tarefa mudou. Confira na ficha.", 409);
     var feito = semProblema ? [] : ["o problema"];
     grupo(semProblema ? "Cumprido junto" : "Resolvido junto", function () {
       if (!semProblema) resolverProblema(prob.id, { resolvido: true });
       if (passo) { proximoFeito(c, "", ""); feito.push("o próximo passo"); }
       if (k && !um("combinados", kid).cumprido) marcarCombinado(kid, { cumprido: true });
       if (k) feito.push("o combinado");
+      if (tid) { concluirTarefa(tid, { feito: true }); feito.push("a tarefa"); }
     });
     return { ok: true, mensagem: (semProblema ? "Feito: " : "Resolvido: ") + (feito.length === 1 ? feito[0] : feito.slice(0, -1).join(", ") + " e " + feito[feito.length - 1]), desfazer: true };
   }
@@ -6877,12 +6889,15 @@ function perguntaCumprir(f) {
   var k = CUMPRIR && f.combinados.nos.abertos.filter(function (x) { return x.id === CUMPRIR.id; })[0];
   /* usuária de teste (21/12: "pareceu dar baixa três vezes"): logo depois do Resolvido, combinado e próximo passo numa pergunta */
   var passo = k && CUMPRIR.passo_junto && CUMPRIR.passo_junto === f.proximo_passo ? CUMPRIR.passo_junto : "";
-  if (passo) return el("div", { "class": "cumprir-junto", k: "f-cumprir", role: "group", "aria-label": "Também cumpriu o combinado e o próximo passo?" }, [
+  /* usuária de teste (21/12): a tarefa sua da mesma entrega, já vencida, vem junto (só quando é uma; o servidor escolhe) */
+  var t = passo && CUMPRIR.tarefa_junto && (f.tarefas || []).some(function (x) { return x.id === CUMPRIR.tarefa_junto.id; }) ? CUMPRIR.tarefa_junto : null;
+  if (passo) return el("div", { "class": "cumprir-junto", k: "f-cumprir", role: "group", "aria-label": t ? "Também cumpriu o combinado, o próximo passo e a tarefa?" : "Também cumpriu o combinado e o próximo passo?" }, [
     el("p", { text: "Também cumpriu?" }),
-    el("ul", { "class": "junto-l" }, [el("li", null, ["Combinado: ", el("b", { text: k.texto })]), el("li", null, ["Próximo passo: ", el("b", { text: passo })])]),
+    el("ul", { "class": "junto-l" }, [el("li", null, ["Combinado: ", el("b", { text: k.texto })]), el("li", null, ["Próximo passo: ", el("b", { text: passo })]),
+      t ? el("li", { k: "f-cumprir-tarefa" }, ["Tarefa: ", el("b", { text: t.texto })]) : null]),
     el("div", { "class": "cumprir-bts" }, [
-      botao([icone("check", 18), "Cumpri os dois"], { "class": "bt contorno pequeno", k: "f-cumprir-tudo" }, function () {
-        agir("POST", "/api/clientes/" + f.id + "/resolver-junto", { passo: passo, combinado_id: k.id }); }),
+      botao([icone("check", 18), t ? "Cumpri os três" : "Cumpri os dois"], { "class": "bt contorno pequeno", k: "f-cumprir-tudo" }, function () {
+        agir("POST", "/api/clientes/" + f.id + "/resolver-junto", { passo: passo, combinado_id: k.id, tarefa_id: t ? t.id : null }); }),
       /* só o combinado: não pergunta do passo de novo (usuária de teste, 20/12: "já respondi") */
       botao("Só o combinado", { "class": "bt quieto pequeno", k: "f-cumprir-sim", "aria-label": "Só o combinado cumprido: " + k.texto }, function () {
         api("POST", "/api/combinados/" + k.id, { cumprido: true }).then(function (r) { CUMPRIR = null; avisar(r.mensagem, !!r.desfazer); return atualizar(); },

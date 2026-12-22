@@ -33,6 +33,9 @@ def rodar(b, largura, falhas):
     texto = pg.locator("[data-k=f-cumprir]").inner_text()
     if "Combinado:" not in texto or "Próximo passo:" not in texto:
         falhas.append("%s: a pergunta não traz o combinado e o passo juntos: %r" % (nome, texto))
+    # usuária de teste (21/12): a tarefa de conferir o prazo, da mesma entrega, vem junto, e o botão diz os três
+    if "Tarefa: Conferir prazo de entrega com o dono" not in texto or pg.inner_text("[data-k=f-cumprir-tudo]") != "Cumpri os três":
+        falhas.append("%s: a pergunta não traz a tarefa da mesma entrega: %r" % (nome, texto))
     for k in ("f-cumprir-tudo", "f-cumprir-sim", "f-cumprir-nao"):
         cx = pg.locator("[data-k=%s]" % k).bounding_box()
         if not cx or cx["height"] < 43.5 or cx["x"] + cx["width"] > largura:
@@ -51,11 +54,13 @@ def rodar(b, largura, falhas):
     pg.wait_for_selector("[data-k=f-cumprir]", state="detached")
     pg.wait_for_timeout(300)
     aviso = pg.locator("#torrada").inner_text()
-    if "Feito: o próximo passo e o combinado" not in aviso:
+    if "Feito: o próximo passo, o combinado e a tarefa" not in aviso:
         falhas.append("%s: o aviso não diz o que fechou: %r" % (nome, aviso))
     abertos = pg.evaluate("async () => (await api('GET', '/api/clientes/1')).combinados.nos.abertos.length")
     if abertos:
         falhas.append("%s: o combinado continuou aberto" % nome)
+    if pg.evaluate("async () => (await api('GET', '/api/clientes/1')).tarefas.some(t => t.id === 12)"):
+        falhas.append("%s: a tarefa da mesma entrega continuou aberta" % nome)
     if pg.locator("[data-k=f-passo-feito]").count():
         falhas.append("%s: depois de Cumpri os dois, a ficha ainda pergunta do passo" % nome)
     if toques != 2:

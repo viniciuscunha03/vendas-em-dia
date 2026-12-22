@@ -23,7 +23,9 @@ class TestCumprirJunto(unittest.TestCase):
     def test_resolver_o_problema_oferece_e_um_toque_cumpre(self):
         r = chamar(self.p, "POST", "/api/problemas/15", {"resolvido": True})[1]
         # 21/12 (usuária de teste: "dar baixa três vezes"): leva junto o próximo passo vencido, para Cumpri os dois
-        self.assertEqual(r["cumprir"], dict(MARTA, passo_junto="Dar retorno sobre a entrega atrasada do pedido 1011 e as 50 caixas que faltaram"))
+        # e a tarefa sua da mesma entrega, que vence hoje (usuária de teste, 21/12: "ficou de fora da pergunta")
+        self.assertEqual(r["cumprir"], dict(MARTA, passo_junto="Dar retorno sobre a entrega atrasada do pedido 1011 e as 50 caixas que faltaram",
+                                            tarefa_junto={"id": 12, "texto": "Conferir prazo de entrega com o dono"}))
         self.assertFalse(self.p.reg.um("combinados", 1)["cumprido"])  # só com o sim dela
         self.assertEqual(chamar(self.p, "POST", "/api/combinados/1", {"cumprido": True})[0], 200)
         self.assertEqual(chamar(self.p, "GET", "/api/clientes/1")[1]["combinados"]["nos"]["abertos"], [])
