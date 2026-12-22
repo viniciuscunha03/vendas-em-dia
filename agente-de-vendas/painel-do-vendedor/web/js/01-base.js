@@ -168,6 +168,8 @@ function desfazer() {
     PASSO_POS = volta ? volta.passo : null; CRIADO_POS = volta ? volta.criado : null; DESFAZ_POS = null;
     CUMPRIR = null; /* revisor (15/12): desfeito o Resolvido, a pergunta do combinado também sai */
     avisar(r.mensagem, false);
+    /* revisor (22/12): desfeito o cadastro, a proposta do cliente que saiu não tem mais o que mostrar: volta a Propostas */
+    if (desfeita === "/api/clientes/novo" && /^#\/proposta\//.test(location.hash)) { location.hash = "#/propostas"; return; }
     return atualizar();
   }, function (e) { avisar(e.message, false); });
 }

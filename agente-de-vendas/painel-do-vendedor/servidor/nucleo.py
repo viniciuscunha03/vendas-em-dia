@@ -325,9 +325,10 @@ def so_digitos(t):
 
 
 def telefone_valido(t):
-    """Telefone com DDD: 10 ou 11 números, como (00) 90000-0101. Igual na demonstração."""
-    t = u.limpo(t, 30, nome="telefone")
-    if t and len(so_digitos(t)) not in (10, 11):
+    """Telefone com DDD: 10 ou 11 números, como (00) 90000-0101, só com números, espaço, ( ) + e -. Não passa pelo filtro de
+    documento: 11 números seguidos é o jeito comum de digitar no celular (revisor, 22/12). Igual na demonstração."""
+    t = str(t if t is not None else "").strip()
+    if t and (len(t) > 30 or not re.match(r"^[\d\s()+-]+$", t) or len(so_digitos(t)) not in (10, 11)):
         raise Erro("Telefone com DDD, como (00) 90000-0101.")
     return t
 
@@ -1827,7 +1828,7 @@ class Painel(Reunioes):
                 raise self._ja_cadastrado("Esse telefone já é de %s." % self.nome_cliente(c), c)
         if loja:
             for e in self.reg.todos("empresas", ordem="id"):
-                if u.sem_acento(e["nome"]).strip() == u.sem_acento(loja):
+                if " ".join(u.sem_acento(e["nome"]).split()) == " ".join(u.sem_acento(loja).split()):
                     cid = self.reg.primeiro("empresa", e["id"], "contato")
                     raise self._ja_cadastrado("%s já está cadastrada." % e["nome"], self.reg.um("contatos", cid) if cid else None)
         with self.reg.grupo("Cliente cadastrado"):
@@ -1844,7 +1845,7 @@ class Painel(Reunioes):
         chamado ou está encerrado, não (como na Nova proposta)."""
         if c and not self.nao_chamar(c) and c["etapa"] != "Encerrado":
             return Erro(frase, 409, {"cliente_id": c["id"], "cliente_nome": self.nome_cliente(c)})
-        return Erro(frase + " Busque pelo nome.", 409)
+        return Erro(frase + " Veja a ficha em Clientes.", 409)
 
     def _passo_vencido(self, cid):
         """Usuária de teste (17/12): respondeu o e-mail da Loja Ninho e, no dia seguinte, foi cobrada do retorno que era aquele

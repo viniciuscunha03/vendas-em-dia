@@ -67,7 +67,8 @@ def rodar(b, largo, tema, falhas):
     # 4. desfazer
     pg.click("#torrada [data-k=desfazer]")
     pg.wait_for_timeout(700)
-    pg.evaluate("location.hash = '#/propostas'")
+    # revisor (22/12): desfeito o cadastro, volta a Propostas, e não fica em "Cliente não encontrado"
+    conferir(pg.evaluate("location.hash") == "#/propostas" and not pg.locator(".erro-tela").count(), "depois do Desfazer: " + pg.evaluate("location.hash"))
     pg.wait_for_selector("[data-k=pr-nova]")
     pg.click("[data-k=pr-nova]")
     pg.fill("[data-k=np-q]", "largo")

@@ -3129,8 +3129,8 @@
   /* decisão do Vini (21/12): quem ainda não é cliente recebe proposta, cadastrado no painel (igual a nucleo.cliente_novo) */
   function soDigitos(t) { return String(t || "").replace(/\D/g, ""); }
   function telefoneValido(t) {
-    t = limpo(t, 30, false, "telefone");
-    if (t && [10, 11].indexOf(soDigitos(t).length) < 0) throw new Erro("Telefone com DDD, como (00) 90000-0101.");
+    t = String(t == null ? "" : t).trim();
+    if (t && (t.length > 30 || !/^[\d\s()+-]+$/.test(t) || [10, 11].indexOf(soDigitos(t).length) < 0)) throw new Erro("Telefone com DDD, como (00) 90000-0101.");
     return t;
   }
   function emailValido(t) {
@@ -3140,7 +3140,7 @@
   }
   function jaCadastrado(frase, c) {  /* igual a nucleo._ja_cadastrado */
     if (c && !naoChamarDe(c) && c.etapa !== "Encerrado") return new Erro(frase, 409, { cliente_id: c.id, cliente_nome: nomeCliente(c) });
-    return new Erro(frase + " Busque pelo nome.", 409);
+    return new Erro(frase + " Veja a ficha em Clientes.", 409);
   }
   function clienteNovo(c) {
     var pessoa = limpo(c.pessoa, 80, true, "nome da pessoa"), loja = limpo(c.loja, 80, false, "nome da loja");
@@ -3152,7 +3152,7 @@
     });
     if (loja) todos("empresas", null, porChaves("id")).forEach(function (e) {
       var cid = primeiro("empresa", e.id, "contato");
-      if (semAcento(e.nome).trim() === semAcento(loja)) throw jaCadastrado(e.nome + " já está cadastrada.", cid ? um("contatos", cid) : null);
+      if (semAcento(e.nome).split(/\s+/).filter(Boolean).join(" ") === semAcento(loja).split(/\s+/).filter(Boolean).join(" ")) throw jaCadastrado(e.nome + " já está cadastrada.", cid ? um("contatos", cid) : null);
     });
     var cid = grupo("Cliente cadastrado", function () {
       var id = inserir("contatos", { nome: pessoa, email: email, telefone: telefone, roteiro: loja ? "lojistas" : "consumidor", etapa: "Novo contato", criado_em: agora() });

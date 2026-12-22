@@ -32,6 +32,15 @@ class TestClienteNovo(unittest.TestCase):
                 self.assertTrue(any(x["id"] == 31 for x in r[3]["clientes"]))
         self.assertEqual(py[4]["nome"], js[4]["nome"])
 
+    def test_telefone_so_com_numeros_nao_vira_documento(self):
+        """Revisor (22/12): no celular o teclado de telefone dá 11 números seguidos; não é CPF."""
+        passos = [["POST", "/api/clientes/novo", {"pessoa": "Lia Rocha", "telefone": "00900000777"}],
+                  ["POST", "/api/clientes/novo", {"pessoa": "Lia Rocha 123.456.789-09", "telefone": "0090000077"}]]
+        for nome, r in zip(("servidor", "demonstração"), os_dois(passos)):
+            with self.subTest(nome):
+                self.assertEqual((r[0].get("erro"), r[0].get("id")), (None, 31))
+                self.assertEqual(r[1]["erro"], "Tire o CPF ou CNPJ do texto. O painel não guarda documento.")
+
     def test_pessoa_sem_loja_vai_para_consumidor(self):
         passos = [["POST", "/api/clientes/novo", {"pessoa": "Caio Prado", "email": "Caio@Exemplo.example"}], ["GET", "/api/clientes/31"]]
         py, js = os_dois(passos)
@@ -48,7 +57,9 @@ class TestClienteNovo(unittest.TestCase):
                  ({"pessoa": "Rita", "email": "MARTA@emporioaurora.example"}, "Esse e-mail já é de Empório Aurora."),
                  ({"pessoa": "Rita", "telefone": "00 90000 0101"}, "Esse telefone já é de Empório Aurora."),
                  ({"pessoa": "Rita", "loja": "emporio aurora ", "telefone": "(00) 90000-0779"}, "Empório Aurora já está cadastrada."),
-                 ({"pessoa": "Rita", "email": "rogerio@feirafina.example"}, "Esse e-mail já é de Feira Fina. Busque pelo nome."),
+                 ({"pessoa": "Rita", "email": "rogerio@feirafina.example"}, "Esse e-mail já é de Feira Fina. Veja a ficha em Clientes."),
+                 ({"pessoa": "Rita", "telefone": "ligue 00 90000-0777"}, "Telefone com DDD, como (00) 90000-0101."),
+                 ({"pessoa": "Rita", "loja": "Empório  Aurora", "telefone": "(00) 90000-0779"}, "Empório Aurora já está cadastrada."),
                  ({"pessoa": "Rita 123.456.789-09", "telefone": "(00) 90000-0779"}, "Tire o CPF ou CNPJ do texto. O painel não guarda documento.")]
         passos = [["POST", "/api/clientes/novo", c] for c, _ in casos] + [["GET", "/api/propostas"]]
         for nome, r in zip(("servidor", "demonstração"), os_dois(passos)):
@@ -57,6 +68,7 @@ class TestClienteNovo(unittest.TestCase):
                 self.assertEqual(max(c["id"] for c in r[-1]["clientes"]), 30)
                 # já é cliente: a tela oferece a proposta dele; quem pediu para não ser chamado, não (usuária de teste, 22/12)
                 self.assertEqual([x.get("cliente_id") for x in r[4:8]], [1, 1, 1, None])
+                self.assertEqual(r[9].get("cliente_id"), 1)
                 self.assertEqual(r[4]["cliente_nome"], "Empório Aurora")
 
 
