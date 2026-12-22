@@ -2072,14 +2072,14 @@ function cabecalhoFicha(f) {
       el("span", { "class": "cl-tel" }, f.telefone ? [icone("tel", 18), el("b", { text: f.telefone }),
         /* 10/12 (vendedora, 15h24): quem pediu para não ser chamado fica sem Ligar (e, desde as 17h, sem Copiar) */
         nc ? null : link("Ligar", "tel:" + f.telefone.replace(/[^\d+]/g, ""), { "class": "ligacao", k: "f-ligar", "aria-label": "Ligar para " + f.telefone, on: { click: function () { LIGOU = f.id; } } }),
-        nc ? null : el("button", { type: "button", "class": "ligacao", k: "f-copiar", "aria-label": "Copiar telefone", on: { click: function () { LIGOU = f.id; copiar(f.telefone); } } }, "Copiar")] : [icone("tel", 18), "Sem telefone"]),
+        nc ? null : el("button", { type: "button", "class": "ligacao", k: "f-copiar", "aria-label": "Copiar número " + f.telefone, on: { click: function () { LIGOU = f.id; copiar(f.telefone); } } }, "Copiar")] : [icone("tel", 18), "Sem telefone"]),
       el("span", { "class": "cl-mail" }, [icone("email", 18), el("span", { text: f.email || "Sem e-mail" })])]),
     /* sobra da tarefa 16 (usuária de teste, 12/12 04h): o Pietro, só para entrega, como segundo contato, com Ligar */
     (f.outros_contatos || []).length ? el("ul", { "class": "cl-outros", "aria-label": "Outros contatos", k: "f-outros" }, f.outros_contatos.map(function (o, i) {
       return el("li", null, [el("span", { "class": "cl-outro-tx", text: o.texto }),
         el("span", { "class": "cl-tel" }, [icone("tel", 18), el("b", { text: o.telefone }),
           nc ? null : link("Ligar", "tel:" + o.telefone.replace(/[^\d+]/g, ""), { "class": "ligacao", k: "f-outro-ligar:" + i, "aria-label": "Ligar para " + o.telefone, on: { click: function () { LIGOU = f.id; } } }),
-          nc ? null : el("button", { type: "button", "class": "ligacao", k: "f-outro-copiar:" + i, "aria-label": "Copiar telefone " + o.telefone, on: { click: function () { LIGOU = f.id; copiar(o.telefone); } } }, "Copiar")])]);
+          nc ? null : el("button", { type: "button", "class": "ligacao", k: "f-outro-copiar:" + i, "aria-label": "Copiar número " + o.telefone, on: { click: function () { LIGOU = f.id; copiar(o.telefone); } } }, "Copiar")])]);
     })) : null,
     el("div", { "class": "cl-etapa" }, [
       nc ? el("span", { "class": "selo-etapa", k: "f-nao-chamar", text: "Pediu para não ser chamado" }) : el("span", { "class": "selo-etapa", text: f.encerrado ? "Não chamar" : f.etapa }),

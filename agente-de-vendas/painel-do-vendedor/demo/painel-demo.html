@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lhQ0okSDFAlVVW85gjRHhsYBBHXri1aZFlzW5qYFI7s='; style-src 'sha256-NqFwt4HldKchEVUrIo9ID0r6l+WGGiHJPgqumT8KvlI='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SYjxYpdEMo4vJxtPsN1pxxS0zX4O3m0uSrsEBhIjr18='; style-src 'sha256-NqFwt4HldKchEVUrIo9ID0r6l+WGGiHJPgqumT8KvlI='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -6856,14 +6856,14 @@ function cabecalhoFicha(f) {
       el("span", { "class": "cl-tel" }, f.telefone ? [icone("tel", 18), el("b", { text: f.telefone }),
         /* 10/12 (vendedora, 15h24): quem pediu para não ser chamado fica sem Ligar (e, desde as 17h, sem Copiar) */
         nc ? null : link("Ligar", "tel:" + f.telefone.replace(/[^\d+]/g, ""), { "class": "ligacao", k: "f-ligar", "aria-label": "Ligar para " + f.telefone, on: { click: function () { LIGOU = f.id; } } }),
-        nc ? null : el("button", { type: "button", "class": "ligacao", k: "f-copiar", "aria-label": "Copiar telefone", on: { click: function () { LIGOU = f.id; copiar(f.telefone); } } }, "Copiar")] : [icone("tel", 18), "Sem telefone"]),
+        nc ? null : el("button", { type: "button", "class": "ligacao", k: "f-copiar", "aria-label": "Copiar número " + f.telefone, on: { click: function () { LIGOU = f.id; copiar(f.telefone); } } }, "Copiar")] : [icone("tel", 18), "Sem telefone"]),
       el("span", { "class": "cl-mail" }, [icone("email", 18), el("span", { text: f.email || "Sem e-mail" })])]),
     /* sobra da tarefa 16 (usuária de teste, 12/12 04h): o Pietro, só para entrega, como segundo contato, com Ligar */
     (f.outros_contatos || []).length ? el("ul", { "class": "cl-outros", "aria-label": "Outros contatos", k: "f-outros" }, f.outros_contatos.map(function (o, i) {
       return el("li", null, [el("span", { "class": "cl-outro-tx", text: o.texto }),
         el("span", { "class": "cl-tel" }, [icone("tel", 18), el("b", { text: o.telefone }),
           nc ? null : link("Ligar", "tel:" + o.telefone.replace(/[^\d+]/g, ""), { "class": "ligacao", k: "f-outro-ligar:" + i, "aria-label": "Ligar para " + o.telefone, on: { click: function () { LIGOU = f.id; } } }),
-          nc ? null : el("button", { type: "button", "class": "ligacao", k: "f-outro-copiar:" + i, "aria-label": "Copiar telefone " + o.telefone, on: { click: function () { LIGOU = f.id; copiar(o.telefone); } } }, "Copiar")])]);
+          nc ? null : el("button", { type: "button", "class": "ligacao", k: "f-outro-copiar:" + i, "aria-label": "Copiar número " + o.telefone, on: { click: function () { LIGOU = f.id; copiar(o.telefone); } } }, "Copiar")])]);
     })) : null,
     el("div", { "class": "cl-etapa" }, [
       nc ? el("span", { "class": "selo-etapa", k: "f-nao-chamar", text: "Pediu para não ser chamado" }) : el("span", { "class": "selo-etapa", text: f.encerrado ? "Não chamar" : f.etapa }),
