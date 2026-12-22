@@ -104,6 +104,36 @@ def juntada(b, falhas):
         falhas.append("juntada: requisições para fora: %s" % fora)
 
 
+def sem_telefone(b, falhas):
+    """Sobra do revisor (20/12): sem telefone não há mensagem pronta; tocar na cobrança abre a ficha (seFalhar)."""
+    c = contexto(b, False)
+    pg = c.new_page()
+    erros, fora = vigiar(pg, "file://")
+    pg.goto(DEMO + "#/hoje")
+    pg.wait_for_selector("[data-k=topo-fechar]")
+    pg.evaluate(ENVIAR, "2027-01-30")
+    pg.evaluate(RELOGIO, 7)
+    pg.evaluate("""() => { const k = Object.keys(localStorage).find(c => c.startsWith('vendas-em-dia:demo'));
+        const s = JSON.parse(localStorage.getItem(k)); s.t.contatos.filter(c => c.id === 12)[0].telefone = '';
+        localStorage.setItem(k, JSON.stringify(s)); }""")
+    pg.reload()
+    pg.wait_for_selector("[data-k=topo-fechar]")
+    pg.evaluate("() => { location.hash = '#/hoje/b-propostas'; }")
+    pg.wait_for_selector(LINHA)
+    pg.click("#itens-b-propostas [data-k^='abre:']")
+    try:
+        pg.wait_for_function("() => location.hash === '#/clientes/12'", timeout=5000)
+    except Exception:
+        falhas.append("sem telefone: tocar na cobrança não abriu a ficha (%s)" % pg.evaluate("location.hash"))
+    if pg.locator("[data-k=wa-texto]").count():
+        falhas.append("sem telefone: abriu a mensagem pronta sem telefone")
+    c.close()
+    if erros:
+        falhas.append("sem telefone: erros no console: %s" % erros)
+    if fora:
+        falhas.append("sem telefone: requisições para fora: %s" % fora)
+
+
 def principal():
     import gerar_demo
     gerar_demo.gerar()
@@ -113,6 +143,7 @@ def principal():
         for largura in (320, 390, 1280):
             rodar(b, largura, falhas)
         juntada(b, falhas)
+        sem_telefone(b, falhas)
         b.close()
     if falhas:
         print("\n".join(falhas))
