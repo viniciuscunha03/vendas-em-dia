@@ -551,7 +551,17 @@ function listaFiltrada(D) {
 function contador(D, tipo, classe, rot, n, extra) {
   var ativo = H.filtro === tipo;
   return el("button", { type: "button", "class": "conta " + classe + (ativo ? " ativo" : ""), "aria-pressed": ativo ? "true" : "false", k: "conta-" + tipo,
-    on: { click: function () { H.filtro = ativo ? null : tipo; pintar(); } } }, [el("span", { "class": "n" }, [String(n), extra || null]), el("span", { "class": "r", text: rot })]);
+    on: { click: function () {
+      H.filtro = ativo ? null : tipo;
+      /* usuária de teste (22/12): tocou em Feito, e a lista ficava embaixo do cartão Agora, tapada pelo aviso do Mandei.
+         A tela vai até a lista, e o aviso, já lido, sai */
+      pintar().then(function () {
+        var s = document.querySelector("section.filtro"), t = document.getElementById("torrada");
+        if (!s || !H.filtro) return;
+        if (t && !t.hidden) { t.hidden = true; clearTimeout(TORRADA_T); }
+        s.scrollIntoView({ block: "start" });
+      });
+    } } }, [el("span", { "class": "n" }, [String(n), extra || null]), el("span", { "class": "r", text: rot })]);
 }
 function fichaCurta(cid) {
   var resumo = el("summary", { k: "ficha-curta" }, "Ficha do cliente");
