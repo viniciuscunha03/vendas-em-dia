@@ -1190,8 +1190,11 @@ function listaFiltrada(D) {
     return f === "feito" ? (it.estado === "feito" || it.estado === "sem_resposta") : (it.estado === "pendente" && it.prioridade === f);
   });
   var titulo = { urgente: "Só urgentes", hoje: "Só de hoje", se_der_tempo: "Só se der tempo", feito: "Já feitos" }[f] + ": " + (f === "feito" ? D.conta.feito + (D.conta.tentou ? ". Tentou contato: " + D.conta.tentou : "") : its.length);
+  var aviso = H.avisoNaLista ? avisoNoFluxo("", "filtro-aviso") : null;
+  if (!aviso) H.avisoNaLista = false;
   return el("section", { "class": "filtro", "aria-label": titulo }, [
-    el("div", { "class": "filtro-cab" }, [el("span", { text: titulo }), el("button", { type: "button", "class": "ligacao", k: "filtro-sair", on: { click: function () { H.filtro = null; pintar(); } } }, "Ver tudo")]),
+    el("div", { "class": "filtro-cab" }, [el("span", { text: titulo }), el("button", { type: "button", "class": "ligacao", k: "filtro-sair", on: { click: function () { H.avisoNaLista = false; H.filtro = null; pintar(); } } }, "Ver tudo")]),
+    aviso,
     its.length ? el("ul", { "class": "itens" }, its.map(function (it) {
       var b = D.blocoDe(it);
       var li = linhaItem(D, it);
@@ -1207,13 +1210,9 @@ function contador(D, tipo, classe, rot, n, extra) {
     on: { click: function () {
       H.filtro = ativo ? null : tipo;
       /* usuária de teste (22/12): tocou em Feito, e a lista ficava embaixo do cartão Agora, tapada pelo aviso do Mandei.
-         A tela vai até a lista, e o aviso, já lido, sai */
-      pintar().then(function () {
-        var s = document.querySelector("section.filtro"), t = document.getElementById("torrada");
-        if (!s || !H.filtro) return;
-        if (t && !t.hidden) { t.hidden = true; clearTimeout(TORRADA_T); }
-        s.scrollIntoView({ block: "start" });
-      });
+         A tela vai até a lista, e o aviso entra nela com o Desfazer, que no celular é o único (revisor, 22/12) */
+      H.avisoNaLista = !!H.filtro;
+      pintar().then(function () { var s = document.querySelector("section.filtro"); if (s && H.filtro) s.scrollIntoView({ block: "start" }); });
     } } }, [el("span", { "class": "n" }, [String(n), extra || null]), el("span", { "class": "r", text: rot })]);
 }
 function fichaCurta(cid) {

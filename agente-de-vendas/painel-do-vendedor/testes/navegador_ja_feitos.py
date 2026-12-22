@@ -43,9 +43,18 @@ def rodar(b, largo, falhas):
         return e && e.closest('section.filtro') ? '' : 'tapada por ' + (e ? e.id || e.className : 'nada'); }""")
     if livre:
         falhas.append("%s: a lista Já feitos não ficou à vista: %s" % (nome, livre))
+    # revisor (22/12): no celular o Desfazer do aviso é o único; ele entra na lista e continua funcionando
+    if not pg.locator("section.filtro [data-k=filtro-aviso-desfazer]").is_visible():
+        falhas.append("%s: o Desfazer do Mandei sumiu" % nome)
     texto = pg.inner_text("section.filtro")
     if "Cobrada hoje: cobrança 1 de 3" not in texto:
         falhas.append("%s: a linha em Já feitos não diz qual cobrança foi: %r" % (nome, texto[:200]))
+    pg.click("section.filtro [data-k=filtro-aviso-desfazer]")
+    pg.wait_for_timeout(800)
+    if "Desfeito" not in pg.locator("#torrada").inner_text():
+        falhas.append("%s: o Desfazer da lista não desfez: %r" % (nome, pg.locator("#torrada").inner_text()))
+    if "Cobrada hoje" in pg.inner_text("main"):
+        falhas.append("%s: depois do Desfazer, a cobrança continua feita" % nome)
     pg.click("[data-k=filtro-sair]")
     pg.wait_for_selector("section.filtro", state="detached")
     c.close()
