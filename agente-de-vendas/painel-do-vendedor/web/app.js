@@ -1228,7 +1228,7 @@ function fichaCurta(cid) {
          chamado fica sem os dois, como na ficha */
       f.telefone && !(f.nao_chamar || f.pode_ligar === false) ? el("div", { "class": "proximo" }, [el("div", { "class": "tx" }, [el("div", { "class": "nota", text: "Telefone" }), el("b", { text: f.telefone })]),
         link("Ligar", "tel:" + f.telefone.replace(/[^\d+]/g, ""), { "class": "bt quieto pequeno", k: "ligar-tel", "aria-label": "Ligar para " + f.telefone, on: { click: function () { LIGOU = f.id; } } }),
-        botao("Copiar número", { "class": "bt quieto pequeno", k: "copiar-tel" }, function () { LIGOU = f.id; copiar(f.telefone); })]) : null,
+        botao("Copiar", { "class": "bt quieto pequeno", k: "copiar-tel", "aria-label": "Copiar número " + f.telefone }, function () { LIGOU = f.id; copiar(f.telefone); })]) : null,
       el("dl", { "class": "dl" }, [
         el("dt", { text: "Próximo" }), el("dd", { text: f.proximo_passo ? f.proximo_passo + (f.proximo_rotulo ? ", " + f.proximo_rotulo.toLowerCase() : "") : f.espera_proposta ? linhaEspera(f.espera_proposta) : "Sem próximo passo" }),
         el("dt", { text: "Pedidos" }), el("dd", { text: f.pedidos.ultimo ? "Último em " + f.pedidos.ultimo.data_rotulo + ", " + f.pedidos.ultimo.valor_rotulo + ". " + plural(f.pedidos.quantidade, "pedido", "pedidos") + " em 12 meses." : "Nenhum pedido no Bling." }),
@@ -1239,14 +1239,15 @@ function fichaCurta(cid) {
   }, function () { limpar(dentro); });
   return caixa;
 }
-/* celular (pedido da vendedora, 09/12 18h): só o telefone do cliente do Agora e Copiar número, numa linha */
+/* celular (pedido da vendedora, 09/12 18h): só o telefone do cliente do Agora e Copiar, numa linha. Usuária de teste (21/12):
+   "Copiar" na ficha e "Copiar número" aqui pareciam coisas diferentes; o nome é um só, o da ficha, que cabe ao lado do Ligar */
 function linhaTelefone(cid) {
   var caixa = el("div", { "class": "tel-curto", hidden: true });
   api("GET", "/api/clientes/" + cid).then(function (f) {
     if (!f.telefone || f.nao_chamar || f.pode_ligar === false) return;
     junta(caixa, [el("span", null, [el("span", { "class": "nota", text: f.nome ? "Telefone de " + f.nome : "Telefone" }), el("b", { text: f.telefone })]),
       link("Ligar", "tel:" + f.telefone.replace(/[^\d+]/g, ""), { "class": "bt quieto pequeno", k: "ligar-tel", "aria-label": "Ligar para " + f.telefone, on: { click: function () { LIGOU = f.id; } } }),
-      botao("Copiar número", { "class": "bt quieto pequeno", k: "copiar-tel" }, function () { LIGOU = f.id; copiar(f.telefone); })]);
+      botao("Copiar", { "class": "bt quieto pequeno", k: "copiar-tel", "aria-label": "Copiar número " + f.telefone }, function () { LIGOU = f.id; copiar(f.telefone); })]);
     caixa.hidden = false;
   }, function () {});
   return caixa;

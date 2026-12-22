@@ -61,6 +61,7 @@ def rodar(b, largo, falhas):
         pg.click("[data-k=dica-pular]")
     pg.wait_for_timeout(300)
     tel = pg.locator("[data-k=copiar-tel]")
+    conferir(tel.first.inner_text() == "Copiar", "Tarefas diz %r, e a ficha diz Copiar" % tel.first.inner_text())
     vis = [i for i in range(tel.count()) if tel.nth(i).is_visible()]
     conferir(vis, "Tarefas sem Copiar número visível")
     if vis:
@@ -85,6 +86,8 @@ def rodar(b, largo, falhas):
     conferir(como_foi() == "whatsapp", "sem tocar em nada, o Registrar contato não veio em WhatsApp")
     fechar()
     ficha(4)
+    # usuária de teste (21/12): "Copiar" na ficha e "Copiar número" em Tarefas pareciam coisas diferentes; o nome é um só
+    conferir(pg.inner_text("[data-k=f-copiar]") == "Copiar", "a ficha diz %r" % pg.inner_text("[data-k=f-copiar]"))
     pg.click("[data-k=f-copiar]")
     v = como_foi()
     conferir(v == "ligacao", "depois de Copiar o telefone, o Registrar contato veio em %s, e não em Ligação" % v)
