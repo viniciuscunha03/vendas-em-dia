@@ -3188,7 +3188,17 @@
   function telefoneValido(t) {
     t = String(t == null ? "" : t).trim();
     if (t && (t.length > 30 || !/^[\d\s()+-]+$/.test(t) || [10, 11].indexOf(soDigitos(t).length) < 0)) throw new Erro("Telefone com DDD, como (00) 90000-0101.");
+    if (t.indexOf("(") < 0 && pareceCpf(soDigitos(t))) throw new Erro("Este número parece um CPF, e o painel não guarda CPF. Se é telefone, escreva o DDD entre parênteses, como (00) 90000-0101.");  /* igual ao servidor (tarefa 19, etapa 8) */
     return t;
+  }
+  function pareceCpf(d) {  /* igual a parece_cpf */
+    if (d.length !== 11 || /^(\d)\1+$/.test(d)) return false;
+    for (var n = 9; n <= 10; n++) {
+      var soma = 0;
+      for (var i = 0; i < n; i++) soma += parseInt(d[i], 10) * (n + 1 - i);
+      if ((soma * 10 % 11) % 10 !== parseInt(d[n], 10)) return false;
+    }
+    return true;
   }
   function emailValido(t) {
     t = limpo(t, 120, false, "e-mail").toLowerCase();

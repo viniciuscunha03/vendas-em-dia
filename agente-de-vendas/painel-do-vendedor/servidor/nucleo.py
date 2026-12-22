@@ -343,7 +343,21 @@ def telefone_valido(t):
     t = str(t if t is not None else "").strip()
     if t and (len(t) > 30 or not re.match(r"^[\d\s()+-]+$", t, re.ASCII) or len(so_digitos(t)) not in (10, 11)):
         raise Erro("Telefone com DDD, como (00) 90000-0101.")
+    if "(" not in t and parece_cpf(so_digitos(t)):  # tarefa 19, etapa 8 (auditor, 22/12)
+        raise Erro("Este número parece um CPF, e o painel não guarda CPF. Se é telefone, escreva o DDD entre parênteses, como (00) 90000-0101.")
     return t
+
+
+def parece_cpf(d):
+    """11 números com os dois dígitos de conferência de CPF certos. Telefone escrito com o DDD entre parênteses passa sempre.
+    Igual na demonstração (pareceCpf)."""
+    if len(d) != 11 or len(set(d)) == 1:
+        return False
+    for n in (9, 10):
+        soma = sum(int(d[i]) * (n + 1 - i) for i in range(n))
+        if (soma * 10 % 11) % 10 != int(d[n]):
+            return False
+    return True
 
 
 def copia_do_evento(titulo, local):

@@ -75,3 +75,25 @@ class TestClienteNovo(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def _com_digitos_de_cpf(base):
+    """Os dois dígitos de conferência de CPF calculados aqui, sobre uma base fictícia: nenhum número de documento escrito."""
+    d = base
+    for n in (9, 10):
+        d += str(sum(int(d[i]) * (n + 1 - i) for i in range(n)) * 10 % 11 % 10)
+    return d
+
+
+class TestTelefoneParecidoComCpf(unittest.TestCase):
+    def test_onze_numeros_com_conferencia_de_cpf_pedem_o_ddd_entre_parenteses(self):
+        """Tarefa 19, etapa 8 (auditor, 22/12): 11 números seguidos que fecham a conta do CPF são recusados; escrito como
+        telefone, com o DDD entre parênteses, passa. Servidor e demonstração iguais."""
+        numero = _com_digitos_de_cpf("009000001")
+        passos = [["POST", "/api/clientes/novo", {"pessoa": "Lia Rocha", "telefone": numero}],
+                  ["POST", "/api/clientes/novo", {"pessoa": "Lia Rocha", "telefone": "(%s) %s-%s" % (numero[:2], numero[2:7], numero[7:])}]]
+        for nome, r in zip(("servidor", "demonstração"), os_dois(passos)):
+            with self.subTest(nome):
+                self.assertEqual(r[0].get("erro"), "Este número parece um CPF, e o painel não guarda CPF. Se é telefone, "
+                                                   "escreva o DDD entre parênteses, como (00) 90000-0101.")
+                self.assertIsNone(r[1].get("erro"))

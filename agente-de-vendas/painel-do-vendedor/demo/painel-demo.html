@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LT7rZGgNwfenlU/cqYzQBITmfk7Eywh/ZTNH8OVLZb4='; style-src 'sha256-eQaKXs8NCluLC3MbWm1Dkk8CEhTURd2q9jjrFb61sUQ='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Qs6yk3PnXKvWgTEVcLQ2RS1gubyjcBFEbpANQYoG65k='; style-src 'sha256-eQaKXs8NCluLC3MbWm1Dkk8CEhTURd2q9jjrFb61sUQ='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -4556,7 +4556,17 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
   function telefoneValido(t) {
     t = String(t == null ? "" : t).trim();
     if (t && (t.length > 30 || !/^[\d\s()+-]+$/.test(t) || [10, 11].indexOf(soDigitos(t).length) < 0)) throw new Erro("Telefone com DDD, como (00) 90000-0101.");
+    if (t.indexOf("(") < 0 && pareceCpf(soDigitos(t))) throw new Erro("Este número parece um CPF, e o painel não guarda CPF. Se é telefone, escreva o DDD entre parênteses, como (00) 90000-0101.");  /* igual ao servidor (tarefa 19, etapa 8) */
     return t;
+  }
+  function pareceCpf(d) {  /* igual a parece_cpf */
+    if (d.length !== 11 || /^(\d)\1+$/.test(d)) return false;
+    for (var n = 9; n <= 10; n++) {
+      var soma = 0;
+      for (var i = 0; i < n; i++) soma += parseInt(d[i], 10) * (n + 1 - i);
+      if ((soma * 10 % 11) % 10 !== parseInt(d[n], 10)) return false;
+    }
+    return true;
   }
   function emailValido(t) {
     t = limpo(t, 120, false, "e-mail").toLowerCase();
