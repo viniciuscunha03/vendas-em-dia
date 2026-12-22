@@ -1,0 +1,64 @@
+"""Decisão do Vini (21/12): quem ainda não é cliente pode receber proposta, cadastrado no painel. A Nova proposta cadastra
+a pessoa (e a loja, se tiver) e abre a montagem. Servidor e demonstração dão o mesmo resultado."""
+import unittest
+
+from testes.test_ficha_combinado import js_passos, py_passos
+
+# a base fictícia tem 30 contatos: o cadastrado ganha o 31
+LOJA = {"pessoa": "Rita Campos", "loja": "Mercearia do Largo", "telefone": "(00) 90000-0777", "email": "rita@largo.example"}
+
+
+def os_dois(passos):
+    return py_passos(passos), js_passos(passos)
+
+
+class TestClienteNovo(unittest.TestCase):
+    def test_loja_nova_entra_em_novo_contato_e_aparece_na_nova_proposta(self):
+        passos = [["POST", "/api/clientes/novo", LOJA], ["GET", "/api/propostas"], ["GET", "/api/funil"],
+                  ["POST", "/api/clientes/31/proposta/calcular", {"itens": []}], ["POST", "/api/desfazer", {}], ["GET", "/api/propostas"]]
+        for nome, r in zip(("servidor", "demonstração"), os_dois(passos)):
+            with self.subTest(nome):
+                self.assertEqual((r[0]["id"], r[0]["mensagem"], r[0]["desfazer"]), (31, "Cliente cadastrado: Mercearia do Largo", True))
+                self.assertIn({"id": 31, "nome": "Mercearia do Largo", "pessoa": "Rita Campos"}, r[1]["clientes"])
+                self.assertTrue(r[3].get("ok", True), r[3])
+                self.assertNotIn(31, [c["id"] for c in r[5]["clientes"]])
+
+    def test_as_outras_telas_abrem_com_o_cliente_novo(self):
+        telas = ["/api/inicio", "/api/hoje", "/api/clientes", "/api/clientes/31", "/api/funil", "/api/numeros"]
+        py, js = os_dois([["POST", "/api/clientes/novo", LOJA]] + [["GET", t] for t in telas])
+        for nome, r in (("servidor", py), ("demonstração", js)):
+            with self.subTest(nome):
+                self.assertEqual([x.get("erro") for x in r[1:]], [None] * len(telas))
+                self.assertTrue(any(x["id"] == 31 for x in r[3]["clientes"]))
+        self.assertEqual(py[4]["nome"], js[4]["nome"])
+
+    def test_pessoa_sem_loja_vai_para_consumidor(self):
+        passos = [["POST", "/api/clientes/novo", {"pessoa": "Caio Prado", "email": "Caio@Exemplo.example"}], ["GET", "/api/clientes/31"]]
+        py, js = os_dois(passos)
+        self.assertEqual(py[0]["mensagem"], "Cliente cadastrado: Caio Prado")
+        self.assertEqual(py[0], js[0])
+        for f in (py[1], js[1]):
+            self.assertEqual(f["nome"], "Caio Prado")
+
+    def test_recusa_o_que_falta_ou_ja_existe(self):
+        casos = [({"loja": "X", "telefone": "(00) 90000-0778"}, "Preencha o nome da pessoa."),
+                 ({"pessoa": "Rita"}, "Preencha o telefone ou o e-mail, para mandar a proposta."),
+                 ({"pessoa": "Rita", "telefone": "9000"}, "Telefone com DDD, como (00) 90000-0101."),
+                 ({"pessoa": "Rita", "email": "rita@largo"}, "E-mail incompleto, como nome@loja.com.br."),
+                 ({"pessoa": "Rita", "email": "MARTA@emporioaurora.example"}, "Esse e-mail já é de Empório Aurora."),
+                 ({"pessoa": "Rita", "telefone": "00 90000 0101"}, "Esse telefone já é de Empório Aurora."),
+                 ({"pessoa": "Rita", "loja": "emporio aurora ", "telefone": "(00) 90000-0779"}, "Empório Aurora já está cadastrada."),
+                 ({"pessoa": "Rita", "email": "rogerio@feirafina.example"}, "Esse e-mail já é de Feira Fina. Busque pelo nome."),
+                 ({"pessoa": "Rita 123.456.789-09", "telefone": "(00) 90000-0779"}, "Tire o CPF ou CNPJ do texto. O painel não guarda documento.")]
+        passos = [["POST", "/api/clientes/novo", c] for c, _ in casos] + [["GET", "/api/propostas"]]
+        for nome, r in zip(("servidor", "demonstração"), os_dois(passos)):
+            with self.subTest(nome):
+                self.assertEqual([x.get("erro") for x in r[:-1]], [m for _, m in casos])
+                self.assertEqual(max(c["id"] for c in r[-1]["clientes"]), 30)
+                # já é cliente: a tela oferece a proposta dele; quem pediu para não ser chamado, não (usuária de teste, 22/12)
+                self.assertEqual([x.get("cliente_id") for x in r[4:8]], [1, 1, 1, None])
+                self.assertEqual(r[4]["cliente_nome"], "Empório Aurora")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -95,7 +95,7 @@ function plural(n, um, muitos) { return n + " " + (n === 1 ? um : muitos); }
 function selo(classe, texto, leitor) { return el("span", { "class": "selo " + classe }, [leitor ? el("span", { "class": "so-leitor", text: leitor + ": " }) : null, texto]); }
 
 /* ------------------------------------------------------------------ comunicação com o backend */
-function ErroApi(msg, status, recomecar) { this.message = msg; this.status = status; this.recomecar = !!recomecar; }
+function ErroApi(msg, status, recomecar, dados) { this.message = msg; this.status = status; this.recomecar = !!recomecar; this.dados = dados || {}; }
 /* revisor (15/12): o Desfazer fora do aviso (Reunião registrada e quadro Entrou agora) só vale enquanto aquela gravação
    for a última; depois de outra, ele desfaria a coisa errada. Guarda o caminho da última gravação que se desfaz. */
 var ULTIMA_GRAVACAO = "";
@@ -123,7 +123,7 @@ function pedirAoPainel(metodo, caminho, corpo) {
 }
 function trata(status, d) {
   if (status === 401 && !DEMO) { mostrarEntrada(); throw new ErroApi(d.erro || "Entre com a sua senha.", 401); }
-  if (status >= 400 || (d && d.ok === false && d.erro)) throw new ErroApi((d && d.erro) || "Não deu certo.", status, DEMO && d && d.recomecar);
+  if (status >= 400 || (d && d.ok === false && d.erro)) throw new ErroApi((d && d.erro) || "Não deu certo.", status, DEMO && d && d.recomecar, d);
   return d;
 }
 function qs(o) {

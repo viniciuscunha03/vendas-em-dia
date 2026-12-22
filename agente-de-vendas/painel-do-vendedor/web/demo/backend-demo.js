@@ -25,7 +25,7 @@
   var DESC = window.DESCRICOES_CONEXOES;
 
   /* ------------------------------------------------------------ utilidades (iguais a servidor/util.py) */
-  function Erro(m, s) { this.mensagem = m; this.status = s || 400; }
+  function Erro(m, s, extra) { this.mensagem = m; this.status = s || 400; this.extra = extra || {}; }
   function limpo(t, max, obrig, nome) {
     t = String(t == null ? "" : t).replace(/\r\n/g, "\n").trim();
     if (obrig && !t) throw new Erro("Preencha o " + nome + ".");
@@ -3126,6 +3126,41 @@
     clientes.sort(function (a, b) { var x = a.nome.toLowerCase(), y = b.nome.toLowerCase(); return x < y ? -1 : x > y ? 1 : a.id - b.id; });
     return { terminar: terminar, respondeu: respondeu, esperando: esperando, clientes: clientes };
   }
+  /* decisão do Vini (21/12): quem ainda não é cliente recebe proposta, cadastrado no painel (igual a nucleo.cliente_novo) */
+  function soDigitos(t) { return String(t || "").replace(/\D/g, ""); }
+  function telefoneValido(t) {
+    t = limpo(t, 30, false, "telefone");
+    if (t && [10, 11].indexOf(soDigitos(t).length) < 0) throw new Erro("Telefone com DDD, como (00) 90000-0101.");
+    return t;
+  }
+  function emailValido(t) {
+    t = limpo(t, 120, false, "e-mail").toLowerCase();
+    if (t && !/^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+$/.test(t)) throw new Erro("E-mail incompleto, como nome@loja.com.br.");
+    return t;
+  }
+  function jaCadastrado(frase, c) {  /* igual a nucleo._ja_cadastrado */
+    if (c && !naoChamarDe(c) && c.etapa !== "Encerrado") return new Erro(frase, 409, { cliente_id: c.id, cliente_nome: nomeCliente(c) });
+    return new Erro(frase + " Busque pelo nome.", 409);
+  }
+  function clienteNovo(c) {
+    var pessoa = limpo(c.pessoa, 80, true, "nome da pessoa"), loja = limpo(c.loja, 80, false, "nome da loja");
+    var telefone = telefoneValido(c.telefone), email = emailValido(c.email);
+    if (!telefone && !email) throw new Erro("Preencha o telefone ou o e-mail, para mandar a proposta.");
+    todos("contatos", null, porChaves("id")).forEach(function (x) {
+      if (email && x.email.toLowerCase() === email) throw jaCadastrado("Esse e-mail já é de " + nomeCliente(x) + ".", x);
+      if (telefone && soDigitos(x.telefone) === soDigitos(telefone)) throw jaCadastrado("Esse telefone já é de " + nomeCliente(x) + ".", x);
+    });
+    if (loja) todos("empresas", null, porChaves("id")).forEach(function (e) {
+      var cid = primeiro("empresa", e.id, "contato");
+      if (semAcento(e.nome).trim() === semAcento(loja)) throw jaCadastrado(e.nome + " já está cadastrada.", cid ? um("contatos", cid) : null);
+    });
+    var cid = grupo("Cliente cadastrado", function () {
+      var id = inserir("contatos", { nome: pessoa, email: email, telefone: telefone, roteiro: loja ? "lojistas" : "consumidor", etapa: "Novo contato", criado_em: agora() });
+      if (loja) associar("contato", id, "empresa", inserir("empresas", { nome: loja, segmento: "Loja", criado_em: agora() }));
+      return id;
+    });
+    return { ok: true, id: cid, desfazer: true, mensagem: "Cliente cadastrado: " + (loja || pessoa) };
+  }
   function propCliente(cid) { var c = contato(cid); if (naoChamarDe(c)) throw new Erro("Este cliente pediu para não ser chamado: sem proposta.", 409); return c; }
   function proposta(cid) {  /* igual a nucleo.proposta */
     var c = propCliente(cid);
@@ -3251,6 +3286,7 @@
     ["POST", /^\/api\/agenda\/(\d+)$/, function (q, c, i) { return mudarEvento(i, c); }],
     ["GET", /^\/api\/clientes$/, function (q) { return clientes(q.q || ""); }],
     ["GET", /^\/api\/clientes\/(\d+)$/, function (q, c, i) { return ficha(i); }],
+    ["POST", /^\/api\/clientes\/novo$/, function (q, c) { return clienteNovo(c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/tirar$/, function (q, c, i) { return tirarContato(i); }],
     ["POST", /^\/api\/clientes\/(\d+)\/registrar$/, function (q, c, i) { return registrarContato(i, c); }],
     ["POST", /^\/api\/clientes\/(\d+)\/tarefa$/, function (q, c, i) { contato(i); return criarTarefa(i, c, "Tarefa criada"); }],
@@ -3314,7 +3350,7 @@
       if (ROTAS[i][0] !== metodo) continue;
       try { return { status: 200, dados: ROTAS[i][2](consulta, copia(corpo), m[1] ? parseInt(m[1], 10) : undefined) }; }
       catch (e) {
-        if (e instanceof Erro) return { status: e.status, dados: { ok: false, erro: e.mensagem } };
+        if (e instanceof Erro) return { status: e.status, dados: Object.assign({}, e.extra, { ok: false, erro: e.mensagem }) };
         if (window.console) console.warn("Pedido inválido", e);
         /* revisor (22/12): Recomeçar só ajuda quando a demonstração abriu dados guardados de antes; sem eles, apagaria à toa */
         if (!DO_NAVEGADOR) return { status: 500, dados: { ok: false, erro: "Algo deu errado na demonstração. Tente de novo." } };

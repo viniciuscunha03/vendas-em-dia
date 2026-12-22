@@ -96,7 +96,7 @@ function plural(n, um, muitos) { return n + " " + (n === 1 ? um : muitos); }
 function selo(classe, texto, leitor) { return el("span", { "class": "selo " + classe }, [leitor ? el("span", { "class": "so-leitor", text: leitor + ": " }) : null, texto]); }
 
 /* ------------------------------------------------------------------ comunicação com o backend */
-function ErroApi(msg, status, recomecar) { this.message = msg; this.status = status; this.recomecar = !!recomecar; }
+function ErroApi(msg, status, recomecar, dados) { this.message = msg; this.status = status; this.recomecar = !!recomecar; this.dados = dados || {}; }
 /* revisor (15/12): o Desfazer fora do aviso (Reunião registrada e quadro Entrou agora) só vale enquanto aquela gravação
    for a última; depois de outra, ele desfaria a coisa errada. Guarda o caminho da última gravação que se desfaz. */
 var ULTIMA_GRAVACAO = "";
@@ -124,7 +124,7 @@ function pedirAoPainel(metodo, caminho, corpo) {
 }
 function trata(status, d) {
   if (status === 401 && !DEMO) { mostrarEntrada(); throw new ErroApi(d.erro || "Entre com a sua senha.", 401); }
-  if (status >= 400 || (d && d.ok === false && d.erro)) throw new ErroApi((d && d.erro) || "Não deu certo.", status, DEMO && d && d.recomecar);
+  if (status >= 400 || (d && d.ok === false && d.erro)) throw new ErroApi((d && d.erro) || "Não deu certo.", status, DEMO && d && d.recomecar, d);
   return d;
 }
 function qs(o) {
@@ -3938,7 +3938,7 @@ var PT = { cid: null, itens: [], frete: "", conta: null, erro: "" };
 
 function ptRecomecar(cid, p) {
   PT = { cid: cid, itens: p.itens.map(function (i) { return { codigo: i.codigo, produto: i.produto, quantidade: String(i.quantidade) }; }),
-    frete: p.conta.frete ? p.conta.frete_rotulo.replace("R$ ", "") : p.conta.frete_informado ? "0,00" : "", conta: p.conta, erro: "", produtos: p.produtos, tabela: p.tabela_em_rotulo, rascunho: p.rascunho,
+    frete: p.conta.frete ? p.conta.frete_rotulo.replace("R$ ", "") : p.conta.frete_informado ? "0,00" : "", conta: p.conta, erro: "", produtos: p.produtos, tabela: p.tabela_em_rotulo, rascunho: p.rascunho, comecouVazia: !p.itens.length,
     cond: { chegada: p.condicoes.chegada, pagamento: p.condicoes.pagamento, validade: p.condicoes.validade }, falta: p.falta, texto: p.texto };
 }
 function quandoRascunho(r) { return /^\d{2}:\d{2}$/.test(r) ? "às " + r : /^\d/.test(r) ? "em " + r : r.toLowerCase(); }
@@ -4022,7 +4022,7 @@ function telaProposta(f) {
   var ja = {}; PT.itens.forEach(function (i) { ja[i.codigo] = 1; });
   var faltam = (PT.produtos || []).filter(function (p) { return !ja[p.codigo]; });
   var escolha = el("select", { k: "pt-produto", "aria-label": "Produto para acrescentar" },
-    [el("option", { value: "", text: "Outro produto" })].concat(faltam.map(function (p) { return el("option", { value: p.codigo, text: p.produto + ", " + p.preco_rotulo }); })));
+    [el("option", { value: "", text: PT.itens.length ? "Outro produto" : "Escolha o produto" })].concat(faltam.map(function (p) { return el("option", { value: p.codigo, text: p.produto + ", " + p.preco_rotulo }); })));
   var frete = el("input", { type: "text", inputmode: "decimal", k: "pt-frete", value: PT.frete, placeholder: "0 se for grátis", autocomplete: "off" });
   frete.addEventListener("change", function () { PT.frete = frete.value.trim(); PT.mudou = true; ptRecalcular(); });
   var p = f.problema_aberto;
@@ -4030,7 +4030,9 @@ function telaProposta(f) {
     p && p.texto ? el("div", { "class": "prob-f", k: "pt-problema" }, [el("p", { "class": "r" }, [icone("alerta", 14), el("span", { text: "Problema aberto: resolva antes de vender" })]),
       el("p", { "class": "tx-prob", text: p.texto })]) : null,
     el("p", { "class": "nota", k: "pt-origem", text: (PT.tabela ? "Preços da tabela de " + PT.tabela + ". " : "Sem tabela de preços. ") +
-      (PT.rascunho ? "Rascunho guardado " + quandoRascunho(PT.rascunho.salvo_em_rotulo) + "." : "Começa pelo que o cliente compra.") }),
+      (PT.rascunho ? "Rascunho guardado " + quandoRascunho(PT.rascunho.salvo_em_rotulo) + "." :
+        /* usuária de teste (22/12): cliente novo nunca comprou; a frase do que ele compra não faz sentido */
+        PT.comecouVazia ? "Escolha os produtos abaixo." : "Começa pelo que o cliente compra.") }),
     /* revisor (18/12): mudança que ainda não foi guardada não pode parecer guardada */
     PT.mudou ? el("p", { "class": "pt-aviso", k: "pt-mudou", role: "status", text: "Você mudou a proposta e ainda não guardou." }) : null,
     el("section", { "class": "bloco-f", "aria-label": "Itens da proposta" }, [
@@ -4098,8 +4100,34 @@ function folhaNovaProposta(clientes) {
   }
   q.addEventListener("input", mostrar);
   abrirFolha("Nova proposta", [campo("Para qual cliente?", q, "np-q"), res,
-    el("p", { "class": "nota", text: "Quem pediu para não ser chamado não aparece aqui." })]);
+    el("p", { "class": "nota", text: "Quem pediu para não ser chamado não aparece aqui." }),
+    botao([icone("clientes", 18), "Ainda não é cliente: cadastrar"], { "class": "bt contorno", k: "np-cadastrar" }, function () { folhaClienteNovo(q.value.trim()); })]);
   mostrar();
+}
+/* decisão do Vini (21/12): quem ainda não é cliente também recebe proposta. Pede só o que a proposta usa; o nome digitado
+   na busca já vem no campo da loja (a maior parte das propostas é para lojistas). Cadastrou, abre a montagem da proposta, com Desfazer no aviso. */
+function folhaClienteNovo(nome) {
+  function entrada(k, tipo, extra) { return el("input", Object.assign({ type: tipo, k: k, autocomplete: "off" }, extra || {})); }
+  var loja = entrada("cn-loja", "text", { value: nome || "" }), pessoa = entrada("cn-pessoa", "text");
+  var tel = entrada("cn-tel", "tel", { inputmode: "tel", placeholder: "(00) 90000-0000" }), email = entrada("cn-email", "email", { inputmode: "email" });
+  var erro = erroCampo();
+  var ok = botao("Cadastrar e montar a proposta", { "class": "bt cheio", k: "cn-ok" }, function () {
+    ok.disabled = true; erro.textContent = "";
+    api("POST", "/api/clientes/novo", { pessoa: pessoa.value, loja: loja.value, telefone: tel.value, email: email.value }).then(function (r) {
+      fecharFolha();
+      location.hash = "#/proposta/" + r.id;
+      avisar(r.mensagem, true);
+    }, function (e) {
+      ok.disabled = false; erro.textContent = e.message;
+      /* usuária de teste (22/12): já é cliente; a proposta dele fica a um toque, sem voltar à busca */
+      limpar(jaE);
+      if (e.dados && e.dados.cliente_id) jaE.appendChild(botao("Montar a proposta de " + e.dados.cliente_nome, { "class": "bt contorno", k: "cn-ja" },
+        function () { fecharFolha(); location.hash = "#/proposta/" + e.dados.cliente_id; }));
+    });
+  });
+  var jaE = el("div", { k: "cn-ja-lugar" });
+  abrirFolha("Cliente novo", [campo("Loja (em branco, se for pessoa)", loja), campo("Nome da pessoa", pessoa), campo("Telefone", tel), campo("E-mail", email),
+    el("p", { "class": "nota", text: "Telefone ou e-mail: basta um, para mandar a proposta." }), erro, jaE, ok]);
 }
 TELAS.propostas = function () {
   return api("GET", "/api/propostas").then(function (r) {

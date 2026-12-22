@@ -20,10 +20,11 @@ _DATA = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 class Erro(Exception):
     """Erro mostrado ao vendedor, em linguagem de gente."""
 
-    def __init__(self, mensagem, status=400):
+    def __init__(self, mensagem, status=400, extra=None):
         super().__init__(mensagem)
         self.mensagem = mensagem
         self.status = status
+        self.extra = extra or {}  # o que a tela precisa para oferecer a saída (por exemplo, o cliente que já existe)
 
 
 def tem_documento(texto):

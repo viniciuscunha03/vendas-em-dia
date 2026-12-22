@@ -320,6 +320,25 @@ def texto_retornos(r, ant, periodo_ant):
     return frase + " %s: %s" % (periodo_ant, ("%d%%." % u.porcentagem(ant[0], ant[1])) if ant[1] else "nenhum venceu.")
 
 
+def so_digitos(t):
+    return re.sub(r"\D", "", str(t or ""))
+
+
+def telefone_valido(t):
+    """Telefone com DDD: 10 ou 11 números, como (00) 90000-0101. Igual na demonstração."""
+    t = u.limpo(t, 30, nome="telefone")
+    if t and len(so_digitos(t)) not in (10, 11):
+        raise Erro("Telefone com DDD, como (00) 90000-0101.")
+    return t
+
+
+def email_valido(t):
+    t = u.limpo(t, 120, nome="e-mail").lower()
+    if t and not re.match(r"^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+$", t):
+        raise Erro("E-mail incompleto, como nome@loja.com.br.")
+    return t
+
+
 class Painel(Reunioes):
     def __init__(self, registro, conectores, sugestoes, ficticios, config, relogio=None, demo=False):
         self.reg = registro
@@ -1790,6 +1809,42 @@ class Painel(Reunioes):
         clientes = sorted(({"id": c["id"], "nome": self.nome_cliente(c), "pessoa": c["nome"]} for c in livres.values()),
                           key=lambda x: (x["nome"].lower(), x["id"]))
         return {"terminar": terminar, "respondeu": respondeu, "esperando": esperando, "clientes": clientes}
+
+    def cliente_novo(self, corpo):
+        """Decisão do Vini (21/12): quem ainda não é cliente pode receber proposta, cadastrado no painel. Pede só o que a
+        proposta usa: o nome da pessoa, a loja (se for loja) e um jeito de mandar (telefone ou e-mail). Entra em Novo contato,
+        no funil de lojistas se tem loja, senão no de consumidor. Recusa quem já está cadastrado, para não virar dois. Igual na
+        demonstração (clienteNovo)."""
+        pessoa = u.limpo(corpo.get("pessoa"), 80, True, "nome da pessoa")
+        loja = u.limpo(corpo.get("loja"), 80, nome="nome da loja")
+        telefone, email = telefone_valido(corpo.get("telefone")), email_valido(corpo.get("email"))
+        if not telefone and not email:
+            raise Erro("Preencha o telefone ou o e-mail, para mandar a proposta.")
+        for c in self.reg.todos("contatos", ordem="id"):
+            if email and c["email"].lower() == email:
+                raise self._ja_cadastrado("Esse e-mail já é de %s." % self.nome_cliente(c), c)
+            if telefone and so_digitos(c["telefone"]) == so_digitos(telefone):
+                raise self._ja_cadastrado("Esse telefone já é de %s." % self.nome_cliente(c), c)
+        if loja:
+            for e in self.reg.todos("empresas", ordem="id"):
+                if u.sem_acento(e["nome"]).strip() == u.sem_acento(loja):
+                    cid = self.reg.primeiro("empresa", e["id"], "contato")
+                    raise self._ja_cadastrado("%s já está cadastrada." % e["nome"], self.reg.um("contatos", cid) if cid else None)
+        with self.reg.grupo("Cliente cadastrado"):
+            cid = self.reg.inserir("contatos", {"nome": pessoa, "email": email, "telefone": telefone,
+                                                "roteiro": "lojistas" if loja else "consumidor", "etapa": "Novo contato",
+                                                "criado_em": self.agora()})
+            if loja:
+                eid = self.reg.inserir("empresas", {"nome": loja, "segmento": "Loja", "criado_em": self.agora()})
+                self.reg.associar("contato", cid, "empresa", eid)
+        return {"ok": True, "id": cid, "desfazer": True, "mensagem": "Cliente cadastrado: " + (loja or pessoa)}
+
+    def _ja_cadastrado(self, frase, c):
+        """Usuária de teste (22/12): quem já é cliente ganha a saída para a proposta dele, ali mesmo; quem pediu para não ser
+        chamado ou está encerrado, não (como na Nova proposta)."""
+        if c and not self.nao_chamar(c) and c["etapa"] != "Encerrado":
+            return Erro(frase, 409, {"cliente_id": c["id"], "cliente_nome": self.nome_cliente(c)})
+        return Erro(frase + " Busque pelo nome.", 409)
 
     def _passo_vencido(self, cid):
         """Usuária de teste (17/12): respondeu o e-mail da Loja Ninho e, no dia seguinte, foi cobrada do retorno que era aquele

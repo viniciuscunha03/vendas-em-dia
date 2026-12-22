@@ -29,6 +29,7 @@ ROTAS = [
     ("POST", r"/api/agenda/(\d+)", lambda p, q, c, i: p.mudar_evento(i, c)),
     ("GET", r"/api/clientes", lambda p, q, c: p.clientes(q.get("q", ""))),
     ("GET", r"/api/clientes/(\d+)", lambda p, q, c, i: p.ficha(i)),
+    ("POST", r"/api/clientes/novo", lambda p, q, c: p.cliente_novo(c)),
     ("POST", r"/api/clientes/(\d+)/registrar", lambda p, q, c, i: p.registrar_contato(i, c)),
     ("POST", r"/api/clientes/(\d+)/tirar", lambda p, q, c, i: p.tirar_contato(i)),
     ("POST", r"/api/clientes/(\d+)/tarefa", lambda p, q, c, i: p.tarefa_do_cliente(i, c)),
@@ -97,7 +98,7 @@ def tratar(painel, metodo, caminho, consulta=None, corpo=None):
             with painel.reg.trava:
                 return 200, f(painel, consulta, corpo, *[int(g) for g in r.groups()])
         except Erro as e:
-            return e.status, {"ok": False, "erro": e.mensagem}
+            return e.status, dict(e.extra, ok=False, erro=e.mensagem)
         except (ValueError, TypeError, KeyError, AttributeError):
             traceback.print_exc(file=sys.stderr)
             return 400, {"ok": False, "erro": "Pedido inválido."}

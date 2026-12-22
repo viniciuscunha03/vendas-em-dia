@@ -309,7 +309,7 @@ button.h{border-radius:var(--raio);width:100%;text-align:right}
 /* campos de formulário: a única borda que fica */
 .campo{display:grid;gap:var(--e1)}
 .campo label,.campo .rot{font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--suave)}
-input[type=text],input[type=search],input[type=password],input[type=date],input[type=time],select,textarea{width:100%;min-height:48px;border:1px solid var(--campo);border-radius:var(--raio);background:var(--papel);padding:10px var(--e3);font-size:var(--t-corpo)}
+input[type=text],input[type=search],input[type=tel],input[type=email],input[type=password],input[type=date],input[type=time],select,textarea{width:100%;min-height:48px;border:1px solid var(--campo);border-radius:var(--raio);background:var(--papel);padding:10px var(--e3);font-size:var(--t-corpo)}
 textarea{min-height:96px;resize:vertical;line-height:1.45}
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--destaque);outline-offset:0;border-color:var(--destaque)}
 .busca-caixa{position:relative}
