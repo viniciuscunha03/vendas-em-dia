@@ -63,7 +63,6 @@ def rodar(b, largo, falhas):
     pg.wait_for_timeout(900)
     conferir(pg.evaluate(REGISTRO) == [["ligacao", "Respondeu"]], "Ligar na ficha e Respondeu em Tarefas gravou %s" % pg.evaluate(REGISTRO))
     c.close()
-    erros = [e for e in erros if "500" not in e]
     if erros:
         falhas.append("%s: erros no console: %s" % (nome, erros))
     if fora:
