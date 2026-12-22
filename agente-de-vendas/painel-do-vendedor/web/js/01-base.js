@@ -277,14 +277,23 @@ function campo(rotulo, controle, id) {
 }
 function erroCampo() { return el("p", { "class": "erro-campo", role: "alert" }); }
 /* envia um formulário de folha: mostra erro dentro da folha, fecha só se deu certo */
-function enviarFolha(botaoEnviar, erro, metodo, caminho, corpo, depois) {
+function enviarFolha(botaoEnviar, erro, metodo, caminho, corpo, depois, campos) {
   botaoEnviar.disabled = true; erro.textContent = "";
+  Object.keys(campos || {}).forEach(function (k) { campos[k].removeAttribute("aria-invalid"); });
   return api(metodo, caminho, corpo).then(function (r) {
     fecharFolha();
     avisarFeito(r);
     return atualizar().then(function () { if (depois) depois(r); });
   }, function (e) {
     botaoEnviar.disabled = false; erro.textContent = e.message;
+    /* usuária de teste (22/12): "Tire a parte pessoal do título" aparecia longe do Título; o erro vai para baixo do campo
+       que ele cita, o campo fica marcado e recebe o foco */
+    var alvo = Object.keys(campos || {}).filter(function (k) { return e.message.indexOf(" do " + k + ":") >= 0; })[0];
+    if (alvo) {
+      campos[alvo].parentNode.after(erro);
+      campos[alvo].setAttribute("aria-invalid", "true");
+      campos[alvo].focus();
+    }
     erro.scrollIntoView({ block: "nearest" }); /* o botão fica preso no pé: o erro precisa aparecer acima dele */
   });
 }

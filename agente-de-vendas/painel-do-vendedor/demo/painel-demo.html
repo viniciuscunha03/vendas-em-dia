@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+oI0StiWMrT1w0LobVTdKqvDc6E1zrQugEd4bk/r8Mw='; style-src 'sha256-NqFwt4HldKchEVUrIo9ID0r6l+WGGiHJPgqumT8KvlI='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KrCBe8glbgKik2740imJDvRQATTG+pSMYNuMp6gzhvk='; style-src 'sha256-eQaKXs8NCluLC3MbWm1Dkk8CEhTURd2q9jjrFb61sUQ='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -327,6 +327,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .busca-caixa input{padding-left:40px}
 .erro-campo{color:var(--urgente);font-weight:var(--p-medio);font-size:var(--t-meta)}
 .erro-campo:empty{display:none}
+.campo [aria-invalid=true]{border-color:var(--urgente)}
 
 /* =============================================================== CONVERSA */
 .msgs{display:grid;gap:var(--e2)}
@@ -5096,14 +5097,23 @@ function campo(rotulo, controle, id) {
 }
 function erroCampo() { return el("p", { "class": "erro-campo", role: "alert" }); }
 /* envia um formulário de folha: mostra erro dentro da folha, fecha só se deu certo */
-function enviarFolha(botaoEnviar, erro, metodo, caminho, corpo, depois) {
+function enviarFolha(botaoEnviar, erro, metodo, caminho, corpo, depois, campos) {
   botaoEnviar.disabled = true; erro.textContent = "";
+  Object.keys(campos || {}).forEach(function (k) { campos[k].removeAttribute("aria-invalid"); });
   return api(metodo, caminho, corpo).then(function (r) {
     fecharFolha();
     avisarFeito(r);
     return atualizar().then(function () { if (depois) depois(r); });
   }, function (e) {
     botaoEnviar.disabled = false; erro.textContent = e.message;
+    /* usuária de teste (22/12): "Tire a parte pessoal do título" aparecia longe do Título; o erro vai para baixo do campo
+       que ele cita, o campo fica marcado e recebe o foco */
+    var alvo = Object.keys(campos || {}).filter(function (k) { return e.message.indexOf(" do " + k + ":") >= 0; })[0];
+    if (alvo) {
+      campos[alvo].parentNode.after(erro);
+      campos[alvo].setAttribute("aria-invalid", "true");
+      campos[alvo].focus();
+    }
     erro.scrollIntoView({ block: "nearest" }); /* o botão fica preso no pé: o erro precisa aparecer acima dele */
   });
 }
@@ -6684,7 +6694,7 @@ function folhaNovoEvento(dia) {
   var sel = seletoresCliente("", "");
   var erro = erroCampo();
   var salvar = botao("Salvar", { "class": "bt cheio", k: "nv-salvar" }, function () {
-    enviarFolha(salvar, erro, "POST", "/api/agenda", { titulo: titulo.value, data: data.value, inicio: ini.value, fim: fim.value, local: local.value, contato_id: sel.cliente.value || null, negocio_id: sel.negocio.value || null });
+    enviarFolha(salvar, erro, "POST", "/api/agenda", { titulo: titulo.value, data: data.value, inicio: ini.value, fim: fim.value, local: local.value, contato_id: sel.cliente.value || null, negocio_id: sel.negocio.value || null }, null, { "título": titulo, local: local });
   });
   abrirFolha("Novo evento", [campo("Título", titulo), campo("Dia", data), el("div", { "class": "grade-2" }, [campo("Início", ini), campo("Fim", fim)]), campo("Local", local), sel.no, erro, salvar,
     el("p", { "class": "nota sim", text: notaSimulacao("agenda") })]);

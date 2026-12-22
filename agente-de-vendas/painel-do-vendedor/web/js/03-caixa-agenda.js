@@ -347,7 +347,7 @@ function folhaNovoEvento(dia) {
   var sel = seletoresCliente("", "");
   var erro = erroCampo();
   var salvar = botao("Salvar", { "class": "bt cheio", k: "nv-salvar" }, function () {
-    enviarFolha(salvar, erro, "POST", "/api/agenda", { titulo: titulo.value, data: data.value, inicio: ini.value, fim: fim.value, local: local.value, contato_id: sel.cliente.value || null, negocio_id: sel.negocio.value || null });
+    enviarFolha(salvar, erro, "POST", "/api/agenda", { titulo: titulo.value, data: data.value, inicio: ini.value, fim: fim.value, local: local.value, contato_id: sel.cliente.value || null, negocio_id: sel.negocio.value || null }, null, { "título": titulo, local: local });
   });
   abrirFolha("Novo evento", [campo("Título", titulo), campo("Dia", data), el("div", { "class": "grade-2" }, [campo("Início", ini), campo("Fim", fim)]), campo("Local", local), sel.no, erro, salvar,
     el("p", { "class": "nota sim", text: notaSimulacao("agenda") })]);

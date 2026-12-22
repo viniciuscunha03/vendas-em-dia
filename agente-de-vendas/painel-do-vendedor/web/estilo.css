@@ -317,6 +317,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .busca-caixa input{padding-left:40px}
 .erro-campo{color:var(--urgente);font-weight:var(--p-medio);font-size:var(--t-meta)}
 .erro-campo:empty{display:none}
+.campo [aria-invalid=true]{border-color:var(--urgente)}
 
 /* =============================================================== CONVERSA */
 .msgs{display:grid;gap:var(--e2)}
