@@ -37,5 +37,16 @@ class TestPassoSemPessoal(unittest.TestCase):
                 self.assertNotIn("parte pessoal", r[2]["mensagem"])
 
 
+    def test_pedido_da_nota_guarda_a_copia_sem_a_parte_pessoal(self):
+        passos = [["POST", "/api/clientes/5/pesquisa", {"texto": "Oi, Sol! Melhoras da quimioterapia. De 0 a 10, quanto recomendaria?"}],
+                  ["GET", "/api/clientes/5"]]
+        for nome, r in (("servidor", py_passos(passos)), ("demonstração", js_passos(passos))):
+            with self.subTest(nome):
+                self.assertIn("Na ficha, a cópia guardada ficou sem a parte pessoal", r[0]["mensagem"])
+                corpos = [a.get("corpo") or "" for a in r[1]["linha"]]
+                self.assertFalse([c for c in corpos if "quimio" in c])
+                self.assertTrue([c for c in corpos if "De 0 a 10, quanto recomendaria?" in c])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1357,12 +1357,12 @@
   function pesquisaMandei(cid, b) {
     var c = contato(cid), pq = pesquisaNota(cid);
     if (!pq.pode) throw new Erro(pq.motivo, 409);
-    var texto = limpo(b.texto, 1500, true, "texto da mensagem");
+    var lt = SENSIVEL.texto(limpo(b.texto, 1500, true, "texto da mensagem")), texto = lt[0];  /* igual ao servidor (tarefa 19) */
     grupo("Pedido da nota registrado", function () {
       var n = negocioDoContato(cid);
       novaAtividade("whatsapp", "Pedido da nota no WhatsApp", texto, cid, n ? n.id : null, { origem: "whatsapp", resultado: "pesquisa" });
     });
-    return { ok: true, desfazer: true, mensagem: "Pedido da nota registrado. Quando " + c.nome.split(/\s+/)[0] + " responder, registre a nota." };
+    return { ok: true, desfazer: true, mensagem: "Pedido da nota registrado. Quando " + c.nome.split(/\s+/)[0] + " responder, registre a nota" + (lt[1] ? AVISO_GUARDADO : "") + "." };
   }
   function clienteRespondeu(cid, b) {
     var c = contato(cid), r = b.resposta, msg = "";

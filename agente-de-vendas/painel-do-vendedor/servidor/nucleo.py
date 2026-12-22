@@ -2380,12 +2380,13 @@ class Painel(Reunioes):
         p = self.pesquisa_nota(cid)
         if not p["pode"]:
             raise Erro(p["motivo"], 409)
-        texto = u.limpo(corpo.get("texto"), 1500, True, "texto da mensagem")
+        texto, pessoal = sensivel.limpar_texto(u.limpo(corpo.get("texto"), 1500, True, "texto da mensagem"))  # tarefa 19
         with self.reg.grupo("Pedido da nota registrado"):
             neg = self.negocio_do_contato(cid)
             self.nova_atividade("whatsapp", "Pedido da nota no WhatsApp", texto, cid, neg["id"] if neg else None, origem="whatsapp",
                                 resultado="pesquisa")
-        return {"ok": True, "desfazer": True, "mensagem": "Pedido da nota registrado. Quando %s responder, registre a nota." % c["nome"].split()[0]}
+        return {"ok": True, "desfazer": True, "mensagem": "Pedido da nota registrado. Quando %s responder, registre a nota" % c["nome"].split()[0]
+                + (AVISO_GUARDADO if pessoal else "") + "."}
 
     def cliente_respondeu(self, cid, corpo):
         c = self.contato(cid)

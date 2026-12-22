@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rZ8LWG1ve+ZngC19zNS/gEnETZ7SHCsz236qRxxX31U='; style-src 'sha256-NqFwt4HldKchEVUrIo9ID0r6l+WGGiHJPgqumT8KvlI='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NINiBADuvUsVEip4TQgTar73tEKXVwTgFG4/k30YSCU='; style-src 'sha256-NqFwt4HldKchEVUrIo9ID0r6l+WGGiHJPgqumT8KvlI='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2724,12 +2724,12 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
   function pesquisaMandei(cid, b) {
     var c = contato(cid), pq = pesquisaNota(cid);
     if (!pq.pode) throw new Erro(pq.motivo, 409);
-    var texto = limpo(b.texto, 1500, true, "texto da mensagem");
+    var lt = SENSIVEL.texto(limpo(b.texto, 1500, true, "texto da mensagem")), texto = lt[0];  /* igual ao servidor (tarefa 19) */
     grupo("Pedido da nota registrado", function () {
       var n = negocioDoContato(cid);
       novaAtividade("whatsapp", "Pedido da nota no WhatsApp", texto, cid, n ? n.id : null, { origem: "whatsapp", resultado: "pesquisa" });
     });
-    return { ok: true, desfazer: true, mensagem: "Pedido da nota registrado. Quando " + c.nome.split(/\s+/)[0] + " responder, registre a nota." };
+    return { ok: true, desfazer: true, mensagem: "Pedido da nota registrado. Quando " + c.nome.split(/\s+/)[0] + " responder, registre a nota" + (lt[1] ? AVISO_GUARDADO : "") + "." };
   }
   function clienteRespondeu(cid, b) {
     var c = contato(cid), r = b.resposta, msg = "";
