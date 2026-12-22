@@ -57,6 +57,11 @@ def principal():
                 # 10/12 18h: cada dica só aparece na tela de que fala; a da transcrição (3 de 3) fica na lista
                 # de Reuniões e some na reunião aberta, que tem os próprios botões
                 pg.evaluate("() => { ESTADO.inicio.prefs.dicas = 2; ESTADO.dica = false; }")
+                # 22/12, causa do teste instável: a página já estava em #/reunioes, e pôr o mesmo endereço não muda de tela;
+                # a dica só abria se um temporizador do começo da página caísse depois desta linha (com a máquina ocupada,
+                # caía antes). Agora sai da tela e volta, como ela faz: a dica abre na chegada a Reuniões
+                pg.evaluate("location.hash = '#/agenda'")
+                pg.wait_for_function("() => ESTADO.rota === 'agenda'")
                 for rota in ("#/reunioes", "#/reunioes/1"):
                     pg.evaluate("location.hash = '%s'" % rota)
                     pg.wait_for_timeout(400)
