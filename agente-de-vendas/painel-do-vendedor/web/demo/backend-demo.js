@@ -462,7 +462,7 @@
     msgs.forEach(function (m) {
       if (achar("mensagens", { externo_id: m.id })) return;
       novas++;
-      inserir("mensagens", { conversa_id: conv.id, externo_id: m.id, de: m.de, nome: m.nome || "", quando: m.quando, corpo: m.corpo, minha: m.de === EU ? 1 : 0 });
+      inserir("mensagens", { conversa_id: conv.id, externo_id: m.id, de: m.de, nome: m.nome || "", quando: m.quando, corpo: SENSIVEL.texto(m.corpo)[0], minha: m.de === EU ? 1 : 0 });  /* tarefa 19, igual ao servidor */
     });
     if (novas) {
       var ult = msgs[msgs.length - 1];
@@ -1061,20 +1061,21 @@
   function enviarResposta(id, c) {
     var cv = um("conversas", id); if (!cv) throw new Erro("Conversa não encontrada.", 404);
     var texto = limpo(c.corpo, 5000, true, "texto do e-mail"), cli = primeiro("conversa", cv.id, "contato");
+    var lt = SENSIVEL.texto(texto), guardado = lt[0];  /* tarefa 19, igual ao servidor: o e-mail sai inteiro; a cópia guardada, não */
     var trava = semRespostaPossivel(cv);
     if (trava) exigirPodeChamar(trava);
     if (!endereco(cv.outro_email)) throw new Erro("Esta conversa está sem endereço de e-mail.");
-    exigirEmailNovo([cv], texto);
+    exigirEmailNovo([cv], guardado);
     grupo("E-mail enviado", function () {
       var env = CON.email.enviar(cv.gmail_thread_id, cv.outro_email, "Re: " + cv.assunto, texto, agora());
       compensar("email", "desfazer_envio", { mensagem_id: env.id });
-      inserir("mensagens", { conversa_id: cv.id, externo_id: env.id, de: EU, nome: F.vendedor, quando: agora(), corpo: texto, minha: 1 });
+      inserir("mensagens", { conversa_id: cv.id, externo_id: env.id, de: EU, nome: F.vendedor, quando: agora(), corpo: guardado, minha: 1 });
       atualizar("conversas", cv.id, { estado: "aguardando", ultima_em: agora(), rascunho: "", gmail_thread_id: cv.gmail_thread_id || env.thread_id });
-      novaAtividade("email", "E-mail: " + cv.assunto, texto, cli, null, { origem: "gmail", externos: { gmail_thread_id: env.thread_id } });
+      novaAtividade("email", "E-mail: " + cv.assunto, guardado, cli, null, { origem: "gmail", externos: { gmail_thread_id: env.thread_id } });
       var s = achar("sugestoes", { chave: "resposta_email:conversa:" + cv.id }); if (s) atualizar("sugestoes", s.id, { estado: "confirmada" });
       if (cv.origem === "proposta" && cli) propostaEnviada(cli, cv.proposta_centavos);
     });
-    var r = { ok: true, mensagem: "E-mail enviado (simulação)", desfazer: true }, passo = cli && cv.origem !== "proposta" ? passoVencido(cli) : "";
+    var r = { ok: true, mensagem: "E-mail enviado (simulação)" + (lt[1] ? AVISO_GUARDADO : ""), desfazer: true }, passo = cli && cv.origem !== "proposta" ? passoVencido(cli) : "";
     return passo ? Object.assign(r, { cumprir: { passo: true, texto: passo } }) : r;
   }
   function ligarConversa(id, c) {
@@ -1462,18 +1463,19 @@
     var c = contato(cid); if (!c.email) throw new Erro("Este cliente não tem e-mail no registro.");
     exigirPodeChamar(c);
     var assunto = limpo(b.assunto, 160, true, "assunto"), texto = limpo(b.corpo, 5000, true, "texto do e-mail");
-    exigirEmailNovo(todos("conversas", function (v) { return v.outro_email.toLowerCase() === c.email.toLowerCase() && v.assunto === assunto; }), texto);
+    var lt = SENSIVEL.texto(texto), guardado = lt[0];  /* tarefa 19, igual ao servidor */
+    exigirEmailNovo(todos("conversas", function (v) { return v.outro_email.toLowerCase() === c.email.toLowerCase() && v.assunto === assunto; }), guardado);
     grupo("E-mail enviado", function () { feitoFicaNoDia(function () {
       contatoNovo(cid);
       var env = CON.email.enviar("", c.email, assunto, texto, agora());
       compensar("email", "desfazer_envio", { mensagem_id: env.id });
       var cv = inserir("conversas", { gmail_thread_id: env.thread_id, assunto: assunto, categoria: "principal", estado: "aguardando", ultima_em: agora(), outro_nome: c.nome, outro_email: c.email, rascunho: "" });
       associar("conversa", cv, "contato", cid);
-      inserir("mensagens", { conversa_id: cv, externo_id: env.id, de: EU, nome: F.vendedor, quando: agora(), corpo: texto, minha: 1 });
-      novaAtividade("email", "E-mail: " + assunto, texto, cid, null, { origem: "gmail", externos: { gmail_thread_id: env.thread_id } });
+      inserir("mensagens", { conversa_id: cv, externo_id: env.id, de: EU, nome: F.vendedor, quando: agora(), corpo: guardado, minha: 1 });
+      novaAtividade("email", "E-mail: " + assunto, guardado, cid, null, { origem: "gmail", externos: { gmail_thread_id: env.thread_id } });
       marcarCobrado(b.combinado_id);
     }); });
-    return comPasso(cid, { ok: true, mensagem: "E-mail enviado" + sufixo("email"), desfazer: true });
+    return comPasso(cid, { ok: true, mensagem: "E-mail enviado" + sufixo("email") + (lt[1] ? AVISO_GUARDADO : ""), desfazer: true });
   }
   /* o mesmo texto, no mesmo dia e assunto, não sai duas vezes seguidas (igual ao servidor, _exigir_email_novo; aqui o envio nunca falha) */
   function exigirEmailNovo(conversas, texto) {

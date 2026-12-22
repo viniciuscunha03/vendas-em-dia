@@ -5,7 +5,8 @@ var fs = require("fs"), path = require("path");
 var raiz = path.join(__dirname, "..");
 var agoraFixo = Date.now();
 Date.now = function () { return agoraFixo; };  // relógio parado, como no teste Python
-global.window = { DADOS_FICTICIOS: JSON.parse(fs.readFileSync(path.join(raiz, "dados", "ficticios.json"), "utf8")),
+// DADOS_FICTICIOS no ambiente: outro arquivo de dados fictícios, para teste com e-mail que chega (tarefa 19)
+global.window = { DADOS_FICTICIOS: JSON.parse(fs.readFileSync(process.env.DADOS_FICTICIOS || path.join(raiz, "dados", "ficticios.json"), "utf8")),
   DESCRICOES_CONEXOES: JSON.parse(fs.readFileSync(path.join(raiz, "conectores", "descricoes.json"), "utf8")), console: console,
   ATRASO_ANALISE: 0 };
 // base de clientes que simula o CRM (tarefa 15): o mesmo resumo que a demonstração leva embutido

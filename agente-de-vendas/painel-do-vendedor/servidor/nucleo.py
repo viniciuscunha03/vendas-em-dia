@@ -697,8 +697,10 @@ class Painel(Reunioes):
             if self.reg.achar("mensagens", externo_id=m["id"]):
                 continue
             novas += 1
+            # tarefa 19, etapa 4: o e-mail fica inteiro no Gmail dela; a cópia do painel perde a parte pessoal, com a marca no lugar
             self.reg.inserir("mensagens", {"conversa_id": conv["id"], "externo_id": m["id"], "de": m["de"], "nome": m.get("nome", ""),
-                                           "quando": m["quando"], "corpo": m["corpo"], "minha": 1 if m["de"] == self.eu else 0})
+                                           "quando": m["quando"], "corpo": sensivel.limpar_texto(m["corpo"])[0],
+                                           "minha": 1 if m["de"] == self.eu else 0})
         if novas:
             ult = msgs[-1]
             if conv["categoria"] != "principal":
@@ -1657,27 +1659,29 @@ class Painel(Reunioes):
         if not cv:
             raise Erro("Conversa não encontrada.", 404)
         texto = u.limpo(corpo.get("corpo"), 5000, True, "texto do e-mail")
+        guardado, pessoal = sensivel.limpar_texto(texto)  # tarefa 19, etapa 4: o e-mail sai inteiro; a cópia guardada, não
         cli = self.reg.primeiro("conversa", cv["id"], "contato")
         trava = self._sem_resposta_possivel(cv, self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id"))
         if trava:
             self.exigir_pode_chamar(trava)
         if not u.endereco(cv["outro_email"]):
             raise Erro("Esta conversa está sem endereço de e-mail.")
-        self._exigir_email_novo([cv], texto)
+        self._exigir_email_novo([cv], guardado)
         with self.reg.grupo("E-mail enviado"):
             env = self.con["email"].enviar(cv["gmail_thread_id"], cv["outro_email"], "Re: " + cv["assunto"], texto, self.agora())
             self.reg.compensar("email", "desfazer_envio", {"mensagem_id": env["id"]})
             self.reg.inserir("mensagens", {"conversa_id": cv["id"], "externo_id": env["id"], "de": self.eu, "nome": self.vendedor,
-                                           "quando": self.agora(), "corpo": texto, "minha": 1})
+                                           "quando": self.agora(), "corpo": guardado, "minha": 1})
             self.reg.atualizar("conversas", cv["id"], {"estado": "aguardando", "ultima_em": self.agora(), "rascunho": "",
                                                         "gmail_thread_id": cv["gmail_thread_id"] or env["thread_id"]})
-            self.nova_atividade("email", "E-mail: " + cv["assunto"], texto, cli, origem="gmail", gmail_thread_id=env["thread_id"])
+            self.nova_atividade("email", "E-mail: " + cv["assunto"], guardado, cli, origem="gmail", gmail_thread_id=env["thread_id"])
             s = self.reg.achar("sugestoes", chave="resposta_email:conversa:%d" % cv["id"])
             if s:
                 self.reg.atualizar("sugestoes", s["id"], {"estado": "confirmada"})
             if cv["origem"] == "proposta" and cli:
                 self._proposta_enviada(cli, cv["proposta_centavos"])
-        r = {"ok": True, "mensagem": "E-mail enviado (simulação)" if self.con["email"].estado == "simulado" else "E-mail enviado", "desfazer": True}
+        r = {"ok": True, "mensagem": ("E-mail enviado (simulação)" if self.con["email"].estado == "simulado" else "E-mail enviado")
+             + (AVISO_GUARDADO if pessoal else ""), "desfazer": True}
         # usuária de teste (18/12): mandar a proposta não resolve o atraso; a pergunta do próximo passo não cabe aqui
         passo = self._passo_vencido(cli) if cli and cv["origem"] != "proposta" else ""
         return dict(r, cumprir={"passo": True, "texto": passo}) if passo else r
@@ -2538,7 +2542,8 @@ class Painel(Reunioes):
         self.exigir_pode_chamar(c)
         assunto = u.limpo(corpo.get("assunto"), 160, True, "assunto")
         texto = u.limpo(corpo.get("corpo"), 5000, True, "texto do e-mail")
-        self._exigir_email_novo(self.reg.todos("conversas", "lower(outro_email)=? AND assunto=?", (c["email"].lower(), assunto)), texto)
+        guardado, pessoal = sensivel.limpar_texto(texto)  # tarefa 19, etapa 4: o e-mail sai inteiro; a cópia guardada, não
+        self._exigir_email_novo(self.reg.todos("conversas", "lower(outro_email)=? AND assunto=?", (c["email"].lower(), assunto)), guardado)
         with self.reg.grupo("E-mail enviado"), self._feito_fica_no_dia():
             self._contato_novo(cid)
             env = self.con["email"].enviar("", c["email"], assunto, texto, self.agora())
@@ -2548,10 +2553,11 @@ class Painel(Reunioes):
                                                   "outro_email": c["email"], "rascunho": ""})
             self.reg.associar("conversa", cvid, "contato", cid)
             self.reg.inserir("mensagens", {"conversa_id": cvid, "externo_id": env["id"], "de": self.eu, "nome": self.vendedor,
-                                           "quando": self.agora(), "corpo": texto, "minha": 1})
-            self.nova_atividade("email", "E-mail: " + assunto, texto, cid, origem="gmail", gmail_thread_id=env["thread_id"])
+                                           "quando": self.agora(), "corpo": guardado, "minha": 1})
+            self.nova_atividade("email", "E-mail: " + assunto, guardado, cid, origem="gmail", gmail_thread_id=env["thread_id"])
             self.marcar_cobrado(corpo.get("combinado_id"))
-        return self._com_passo(cid, {"ok": True, "mensagem": "E-mail enviado" + self._sufixo("email"), "desfazer": True})
+        return self._com_passo(cid, {"ok": True, "mensagem": "E-mail enviado" + self._sufixo("email") + (AVISO_GUARDADO if pessoal else ""),
+                                     "desfazer": True})
 
     def _falhas_de_envio(self):
         mail = self.con["email"]
