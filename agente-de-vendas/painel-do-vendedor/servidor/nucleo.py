@@ -321,14 +321,14 @@ def texto_retornos(r, ant, periodo_ant):
 
 
 def so_digitos(t):
-    return re.sub(r"\D", "", str(t or ""))
+    return re.sub(r"\D", "", str(t or ""), flags=re.ASCII)
 
 
 def telefone_valido(t):
     """Telefone com DDD: 10 ou 11 números, como (00) 90000-0101, só com números, espaço, ( ) + e -. Não passa pelo filtro de
     documento: 11 números seguidos é o jeito comum de digitar no celular (revisor, 22/12). Igual na demonstração."""
     t = str(t if t is not None else "").strip()
-    if t and (len(t) > 30 or not re.match(r"^[\d\s()+-]+$", t) or len(so_digitos(t)) not in (10, 11)):
+    if t and (len(t) > 30 or not re.match(r"^[\d\s()+-]+$", t, re.ASCII) or len(so_digitos(t)) not in (10, 11)):
         raise Erro("Telefone com DDD, como (00) 90000-0101.")
     return t
 
@@ -1794,11 +1794,16 @@ class Painel(Reunioes):
             cid = self.reg.primeiro("negocio", n["id"], "contato")
             if cid not in livres:
                 continue
-            val, dias = self._validade_enviada(cid), u.dias_entre(n["etapa_desde"], hoje)
+            # sobras do revisor (21/12): com duas propostas do mesmo cliente, a mais antiga não estava "esperando" como a outra
+            # (Tarefas só cobra a mais nova) e mostrava a validade da mais nova. Ela fica na lista, para Aceitou e Recusou, e diz isso
+            antiga = self._proposta_a_cobrar(cid)["id"] != n["id"]
+            val, dias = "" if antiga else self._validade_enviada(cid), u.dias_entre(n["etapa_desde"], hoje)
             # revisor (19/12): quem respondeu não está "esperando o cliente"; quem deve agora é a vendedora
             enviada, grupo, alerta = "Enviada hoje" if dias <= 0 else "Enviada em " + u.ddmm(n["etapa_desde"]), esperando, False
             if self.respondeu_desde(cid, self._desde_da_proposta(cid, n)):
                 situacao, grupo = enviada + ". O cliente respondeu depois", respondeu
+            elif antiga:
+                situacao = enviada + ". Tarefas cobra a proposta mais nova"
             elif val and val < hoje:
                 situacao, alerta = enviada + ". Venceu em " + u.ddmm(val), True
             else:

@@ -60,7 +60,8 @@ class TestClienteNovo(unittest.TestCase):
                  ({"pessoa": "Rita", "email": "rogerio@feirafina.example"}, "Esse e-mail já é de Feira Fina. Veja a ficha em Clientes."),
                  ({"pessoa": "Rita", "telefone": "ligue 00 90000-0777"}, "Telefone com DDD, como (00) 90000-0101."),
                  ({"pessoa": "Rita", "loja": "Empório  Aurora", "telefone": "(00) 90000-0779"}, "Empório Aurora já está cadastrada."),
-                 ({"pessoa": "Rita 123.456.789-09", "telefone": "(00) 90000-0779"}, "Tire o CPF ou CNPJ do texto. O painel não guarda documento.")]
+                 ({"pessoa": "Rita 123.456.789-09", "telefone": "(00) 90000-0779"}, "Tire o CPF ou CNPJ do texto. O painel não guarda documento."),
+                 ({"pessoa": "Rita", "telefone": "\u0660\u0660\u0669\u0660\u0660\u0660\u0660\u0660\u0667\u0667\u0667"}, "Telefone com DDD, como (00) 90000-0101.")]
         passos = [["POST", "/api/clientes/novo", c] for c, _ in casos] + [["GET", "/api/propostas"]]
         for nome, r in zip(("servidor", "demonstração"), os_dois(passos)):
             with self.subTest(nome):

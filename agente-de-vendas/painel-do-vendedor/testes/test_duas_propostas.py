@@ -53,6 +53,18 @@ class TestDuasPropostas(unittest.TestCase):
         self.assertEqual([i["acao"]["negocio_id"] for i in depois], [linha["acao"]["negocio_id"]])
         self.assertEqual([i["motivo"] for i in depois], ["Proposta sem resposta há 14 dias. Cobrança 2 de 3: ofereça outra opção"])
 
+    def test_propostas_diz_qual_e_cobrada(self):
+        """Sobras do revisor (21/12): a tela Propostas mostrava as duas como esperando, e a antiga com a validade da outra."""
+        p = apoio.painel()
+        duas_propostas(p)
+        chamar(p, "POST", "/api/relogio", {"dias": 9})
+        linha = linhas_do_12(chamar(p, "GET", "/api/hoje")[1])[0]
+        do12 = {x["negocio_id"]: x["situacao"] for x in chamar(p, "GET", "/api/propostas")[1]["esperando"] if x["contato_id"] == 12}
+        self.assertEqual(len(do12), 2)
+        cobrada = do12.pop(linha["acao"]["negocio_id"])
+        self.assertIn("Vale até", cobrada)
+        self.assertEqual(list(do12.values()), ["Enviada em 09/12. Tarefas cobra a proposta mais nova"])
+
     @unittest.skipUnless(shutil.which("node"), "Node não instalado")
     def test_demonstracao_igual(self):
         p, passos = apoio.painel(), []
@@ -77,15 +89,17 @@ class TestDuasPropostas(unittest.TestCase):
         faz("GET", "/api/clientes/12/whatsapp")
         faz("GET", "/api/clientes/12")
         faz("POST", "/api/clientes/12/whatsapp", {"texto": "Oi, conseguiu ver a proposta?"})
+        faz("GET", "/api/propostas")
         p = apoio.painel()
         py = [chamar(p, *x)[1] for x in passos]
         js = js_passos(passos)
-        self.assertEqual(len(linhas_do_12(js[-4])), 1)
-        self.assertEqual(py[-3]["texto"], js[-3]["texto"])
-        self.assertIn("4.860", js[-3]["texto"])
-        for i in (-4, -1):
+        self.assertEqual(len(linhas_do_12(js[-5])), 1)
+        self.assertEqual(py[-4]["texto"], js[-4]["texto"])
+        self.assertIn("4.860", js[-4]["texto"])
+        for i in (-5, -2):
             self.assertEqual(normal(py[i]), normal(js[i]))
-        self.assertEqual(py[-2]["espera_proposta"], js[-2]["espera_proposta"])
+        self.assertEqual(py[-3]["espera_proposta"], js[-3]["espera_proposta"])
+        self.assertEqual(py[-1]["esperando"], js[-1]["esperando"])
 
 
 if __name__ == "__main__":
