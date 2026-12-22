@@ -474,9 +474,14 @@
       atualizar("conversas", conv.id, { estado: estado, ultima_em: ult.quando });
     }
   }
+  function copiaDoEvento(titulo, local) {  /* igual a copia_do_evento (tarefa 19, etapa 5) */
+    var t = SENSIVEL.texto(titulo), l = SENSIVEL.texto(local);
+    return [t[1] && t[0] === SENSIVEL.MARCA ? "Compromisso pessoal" : t[0], l[1] && l[0] === SENSIVEL.MARCA ? "" : l[0]];
+  }
   function sincEvento(e) {
     var ev = achar("eventos", { google_event_id: e.event_id });
-    var campos = { google_event_id: e.event_id, titulo: e.titulo, inicio: e.inicio, fim: e.fim, local: e.local || "" };
+    var cp = copiaDoEvento(e.titulo, e.local || "");
+    var campos = { google_event_id: e.event_id, titulo: cp[0], inicio: e.inicio, fim: e.fim, local: cp[1] };
     if (ev) { atualizar("eventos", ev.id, campos); return; }
     var id = inserir("eventos", campos);
     var ps = e.participantes || [];
@@ -1114,8 +1119,8 @@
     var data = dataValida(c.data, true), a = horaValida(c.inicio), b = horaValida(c.fim);
     if (minutos(b) <= minutos(a)) throw new Erro("O fim precisa ser depois do início.");
     var o = { inicio: data + "T" + a, fim: data + "T" + b };
-    if (exigir || "titulo" in c) o.titulo = limpo(c.titulo, 120, true, "título");
-    if ("local" in c) o.local = limpo(c.local, 120, false, "local");
+    if (exigir || "titulo" in c) o.titulo = semPessoal(limpo(c.titulo, 120, true, "título"), "título");  /* tarefa 19, etapa 5 */
+    if ("local" in c) o.local = semPessoal(limpo(c.local, 120, false, "local"), "local");
     return o;
   }
   function criarEvento(c) {

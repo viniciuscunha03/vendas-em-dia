@@ -346,6 +346,14 @@ def telefone_valido(t):
     return t
 
 
+def copia_do_evento(titulo, local):
+    """Tarefa 19, etapa 5: o evento fica inteiro na Agenda dela; a cópia do painel perde a parte pessoal. Título que era só
+    pessoal vira "Compromisso pessoal" (o horário continua ocupado); local só pessoal fica vazio. Igual na demonstração (copiaDoEvento)."""
+    t, n = sensivel.limpar_texto(titulo)
+    lo, m = sensivel.limpar_texto(local)
+    return ("Compromisso pessoal" if n and t == sensivel.MARCA else t), ("" if m and lo == sensivel.MARCA else lo)
+
+
 def pediu_orcamento(m):
     """O cliente pediu orçamento na mensagem: visto no texto inteiro, na chegada (tarefa 19). Igual na demonstração (pediuOrcamento)."""
     return bool(m["pede_orcamento"]) or bool(PEDE_ORCAMENTO.search(m["corpo"] or ""))
@@ -730,8 +738,8 @@ class Painel(Reunioes):
 
     def _sincronizar_evento(self, e):
         ev = self.reg.achar("eventos", google_event_id=e["event_id"])
-        campos = {"google_event_id": e["event_id"], "titulo": e["titulo"], "inicio": e["inicio"], "fim": e["fim"],
-                  "local": e.get("local", "")}
+        titulo, local = copia_do_evento(e["titulo"], e.get("local", ""))
+        campos = {"google_event_id": e["event_id"], "titulo": titulo, "inicio": e["inicio"], "fim": e["fim"], "local": local}
         if ev:
             self.reg.atualizar("eventos", ev["id"], campos)
             return
@@ -1977,9 +1985,9 @@ class Painel(Reunioes):
             raise Erro("O fim precisa ser depois do início.")
         campos = {"inicio": data + "T" + a, "fim": data + "T" + b}
         if exigir_titulo or "titulo" in corpo:
-            campos["titulo"] = u.limpo(corpo.get("titulo"), 120, True, "título")
+            campos["titulo"] = sem_pessoal(u.limpo(corpo.get("titulo"), 120, True, "título"), "título")  # tarefa 19, etapa 5
         if "local" in corpo:
-            campos["local"] = u.limpo(corpo.get("local"), 120)
+            campos["local"] = sem_pessoal(u.limpo(corpo.get("local"), 120), "local")
         return campos
 
     def criar_evento(self, corpo):
