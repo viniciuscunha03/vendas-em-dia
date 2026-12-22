@@ -181,6 +181,9 @@ function perguntaCumprir(f) {
     el("div", { "class": "cumprir-bts" }, [
       botao([icone("check", 18), t ? "Cumpri os três" : "Cumpri os dois"], { "class": "bt contorno pequeno", k: "f-cumprir-tudo" }, function () {
         agir("POST", "/api/clientes/" + f.id + "/resolver-junto", { passo: passo, combinado_id: k.id, tarefa_id: t ? t.id : null }); }),
+      /* revisor (22/12): com a tarefa junto, fechar só o combinado e o passo segue com um toque */
+      t ? botao("Só os dois primeiros", { "class": "bt quieto pequeno", k: "f-cumprir-dois" }, function () {
+        agir("POST", "/api/clientes/" + f.id + "/resolver-junto", { passo: passo, combinado_id: k.id }); }) : null,
       /* só o combinado: não pergunta do passo de novo (usuária de teste, 20/12: "já respondi") */
       botao("Só o combinado", { "class": "bt quieto pequeno", k: "f-cumprir-sim", "aria-label": "Só o combinado cumprido: " + k.texto }, function () {
         api("POST", "/api/combinados/" + k.id, { cumprido: true }).then(function (r) { CUMPRIR = null; avisar(r.mensagem, !!r.desfazer); return atualizar(); },

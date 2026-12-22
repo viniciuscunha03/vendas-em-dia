@@ -2908,8 +2908,9 @@
   function tarefaJunto(cid, textos) {  /* igual a tarefa_junto do servidor */
     function limpa(t) { return semAcento(t).replace(/^[ .]+|[ .]+$/g, ""); }
     var deCombinado = {}; todos("combinados", function (k) { return k.contato_id === cid && k.atividade_id; }).forEach(function (k) { deCombinado[k.atividade_id] = 1; });
-    var ts = atividadesDe(cid).filter(function (a) { return a.tipo === "tarefa" && !a.feito && !deCombinado[a.id] && (a.vence || "") <= hoje(); });
-    if (ts.length !== 1 || textos.map(limpa).indexOf(limpa(ts[0].titulo)) >= 0) return null;
+    var assunto = {}; textos.forEach(function (x) { Object.keys(palavrasPrincipais(x)).forEach(function (w) { assunto[w] = 1; }); });
+    var ts = atividadesDe(cid).filter(function (a) { return a.tipo === "tarefa" && !a.feito && !deCombinado[a.id] && a.resultado !== "espera" && a.vence && a.vence <= hoje(); });
+    if (ts.length !== 1 || textos.map(limpa).indexOf(limpa(ts[0].titulo)) >= 0 || !Object.keys(palavrasPrincipais(ts[0].titulo)).some(function (w) { return assunto[w]; })) return null;
     return { id: ts[0].id, texto: ts[0].titulo };
   }
   /* sobra de 19/12: "Resolvi tudo" fecha o problema, o passo e o combinado num passo só do Desfazer (igual a resolver_junto) */
@@ -2924,7 +2925,7 @@
     var tid = b.tarefa_id;
     if (tid && !(semProblema && k && (tarefaJunto(cid, [k.texto, passo]) || {}).id === tid)) throw new Erro("A tarefa mudou. Confira na ficha.", 409);
     var feito = semProblema ? [] : ["o problema"];
-    grupo(semProblema ? "Cumprido junto" : "Resolvido junto", function () {
+    grupo(semProblema ? (tid ? "Cumpri os três" : "Cumpri os dois") : "Resolvi tudo", function () {  /* igual ao servidor */
       if (!semProblema) resolverProblema(prob.id, { resolvido: true });
       if (passo) { proximoFeito(c, "", ""); feito.push("o próximo passo"); }
       if (k && !um("combinados", kid).cumprido) marcarCombinado(kid, { cumprido: true });

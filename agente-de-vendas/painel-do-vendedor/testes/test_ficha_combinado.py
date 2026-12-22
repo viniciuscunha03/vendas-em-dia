@@ -126,6 +126,29 @@ class TestCumpriOsDois(unittest.TestCase):
                 self.assertEqual([t["feito"] for t in r[5]["tarefas"] if t["id"] == 12], [False])  # um passo só do Desfazer
                 self.assertEqual(r[5]["proximo_passo"], k["passo_junto"])
 
+    def test_tarefa_de_outro_assunto_ou_de_responder_nao_vai_junto(self):
+        """Revisor (22/12): "Mandar catálogo de Natal" e "Responder a Marta" não são da entrega e não fecham junto."""
+        feita = ["POST", "/api/tarefas/12", {"feito": True}]
+        casos = [[feita, ["POST", "/api/clientes/1/tarefa", {"titulo": "Mandar catálogo de Natal", "vence": "2026-12-07"}]],
+                 [feita, ["POST", "/api/clientes/1/escreveu", {"canal": "whatsapp"}]],
+                 [feita, ["POST", "/api/clientes/1/tarefa", {"titulo": "Ligar sobre a entrega", "vence": "2026-12-09"}]]]
+        for passos in casos:
+            passos = passos + self.PASSOS
+            for nome, r in (("servidor", py_passos(passos)), ("demonstração", js_passos(passos))):
+                with self.subTest(nome, tarefa=passos[1]):
+                    self.assertIn("passo_junto", r[2]["cumprir"])
+                    self.assertNotIn("tarefa_junto", r[2]["cumprir"])
+
+    def test_desfazer_diz_o_botao_que_ela_tocou(self):
+        """Usuária de teste (22/12): "Desfeito: Cumprido junto" não é palavra dela."""
+        k = py_passos(self.PASSOS)[0]["cumprir"]
+        for tarefa, rotulo in ((12, "Cumpri os três"), (None, "Cumpri os dois")):
+            passos = self.PASSOS + [["POST", "/api/clientes/1/resolver-junto", {"passo": k["passo_junto"], "combinado_id": k["id"], "tarefa_id": tarefa}],
+                                    ["POST", "/api/desfazer", {}]]
+            for nome, r in (("servidor", py_passos(passos)), ("demonstração", js_passos(passos))):
+                with self.subTest(nome, rotulo=rotulo):
+                    self.assertEqual(r[3]["mensagem"], "Desfeito: " + rotulo)
+
     def test_tarefa_que_nao_e_a_da_pergunta_recusa(self):
         """O servidor confere de novo: outra tarefa, ou a mesma já feita, não fecha junto."""
         passos = self.PASSOS + [["POST", "/api/tarefas/12", {"feito": True}],

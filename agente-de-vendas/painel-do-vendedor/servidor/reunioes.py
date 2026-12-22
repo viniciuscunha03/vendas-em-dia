@@ -916,14 +916,16 @@ class Reunioes:
         return dict(k, passo_junto=passo, tarefa_junto=t) if t else dict(k, passo_junto=passo)
 
     def tarefa_junto(self, cid, textos):
-        """A única tarefa sua do cliente que segue aberta e já venceu (ou vence hoje), que não é a de um combinado nem repete o
-        combinado ou o passo: vai junto na pergunta depois do Resolvido. Mais de uma, nenhuma (o painel não sabe qual é o mesmo
-        assunto). Igual na demonstração (tarefaJunto)."""
+        """A única tarefa sua do cliente que segue aberta, com data até hoje, do mesmo assunto do combinado ou do passo (uma
+        palavra principal em comum) e que não os repete: vai junto na pergunta depois do Resolvido. Fica de fora a de um
+        combinado e a de responder o cliente (espera), que só fecha quando ela responde (revisor, 22/12). Mais de uma,
+        nenhuma: o painel não sabe qual é. Igual na demonstração (tarefaJunto)."""
         de_combinado = {k["atividade_id"] for k in self.reg.todos("combinados", "contato_id=?", (cid,)) if k["atividade_id"]}
         iguais = {u.sem_acento(x).strip(" .") for x in textos}
+        assunto = set().union(*(palavras_principais(x) for x in textos))
         ts = [a for a in self.atividades_de(cid) if a["tipo"] == "tarefa" and not a["feito"] and a["id"] not in de_combinado
-              and (a["vence"] or "") <= self.hoje()]
-        if len(ts) != 1 or u.sem_acento(ts[0]["titulo"]).strip(" .") in iguais:
+              and a["resultado"] != "espera" and a["vence"] and a["vence"] <= self.hoje()]
+        if len(ts) != 1 or u.sem_acento(ts[0]["titulo"]).strip(" .") in iguais or not palavras_principais(ts[0]["titulo"]) & assunto:
             return None
         return {"id": ts[0]["id"], "texto": ts[0]["titulo"]}
 
@@ -952,7 +954,9 @@ class Reunioes:
         if tid and not (sem_problema and k and (self.tarefa_junto(cid, (k["texto"], passo)) or {}).get("id") == tid):
             raise Erro("A tarefa mudou. Confira na ficha.", 409)
         feito = [] if sem_problema else ["o problema"]
-        with self.reg.grupo("Cumprido junto" if sem_problema else "Resolvido junto"):
+        # usuária de teste (22/12): o Desfazer dizia "Cumprido junto", palavra que não é dela; agora diz o botão que ela tocou
+        rotulo = ("Cumpri os três" if tid else "Cumpri os dois") if sem_problema else "Resolvi tudo"
+        with self.reg.grupo(rotulo):
             if not sem_problema:
                 self.resolver_problema(prob["id"], {"resolvido": True})
             if passo:
