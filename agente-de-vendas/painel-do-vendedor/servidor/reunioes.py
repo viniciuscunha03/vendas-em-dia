@@ -955,7 +955,8 @@ class Reunioes:
             raise Erro("A tarefa mudou. Confira na ficha.", 409)
         feito = [] if sem_problema else ["o problema"]
         # usuária de teste (22/12): o Desfazer dizia "Cumprido junto", palavra que não é dela; agora diz o botão que ela tocou
-        rotulo = ("Cumpri os três" if tid else "Cumpri os dois") if sem_problema else "Resolvi tudo"
+        rotulo = ("Cumpri os três" if tid else "Cumpri sem a tarefa" if self.tarefa_junto(cid, (k["texto"], passo)) else "Cumpri os dois") \
+            if sem_problema else "Resolvi tudo"
         with self.reg.grupo(rotulo):
             if not sem_problema:
                 self.resolver_problema(prob["id"], {"resolvido": True})

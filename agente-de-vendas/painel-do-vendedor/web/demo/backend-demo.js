@@ -2925,7 +2925,8 @@
     var tid = b.tarefa_id;
     if (tid && !(semProblema && k && (tarefaJunto(cid, [k.texto, passo]) || {}).id === tid)) throw new Erro("A tarefa mudou. Confira na ficha.", 409);
     var feito = semProblema ? [] : ["o problema"];
-    grupo(semProblema ? (tid ? "Cumpri os três" : "Cumpri os dois") : "Resolvi tudo", function () {  /* igual ao servidor */
+    var rotulo = semProblema ? (tid ? "Cumpri os três" : tarefaJunto(cid, [k.texto, passo]) ? "Cumpri sem a tarefa" : "Cumpri os dois") : "Resolvi tudo";
+    grupo(rotulo, function () {  /* igual ao servidor */
       if (!semProblema) resolverProblema(prob.id, { resolvido: true });
       if (passo) { proximoFeito(c, "", ""); feito.push("o próximo passo"); }
       if (k && !um("combinados", kid).cumprido) marcarCombinado(kid, { cumprido: true });

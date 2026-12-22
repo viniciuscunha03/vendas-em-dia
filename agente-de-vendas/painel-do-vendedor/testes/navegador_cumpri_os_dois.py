@@ -88,7 +88,7 @@ def rodar(b, largura, falhas):
     f = pg.evaluate("async () => { const f = await api('GET', '/api/clientes/1'); return [f.combinados.nos.abertos.length, f.proximo_passo]; }")
     if f[0] or not f[1].startswith("Dar retorno"):
         falhas.append("%s: Só o combinado não fechou só o combinado: %s" % (nome, f))
-    # revisor (22/12): com a tarefa junto, fechar só o combinado e o passo segue com um toque; a tarefa fica aberta
+    # revisor (22/12): com a tarefa junto, fechar só o combinado e o passo segue com um toque (Cumpri sem a tarefa); a tarefa fica aberta
     pg.evaluate("() => { localStorage.clear(); }")
     pg.goto(DEMO + "#/clientes/1")
     pg.reload()
@@ -100,9 +100,14 @@ def rodar(b, largura, falhas):
     f = pg.evaluate("""async () => { const f = await api('GET', '/api/clientes/1');
         return [f.combinados.nos.abertos.length, f.proximo_passo.startsWith('Dar retorno'), f.tarefas.some(t => t.id === 12)]; }""")
     if f != [0, False, True]:
-        falhas.append("%s: Só os dois primeiros não fechou combinado e passo deixando a tarefa: %s" % (nome, f))
+        falhas.append("%s: Cumpri sem a tarefa não fechou combinado e passo deixando a tarefa: %s" % (nome, f))
     if "Feito: o próximo passo e o combinado" not in pg.locator("#torrada").inner_text():
-        falhas.append("%s: aviso do Só os dois primeiros: %r" % (nome, pg.locator("#torrada").inner_text()))
+        falhas.append("%s: aviso do Cumpri sem a tarefa: %r" % (nome, pg.locator("#torrada").inner_text()))
+    # usuária de teste (22/12): o Desfazer diz o botão que ela tocou e a pergunta volta
+    pg.click("#torrada [data-k=desfazer]")
+    pg.wait_for_selector("[data-k=f-cumprir-dois]")
+    if "Desfeito: Cumpri sem a tarefa" not in pg.locator("#torrada").inner_text():
+        falhas.append("%s: aviso do Desfazer: %r" % (nome, pg.locator("#torrada").inner_text()))
     c.close()
     if erros:
         falhas.append("%s: erros no console: %s" % (nome, erros))

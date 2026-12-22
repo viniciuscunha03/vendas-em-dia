@@ -134,7 +134,7 @@ function qs(o) {
 
 /* o combinado que segue aberto depois de resolver o problema ou registrar a conversa, e pode ser o mesmo assunto: a ficha
    pergunta, e ela cumpre com um toque (usuária de teste, 15/12). Vale até a próxima ação ou troca de tela. */
-var CUMPRIR = null;
+var CUMPRIR = null, CUMPRIR_VOLTA = null;
 window.addEventListener("hashchange", function () { CUMPRIR = null; });
 /* com a pergunta na ficha, o aviso não repete o combinado (revisor, 15/12) */
 function avisarFeito(r) {
@@ -168,6 +168,9 @@ function desfazer() {
     var volta = DESFAZ_POS && DESFAZ_POS.caminho === desfeita ? DESFAZ_POS : null;
     PASSO_POS = volta ? volta.passo : null; CRIADO_POS = volta ? volta.criado : null; DESFAZ_POS = null;
     CUMPRIR = null; /* revisor (15/12): desfeito o Resolvido, a pergunta do combinado também sai */
+    /* usuária de teste (22/12): desfeito o Cumpri (os três, os dois ou sem a tarefa), a pergunta volta como estava */
+    if (CUMPRIR_VOLTA && CUMPRIR_VOLTA.caminho === desfeita) CUMPRIR = CUMPRIR_VOLTA.cumprir;
+    CUMPRIR_VOLTA = null;
     avisar(r.mensagem, false);
     /* revisor (22/12): desfeito o cadastro, a proposta do cliente que saiu não tem mais o que mostrar: volta a Propostas */
     if (desfeita === "/api/clientes/novo" && /^#\/proposta\//.test(location.hash)) { location.hash = "#/propostas"; return; }
@@ -2116,6 +2119,7 @@ function perguntaCumprir(f) {
   /* usuária de teste (21/12: "pareceu dar baixa três vezes"): logo depois do Resolvido, combinado e próximo passo numa pergunta */
   var passo = k && CUMPRIR.passo_junto && CUMPRIR.passo_junto === f.proximo_passo ? CUMPRIR.passo_junto : "";
   /* usuária de teste (21/12): a tarefa sua da mesma entrega, já vencida, vem junto (só quando é uma; o servidor escolhe) */
+  function guardaVolta() { CUMPRIR_VOLTA = { caminho: "/api/clientes/" + f.id + "/resolver-junto", cumprir: CUMPRIR }; }
   var t = passo && CUMPRIR.tarefa_junto && (f.tarefas || []).some(function (x) { return x.id === CUMPRIR.tarefa_junto.id; }) ? CUMPRIR.tarefa_junto : null;
   if (passo) return el("div", { "class": "cumprir-junto", k: "f-cumprir", role: "group", "aria-label": t ? "Também cumpriu o combinado, o próximo passo e a tarefa?" : "Também cumpriu o combinado e o próximo passo?" }, [
     el("p", { text: "Também cumpriu?" }),
@@ -2123,10 +2127,11 @@ function perguntaCumprir(f) {
       t ? el("li", { k: "f-cumprir-tarefa" }, ["Tarefa: ", el("b", { text: t.texto })]) : null]),
     el("div", { "class": "cumprir-bts" }, [
       botao([icone("check", 18), t ? "Cumpri os três" : "Cumpri os dois"], { "class": "bt contorno pequeno", k: "f-cumprir-tudo" }, function () {
-        agir("POST", "/api/clientes/" + f.id + "/resolver-junto", { passo: passo, combinado_id: k.id, tarefa_id: t ? t.id : null }); }),
+        guardaVolta(); agir("POST", "/api/clientes/" + f.id + "/resolver-junto", { passo: passo, combinado_id: k.id, tarefa_id: t ? t.id : null }); }),
       /* revisor (22/12): com a tarefa junto, fechar só o combinado e o passo segue com um toque */
-      t ? botao("Só os dois primeiros", { "class": "bt quieto pequeno", k: "f-cumprir-dois" }, function () {
-        agir("POST", "/api/clientes/" + f.id + "/resolver-junto", { passo: passo, combinado_id: k.id }); }) : null,
+      /* usuária de teste (22/12): "dois primeiros" a fazia contar a lista; diz o que fica de fora */
+      t ? botao("Cumpri sem a tarefa", { "class": "bt quieto pequeno", k: "f-cumprir-dois" }, function () {
+        guardaVolta(); agir("POST", "/api/clientes/" + f.id + "/resolver-junto", { passo: passo, combinado_id: k.id }); }) : null,
       /* só o combinado: não pergunta do passo de novo (usuária de teste, 20/12: "já respondi") */
       botao("Só o combinado", { "class": "bt quieto pequeno", k: "f-cumprir-sim", "aria-label": "Só o combinado cumprido: " + k.texto }, function () {
         api("POST", "/api/combinados/" + k.id, { cumprido: true }).then(function (r) { CUMPRIR = null; avisar(r.mensagem, !!r.desfazer); return atualizar(); },

@@ -142,7 +142,7 @@ class TestCumpriOsDois(unittest.TestCase):
     def test_desfazer_diz_o_botao_que_ela_tocou(self):
         """Usuária de teste (22/12): "Desfeito: Cumprido junto" não é palavra dela."""
         k = py_passos(self.PASSOS)[0]["cumprir"]
-        for tarefa, rotulo in ((12, "Cumpri os três"), (None, "Cumpri os dois")):
+        for tarefa, rotulo in ((12, "Cumpri os três"), (None, "Cumpri sem a tarefa")):
             passos = self.PASSOS + [["POST", "/api/clientes/1/resolver-junto", {"passo": k["passo_junto"], "combinado_id": k["id"], "tarefa_id": tarefa}],
                                     ["POST", "/api/desfazer", {}]]
             for nome, r in (("servidor", py_passos(passos)), ("demonstração", js_passos(passos))):
