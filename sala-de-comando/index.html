@@ -1625,8 +1625,7 @@ function vGestao(){
     if(aberto) quietas.forEach(t => uq.appendChild(cartaoTela(t)));
     v.appendChild(uq);
   }
-  v.appendChild(el("p", {class:"discreto", style:"margin-top:16px", text:"Lido da tarefa 14 da lista de melhorias. Tela mudada depois da sua aprovação: pelo registro e pelos arquivos dos commits da semana" +
-    (DADOS.arqCortou ? " (li só os " + DADOS.arqCortou + " mais novos: a mudança mais antiga, só pelo registro, a conferir)" : "") + ". Aprovar grava um recado para a sessão."}));
+  v.appendChild(el("p", {class:"discreto", id:"telas-fonte", style:"margin-top:16px", text:"Lido da tarefa 14 da lista de melhorias. Tela mudada depois da sua aprovação: " + fonteDasTelas() + ". Aprovar grava um recado para a sessão."}));
   v.appendChild(el("h2", {class:"gestao-sec", id:"g-qual", text:"Qualidade"}));
   const uq = el("ul", {class:"telas", "aria-labelledby":"g-qual"});
   qualidade().forEach(([n, val, de]) => uq.appendChild(el("li", {class:"tela-it qual-it"}, [el("h3", {text:n}), el("div", {class:"linha-t"}, [el("strong", {text:val}), el("span", {text:de})])])));
@@ -1839,11 +1838,19 @@ function telasDosArquivos(nomes){
    dias, página por página, até um teto; passando do teto, a Gestão avisa. O guardado fica só com a semana. */
 const TETO_COMMITS = 150;
 const diaDoCommit = c => { const q = c && c.commit && ((c.commit.committer && c.commit.committer.date) || (c.commit.author && c.commit.author.date)); return q ? iso(new Date(q)) : ""; };
+function fonteDasTelas(){
+  const x = DADOS.arqLeitura;
+  if(!x) return "pelo registro (os arquivos dos commits ainda não foram lidos)";
+  if(x.falhou && !x.total) return "só pelo registro: não consegui ler a lista de commits, a conferir";
+  if(!x.lidos) return "só pelo registro: não consegui ler os arquivos dos commits, a conferir";
+  return "pelo registro e pelos arquivos de " + x.lidos + " de " + x.total + " commits da semana" +
+    (x.cortou || x.lidos < x.total ? " (o resto, só pelo registro, a conferir)" : "");
+}
 async function commitsDaSemana(){
   const semana = new Set(ultimos7()), lista = []; let acabou = false;
   for(let pagina = 1; pagina <= Math.ceil(TETO_COMMITS / 100) + 1 && !acabou && lista.length <= TETO_COMMITS; pagina++){
     let l; try{ const d = dados(await chamar("github", "list_commits", {owner:DONO, repo:REPO, sha:RAMO, perPage:100, page:pagina, fields:["sha","commit"]}));
-      l = Array.isArray(d) ? d : (d && (d.commits || d.items || d.data)) || []; }catch(e){ return {lista, cortou: true}; }
+      l = Array.isArray(d) ? d : (d && (d.commits || d.items || d.data)) || []; }catch(e){ return {lista, cortou: true, falhou: true}; }
     for(const c of l){ if(!semana.has(diaDoCommit(c))){ acabou = true; break; } lista.push(c); }
     if(l.length < 100) acabou = true;
   }
@@ -1852,7 +1859,7 @@ async function commitsDaSemana(){
 async function lerArquivosDosCommits(guardados){
   const semana = new Set(ultimos7()), fora = {};
   Object.entries(guardados || {}).forEach(([sha, c]) => { if(c && semana.has(c.dia)) fora[sha] = c; });
-  const {lista, cortou} = await commitsDaSemana();
+  const {lista, cortou, falhou} = await commitsDaSemana();
   const novos = lista.filter(c => c && c.sha && !fora[c.sha]).map(c => ({sha: c.sha, dia: diaDoCommit(c)}));
   for(let i = 0; i < novos.length; i += 10){  /* de 10 em 10, para não pedir tudo de uma vez */
     await Promise.all(novos.slice(i, i + 10).map(async c => { try{
@@ -1861,7 +1868,8 @@ async function lerArquivosDosCommits(guardados){
       fora[c.sha] = {dia: c.dia, telas: telasDosArquivos(arqs.map(f => f && (f.filename || f.path)).filter(Boolean))};
     }catch(e){ /* sem a ferramenta ou sem resposta: a tela segue só pelo registro, e tenta de novo na próxima leitura */ } }));
   }
-  return {arq: fora, cortou, lidos: Object.keys(fora).length};
+  /* revisor (22/12): o aviso diz quantos desta leitura tiveram os arquivos lidos, de quantos, e se a semana tem mais */
+  return {arq: fora, leitura: {cortou: !!cortou, falhou: !!falhou, total: lista.length, lidos: lista.filter(c => fora[c.sha]).length}};
 }
 async function lerCommits(){ try{ const d = dados(await chamar("github", "list_commits", {owner:DONO, repo:REPO, sha:RAMO, perPage:12, fields:["sha","html_url","commit"]})); return Array.isArray(d) ? d : (d && (d.commits || d.items || d.data)) || []; }catch(e){ return []; } }
 async function lerRodadas(){ try{ const j = dados(await chamar("Claude Code Remote", "list_triggers", {limit:50, include_completed:true})) || {}; return (Array.isArray(j) ? j : (j.data || j.triggers || [])).filter(r => String(r.name || "").startsWith(PROJ.nome) && (r.enabled || r.last_run)).sort((a,b) => String(a.next_run_at).localeCompare(String(b.next_run_at))); }catch(e){ return []; } }
@@ -1889,7 +1897,7 @@ function lerCache(){ try{ const o = JSON.parse(localStorage.getItem(CHAVE_DADOS)
 function aplicar(tx, rodadas, recadosSala, commits){
   const semanaC = new Set(ultimos7());
   DADOS.commits = commits || [];
-  DADOS.arqCommits = (ULTIMO && ULTIMO.arqCommits) || {}; DADOS.arqCortou = (ULTIMO && ULTIMO.arqCortou) || 0;
+  DADOS.arqCommits = (ULTIMO && ULTIMO.arqCommits) || {}; DADOS.arqLeitura = (ULTIMO && ULTIMO.arqLeitura) || null;
   DADOS.conversasEquipe = textosDoRegistro(tx.conv)
     .filter(c => c && c.texto && semanaC.has(c.data)).map(c => Object.assign({}, c, {de: /^cliente-/.test(c.de) ? "clientes" : c.de, para: /^cliente-/.test(c.para || "") ? "clientes" : c.para}))
     .sort((a, b) => (a.data + (a.hora || "")).localeCompare(b.data + (b.hora || "")));
@@ -1930,7 +1938,7 @@ async function atualizar(forcar){
     // Segunda leva: dias antigos da semana e propostas, só quando o commit mudou (ou ainda não foram lidos hoje).
     if(!igual || !ULTIMO.antigos){
       const [antigos, arqs] = await Promise.all([lerAntigos(), lerArquivosDosCommits(ULTIMO.arqCommits)]);
-      ULTIMO.antigos = antigos; ULTIMO.arqCommits = arqs.arq; ULTIMO.arqCortou = arqs.cortou ? arqs.lidos : 0;
+      ULTIMO.antigos = antigos; ULTIMO.arqCommits = arqs.arq; ULTIMO.arqLeitura = arqs.leitura;
       guardarCache(); aplicar(ULTIMO.tx, rodadas, recadosSala, commits); }
   }catch(e){ faixa.textContent = "Não consegui ler o repositório agora. Toque em Atualizar."; }
   carregando = false;

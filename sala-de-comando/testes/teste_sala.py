@@ -99,8 +99,9 @@ window.claude={use:async(n)=>n==='db'?__dbm:n==='sample'?null:({callTool:async(s
    if(i.path in window.__FS) return {payload:{content:[{type:'resource',resource:{text:window.__FS[i.path]}},{type:'text',text:'successfully downloaded text file (SHA: '+'a'.repeat(40)+')'}]}};
    throw Object.assign(new Error('Not Found'),{code:'tool_error'}); }
  if(t==='list_pull_requests') return {payload:{content:[{type:'text',text:'[{"number":1,"title":"Tarefa 5: cenarios","state":"open","html_url":"https://github.com/x/y/pull/1"}]'}]}};
- if(t==='list_commits') return {payload:{content:[{type:'text',text:JSON.stringify(window.__COMMITS||[])}]}};
- if(t==='get_commit'){ window.__LIDOS=(window.__LIDOS||0)+1; const f=(window.__ARQS||{})[i.sha]; if(!f) throw Object.assign(new Error('Not Found'),{code:'tool_error'}); return {payload:{content:[{type:'text',text:JSON.stringify({sha:i.sha,files:f.map(n=>({filename:n}))})}]}}; }
+ if(t==='list_commits'){ if(i.perPage===100 && window.__LISTA_FALHA) throw Object.assign(new Error('falhou'),{code:'tool_error'});
+   const l=(i.perPage===100 && window.__SEMANA) ? window.__SEMANA.slice((i.page-1)*100, i.page*100) : (window.__COMMITS||[]); return {payload:{content:[{type:'text',text:JSON.stringify(l)}]}}; }
+ if(t==='get_commit'){ window.__LIDOS=(window.__LIDOS||0)+1; if(window.__SEM_GET_COMMIT) throw Object.assign(new Error('not granted'),{code:'not_granted'}); const f=(window.__ARQS||{})[i.sha]; if(!f) throw Object.assign(new Error('Not Found'),{code:'tool_error'}); return {payload:{content:[{type:'text',text:JSON.stringify({sha:i.sha,files:f.map(n=>({filename:n}))})}]}}; }
  if(t==='list_triggers') return {payload:{content:[{type:'text',text:JSON.stringify(window.__TRIG)}]}};
  if(t==='create_or_update_file'){ window.__ESCRITO.push(i); return {payload:{}}; }
 }})};""" % (json.dumps(fs),json.dumps(dirs),json.dumps(trig))
@@ -400,7 +401,17 @@ async def main():
     if await c23.evaluate("() => { const x = document.getElementById('btnTelasAprov'); return !!x && x.getAttribute('aria-expanded') === 'false'; }"): await c23.click("#btnTelasAprov")
     sit23 = {n: s_ for n, s_ in await c23.evaluate("() => [...document.querySelectorAll('#vista-gestao .tela-it')].map(li => [li.querySelector('h3') ? li.querySelector('h3').textContent : '', li.innerText])")}
     lidos23 = await c23.evaluate("window.__LIDOS || 0")
+    fonte23 = await c23.inner_text("#telas-fonte")
     await c23.close()
+    assert "pelos arquivos de 2 de 2 commits da semana" in fonte23 and "a conferir" not in fonte23, "rodapé das telas: %s" % fonte23
+    # revisor (22/12): sem a ferramenta, com mais de 150 commits, e com a lista falhando, o rodapé diz que foi só pelo registro
+    for nome, extra, certo in (("sem get_commit", "window.__SEM_GET_COMMIT=true; window.__SEMANA=Array.from({length:160},(_,k)=>({sha:String(k).padStart(40,'0'),commit:{committer:{date:%s}}}));" % json.dumps(HOJE + "T05:00:00-03:00"),
+                                "só pelo registro: não consegui ler os arquivos dos commits"),
+                               ("lista falhou", "window.__LISTA_FALHA=true;", "só pelo registro: não consegui ler a lista de commits")):
+      cx=await b.new_page(viewport={"width":390,"height":844}); await cx.add_init_script(mock); await cx.add_init_script(extra)
+      await cx.goto(PAGINA); await cx.wait_for_timeout(2500); await cx.evaluate("location.hash='#gestao'"); await cx.wait_for_timeout(400)
+      fx = await cx.inner_text("#telas-fonte"); await cx.close()
+      assert certo in fx, "%s: %s" % (nome, fx)
     assert "fora da lista: a conferir" in sit23.get("Clientes", ""), "Clientes mudou num commit de hoje e devia ficar a conferir: %s" % sit23
     assert "a conferir" not in sit23.get("Início", "") and "a conferir" not in sit23.get("Funil", ""), "base e estilo não marcam tela: %s" % sit23
     assert lidos23 == 2, "cada commit da semana lido uma vez, e o de fora da semana não: %s" % lidos23
