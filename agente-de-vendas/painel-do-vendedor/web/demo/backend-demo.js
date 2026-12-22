@@ -10,6 +10,8 @@
   /* tarefa 18, etapa 3 (igual ao servidor): no máximo 3 cobranças sem resposta, cada uma pedindo uma novidade */
   var PEDE_ORCAMENTO = /\b(or[cç]amentos?|or[cç]ar|cota[cç](?:ão|ões)|cotar|pre[cç]os?|tabela nova|quanto (?:custa|sai|fica|ficaria))(?![\wÀ-ÿ])/i;  /* igual ao servidor */
   var AVISO_GUARDADO = ". Na ficha, a cópia guardada ficou sem a parte pessoal: o painel não guarda dado sensível";  /* igual ao servidor */
+  var AVISO_EMAIL = ". O e-mail saiu inteiro; a cópia guardada no painel ficou sem a parte pessoal";  /* igual ao servidor */
+  function pediuOrcamento(m) { return !!m.pede_orcamento || PEDE_ORCAMENTO.test(m.corpo || ""); }  /* igual ao servidor (pediu_orcamento) */
   var AVISO_PESSOAL = ". Uma parte pessoal saiu do texto: o painel não guarda dado sensível. Confira se o que é de negócio ficou";  /* igual ao servidor */
   var LIMITE_COBRANCAS = 3, COBRANCA_NOVA = { 1: ". Cobrança 2 de 3: ofereça outra opção", 2: ". Cobrança 3 de 3: pergunte se é o momento" }, ESPERAR_PROPOSTA = "Proposta: esperar mais o cliente";
   /* ativo há menos de 60 dias, parado há 60 ou mais (igual ao servidor, pedido_recente) */
@@ -112,7 +114,7 @@
     atividades: { titulo: "", corpo: "", quando: "", vence: "", feito: 1, feito_em: "", origem: "painel", resultado: "", hubspot_id: "", gmail_thread_id: "", google_event_id: "", whatsapp_id: "" },
     associacoes: {}, pedidos: { numero: "", situacao: "", itens: "[]" },
     conversas: { gmail_thread_id: "", assunto: "", categoria: "principal", estado: "precisa", ultima_em: "", outro_nome: "", outro_email: "", rascunho: "", rascunho_dia: "", origem: "", proposta_centavos: 0, proposta_validade: "", proposta_texto: "", rascunho_anterior: "", rascunho_mao: "" },
-    mensagens: { externo_id: "", de: "", nome: "", quando: "", corpo: "", minha: 0 },
+    mensagens: { externo_id: "", de: "", nome: "", quando: "", corpo: "", minha: 0, pede_orcamento: 0 },
     eventos: { google_event_id: "", titulo: "", local: "", registrado: 0, tipo: "", convite: "" },
     sugestoes: { estado: "nova", gravados: "[]" }, plano: {},
     transcricoes: { nome: "", formato: "", origem: "", recebida_em: "", consentimento: "", falas: "[]", palavras: 0, arquivo: "" },
@@ -459,10 +461,12 @@
       var c = contatoPorEmail(outroEmail); if (c) associar("conversa", id, "contato", c.id);
     }
     var novas = 0;
-    msgs.forEach(function (m) {
-      if (achar("mensagens", { externo_id: m.id })) return;
+    msgs.forEach(function (m) {  /* tarefa 19, igual ao servidor: a cópia sem a parte pessoal; o orçamento visto no texto inteiro */
+      var copia = { corpo: SENSIVEL.texto(m.corpo)[0], pede_orcamento: PEDE_ORCAMENTO.test(m.corpo || "") ? 1 : 0 };
+      var ja = achar("mensagens", { externo_id: m.id });
+      if (ja) { if (ja.corpo !== copia.corpo && SENSIVEL.tem(ja.corpo)) atualizar("mensagens", ja.id, copia); return; }
       novas++;
-      inserir("mensagens", { conversa_id: conv.id, externo_id: m.id, de: m.de, nome: m.nome || "", quando: m.quando, corpo: SENSIVEL.texto(m.corpo)[0], minha: m.de === EU ? 1 : 0 });  /* tarefa 19, igual ao servidor */
+      inserir("mensagens", Object.assign(copia, { conversa_id: conv.id, externo_id: m.id, de: m.de, nome: m.nome || "", quando: m.quando, minha: m.de === EU ? 1 : 0 }));
     });
     if (novas) {
       var ult = msgs[msgs.length - 1];
@@ -1026,7 +1030,8 @@
     var cv = um("conversas", id); if (!cv) throw new Erro("Conversa não encontrada.", 404);
     var h = hoje(), r = resumoConversa(cv);
     r.mensagens = todos("mensagens", function (m) { return m.conversa_id === cv.id; }, porChaves("quando", "id")).map(function (m) {
-      return { id: m.id, minha: !!m.minha, nome: m.minha ? "Você" : (m.nome || m.de), quando_rotulo: m.quando ? rotuloQuando(m.quando, h) : "Agora", corpo: m.corpo };
+      return { id: m.id, minha: !!m.minha, nome: m.minha ? "Você" : (m.nome || m.de), quando_rotulo: m.quando ? rotuloQuando(m.quando, h) : "Agora", corpo: m.corpo,
+        parte_pessoal: !m.minha && (m.corpo || "").indexOf(SENSIVEL.MARCA) >= 0 };  /* igual ao servidor */
     });
     r.para = cv.outro_email;
     var s = sugestao("resposta_email", "conversa", cv.id);
@@ -1042,7 +1047,7 @@
     var deles = todos("mensagens", function (m) { return m.conversa_id === cv.id && !m.minha; }, porChaves("quando", "id"));  /* igual ao servidor */
     var cliP = primeiro("conversa", cv.id, "contato"), rascP = cliP && cv.origem === "proposta" && cv.rascunho ? pref("proposta:" + cliP, null) : null;  /* igual ao servidor */
     r.proposta_mudou = !!(rascP && rascP.mudou_depois);
-    r.pede_orcamento = deles.length > 0 && cv.estado === "precisa" && cv.origem !== "proposta" && !r.nao_chamar && PEDE_ORCAMENTO.test(deles[deles.length - 1].corpo || "");
+    r.pede_orcamento = deles.length > 0 && cv.estado === "precisa" && cv.origem !== "proposta" && !r.nao_chamar && pediuOrcamento(deles[deles.length - 1]);
     return r;
   }
   function falouDepoisDoEmail(cv) {  /* igual ao servidor, _falou_depois_do_email */
@@ -1075,7 +1080,7 @@
       var s = achar("sugestoes", { chave: "resposta_email:conversa:" + cv.id }); if (s) atualizar("sugestoes", s.id, { estado: "confirmada" });
       if (cv.origem === "proposta" && cli) propostaEnviada(cli, cv.proposta_centavos);
     });
-    var r = { ok: true, mensagem: "E-mail enviado (simulação)" + (lt[1] ? AVISO_GUARDADO : ""), desfazer: true }, passo = cli && cv.origem !== "proposta" ? passoVencido(cli) : "";
+    var r = { ok: true, mensagem: "E-mail enviado (simulação)" + (lt[1] ? AVISO_EMAIL : ""), desfazer: true }, passo = cli && cv.origem !== "proposta" ? passoVencido(cli) : "";
     return passo ? Object.assign(r, { cumprir: { passo: true, texto: passo } }) : r;
   }
   function ligarConversa(id, c) {
@@ -1475,7 +1480,7 @@
       novaAtividade("email", "E-mail: " + assunto, guardado, cid, null, { origem: "gmail", externos: { gmail_thread_id: env.thread_id } });
       marcarCobrado(b.combinado_id);
     }); });
-    return comPasso(cid, { ok: true, mensagem: "E-mail enviado" + sufixo("email") + (lt[1] ? AVISO_GUARDADO : ""), desfazer: true });
+    return comPasso(cid, { ok: true, mensagem: "E-mail enviado" + sufixo("email") + (lt[1] ? AVISO_EMAIL : ""), desfazer: true });
   }
   /* o mesmo texto, no mesmo dia e assunto, não sai duas vezes seguidas (igual ao servidor, _exigir_email_novo; aqui o envio nunca falha) */
   function exigirEmailNovo(conversas, texto) {
@@ -3114,7 +3119,7 @@
     associados("contato", cid, "conversa").forEach(function (i) {  /* igual ao servidor: o pedido de orçamento fica respondido */
       var cv = um("conversas", i); if (!cv || cv.estado !== "precisa" || cv.origem === "proposta") return;
       var deles = todos("mensagens", function (m) { return m.conversa_id === cv.id && !m.minha; }, porChaves("quando", "id"));
-      if (deles.length && PEDE_ORCAMENTO.test(deles[deles.length - 1].corpo || "")) atualizar("conversas", cv.id, { estado: "aguardando" });
+      if (deles.length && pediuOrcamento(deles[deles.length - 1])) atualizar("conversas", cv.id, { estado: "aguardando" });
     });
     if (["Parado", "Novo contato", "Em conversa", "Em atendimento"].indexOf(c.etapa) >= 0) atualizar("contatos", cid, { etapa: etapa });  /* igual ao servidor: só quem ainda não comprava */
     var passo = proximoDoCliente(um("contatos", cid))[0] || "";  /* igual ao servidor: o "Enviar a proposta" some */

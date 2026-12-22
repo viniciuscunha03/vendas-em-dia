@@ -68,6 +68,8 @@ COLUNAS_NOVAS = [("eventos", "tipo", "TEXT DEFAULT ''"), ("eventos", "convite", 
                  ("analises", "marcas", "TEXT DEFAULT ''"),
                  # rascunho_dia (sobra de 17/12): o dia da reunião que gerou o rascunho, para o aviso dizer "a reunião foi ontem"
                  ("conversas", "rascunho_dia", "TEXT DEFAULT ''"),
+                 # pede_orcamento (tarefa 19, revisor 22/12): visto no e-mail inteiro, antes de a parte pessoal sair da cópia
+                 ("mensagens", "pede_orcamento", "INTEGER DEFAULT 0"),
                  # origem (tarefa 18, revisor 18/12): "proposta" é a conversa aberta pela proposta, com assunto próprio
                  ("conversas", "origem", "TEXT DEFAULT ''"),
                  # o total da proposta levada ao e-mail, em centavos: é ele que vai ao Funil quando sai (revisor, 18/12)

@@ -36,6 +36,7 @@ ETAPAS_DE_PROPOSTA = ("Novo contato", "Em conversa", "Em atendimento")  # onde o
 LIMITE_COBRANCAS = 3
 # revisor (22/12): a parte pessoal sai do texto, e ela fica sabendo, para reescrever o que é de negócio
 AVISO_GUARDADO = ". Na ficha, a cópia guardada ficou sem a parte pessoal: o painel não guarda dado sensível"
+AVISO_EMAIL = ". O e-mail saiu inteiro; a cópia guardada no painel ficou sem a parte pessoal"
 AVISO_PESSOAL = ". Uma parte pessoal saiu do texto: o painel não guarda dado sensível. Confira se o que é de negócio ficou"
 
 
@@ -343,6 +344,11 @@ def telefone_valido(t):
     if t and (len(t) > 30 or not re.match(r"^[\d\s()+-]+$", t, re.ASCII) or len(so_digitos(t)) not in (10, 11)):
         raise Erro("Telefone com DDD, como (00) 90000-0101.")
     return t
+
+
+def pediu_orcamento(m):
+    """O cliente pediu orçamento na mensagem: visto no texto inteiro, na chegada (tarefa 19). Igual na demonstração (pediuOrcamento)."""
+    return bool(m["pede_orcamento"]) or bool(PEDE_ORCAMENTO.search(m["corpo"] or ""))
 
 
 def email_valido(t):
@@ -694,13 +700,17 @@ class Painel(Reunioes):
                 self.reg.associar("conversa", cid, "contato", c["id"])
         novas = 0
         for m in msgs:
-            if self.reg.achar("mensagens", externo_id=m["id"]):
+            # tarefa 19, etapa 4: o e-mail fica inteiro no Gmail dela; a cópia do painel perde a parte pessoal, com a marca no
+            # lugar. O pedido de orçamento é visto antes, no texto inteiro (revisor, 22/12: o filtro tira a frase toda)
+            copia = {"corpo": sensivel.limpar_texto(m["corpo"])[0], "pede_orcamento": 1 if PEDE_ORCAMENTO.search(m["corpo"] or "") else 0}
+            ja = self.reg.achar("mensagens", externo_id=m["id"])
+            if ja:
+                if ja["corpo"] != copia["corpo"] and sensivel.tem_sensivel(ja["corpo"]):  # guardada inteira antes de 22/12
+                    self.reg.atualizar("mensagens", ja["id"], copia)
                 continue
             novas += 1
-            # tarefa 19, etapa 4: o e-mail fica inteiro no Gmail dela; a cópia do painel perde a parte pessoal, com a marca no lugar
-            self.reg.inserir("mensagens", {"conversa_id": conv["id"], "externo_id": m["id"], "de": m["de"], "nome": m.get("nome", ""),
-                                           "quando": m["quando"], "corpo": sensivel.limpar_texto(m["corpo"])[0],
-                                           "minha": 1 if m["de"] == self.eu else 0})
+            self.reg.inserir("mensagens", dict(copia, conversa_id=conv["id"], externo_id=m["id"], de=m["de"], nome=m.get("nome", ""),
+                                               quando=m["quando"], minha=1 if m["de"] == self.eu else 0))
         if novas:
             ult = msgs[-1]
             if conv["categoria"] != "principal":
@@ -1609,7 +1619,8 @@ class Painel(Reunioes):
         r = self._resumo_conversa(cv)
         msgs = self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id")
         r["mensagens"] = [{"id": m["id"], "minha": bool(m["minha"]), "nome": "Você" if m["minha"] else (m["nome"] or m["de"]),
-                           "quando_rotulo": u.rotulo_quando(m["quando"], hoje) if m["quando"] else "Agora", "corpo": m["corpo"]}
+                           "quando_rotulo": u.rotulo_quando(m["quando"], hoje) if m["quando"] else "Agora", "corpo": m["corpo"],
+                           "parte_pessoal": not m["minha"] and sensivel.MARCA in (m["corpo"] or "")}
                           for m in msgs]
         r["para"] = cv["outro_email"]
         s = self.sugestao("resposta_email", "conversa", cv["id"])
@@ -1630,7 +1641,7 @@ class Painel(Reunioes):
         dono = self.reg.primeiro("conversa", cv["id"], "contato")
         rasc = self.reg.pref("proposta:%d" % dono) if dono and cv["origem"] == "proposta" and cv["rascunho"] else None
         r["proposta_mudou"] = bool(rasc and rasc.get("mudou_depois"))
-        r["pede_orcamento"] = bool(deles) and cv["estado"] == "precisa" and cv["origem"] != "proposta" and not r["nao_chamar"] and bool(PEDE_ORCAMENTO.search(deles[-1]["corpo"] or ""))
+        r["pede_orcamento"] = bool(deles) and cv["estado"] == "precisa" and cv["origem"] != "proposta" and not r["nao_chamar"] and pediu_orcamento(deles[-1])
         return r
 
     def _falou_depois_do_email(self, cv, msgs):
@@ -1681,7 +1692,7 @@ class Painel(Reunioes):
             if cv["origem"] == "proposta" and cli:
                 self._proposta_enviada(cli, cv["proposta_centavos"])
         r = {"ok": True, "mensagem": ("E-mail enviado (simulação)" if self.con["email"].estado == "simulado" else "E-mail enviado")
-             + (AVISO_GUARDADO if pessoal else ""), "desfazer": True}
+             + (AVISO_EMAIL if pessoal else ""), "desfazer": True}
         # usuária de teste (18/12): mandar a proposta não resolve o atraso; a pergunta do próximo passo não cabe aqui
         passo = self._passo_vencido(cli) if cli and cv["origem"] != "proposta" else ""
         return dict(r, cumprir={"passo": True, "texto": passo}) if passo else r
@@ -1708,7 +1719,7 @@ class Painel(Reunioes):
             cv = self.reg.um("conversas", i)
             if cv and cv["estado"] == "precisa" and cv["origem"] != "proposta":
                 deles = [m for m in self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id") if not m["minha"]]
-                if deles and PEDE_ORCAMENTO.search(deles[-1]["corpo"] or ""):
+                if deles and pediu_orcamento(deles[-1]):
                     self.reg.atualizar("conversas", cv["id"], {"estado": "aguardando"})
         # sobra de 18/12 (usuária de teste): com a proposta aberta, a ficha dizia Parado e "Nenhum próximo passo". O cliente vai
         # para a etapa da proposta. O passo vazio fica vazio: a cobrança da proposta já vem sozinha em Tarefas aos 7 dias
@@ -2556,7 +2567,7 @@ class Painel(Reunioes):
                                            "quando": self.agora(), "corpo": guardado, "minha": 1})
             self.nova_atividade("email", "E-mail: " + assunto, guardado, cid, origem="gmail", gmail_thread_id=env["thread_id"])
             self.marcar_cobrado(corpo.get("combinado_id"))
-        return self._com_passo(cid, {"ok": True, "mensagem": "E-mail enviado" + self._sufixo("email") + (AVISO_GUARDADO if pessoal else ""),
+        return self._com_passo(cid, {"ok": True, "mensagem": "E-mail enviado" + self._sufixo("email") + (AVISO_EMAIL if pessoal else ""),
                                      "desfazer": True})
 
     def _falhas_de_envio(self):

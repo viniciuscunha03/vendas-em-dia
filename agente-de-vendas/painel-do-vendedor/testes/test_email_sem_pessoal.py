@@ -10,24 +10,28 @@ from testes import apoio
 from testes.test_ficha_combinado import js_passos, py_passos
 
 MARCA = "[trecho pessoal descartado]"
-AVISO = "Na ficha, a cópia guardada ficou sem a parte pessoal: o painel não guarda dado sensível"
+AVISO = "O e-mail saiu inteiro; a cópia guardada no painel ficou sem a parte pessoal"
 CHEGOU = {"thread_id": "g-teste-pessoal", "assunto": "Pedido de Natal", "categoria": "principal", "mensagens": [
     {"id": "g-teste-pessoal-1", "de": "joana@casapimenta.example", "nome": "Joana Pimentel", "para": "bia@serraclara.example",
      "quando": "2026-12-06T18:00", "corpo": "Oi, Bia. Estou fazendo quimioterapia e demoro a responder. Pode mandar 40 caixas médias?"}]}
+# revisor (22/12): o pedido e o termo sensível na mesma frase; o filtro tira a frase toda, mas o pedido de orçamento é visto
+MESMA_FRASE = {"thread_id": "g-teste-orcamento", "assunto": "Caixas para o Natal", "categoria": "principal", "mensagens": [
+    {"id": "g-teste-orcamento-1", "de": "sergio@mercadosol.example", "nome": "Sérgio Alves", "para": "bia@serraclara.example",
+     "quando": "2026-12-06T18:30", "corpo": "Oi Bia, minha mãe está internada; me manda o orçamento de 40 caixas?"}]}
 
 
 def ficticios_com_email_pessoal():
     with open(os.path.join(apoio.RAIZ, "dados", "ficticios.json"), encoding="utf-8") as f:
         d = json.load(f)
-    d["gmail"]["conversas"].append(CHEGOU)
+    d["gmail"]["conversas"] += [CHEGOU, MESMA_FRASE]
     f = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8")
     json.dump(d, f, ensure_ascii=False)
     f.close()
     return f.name
 
 
-def caixa_da_joana(caixa):
-    return next(c["id"] for g in caixa["grupos"] for c in g["conversas"] if c["assunto"] == "Pedido de Natal")
+def caixa_de(caixa, assunto):
+    return next(c["id"] for g in caixa["grupos"] for c in g["conversas"] if c["assunto"] == assunto)
 
 
 class TestEmailSemPessoal(unittest.TestCase):
@@ -64,12 +68,12 @@ class TestEmailSemPessoal(unittest.TestCase):
         try:
             p = apoio.painel(apoio.config(dados_ficticios=caminho))
             caixa = apoio.chamar(p, "GET", "/api/caixa")[1]
-            py = apoio.chamar(p, "GET", "/api/caixa/%d" % caixa_da_joana(caixa))[1]
+            py = [apoio.chamar(p, "GET", "/api/caixa/%d" % caixa_de(caixa, a))[1] for a in ("Pedido de Natal", "Caixas para o Natal")]
             guardado = [m["corpo"] for m in p.reg.todos("mensagens", "externo_id=?", ("g-teste-pessoal-1",))]
             os.environ["DADOS_FICTICIOS"] = caminho
             try:
-                js = js_passos([["GET", "/api/caixa"]])[0]
-                js = js_passos([["GET", "/api/caixa/%d" % caixa_da_joana(js)]])[0]
+                cx = js_passos([["GET", "/api/caixa"]])[0]
+                js = js_passos([["GET", "/api/caixa/%d" % caixa_de(cx, a)] for a in ("Pedido de Natal", "Caixas para o Natal")])
             finally:
                 del os.environ["DADOS_FICTICIOS"]
         finally:
@@ -78,8 +82,27 @@ class TestEmailSemPessoal(unittest.TestCase):
         self.assertEqual(guardado, [esperado])
         for nome, r in (("servidor", py), ("demonstração", js)):
             with self.subTest(nome):
-                self.assertEqual([m["corpo"] for m in r["mensagens"]], [esperado])
-        self.assertNotIn("quimio", json.dumps(caixa, ensure_ascii=False))
+                self.assertEqual([m["corpo"] for m in r[0]["mensagens"]], [esperado])
+                self.assertEqual([m["corpo"] for m in r[1]["mensagens"]], [MARCA])
+                self.assertEqual([m["parte_pessoal"] for m in r[0]["mensagens"] + r[1]["mensagens"]], [True, True])
+                self.assertFalse(r[0]["pede_orcamento"])
+                self.assertTrue(r[1]["pede_orcamento"])  # visto no e-mail inteiro, na chegada
+        texto = json.dumps([caixa, py], ensure_ascii=False)
+        self.assertNotIn("quimio", texto)
+        self.assertNotIn("internada", texto)
+
+    def test_email_guardado_inteiro_antes_perde_a_parte_pessoal_na_proxima_leitura(self):
+        p = apoio.painel()
+        m = p.reg.achar("mensagens", externo_id="g-bistro-2")
+        with p.reg.sem_diario():
+            p.reg.atualizar("mensagens", m["id"], {"corpo": "Minha mãe está internada. Dá para começar com metade?", "pede_orcamento": 0})
+        p.sincronizar()
+        self.assertEqual(p.reg.um("mensagens", m["id"])["corpo"], "Oi, Bia. Olhei a proposta. Dá para começar com metade da quantidade no "
+                         "primeiro pedido? Queremos testar com os clientes antes.\n\nCaio")
+        with p.reg.sem_diario():
+            p.reg.atualizar("mensagens", m["id"], {"corpo": "Uma frase sem nada pessoal."})
+        p.sincronizar()
+        self.assertEqual(p.reg.um("mensagens", m["id"])["corpo"], "Uma frase sem nada pessoal.")
 
 
 if __name__ == "__main__":
