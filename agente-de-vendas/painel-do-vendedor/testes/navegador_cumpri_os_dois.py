@@ -108,6 +108,21 @@ def rodar(b, largura, falhas):
     pg.wait_for_selector("[data-k=f-cumprir-dois]")
     if "Desfeito: Cumpri sem a tarefa" not in pg.locator("#torrada").inner_text():
         falhas.append("%s: aviso do Desfazer: %r" % (nome, pg.locator("#torrada").inner_text()))
+    # revisor (22/12): o Cumpri recusado (o passo mudou noutra aba) não deixa guardada a volta da pergunta
+    pg.evaluate("() => { localStorage.clear(); }")
+    pg.goto(DEMO + "#/clientes/1")
+    pg.reload()
+    pg.wait_for_selector("[data-k=f-resolvido]")
+    pg.click("[data-k=f-resolvido]")
+    pg.wait_for_selector("[data-k=f-cumprir-tudo]")
+    pg.evaluate("async () => { await api('POST', '/api/clientes/1/proximo', { proximo_passo: 'Ligar na sexta', proximo_data: '2026-12-11' }); }")
+    pg.click("[data-k=f-cumprir-tudo]")
+    pg.wait_for_timeout(500)
+    if "O próximo passo mudou" not in pg.locator("#torrada").inner_text():
+        falhas.append("%s: o Cumpri recusado não avisou: %r" % (nome, pg.locator("#torrada").inner_text()))
+    if pg.evaluate("CUMPRIR_VOLTA !== null"):
+        falhas.append("%s: o Cumpri recusado deixou a volta da pergunta guardada" % nome)
+    erros[:] = [x for x in erros if "409" not in x]  # a recusa do servidor é esperada aqui
     c.close()
     if erros:
         falhas.append("%s: erros no console: %s" % (nome, erros))
