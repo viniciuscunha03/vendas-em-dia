@@ -100,6 +100,7 @@ window.claude={use:async(n)=>n==='db'?__dbm:n==='sample'?null:({callTool:async(s
    throw Object.assign(new Error('Not Found'),{code:'tool_error'}); }
  if(t==='list_pull_requests') return {payload:{content:[{type:'text',text:'[{"number":1,"title":"Tarefa 5: cenarios","state":"open","html_url":"https://github.com/x/y/pull/1"}]'}]}};
  if(t==='list_commits') return {payload:{content:[{type:'text',text:JSON.stringify(window.__COMMITS||[])}]}};
+ if(t==='get_commit'){ window.__LIDOS=(window.__LIDOS||0)+1; const f=(window.__ARQS||{})[i.sha]; if(!f) throw Object.assign(new Error('Not Found'),{code:'tool_error'}); return {payload:{content:[{type:'text',text:JSON.stringify({sha:i.sha,files:f.map(n=>({filename:n}))})}]}}; }
  if(t==='list_triggers') return {payload:{content:[{type:'text',text:JSON.stringify(window.__TRIG)}]}};
  if(t==='create_or_update_file'){ window.__ESCRITO.push(i); return {payload:{}}; }
 }})};""" % (json.dumps(fs),json.dumps(dirs),json.dumps(trig))
@@ -384,6 +385,24 @@ async def main():
     assert all(x in bts for x in ("Preço", "Prazo", "Desconto")), "três opções deviam ser três botões: %s" % bts
     assert "Aprovada por você em 02/12" in sit14["Funil"] and "Aprovada por você em 10/12" in sit14["Início"], "data de cada tela: %s" % sit14
     assert "fora da lista: a conferir" in sit14["Conexões"], "mexida depois da data dela devia ficar a conferir: %s" % sit14["Conexões"]
+    # Tarefa 4, etapa 23 (o Vini disse sim em 21/12): tela cujo arquivo mudou num commit de hoje fica a conferir, sem o campo tela
+    c23=await b.new_page(viewport={"width":1200,"height":900}); await c23.add_init_script(mock)
+    await c23.add_init_script("""(() => { const F = window.__FS, l = 'lista-de-melhorias.md';
+      F[l] = F[l].replace(/^- Telas aprovadas pelo Vini em 10\\/12:.*$/m, '- Telas aprovadas pelo Vini em 10/12: Início, Clientes, Funil.').replace(/^- Telas com mudança nova esperando o Vini: Números.*$/m, '- Telas com mudança nova esperando o Vini: nenhuma.');
+      F['diario/registro.jsonl'] = ''; F['ESTADO.md'] = '# Estado\\n';
+      window.__COMMITS = [{sha:'e'.repeat(40),html_url:'x',commit:{message:'Ficha',committer:{date:%s}}},
+                          {sha:'f'.repeat(40),html_url:'x',commit:{message:'Base',committer:{date:%s}}}];
+      window.__ARQS = {['e'.repeat(40)]: ['agente-de-vendas/painel-do-vendedor/web/js/04-clientes.js', 'agente-de-vendas/painel-do-vendedor/web/app.js'],
+                       ['f'.repeat(40)]: ['agente-de-vendas/painel-do-vendedor/web/js/01-base.js', 'agente-de-vendas/painel-do-vendedor/web/estilo.css']}; })();""" % (json.dumps(HOJE + "T05:10:00-03:00"), json.dumps(HOJE + "T05:20:00-03:00")))
+    await c23.goto(PAGINA); await c23.wait_for_timeout(2500)
+    await c23.evaluate("location.hash='#gestao'"); await c23.wait_for_timeout(400)
+    if await c23.evaluate("() => { const x = document.getElementById('btnTelasAprov'); return !!x && x.getAttribute('aria-expanded') === 'false'; }"): await c23.click("#btnTelasAprov")
+    sit23 = {n: s_ for n, s_ in await c23.evaluate("() => [...document.querySelectorAll('#vista-gestao .tela-it')].map(li => [li.querySelector('h3') ? li.querySelector('h3').textContent : '', li.innerText])")}
+    lidos23 = await c23.evaluate("window.__LIDOS || 0")
+    await c23.close()
+    assert "fora da lista: a conferir" in sit23.get("Clientes", ""), "Clientes mudou num commit de hoje e devia ficar a conferir: %s" % sit23
+    assert "a conferir" not in sit23.get("Início", "") and "a conferir" not in sit23.get("Funil", ""), "base e estilo não marcam tela: %s" % sit23
+    assert lidos23 == 2, "cada commit lido uma vez: %s" % lidos23
     assert "entregas" not in tres and "6 tarefas andaram" in tres.replace("\n"," "), "números do topo errados: %s" % tres
     assert len(sit_real) == 11 and not any("Sem situação escrita" in s for s in sit_real), "com a lista real, alguma tela ficou sem situação: %s" % sit_real
     # C3 (5), 11/12: lista numerada e linha sem "quem:" também são plano (antes sumiam e a tela dizia que não havia plano)

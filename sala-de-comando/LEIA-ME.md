@@ -23,7 +23,7 @@ Painel do Vini para acompanhar os agentes. É uma página publicada no claude.ai
 
 ## O que a página pode usar (declarado no artefato)
 
-- GitHub: `get_file_contents`, `list_pull_requests`, `list_commits` (só leitura; a conexão do GitHub não deixa gravar).
+- GitHub: `get_file_contents`, `list_pull_requests`, `list_commits` e, desde 22/12 (o Vini disse sim em 21/12), `get_commit`, que lê os arquivos de cada commit dos últimos 7 dias, uma vez por commit, para a Gestão marcar "a conferir" a tela cujo arquivo mudou (tarefa 4, etapa 23). Só leitura; a conexão do GitHub não deixa gravar.
 - `db`: armazenamento da própria Sala. Recados e decisões do Vini ficam na coleção `recados` (campos `quando`, `para`, `texto`, `estado`; estado começa "a ler").
 - Claude Code Remote: `list_triggers` (só ler as rodadas).
 - `sample`: a pergunta rápida da Conversa consulta o Claude.
