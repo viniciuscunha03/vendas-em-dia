@@ -9,6 +9,7 @@
   var TIPOS_CONTATO = { ligacao: 1, whatsapp: 1, email: 1, reuniao: 1, anotacao: 1 }, NAO_E_CONVERSA = { nota: 1, detrator: 1, problema: 1, resp_nao: 1, resp_depois: 1, anotado: 1 };
   /* tarefa 18, etapa 3 (igual ao servidor): no máximo 3 cobranças sem resposta, cada uma pedindo uma novidade */
   var PEDE_ORCAMENTO = /\b(or[cç]amentos?|or[cç]ar|cota[cç](?:ão|ões)|cotar|pre[cç]os?|tabela nova|quanto (?:custa|sai|fica|ficaria))(?![\wÀ-ÿ])/i;  /* igual ao servidor */
+  var AVISO_PESSOAL = ". Uma parte pessoal saiu do texto: o painel não guarda dado sensível. Confira se o que é de negócio ficou";  /* igual ao servidor */
   var LIMITE_COBRANCAS = 3, COBRANCA_NOVA = { 1: ". Cobrança 2 de 3: ofereça outra opção", 2: ". Cobrança 3 de 3: pergunte se é o momento" }, ESPERAR_PROPOSTA = "Proposta: esperar mais o cliente";
   /* ativo há menos de 60 dias, parado há 60 ou mais (igual ao servidor, pedido_recente) */
   function pedidoRecente(data, dia) { var x = diasEntre(data, dia); return x >= 0 && x < REGRAS.dias_parado; }
@@ -828,10 +829,10 @@
   function anotarConversa(aid, b) {  /* igual a anotar_conversa */
     var a = um("atividades", aid);
     if (!a || a.resultado !== "respondeu" || a.corpo.indexOf("Marcado em Tarefas") !== 0 || String(a.quando).slice(0, 10) !== hoje()) throw new Erro("Esse registro não pode mais ser anotado. Use Registrar contato na ficha.", 409);
-    var texto = SENSIVEL.texto(limpo(b.texto, 1000, true, "texto"))[0];
+    var lt = SENSIVEL.texto(limpo(b.texto, 1000, true, "texto")), texto = lt[0];
     if (!texto.trim()) throw new Erro("Preencha o texto.");
     grupo("Conversa anotada", function () { atualizar("atividades", aid, { corpo: texto + "\n\n" + a.corpo }); });
-    return { ok: true, mensagem: "Conversa anotada na ficha", desfazer: true };
+    return { ok: true, mensagem: "Conversa anotada na ficha" + (lt[1] ? AVISO_PESSOAL : ""), desfazer: true };
   }
   /* igual a servidor/nucleo.py _ligacao_da_nota: marcar que ligou registra a ligação de hoje; voltar à lista a tira */
   function ligacaoDaNota(at, cid, motivo, feita) {
@@ -1388,7 +1389,8 @@
   function registrarContato(cid, b) {
     var c = contato(cid);
     var tipo = b.tipo; if (["ligacao", "whatsapp", "email", "reuniao", "anotacao"].indexOf(tipo) < 0) throw new Erro("Escolha como foi o contato.");
-    var texto = limpo(b.texto, 2000, false, "texto"), passo = limpo(b.proximo_passo, 140, false, "próximo passo"), data = dataValida(b.proximo_data);
+    var lt = SENSIVEL.texto(limpo(b.texto, 2000, false, "texto")), texto = lt[0], pessoal = lt[1];  /* igual ao servidor (revisor, 22/12) */
+    var passo = limpo(b.proximo_passo, 140, false, "próximo passo"), data = dataValida(b.proximo_data);
     /* Só anotar não é conversa: fica como Anotação (igual ao servidor) */
     var res = (b.resultado === "sem_resposta" || b.resultado === "respondeu") && tipo !== "anotacao" ? b.resultado : "anotado", notas = [], feito = res === "anotado" ? "Anotado na ficha" : "Contato registrado";
     if (res === "anotado") tipo = "anotacao";
@@ -1412,7 +1414,7 @@
     /* usuária de teste (14/12, igual ao servidor): outro contato com a nota baixa esperando diz que a ligação continua esperando */
     var livre = !naoChamarDe(um("contatos", cid));
     var espera = !notas.length && livre && atividadesDe(cid).some(function (a) { return a.resultado === "detrator" && !a.feito; });
-    var r = { ok: true, mensagem: feito + sobreRetorno + (notas.length && livre ? ". A ligação da nota baixa saiu de Tarefas" + aindaAberto(notas[0].id) : espera ? ". A ligação da nota baixa continua esperando" : ""), desfazer: true };
+    var r = { ok: true, mensagem: feito + sobreRetorno + (notas.length && livre ? ". A ligação da nota baixa saiu de Tarefas" + aindaAberto(notas[0].id) : espera ? ". A ligação da nota baixa continua esperando" : "") + (pessoal ? AVISO_PESSOAL : ""), desfazer: true };
     var falta = res === "respondeu" ? faltaCumprir(cid) : null;
     if (falta) r.cumprir = falta;
     return r;

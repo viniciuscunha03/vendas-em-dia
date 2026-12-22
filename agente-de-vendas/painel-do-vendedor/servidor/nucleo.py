@@ -34,6 +34,8 @@ MOTIVOS_RECUSA = ("Preço", "Prazo de entrega", "Comprou de outro", "Não precis
 ETAPAS_ANTES_DA_PROPOSTA = ("Parado", "Novo contato", "Em conversa", "Em atendimento")  # a proposta enviada muda a etapa do cliente
 ETAPAS_DE_PROPOSTA = ("Novo contato", "Em conversa", "Em atendimento")  # onde o Funil oferece Enviar proposta
 LIMITE_COBRANCAS = 3
+# revisor (22/12): a parte pessoal sai do texto, e ela fica sabendo, para reescrever o que é de negócio
+AVISO_PESSOAL = ". Uma parte pessoal saiu do texto: o painel não guarda dado sensível. Confira se o que é de negócio ficou"
 
 
 ORDINAL = ("primeira", "segunda", "terceira")
@@ -1326,12 +1328,12 @@ class Painel(Reunioes):
         a = self.reg.um("atividades", aid)
         if not a or a["resultado"] != "respondeu" or not a["corpo"].startswith("Marcado em Tarefas") or a["quando"][:10] != self.hoje():
             raise Erro("Esse registro não pode mais ser anotado. Use Registrar contato na ficha.", 409)
-        texto = sensivel.limpar_texto(u.limpo(corpo.get("texto"), 1000, True, "texto"))[0]
+        texto, pessoal = sensivel.limpar_texto(u.limpo(corpo.get("texto"), 1000, True, "texto"))
         if not texto.strip():
             raise Erro("Preencha o texto.")
         with self.reg.grupo("Conversa anotada"):
             self.reg.atualizar("atividades", aid, {"corpo": texto + "\n\n" + a["corpo"]})
-        return {"ok": True, "mensagem": "Conversa anotada na ficha", "desfazer": True}
+        return {"ok": True, "mensagem": "Conversa anotada na ficha" + (AVISO_PESSOAL if pessoal else ""), "desfazer": True}
 
     def _efeito_do_estado(self, it, est, canal=""):
         """Resultado dado no Hoje vira registro: contato vira atividade (ligação, se ela tocou em Ligar ou copiou o número), tarefa
@@ -2409,7 +2411,8 @@ class Painel(Reunioes):
         tipo = corpo.get("tipo")
         if tipo not in ("ligacao", "whatsapp", "email", "reuniao", "anotacao"):
             raise Erro("Escolha como foi o contato.")
-        texto = u.limpo(corpo.get("texto"), 2000, False, "texto")
+        # revisor (22/12): o que ela escreve sobre o cliente também passa pelo filtro de dado sensível (limite 8 do agente)
+        texto, pessoal = sensivel.limpar_texto(u.limpo(corpo.get("texto"), 2000, False, "texto"))
         passo = u.limpo(corpo.get("proximo_passo"), 140, False, "próximo passo")
         data = u.data_valida(corpo.get("proximo_data"))
         # Só anotar não é conversa (revisor e usuária de teste, 17/12: "escrevi um aniversário e a ficha disse que falei com ela"):
@@ -2455,7 +2458,7 @@ class Painel(Reunioes):
             fim = ". Retorno de %s feito" % u.ddmm(antiga) + ("" if novo else ", sem próximo passo marcado") + fim
         elif vencido:
             fim = ". O retorno de %s continua" % u.ddmm(antiga) + fim
-        r = {"ok": True, "mensagem": feito + fim, "desfazer": True}
+        r = {"ok": True, "mensagem": feito + fim + (AVISO_PESSOAL if pessoal else ""), "desfazer": True}
         falta = self.falta_cumprir(cid) if resultado == "respondeu" and tipo != "anotacao" else None
         return dict(r, cumprir=falta) if falta else r
 

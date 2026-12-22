@@ -22,6 +22,22 @@ class TestAnotarConversa(unittest.TestCase):
                 self.assertFalse([a for a in r[4]["linha"] if (a.get("corpo") or "").startswith("Vai fechar")])
                 self.assertEqual(r[5]["erro"], "Preencha o texto.")
 
+    def test_parte_pessoal_sai_e_ela_fica_sabendo(self):
+        """Revisor (22/12): a frase pessoal saía calada, e o "vai fechar na sexta" junto dela. Agora o aviso diz. O mesmo no
+        Registrar contato da ficha, que gravava o dado sensível inteiro (limite 8 do agente)."""
+        aid = py_passos([RESPONDEU])[0]["anotar"]
+        frase = "Ela contou que está fazendo quimioterapia. Vai fechar o pedido na sexta."
+        passos = [RESPONDEU, ["POST", "/api/atividades/%d/conversa" % aid, {"texto": frase}],
+                  ["POST", "/api/clientes/5/registrar", {"tipo": "ligacao", "resultado": "respondeu", "texto": frase}], ["GET", "/api/clientes/4"],
+                  ["GET", "/api/clientes/5"]]
+        for nome, r in (("servidor", py_passos(passos)), ("demonstração", js_passos(passos))):
+            with self.subTest(nome):
+                self.assertTrue(r[1]["mensagem"].startswith("Conversa anotada na ficha. Uma parte pessoal saiu do texto"), r[1]["mensagem"])
+                self.assertIn("Uma parte pessoal saiu do texto", r[2]["mensagem"])
+                corpos = [a.get("corpo") or "" for a in r[3]["linha"] + r[4]["linha"]]
+                self.assertFalse([c for c in corpos if "quimioterapia" in c], corpos)
+                self.assertTrue([c for c in corpos if "Vai fechar o pedido na sexta." in c])
+
     def test_so_o_registro_de_hoje_marcado_em_tarefas(self):
         passos = [["POST", "/api/clientes/4/registrar", {"tipo": "ligacao", "resultado": "respondeu", "texto": "Falei."}],
                   ["POST", "/api/atividades/1/conversa", {"texto": "x"}], ["POST", "/api/hoje", {"estados": {"c-4": "sem_resposta"}}]]
