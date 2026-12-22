@@ -1796,14 +1796,16 @@ class Painel(Reunioes):
                 continue
             # sobras do revisor (21/12): com duas propostas do mesmo cliente, a mais antiga não estava "esperando" como a outra
             # (Tarefas só cobra a mais nova) e mostrava a validade da mais nova. Ela fica na lista, para Aceitou e Recusou, e diz isso
-            antiga = self._proposta_a_cobrar(cid)["id"] != n["id"]
+            cobrada = self._proposta_a_cobrar(cid)
+            antiga = cobrada["id"] != n["id"]
             val, dias = "" if antiga else self._validade_enviada(cid), u.dias_entre(n["etapa_desde"], hoje)
             # revisor (19/12): quem respondeu não está "esperando o cliente"; quem deve agora é a vendedora
             enviada, grupo, alerta = "Enviada hoje" if dias <= 0 else "Enviada em " + u.ddmm(n["etapa_desde"]), esperando, False
             if self.respondeu_desde(cid, self._desde_da_proposta(cid, n)):
                 situacao, grupo = enviada + ". O cliente respondeu depois", respondeu
             elif antiga:
-                situacao = enviada + ". Tarefas cobra a proposta mais nova"
+                # usuária de teste (22/12): as duas podem ter a mesma data; o valor diz qual é a cobrada
+                situacao = enviada + ". Tarefas cobra a de " + u.dinheiro(cobrada["valor"])
             elif val and val < hoje:
                 situacao, alerta = enviada + ". Venceu em " + u.ddmm(val), True
             else:

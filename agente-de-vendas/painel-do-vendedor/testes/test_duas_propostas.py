@@ -63,7 +63,7 @@ class TestDuasPropostas(unittest.TestCase):
         self.assertEqual(len(do12), 2)
         cobrada = do12.pop(linha["acao"]["negocio_id"])
         self.assertIn("Vale até", cobrada)
-        self.assertEqual(list(do12.values()), ["Enviada em 09/12. Tarefas cobra a proposta mais nova"])
+        self.assertEqual(list(do12.values()), ["Enviada em 09/12. Tarefas cobra a de R$ 4.860,00"])
 
     @unittest.skipUnless(shutil.which("node"), "Node não instalado")
     def test_demonstracao_igual(self):
