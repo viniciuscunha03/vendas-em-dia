@@ -252,14 +252,14 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 ### 19. Texto livre sem dado sensível
 - Origem: achado do revisor em 22/12, sessão das 04h (limite 8 do agente-de-vendas/CLAUDE.md: dado pessoal sensível de cliente não é gravado). Lugar na lista: o Vini decide; por ser de privacidade, a sessão seguiu nela no mesmo dia.
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: esperando o Vini nas etapas 1, 2 e 3 e no pedido da nota da etapa 4 (22/12, sessão das 04h, aprovadas pelo revisor); 4 (e-mail), 5, 6, 7 e 8 a fazer.
+- Estado: esperando o Vini nas etapas 1 a 4 (aprovadas pelo revisor em 22/12; o e-mail na sessão das 10h); 5, 6, 7 e 8 a fazer.
 - Objetivo: o que ela escreve sobre o cliente e o painel guarda passa pelo filtro de dado sensível que já existe; a mensagem que ela envia ao cliente segue inteira, só a cópia guardada perde a parte pessoal, e ela é avisada.
 - Etapas:
   1. Registrar contato e Anotar a conversa tiram a parte pessoal e avisam (feito 22/12, 2f35e23)
   2. Próximo passo e nome da tarefa com dado sensível são recusados, com o pedido de tirar a parte pessoal (feito 22/12, f1c2a3d)
   3. Mandei no WhatsApp: a cópia guardada na ficha perde a parte pessoal (feito 22/12, 87dc1c9)
-  4. Pedido da nota (feito 22/12) e e-mail. No e-mail, a conversa volta inteira do Gmail a cada sincronização: decidir com o revisor o que filtrar (a cópia na linha do tempo, pelo menos)
+  4. Pedido da nota e e-mail (feito 22/12, 35e06cb e 3ea8ecc): o e-mail sai e fica inteiro no Gmail; a cópia do painel (Caixa e ficha) perde a parte pessoal; o pedido de orçamento é visto no e-mail inteiro; a Caixa avisa que o inteiro está no Gmail. A confirmar: a linha nova da Caixa não tem caso na demonstração; o registro na ficha de antes de 22/12 segue inteiro
   5. Título e local de evento na Agenda
   6. Combinados e tarefas criados de reunião ou sugestão (conferir se a análise já filtra)
-  7. Calibrar o filtro: "clientes diabéticos" (linha diet) é negócio e hoje sai; "O filho dela está internado, ligar semana que vem" perde o "ligar semana que vem" (cortar só a parte pessoal da frase); promessa dita numa frase com termo sensível não vira mais combinado (auditor e revisor, 22/12)
+  7. Calibrar o filtro: "clientes diabéticos" (linha diet) é negócio e hoje sai; "O filho dela está internado, ligar semana que vem" perde o "ligar semana que vem" (cortar só a parte pessoal da frase); promessa dita numa frase com termo sensível não vira mais combinado, no WhatsApp e no e-mail; dois e-mails que só mudam na parte pessoal são barrados como iguais (auditor e revisor, 22/12)
   8. Telefone do cliente novo: 11 números seguidos podem ser um CPF; conferir os dígitos de CPF e pedir confirmação (auditor, 22/12)
