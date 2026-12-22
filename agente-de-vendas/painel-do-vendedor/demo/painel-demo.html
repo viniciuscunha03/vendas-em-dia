@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7Pbbkpwsy8kmHGel9W+gonr2lKH8XyaCxdMcUUdmaUU='; style-src 'sha256-NqFwt4HldKchEVUrIo9ID0r6l+WGGiHJPgqumT8KvlI='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mo1zwt2Nq02rwozomP4MWxduO8U8EcXsoff+BR/Ci6Y='; style-src 'sha256-NqFwt4HldKchEVUrIo9ID0r6l+WGGiHJPgqumT8KvlI='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -5058,7 +5058,8 @@ function avisar(texto, comDesfazer) {
   t.hidden = false;
   subirTorrada();
   clearTimeout(TORRADA_T);
-  TORRADA_T = setTimeout(function () { t.hidden = true; proximaDica(); }, comDesfazer ? 7000 : 4000);
+  /* aviso longo fica mais (usuária de teste e revisor, 22/12): uns 70 ms por letra, até 15 segundos */
+  TORRADA_T = setTimeout(function () { t.hidden = true; proximaDica(); }, Math.min(15000, Math.max(comDesfazer ? 7000 : 4000, texto.length * 70)));
 }
 
 /* ------------------------------------------------------------------ folha (diálogo nativo) */
@@ -6454,7 +6455,9 @@ function telaConversa(c, proxima) {
     api("POST", "/api/caixa/" + c.id + "/enviar", { corpo: texto.value }).then(function (r) {
       var nome = (c.cliente && c.cliente.pessoa) || c.de;
       /* o aviso com Desfazer diz de quem é, porque fica na tela quando ela já abriu a próxima conversa (usuária de teste) */
-      avisar(r.mensagem + ": " + nome, true); CX.grupo = "precisa";
+      /* usuária de teste (22/12): o nome no fim, depois do aviso da parte pessoal, parecia ser o que saiu; vai logo depois do Enviado */
+      var corte = r.mensagem.indexOf(". ");
+      avisar(corte < 0 ? r.mensagem + ": " + nome : r.mensagem.slice(0, corte) + ": " + nome + r.mensagem.slice(corte), true); CX.grupo = "precisa";
       /* 14/12 (usuária de teste, risco): a próxima conversa abria com a resposta pronta e o Enviar no mesmo lugar, e dois
          toques mandavam o e-mail errado. Agora fica a conversa enviada, com o aviso e o botão da próxima, que só abre. */
       CX.enviada = { id: c.id, nome: nome, passo: r.cumprir && c.cliente ? r.cumprir.texto : "" };

@@ -124,7 +124,9 @@ function telaConversa(c, proxima) {
     api("POST", "/api/caixa/" + c.id + "/enviar", { corpo: texto.value }).then(function (r) {
       var nome = (c.cliente && c.cliente.pessoa) || c.de;
       /* o aviso com Desfazer diz de quem é, porque fica na tela quando ela já abriu a próxima conversa (usuária de teste) */
-      avisar(r.mensagem + ": " + nome, true); CX.grupo = "precisa";
+      /* usuária de teste (22/12): o nome no fim, depois do aviso da parte pessoal, parecia ser o que saiu; vai logo depois do Enviado */
+      var corte = r.mensagem.indexOf(". ");
+      avisar(corte < 0 ? r.mensagem + ": " + nome : r.mensagem.slice(0, corte) + ": " + nome + r.mensagem.slice(corte), true); CX.grupo = "precisa";
       /* 14/12 (usuária de teste, risco): a próxima conversa abria com a resposta pronta e o Enviar no mesmo lugar, e dois
          toques mandavam o e-mail errado. Agora fica a conversa enviada, com o aviso e o botão da próxima, que só abre. */
       CX.enviada = { id: c.id, nome: nome, passo: r.cumprir && c.cliente ? r.cumprir.texto : "" };

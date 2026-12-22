@@ -245,7 +245,8 @@ function avisar(texto, comDesfazer) {
   t.hidden = false;
   subirTorrada();
   clearTimeout(TORRADA_T);
-  TORRADA_T = setTimeout(function () { t.hidden = true; proximaDica(); }, comDesfazer ? 7000 : 4000);
+  /* aviso longo fica mais (usuária de teste e revisor, 22/12): uns 70 ms por letra, até 15 segundos */
+  TORRADA_T = setTimeout(function () { t.hidden = true; proximaDica(); }, Math.min(15000, Math.max(comDesfazer ? 7000 : 4000, texto.length * 70)));
 }
 
 /* ------------------------------------------------------------------ folha (diálogo nativo) */
