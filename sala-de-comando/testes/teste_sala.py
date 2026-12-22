@@ -391,8 +391,9 @@ async def main():
       F[l] = F[l].replace(/^- Telas aprovadas pelo Vini em 10\\/12:.*$/m, '- Telas aprovadas pelo Vini em 10/12: Início, Clientes, Funil.').replace(/^- Telas com mudança nova esperando o Vini: Números.*$/m, '- Telas com mudança nova esperando o Vini: nenhuma.');
       F['diario/registro.jsonl'] = ''; F['ESTADO.md'] = '# Estado\\n';
       window.__COMMITS = [{sha:'e'.repeat(40),html_url:'x',commit:{message:'Ficha',committer:{date:%s}}},
-                          {sha:'f'.repeat(40),html_url:'x',commit:{message:'Base',committer:{date:%s}}}];
-      window.__ARQS = {['e'.repeat(40)]: ['agente-de-vendas/painel-do-vendedor/web/js/04-clientes.js', 'agente-de-vendas/painel-do-vendedor/web/app.js'],
+                          {sha:'f'.repeat(40),html_url:'x',commit:{message:'Base',committer:{date:%s}}},
+                          {sha:'9'.repeat(40),html_url:'x',commit:{message:'Antigo',committer:{date:'2020-01-01T10:00:00-03:00'}}}];
+      window.__ARQS = {['9'.repeat(40)]: ['agente-de-vendas/painel-do-vendedor/web/js/02a-inicio.js'], ['e'.repeat(40)]: ['agente-de-vendas/painel-do-vendedor/web/js/04-clientes.js', 'agente-de-vendas/painel-do-vendedor/web/app.js'],
                        ['f'.repeat(40)]: ['agente-de-vendas/painel-do-vendedor/web/js/01-base.js', 'agente-de-vendas/painel-do-vendedor/web/estilo.css']}; })();""" % (json.dumps(HOJE + "T05:10:00-03:00"), json.dumps(HOJE + "T05:20:00-03:00")))
     await c23.goto(PAGINA); await c23.wait_for_timeout(2500)
     await c23.evaluate("location.hash='#gestao'"); await c23.wait_for_timeout(400)
@@ -402,7 +403,7 @@ async def main():
     await c23.close()
     assert "fora da lista: a conferir" in sit23.get("Clientes", ""), "Clientes mudou num commit de hoje e devia ficar a conferir: %s" % sit23
     assert "a conferir" not in sit23.get("Início", "") and "a conferir" not in sit23.get("Funil", ""), "base e estilo não marcam tela: %s" % sit23
-    assert lidos23 == 2, "cada commit lido uma vez: %s" % lidos23
+    assert lidos23 == 2, "cada commit da semana lido uma vez, e o de fora da semana não: %s" % lidos23
     assert "entregas" not in tres and "6 tarefas andaram" in tres.replace("\n"," "), "números do topo errados: %s" % tres
     assert len(sit_real) == 11 and not any("Sem situação escrita" in s for s in sit_real), "com a lista real, alguma tela ficou sem situação: %s" % sit_real
     # C3 (5), 11/12: lista numerada e linha sem "quem:" também são plano (antes sumiam e a tela dizia que não havia plano)
