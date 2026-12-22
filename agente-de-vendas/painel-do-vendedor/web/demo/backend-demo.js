@@ -351,6 +351,12 @@
       .sort(function (a, b) { return cmp(a.etapa_desde, b.etapa_desde) || (a.id - b.id); });
     return ns.length ? ns[ns.length - 1] : null;
   }
+  function cobradaHoje(a, h) {  /* igual a _cobrada_hoje (revisor, 22/12): a linha em Feito diz qual cobrança foi */
+    var n = um("negocios", a.negocio_id);
+    if (!n || (n.etapa !== "Proposta enviada" && n.etapa !== "Oferta enviada") || !contatadoHoje(a.contato_id)) return "";
+    var f = cobrancasDaProposta(a.contato_id, n.etapa_desde, maisDias(h, 1)).feitas;
+    return f > 0 && f <= LIMITE_COBRANCAS ? "Cobrada hoje: cobrança " + f + " de " + LIMITE_COBRANCAS : "";
+  }
   function cobrancasDaProposta(cid, desde, h) {  /* igual a _cobrancas_da_proposta */
     var r = { feitas: 0, ultima: "" }, dias = {};
     atividadesDe(cid).forEach(function (a) {
@@ -399,6 +405,7 @@
     var aid = inserir("atividades", Object.assign({ tipo: tipo, titulo: titulo, corpo: corpo || "", quando: agora(), vence: o.vence || "", feito: o.feito == null ? 1 : o.feito, origem: o.origem || "painel", resultado: o.resultado || "" }, o.externos || {}));
     associarAtividade(aid, cid, neg); return aid;
   }
+  function negocioDoContato(cid) { return propostaACobrar(cid) || negocioAberto(cid); }  /* igual a negocio_do_contato */
   function negocioAberto(cid) { var ids = associados("contato", cid, "negocio"); for (var i = 0; i < ids.length; i++) { var n = um("negocios", ids[i]); if (n && n.etapa !== "Encerrado") return n; } return null; }
   function sufixo(tipo) { return CON[tipo].estado === "simulado" ? " (simulação)" : ""; }
 
@@ -683,7 +690,8 @@
     blocos.forEach(function (b) { b.itens.forEach(function (it) { it.estado = marcados[it.id] || estadoDerivado(it, h, ag); it.vence_hoje = venceHoje(it.acao, h);
       if (it.acao.tipo === "email") { it.contatado_hoje = contatadoHoje(it.acao.contato_id);
         it.rascunho = soRascunho(um("conversas", it.acao.conversa_id)); it.segue = it.acao.contato_id && it.estado === "feito" ? passoVencido(it.acao.contato_id) : ""; }
-      if (it.acao.tipo === "contato") it.como = it.estado === "feito" || it.estado === "sem_resposta" ? comoFoi(it.acao.contato_id, b.id, h) : ""; }); });
+      if (it.acao.tipo === "contato") it.como = it.estado === "feito" || it.estado === "sem_resposta" ? comoFoi(it.acao.contato_id, b.id, h) : "";
+      if (it.acao.tipo === "contato" && (it.estado === "feito" || it.estado === "sem_resposta") && it.acao.negocio_id) it.motivo = cobradaHoje(it.acao, h) || it.motivo; }); });
     var pri = sugestao("prioridades", "dia", parseInt(h.replace(/-/g, ""), 10));
     return { data: h, agora: ag.slice(11, 16), dia_rotulo: rotuloDia(h), jornada: jornada(), blocos: blocos,
       estado: { ref: plano(h, "ref", null), pede: plano(h, "pede", {}), mov: plano(h, "mov", {}), fechado: plano(h, "fechado", null) },
@@ -1336,7 +1344,7 @@
     if (!pq.pode) throw new Erro(pq.motivo, 409);
     var texto = limpo(b.texto, 1500, true, "texto da mensagem");
     grupo("Pedido da nota registrado", function () {
-      var n = negocioAberto(cid);
+      var n = negocioDoContato(cid);
       novaAtividade("whatsapp", "Pedido da nota no WhatsApp", texto, cid, n ? n.id : null, { origem: "whatsapp", resultado: "pesquisa" });
     });
     return { ok: true, desfazer: true, mensagem: "Pedido da nota registrado. Quando " + c.nome.split(/\s+/)[0] + " responder, registre a nota." };
@@ -1378,7 +1386,7 @@
     var igual = cumpriu ? tarefaIgual(cid, ant[0], ant[1]) : null;
     grupo(feito, function () { feitoFicaNoDia(function () {
       if (res !== "anotado") contatoNovo(cid);
-      var n = negocioAberto(cid);
+      var n = negocioDoContato(cid);
       novaAtividade(tipo, NOME_TIPO[tipo], texto, cid, n ? n.id : null, { resultado: res });
       if (cumpriu) fecharPasso(cid, novo, igual);
       else if (passo || data) mudarProximoDoCliente(cid, passo || ant[0], data || (vencido ? ant[1] : ""));
@@ -1561,7 +1569,7 @@
     var texto = limpo(b.texto, 1500, true, "texto da mensagem"), prom = null;
     grupo("WhatsApp registrado", function () { feitoFicaNoDia(function () {
       contatoNovo(cid);
-      var n = propostaACobrar(cid) || negocioAberto(cid);  /* igual ao servidor (sobra do revisor, 21/12) */
+      var n = negocioDoContato(cid);
       novaAtividade("whatsapp", "Mensagem no WhatsApp", texto, cid, n ? n.id : null, { origem: "whatsapp", resultado: "enviada" });
       if (c.etapa === "Parado") atualizar("contatos", cid, { etapa: c.roteiro === "lojistas" ? "Em retomada" : "Em reativação" });
       var s = achar("sugestoes", { chave: "rascunho_whatsapp:contato:" + cid }); if (s) atualizar("sugestoes", s.id, { estado: "confirmada" });

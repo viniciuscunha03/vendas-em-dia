@@ -172,7 +172,9 @@ class TestCobrancaComLimite(unittest.TestCase):
         linhas = [itens_proposta(h).get(12) for h in hoje]
         motivos = [l and l["motivo"] for l in linhas]
         self.assertEqual(motivos[0], "Proposta sem resposta há 7 dias")
-        self.assertEqual(motivos[1], "Proposta sem resposta há 7 dias", "a cobrança de hoje não muda a linha do dia")
+        # revisor (22/12): feita a cobrança, a linha vai para Feito e diz qual foi; a conta da próxima não muda
+        self.assertEqual(motivos[1], "Cobrada hoje: cobrança 1 de 3", "a cobrança de hoje diz qual foi")
+        self.assertEqual(linhas[1]["estado"] in ("feito", "sem_resposta"), True)
         self.assertIsNone(motivos[2], "no dia seguinte à cobrança, não pede de novo")
         self.assertEqual(motivos[3], "Proposta sem resposta há 14 dias. " + self.NOVA)
         self.assertIsNone(motivos[4])

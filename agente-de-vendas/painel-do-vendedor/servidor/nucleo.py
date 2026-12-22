@@ -623,6 +623,11 @@ class Painel(Reunioes):
         self._associar_atividade(aid, cid, negocio)
         return aid
 
+    def negocio_do_contato(self, cid):
+        """O negócio de um contato com o cliente (WhatsApp, ligação, pedido da nota): com proposta esperando, o dela, que é o
+        que Tarefas cobra; senão o primeiro aberto (sobras do revisor, 21 e 22/12). Igual na demonstração (negocioDoContato)."""
+        return self._proposta_a_cobrar(cid) or self.negocio_aberto(cid)
+
     def negocio_aberto(self, cid):
         for nid in self.reg.associados("contato", cid, "negocio"):
             n = self.reg.um("negocios", nid)
@@ -1078,6 +1083,8 @@ class Painel(Reunioes):
                     it["segue"] = self._passo_vencido(cid) if cid and it["estado"] == "feito" else ""  # e-mail respondido, retorno por fazer
                 if it["acao"]["tipo"] == "contato":
                     it["como"] = self._como_foi(it["acao"]["contato_id"], b["id"], hoje) if it["estado"] in ("feito", "sem_resposta") else ""
+                    if it["estado"] in ("feito", "sem_resposta") and it["acao"].get("negocio_id"):
+                        it["motivo"] = self._cobrada_hoje(it["acao"], hoje) or it["motivo"]
 
         pri = self.sugestao("prioridades", "dia", int(hoje.replace("-", "")))
         return {"data": hoje, "agora": agora[11:16], "dia_rotulo": u.rotulo_dia(hoje), "jornada": J, "blocos": blocos,
@@ -1085,6 +1092,15 @@ class Painel(Reunioes):
                            "mov": self.reg.plano(hoje, "mov", {}), "fechado": self.reg.plano(hoje, "fechado")},
                 "avisos": avisos, "contatos": self._contatos_do_dia(blocos),
                 "prioridades": ({"itens": pri["conteudo"]["itens"], "origem": pri["origem"], "hora": pri["hora"]} if pri else None)}
+
+    def _cobrada_hoje(self, acao, hoje):
+        """Revisor (22/12): depois do Mandei, a linha vai para Feito e o aviso some; a linha diz qual cobrança foi. Vazio se a
+        proposta já saiu de Proposta enviada ou se o contato de hoje não foi cobrança. Igual na demonstração (cobradaHoje)."""
+        n = self.reg.um("negocios", acao["negocio_id"])
+        if not n or n["etapa"] not in ("Proposta enviada", "Oferta enviada") or not self._contatado_hoje(acao["contato_id"]):
+            return ""
+        feitas = self._cobrancas_da_proposta(acao["contato_id"], n["etapa_desde"], u.mais_dias(hoje, 1))[0]
+        return "Cobrada hoje: cobrança %d de %d" % (feitas, LIMITE_COBRANCAS) if 0 < feitas <= LIMITE_COBRANCAS else ""
 
     def _vence_hoje(self, acao, hoje):
         """O que, se ficar, volta amanhã como atrasado: a tarefa de hoje e o cliente com retorno para hoje, mesmo quando ele está
@@ -2335,7 +2351,7 @@ class Painel(Reunioes):
             raise Erro(p["motivo"], 409)
         texto = u.limpo(corpo.get("texto"), 1500, True, "texto da mensagem")
         with self.reg.grupo("Pedido da nota registrado"):
-            neg = self.negocio_aberto(cid)
+            neg = self.negocio_do_contato(cid)
             self.nova_atividade("whatsapp", "Pedido da nota no WhatsApp", texto, cid, neg["id"] if neg else None, origem="whatsapp",
                                 resultado="pesquisa")
         return {"ok": True, "desfazer": True, "mensagem": "Pedido da nota registrado. Quando %s responder, registre a nota." % c["nome"].split()[0]}
@@ -2397,7 +2413,7 @@ class Painel(Reunioes):
                 (cid, motivo_atraso(antiga, antigo_passo), antiga) if cumpriu and not self.nao_chamar(c) else None, "c-%d" % cid if igual else ""):
             if resultado != "anotado":
                 self._contato_novo(cid)
-            neg = self.negocio_aberto(cid)
+            neg = self.negocio_do_contato(cid)
             self.nova_atividade(tipo, NOME_TIPO[tipo], texto, cid, neg["id"] if neg else None, resultado=resultado)
             if cumpriu:
                 novo = passo if passo != antigo_passo else ""
@@ -2652,8 +2668,7 @@ class Painel(Reunioes):
         texto = u.limpo(corpo.get("texto"), 1500, True, "texto da mensagem")
         with self.reg.grupo("WhatsApp registrado"), self._feito_fica_no_dia():
             self._contato_novo(cid)
-            # sobra do revisor (21/12): com proposta esperando, a mensagem é a cobrança dela e vai para o negócio dela
-            neg = self._proposta_a_cobrar(cid) or self.negocio_aberto(cid)
+            neg = self.negocio_do_contato(cid)
             self.nova_atividade("whatsapp", "Mensagem no WhatsApp", texto, cid, neg["id"] if neg else None, origem="whatsapp",
                                 resultado="enviada")
             if c["etapa"] == "Parado":

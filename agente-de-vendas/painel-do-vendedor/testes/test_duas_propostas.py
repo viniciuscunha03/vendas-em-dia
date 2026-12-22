@@ -75,6 +75,39 @@ class TestDuasPropostas(unittest.TestCase):
         a = max(p.atividades_de(12), key=lambda x: x["id"])
         self.assertEqual((a["tipo"], p.reg.primeiro("atividade", a["id"], "negocio")), ("whatsapp", cobrada))
 
+    def test_ligacao_e_nota_tambem_vao_para_a_cobrada(self):
+        """Sobra do revisor (22/12): Registrar contato e o pedido da nota gravavam no primeiro negócio aberto."""
+        p = apoio.painel()
+        duas_propostas(p)
+        chamar(p, "POST", "/api/relogio", {"dias": 9})
+        cobrada = linhas_do_12(chamar(p, "GET", "/api/hoje")[1])[0]["acao"]["negocio_id"]
+        chamar(p, "POST", "/api/clientes/12/registrar", {"tipo": "ligacao", "resultado": "sem_resposta", "texto": "Não atendeu"})
+        a = max(p.atividades_de(12), key=lambda x: x["id"])
+        self.assertEqual((a["tipo"], p.reg.primeiro("atividade", a["id"], "negocio")), ("ligacao", cobrada))
+
+    @unittest.skipUnless(shutil.which("node"), "Node não instalado")
+    def test_linha_em_feito_diz_qual_cobranca(self):
+        """Revisor (22/12): depois do Mandei em Tarefas, a linha vai para Feito e diz qual cobrança foi; igual na demonstração."""
+        p, passos, py = apoio.painel(), [], []
+
+        def faz(*x):
+            passos.append(list(x))
+            py.append(chamar(p, *x)[1])
+            return py[-1]
+
+        faz("POST", "/api/clientes/12/proposta/rascunho", PROPOSTA)
+        cv = faz("POST", "/api/clientes/12/proposta/email", {})["conversa_id"]
+        faz("POST", "/api/caixa/%d/enviar" % cv, {"corpo": "Segue a proposta."})
+        for dias, texto in ((7, "Oi, viu a proposta?"), (14, "Posso ajudar com o prazo?")):
+            faz("POST", "/api/relogio", {"dias": dias})
+            faz("POST", "/api/clientes/12/whatsapp", {"texto": texto})
+            faz("GET", "/api/hoje")
+        js = js_passos(passos)
+        for nome, r in (("servidor", py), ("demonstração", js)):
+            with self.subTest(nome):
+                self.assertEqual([(i["estado"], i["motivo"]) for i in linhas_do_12(r[5])], [("feito", "Cobrada hoje: cobrança 1 de 3")])
+                self.assertEqual([i["motivo"] for i in linhas_do_12(r[8])], ["Cobrada hoje: cobrança 2 de 3"])
+
     @unittest.skipUnless(shutil.which("node"), "Node não instalado")
     def test_demonstracao_igual(self):
         p, passos = apoio.painel(), []
