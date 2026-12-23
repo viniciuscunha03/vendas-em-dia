@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0gdraqhkOmAzU9E8Okehpo5beu0jqPFGV0PwdTpwShk='; style-src 'sha256-FP/YjwR5ay5E3Awe+Gwjti3YvHPRda6OtfFi+4Epuno='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qL47nJyafbLmSG1Mi1qOJT3vuOVQ7F9iCcVIvGeIBMU='; style-src 'sha256-FP/YjwR5ay5E3Awe+Gwjti3YvHPRda6OtfFi+4Epuno='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -1828,7 +1828,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var outro = null; msgs.forEach(function (m) { if (!outro && m.de !== EU) outro = m; });
     var outroEmail = outro ? outro.de : destino(msgs.length ? msgs[0].para : "");
     if (!conv) {
-      var id = inserir("conversas", { gmail_thread_id: t.thread_id, assunto: t.assunto, categoria: t.categoria || "principal", estado: "", outro_nome: outro ? outro.nome || "" : "", outro_email: outroEmail });
+      var id = inserir("conversas", { gmail_thread_id: t.thread_id, assunto: SENSIVEL.tirarDocumentos(t.assunto)[0], categoria: t.categoria || "principal", estado: "", outro_nome: outro ? outro.nome || "" : "", outro_email: outroEmail });
       conv = um("conversas", id);
       var c = contatoPorEmail(outroEmail); if (c) associar("conversa", id, "contato", c.id);
     }
@@ -3804,7 +3804,8 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var DOCUMENTO = /(?<!\d)\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)|(?<!\d)\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}(?!\d)|(?<!\d)\d{14}(?!\d)/g;
     function tirarDocumentos(t) {
       var n = 0;
-      t = String(t == null ? "" : t).replace(DOCUMENTO, function () { n++; return MARCA_DOCUMENTO; });
+      t = String(t == null ? "" : t).replace(/(\b(?:cpf|cnpj)\b\D{0,15})(\d[\d.\-\/ ]{9,}\d)/gi, function (x, a) { n++; return a + MARCA_DOCUMENTO; });  /* revisor (23/12) */
+      t = t.replace(DOCUMENTO, function () { n++; return MARCA_DOCUMENTO; });
       t = t.replace(/(?<!\d)\d{11}(?!\d)/g, function (d) { if (!pareceCpf(d)) return d; n++; return MARCA_DOCUMENTO; });
       return [t, n];
     }

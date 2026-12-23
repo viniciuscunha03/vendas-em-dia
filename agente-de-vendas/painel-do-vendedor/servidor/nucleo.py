@@ -705,13 +705,16 @@ class Painel(Reunioes):
         outro = next((m for m in msgs if m["de"] != self.eu), None)
         outro_email = outro["de"] if outro else self._destino(msgs[0].get("para") if msgs else "")
         if not conv:
-            cid = self.reg.inserir("conversas", {"gmail_thread_id": t["thread_id"], "assunto": t["assunto"],
+            # revisor (23/12): o assunto aparece em Tarefas e na busca; CPF e CNPJ saem dele também
+            cid = self.reg.inserir("conversas", {"gmail_thread_id": t["thread_id"], "assunto": sensivel.tirar_documentos(t["assunto"])[0],
                                                  "categoria": t.get("categoria", "principal"), "estado": "",
                                                  "outro_nome": outro.get("nome", "") if outro else "", "outro_email": outro_email})
             conv = self.reg.um("conversas", cid)
             c = self.contato_por_email(outro_email)
             if c:
                 self.reg.associar("conversa", cid, "contato", c["id"])
+        elif sensivel.tirar_documentos(conv["assunto"])[1]:  # guardado inteiro antes de 23/12
+            self.reg.atualizar("conversas", conv["id"], {"assunto": sensivel.tirar_documentos(conv["assunto"])[0]})
         novas = 0
         for m in msgs:
             # tarefa 19, etapa 4: o e-mail fica inteiro no Gmail dela; a cópia do painel perde a parte pessoal, com a marca no

@@ -24,6 +24,8 @@ RE_DOCUMENTO = re.compile(
     r"|(?<!\d)\d{14}(?!\d)",
     re.ASCII)
 RE_ONZE = re.compile(r"(?<!\d)\d{11}(?!\d)", re.ASCII)
+# revisor (23/12): com a palavra CPF ou CNPJ ao lado não é telefone; entra com espaço, ponto ou conta errada (4ª regra do agente)
+RE_DOCUMENTO_DITO = re.compile(r"(\b(?:cpf|cnpj)\b\D{0,15})(\d[\d.\-/ ]{9,}\d)", re.ASCII | re.IGNORECASE)
 
 
 def parece_cpf(d):
@@ -45,7 +47,8 @@ def tirar_documentos(texto):
         n[0] += 1
         return MARCA_DOCUMENTO
 
-    t = RE_DOCUMENTO.sub(troca, str(texto or ""))
+    t = RE_DOCUMENTO_DITO.sub(lambda m: m.group(1) + troca(m), str(texto or ""))
+    t = RE_DOCUMENTO.sub(troca, t)
     t = RE_ONZE.sub(lambda m: troca(m) if parece_cpf(m.group(0)) else m.group(0), t)
     return t, n[0]
 

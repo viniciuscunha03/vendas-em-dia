@@ -40,6 +40,10 @@ CASOS = [
     ("Documento %s e o pedido de sexta." % C, "Documento %s e o pedido de sexta." % sensivel.MARCA_DOCUMENTO, 1),
     ("Me chama no %s amanhã." % NAO_CPF, "Me chama no %s amanhã." % NAO_CPF, 0),
     ("Quero 40 caixas do SC-03.", "Quero 40 caixas do SC-03.", 0),
+    # revisor (23/12): com a palavra CPF ou CNPJ ao lado, entra mesmo com espaço, ponto no lugar do traço ou conta errada (regra do agente)
+    ("Meu CPF %s %s %s %s, obrigada." % (C[:3], C[3:6], C[6:9], C[9:]), "Meu CPF %s, obrigada." % sensivel.MARCA_DOCUMENTO, 1),
+    ("CPF: %s.%s.%s.%s" % (C[:3], C[3:6], C[6:9], C[9:]), "CPF: " + sensivel.MARCA_DOCUMENTO, 1),
+    ("Anota o cpf %s no pedido." % NAO_CPF, "Anota o cpf %s no pedido." % sensivel.MARCA_DOCUMENTO, 1),
 ]
 
 
@@ -58,6 +62,39 @@ class TestDocumentoNoTexto(unittest.TestCase):
         self.assertNotIn(J[:2] + "." + J[2:5], json.dumps(c))
         self.assertNotIn(C[:3] + "." + C[3:6], json.dumps(c))
         self.assertGreaterEqual(n, 2)
+
+    def test_assunto_do_email_que_chega_sem_documento(self):
+        """Revisor (23/12): o assunto do e-mail ficava inteiro e aparece em Tarefas e na busca. Servidor e demonstração iguais."""
+        from testes.test_ficha_combinado import js_passos
+        from testes.test_email_sem_pessoal import caixa_de
+        d = json.load(open(os.path.join(apoio.RAIZ, "dados", "ficticios.json"), encoding="utf-8"))
+        d["gmail"]["conversas"].append({"thread_id": "g-teste-doc", "assunto": "Pedido CNPJ %s" % CNPJ_PONTOS, "categoria": "principal",
+                                        "mensagens": [{"id": "g-teste-doc-1", "de": "joana@casapimenta.example", "nome": "Joana Pimentel",
+                                                       "para": "bia@serraclara.example", "quando": "2026-12-06T18:00", "corpo": "Segue o pedido."}]})
+        f = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8")
+        json.dump(d, f, ensure_ascii=False)
+        f.close()
+        assunto = "Pedido CNPJ " + sensivel.MARCA_DOCUMENTO
+        try:
+            p = apoio.painel(apoio.config(dados_ficticios=f.name))
+            caixa = apoio.chamar(p, "GET", "/api/caixa")[1]
+            self.assertTrue(caixa_de(caixa, assunto))
+            self.assertNotIn(CNPJ_PONTOS, json.dumps([caixa, p.reg.todos("conversas")], ensure_ascii=False))
+            # o já guardado inteiro é limpo na próxima leitura
+            cv = p.reg.achar("conversas", gmail_thread_id="g-teste-doc")
+            with p.reg.sem_diario():
+                p.reg.atualizar("conversas", cv["id"], {"assunto": "Pedido CNPJ %s" % CNPJ_PONTOS})
+            p.sincronizar()
+            self.assertEqual(p.reg.um("conversas", cv["id"])["assunto"], assunto)
+            os.environ["DADOS_FICTICIOS"] = f.name
+            try:
+                cx = js_passos([["GET", "/api/caixa"]])[0]
+            finally:
+                del os.environ["DADOS_FICTICIOS"]
+            self.assertTrue(caixa_de(cx, assunto))
+            self.assertNotIn(CNPJ_PONTOS, json.dumps(cx, ensure_ascii=False))
+        finally:
+            os.unlink(f.name)
 
     @unittest.skipUnless(shutil.which("node"), "Node não instalado")
     def test_demonstracao_igual(self):

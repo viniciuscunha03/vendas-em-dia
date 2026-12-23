@@ -456,7 +456,7 @@
     var outro = null; msgs.forEach(function (m) { if (!outro && m.de !== EU) outro = m; });
     var outroEmail = outro ? outro.de : destino(msgs.length ? msgs[0].para : "");
     if (!conv) {
-      var id = inserir("conversas", { gmail_thread_id: t.thread_id, assunto: t.assunto, categoria: t.categoria || "principal", estado: "", outro_nome: outro ? outro.nome || "" : "", outro_email: outroEmail });
+      var id = inserir("conversas", { gmail_thread_id: t.thread_id, assunto: SENSIVEL.tirarDocumentos(t.assunto)[0], categoria: t.categoria || "principal", estado: "", outro_nome: outro ? outro.nome || "" : "", outro_email: outroEmail });
       conv = um("conversas", id);
       var c = contatoPorEmail(outroEmail); if (c) associar("conversa", id, "contato", c.id);
     }
@@ -2432,7 +2432,8 @@
     var DOCUMENTO = /(?<!\d)\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)|(?<!\d)\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}(?!\d)|(?<!\d)\d{14}(?!\d)/g;
     function tirarDocumentos(t) {
       var n = 0;
-      t = String(t == null ? "" : t).replace(DOCUMENTO, function () { n++; return MARCA_DOCUMENTO; });
+      t = String(t == null ? "" : t).replace(/(\b(?:cpf|cnpj)\b\D{0,15})(\d[\d.\-\/ ]{9,}\d)/gi, function (x, a) { n++; return a + MARCA_DOCUMENTO; });  /* revisor (23/12) */
+      t = t.replace(DOCUMENTO, function () { n++; return MARCA_DOCUMENTO; });
       t = t.replace(/(?<!\d)\d{11}(?!\d)/g, function (d) { if (!pareceCpf(d)) return d; n++; return MARCA_DOCUMENTO; });
       return [t, n];
     }
