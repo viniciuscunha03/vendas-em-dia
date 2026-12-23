@@ -168,6 +168,7 @@ function desfazer() {
     var volta = DESFAZ_POS && DESFAZ_POS.caminho === desfeita ? DESFAZ_POS : null;
     PASSO_POS = volta ? volta.passo : null; CRIADO_POS = volta ? volta.criado : null; DESFAZ_POS = null;
     CUMPRIR = null; /* revisor (15/12): desfeito o Resolvido, a pergunta do combinado também sai */
+    if (typeof PESSOAL_POS !== "undefined") PESSOAL_POS = null;  /* revisor (23/12): desfeito o Confirmar, o aviso da parte pessoal sai */
     /* usuária de teste (22/12): desfeito o Cumpri (os três, os dois ou sem a tarefa), a pergunta volta como estava */
     var cumpriVolta = CUMPRIR_VOLTA && CUMPRIR_VOLTA.caminho === desfeita;
     if (cumpriVolta) CUMPRIR = CUMPRIR_VOLTA.cumprir;
@@ -3035,7 +3036,18 @@ TELAS.pos = function (args) {
         avisar(x.mensagem, x.desfazer);
         /* usuária de teste (16/12): o Falta levar para a ficha está no alto, e a tela ficava embaixo */
         return atualizar().then(function () { if (document.querySelector(".feito-tela")) window.scrollTo(0, 0); });
-      }, function (e) { erro.textContent = e.message; var b = document.querySelector("[data-k=pos-tudo]"); if (b) b.focus(); });
+      }, function (e) {
+        erro.textContent = e.message;
+        /* usuária de teste (23/12): no celular o combinado recusado ficava fora da vista. O número conta só os preenchidos
+           (revisor): a linha certa fica marcada e recebe o foco */
+        var m = /^Tire a parte pessoal do combinado (\d+)/.exec(e.message || ""), alvo = null;
+        if (m) {
+          var cheios = POS.combs.map(function (x, i) { return String(x.texto || "").trim() ? i : -1; }).filter(function (i) { return i >= 0; });
+          alvo = document.getElementById("comb-t-" + cheios[+m[1] - 1]);
+        }
+        if (alvo) { alvo.setAttribute("aria-invalid", "true"); alvo.focus(); alvo.scrollIntoView({ block: "center" });
+          alvo.addEventListener("input", function () { alvo.removeAttribute("aria-invalid"); }, { once: true }); }
+        else { var b = document.querySelector("[data-k=pos-tudo]"); if (b) b.focus(); } });
     }
     /* o texto que aparece no cartão de revisão, a partir do que está nos campos agora */
     function previa(k, v) {

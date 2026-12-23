@@ -43,6 +43,9 @@ def rodar(b, largo, falhas):
     aviso = pg.inner_text(".pos-main .erro-campo")
     if not aviso.startswith("Tire a parte pessoal do combinado ") or "cirurgia" in aviso:
         falhas.append("%s: recusa do combinado: %r" % (nome, aviso))
+    # usuária de teste (23/12): a linha recusada fica marcada e com o foco, mesmo com uma linha em branco antes (revisor)
+    if pg.get_attribute("[data-k=comb-t-1]", "aria-invalid") != "true" or not pg.evaluate("document.activeElement.id === 'comb-t-1'"):
+        falhas.append("%s: o combinado recusado não ficou marcado com o foco" % nome)
     pg.fill("[data-k=comb-t-1]", original)
     pg.wait_for_timeout(200)
     if pg.inner_text(".pos-main .erro-campo").strip():

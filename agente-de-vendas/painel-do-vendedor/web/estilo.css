@@ -318,6 +318,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .erro-campo{color:var(--urgente);font-weight:var(--p-medio);font-size:var(--t-meta)}
 .erro-campo:empty{display:none}
 .campo [aria-invalid=true]{border-color:var(--urgente)}
+.pos-main input[aria-invalid=true]{border-color:var(--urgente)} /* usuária de teste (23/12): o combinado recusado fica marcado */
 
 /* =============================================================== CONVERSA */
 .msgs{display:grid;gap:var(--e2)}

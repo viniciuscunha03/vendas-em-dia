@@ -167,6 +167,7 @@ function desfazer() {
     var volta = DESFAZ_POS && DESFAZ_POS.caminho === desfeita ? DESFAZ_POS : null;
     PASSO_POS = volta ? volta.passo : null; CRIADO_POS = volta ? volta.criado : null; DESFAZ_POS = null;
     CUMPRIR = null; /* revisor (15/12): desfeito o Resolvido, a pergunta do combinado também sai */
+    if (typeof PESSOAL_POS !== "undefined") PESSOAL_POS = null;  /* revisor (23/12): desfeito o Confirmar, o aviso da parte pessoal sai */
     /* usuária de teste (22/12): desfeito o Cumpri (os três, os dois ou sem a tarefa), a pergunta volta como estava */
     var cumpriVolta = CUMPRIR_VOLTA && CUMPRIR_VOLTA.caminho === desfeita;
     if (cumpriVolta) CUMPRIR = CUMPRIR_VOLTA.cumprir;

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4Anz1egKMENSL2z8IjNg3w/c8pxlkru8GU04kycZ1Q4='; style-src 'sha256-FP/YjwR5ay5E3Awe+Gwjti3YvHPRda6OtfFi+4Epuno='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fBB7KK0X1c/Xx0PegP6VtFnbsvRP/cYDAo4NpJ190/k='; style-src 'sha256-cNonZKnAwCzO8lKLxEhGf80dhgn5OU1zl+eUyXlmV7c='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -328,6 +328,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .erro-campo{color:var(--urgente);font-weight:var(--p-medio);font-size:var(--t-meta)}
 .erro-campo:empty{display:none}
 .campo [aria-invalid=true]{border-color:var(--urgente)}
+.pos-main input[aria-invalid=true]{border-color:var(--urgente)} /* usuária de teste (23/12): o combinado recusado fica marcado */
 
 /* =============================================================== CONVERSA */
 .msgs{display:grid;gap:var(--e2)}
@@ -5048,6 +5049,7 @@ function desfazer() {
     var volta = DESFAZ_POS && DESFAZ_POS.caminho === desfeita ? DESFAZ_POS : null;
     PASSO_POS = volta ? volta.passo : null; CRIADO_POS = volta ? volta.criado : null; DESFAZ_POS = null;
     CUMPRIR = null; /* revisor (15/12): desfeito o Resolvido, a pergunta do combinado também sai */
+    if (typeof PESSOAL_POS !== "undefined") PESSOAL_POS = null;  /* revisor (23/12): desfeito o Confirmar, o aviso da parte pessoal sai */
     /* usuária de teste (22/12): desfeito o Cumpri (os três, os dois ou sem a tarefa), a pergunta volta como estava */
     var cumpriVolta = CUMPRIR_VOLTA && CUMPRIR_VOLTA.caminho === desfeita;
     if (cumpriVolta) CUMPRIR = CUMPRIR_VOLTA.cumprir;
@@ -7915,7 +7917,18 @@ TELAS.pos = function (args) {
         avisar(x.mensagem, x.desfazer);
         /* usuária de teste (16/12): o Falta levar para a ficha está no alto, e a tela ficava embaixo */
         return atualizar().then(function () { if (document.querySelector(".feito-tela")) window.scrollTo(0, 0); });
-      }, function (e) { erro.textContent = e.message; var b = document.querySelector("[data-k=pos-tudo]"); if (b) b.focus(); });
+      }, function (e) {
+        erro.textContent = e.message;
+        /* usuária de teste (23/12): no celular o combinado recusado ficava fora da vista. O número conta só os preenchidos
+           (revisor): a linha certa fica marcada e recebe o foco */
+        var m = /^Tire a parte pessoal do combinado (\d+)/.exec(e.message || ""), alvo = null;
+        if (m) {
+          var cheios = POS.combs.map(function (x, i) { return String(x.texto || "").trim() ? i : -1; }).filter(function (i) { return i >= 0; });
+          alvo = document.getElementById("comb-t-" + cheios[+m[1] - 1]);
+        }
+        if (alvo) { alvo.setAttribute("aria-invalid", "true"); alvo.focus(); alvo.scrollIntoView({ block: "center" });
+          alvo.addEventListener("input", function () { alvo.removeAttribute("aria-invalid"); }, { once: true }); }
+        else { var b = document.querySelector("[data-k=pos-tudo]"); if (b) b.focus(); } });
     }
     /* o texto que aparece no cartão de revisão, a partir do que está nos campos agora */
     function previa(k, v) {
