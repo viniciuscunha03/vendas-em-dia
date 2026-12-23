@@ -1666,9 +1666,12 @@ function telaConversa(c, proxima) {
       CX.rolada = c.id;
       var ms = document.querySelectorAll(".leitor-conv .msg:not(.minha)"), m = ms[ms.length - 1], caixa = texto.closest(".compor-preso");
       var topo = document.querySelector(".topo"), acima = topo ? topo.getBoundingClientRect().bottom : 0;
-      if (m && caixa && m.getBoundingClientRect().bottom > caixa.getBoundingClientRect().top) {
-        window.scrollBy(0, m.getBoundingClientRect().top - acima - 8);
-      }
+      if (!m || !caixa) return;
+      /* usuária de teste (23/12): rola só o que falta para o fim aparecer acima da caixa, sem nunca esconder o começo embaixo
+         do topo fixo; se outra rolagem já escondeu o começo, volta até ele */
+      var r = m.getBoundingClientRect(), falta = r.bottom - caixa.getBoundingClientRect().top + 8, folga = r.top - acima - 8;
+      var passo = Math.min(Math.max(falta, 0), folga);
+      if (passo) window.scrollBy(0, passo);
     });
   }
   var erro = erroCampo();

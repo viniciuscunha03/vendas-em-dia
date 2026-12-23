@@ -58,6 +58,18 @@ def celular(nav, erros, altura):
     tamanho = linha.evaluate("e => getComputedStyle(e).fontSize")
     if tamanho != "16px":
         falhas.append("a linha do e-mail que chega está com letra de %s" % tamanho)
+    # usuária de teste (23/12): na conversa da Rita, a página subia demais e o começo do pedido ficava sob o topo fixo
+    cel.goto(DEMO + "#/caixa")
+    cel.wait_for_timeout(300)
+    cel.mouse.wheel(0, 2000)  # como ela fez: rolou a lista até a Rita antes de abrir
+    cel.wait_for_timeout(300)
+    cel.get_by_text("Tabela nova?").first.click()
+    cel.locator(".msg:not(.minha) .corpo").last.wait_for()
+    cel.wait_for_timeout(300)
+    if cel.locator(".msg:not(.minha) .corpo").last.evaluate(
+            "e => { const r = e.getBoundingClientRect(), a = document.elementFromPoint(r.left + r.width / 2, r.top + 2);"
+            " return !(a && e.contains(a)); }"):
+        falhas.append("em 390x%d, o começo do pedido da Rita fica escondido ao abrir a conversa" % altura)
     cel.close()
     return falhas
 
