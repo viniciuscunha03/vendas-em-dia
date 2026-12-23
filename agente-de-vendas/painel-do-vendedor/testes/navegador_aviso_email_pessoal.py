@@ -7,6 +7,9 @@ e o nome no fim parecia ser o que saiu; agora o nome vem logo depois do "E-mail 
 Na demonstração, em 1280x800: responde ao Caio com uma frase pessoal e uma de negócio, confere o texto do aviso, que ele
 ainda está na tela aos 8 segundos, e que a conversa mostra a marca no lugar da frase pessoal. Sem erro na página.
 
+E-mail que chega com parte pessoal (usuária de teste, 23/12): em 390x844, no e-mail da Camila, a linha embaixo usa as mesmas
+palavras da marca ("trecho pessoal descartado"), para não parecer outra coisa, e tem letra de texto (16 px), não miúda.
+
 Uso: python3 testes/navegador_aviso_email_pessoal.py"""
 import os
 import sys
@@ -38,6 +41,18 @@ def main():
         corpos = pg.locator(".msg.minha .corpo").all_inner_texts()
         if not corpos or "cirurgia" in corpos[-1] or "[trecho pessoal descartado]" not in corpos[-1]:
             falhas.append("a conversa não mostra a cópia sem a parte pessoal: %r" % corpos[-1:])
+        cel = nav.new_page(viewport={"width": 390, "height": 844})
+        cel.on("pageerror", lambda e: erros.append(str(e)))
+        cel.goto(DEMO + "#/caixa")
+        cel.get_by_text("Kit presente de Natal").first.click()
+        linha = cel.locator("[data-k=msg-pessoal]")
+        linha.wait_for()
+        texto = linha.inner_text()
+        if "trecho pessoal descartado" not in texto or "Gmail" not in texto:
+            falhas.append("a linha do e-mail que chega não usa as palavras da marca: %r" % texto)
+        tamanho = linha.evaluate("e => getComputedStyle(e).fontSize")
+        if tamanho != "16px":
+            falhas.append("a linha do e-mail que chega está com letra de %s" % tamanho)
         nav.close()
     falhas += ["erro na página: " + e for e in erros]
     for f in falhas:

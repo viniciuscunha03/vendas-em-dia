@@ -688,6 +688,7 @@ class Painel(Reunioes):
             self.lidos["pedidos"] = self.agora()
             for t in self.con["email"].listar_conversas(u.mais_dias(hoje, -60)):
                 self._sincronizar_conversa(t)
+            self._limpar_registros_de_email()
             self.lidos["email"] = self.agora()
             for e in self.con["agenda"].listar_eventos(u.mais_dias(hoje, -14) + "T00:00", u.mais_dias(hoje, 28) + "T00:00"):
                 self._sincronizar_evento(e)
@@ -696,6 +697,14 @@ class Painel(Reunioes):
                 self._guardar_sugestao(s)
             self.lidos["sugestoes"] = self.agora()
         self.sincronizado_em = self.agora()
+
+    def _limpar_registros_de_email(self):
+        """Sobra do revisor (22/12): o registro na ficha de um e-mail guardado inteiro antes da etapa 4 perde a parte pessoal,
+        também o de conversa que o Gmail já não lista (mais de 60 dias). Igual na demonstração (limparRegistrosDeEmail)."""
+        for a in self.reg.todos("atividades", "origem='gmail' AND corpo<>''"):
+            corpo, n = sensivel.limpar_texto(a["corpo"])
+            if n:
+                self.reg.atualizar("atividades", a["id"], {"corpo": corpo})
 
     def _sincronizar_conversa(self, t):
         conv = self.reg.achar("conversas", gmail_thread_id=t["thread_id"])
@@ -716,11 +725,6 @@ class Painel(Reunioes):
                 self.reg.associar("conversa", cid, "contato", c["id"])
         elif sensivel.tirar_documentos(conv["assunto"])[1]:  # guardado inteiro antes de 23/12
             self.reg.atualizar("conversas", conv["id"], {"assunto": sensivel.tirar_documentos(conv["assunto"])[0]})
-        # sobra do revisor (22/12): o registro na ficha de um e-mail guardado inteiro antes da etapa 4 perde a parte pessoal
-        for a in self.reg.todos("atividades", "origem='gmail' AND gmail_thread_id=?", (t["thread_id"],)):
-            corpo, n = sensivel.limpar_texto(a["corpo"])
-            if n:
-                self.reg.atualizar("atividades", a["id"], {"corpo": corpo})
         novas = 0
         for m in msgs:
             # tarefa 19, etapa 4: o e-mail fica inteiro no Gmail dela; a cópia do painel perde a parte pessoal, com a marca no

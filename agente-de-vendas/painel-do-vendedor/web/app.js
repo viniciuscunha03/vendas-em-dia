@@ -1699,7 +1699,8 @@ function telaConversa(c, proxima) {
     el("div", { "class": "msgs" }, c.mensagens.slice(ocultas).map(function (m) {
       return el("article", { "class": "msg" + (m.minha ? " minha" : "") }, [el("div", { "class": "quem" }, [el("span", { "class": "av", "aria-hidden": "true", text: iniciaisConv(m.nome) }), el("b", { text: m.nome }), el("span", { text: m.quando_rotulo })]), el("div", { "class": "corpo", text: m.corpo }),
         /* tarefa 19 (revisor, 22/12): a parte pessoal do cliente não fica no painel; ela sabe onde ler tudo */
-        m.parte_pessoal ? el("p", { "class": "nota", k: "msg-pessoal", text: "Uma parte pessoal ficou fora do painel. O e-mail inteiro está no seu Gmail." }) : null]);
+        /* usuária de teste (23/12): as mesmas palavras da marca, para não parecer outra coisa, e em letra de texto */
+        m.parte_pessoal ? el("p", { "class": "nota msg-pessoal", k: "msg-pessoal", text: "O trecho pessoal descartado não fica no painel. O e-mail inteiro está no seu Gmail." }) : null]);
     })),
     c.nao_chamar && !enviada ? el("p", { "class": "nota", k: "conv-sem-resposta", text: "Pediu para não ser chamado: sem resposta por aqui." })
       : enviada ? conversaEnviada(c, proxima, celular) : el("div", { "class": "compor" + (celular ? " compor-preso" : "") }, [

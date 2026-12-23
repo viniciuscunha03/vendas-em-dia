@@ -427,7 +427,7 @@
         if (c) associar("pedido", pid, "contato", c.id);
       });
       lido("pedidos");
-      CON.email.listar_conversas(maisDias(h, -60)).forEach(sincConversa); lido("email");
+      CON.email.listar_conversas(maisDias(h, -60)).forEach(sincConversa); limparRegistrosDeEmail(); lido("email");
       CON.agenda.listar_eventos(maisDias(h, -14) + "T00:00", maisDias(h, 28) + "T00:00").forEach(sincEvento); lido("agenda");
       SUG.listar().forEach(guardarSugestao); lido("sugestoes");
     });
@@ -451,6 +451,12 @@
     var l = enderecos(para).filter(function (e) { return e !== EU; });
     return l.filter(function (e) { var c = contatoPorEmail(e); return c && naoChamarDe(c); })[0] || l[0] || "";
   }
+  /* igual ao servidor (_limpar_registros_de_email): o registro na ficha guardado inteiro antes da etapa 4 perde a parte pessoal */
+  function limparRegistrosDeEmail() {
+    todos("atividades", function (a) { return a.origem === "gmail" && a.corpo; }).forEach(function (a) {
+      var l = SENSIVEL.texto(a.corpo); if (l[1]) atualizar("atividades", a.id, { corpo: l[0] });
+    });
+  }
   function sincConversa(t) {
     var conv = achar("conversas", { gmail_thread_id: t.thread_id }), msgs = t.mensagens.map(function (m) { return Object.assign({}, m, { de: endereco(m.de), quando: horaDeBrasilia(m.quando) || agora() }); });
     var outro = null; msgs.forEach(function (m) { if (!outro && m.de !== EU) outro = m; });
@@ -460,10 +466,6 @@
       conv = um("conversas", id);
       var c = contatoPorEmail(outroEmail); if (c) associar("conversa", id, "contato", c.id);
     }
-    /* igual ao servidor (sobra do revisor, 22/12): o registro na ficha guardado inteiro antes da etapa 4 perde a parte pessoal */
-    todos("atividades", function (a) { return a.origem === "gmail" && a.gmail_thread_id === t.thread_id; }).forEach(function (a) {
-      var l = SENSIVEL.texto(a.corpo); if (l[1]) atualizar("atividades", a.id, { corpo: l[0] });
-    });
     var novas = 0;
     msgs.forEach(function (m) {  /* tarefa 19, igual ao servidor: a cópia sem a parte pessoal; o orçamento visto no texto inteiro */
       var copia = { corpo: SENSIVEL.texto(m.corpo)[0], pede_orcamento: PEDE_ORCAMENTO.test(m.corpo || "") ? 1 : 0 };
@@ -3506,7 +3508,6 @@
     porcentagem: porcentagem,  /* para o teste do arredondamento (test_positivacao.py) */
     periodosEvolucao: periodosEvolucao,  /* para o teste dos períodos (test_evolucao.py) */
     respostaDoMes: respostaDoMes, frasePlacar: frasePlacar,  /* para o teste da frase (test_evolucao.py) */
-    enderecos: enderecos, horaDeBrasilia: horaDeBrasilia,  /* test_email_de_fora.py */
-    estadoParaTeste: function () { return S; }  /* test_email_sem_pessoal.py: registro guardado inteiro por versão antiga */
+    enderecos: enderecos, horaDeBrasilia: horaDeBrasilia  /* test_email_de_fora.py */
   };
 })();

@@ -262,7 +262,7 @@ def gerar():
             (email_de("Fernanda Reis"), "Fernanda Reis", eu, "2026-12-04T17:45", "Olá! Vi o trabalho de vocês numa feira. Vocês fazem caixas para presente em quantidade pequena? Abrimos a loja há pouco.\n\nFernanda, Loja Ninho")]),
         conversa("g-camila", "Kit presente de Natal", "principal", [
             (eu, "Bia", email_de("Camila Duarte"), "2026-12-03T18:15", "Oi, Camila! Mandei as fotos do kit pelo WhatsApp também. Qualquer coisa, me chama."),
-            (email_de("Camila Duarte"), "Camila Duarte", eu, "2026-12-06T21:30", "Oi, Bia! Gostei do kit. Estou de repouso depois de uma cirurgia, então respondo devagar. Dá para entregar até o dia 20?")]),  # tarefa 19: caso da linha "Uma parte pessoal ficou fora do painel" na Caixa
+            (email_de("Camila Duarte"), "Camila Duarte", eu, "2026-12-06T21:30", "Oi, Bia! Gostei do kit. Estou de repouso depois de uma cirurgia, então respondo devagar. Dá para entregar até o dia 20?")]),  # tarefa 19: caso da linha do trecho pessoal descartado na Caixa
         conversa("g-flor", "Orçamento de sacolas", "principal", [
             ("compras@lojaflor.example", "Compras Loja Flor", eu, "2026-12-07T08:05", "Bom dia. Gostaria de um orçamento de 300 sacolas de papel com alça, tamanho médio. Obrigado.")]),
         conversa("g-aurora", "Reunião de segunda", "principal", [

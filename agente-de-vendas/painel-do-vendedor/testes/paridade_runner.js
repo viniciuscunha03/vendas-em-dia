@@ -23,15 +23,27 @@ if (process.argv[3]) {
   var extra = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));
   Object.keys(extra).forEach(function (e) { Object.assign(window.CRM_BASE[e], extra[e]); });
 }
-require(path.join(raiz, "web", "demo", "backend-demo.js"));
 var pedidos = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+// com um passo REABRIR, a demonstração ganha um armazenamento do navegador em memória (sem ele, nada é guardado)
+var CHAVE = "vendas-em-dia:demo:v2", guardado = null;
+if (pedidos.some(function (p) { return p[0] === "REABRIR"; })) {
+  var mapa = {};
+  guardado = window.localStorage = { getItem: function (k) { return k in mapa ? mapa[k] : null; }, setItem: function (k, v) { mapa[k] = String(v); },
+    removeItem: function (k) { delete mapa[k]; } };
+}
+var arquivoDemo = path.join(raiz, "web", "demo", "backend-demo.js");
+function abrirDemonstracao() { delete require.cache[require.resolve(arquivoDemo)]; require(arquivoDemo); }
+abrirDemonstracao();
 var saida = pedidos.map(function (p) {
   if (p[0] === "BASE") { Object.assign(window.CRM_BASE[p[1]], p[2]); return null; }  // a base de clientes mudou no meio do dia
-  // ["ATIVIDADE", corpo, {campo: valor}]: muda a última atividade com esse corpo, como se uma versão antiga a tivesse guardado;
-  // a resposta é a atividade depois da troca, lida de novo no fim (tarefa 19, sobra do revisor de 22/12)
-  if (p[0] === "ATIVIDADE") {
-    var l = window.BackendDemo.estadoParaTeste().t.atividades.filter(function (a) { return a.corpo === p[1]; }), alvo = l[l.length - 1];
-    Object.assign(alvo, p[2]); return { dados: alvo };
+  // ["REABRIR", corpo, {campo: valor}]: a atividade com esse corpo muda nos dados guardados no navegador, como se uma versão antiga
+  // a tivesse guardado, e a demonstração abre de novo (lê os dados guardados e sincroniza). A resposta é a atividade depois disso.
+  if (p[0] === "REABRIR") {
+    var est = JSON.parse(guardado.getItem(CHAVE)), alvo = est.t.atividades.filter(function (a) { return a.corpo === p[1]; }).pop();
+    if (!alvo) throw new Error("REABRIR: nenhuma atividade com o corpo " + JSON.stringify(p[1]));
+    Object.assign(alvo, p[2]); guardado.setItem(CHAVE, JSON.stringify(est));
+    abrirDemonstracao();
+    return { dados: JSON.parse(guardado.getItem(CHAVE)).t.atividades.filter(function (a) { return a.id === alvo.id; })[0] };
   }
   return window.BackendDemo.tratarSincrono(p[0], p[1], p[2] || {}); });
 process.stdout.write(JSON.stringify(saida));

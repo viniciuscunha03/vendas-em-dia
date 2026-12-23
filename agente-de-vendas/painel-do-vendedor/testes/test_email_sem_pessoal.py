@@ -115,7 +115,11 @@ class TestEmailSemPessoal(unittest.TestCase):
             p.reg.atualizar("atividades", a["id"], {"corpo": inteiro})
         p.sincronizar()
         js = js_passos([["POST", "/api/caixa/1/enviar", {"corpo": "Segue a tabela nova."}],
-                        ["ATIVIDADE", "Segue a tabela nova.", {"corpo": inteiro}], ["POST", "/api/sincronizar"]])
+                        ["REABRIR", "Segue a tabela nova.", {"corpo": inteiro, "gmail_thread_id": "g-antiga-fora-da-lista"}]])
+        # registro de conversa que o Gmail já não lista (mais de 60 dias) também é limpo (revisor, 23/12)
+        with p.reg.sem_diario():
+            p.reg.atualizar("atividades", a["id"], {"corpo": inteiro, "gmail_thread_id": "g-antiga-fora-da-lista"})
+        p.sincronizar()
         for nome, corpo in (("servidor", p.reg.um("atividades", a["id"])["corpo"]), ("demonstração", js[1]["corpo"])):
             with self.subTest(nome):
                 self.assertEqual(corpo, "Oi, Caio! " + MARCA + ". Segue a tabela nova.")
