@@ -9,6 +9,7 @@ ainda está na tela aos 8 segundos, e que a conversa mostra a marca no lugar da 
 
 E-mail que chega com parte pessoal (usuária de teste, 23/12): em 390x844, no e-mail da Camila, a linha embaixo usa as mesmas
 palavras da marca ("trecho pessoal descartado"), para não parecer outra coisa, e tem letra de texto (16 px), não miúda.
+Ela começa por "Aviso do painel" e tem um traço em cima, para não parecer escrita pela cliente; cabe na largura do celular.
 
 Uso: python3 testes/navegador_aviso_email_pessoal.py"""
 import os
@@ -50,6 +51,12 @@ def main():
         texto = linha.inner_text()
         if "trecho pessoal descartado" not in texto or "Gmail" not in texto:
             falhas.append("a linha do e-mail que chega não usa as palavras da marca: %r" % texto)
+        if not texto.startswith("Aviso do painel"):
+            falhas.append("a linha não diz que é do painel: %r" % texto)
+        if linha.evaluate("e => getComputedStyle(e).borderTopStyle") != "solid":
+            falhas.append("a linha não tem o traço que a separa do texto da cliente")
+        if linha.evaluate("e => e.scrollWidth > e.clientWidth || e.getBoundingClientRect().right > innerWidth"):
+            falhas.append("a linha estoura a largura do celular")
         tamanho = linha.evaluate("e => getComputedStyle(e).fontSize")
         if tamanho != "16px":
             falhas.append("a linha do e-mail que chega está com letra de %s" % tamanho)
