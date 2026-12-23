@@ -990,3 +990,5 @@
 {"tarefa": 19, "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "texto": "Role a lista e abra a Rita no celular pequeno: vê o começo do pedido?", "data": "2026-12-23", "rodada": "10h", "hora": "11:20"}
 {"tarefa": 19, "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado dfc6458. Sobras: teste conferir também o fim acima da caixa e a mensagem mais alta que o espaço.", "data": "2026-12-23", "rodada": "10h", "hora": "11:23"}
 {"tarefa": 19, "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 4: li os pedidos da Rita e da Camila inteiros sem rolar; três avisos juntos depois de enviar.", "data": "2026-12-23", "rodada": "10h", "hora": "11:23"}
+{"tarefa": 19, "de": "sessao", "para": "revisor", "tipo": "pedido", "hora": "11:26", "texto": "Revise 341a32d: o teste confere também o fim do pedido da Rita.", "data": "2026-12-23", "rodada": "10h"}
+{"tarefa": 19, "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Aprovado 341a32d (só teste).", "data": "2026-12-23", "rodada": "10h", "hora": "11:27"}
