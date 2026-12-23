@@ -962,3 +962,7 @@
 {"tarefa": 12, "de": "sessao", "para": "revisor", "tipo": "pedido", "hora": "06:25", "texto": "Revisar 1a43207: Trocar o retorno.", "data": "2026-12-23", "rodada": "04h"}
 {"de": "auditor", "para": "sessao", "tipo": "resposta", "texto": "Nada grave. Médio: demonstração sem o último commit, registro com lacunas, sobras do ESTADO sem prova.", "data": "2026-12-23", "rodada": "04h", "hora": "06:40"}
 {"tarefa": 4, "de": "revisor", "para": "sessao", "tipo": "resposta", "texto": "Sala certa nos números; sugestões: mostrar pendências do ESTADO, dizer o que cada aprovação traz, avisar commit sem registro.", "data": "2026-12-23", "rodada": "04h", "hora": "06:40"}
+{"tarefa": 19, "de": "sessao", "para": "revisor", "tipo": "pedido", "hora": "06:46", "texto": "Revisar 987498e: aviso do CPF junto do Telefone.", "data": "2026-12-23", "rodada": "04h"}
+{"tarefa": 19, "de": "revisor", "para": "sessao", "tipo": "resposta", "hora": "06:52", "texto": "Aprovado 987498e. Sobras: aria-describedby, marca que sai ao corrigir, teste do e-mail.", "data": "2026-12-23", "rodada": "04h"}
+{"tarefa": 19, "de": "revisor", "para": "sessao", "tipo": "resposta", "hora": "06:58", "texto": "Aprovado 31f1485 (sobras do cliente novo).", "data": "2026-12-23", "rodada": "04h"}
+{"tarefa": 19, "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "texto": "Nota 4: vi o aviso embaixo do Telefone e entendi na primeira leitura; Propostas escondida no menu do celular.", "data": "2026-12-23", "rodada": "04h", "hora": "06:58"}

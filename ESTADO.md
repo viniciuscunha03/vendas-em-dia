@@ -1,6 +1,6 @@
 # Estado da fábrica: Vendas em Dia
 
-Última atualização: 23/12/2026, no fechamento da sessão das 04h (às 06h45). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
+Última atualização: 23/12/2026, no fechamento da sessão das 04h (às 07h02). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
 
 ## Esperando o Vini (aprovar ou devolver na Sala)
 
@@ -8,6 +8,7 @@
   - Tarefa 19 (privacidade): etapa 6 (o que ela edita na revisão da reunião passa pelo filtro; combinado e próxima tarefa com parte pessoal são recusados, com a linha marcada; a tela diz quando uma parte pessoal saiu do resumo); etapa 9 (CPF e CNPJ que chegam de fora, no e-mail, no assunto, na reunião e na Agenda, viram "[documento descartado]"); etapa 7, parte da promessa (promessa numa frase pessoal vira combinado sem a frase).
   - Tarefa 12: data anotada na conversa vira "Marcar retorno" (ou "Trocar o retorno") no aviso; o Desfazer do Cumpri diz que o problema segue resolvido; palavra de toda tarefa sozinha não leva a tarefa para a pergunta.
   - Tarefa 18: em Propostas a cobrada vem antes da antiga, que diz "Esta não é cobrada"; o pedido da nota não conta como cobrança.
+  - Tarefa 19, etapa 8: no cliente novo, o aviso do número que parece CPF fica logo abaixo do Telefone, marcado e com foco (usuária de teste: nota 4).
   - Tarefa 4: a Sala diz "nenhum commit nos últimos 7 dias" quando a semana não teve commit.
 - De 22/12: tarefa 19, etapas 1 a 5 e 8; tarefa 18 (cliente novo na proposta, Recomeçar); tarefa 12 (Cumpri os três, Copiar, Anotar a conversa); tarefa 4, etapa 23; tarefa 1, etapas 4 e 8.
 - Já aprovado por você e fora do main (main parado): tarefas 11, 12, 18 e 4 até 21/12, e 1 (etapas 1, 2, 7 e parte da 5).
@@ -17,11 +18,11 @@
 
 - Tarefa 19, etapa 7, a fazer: "clientes diabéticos" (afrouxa o filtro, pergunta abaixo); cortar só a parte pessoal da frase ("O filho dela está internado, ligar semana que vem"); dois e-mails que só mudam na parte pessoal são barrados como iguais.
 - Tarefa 1: etapa 5 travada no settings.json; etapa 6 a fazer. Tarefas 12 e 18: falta a etapa 8 (Bling real). Tarefa 4: 25, 27 a 30 a fazer.
-- Demonstração atualizada às 06h40 (1798018856-7ec8, com o Trocar o retorno); Sala às 06h20 (1798017639-653e).
+- Demonstração atualizada às 06h58 (1798019906-aa06); Sala às 06h20 (1798017639-653e).
 
 ## Sobras abertas (idade em sessões)
 
-- Usuária de teste (1): no cliente novo, o aviso do CPF fica longe do campo do telefone e o nome buscado cai no campo Loja; a marca "[trecho pessoal descartado]" soa como se a frase não tivesse saído; ela quer guardar "voltou da cirurgia" (só muda com decisão do Vini). (0, ditas por ela às 04h24, 05h47 e 06h00): a frase "Uma parte pessoal saiu" não diz de qual campo e fica miúda; as duas propostas do mesmo cliente podem dizer a mesma data de envio; a edição dos campos da reunião não se mostra editável.
+- Usuária de teste (1): no cliente novo, o nome buscado cai no campo Loja (decisão de 22/12: a maioria é loja; fica); a marca "[trecho pessoal descartado]" soa como se a frase não tivesse saído; ela quer guardar "voltou da cirurgia" (só muda com decisão do Vini). (0, ditas por ela às 04h24, 05h47, 06h00 e 06h58): no celular, Propostas fica escondida no menu; o exemplo "(00)" de DDD soa estranho; o aviso de cliente cadastrado tapa o frete por alguns segundos; a frase "Uma parte pessoal saiu" não diz de qual campo e fica miúda; as duas propostas do mesmo cliente podem dizer a mesma data de envio; a edição dos campos da reunião não se mostra editável.
 - Revisor (0): "Trocar o retorno" não mostra na tela qual passo sai (a confirmar com a usuária de teste, que não viu essa versão); "contas" cai como palavra de toda tarefa; o Esperar mais de hoje contaria como cobrança na linha só da proposta (sem caso hoje); resposta a pergunta pessoal ("Deu PT? Sim, te retorno amanhã.") vira combinado com a frase; a pergunta "o cliente respondeu?" lê a cópia filtrada e não vê a promessa da frase pessoal. Revisor (1): o registro na ficha de antes de 22/12 segue inteiro (e-mail); a linha nova da Caixa não tem caso na demonstração.
 - Ambiente: no agente-de-vendas, test_erros_pela_linha_de_comando falha só aqui (o Python do ambiente escreve "[workbook-note]" no stderr).
 
