@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cvUur2L32KggS+O/lYf0OzgJtVtE2yFfUtih+CcU7Xc='; style-src 'sha256-FP/YjwR5ay5E3Awe+Gwjti3YvHPRda6OtfFi+4Epuno='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0gdraqhkOmAzU9E8Okehpo5beu0jqPFGV0PwdTpwShk='; style-src 'sha256-FP/YjwR5ay5E3Awe+Gwjti3YvHPRda6OtfFi+4Epuno='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2424,7 +2424,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var h = hoje(), r = resumoConversa(cv);
     r.mensagens = todos("mensagens", function (m) { return m.conversa_id === cv.id; }, porChaves("quando", "id")).map(function (m) {
       return { id: m.id, minha: !!m.minha, nome: m.minha ? "Você" : (m.nome || m.de), quando_rotulo: m.quando ? rotuloQuando(m.quando, h) : "Agora", corpo: m.corpo,
-        parte_pessoal: !m.minha && (m.corpo || "").indexOf(SENSIVEL.MARCA) >= 0 };  /* igual ao servidor */
+        parte_pessoal: !m.minha && ((m.corpo || "").indexOf(SENSIVEL.MARCA) >= 0 || (m.corpo || "").indexOf(SENSIVEL.MARCA_DOCUMENTO) >= 0) };  /* igual ao servidor */
     });
     r.para = cv.outro_email;
     var s = sugestao("resposta_email", "conversa", cv.id);
@@ -3799,15 +3799,34 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       if (typeof seg === "string" && seg) n = apagar(n + semAcento(seg)).slice(0, n.length);
       return RE.test(n) || RE_PAD.some(function (r) { return r.test(n); });
     }
+    /* tarefa 19, etapa 9: CPF e CNPJ viram a marca, com o resto da frase (igual a tirar_documentos) */
+    var MARCA_DOCUMENTO = "[documento descartado]";
+    var DOCUMENTO = /(?<!\d)\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)|(?<!\d)\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}(?!\d)|(?<!\d)\d{14}(?!\d)/g;
+    function tirarDocumentos(t) {
+      var n = 0;
+      t = String(t == null ? "" : t).replace(DOCUMENTO, function () { n++; return MARCA_DOCUMENTO; });
+      t = t.replace(/(?<!\d)\d{11}(?!\d)/g, function (d) { if (!pareceCpf(d)) return d; n++; return MARCA_DOCUMENTO; });
+      return [t, n];
+    }
+    function pareceCpf(d) {  /* igual a sensivel.parece_cpf */
+      if (d.length !== 11 || /^(\d)\1+$/.test(d)) return false;
+      for (var n = 9; n <= 10; n++) {
+        var soma = 0;
+        for (var i = 0; i < n; i++) soma += parseInt(d[i], 10) * (n + 1 - i);
+        if ((soma * 10 % 11) % 10 !== parseInt(d[n], 10)) return false;
+      }
+      return true;
+    }
     function texto(t, marca) {
-      t = String(t == null ? "" : t);
+      var td = tirarDocumentos(t), docs = td[1];
+      t = td[0];
       var p = t.split(SEPARA), saida = [], n = 0, resposta = false;  /* pergunta sensível leva junto a resposta, na mesma linha */
       for (var i = 0; i < p.length; i += 2) {
         var fr = p[i], sep = i + 1 < p.length ? p[i + 1] : "";
         if (resposta || tem(fr, sep + (i + 2 < p.length ? p[i + 2] : ""))) { resposta = sep.charAt(0) === "?" && sep.indexOf("\n") < 0; n++; if (marca !== false) saida.push(MARCA + sep); else if (sep.indexOf("\n") >= 0 && saida.length && saida[saida.length - 1].slice(-1) !== "\n") saida.push("\n"); }
         else { resposta = false; saida.push(fr + sep); }
       }
-      return [n ? saida.join("").trim() : t, n];
+      return [n ? saida.join("").trim() : t, n + docs];
     }
     function falas(l) { var tot = 0; return [l.map(function (f) { var r = texto(f.texto); tot += r[1]; return r[1] ? Object.assign({}, f, { texto: r[0] }) : f; }), tot]; }
     function marcas(l) { return l.reduce(function (a, f) { return a + String(f.texto || "").split(MARCA).length - 1; }, 0); }
@@ -3823,7 +3842,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       if (typeof o === "string") return texto(o, false);
       return [o, 0];
     }
-    return { MARCA: MARCA, TERMOS: TERMOS, tem: tem, texto: texto, falas: falas, marcas: marcas, conteudo: conteudo };
+    return { MARCA: MARCA, MARCA_DOCUMENTO: MARCA_DOCUMENTO, pareceCpf: pareceCpf, tirarDocumentos: tirarDocumentos, TERMOS: TERMOS, tem: tem, texto: texto, falas: falas, marcas: marcas, conteudo: conteudo };
   })();
 
   /* ------------------------------------------------------------ reuniões e combinados (igual a servidor/reunioes.py) */
@@ -4391,7 +4410,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     if (!c || !c.email) throw new Erro("Este evento não tem cliente com e-mail.");
     if (ev.convite === "enviado") return { ok: true, mensagem: "O convite já foi enviado", desfazer: false };
     exigirPodeChamar(c);
-    if ((ev.titulo + ev.local).indexOf(SENSIVEL.MARCA) >= 0 || ev.titulo === "Compromisso pessoal") throw new Erro("Este evento tem uma parte pessoal no título ou no local. Tire na sua Agenda antes de convidar o cliente.");  /* igual ao servidor */
+    if ((ev.titulo + ev.local).indexOf(SENSIVEL.MARCA) >= 0 || (ev.titulo + ev.local).indexOf(SENSIVEL.MARCA_DOCUMENTO) >= 0 || ev.titulo === "Compromisso pessoal") throw new Erro("Este evento tem uma parte pessoal no título ou no local. Tire na sua Agenda antes de convidar o cliente.");  /* igual ao servidor */
     grupo("Convite enviado", function () {
       CON.agenda.mudar_evento(ev.google_event_id, { participantes: [c.email] });
       compensar("agenda", "mudar_evento", { event_id: ev.google_event_id, campos: { participantes: [] } });
@@ -4594,15 +4613,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     if (!/^\(\d{2}\)/.test(t) && pareceCpf(soDigitos(t))) throw new Erro("Este número parece um CPF, e o painel não guarda CPF. Se é telefone, escreva o DDD entre parênteses, como (00) 90000-0101.");  /* igual ao servidor (tarefa 19, etapa 8) */
     return t;
   }
-  function pareceCpf(d) {  /* igual a parece_cpf */
-    if (d.length !== 11 || /^(\d)\1+$/.test(d)) return false;
-    for (var n = 9; n <= 10; n++) {
-      var soma = 0;
-      for (var i = 0; i < n; i++) soma += parseInt(d[i], 10) * (n + 1 - i);
-      if ((soma * 10 % 11) % 10 !== parseInt(d[n], 10)) return false;
-    }
-    return true;
-  }
+  function pareceCpf(d) { return SENSIVEL.pareceCpf(d); }  /* um lugar só (tarefa 19, etapa 9) */
   function emailValido(t) {
     t = limpo(t, 120, false, "e-mail").toLowerCase();
     if (t && !/^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+$/.test(t)) throw new Erro("E-mail incompleto, como nome@loja.com.br.");

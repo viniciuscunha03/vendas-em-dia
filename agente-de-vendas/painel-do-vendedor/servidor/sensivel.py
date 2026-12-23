@@ -13,6 +13,41 @@ import re
 import unicodedata
 
 MARCA = "[trecho pessoal descartado]"
+MARCA_DOCUMENTO = "[documento descartado]"
+
+# Tarefa 19, etapa 9 (revisor, 22/12): CPF e CNPJ que chegam de fora saem do texto guardado e do que vai para a IA; o resto da
+# frase fica. Mesma regra do agente (scripts/vendas_core.py, _RE_DOCUMENTO); 11 números seguidos só se fecharem a conta do
+# CPF, porque é também o jeito de escrever telefone. O que ela digita é recusado antes (util.limpo). Igual na demonstração.
+RE_DOCUMENTO = re.compile(
+    r"(?<!\d)\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)"
+    r"|(?<!\d)\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}(?!\d)"
+    r"|(?<!\d)\d{14}(?!\d)",
+    re.ASCII)
+RE_ONZE = re.compile(r"(?<!\d)\d{11}(?!\d)", re.ASCII)
+
+
+def parece_cpf(d):
+    """11 números com os dois dígitos de conferência de CPF certos. Igual na demonstração (pareceCpf)."""
+    if len(d) != 11 or len(set(d)) == 1:
+        return False
+    for n in (9, 10):
+        soma = sum(int(d[i]) * (n + 1 - i) for i in range(n))
+        if (soma * 10 % 11) % 10 != int(d[n]):
+            return False
+    return True
+
+
+def tirar_documentos(texto):
+    """O texto com cada CPF e CNPJ trocado pela marca, e quantos saíram."""
+    n = [0]
+
+    def troca(m):
+        n[0] += 1
+        return MARCA_DOCUMENTO
+
+    t = RE_DOCUMENTO.sub(troca, str(texto or ""))
+    t = RE_ONZE.sub(lambda m: troca(m) if parece_cpf(m.group(0)) else m.group(0), t)
+    return t, n[0]
 
 # Sem acento e em minúsculas. Termo terminado em * vale como começo de palavra; os outros, como palavra ou expressão inteira.
 # Palavra que também aparece em pedido (igreja, hospital, missa, padre, exame, remédio, UTI, voto, eleição, crente)
@@ -148,7 +183,8 @@ def tem_sensivel(texto, seguinte=""):
 def limpar_texto(texto, marca=True):
     """Troca cada frase com termo sensível pela marca (ou a tira, se marca=False). Devolve (texto, frases descartadas).
     Pergunta sensível leva junto a resposta que vem logo depois, na mesma linha ("Deu PT? Sim, ganhou a eleição.")."""
-    pedacos = RE_SEPARA.split(str(texto or ""))
+    texto, docs = tirar_documentos(texto)
+    pedacos = RE_SEPARA.split(texto)
     saida, n, resposta = [], 0, False
     for i in range(0, len(pedacos), 2):
         frase = pedacos[i]
@@ -163,7 +199,7 @@ def limpar_texto(texto, marca=True):
         else:
             resposta = False
             saida.append(frase + sep)
-    return ("".join(saida).strip() if n else str(texto or "")), n
+    return ("".join(saida).strip() if n else texto), n + docs
 
 
 def limpar_falas(falas):

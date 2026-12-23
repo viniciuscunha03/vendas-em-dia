@@ -349,16 +349,7 @@ def telefone_valido(t):
     return t
 
 
-def parece_cpf(d):
-    """11 números com os dois dígitos de conferência de CPF certos. Telefone escrito com o DDD entre parênteses passa sempre.
-    Igual na demonstração (pareceCpf)."""
-    if len(d) != 11 or len(set(d)) == 1:
-        return False
-    for n in (9, 10):
-        soma = sum(int(d[i]) * (n + 1 - i) for i in range(n))
-        if (soma * 10 % 11) % 10 != int(d[n]):
-            return False
-    return True
+parece_cpf = sensivel.parece_cpf  # um lugar só (tarefa 19, etapa 9)
 
 
 def copia_do_evento(titulo, local):
@@ -728,7 +719,7 @@ class Painel(Reunioes):
             copia = {"corpo": sensivel.limpar_texto(m["corpo"])[0], "pede_orcamento": 1 if PEDE_ORCAMENTO.search(m["corpo"] or "") else 0}
             ja = self.reg.achar("mensagens", externo_id=m["id"])
             if ja:
-                if ja["corpo"] != copia["corpo"] and sensivel.tem_sensivel(ja["corpo"]):  # guardada inteira antes de 22/12
+                if ja["corpo"] != copia["corpo"] and (sensivel.tem_sensivel(ja["corpo"]) or sensivel.tirar_documentos(ja["corpo"])[1]):  # guardada inteira antes
                     self.reg.atualizar("mensagens", ja["id"], copia)
                 continue
             novas += 1
@@ -1669,7 +1660,7 @@ class Painel(Reunioes):
         msgs = self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id")
         r["mensagens"] = [{"id": m["id"], "minha": bool(m["minha"]), "nome": "Você" if m["minha"] else (m["nome"] or m["de"]),
                            "quando_rotulo": u.rotulo_quando(m["quando"], hoje) if m["quando"] else "Agora", "corpo": m["corpo"],
-                           "parte_pessoal": not m["minha"] and sensivel.MARCA in (m["corpo"] or "")}
+                           "parte_pessoal": not m["minha"] and (sensivel.MARCA in (m["corpo"] or "") or sensivel.MARCA_DOCUMENTO in (m["corpo"] or ""))}
                           for m in msgs]
         r["para"] = cv["outro_email"]
         s = self.sugestao("resposta_email", "conversa", cv["id"])
