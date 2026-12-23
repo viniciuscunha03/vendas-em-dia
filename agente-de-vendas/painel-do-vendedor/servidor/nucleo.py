@@ -37,6 +37,7 @@ LIMITE_COBRANCAS = 3
 # revisor (22/12): a parte pessoal sai do texto, e ela fica sabendo, para reescrever o que é de negócio
 AVISO_GUARDADO = ". Na ficha, a cópia guardada ficou sem a parte pessoal: o painel não guarda dado sensível"
 AVISO_EMAIL = ". O e-mail saiu inteiro; a cópia guardada no painel ficou sem a parte pessoal"
+PROMESSA_SEM_FRASE = "o que prometeu no WhatsApp"
 AVISO_PESSOAL = ". Uma parte pessoal saiu do texto: o painel não guarda dado sensível. Confira se o que é de negócio ficou"
 
 
@@ -2761,7 +2762,8 @@ class Painel(Reunioes):
         c = self.contato(cid)
         self.exigir_pode_chamar(c)
         # tarefa 19 (revisor, 22/12): a mensagem segue inteira no WhatsApp dela; a cópia que o painel guarda na ficha perde a parte pessoal
-        texto, pessoal = sensivel.limpar_texto(u.limpo(corpo.get("texto"), 1500, True, "texto da mensagem"))
+        inteiro = u.limpo(corpo.get("texto"), 1500, True, "texto da mensagem")
+        texto, pessoal = sensivel.limpar_texto(inteiro)
         with self.reg.grupo("WhatsApp registrado"), self._feito_fica_no_dia():
             self._contato_novo(cid)
             neg = self.negocio_do_contato(cid)
@@ -2773,9 +2775,11 @@ class Painel(Reunioes):
             if s:
                 self.reg.atualizar("sugestoes", s["id"], {"estado": "confirmada"})
             self.marcar_cobrado(corpo.get("combinado_id"))
-            prom = promessas.achar(texto, self.hoje())  # "te retorno", "vou verificar": a promessa vira combinado com prazo
+            # tarefa 19, etapa 7: a promessa é vista no texto inteiro; com parte pessoal na frase, o combinado não a guarda
+            prom = promessas.achar(inteiro, self.hoje())  # "te retorno", "vou verificar": a promessa vira combinado com prazo
             if prom:
-                tc = ("Retornar a %s: %s" % (c["nome"].split()[0], prom["frase"]))[:200]
+                frase = PROMESSA_SEM_FRASE if sensivel.limpar_texto(prom["frase"])[1] else prom["frase"]
+                tc = ("Retornar a %s: %s" % (c["nome"].split()[0], frase))[:200]
                 nid = neg["id"] if neg else None
                 aid = self.nova_atividade("tarefa", tc, "Promessa no WhatsApp" + (", prazo posto pelo painel" if prom["vago"] else ""), cid, nid,
                                           vence=prom["prazo"], feito=0, origem="whatsapp")

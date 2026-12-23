@@ -1610,7 +1610,7 @@
   }
   function whatsappMandei(cid, b) {
     var c = contato(cid); exigirPodeChamar(c);
-    var lt = SENSIVEL.texto(limpo(b.texto, 1500, true, "texto da mensagem")), texto = lt[0], prom = null;  /* igual ao servidor (tarefa 19) */
+    var inteiro = limpo(b.texto, 1500, true, "texto da mensagem"), lt = SENSIVEL.texto(inteiro), texto = lt[0], prom = null;  /* igual ao servidor (tarefa 19) */
     grupo("WhatsApp registrado", function () { feitoFicaNoDia(function () {
       contatoNovo(cid);
       var n = negocioDoContato(cid);
@@ -1618,9 +1618,9 @@
       if (c.etapa === "Parado") atualizar("contatos", cid, { etapa: c.roteiro === "lojistas" ? "Em retomada" : "Em reativação" });
       var s = achar("sugestoes", { chave: "rascunho_whatsapp:contato:" + cid }); if (s) atualizar("sugestoes", s.id, { estado: "confirmada" });
       marcarCobrado(b.combinado_id);
-      prom = PROMESSAS.achar(texto, hoje());  /* "te retorno", "vou verificar": a promessa vira combinado com prazo */
+      prom = PROMESSAS.achar(inteiro, hoje());  /* no texto inteiro; com parte pessoal na frase, o combinado não a guarda (tarefa 19, etapa 7) */
       if (prom) {
-        var tc = ("Retornar a " + c.nome.split(/\s+/)[0] + ": " + prom.frase).slice(0, 200), nid = n ? n.id : null;
+        var tc = ("Retornar a " + c.nome.split(/\s+/)[0] + ": " + (SENSIVEL.texto(prom.frase)[1] ? "o que prometeu no WhatsApp" : prom.frase)).slice(0, 200), nid = n ? n.id : null;
         var aid = novaAtividade("tarefa", tc, "Promessa no WhatsApp" + (prom.vago ? ", prazo posto pelo painel" : ""), cid, nid, { vence: prom.prazo, feito: 0, origem: "whatsapp" });
         inserir("combinados", { evento_id: null, contato_id: cid, negocio_id: nid, quem: "Nós", tipo: "tarefa", texto: tc, data: prom.prazo, atividade_id: aid, cumprido: 0, criado_em: agora() });
       }
