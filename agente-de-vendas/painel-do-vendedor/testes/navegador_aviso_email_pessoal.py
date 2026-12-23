@@ -66,10 +66,13 @@ def celular(nav, erros, altura):
     cel.get_by_text("Tabela nova?").first.click()
     cel.locator(".msg:not(.minha) .corpo").last.wait_for()
     cel.wait_for_timeout(300)
-    if cel.locator(".msg:not(.minha) .corpo").last.evaluate(
-            "e => { const r = e.getBoundingClientRect(), a = document.elementFromPoint(r.left + r.width / 2, r.top + 2);"
-            " return !(a && e.contains(a)); }"):
-        falhas.append("em 390x%d, o começo do pedido da Rita fica escondido ao abrir a conversa" % altura)
+    # revisor (23/12): o começo e também o fim do pedido dela, acima da caixa da resposta
+    escondidos = cel.locator(".msg:not(.minha) .corpo").last.evaluate(
+        "e => { const r = e.getBoundingClientRect(), x = r.left + r.width / 2;"
+        " return [['começo', r.top + 2], ['fim', r.bottom - 2]].filter(([n, y]) => { const a = document.elementFromPoint(x, y);"
+        " return !(a && e.contains(a)); }).map(([n]) => n); }")
+    for parte in escondidos:
+        falhas.append("em 390x%d, o %s do pedido da Rita fica escondido ao abrir a conversa" % (altura, parte))
     cel.close()
     return falhas
 
