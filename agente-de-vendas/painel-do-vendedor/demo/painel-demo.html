@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jNl+qMb16FG716J+RpO3ooIRWwaU3iAHQobEtb+1dTA='; style-src 'sha256-cNonZKnAwCzO8lKLxEhGf80dhgn5OU1zl+eUyXlmV7c='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AclgPNidk/e+G4HYzFEpDp2yEUdPCoU7vgnZRzHVojk='; style-src 'sha256-cNonZKnAwCzO8lKLxEhGf80dhgn5OU1zl+eUyXlmV7c='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2228,7 +2228,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       var f = fr[i].trim(), n = semAcento(f);
       if (!f || f.indexOf(SENSIVEL.MARCA) >= 0 || n.indexOf("passad") >= 0) continue;  /* revisor (23/12) */
       var d = PROMESSAS.prazo(n, h);
-      if (d && d > h && d <= maisDias(h, 60)) return { contato_id: cid, passo: f.slice(0, 140), data: d,
+      if (d && d > h && d <= maisDias(h, 60)) return { contato_id: cid, passo: f.slice(0, 140), data: d, troca: proximoDoCliente(c)[0],
         data_rotulo: ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"][(new Date(d + "T12:00:00Z").getUTCDay() + 6) % 7] + ", " + ddmm(d) };
     }
     return null;
@@ -5655,9 +5655,11 @@ function botaoMarcarNoAviso(m) {
   if (!t || t.hidden) return;
   clearTimeout(TORRADA_T);
   TORRADA_T = setTimeout(function () { t.hidden = true; proximaDica(); }, 7000);
-  t.appendChild(el("button", { type: "button", k: "aviso-marcar", "aria-label": "Marcar retorno, " + m.data_rotulo + ": " + m.passo,
+  /* revisor (23/12): com próximo passo na ficha, o botão diz que troca */
+  var verbo = m.troca ? "Trocar o retorno" : "Marcar retorno";
+  t.appendChild(el("button", { type: "button", k: "aviso-marcar", "aria-label": verbo + ", " + m.data_rotulo + ": " + m.passo + (m.troca ? ". Sai: " + m.troca : ""),
     on: { click: function () { t.hidden = true; agir("POST", "/api/clientes/" + m.contato_id + "/proximo", { proximo_passo: m.passo, proximo_data: m.data }).catch(jaAvisou); } } },
-    "Marcar retorno: " + m.data_rotulo));
+    verbo + ": " + m.data_rotulo));
 }
 function folhaAnotarConversa(aid, nome) {
   var texto = el("textarea", { id: "an-texto", rows: "4", k: "an-texto", placeholder: "O que vocês combinaram" });

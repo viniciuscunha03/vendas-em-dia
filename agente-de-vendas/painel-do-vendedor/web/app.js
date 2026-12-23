@@ -774,9 +774,11 @@ function botaoMarcarNoAviso(m) {
   if (!t || t.hidden) return;
   clearTimeout(TORRADA_T);
   TORRADA_T = setTimeout(function () { t.hidden = true; proximaDica(); }, 7000);
-  t.appendChild(el("button", { type: "button", k: "aviso-marcar", "aria-label": "Marcar retorno, " + m.data_rotulo + ": " + m.passo,
+  /* revisor (23/12): com próximo passo na ficha, o botão diz que troca */
+  var verbo = m.troca ? "Trocar o retorno" : "Marcar retorno";
+  t.appendChild(el("button", { type: "button", k: "aviso-marcar", "aria-label": verbo + ", " + m.data_rotulo + ": " + m.passo + (m.troca ? ". Sai: " + m.troca : ""),
     on: { click: function () { t.hidden = true; agir("POST", "/api/clientes/" + m.contato_id + "/proximo", { proximo_passo: m.passo, proximo_data: m.data }).catch(jaAvisou); } } },
-    "Marcar retorno: " + m.data_rotulo));
+    verbo + ": " + m.data_rotulo));
 }
 function folhaAnotarConversa(aid, nome) {
   var texto = el("textarea", { id: "an-texto", rows: "4", k: "an-texto", placeholder: "O que vocês combinaram" });

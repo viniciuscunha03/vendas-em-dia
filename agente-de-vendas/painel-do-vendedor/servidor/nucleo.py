@@ -1397,7 +1397,8 @@ class Painel(Reunioes):
             d = promessas.prazo_dito(n, hoje)
             # revisor (23/12): "comprou dia 01/12" virava retorno no ano seguinte; só até 60 dias à frente
             if d and hoje < d <= u.mais_dias(hoje, DIAS_RETORNO_ANOTADO):
-                return {"contato_id": cid, "passo": frase[:140], "data": d,
+                # revisor (23/12): o Marcar trocava o próximo passo que já existia sem dizer; a oferta diz qual sai
+                return {"contato_id": cid, "passo": frase[:140], "data": d, "troca": self.proximo_do_cliente(c)[0],
                         "data_rotulo": "%s, %s" % (DIAS_LONGOS[date.fromisoformat(d).weekday()], u.ddmm(d))}
         return None
 

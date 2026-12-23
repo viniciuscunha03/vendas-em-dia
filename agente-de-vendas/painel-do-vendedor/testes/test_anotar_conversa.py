@@ -53,11 +53,18 @@ class TestAnotarConversa(unittest.TestCase):
         for nome, r in (("servidor", py_passos(passos)), ("demonstração", js_passos(passos))):
             with self.subTest(nome):
                 self.assertEqual(r[1]["marcar"], {"contato_id": 4, "passo": "Pediu para ligar na sexta.", "data": sexta,
+                                                  "troca": "",
                                                   "data_rotulo": "sexta, %s/%s" % (sexta[8:10], sexta[5:7])})
                 self.assertEqual((r[3]["proximo_passo"], r[3]["proximo_data"]), ("Pediu para ligar na sexta.", sexta))
         # revisor (23/12): data que já passou (sem ano, ia para o ano seguinte), "passado" e data a mais de 60 dias não oferecem
         ontem = (hoje - timedelta(days=1)).strftime("%d/%m")
         longe = (hoje + timedelta(days=61)).strftime("%d/%m/%Y")
+        # revisor (23/12): com próximo passo na ficha, a oferta diz qual sai
+        passos = [RESPONDEU, ["POST", "/api/clientes/4/proximo", {"proximo_passo": "Mandar a tabela nova", "proximo_data": sexta}],
+                  ["POST", conv, {"texto": "Pediu para ligar na sexta."}]]
+        for nome, r in (("servidor", py_passos(passos)), ("demonstração", js_passos(passos))):
+            with self.subTest(nome, caso="troca"):
+                self.assertEqual(r[2]["marcar"]["troca"], "Mandar a tabela nova")
         for texto in ("Gostou da tabela.", "Ela foi para o hospital na sexta.", "Fechou hoje.", "Ela comprou dia %s." % ontem,
                       "Recebeu a tabela 15/11 e gostou.", "Falei com ela no domingo passado.", "Volta a comprar em %s." % longe):
             passos = [RESPONDEU, ["POST", conv, {"texto": texto}]]

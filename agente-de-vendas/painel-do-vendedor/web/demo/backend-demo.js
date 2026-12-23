@@ -855,7 +855,7 @@
       var f = fr[i].trim(), n = semAcento(f);
       if (!f || f.indexOf(SENSIVEL.MARCA) >= 0 || n.indexOf("passad") >= 0) continue;  /* revisor (23/12) */
       var d = PROMESSAS.prazo(n, h);
-      if (d && d > h && d <= maisDias(h, 60)) return { contato_id: cid, passo: f.slice(0, 140), data: d,
+      if (d && d > h && d <= maisDias(h, 60)) return { contato_id: cid, passo: f.slice(0, 140), data: d, troca: proximoDoCliente(c)[0],
         data_rotulo: ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"][(new Date(d + "T12:00:00Z").getUTCDay() + 6) % 7] + ", " + ddmm(d) };
     }
     return null;
