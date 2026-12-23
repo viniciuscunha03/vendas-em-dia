@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2W2OYtcxcMNQD1cFXarpWWaOfrBNHGc2Rw6vZofDE2I='; style-src 'sha256-eQaKXs8NCluLC3MbWm1Dkk8CEhTURd2q9jjrFb61sUQ='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-yZWz4pTmY/Zeib6qzrF4B+MZXw6wUfTd+ux2Bvc5+A0='; style-src 'sha256-FP/YjwR5ay5E3Awe+Gwjti3YvHPRda6OtfFi+4Epuno='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -806,6 +806,10 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
 .torrada{position:fixed;left:var(--e3);right:var(--e3);bottom:calc(80px + env(safe-area-inset-bottom));z-index:70;background:var(--escuro);color:var(--sobre-escuro);border-radius:var(--raio);display:flex;align-items:center;gap:var(--e2);padding:var(--e1) 6px var(--e1) var(--e4);min-height:52px;font-weight:var(--p-medio);font-size:var(--t-corpo);box-shadow:var(--sombra);animation:torrada var(--medio) ease-out}
 @keyframes torrada{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .torrada span{flex:1}
+/* usuária de teste (22/12): com Desfazer e mais uma saída, o aviso ficava apertado em três linhas; o texto fica em cima e os botões embaixo */
+.torrada:has(button + button){flex-wrap:wrap;row-gap:0}
+.torrada:has(button + button) span{flex-basis:100%;padding-top:var(--e1)}
+.torrada:has(button + button) button:first-of-type{margin-left:calc(var(--e3) * -1)}
 @media (max-width:899px){.torrada{font-size:var(--t-meta);line-height:1.35}} /* usuária de teste (15/12): chegava a cinco linhas e tapava botões */
 .torrada button{min-height:var(--alvo);padding:0 var(--e3);font-weight:var(--p-forte);color:inherit;border-radius:var(--raio);text-decoration:underline;text-underline-offset:3px}
 /* tarefa 16 (11/12 7h): no celular, o aviso "Levado para a ficha" fica dentro do quadro Entrou agora, sem cobrir o texto */
@@ -2210,7 +2214,21 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var lt = SENSIVEL.texto(limpo(b.texto, 1000, true, "texto")), texto = lt[0];
     if (!texto.trim()) throw new Erro("Preencha o texto.");
     grupo("Conversa anotada", function () { atualizar("atividades", aid, { corpo: texto + "\n\n" + a.corpo }); });
-    return { ok: true, mensagem: "Conversa anotada na ficha" + (lt[1] ? AVISO_PESSOAL : ""), desfazer: true };
+    var r = { ok: true, mensagem: "Conversa anotada na ficha" + (lt[1] ? AVISO_PESSOAL : ""), desfazer: true };
+    var marcar = retornoAnotado(primeiro("atividade", aid, "contato"), texto);
+    if (marcar) r.marcar = marcar;
+    return r;
+  }
+  function retornoAnotado(cid, texto) {  /* igual a nucleo._retorno_anotado (usuária de teste, 22/12) */
+    var c = cid ? um("contatos", cid) : null, h = hoje(), fr = texto.split(PROMESSAS.SEPARA);
+    if (!c || naoChamarDe(c)) return null;
+    for (var i = 0; i < fr.length; i++) {
+      var f = fr[i].trim();
+      if (!f || f.indexOf(SENSIVEL.MARCA) >= 0) continue;
+      var d = PROMESSAS.prazo(semAcento(f), h);
+      if (d && d > h) return { contato_id: cid, passo: f.slice(0, 140), data: d, data_rotulo: ddmm(d) };
+    }
+    return null;
   }
   /* igual a servidor/nucleo.py _ligacao_da_nota: marcar que ligou registra a ligação de hoje; voltar à lista a tira */
   function ligacaoDaNota(at, cid, motivo, feita) {
@@ -3759,7 +3777,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       }
       return null;
     }
-    return { achar: achar, diaUtilSeguinte: diaUtilSeguinte };
+    return { achar: achar, diaUtilSeguinte: diaUtilSeguinte, prazo: prazo, SEPARA: SEPARA };
   })();
   /* ------------------------------------------------------------ filtro de dado pessoal sensível (igual a servidor/sensivel.py)
      saúde, religião, política, vida sexual, origem racial: a frase não é guardada nem vai para a IA; o que volta da IA é conferido de novo */
@@ -4517,6 +4535,17 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     }
     return { rascunho: nova ? ddmm(rasc.salvo_em) : "", enviada: enviada ? ddmm(enviada) : "", valor_rotulo: enviada ? propRotulo(valor) : "", encerrada: fim ? ddmm(fim) : "", resultado: resultado };
   }
+  function cobradaPrimeiro(linhas) {  /* igual a nucleo._cobrada_primeiro (usuária de teste, 22/12) */
+    var novas = {}, saida = [];
+    linhas.forEach(function (x) { if (!x._antiga) novas[x.contato_id] = true; });
+    linhas.forEach(function (x) {
+      if (x._antiga && novas[x.contato_id]) return;
+      saida.push(x);
+      if (!x._antiga) linhas.forEach(function (y) { if (y._antiga && y.contato_id === x.contato_id) saida.push(y); });
+    });
+    saida.forEach(function (x) { delete x._antiga; });
+    return saida;
+  }
   function propostasEmAberto() {  /* igual a nucleo.propostas_em_aberto (tarefa 18, etapa 4) */
     var h = hoje(), livres = {}, terminar = [], respondeu = [], esperando = [];
     todos("contatos", function (c) { return !naoChamarDe(c) && c.etapa !== "Encerrado"; }, porChaves("id")).forEach(function (c) {
@@ -4541,8 +4570,9 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       else if (val && val < h) { situacao = enviada + ". Venceu em " + ddmm(val); alerta = true; }
       else situacao = dias <= 0 ? enviada : enviada + ", sem resposta há " + plural(dias, "dia", "dias");
       if (val && val >= h) situacao += ". Vale até " + ddmm(val);
-      grupo.push({ contato_id: cid, negocio_id: n.id, nome: nomeCliente(livres[cid]), valor_rotulo: dinheiro(n.valor), situacao: situacao, alerta: alerta });
+      grupo.push({ contato_id: cid, negocio_id: n.id, nome: nomeCliente(livres[cid]), valor_rotulo: dinheiro(n.valor), situacao: situacao, alerta: alerta, _antiga: antiga });
     });
+    respondeu = cobradaPrimeiro(respondeu); esperando = cobradaPrimeiro(esperando);
     var clientes = Object.keys(livres).map(function (k) { var c = livres[k]; return { id: c.id, nome: nomeCliente(c), pessoa: c.nome }; });
     clientes.sort(function (a, b) { var x = a.nome.toLowerCase(), y = b.nome.toLowerCase(); return x < y ? -1 : x > y ? 1 : a.id - b.id; });
     return { terminar: terminar, respondeu: respondeu, esperando: esperando, clientes: clientes };
@@ -4998,9 +5028,11 @@ function desfazer() {
     PASSO_POS = volta ? volta.passo : null; CRIADO_POS = volta ? volta.criado : null; DESFAZ_POS = null;
     CUMPRIR = null; /* revisor (15/12): desfeito o Resolvido, a pergunta do combinado também sai */
     /* usuária de teste (22/12): desfeito o Cumpri (os três, os dois ou sem a tarefa), a pergunta volta como estava */
-    if (CUMPRIR_VOLTA && CUMPRIR_VOLTA.caminho === desfeita) CUMPRIR = CUMPRIR_VOLTA.cumprir;
+    var cumpriVolta = CUMPRIR_VOLTA && CUMPRIR_VOLTA.caminho === desfeita;
+    if (cumpriVolta) CUMPRIR = CUMPRIR_VOLTA.cumprir;
     CUMPRIR_VOLTA = null;
-    avisar(r.mensagem, false);
+    /* usuária de teste (22/12): o Desfazer do Cumpri volta só o Cumpri; o problema segue resolvido, e a tela diz */
+    avisar(r.mensagem + (cumpriVolta && r.ok ? ". O problema segue resolvido" : ""), false);
     /* revisor (22/12): desfeito o cadastro, a proposta do cliente que saiu não tem mais o que mostrar: volta a Propostas */
     if (desfeita === "/api/clientes/novo" && /^#\/proposta\//.test(location.hash)) { location.hash = "#/propostas"; return; }
     return atualizar();
@@ -5594,10 +5626,21 @@ function botaoAnotarNoAviso(aid, nome) {
   TORRADA_T = setTimeout(function () { t.hidden = true; proximaDica(); }, 7000);
   t.appendChild(el("button", { type: "button", k: "aviso-anotar", on: { click: function () { t.hidden = true; folhaAnotarConversa(aid, nome); } } }, "Anotar a conversa"));
 }
+/* usuária de teste (22/12): anotou "ligar na sexta" e o aviso não oferecia marcar essa data. Um toque marca o retorno */
+function botaoMarcarNoAviso(m) {
+  var t = document.getElementById("torrada");
+  if (!t || t.hidden) return;
+  clearTimeout(TORRADA_T);
+  TORRADA_T = setTimeout(function () { t.hidden = true; proximaDica(); }, 7000);
+  t.appendChild(el("button", { type: "button", k: "aviso-marcar", "aria-label": "Marcar retorno em " + m.data_rotulo + ": " + m.passo,
+    on: { click: function () { t.hidden = true; agir("POST", "/api/clientes/" + m.contato_id + "/proximo", { proximo_passo: m.passo, proximo_data: m.data }).catch(jaAvisou); } } },
+    "Marcar retorno em " + m.data_rotulo));
+}
 function folhaAnotarConversa(aid, nome) {
   var texto = el("textarea", { id: "an-texto", rows: "4", k: "an-texto", placeholder: "O que vocês combinaram" });
   var erro = erroCampo();
-  var ok = botao("Salvar na ficha", { "class": "bt cheio", k: "an-salvar" }, function () { enviarFolha(ok, erro, "POST", "/api/atividades/" + aid + "/conversa", { texto: texto.value }); });
+  var ok = botao("Salvar na ficha", { "class": "bt cheio", k: "an-salvar" }, function () {
+    enviarFolha(ok, erro, "POST", "/api/atividades/" + aid + "/conversa", { texto: texto.value }, function (r) { if (r && r.marcar) botaoMarcarNoAviso(r.marcar); }); });
   abrirFolha("O que conversou com " + nome, [el("label", { "for": "an-texto", "class": "so-leitor", text: "O que conversaram" }), texto, erro, ok]);
 }
 function abrirItem(it) {

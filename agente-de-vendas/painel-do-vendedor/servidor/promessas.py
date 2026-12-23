@@ -24,7 +24,7 @@ def dia_util_seguinte(hoje):
     return d.isoformat()
 
 
-def _prazo(frase, hoje):
+def prazo_dito(frase, hoje):
     """Prazo dito na frase: hoje, amanhã, dia da semana (o próximo, nunca o de hoje) ou dd/mm. Vazio se não disse."""
     m = RE_DATA.search(frase)
     if m:
@@ -55,6 +55,6 @@ def achar(texto, hoje):
     for frase in RE_SEPARA.split(str(texto or "")):
         n = u.sem_acento(frase).lower()
         if RE_PROMESSA.search(n):
-            prazo = _prazo(n, hoje)
+            prazo = prazo_dito(n, hoje)
             return {"frase": frase.strip(), "prazo": prazo or dia_util_seguinte(hoje), "vago": not prazo}
     return None

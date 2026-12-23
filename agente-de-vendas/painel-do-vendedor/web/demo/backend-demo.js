@@ -842,7 +842,21 @@
     var lt = SENSIVEL.texto(limpo(b.texto, 1000, true, "texto")), texto = lt[0];
     if (!texto.trim()) throw new Erro("Preencha o texto.");
     grupo("Conversa anotada", function () { atualizar("atividades", aid, { corpo: texto + "\n\n" + a.corpo }); });
-    return { ok: true, mensagem: "Conversa anotada na ficha" + (lt[1] ? AVISO_PESSOAL : ""), desfazer: true };
+    var r = { ok: true, mensagem: "Conversa anotada na ficha" + (lt[1] ? AVISO_PESSOAL : ""), desfazer: true };
+    var marcar = retornoAnotado(primeiro("atividade", aid, "contato"), texto);
+    if (marcar) r.marcar = marcar;
+    return r;
+  }
+  function retornoAnotado(cid, texto) {  /* igual a nucleo._retorno_anotado (usuária de teste, 22/12) */
+    var c = cid ? um("contatos", cid) : null, h = hoje(), fr = texto.split(PROMESSAS.SEPARA);
+    if (!c || naoChamarDe(c)) return null;
+    for (var i = 0; i < fr.length; i++) {
+      var f = fr[i].trim();
+      if (!f || f.indexOf(SENSIVEL.MARCA) >= 0) continue;
+      var d = PROMESSAS.prazo(semAcento(f), h);
+      if (d && d > h) return { contato_id: cid, passo: f.slice(0, 140), data: d, data_rotulo: ddmm(d) };
+    }
+    return null;
   }
   /* igual a servidor/nucleo.py _ligacao_da_nota: marcar que ligou registra a ligação de hoje; voltar à lista a tira */
   function ligacaoDaNota(at, cid, motivo, feita) {
@@ -2391,7 +2405,7 @@
       }
       return null;
     }
-    return { achar: achar, diaUtilSeguinte: diaUtilSeguinte };
+    return { achar: achar, diaUtilSeguinte: diaUtilSeguinte, prazo: prazo, SEPARA: SEPARA };
   })();
   /* ------------------------------------------------------------ filtro de dado pessoal sensível (igual a servidor/sensivel.py)
      saúde, religião, política, vida sexual, origem racial: a frase não é guardada nem vai para a IA; o que volta da IA é conferido de novo */
@@ -3149,6 +3163,17 @@
     }
     return { rascunho: nova ? ddmm(rasc.salvo_em) : "", enviada: enviada ? ddmm(enviada) : "", valor_rotulo: enviada ? propRotulo(valor) : "", encerrada: fim ? ddmm(fim) : "", resultado: resultado };
   }
+  function cobradaPrimeiro(linhas) {  /* igual a nucleo._cobrada_primeiro (usuária de teste, 22/12) */
+    var novas = {}, saida = [];
+    linhas.forEach(function (x) { if (!x._antiga) novas[x.contato_id] = true; });
+    linhas.forEach(function (x) {
+      if (x._antiga && novas[x.contato_id]) return;
+      saida.push(x);
+      if (!x._antiga) linhas.forEach(function (y) { if (y._antiga && y.contato_id === x.contato_id) saida.push(y); });
+    });
+    saida.forEach(function (x) { delete x._antiga; });
+    return saida;
+  }
   function propostasEmAberto() {  /* igual a nucleo.propostas_em_aberto (tarefa 18, etapa 4) */
     var h = hoje(), livres = {}, terminar = [], respondeu = [], esperando = [];
     todos("contatos", function (c) { return !naoChamarDe(c) && c.etapa !== "Encerrado"; }, porChaves("id")).forEach(function (c) {
@@ -3173,8 +3198,9 @@
       else if (val && val < h) { situacao = enviada + ". Venceu em " + ddmm(val); alerta = true; }
       else situacao = dias <= 0 ? enviada : enviada + ", sem resposta há " + plural(dias, "dia", "dias");
       if (val && val >= h) situacao += ". Vale até " + ddmm(val);
-      grupo.push({ contato_id: cid, negocio_id: n.id, nome: nomeCliente(livres[cid]), valor_rotulo: dinheiro(n.valor), situacao: situacao, alerta: alerta });
+      grupo.push({ contato_id: cid, negocio_id: n.id, nome: nomeCliente(livres[cid]), valor_rotulo: dinheiro(n.valor), situacao: situacao, alerta: alerta, _antiga: antiga });
     });
+    respondeu = cobradaPrimeiro(respondeu); esperando = cobradaPrimeiro(esperando);
     var clientes = Object.keys(livres).map(function (k) { var c = livres[k]; return { id: c.id, nome: nomeCliente(c), pessoa: c.nome }; });
     clientes.sort(function (a, b) { var x = a.nome.toLowerCase(), y = b.nome.toLowerCase(); return x < y ? -1 : x > y ? 1 : a.id - b.id; });
     return { terminar: terminar, respondeu: respondeu, esperando: esperando, clientes: clientes };

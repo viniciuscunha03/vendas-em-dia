@@ -796,6 +796,10 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
 .torrada{position:fixed;left:var(--e3);right:var(--e3);bottom:calc(80px + env(safe-area-inset-bottom));z-index:70;background:var(--escuro);color:var(--sobre-escuro);border-radius:var(--raio);display:flex;align-items:center;gap:var(--e2);padding:var(--e1) 6px var(--e1) var(--e4);min-height:52px;font-weight:var(--p-medio);font-size:var(--t-corpo);box-shadow:var(--sombra);animation:torrada var(--medio) ease-out}
 @keyframes torrada{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .torrada span{flex:1}
+/* usuária de teste (22/12): com Desfazer e mais uma saída, o aviso ficava apertado em três linhas; o texto fica em cima e os botões embaixo */
+.torrada:has(button + button){flex-wrap:wrap;row-gap:0}
+.torrada:has(button + button) span{flex-basis:100%;padding-top:var(--e1)}
+.torrada:has(button + button) button:first-of-type{margin-left:calc(var(--e3) * -1)}
 @media (max-width:899px){.torrada{font-size:var(--t-meta);line-height:1.35}} /* usuária de teste (15/12): chegava a cinco linhas e tapava botões */
 .torrada button{min-height:var(--alvo);padding:0 var(--e3);font-weight:var(--p-forte);color:inherit;border-radius:var(--raio);text-decoration:underline;text-underline-offset:3px}
 /* tarefa 16 (11/12 7h): no celular, o aviso "Levado para a ficha" fica dentro do quadro Entrou agora, sem cobrir o texto */

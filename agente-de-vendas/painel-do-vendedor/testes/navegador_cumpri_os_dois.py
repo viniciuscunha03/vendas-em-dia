@@ -108,6 +108,9 @@ def rodar(b, largura, falhas):
     pg.wait_for_selector("[data-k=f-cumprir-dois]")
     if "Desfeito: Cumpri sem a tarefa" not in pg.locator("#torrada").inner_text():
         falhas.append("%s: aviso do Desfazer: %r" % (nome, pg.locator("#torrada").inner_text()))
+    # usuária de teste (22/12): o problema segue resolvido depois do Desfazer do Cumpri, e a tela não dizia
+    if "O problema segue resolvido" not in pg.locator("#torrada").inner_text():
+        falhas.append("%s: o Desfazer do Cumpri não diz que o problema segue resolvido: %r" % (nome, pg.locator("#torrada").inner_text()))
     # revisor (22/12): o Cumpri recusado (o passo mudou noutra aba) não deixa guardada a volta da pergunta
     pg.evaluate("() => { localStorage.clear(); }")
     pg.goto(DEMO + "#/clientes/1")

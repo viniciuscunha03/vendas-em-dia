@@ -168,9 +168,11 @@ function desfazer() {
     PASSO_POS = volta ? volta.passo : null; CRIADO_POS = volta ? volta.criado : null; DESFAZ_POS = null;
     CUMPRIR = null; /* revisor (15/12): desfeito o Resolvido, a pergunta do combinado também sai */
     /* usuária de teste (22/12): desfeito o Cumpri (os três, os dois ou sem a tarefa), a pergunta volta como estava */
-    if (CUMPRIR_VOLTA && CUMPRIR_VOLTA.caminho === desfeita) CUMPRIR = CUMPRIR_VOLTA.cumprir;
+    var cumpriVolta = CUMPRIR_VOLTA && CUMPRIR_VOLTA.caminho === desfeita;
+    if (cumpriVolta) CUMPRIR = CUMPRIR_VOLTA.cumprir;
     CUMPRIR_VOLTA = null;
-    avisar(r.mensagem, false);
+    /* usuária de teste (22/12): o Desfazer do Cumpri volta só o Cumpri; o problema segue resolvido, e a tela diz */
+    avisar(r.mensagem + (cumpriVolta && r.ok ? ". O problema segue resolvido" : ""), false);
     /* revisor (22/12): desfeito o cadastro, a proposta do cliente que saiu não tem mais o que mostrar: volta a Propostas */
     if (desfeita === "/api/clientes/novo" && /^#\/proposta\//.test(location.hash)) { location.hash = "#/propostas"; return; }
     return atualizar();

@@ -75,6 +75,17 @@ def rodar(b, largo, falhas):
         pg.wait_for_timeout(700)
         corpos = pg.evaluate("async () => (await api('GET', '/api/clientes/4')).linha.map(a => a.corpo || '')")
         conferir(any(c.startswith("Vai fechar o pedido") for c in corpos), "a conversa não foi para a ficha")
+        # usuária de teste (22/12): a data anotada ("na sexta") vira a oferta de marcar o retorno, num toque
+        mc = pg.locator("#torrada [data-k=aviso-marcar]")
+        conferir(mc.count() == 1 and mc.is_visible() and mc.inner_text().startswith("Marcar retorno em "), "o aviso não oferece marcar a data anotada")
+        if mc.count():
+            caixa = mc.bounding_box()
+            conferir(caixa and caixa["height"] >= 43.5 and caixa["x"] + caixa["width"] <= pg.viewport_size["width"], "Marcar retorno pequeno ou fora da tela: %s" % caixa)
+            mc.click()
+            pg.wait_for_timeout(700)
+            f = pg.evaluate("async () => { const f = await api('GET', '/api/clientes/4'); return [f.proximo_passo, f.proximo_data]; }")
+            conferir(f[0] == "Vai fechar o pedido de janeiro na sexta." and f[1], "Marcar retorno não gravou o próximo passo: %s" % f)
+            conferir("Próximo passo salvo" in pg.inner_text("#torrada"), "o aviso do Marcar retorno: %r" % pg.inner_text("#torrada"))
     c.close()
     if erros:
         falhas.append("%s: erros no console: %s" % (nome, erros))

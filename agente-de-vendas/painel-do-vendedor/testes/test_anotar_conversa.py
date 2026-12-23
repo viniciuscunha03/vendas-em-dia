@@ -38,6 +38,29 @@ class TestAnotarConversa(unittest.TestCase):
                 self.assertFalse([c for c in corpos if "quimioterapia" in c], corpos)
                 self.assertTrue([c for c in corpos if "Vai fechar o pedido na sexta." in c])
 
+    def test_data_anotada_vira_oferta_de_retorno(self):
+        """Usuária de teste (22/12): anotou "ligar na sexta" e o aviso não oferecia marcar essa data. Agora oferece, com a frase
+        como próximo passo; aceitar grava o retorno. Sem data, ou com a data só na frase pessoal, não oferece."""
+        from datetime import date, timedelta
+        from testes import apoio
+        hoje = date.fromisoformat(apoio.painel().hoje())
+        sexta = (hoje + timedelta(days=(4 - hoje.weekday()) % 7 or 7)).isoformat()
+        aid = py_passos([RESPONDEU])[0]["anotar"]
+        conv = "/api/atividades/%d/conversa" % aid
+        passos = [RESPONDEU, ["POST", conv, {"texto": "Gostou da tabela. Pediu para ligar na sexta."}],
+                  ["POST", "/api/clientes/4/proximo", {"proximo_passo": "Pediu para ligar na sexta.", "proximo_data": sexta}],
+                  ["GET", "/api/clientes/4"]]
+        for nome, r in (("servidor", py_passos(passos)), ("demonstração", js_passos(passos))):
+            with self.subTest(nome):
+                self.assertEqual(r[1]["marcar"], {"contato_id": 4, "passo": "Pediu para ligar na sexta.", "data": sexta,
+                                                  "data_rotulo": "%s/%s" % (sexta[8:10], sexta[5:7])})
+                self.assertEqual((r[3]["proximo_passo"], r[3]["proximo_data"]), ("Pediu para ligar na sexta.", sexta))
+        for texto in ("Gostou da tabela.", "Ela foi para o hospital na sexta.", "Fechou hoje."):
+            passos = [RESPONDEU, ["POST", conv, {"texto": texto}]]
+            for nome, r in (("servidor", py_passos(passos)), ("demonstração", js_passos(passos))):
+                with self.subTest(nome, texto=texto):
+                    self.assertNotIn("marcar", r[1])
+
     def test_so_o_registro_de_hoje_marcado_em_tarefas(self):
         passos = [["POST", "/api/clientes/4/registrar", {"tipo": "ligacao", "resultado": "respondeu", "texto": "Falei."}],
                   ["POST", "/api/atividades/1/conversa", {"texto": "x"}], ["POST", "/api/hoje", {"estados": {"c-4": "sem_resposta"}}]]

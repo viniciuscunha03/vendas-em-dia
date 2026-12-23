@@ -65,6 +65,17 @@ class TestDuasPropostas(unittest.TestCase):
         self.assertIn("Vale até", cobrada)
         self.assertEqual(list(do12.values()), ["Enviada em 09/12. Tarefas cobra a de R$ 4.860,00"])
 
+    def test_a_cobrada_vem_antes_da_antiga(self):
+        """Usuária de teste (22/12): em Propostas, a antiga do mesmo cliente ficava em cima, e ela lia primeiro a que não é cobrada."""
+        p = apoio.painel()
+        duas_propostas(p)
+        chamar(p, "POST", "/api/relogio", {"dias": 9})
+        cobrada = linhas_do_12(chamar(p, "GET", "/api/hoje")[1])[0]["acao"]["negocio_id"]
+        esperando = chamar(p, "GET", "/api/propostas")[1]["esperando"]
+        do12 = [i for i, x in enumerate(esperando) if x["contato_id"] == 12]
+        self.assertEqual(esperando[do12[0]]["negocio_id"], cobrada)
+        self.assertEqual(do12[1], do12[0] + 1)
+
     def test_mandei_vai_para_o_negocio_da_proposta_cobrada(self):
         """Sobra do revisor (21/12): o Mandei no WhatsApp ia para o primeiro negócio aberto do histórico."""
         p = apoio.painel()

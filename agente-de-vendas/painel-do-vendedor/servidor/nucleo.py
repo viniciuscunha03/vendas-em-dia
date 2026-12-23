@@ -1378,7 +1378,26 @@ class Painel(Reunioes):
             raise Erro("Preencha o texto.")
         with self.reg.grupo("Conversa anotada"):
             self.reg.atualizar("atividades", aid, {"corpo": texto + "\n\n" + a["corpo"]})
-        return {"ok": True, "mensagem": "Conversa anotada na ficha" + (AVISO_PESSOAL if pessoal else ""), "desfazer": True}
+        r = {"ok": True, "mensagem": "Conversa anotada na ficha" + (AVISO_PESSOAL if pessoal else ""), "desfazer": True}
+        marcar = self._retorno_anotado(self.reg.primeiro("atividade", aid, "contato"), texto)
+        return dict(r, marcar=marcar) if marcar else r
+
+    def _retorno_anotado(self, cid, texto):
+        """Usuária de teste (22/12): anotou "ligar na sexta" e o aviso não oferecia marcar essa data. A primeira frase com data
+        depois de hoje vira a oferta de próximo passo; a frase com a parte pessoal tirada não entra. O painel só oferece: quem
+        marca é ela, com um toque. Igual na demonstração (retornoAnotado)."""
+        c = self.reg.um("contatos", cid) if cid else None
+        if not c or self.nao_chamar(c):
+            return None
+        hoje = self.hoje()
+        for frase in promessas.RE_SEPARA.split(texto):
+            frase = frase.strip()
+            if not frase or sensivel.MARCA in frase:
+                continue
+            d = promessas.prazo_dito(u.sem_acento(frase).lower(), hoje)
+            if d and d > hoje:
+                return {"contato_id": cid, "passo": frase[:140], "data": d, "data_rotulo": u.ddmm(d)}
+        return None
 
     def _efeito_do_estado(self, it, est, canal=""):
         """Resultado dado no Hoje vira registro: contato vira atividade (ligação, se ela tocou em Ligar ou copiou o número), tarefa
@@ -1898,7 +1917,8 @@ class Painel(Reunioes):
             if val and val >= hoje:
                 situacao += ". Vale até " + u.ddmm(val)
             grupo.append({"contato_id": cid, "negocio_id": n["id"], "nome": self.nome_cliente(livres[cid]), "valor_rotulo": u.dinheiro(n["valor"]),
-                          "situacao": situacao, "alerta": alerta})
+                          "situacao": situacao, "alerta": alerta, "_antiga": antiga})
+        respondeu, esperando = _cobrada_primeiro(respondeu), _cobrada_primeiro(esperando)
         clientes = sorted(({"id": c["id"], "nome": self.nome_cliente(c), "pessoa": c["nome"]} for c in livres.values()),
                           key=lambda x: (x["nome"].lower(), x["id"]))
         return {"terminar": terminar, "respondeu": respondeu, "esperando": esperando, "clientes": clientes}
@@ -3448,3 +3468,19 @@ class Painel(Reunioes):
             except Exception:  # sistema externo indisponível: o registro já voltou; avisa
                 return {"ok": True, "mensagem": "Desfeito no painel. Confira em " + getattr(alvo, "sistema", "o sistema")}
         return {"ok": True, "mensagem": "Desfeito: " + rotulo}
+
+
+def _cobrada_primeiro(linhas):
+    """Usuária de teste (22/12): em Propostas, a proposta antiga do mesmo cliente ficava em cima da cobrada. A antiga passa a vir
+    logo depois da cobrada do mesmo cliente, quando as duas estão no mesmo grupo. Igual na demonstração (cobradaPrimeiro)."""
+    novas = {x["contato_id"] for x in linhas if not x["_antiga"]}
+    saida = []
+    for x in linhas:
+        if x["_antiga"] and x["contato_id"] in novas:
+            continue
+        saida.append(x)
+        if not x["_antiga"]:
+            saida += [y for y in linhas if y["_antiga"] and y["contato_id"] == x["contato_id"]]
+    for x in saida:
+        x.pop("_antiga", None)
+    return saida
