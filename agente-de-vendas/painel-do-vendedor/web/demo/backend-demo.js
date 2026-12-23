@@ -1788,7 +1788,7 @@
     if (semRascunho) msg += ". Sem rascunho de e-mail: pediu para não ser chamado";
     if (cumprir && !b.encerrar) msg += ". O próximo passo da ficha continua: " + cumprir.texto;
     var r = { ok: true, mensagem: msg, desfazer: true, gravados: Object.keys(ja).sort(),
-      criado: Object.assign({ tarefas: cr.tarefas, eventos: cr.eventos, cobrancas: cr.cobrancas, frase: frase }, cr.proxima ? { proxima: cr.proxima } : {}), ficha_entrou: levado ? levado.entrou : [] };
+      criado: Object.assign({ tarefas: cr.tarefas, eventos: cr.eventos, cobrancas: cr.cobrancas, frase: frase }, cr.proxima ? { proxima: cr.proxima } : {}), ficha_entrou: levado ? levado.entrou : [], pessoal: !!pessoalPos };
     if (cumprir) r.cumprir = cumprir;
     return r;
   }
@@ -2914,10 +2914,10 @@
   }
   function criarCombinados(ev, cid, nid, lista, ia) {
     var cr = { tarefas: 0, eventos: 0, cobrancas: [] }, origem = origemReuniao(ev);
-    lista.slice(0, 12).forEach(function (k) {
+    lista.slice(0, 12).forEach(function (k, i) {
       if (!k || typeof k !== "object" || Array.isArray(k)) throw new Erro("Combinados inválidos.");
       var texto = limpo(k.texto, 200, true, "combinado"), quem = k.quem === "Cliente" ? "Cliente" : "Nós";
-      if (SENSIVEL.texto(texto)[1]) throw new Erro("Tire a parte pessoal do combinado: o painel não guarda dado sensível. " + texto.slice(0, 60));  /* tarefa 19, etapa 6 */
+      if (SENSIVEL.texto(texto)[1]) throw new Erro("Tire a parte pessoal do combinado " + (i + 1) + ": o painel não guarda dado sensível.");  /* tarefa 19, etapa 6 */
       var tipo = quem === "Nós" && TIPOS_NOS.indexOf(k.tipo) >= 0 ? k.tipo : (quem === "Cliente" ? "aguardando" : "tarefa");
       /* combinado sem data não ganha data inventada (gabarito da Boa Mesa): a vendedora escolhe antes de confirmar */
       var data = dataValida(k.data);

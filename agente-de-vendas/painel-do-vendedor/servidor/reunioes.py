@@ -818,13 +818,14 @@ class Reunioes:
         criado = {"tarefas": 0, "eventos": 0, "cobrancas": []}
         origem = self.origem_reuniao(ev)
         c = self.reg.um("contatos", cid) if cid else None
-        for k in lista[:12]:
+        for i, k in enumerate(lista[:12]):
             if not isinstance(k, dict):
                 raise Erro("Combinados inválidos.")
             texto = u.limpo(k.get("texto"), 200, True, "combinado")
             # tarefa 19, etapa 6: o combinado vira tarefa e evento; com parte pessoal (escrita por ela ao editar), recusado
             if sensivel.limpar_texto(texto)[1]:
-                raise Erro("Tire a parte pessoal do combinado: o painel não guarda dado sensível. " + texto[:60])
+                # revisor (23/12): a recusa não repete a parte pessoal; diz o número do combinado
+                raise Erro("Tire a parte pessoal do combinado %d: o painel não guarda dado sensível." % (i + 1))
             quem = "Cliente" if k.get("quem") == "Cliente" else "Nós"
             tipo = k.get("tipo") if quem == "Nós" and k.get("tipo") in TIPOS_NOS else ("aguardando" if quem == "Cliente" else "tarefa")
             # combinado sem data não ganha data inventada (gabarito da Boa Mesa): a vendedora escolhe antes de confirmar

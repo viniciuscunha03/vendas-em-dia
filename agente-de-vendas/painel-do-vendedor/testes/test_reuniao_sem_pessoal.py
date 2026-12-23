@@ -37,11 +37,12 @@ def roteiro():
 class TestReuniaoSemPessoal(unittest.TestCase):
     def conferir(self, r):
         self.assertEqual(r[2]["status"], 400)
-        self.assertIn("Tire a parte pessoal do combinado", r[2]["dados"]["erro"])
+        self.assertEqual(r[2]["dados"]["erro"], "Tire a parte pessoal do combinado 1: o painel não guarda dado sensível.")
         self.assertEqual(r[3]["status"], 400)
         self.assertIn("Tire a parte pessoal da próxima tarefa", r[3]["dados"]["erro"])
         self.assertEqual(r[4]["status"], 200, r[4])
         self.assertIn("Uma parte pessoal saiu do texto", r[4]["dados"]["mensagem"])
+        self.assertTrue(r[4]["dados"]["pessoal"])
         linha = json.dumps(r[5]["dados"]["linha"], ensure_ascii=False)
         self.assertNotIn("quimioterapia", linha)
         self.assertNotIn("cirurgia", json.dumps(r[5]["dados"], ensure_ascii=False))

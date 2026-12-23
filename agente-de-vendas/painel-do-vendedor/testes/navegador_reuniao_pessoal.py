@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Teste no Chromium (tarefa 19, etapa 6; usuária de teste, 23/12), na demonstração, em 390 e 1280 px.
+
+Na revisão da conversa da Aurora: combinado editado com parte pessoal é recusado com o número dele, sem repetir o texto; ao
+corrigir, o aviso sai; o resumo com uma frase pessoal grava sem ela, e a tela Reunião registrada diz que uma parte pessoal saiu.
+
+Uso: python3 testes/navegador_reuniao_pessoal.py
+"""
+import os
+import sys
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, RAIZ)
+
+from playwright.sync_api import sync_playwright  # noqa: E402
+
+from testes.navegador import DEMO, contexto, vigiar  # noqa: E402
+
+
+def rodar(b, largo, falhas):
+    nome = "1280 px" if largo else "390 px"
+    c = contexto(b, largo)
+    pg = c.new_page()
+    pg.set_viewport_size({"width": 1280, "height": 800} if largo else {"width": 390, "height": 844})
+    erros, fora = vigiar(pg, "file://")
+    pg.goto(DEMO + "#/reunioes")
+    pg.wait_for_selector("#titulo-tela")
+    pg.evaluate("window.ATRASO_ANALISE = 0")
+    if pg.locator("[data-k=dica-pular]").count() and pg.locator("[data-k=dica-pular]").first.is_visible():
+        pg.click("[data-k=dica-pular]")
+    pg.click("[data-k='reu:1']")
+    pg.click("[data-k=tx-adicionar]")
+    pg.click("[data-k=tx-de-pasta]")
+    pg.get_by_text("aurora-2026-12-07.vtt").click()
+    pg.click("label.consente")
+    pg.click("[data-k=tx-guardar-analisar]")
+    pg.wait_for_selector("[data-k=pos-conferir]", timeout=15000)
+    pg.click("[data-k=ver-combinados]")
+    original = pg.input_value("[data-k=comb-t-1]")
+    pg.fill("[data-k=comb-t-1]", "Ligar depois da cirurgia dela")
+    pg.click("[data-k=pos-tudo]")
+    pg.wait_for_timeout(500)
+    aviso = pg.inner_text(".pos-main .erro-campo")
+    if not aviso.startswith("Tire a parte pessoal do combinado ") or "cirurgia" in aviso:
+        falhas.append("%s: recusa do combinado: %r" % (nome, aviso))
+    pg.fill("[data-k=comb-t-1]", original)
+    pg.wait_for_timeout(200)
+    if pg.inner_text(".pos-main .erro-campo").strip():
+        falhas.append("%s: o aviso da parte pessoal ficou depois de corrigir" % nome)
+    pg.click("[data-k=ver-resumo]")
+    t = pg.locator("[data-k=pos-resumo]")
+    t.fill(t.input_value() + " Ela contou que está fazendo quimioterapia.")
+    pg.click("[data-k=pos-tudo]")
+    pg.wait_for_selector("[data-k=pos-pessoal]", timeout=5000)
+    txt = pg.inner_text("[data-k=pos-pessoal]")
+    if "Uma parte pessoal saiu do texto" not in txt:
+        falhas.append("%s: a tela Reunião registrada não diz que a parte pessoal saiu: %r" % (nome, txt))
+    if "quimioterapia" in pg.evaluate("async () => JSON.stringify(await api('GET', '/api/clientes/1'))"):
+        falhas.append("%s: a frase pessoal foi para a ficha" % nome)
+    c.close()
+    if erros:
+        falhas.append("%s: erros no console: %s" % (nome, [x for x in erros if "400" not in x] or "só a recusa esperada"))
+    if fora:
+        falhas.append("%s: requisições para fora: %s" % (nome, fora))
+
+
+def principal():
+    falhas = []
+    with sync_playwright() as pw:
+        b = pw.chromium.launch()
+        for largo in (False, True):
+            rodar(b, largo, falhas)
+        b.close()
+    if falhas:
+        print("\n".join(falhas))
+        sys.exit(1)
+    print("OK: reunião com parte pessoal: combinado recusado pelo número, aviso some ao corrigir, resumo grava sem a frase e a tela diz, 390 e 1280 px.")
+
+
+if __name__ == "__main__":
+    principal()

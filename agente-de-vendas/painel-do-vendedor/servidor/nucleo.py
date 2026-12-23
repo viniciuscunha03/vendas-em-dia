@@ -3208,7 +3208,7 @@ class Painel(Reunioes):
         if cumprir and not corpo.get("encerrar"):  # na tela Reunião registrada, a pergunta já diz
             msg += ". O próximo passo da ficha continua: " + cumprir["texto"]
         r = {"ok": True, "mensagem": msg, "desfazer": True, "gravados": sorted(ja), "criado": dict(criado, frase=frase),
-             "ficha_entrou": levado["entrou"] if levado else []}
+             "ficha_entrou": levado["entrou"] if levado else [], "pessoal": bool(pessoal)}
         return dict(r, cumprir=cumprir) if cumprir else r
 
     def _passo_que_a_reuniao_nao_resolveu(self, cid, novo, ficha):
