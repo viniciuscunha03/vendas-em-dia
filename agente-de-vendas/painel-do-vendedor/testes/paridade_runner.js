@@ -27,5 +27,11 @@ require(path.join(raiz, "web", "demo", "backend-demo.js"));
 var pedidos = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 var saida = pedidos.map(function (p) {
   if (p[0] === "BASE") { Object.assign(window.CRM_BASE[p[1]], p[2]); return null; }  // a base de clientes mudou no meio do dia
+  // ["ATIVIDADE", corpo, {campo: valor}]: muda a última atividade com esse corpo, como se uma versão antiga a tivesse guardado;
+  // a resposta é a atividade depois da troca, lida de novo no fim (tarefa 19, sobra do revisor de 22/12)
+  if (p[0] === "ATIVIDADE") {
+    var l = window.BackendDemo.estadoParaTeste().t.atividades.filter(function (a) { return a.corpo === p[1]; }), alvo = l[l.length - 1];
+    Object.assign(alvo, p[2]); return { dados: alvo };
+  }
   return window.BackendDemo.tratarSincrono(p[0], p[1], p[2] || {}); });
 process.stdout.write(JSON.stringify(saida));

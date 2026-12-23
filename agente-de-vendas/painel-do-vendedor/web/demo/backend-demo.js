@@ -460,6 +460,10 @@
       conv = um("conversas", id);
       var c = contatoPorEmail(outroEmail); if (c) associar("conversa", id, "contato", c.id);
     }
+    /* igual ao servidor (sobra do revisor, 22/12): o registro na ficha guardado inteiro antes da etapa 4 perde a parte pessoal */
+    todos("atividades", function (a) { return a.origem === "gmail" && a.gmail_thread_id === t.thread_id; }).forEach(function (a) {
+      var l = SENSIVEL.texto(a.corpo); if (l[1]) atualizar("atividades", a.id, { corpo: l[0] });
+    });
     var novas = 0;
     msgs.forEach(function (m) {  /* tarefa 19, igual ao servidor: a cópia sem a parte pessoal; o orçamento visto no texto inteiro */
       var copia = { corpo: SENSIVEL.texto(m.corpo)[0], pede_orcamento: PEDE_ORCAMENTO.test(m.corpo || "") ? 1 : 0 };
@@ -3502,6 +3506,7 @@
     porcentagem: porcentagem,  /* para o teste do arredondamento (test_positivacao.py) */
     periodosEvolucao: periodosEvolucao,  /* para o teste dos períodos (test_evolucao.py) */
     respostaDoMes: respostaDoMes, frasePlacar: frasePlacar,  /* para o teste da frase (test_evolucao.py) */
-    enderecos: enderecos, horaDeBrasilia: horaDeBrasilia  /* test_email_de_fora.py */
+    enderecos: enderecos, horaDeBrasilia: horaDeBrasilia,  /* test_email_de_fora.py */
+    estadoParaTeste: function () { return S; }  /* test_email_sem_pessoal.py: registro guardado inteiro por versão antiga */
   };
 })();

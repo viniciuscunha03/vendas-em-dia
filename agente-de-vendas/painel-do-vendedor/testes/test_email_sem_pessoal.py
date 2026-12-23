@@ -105,5 +105,26 @@ class TestEmailSemPessoal(unittest.TestCase):
         self.assertEqual(p.reg.um("mensagens", m["id"])["corpo"], "Uma frase sem nada pessoal.")
 
 
+    def test_registro_da_ficha_guardado_inteiro_antes_perde_a_parte_pessoal_na_proxima_leitura(self):
+        """Sobra do revisor (22/12): o registro na ficha de um e-mail enviado antes da etapa 4 seguia inteiro."""
+        inteiro = "Oi, Caio! Melhoras da cirurgia. Segue a tabela nova."
+        p = apoio.painel()
+        apoio.chamar(p, "POST", "/api/caixa/1/enviar", {"corpo": "Segue a tabela nova."})
+        a = p.reg.todos("atividades", "origem='gmail' AND corpo=?", ("Segue a tabela nova.",))[-1]
+        with p.reg.sem_diario():
+            p.reg.atualizar("atividades", a["id"], {"corpo": inteiro})
+        p.sincronizar()
+        js = js_passos([["POST", "/api/caixa/1/enviar", {"corpo": "Segue a tabela nova."}],
+                        ["ATIVIDADE", "Segue a tabela nova.", {"corpo": inteiro}], ["POST", "/api/sincronizar"]])
+        for nome, corpo in (("servidor", p.reg.um("atividades", a["id"])["corpo"]), ("demonstração", js[1]["corpo"])):
+            with self.subTest(nome):
+                self.assertEqual(corpo, "Oi, Caio! " + MARCA + ". Segue a tabela nova.")
+        # sem nada pessoal, o registro fica como está
+        with p.reg.sem_diario():
+            p.reg.atualizar("atividades", a["id"], {"corpo": "Uma frase sem nada pessoal."})
+        p.sincronizar()
+        self.assertEqual(p.reg.um("atividades", a["id"])["corpo"], "Uma frase sem nada pessoal.")
+
+
 if __name__ == "__main__":
     unittest.main()

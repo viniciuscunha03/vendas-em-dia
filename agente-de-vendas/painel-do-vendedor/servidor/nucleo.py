@@ -716,6 +716,11 @@ class Painel(Reunioes):
                 self.reg.associar("conversa", cid, "contato", c["id"])
         elif sensivel.tirar_documentos(conv["assunto"])[1]:  # guardado inteiro antes de 23/12
             self.reg.atualizar("conversas", conv["id"], {"assunto": sensivel.tirar_documentos(conv["assunto"])[0]})
+        # sobra do revisor (22/12): o registro na ficha de um e-mail guardado inteiro antes da etapa 4 perde a parte pessoal
+        for a in self.reg.todos("atividades", "origem='gmail' AND gmail_thread_id=?", (t["thread_id"],)):
+            corpo, n = sensivel.limpar_texto(a["corpo"])
+            if n:
+                self.reg.atualizar("atividades", a["id"], {"corpo": corpo})
         novas = 0
         for m in msgs:
             # tarefa 19, etapa 4: o e-mail fica inteiro no Gmail dela; a cópia do painel perde a parte pessoal, com a marca no
