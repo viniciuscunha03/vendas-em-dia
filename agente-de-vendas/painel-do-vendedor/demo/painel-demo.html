@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6lIUh9d/Z6zBW6PZrQBF/udMpnfUmuH1wY+79mTnkm0='; style-src 'sha256-cNonZKnAwCzO8lKLxEhGf80dhgn5OU1zl+eUyXlmV7c='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Idduun3+ar1KSKMnh8N5p472PFC6V2suApDCDJb3hdc='; style-src 'sha256-cNonZKnAwCzO8lKLxEhGf80dhgn5OU1zl+eUyXlmV7c='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -9097,9 +9097,14 @@ function folhaClienteNovo(nome) {
       ok.disabled = false; erro.textContent = e.message;
       /* usuária de teste (22/12): o aviso do número que parece CPF ficava longe do Telefone. O erro de um campo vai para baixo
          dele, que fica marcado e com o foco; os outros ficam perto do botão */
-      [tel, email].forEach(function (x) { x.removeAttribute("aria-invalid"); });
+      [tel, email].forEach(function (x) { x.removeAttribute("aria-invalid"); x.removeAttribute("aria-describedby"); });
       var msg = String(e.message || ""), alvo = /CPF|Telefone com DDD/.test(msg) ? tel : /^E-mail/.test(msg) ? email : null;
-      if (alvo) { alvo.parentNode.after(erro); alvo.setAttribute("aria-invalid", "true"); alvo.focus(); }
+      if (alvo) {
+        erro.id = erro.id || "cn-erro";
+        alvo.parentNode.after(erro); alvo.setAttribute("aria-invalid", "true"); alvo.setAttribute("aria-describedby", erro.id); alvo.focus();
+        /* revisor (23/12): ao corrigir o campo, a marca sai */
+        alvo.addEventListener("input", function () { alvo.removeAttribute("aria-invalid"); }, { once: true });
+      }
       else if (erro.parentNode !== jaE.parentNode || erro.nextSibling !== jaE) jaE.before(erro);
       /* usuária de teste (22/12): já é cliente; a proposta dele fica a um toque, sem voltar à busca */
       limpar(jaE);

@@ -63,6 +63,16 @@ def rodar(b, largo, tema, falhas):
     junto = pg.evaluate("""() => { const t = document.querySelector('[data-k=cn-tel]'), e = t.parentNode.nextElementSibling;
         return [!!e && e.classList.contains('erro-campo') && e.textContent.indexOf('CPF') >= 0, t.getAttribute('aria-invalid'), document.activeElement === t]; }""")
     conferir(junto == [True, "true", True], "o aviso do CPF não ficou junto do Telefone: %s" % junto)
+    conferir(pg.get_attribute("[data-k=cn-tel]", "aria-describedby") == pg.evaluate("document.querySelector('[data-k=cn-tel]').parentNode.nextElementSibling.id"),
+             "o Telefone não aponta para o aviso")
+    # revisor (23/12): e-mail incompleto vai para baixo do E-mail
+    pg.fill("[data-k=cn-tel]", "")
+    pg.fill("[data-k=cn-email]", "rita@")
+    pg.click("[data-k=cn-ok]")
+    pg.wait_for_timeout(300)
+    conferir(pg.evaluate("() => { const t = document.querySelector('[data-k=cn-email]'); return t.getAttribute('aria-invalid') === 'true' && t.parentNode.nextElementSibling.classList.contains('erro-campo'); }"),
+             "o aviso do e-mail incompleto não ficou junto do E-mail")
+    pg.fill("[data-k=cn-email]", "")
     # 3. cadastra e abre a montagem
     pg.fill("[data-k=cn-tel]", "(00) 90000-0777")
     pg.click("[data-k=cn-ok]")
