@@ -63,7 +63,7 @@ class TestDuasPropostas(unittest.TestCase):
         self.assertEqual(len(do12), 2)
         cobrada = do12.pop(linha["acao"]["negocio_id"])
         self.assertIn("Vale até", cobrada)
-        self.assertEqual(list(do12.values()), ["Enviada em 09/12. Tarefas cobra a de R$ 4.860,00"])
+        self.assertEqual(list(do12.values()), ["Enviada em 09/12. Esta não é cobrada: Tarefas cobra a de R$ 4.860,00"])
 
     def test_a_cobrada_vem_antes_da_antiga(self):
         """Usuária de teste (22/12): em Propostas, a antiga do mesmo cliente ficava em cima, e ela lia primeiro a que não é cobrada."""

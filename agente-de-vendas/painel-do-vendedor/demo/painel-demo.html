@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-yZWz4pTmY/Zeib6qzrF4B+MZXw6wUfTd+ux2Bvc5+A0='; style-src 'sha256-FP/YjwR5ay5E3Awe+Gwjti3YvHPRda6OtfFi+4Epuno='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mZ58sth3PFPXoMPCydnNxayXNVmfQp7exCuoMvz6f10='; style-src 'sha256-FP/YjwR5ay5E3Awe+Gwjti3YvHPRda6OtfFi+4Epuno='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2223,10 +2223,11 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var c = cid ? um("contatos", cid) : null, h = hoje(), fr = texto.split(PROMESSAS.SEPARA);
     if (!c || naoChamarDe(c)) return null;
     for (var i = 0; i < fr.length; i++) {
-      var f = fr[i].trim();
-      if (!f || f.indexOf(SENSIVEL.MARCA) >= 0) continue;
-      var d = PROMESSAS.prazo(semAcento(f), h);
-      if (d && d > h) return { contato_id: cid, passo: f.slice(0, 140), data: d, data_rotulo: ddmm(d) };
+      var f = fr[i].trim(), n = semAcento(f);
+      if (!f || f.indexOf(SENSIVEL.MARCA) >= 0 || n.indexOf("passad") >= 0) continue;  /* revisor (23/12) */
+      var d = PROMESSAS.prazo(n, h);
+      if (d && d > h && d <= maisDias(h, 60)) return { contato_id: cid, passo: f.slice(0, 140), data: d,
+        data_rotulo: ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"][(new Date(d + "T12:00:00Z").getUTCDay() + 6) % 7] + ", " + ddmm(d) };
     }
     return null;
   }
@@ -4566,7 +4567,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       var val = antiga ? "" : validadeEnviada(cid), dias = diasEntre(n.etapa_desde, h), situacao, alerta = false, grupo = esperando;
       var enviada = dias <= 0 ? "Enviada hoje" : "Enviada em " + ddmm(n.etapa_desde);
       if (respondeuDesde(cid, desdeDaProposta(cid, n))) { situacao = enviada + ". O cliente respondeu depois"; grupo = respondeu; }
-      else if (antiga) situacao = enviada + ". Tarefas cobra a de " + dinheiro(cobrada.valor);
+      else if (antiga) situacao = enviada + ". Esta não é cobrada: Tarefas cobra a de " + dinheiro(cobrada.valor);
       else if (val && val < h) { situacao = enviada + ". Venceu em " + ddmm(val); alerta = true; }
       else situacao = dias <= 0 ? enviada : enviada + ", sem resposta há " + plural(dias, "dia", "dias");
       if (val && val >= h) situacao += ". Vale até " + ddmm(val);
@@ -5632,9 +5633,9 @@ function botaoMarcarNoAviso(m) {
   if (!t || t.hidden) return;
   clearTimeout(TORRADA_T);
   TORRADA_T = setTimeout(function () { t.hidden = true; proximaDica(); }, 7000);
-  t.appendChild(el("button", { type: "button", k: "aviso-marcar", "aria-label": "Marcar retorno em " + m.data_rotulo + ": " + m.passo,
+  t.appendChild(el("button", { type: "button", k: "aviso-marcar", "aria-label": "Marcar retorno, " + m.data_rotulo + ": " + m.passo,
     on: { click: function () { t.hidden = true; agir("POST", "/api/clientes/" + m.contato_id + "/proximo", { proximo_passo: m.passo, proximo_data: m.data }).catch(jaAvisou); } } },
-    "Marcar retorno em " + m.data_rotulo));
+    "Marcar retorno: " + m.data_rotulo));
 }
 function folhaAnotarConversa(aid, nome) {
   var texto = el("textarea", { id: "an-texto", rows: "4", k: "an-texto", placeholder: "O que vocês combinaram" });

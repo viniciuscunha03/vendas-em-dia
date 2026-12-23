@@ -111,6 +111,9 @@ def rodar(b, largura, falhas):
     # usuária de teste (22/12): o problema segue resolvido depois do Desfazer do Cumpri, e a tela não dizia
     if "O problema segue resolvido" not in pg.locator("#torrada").inner_text():
         falhas.append("%s: o Desfazer do Cumpri não diz que o problema segue resolvido: %r" % (nome, pg.locator("#torrada").inner_text()))
+    # revisor (23/12): a tela afirma; confere que o problema segue mesmo resolvido
+    if pg.evaluate("async () => !!(await api('GET', '/api/clientes/1')).problema_aberto"):
+        falhas.append("%s: depois do Desfazer do Cumpri, o problema voltou a ficar aberto" % nome)
     # revisor (22/12): o Cumpri recusado (o passo mudou noutra aba) não deixa guardada a volta da pergunta
     pg.evaluate("() => { localStorage.clear(); }")
     pg.goto(DEMO + "#/clientes/1")

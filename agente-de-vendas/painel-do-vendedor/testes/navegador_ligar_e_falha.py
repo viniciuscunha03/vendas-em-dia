@@ -77,7 +77,7 @@ def rodar(b, largo, falhas):
         conferir(any(c.startswith("Vai fechar o pedido") for c in corpos), "a conversa não foi para a ficha")
         # usuária de teste (22/12): a data anotada ("na sexta") vira a oferta de marcar o retorno, num toque
         mc = pg.locator("#torrada [data-k=aviso-marcar]")
-        conferir(mc.count() == 1 and mc.is_visible() and mc.inner_text().startswith("Marcar retorno em "), "o aviso não oferece marcar a data anotada")
+        conferir(mc.count() == 1 and mc.is_visible() and mc.inner_text().startswith("Marcar retorno: sexta, "), "o aviso não oferece marcar a data anotada")
         if mc.count():
             caixa = mc.bounding_box()
             conferir(caixa and caixa["height"] >= 43.5 and caixa["x"] + caixa["width"] <= pg.viewport_size["width"], "Marcar retorno pequeno ou fora da tela: %s" % caixa)

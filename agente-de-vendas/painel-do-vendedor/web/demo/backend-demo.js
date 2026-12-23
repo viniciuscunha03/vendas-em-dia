@@ -851,10 +851,11 @@
     var c = cid ? um("contatos", cid) : null, h = hoje(), fr = texto.split(PROMESSAS.SEPARA);
     if (!c || naoChamarDe(c)) return null;
     for (var i = 0; i < fr.length; i++) {
-      var f = fr[i].trim();
-      if (!f || f.indexOf(SENSIVEL.MARCA) >= 0) continue;
-      var d = PROMESSAS.prazo(semAcento(f), h);
-      if (d && d > h) return { contato_id: cid, passo: f.slice(0, 140), data: d, data_rotulo: ddmm(d) };
+      var f = fr[i].trim(), n = semAcento(f);
+      if (!f || f.indexOf(SENSIVEL.MARCA) >= 0 || n.indexOf("passad") >= 0) continue;  /* revisor (23/12) */
+      var d = PROMESSAS.prazo(n, h);
+      if (d && d > h && d <= maisDias(h, 60)) return { contato_id: cid, passo: f.slice(0, 140), data: d,
+        data_rotulo: ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"][(new Date(d + "T12:00:00Z").getUTCDay() + 6) % 7] + ", " + ddmm(d) };
     }
     return null;
   }
@@ -3194,7 +3195,7 @@
       var val = antiga ? "" : validadeEnviada(cid), dias = diasEntre(n.etapa_desde, h), situacao, alerta = false, grupo = esperando;
       var enviada = dias <= 0 ? "Enviada hoje" : "Enviada em " + ddmm(n.etapa_desde);
       if (respondeuDesde(cid, desdeDaProposta(cid, n))) { situacao = enviada + ". O cliente respondeu depois"; grupo = respondeu; }
-      else if (antiga) situacao = enviada + ". Tarefas cobra a de " + dinheiro(cobrada.valor);
+      else if (antiga) situacao = enviada + ". Esta não é cobrada: Tarefas cobra a de " + dinheiro(cobrada.valor);
       else if (val && val < h) { situacao = enviada + ". Venceu em " + ddmm(val); alerta = true; }
       else situacao = dias <= 0 ? enviada : enviada + ", sem resposta há " + plural(dias, "dia", "dias");
       if (val && val >= h) situacao += ". Vale até " + ddmm(val);

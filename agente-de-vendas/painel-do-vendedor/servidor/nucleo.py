@@ -1392,11 +1392,15 @@ class Painel(Reunioes):
         hoje = self.hoje()
         for frase in promessas.RE_SEPARA.split(texto):
             frase = frase.strip()
-            if not frase or sensivel.MARCA in frase:
+            n = u.sem_acento(frase).lower()
+            # revisor (23/12): "no domingo passado" é o que já aconteceu
+            if not frase or sensivel.MARCA in frase or "passad" in n:
                 continue
-            d = promessas.prazo_dito(u.sem_acento(frase).lower(), hoje)
-            if d and d > hoje:
-                return {"contato_id": cid, "passo": frase[:140], "data": d, "data_rotulo": u.ddmm(d)}
+            d = promessas.prazo_dito(n, hoje)
+            # revisor (23/12): "comprou dia 01/12" virava retorno no ano seguinte; só até 60 dias à frente
+            if d and hoje < d <= u.mais_dias(hoje, DIAS_RETORNO_ANOTADO):
+                return {"contato_id": cid, "passo": frase[:140], "data": d,
+                        "data_rotulo": "%s, %s" % (DIAS_LONGOS[date.fromisoformat(d).weekday()], u.ddmm(d))}
         return None
 
     def _efeito_do_estado(self, it, est, canal=""):
@@ -1909,7 +1913,7 @@ class Painel(Reunioes):
                 situacao, grupo = enviada + ". O cliente respondeu depois", respondeu
             elif antiga:
                 # usuária de teste (22/12): as duas podem ter a mesma data; o valor diz qual é a cobrada
-                situacao = enviada + ". Tarefas cobra a de " + u.dinheiro(cobrada["valor"])
+                situacao = enviada + ". Esta não é cobrada: Tarefas cobra a de " + u.dinheiro(cobrada["valor"])
             elif val and val < hoje:
                 situacao, alerta = enviada + ". Venceu em " + u.ddmm(val), True
             else:
@@ -3468,6 +3472,10 @@ class Painel(Reunioes):
             except Exception:  # sistema externo indisponível: o registro já voltou; avisa
                 return {"ok": True, "mensagem": "Desfeito no painel. Confira em " + getattr(alvo, "sistema", "o sistema")}
         return {"ok": True, "mensagem": "Desfeito: " + rotulo}
+
+
+DIAS_RETORNO_ANOTADO = 60
+DIAS_LONGOS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
 
 
 def _cobrada_primeiro(linhas):
