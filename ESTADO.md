@@ -1,6 +1,6 @@
 # Estado da fábrica: Vendas em Dia
 
-Última atualização: 23/12/2026, no fechamento da sessão das 04h (às 06h35). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
+Última atualização: 23/12/2026, no fechamento da sessão das 04h (às 06h45). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
 
 ## Esperando o Vini (aprovar ou devolver na Sala)
 
@@ -17,18 +17,18 @@
 
 - Tarefa 19, etapa 7, a fazer: "clientes diabéticos" (afrouxa o filtro, pergunta abaixo); cortar só a parte pessoal da frase ("O filho dela está internado, ligar semana que vem"); dois e-mails que só mudam na parte pessoal são barrados como iguais.
 - Tarefa 1: etapa 5 travada no settings.json; etapa 6 a fazer. Tarefas 12 e 18: falta a etapa 8 (Bling real). Tarefa 4: 25, 27 a 30 a fazer.
-- Demonstração e Sala atualizadas nesta sessão (versões no diário de 23/12).
+- Demonstração atualizada às 06h40 (1798018856-7ec8, com o Trocar o retorno); Sala às 06h20 (1798017639-653e).
 
 ## Sobras abertas (idade em sessões)
 
-- Usuária de teste (1): no cliente novo, o aviso do CPF fica longe do campo do telefone e o nome buscado cai no campo Loja; a marca "[trecho pessoal descartado]" soa como se a frase não tivesse saído; ela quer guardar "voltou da cirurgia" (só muda com decisão do Vini). (0): a frase "Uma parte pessoal saiu" não diz de qual campo e fica miúda; "Trocar o retorno" não mostra na tela qual passo sai; as duas propostas do mesmo cliente podem dizer a mesma data de envio; a edição dos campos da reunião não se mostra editável.
-- Revisor (0): "contas" cai como palavra de toda tarefa; o Esperar mais de hoje contaria como cobrança na linha só da proposta (sem caso hoje); resposta a pergunta pessoal ("Deu PT? Sim, te retorno amanhã.") vira combinado com a frase; a pergunta "o cliente respondeu?" lê a cópia filtrada e não vê a promessa da frase pessoal. Revisor (1): o registro na ficha de antes de 22/12 segue inteiro (e-mail); a linha nova da Caixa não tem caso na demonstração.
+- Usuária de teste (1): no cliente novo, o aviso do CPF fica longe do campo do telefone e o nome buscado cai no campo Loja; a marca "[trecho pessoal descartado]" soa como se a frase não tivesse saído; ela quer guardar "voltou da cirurgia" (só muda com decisão do Vini). (0, ditas por ela às 04h24, 05h47 e 06h00): a frase "Uma parte pessoal saiu" não diz de qual campo e fica miúda; as duas propostas do mesmo cliente podem dizer a mesma data de envio; a edição dos campos da reunião não se mostra editável.
+- Revisor (0): "Trocar o retorno" não mostra na tela qual passo sai (a confirmar com a usuária de teste, que não viu essa versão); "contas" cai como palavra de toda tarefa; o Esperar mais de hoje contaria como cobrança na linha só da proposta (sem caso hoje); resposta a pergunta pessoal ("Deu PT? Sim, te retorno amanhã.") vira combinado com a frase; a pergunta "o cliente respondeu?" lê a cópia filtrada e não vê a promessa da frase pessoal. Revisor (1): o registro na ficha de antes de 22/12 segue inteiro (e-mail); a linha nova da Caixa não tem caso na demonstração.
 - Ambiente: no agente-de-vendas, test_erros_pela_linha_de_comando falha só aqui (o Python do ambiente escreve "[workbook-note]" no stderr).
 
 ## Próximo objetivo
 
 1. Recados do Vini na Sala (devolução primeiro).
-2. Sobras de idade 1 acima.
+2. Sobras de idade 1 acima. Sala: sugestões do revisor no diário de 23/12 (pendências do ESTADO que a Sala não mostra; o que cada aprovação traz).
 3. Tarefa 19, etapa 7: cortar só a parte pessoal da frase e os e-mails iguais; "diabéticos" só com o sim do Vini.
 
 ## Perguntas ao Vini
