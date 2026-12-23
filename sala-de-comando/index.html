@@ -1842,6 +1842,7 @@ function fonteDasTelas(){
   const x = DADOS.arqLeitura;
   if(!x) return "pelo registro (os arquivos dos commits ainda não foram lidos)";
   if(x.falhou && !x.total) return "só pelo registro: não consegui ler a lista de commits, a conferir";
+  if(!x.total) return "pelo registro: nenhum commit nos últimos 7 dias";  /* revisor (22/12): semana sem commit não é falha */
   if(!x.lidos) return "só pelo registro: não consegui ler os arquivos dos commits, a conferir";
   return "pelo registro e pelos arquivos de " + x.lidos + " de " + x.total + " commits da semana" +
     (x.cortou || x.lidos < x.total ? " (o resto, só pelo registro, a conferir)" : "");

@@ -407,7 +407,9 @@ async def main():
     # revisor (22/12): sem a ferramenta, com mais de 150 commits, e com a lista falhando, o rodapé diz que foi só pelo registro
     for nome, extra, certo in (("sem get_commit", "window.__SEM_GET_COMMIT=true; window.__SEMANA=Array.from({length:160},(_,k)=>({sha:String(k).padStart(40,'0'),commit:{committer:{date:%s}}}));" % json.dumps(HOJE + "T05:00:00-03:00"),
                                 "só pelo registro: não consegui ler os arquivos dos commits"),
-                               ("lista falhou", "window.__LISTA_FALHA=true;", "só pelo registro: não consegui ler a lista de commits")):
+                               ("lista falhou", "window.__LISTA_FALHA=true;", "só pelo registro: não consegui ler a lista de commits"),
+                               # revisor (22/12): semana sem commit dizia "não consegui ler"
+                               ("semana sem commit", "window.__SEMANA=[];", "pelo registro: nenhum commit nos últimos 7 dias")):
       cx=await b.new_page(viewport={"width":390,"height":844}); await cx.add_init_script(mock); await cx.add_init_script(extra)
       await cx.goto(PAGINA); await cx.wait_for_timeout(2500); await cx.evaluate("location.hash='#gestao'"); await cx.wait_for_timeout(400)
       fx = await cx.inner_text("#telas-fonte"); await cx.close()

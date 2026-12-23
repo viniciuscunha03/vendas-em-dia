@@ -70,6 +70,11 @@ mais menos muito muita bem ate sobre entre como quando onde isso essa esse esta 
 vai vou ver fazer faz ter tem tinha ficar fica ficou dia dias semana hoje amanha cliente nossa nosso sua seu suas seus""".split())
 
 
+# cortadas em 5 letras, como em palavras_principais: pedido, cliente, retorno, ligar, mandar, enviar, falar, contato, WhatsApp,
+# e-mail, mensagem, compra. Igual na demonstração (PALAVRAS_DE_TODA_TAREFA)
+PALAVRAS_DE_TODA_TAREFA = {"pedid", "clien", "retor", "ligar", "manda", "envia", "falar", "conta", "whats", "email", "mensa", "compr"}
+
+
 def palavras_principais(texto):
     """Palavras que carregam o sentido (sem acento, 4 letras ou mais, fora as palavras fracas), cortadas em 5 letras
     para casar plural e tempo do verbo (pedido, pedidos; enviar, enviamos)."""
@@ -925,7 +930,9 @@ class Reunioes:
         assunto = set().union(*(palavras_principais(x) for x in textos))
         ts = [a for a in self.atividades_de(cid) if a["tipo"] == "tarefa" and not a["feito"] and a["id"] not in de_combinado
               and a["resultado"] != "espera" and a["vence"] and a["vence"] <= self.hoje()]
-        if len(ts) != 1 or u.sem_acento(ts[0]["titulo"]).strip(" .") in iguais or not palavras_principais(ts[0]["titulo"]) & assunto:
+        comuns = palavras_principais(ts[0]["titulo"]) & assunto if len(ts) == 1 else set()
+        # revisor (22/12): uma palavra em comum bastava; sozinha, palavra que está em quase toda tarefa de venda não diz o assunto
+        if len(ts) != 1 or u.sem_acento(ts[0]["titulo"]).strip(" .") in iguais or not (len(comuns) >= 2 or comuns - PALAVRAS_DE_TODA_TAREFA):
             return None
         return {"id": ts[0]["id"], "texto": ts[0]["titulo"]}
 

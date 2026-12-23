@@ -131,13 +131,24 @@ class TestCumpriOsDois(unittest.TestCase):
         feita = ["POST", "/api/tarefas/12", {"feito": True}]
         casos = [[feita, ["POST", "/api/clientes/1/tarefa", {"titulo": "Mandar catálogo de Natal", "vence": "2026-12-07"}]],
                  [feita, ["POST", "/api/clientes/1/escreveu", {"canal": "whatsapp"}]],
-                 [feita, ["POST", "/api/clientes/1/tarefa", {"titulo": "Ligar sobre a entrega", "vence": "2026-12-09"}]]]
+                 [feita, ["POST", "/api/clientes/1/tarefa", {"titulo": "Ligar sobre a entrega", "vence": "2026-12-09"}]],
+                 # revisor (22/12): uma palavra em comum bastava; "pedido" (ou "retorno") está em quase toda tarefa de venda
+                 [feita, ["POST", "/api/clientes/1/tarefa", {"titulo": "Montar o pedido de Natal", "vence": "2026-12-07"}]],
+                 [feita, ["POST", "/api/clientes/1/tarefa", {"titulo": "Dar retorno do catálogo", "vence": "2026-12-07"}]]]
         for passos in casos:
             passos = passos + self.PASSOS
             for nome, r in (("servidor", py_passos(passos)), ("demonstração", js_passos(passos))):
                 with self.subTest(nome, tarefa=passos[1]):
                     self.assertIn("passo_junto", r[2]["cumprir"])
                     self.assertNotIn("tarefa_junto", r[2]["cumprir"])
+
+    def test_palavras_de_toda_tarefa_iguais_na_demonstracao(self):
+        import os
+        import re
+        from servidor.reunioes import PALAVRAS_DE_TODA_TAREFA
+        with open(os.path.join(apoio.RAIZ, "web", "demo", "backend-demo.js"), encoding="utf-8") as f:
+            lista = re.search(r"var deToda = \[(.*?)\];", f.read()).group(1)
+        self.assertEqual(set(re.findall(r'"([a-z]+)"', lista)), PALAVRAS_DE_TODA_TAREFA)
 
     def test_desfazer_diz_o_botao_que_ela_tocou(self):
         """Usuária de teste (22/12): "Desfeito: Cumprido junto" não é palavra dela."""

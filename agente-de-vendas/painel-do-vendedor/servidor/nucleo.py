@@ -1294,6 +1294,9 @@ class Painel(Reunioes):
                 return "feito"
             if t != "contato":
                 return "pendente"
+            # revisor (22/12): na linha só da proposta, feita é a cobrança de hoje; o pedido da nota não a fecha
+            if a.get("so_proposta") and n and n["etapa"] in ("Proposta enviada", "Oferta enviada"):
+                return "feito" if self._cobrancas_da_proposta(a["contato_id"], n["etapa_desde"], u.mais_dias(hoje, 1))[1] == hoje else "pendente"
         if t == "contato":
             ult = self.ultimo_contato(a["contato_id"])
             return "feito" if ult and ult[:10] == hoje and not self._so_a_reuniao(a["contato_id"], hoje) else "pendente"
@@ -1827,7 +1830,8 @@ class Painel(Reunioes):
             dia = a["quando"][:10]
             if not desde < dia < hoje:
                 continue
-            if e_contato(a):  # revisor (18/12): Mandei no WhatsApp e Sem resposta no mesmo dia são uma cobrança só
+            # revisor (22/12): o pedido da nota não é cobrança da proposta
+            if e_contato(a) and a["resultado"] != "pesquisa":  # revisor (18/12): Mandei no WhatsApp e Sem resposta no mesmo dia são uma cobrança só
                 dias.add(dia)
                 ultima = dia
             elif a["titulo"] == ESPERAR_PROPOSTA:

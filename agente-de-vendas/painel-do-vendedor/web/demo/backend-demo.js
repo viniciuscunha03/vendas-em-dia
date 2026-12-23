@@ -366,7 +366,7 @@
     atividadesDe(cid).forEach(function (a) {
       var dia = a.quando.slice(0, 10);
       if (!(desde < dia && dia < h)) return;
-      if (eContato(a)) { if (!dias[dia]) r.feitas += 1; dias[dia] = 1; r.ultima = dia; }  /* uma cobrança por dia (igual ao servidor) */
+      if (eContato(a) && a.resultado !== "pesquisa") { if (!dias[dia]) r.feitas += 1; dias[dia] = 1; r.ultima = dia; }  /* uma cobrança por dia; o pedido da nota não é cobrança (igual ao servidor) */
       else if (a.titulo === ESPERAR_PROPOSTA) r.ultima = dia;
     });
     return r;
@@ -790,6 +790,7 @@
       x = um("negocios", a.negocio_id);
       if (x && x.etapa !== "Proposta enviada" && x.etapa !== "Oferta enviada" && x.etapa_desde === h) return "feito";
       if (t !== "contato") return "pendente";
+      if (a.so_proposta && x && (x.etapa === "Proposta enviada" || x.etapa === "Oferta enviada")) return cobrancasDaProposta(a.contato_id, x.etapa_desde, maisDias(h, 1)).ultima === h ? "feito" : "pendente";  /* revisor (22/12), igual ao servidor */
     }
     if (t === "contato") { x = ultimoContato(a.contato_id); return x && x.slice(0, 10) === h && !soAReuniao(a.contato_id, h) ? "feito" : "pendente"; }
     return "pendente";
@@ -2961,7 +2962,10 @@
     var deCombinado = {}; todos("combinados", function (k) { return k.contato_id === cid && k.atividade_id; }).forEach(function (k) { deCombinado[k.atividade_id] = 1; });
     var assunto = {}; textos.forEach(function (x) { Object.keys(palavrasPrincipais(x)).forEach(function (w) { assunto[w] = 1; }); });
     var ts = atividadesDe(cid).filter(function (a) { return a.tipo === "tarefa" && !a.feito && !deCombinado[a.id] && a.resultado !== "espera" && a.vence && a.vence <= hoje(); });
-    if (ts.length !== 1 || textos.map(limpa).indexOf(limpa(ts[0].titulo)) >= 0 || !Object.keys(palavrasPrincipais(ts[0].titulo)).some(function (w) { return assunto[w]; })) return null;
+    var comuns = ts.length === 1 ? Object.keys(palavrasPrincipais(ts[0].titulo)).filter(function (w) { return assunto[w]; }) : [];
+    /* revisor (22/12): uma palavra de toda tarefa de venda, sozinha, não diz o assunto (igual a PALAVRAS_DE_TODA_TAREFA) */
+    var deToda = ["pedid", "clien", "retor", "ligar", "manda", "envia", "falar", "conta", "whats", "email", "mensa", "compr"];
+    if (ts.length !== 1 || textos.map(limpa).indexOf(limpa(ts[0].titulo)) >= 0 || !(comuns.length >= 2 || comuns.some(function (w) { return deToda.indexOf(w) < 0; }))) return null;
     return { id: ts[0].id, texto: ts[0].titulo };
   }
   /* sobra de 19/12: "Resolvi tudo" fecha o problema, o passo e o combinado num passo só do Desfazer (igual a resolver_junto) */
