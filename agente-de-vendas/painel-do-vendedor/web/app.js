@@ -1653,11 +1653,23 @@ function telaConversa(c, proxima) {
     var linhasInteiras = function () {
       texto.style.height = "auto";
       var e = getComputedStyle(texto), linha = parseFloat(e.lineHeight), borda = texto.offsetHeight - texto.clientHeight, alto = parseFloat(e.paddingTop);
-      var teto = window.innerHeight * .3, inteiro = texto.scrollHeight + borda;
+      /* revisor (23/12): em tela baixa (abaixo de 720 px) a caixa fica menor, para o pedido da cliente caber acima dela */
+      var teto = window.innerHeight * (window.innerHeight < 720 ? .18 : .3), inteiro = texto.scrollHeight + borda;
       texto.style.height = (inteiro <= teto ? inteiro : borda + alto + Math.floor((teto - borda - alto) / linha) * linha) + "px";
     };
     texto.addEventListener("input", linhasInteiras);
-    requestAnimationFrame(linhasInteiras);
+    /* revisor e usuária de teste (23/12): em tela baixa, a caixa presa cobria o aviso do painel e o pedido da cliente. Ao abrir
+       a conversa, a última mensagem dela sobe até o topo, uma vez por conversa, para ser lida inteira antes de responder */
+    requestAnimationFrame(function () {
+      linhasInteiras();
+      if (CX.rolada === c.id) return;
+      CX.rolada = c.id;
+      var ms = document.querySelectorAll(".leitor-conv .msg:not(.minha)"), m = ms[ms.length - 1], caixa = texto.closest(".compor-preso");
+      var topo = document.querySelector(".topo"), acima = topo ? topo.getBoundingClientRect().bottom : 0;
+      if (m && caixa && m.getBoundingClientRect().bottom > caixa.getBoundingClientRect().top) {
+        window.scrollBy(0, m.getBoundingClientRect().top - acima - 8);
+      }
+    });
   }
   var erro = erroCampo();
   /* sobra de 18/12: o texto da proposta mudado à mão fica guardado ao sair da caixa de texto, e ao levar a proposta de novo */

@@ -7,7 +7,7 @@ e o nome no fim parecia ser o que saiu; agora o nome vem logo depois do "E-mail 
 Na demonstração, em 1280x800: responde ao Caio com uma frase pessoal e uma de negócio, confere o texto do aviso, que ele
 ainda está na tela aos 8 segundos, e que a conversa mostra a marca no lugar da frase pessoal. Sem erro na página.
 
-E-mail que chega com parte pessoal (usuária de teste, 23/12): em 390x844, no e-mail da Camila, a linha embaixo usa as mesmas
+E-mail que chega com parte pessoal (usuária de teste, 23/12): em 390 de largura e 844, 740 e 667 de altura, no e-mail da Camila, a linha embaixo usa as mesmas
 palavras da marca ("trecho pessoal descartado"), para não parecer outra coisa, e tem letra de texto (16 px), não miúda.
 Ela começa por "Aviso do painel", vem antes do texto da cliente, com um traço embaixo e em cor suave, para não parecer
 escrita por ela; cabe na largura do celular e a caixa da resposta não a cobre ao abrir a conversa.
@@ -21,6 +21,45 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 
 DEMO = "file://" + os.path.join(RAIZ, "demo", "painel-demo.html")
 TEXTO = "Oi, Caio. Desejo melhoras na cirurgia. Dá sim para começar com metade da quantidade."
+
+
+def celular(nav, erros, altura):
+    """O e-mail da Camila aberto no celular, nesta altura de tela: o aviso do painel e o pedido dela à vista."""
+    falhas = []
+    cel = nav.new_page(viewport={"width": 390, "height": altura})
+    cel.on("pageerror", lambda e: erros.append(str(e)))
+    cel.goto(DEMO + "#/caixa")
+    cel.get_by_text("Kit presente de Natal").first.click()
+    linha = cel.locator("[data-k=msg-pessoal]")
+    linha.wait_for()
+    cel.wait_for_timeout(300)  # a subida da mensagem acontece no quadro seguinte ao desenho
+    texto = linha.inner_text()
+    if "trecho pessoal descartado" not in texto or "Gmail" not in texto:
+        falhas.append("a linha do e-mail que chega não usa as palavras da marca: %r" % texto)
+    if not texto.startswith("Aviso do painel"):
+        falhas.append("a linha não diz que é do painel: %r" % texto)
+    if linha.evaluate("e => getComputedStyle(e).borderBottomStyle") != "solid":
+        falhas.append("a linha não tem o traço que a separa do texto da cliente")
+    if not linha.evaluate("e => !!(e.nextElementSibling && e.nextElementSibling.classList.contains('corpo'))"):
+        falhas.append("a linha não vem antes do texto da cliente")
+    if linha.evaluate("e => getComputedStyle(e).color") != cel.evaluate(
+            "() => { const p = document.createElement('p'); p.style.color = 'var(--suave)'; document.body.append(p);"
+            " const c = getComputedStyle(p).color; p.remove(); return c; }"):
+        falhas.append("a linha não está na cor suave do design system")
+    # revisor (23/12): em cima, no meio e embaixo da linha e do texto da cliente, em telas mais baixas também
+    for alvo, nome in ((linha, "a linha"), (cel.locator(".msg:not(.minha) .corpo").last, "o pedido da cliente")):
+        coberta = alvo.evaluate("e => { const r = e.getBoundingClientRect(), x = r.left + r.width / 2;"
+                                " return [r.top + 2, r.top + r.height / 2, r.bottom - 2].some(y => { const a = document.elementFromPoint(x, y);"
+                                " return !(a && e.contains(a)); }); }")
+        if coberta:
+            falhas.append("em 390x%d, a caixa da resposta cobre %s ao abrir a conversa" % (altura, nome))
+    if linha.evaluate("e => e.scrollWidth > e.clientWidth || e.getBoundingClientRect().right > innerWidth"):
+        falhas.append("a linha estoura a largura do celular")
+    tamanho = linha.evaluate("e => getComputedStyle(e).fontSize")
+    if tamanho != "16px":
+        falhas.append("a linha do e-mail que chega está com letra de %s" % tamanho)
+    cel.close()
+    return falhas
 
 
 def main():
@@ -43,34 +82,8 @@ def main():
         corpos = pg.locator(".msg.minha .corpo").all_inner_texts()
         if not corpos or "cirurgia" in corpos[-1] or "[trecho pessoal descartado]" not in corpos[-1]:
             falhas.append("a conversa não mostra a cópia sem a parte pessoal: %r" % corpos[-1:])
-        cel = nav.new_page(viewport={"width": 390, "height": 844})
-        cel.on("pageerror", lambda e: erros.append(str(e)))
-        cel.goto(DEMO + "#/caixa")
-        cel.get_by_text("Kit presente de Natal").first.click()
-        linha = cel.locator("[data-k=msg-pessoal]")
-        linha.wait_for()
-        texto = linha.inner_text()
-        if "trecho pessoal descartado" not in texto or "Gmail" not in texto:
-            falhas.append("a linha do e-mail que chega não usa as palavras da marca: %r" % texto)
-        if not texto.startswith("Aviso do painel"):
-            falhas.append("a linha não diz que é do painel: %r" % texto)
-        if linha.evaluate("e => getComputedStyle(e).borderBottomStyle") != "solid":
-            falhas.append("a linha não tem o traço que a separa do texto da cliente")
-        if not linha.evaluate("e => !!(e.nextElementSibling && e.nextElementSibling.classList.contains('corpo'))"):
-            falhas.append("a linha não vem antes do texto da cliente")
-        if linha.evaluate("e => getComputedStyle(e).color") != cel.evaluate(
-                "() => { const p = document.createElement('p'); p.style.color = 'var(--suave)'; document.body.append(p);"
-                " const c = getComputedStyle(p).color; p.remove(); return c; }"):
-            falhas.append("a linha não está na cor suave do design system")
-        coberta = linha.evaluate("e => { const r = e.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2;"
-                                 " const a = document.elementFromPoint(x, y); return !(a && e.contains(a)); }")
-        if coberta:
-            falhas.append("a caixa da resposta cobre a linha ao abrir a conversa no celular")
-        if linha.evaluate("e => e.scrollWidth > e.clientWidth || e.getBoundingClientRect().right > innerWidth"):
-            falhas.append("a linha estoura a largura do celular")
-        tamanho = linha.evaluate("e => getComputedStyle(e).fontSize")
-        if tamanho != "16px":
-            falhas.append("a linha do e-mail que chega está com letra de %s" % tamanho)
+        for altura in (844, 740, 667):
+            falhas += celular(nav, erros, altura)
         nav.close()
     falhas += ["erro na página: " + e for e in erros]
     for f in falhas:
