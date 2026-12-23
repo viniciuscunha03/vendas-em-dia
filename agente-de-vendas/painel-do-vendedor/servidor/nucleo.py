@@ -3129,13 +3129,15 @@ class Painel(Reunioes):
             if not quais:
                 self.exigir_pode_chamar(self.reg.um("contatos", cid))
         hoje = self.hoje()
-        criado, cumprir = {"tarefas": 0, "eventos": 0, "cobrancas": []}, None
+        criado, cumprir, pessoal = {"tarefas": 0, "eventos": 0, "cobrancas": []}, None, 0
         # a reunião de outro dia saía da lista ao ser registrada e não contava no Feito (usuária de teste, 17/12)
         with self.reg.grupo("Reunião registrada"), self._feito_fica_no_dia():
             for q in quais:
                 v = campos.get(q)
                 if q in ("resumo", "quer", "objecoes"):
                     texto = u.limpo(v, 3000, True, {"resumo": "resumo", "quer": "o que o cliente quer", "objecoes": "objeções"}[q])
+                    texto, n_ = sensivel.limpar_texto(texto)  # tarefa 19, etapa 6: o que ela editou também passa pelo filtro
+                    pessoal += n_
                     titulo = {"resumo": ev["titulo"], "quer": "O que o cliente quer", "objecoes": "Objeções"}[q]
                     # sessão das 04h de 12/12 (usuária de teste: "a ligação foi em 03/12 e a ficha diz 07/12"): o registro
                     # entra na linha do tempo com a data e a hora da reunião, como no Levar para a ficha
@@ -3159,6 +3161,8 @@ class Painel(Reunioes):
                 elif q == "tarefa":
                     v = v or {}
                     titulo = u.limpo(v.get("titulo"), 140, True, "próxima tarefa")
+                    if sensivel.limpar_texto(titulo)[1]:  # tarefa 19, etapa 6: vira tarefa e próximo passo, como na ficha
+                        raise Erro("Tire a parte pessoal da próxima tarefa: o painel não guarda dado sensível.")
                     data = u.data_valida(v.get("data"), True)
                     igual = self.tarefa_igual(cid, titulo, data)
                     if igual:
@@ -3197,6 +3201,8 @@ class Painel(Reunioes):
         msg = ("Reunião registrada" if len(quais) > 1 else "Campo gravado") + (": " + frase if frase else "")
         if levado and levado["entrou"]:
             msg += ". " + levado["mensagem"]
+        if pessoal:
+            msg += AVISO_PESSOAL
         if sem_rascunho:
             msg += ". Sem rascunho de e-mail: pediu para não ser chamado"
         if cumprir and not corpo.get("encerrar"):  # na tela Reunião registrada, a pergunta já diz

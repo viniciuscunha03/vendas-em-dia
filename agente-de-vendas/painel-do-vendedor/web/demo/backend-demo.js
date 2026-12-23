@@ -1725,7 +1725,7 @@
       transcricao: !!t, proposta_livre: primeiroLivre(maisDias(hoje(), 7), 45), criados: todos("combinados", function (k) { return k.evento_id === id; }, porChaves("id")).map(combT), conferencia: conf, proximo_passo: cid ? proximoDoCliente(um("contatos", cid))[0] : "", rascunho_id: rascunhoDoCliente(cid) };
   }
   function posConfirmar(id, b) {
-    var d = pos(id), ev = um("eventos", id), cid = d.cliente ? d.cliente.id : null, n = d.negocio, campos = b.campos || {};
+    var d = pos(id), ev = um("eventos", id), cid = d.cliente ? d.cliente.id : null, n = d.negocio, campos = b.campos || {}, pessoalPos = 0;
     var quais = (b.quais || []).filter(function (q) { return CAMPOS_POS.indexOf(q) >= 0; });
     if (!quais.length) throw new Erro("Nada para confirmar.");
     if (d.conferencia && !d.conferencia.bate && quais.length > 1) throw new Erro("A análise não bate com a conversa colada. Confira e confirme campo por campo.");
@@ -1745,6 +1745,7 @@
         var v = campos[q];
         if (q === "resumo" || q === "quer" || q === "objecoes") {
           var texto = limpo(v, 3000, true, { resumo: "resumo", quer: "o que o cliente quer", objecoes: "objeções" }[q]);
+          var lp = SENSIVEL.texto(texto); texto = lp[0]; pessoalPos += lp[1];  /* tarefa 19, etapa 6 */
           novaAtividade(q === "resumo" ? "reuniao" : "anotacao", { resumo: ev.titulo, quer: "O que o cliente quer", objecoes: "Objeções" }[q], texto, cid, nid, { origem: origem, externos: { google_event_id: ev.google_event_id, quando: ev.inicio.slice(0, 16) } });  /* com a data da reunião (igual ao servidor) */
         } else if (q === "combinados") {
           if (!Array.isArray(v)) throw new Erro("Combinados inválidos.");
@@ -1757,6 +1758,7 @@
         } else if (q === "tarefa") {
           v = v || {};
           var tt = limpo(v.titulo, 140, true, "próxima tarefa"), td = dataValida(v.data, true);
+          if (SENSIVEL.texto(tt)[1]) throw new Erro("Tire a parte pessoal da próxima tarefa: o painel não guarda dado sensível.");  /* tarefa 19, etapa 6 */
           var igual = tarefaIgual(cid, tt, td);
           if (igual) tt = igual.titulo;
           else { novaAtividade("tarefa", tt, "", cid, nid, { vence: td, feito: 0, origem: origem, externos: { google_event_id: ev.google_event_id } }); cr.tarefas++; cr.proxima = { titulo: tt, data: td }; }
@@ -1782,6 +1784,7 @@
     }); });
     var frase = fraseCriado(cr), msg = (quais.length > 1 ? "Reunião registrada" : "Campo gravado") + (frase ? ": " + frase : "");
     if (levado && levado.entrou.length) msg += ". " + levado.mensagem;
+    if (pessoalPos) msg += AVISO_PESSOAL;
     if (semRascunho) msg += ". Sem rascunho de e-mail: pediu para não ser chamado";
     if (cumprir && !b.encerrar) msg += ". O próximo passo da ficha continua: " + cumprir.texto;
     var r = { ok: true, mensagem: msg, desfazer: true, gravados: Object.keys(ja).sort(),
@@ -2914,6 +2917,7 @@
     lista.slice(0, 12).forEach(function (k) {
       if (!k || typeof k !== "object" || Array.isArray(k)) throw new Erro("Combinados inválidos.");
       var texto = limpo(k.texto, 200, true, "combinado"), quem = k.quem === "Cliente" ? "Cliente" : "Nós";
+      if (SENSIVEL.texto(texto)[1]) throw new Erro("Tire a parte pessoal do combinado: o painel não guarda dado sensível. " + texto.slice(0, 60));  /* tarefa 19, etapa 6 */
       var tipo = quem === "Nós" && TIPOS_NOS.indexOf(k.tipo) >= 0 ? k.tipo : (quem === "Cliente" ? "aguardando" : "tarefa");
       /* combinado sem data não ganha data inventada (gabarito da Boa Mesa): a vendedora escolhe antes de confirmar */
       var data = dataValida(k.data);
