@@ -4214,6 +4214,12 @@ function folhaClienteNovo(nome) {
       avisar(r.mensagem, true);
     }, function (e) {
       ok.disabled = false; erro.textContent = e.message;
+      /* usuária de teste (22/12): o aviso do número que parece CPF ficava longe do Telefone. O erro de um campo vai para baixo
+         dele, que fica marcado e com o foco; os outros ficam perto do botão */
+      [tel, email].forEach(function (x) { x.removeAttribute("aria-invalid"); });
+      var msg = String(e.message || ""), alvo = /CPF|Telefone com DDD/.test(msg) ? tel : /^E-mail/.test(msg) ? email : null;
+      if (alvo) { alvo.parentNode.after(erro); alvo.setAttribute("aria-invalid", "true"); alvo.focus(); }
+      else if (erro.parentNode !== jaE.parentNode || erro.nextSibling !== jaE) jaE.before(erro);
       /* usuária de teste (22/12): já é cliente; a proposta dele fica a um toque, sem voltar à busca */
       limpar(jaE);
       if (e.dados && e.dados.cliente_id) jaE.appendChild(botao("Montar a proposta de " + e.dados.cliente_nome, { "class": "bt contorno", k: "cn-ja" },

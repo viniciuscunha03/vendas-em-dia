@@ -55,6 +55,14 @@ def rodar(b, largo, tema, falhas):
     pg.click("[data-k=cn-ok]")
     pg.wait_for_timeout(300)
     conferir("Preencha o telefone ou o e-mail" in pg.inner_text("#folha"), "sem o erro de telefone ou e-mail")
+    # usuária de teste (22/12): o aviso do número que parece CPF ficava longe do Telefone; vai para baixo dele, que fica marcado
+    from testes.test_documento_no_texto import cpf
+    pg.fill("[data-k=cn-tel]", cpf("123456789"))
+    pg.click("[data-k=cn-ok]")
+    pg.wait_for_timeout(300)
+    junto = pg.evaluate("""() => { const t = document.querySelector('[data-k=cn-tel]'), e = t.parentNode.nextElementSibling;
+        return [!!e && e.classList.contains('erro-campo') && e.textContent.indexOf('CPF') >= 0, t.getAttribute('aria-invalid'), document.activeElement === t]; }""")
+    conferir(junto == [True, "true", True], "o aviso do CPF não ficou junto do Telefone: %s" % junto)
     # 3. cadastra e abre a montagem
     pg.fill("[data-k=cn-tel]", "(00) 90000-0777")
     pg.click("[data-k=cn-ok]")
