@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cDQmamUtXIh4o0FSJhA02FFJe1wm4I9wTyt6LDGMKJw='; style-src 'sha256-juJqEZIXwteUmEAoG0NehI4T9gAy+ej7wEd2WYARSts='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-P+nXlLu+70XdenY+1M2GOLqZ8OeB+6cImqz1XP958oU='; style-src 'sha256-OrXEote4vggosjT2/hfUb1dFpR+fCfQpsTSTCweSLAU='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -358,7 +358,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .compor-acoes .quietos{display:flex;gap:var(--e1);margin-left:auto;flex-wrap:wrap}
 .nota{font-size:var(--t-meta);color:var(--suave)}
 .nota.sim{display:flex;gap:6px;align-items:flex-start}
-.nota.msg-pessoal{font-size:var(--t-corpo);color:var(--suave);margin:var(--e2) 0 0;padding-top:var(--e2);border-top:1px solid var(--traco)}
+.nota.msg-pessoal{font-size:var(--t-corpo);color:var(--suave);margin:var(--e2) 0;padding-bottom:var(--e2);border-bottom:1px solid var(--traco)}
 .nota.sim::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--destaque);flex:none;margin-top:.45em}
 
 /* =============================================================== FICHA DO CLIENTE */
@@ -6585,10 +6585,12 @@ function telaConversa(c, proxima) {
       el("div", { "class": "conv-de" }, [el("span", { "class": "conv-email", text: c.para }), chipsConversa(c)])]),
     ocultas > 0 ? botao(ocultas === 1 ? "Ver a mensagem anterior" : "Ver as " + ocultas + " mensagens anteriores", { "class": "bt quieto pequeno", k: "conv-anteriores" }, function () { CX.todas = c.id; pintar(); }) : null,
     el("div", { "class": "msgs" }, c.mensagens.slice(ocultas).map(function (m) {
-      return el("article", { "class": "msg" + (m.minha ? " minha" : "") }, [el("div", { "class": "quem" }, [el("span", { "class": "av", "aria-hidden": "true", text: iniciaisConv(m.nome) }), el("b", { text: m.nome }), el("span", { text: m.quando_rotulo })]), el("div", { "class": "corpo", text: m.corpo }),
-        /* tarefa 19 (revisor, 22/12): a parte pessoal do cliente não fica no painel; ela sabe onde ler tudo */
-        /* usuária de teste (23/12): as mesmas palavras da marca, em letra de texto, separada do que a cliente escreveu */
-        m.parte_pessoal ? el("p", { "class": "nota msg-pessoal", k: "msg-pessoal", text: "Aviso do painel: o trecho pessoal descartado não fica aqui. O e-mail inteiro está no seu Gmail." }) : null]);
+      return el("article", { "class": "msg" + (m.minha ? " minha" : "") }, [el("div", { "class": "quem" }, [el("span", { "class": "av", "aria-hidden": "true", text: iniciaisConv(m.nome) }), el("b", { text: m.nome }), el("span", { text: m.quando_rotulo })]),
+        /* tarefa 19 (revisor, 22/12): a parte pessoal do cliente não fica no painel; ela sabe onde ler tudo. Usuária de teste (23/12):
+           as mesmas palavras da marca, em letra de texto, separada do que a cliente escreveu e antes do texto, onde a caixa da
+           resposta do celular não cobre */
+        m.parte_pessoal ? el("p", { "class": "nota msg-pessoal", k: "msg-pessoal", text: "Aviso do painel: o trecho pessoal descartado não aparece aqui. O e-mail inteiro está no seu Gmail." }) : null,
+        el("div", { "class": "corpo", text: m.corpo })]);
     })),
     c.nao_chamar && !enviada ? el("p", { "class": "nota", k: "conv-sem-resposta", text: "Pediu para não ser chamado: sem resposta por aqui." })
       : enviada ? conversaEnviada(c, proxima, celular) : el("div", { "class": "compor" + (celular ? " compor-preso" : "") }, [

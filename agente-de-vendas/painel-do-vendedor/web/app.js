@@ -1697,10 +1697,12 @@ function telaConversa(c, proxima) {
       el("div", { "class": "conv-de" }, [el("span", { "class": "conv-email", text: c.para }), chipsConversa(c)])]),
     ocultas > 0 ? botao(ocultas === 1 ? "Ver a mensagem anterior" : "Ver as " + ocultas + " mensagens anteriores", { "class": "bt quieto pequeno", k: "conv-anteriores" }, function () { CX.todas = c.id; pintar(); }) : null,
     el("div", { "class": "msgs" }, c.mensagens.slice(ocultas).map(function (m) {
-      return el("article", { "class": "msg" + (m.minha ? " minha" : "") }, [el("div", { "class": "quem" }, [el("span", { "class": "av", "aria-hidden": "true", text: iniciaisConv(m.nome) }), el("b", { text: m.nome }), el("span", { text: m.quando_rotulo })]), el("div", { "class": "corpo", text: m.corpo }),
-        /* tarefa 19 (revisor, 22/12): a parte pessoal do cliente não fica no painel; ela sabe onde ler tudo */
-        /* usuária de teste (23/12): as mesmas palavras da marca, em letra de texto, separada do que a cliente escreveu */
-        m.parte_pessoal ? el("p", { "class": "nota msg-pessoal", k: "msg-pessoal", text: "Aviso do painel: o trecho pessoal descartado não fica aqui. O e-mail inteiro está no seu Gmail." }) : null]);
+      return el("article", { "class": "msg" + (m.minha ? " minha" : "") }, [el("div", { "class": "quem" }, [el("span", { "class": "av", "aria-hidden": "true", text: iniciaisConv(m.nome) }), el("b", { text: m.nome }), el("span", { text: m.quando_rotulo })]),
+        /* tarefa 19 (revisor, 22/12): a parte pessoal do cliente não fica no painel; ela sabe onde ler tudo. Usuária de teste (23/12):
+           as mesmas palavras da marca, em letra de texto, separada do que a cliente escreveu e antes do texto, onde a caixa da
+           resposta do celular não cobre */
+        m.parte_pessoal ? el("p", { "class": "nota msg-pessoal", k: "msg-pessoal", text: "Aviso do painel: o trecho pessoal descartado não aparece aqui. O e-mail inteiro está no seu Gmail." }) : null,
+        el("div", { "class": "corpo", text: m.corpo })]);
     })),
     c.nao_chamar && !enviada ? el("p", { "class": "nota", k: "conv-sem-resposta", text: "Pediu para não ser chamado: sem resposta por aqui." })
       : enviada ? conversaEnviada(c, proxima, celular) : el("div", { "class": "compor" + (celular ? " compor-preso" : "") }, [

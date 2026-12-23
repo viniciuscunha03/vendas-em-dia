@@ -348,7 +348,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .compor-acoes .quietos{display:flex;gap:var(--e1);margin-left:auto;flex-wrap:wrap}
 .nota{font-size:var(--t-meta);color:var(--suave)}
 .nota.sim{display:flex;gap:6px;align-items:flex-start}
-.nota.msg-pessoal{font-size:var(--t-corpo);color:var(--suave);margin:var(--e2) 0 0;padding-top:var(--e2);border-top:1px solid var(--traco)}
+.nota.msg-pessoal{font-size:var(--t-corpo);color:var(--suave);margin:var(--e2) 0;padding-bottom:var(--e2);border-bottom:1px solid var(--traco)}
 .nota.sim::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--destaque);flex:none;margin-top:.45em}
 
 /* =============================================================== FICHA DO CLIENTE */
