@@ -35,6 +35,9 @@ def rodar(b, largo, falhas):
     pg.click("label.consente")
     pg.click("[data-k=tx-guardar-analisar]")
     pg.wait_for_selector("[data-k=pos-conferir]", timeout=15000)
+    # usuária de teste (23/12): fechado, o campo não parecia editável; agora diz Editar, e aberto a palavra some
+    if pg.inner_text("[data-k=ver-resumo] .rev-editar") != "Editar" or not pg.locator("[data-k=ver-resumo] .rev-editar").is_visible():
+        falhas.append("%s: o campo fechado não diz Editar" % nome)
     pg.click("[data-k=ver-combinados]")
     original = pg.input_value("[data-k=comb-t-1]")
     pg.fill("[data-k=comb-t-0]", "")  # revisor (23/12): com uma linha em branco antes, a recusa diz "combinado 1" e marca a linha certa
@@ -52,13 +55,19 @@ def rodar(b, largo, falhas):
     if pg.inner_text(".pos-main .erro-campo").strip():
         falhas.append("%s: o aviso da parte pessoal ficou depois de corrigir" % nome)
     pg.click("[data-k=ver-resumo]")
+    if pg.locator("[data-k=ver-resumo] .rev-editar").is_visible():
+        falhas.append("%s: o campo aberto ainda diz Editar" % nome)
     t = pg.locator("[data-k=pos-resumo]")
     t.fill(t.input_value() + " Ela contou que está fazendo quimioterapia.")
     pg.click("[data-k=pos-tudo]")
     pg.wait_for_selector("[data-k=pos-pessoal]", timeout=5000)
     txt = pg.inner_text("[data-k=pos-pessoal]")
-    if "Uma parte pessoal saiu do texto" not in txt:
-        falhas.append("%s: a tela Reunião registrada não diz que a parte pessoal saiu: %r" % (nome, txt))
+    # usuária de teste (23/12): a frase diz o campo e não fica miúda (letra do corpo, 16 px)
+    if "Uma parte pessoal saiu de \u201cResumo\u201d" not in txt:
+        falhas.append("%s: a tela Reunião registrada não diz de qual campo a parte pessoal saiu: %r" % (nome, txt))
+    tam = pg.evaluate("getComputedStyle(document.querySelector('[data-k=pos-pessoal]')).fontSize")
+    if tam != "16px":
+        falhas.append("%s: a frase da parte pessoal está miúda: %s" % (nome, tam))
     if "quimioterapia" in pg.evaluate("async () => JSON.stringify(await api('GET', '/api/clientes/1'))"):
         falhas.append("%s: a frase pessoal foi para a ficha" % nome)
     c.close()

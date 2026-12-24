@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PwIGG9QYdhoJbwIyfp3kf3Sf4SIgDpB/4kh2H61qbwE='; style-src 'sha256-OrXEote4vggosjT2/hfUb1dFpR+fCfQpsTSTCweSLAU='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jW/u8MZoHTPVRWrVvRk0Kvq4R1pB5PDGZO0rHh/6jS4='; style-src 'sha256-RNLkCCld46kXYthDBnvbFAIYyAydiWUGN4VCyH78LnM='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -511,14 +511,14 @@ body.arrasto{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .rev + .rev{box-shadow:inset 0 1px 0 var(--traco)}
 .rev-ver{display:grid;grid-template-columns:1fr auto;gap:2px var(--e3);width:100%;padding:var(--e3) var(--e3) var(--e3) var(--e4);min-height:56px;text-align:left;align-items:start}
 .rev-ver > .rev-rot,.rev-ver > .rev-val,.rev-ver > .nota{grid-column:1}
-.rev-ver > svg{grid-column:2;grid-row:1 / span 2;align-self:center;color:var(--suave);transition:transform var(--rapido)}
+.rev-ver > .rev-editar{grid-column:2;grid-row:1;align-self:center;display:flex;gap:var(--e1);align-items:center;color:var(--destaque);font-size:var(--t-meta);font-weight:var(--p-forte)}
 .rev-rot{font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--suave);display:flex;gap:var(--e2);align-items:center}
 .rev-val{font-size:var(--t-corpo);white-space:pre-line;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere}
 .rev-val b{font-weight:var(--p-medio)}
 .rev-val.vazio-campo{color:var(--suave);font-style:italic;padding:0}
 .rev.aberto .rev-ver{background:var(--toque)}
 .rev.aberto .rev-ver .rev-val{display:none}
-.rev.aberto .rev-ver > svg{transform:rotate(180deg)}
+.rev.aberto .rev-ver > .rev-editar{visibility:hidden}
 .rev-edita{display:grid;gap:var(--e2);padding:var(--e2) var(--e4) var(--e3);animation:abre var(--medio) ease-out}
 @keyframes abre{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .rev-edita .fila{justify-content:space-between}
@@ -1341,6 +1341,8 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
 .pt-trava{background:var(--aviso-fundo);color:var(--tinta);border-radius:calc(var(--raio) - 4px);padding:var(--e2) var(--e3)}
 .pt-trava ul{margin:var(--e1) 0 0 var(--e4)}
 .pt-aviso{color:var(--aviso)}
+.pos-pessoal{display:flex;gap:var(--e2);align-items:flex-start;color:var(--aviso);font-size:var(--t-corpo)}
+.pos-pessoal svg{flex:none;margin-top:2px}
 @media (max-width:899px){
   .pt-item{grid-template-columns:104px minmax(0,1fr) auto;grid-template-areas:"nome nome nome" "qtd valor tirar"}
   .pt-nome{grid-area:nome}
@@ -3105,7 +3107,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       transcricao: !!t, proposta_livre: primeiroLivre(maisDias(hoje(), 7), 45), criados: todos("combinados", function (k) { return k.evento_id === id; }, porChaves("id")).map(combT), conferencia: conf, proximo_passo: cid ? proximoDoCliente(um("contatos", cid))[0] : "", rascunho_id: rascunhoDoCliente(cid) };
   }
   function posConfirmar(id, b) {
-    var d = pos(id), ev = um("eventos", id), cid = d.cliente ? d.cliente.id : null, n = d.negocio, campos = b.campos || {}, pessoalPos = 0;
+    var d = pos(id), ev = um("eventos", id), cid = d.cliente ? d.cliente.id : null, n = d.negocio, campos = b.campos || {}, pessoalPos = 0, pessoalCampos = [];
     var quais = (b.quais || []).filter(function (q) { return CAMPOS_POS.indexOf(q) >= 0; });
     if (!quais.length) throw new Erro("Nada para confirmar.");
     if (d.conferencia && !d.conferencia.bate && quais.length > 1) throw new Erro("A análise não bate com a conversa colada. Confira e confirme campo por campo.");
@@ -3126,6 +3128,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
         if (q === "resumo" || q === "quer" || q === "objecoes") {
           var texto = limpo(v, 3000, true, { resumo: "resumo", quer: "o que o cliente quer", objecoes: "objeções" }[q]);
           var lp = SENSIVEL.texto(texto); texto = lp[0]; pessoalPos += lp[1];  /* tarefa 19, etapa 6 */
+          if (lp[1]) pessoalCampos.push({ resumo: "Resumo", quer: "O que o cliente quer", objecoes: "Objeções" }[q]);  /* igual ao servidor (usuária de teste, 23/12) */
           novaAtividade(q === "resumo" ? "reuniao" : "anotacao", { resumo: ev.titulo, quer: "O que o cliente quer", objecoes: "Objeções" }[q], texto, cid, nid, { origem: origem, externos: { google_event_id: ev.google_event_id, quando: ev.inicio.slice(0, 16) } });  /* com a data da reunião (igual ao servidor) */
         } else if (q === "combinados") {
           if (!Array.isArray(v)) throw new Erro("Combinados inválidos.");
@@ -3168,7 +3171,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     if (semRascunho) msg += ". Sem rascunho de e-mail: pediu para não ser chamado";
     if (cumprir && !b.encerrar) msg += ". O próximo passo da ficha continua: " + cumprir.texto;
     var r = { ok: true, mensagem: msg, desfazer: true, gravados: Object.keys(ja).sort(),
-      criado: Object.assign({ tarefas: cr.tarefas, eventos: cr.eventos, cobrancas: cr.cobrancas, frase: frase }, cr.proxima ? { proxima: cr.proxima } : {}), ficha_entrou: levado ? levado.entrou : [], pessoal: !!pessoalPos };
+      criado: Object.assign({ tarefas: cr.tarefas, eventos: cr.eventos, cobrancas: cr.cobrancas, frase: frase }, cr.proxima ? { proxima: cr.proxima } : {}), ficha_entrou: levado ? levado.entrou : [], pessoal: !!pessoalPos, pessoal_campos: pessoalCampos };
     if (cumprir) r.cumprir = cumprir;
     return r;
   }
@@ -7856,6 +7859,12 @@ function somarCriado(id, antes, agora) {
   return t;
 }
 var PASSO_POS = null, CRIADO_POS = null, DESFAZ_POS = null, PESSOAL_POS = null;
+/* usuária de teste (23/12): a frase diz de qual campo a parte pessoal saiu, e não fica miúda */
+function frasePessoalPos(campos) {
+  var c = (campos || []).map(function (x) { return "\u201c" + x + "\u201d"; });
+  var onde = c.length > 1 ? " de " + c.slice(0, -1).join(", ") + " e " + c[c.length - 1] : c.length ? " de " + c[0] : " do texto";
+  return "Uma parte pessoal saiu" + onde + ": o painel não guarda dado sensível. Confira se o que é de negócio ficou.";
+}
 /* usuária de teste (23/12): corrigiu o combinado e o aviso vermelho da parte pessoal continuou; ao escrever, ele sai */
 document.addEventListener("input", function () {
   var e = document.querySelector(".pos-main .erro-campo");
@@ -7970,7 +7979,8 @@ TELAS.pos = function (args) {
         DESFAZ_POS = { caminho: "/api/pos/" + id + "/confirmar", criado: CRIADO_POS, passo: PASSO_POS };
         if (x.criado && x.criado.frase) CRIADO_POS = somarCriado(id, antes, x.criado);
         if (pend.indexOf("tarefa") >= 0) PASSO_POS = x.cumprir && r.cliente ? { id: id, cid: r.cliente.id, texto: x.cumprir.texto, depois: x.cumprir.depois } : null;
-        if (x.pessoal) PESSOAL_POS = id;  /* usuária de teste (23/12): na tela Reunião registrada o aviso sumia, e o resumo saía cortado calado */
+        /* usuária de teste (23/12): na tela Reunião registrada o aviso sumia, e o resumo saía cortado calado; depois, a frase não dizia o campo */
+        if (x.pessoal) PESSOAL_POS = { id: id, campos: (PESSOAL_POS && PESSOAL_POS.id === id ? PESSOAL_POS.campos : []).concat((x.pessoal_campos || []).filter(function (c) { return !PESSOAL_POS || PESSOAL_POS.id !== id || PESSOAL_POS.campos.indexOf(c) < 0; })) };
         if (x.ficha_entrou && x.ficha_entrou.length && r.cliente) FICHA_ENTROU = { cid: r.cliente.id, itens: x.ficha_entrou };  /* Ver ficha mostra o que entrou */
         avisar(x.mensagem, x.desfazer);
         /* usuária de teste (16/12): o Falta levar para a ficha está no alto, e a tela ficava embaixo */
@@ -8066,7 +8076,9 @@ TELAS.pos = function (args) {
       var ver = feito
         ? el("div", { "class": "rev-ver" }, [rot, val])
         : el("button", { type: "button", "class": "rev-ver", k: "ver-" + k, "aria-expanded": aberto ? "true" : "false", "aria-controls": "edita-" + k,
-            on: { click: function () { alternar(edita.hidden); } } }, [rot, val, icone("baixo", 18), nota]);
+            on: { click: function () { alternar(edita.hidden); } } }, [rot, val,
+              /* usuária de teste (23/12): fechado, o campo não parecia editável; a palavra Editar diz que dá para mudar */
+              el("span", { "class": "rev-editar", "aria-hidden": "true", text: "Editar" }), nota]);
       lista.hidden = aberto;
       li = el("li", { "class": "rev" + (feito ? " gravado" : "") + (aberto ? " aberto" : ""), "data-campo": k }, [ver, feito ? null : lista, feito ? null : edita]);
       mostrarDepois.push(mostrar);
@@ -8098,7 +8110,7 @@ TELAS.pos = function (args) {
       if (nadaMarcado) fichaFalta = el("details", { "class": "dobra levar-depois" }, [el("summary", { k: "pos-levar-depois" }, "Levar algo para a ficha"), fichaFalta]);
       return [cab, el("main", { "class": "pos-main" }, [el("div", { "class": "feito-tela", role: "status" }, [el("span", { "class": "marca-ok", "aria-hidden": "true" }, icone("check", 22)),
         el("b", { text: "Reunião registrada" }), el("span", { "class": "nota", text: (frase ? "Criado: " + frase + "." : "O registro está na ficha do cliente.") + (rascunho ? " O e-mail ficou guardado, sem enviar." : "") }),
-        PESSOAL_POS === id ? el("span", { "class": "nota", k: "pos-pessoal", text: "Uma parte pessoal saiu do texto: o painel não guarda dado sensível." }) : null,
+        PESSOAL_POS && PESSOAL_POS.id === id ? el("p", { "class": "pos-pessoal", k: "pos-pessoal" }, [icone("alerta", 18), el("span", { text: frasePessoalPos(PESSOAL_POS.campos) })]) : null,
         fichaFalta ? el("p", { "class": "falta-ficha", k: "pos-falta-ficha" }, [el("b", { text: nadaMarcado ? "Na ficha ficou só o registro da reunião" : "Falta levar para a ficha" }),
           el("span", { text: (falta.length ? (falta.length > 1 ? falta.slice(0, -1).join(", ") + " e " + falta[falta.length - 1] : falta[0]).replace(/^./, function (c) { return nadaMarcado ? "Ficaram de fora: " + c : c.toUpperCase(); }) + ". " : "")
             + (nadaMarcado ? "" : "Confira logo abaixo o que vai.") }),

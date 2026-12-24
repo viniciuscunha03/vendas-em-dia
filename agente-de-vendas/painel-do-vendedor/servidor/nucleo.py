@@ -3184,7 +3184,7 @@ class Painel(Reunioes):
             if not quais:
                 self.exigir_pode_chamar(self.reg.um("contatos", cid))
         hoje = self.hoje()
-        criado, cumprir, pessoal = {"tarefas": 0, "eventos": 0, "cobrancas": []}, None, 0
+        criado, cumprir, pessoal, pessoal_campos = {"tarefas": 0, "eventos": 0, "cobrancas": []}, None, 0, []
         # a reunião de outro dia saía da lista ao ser registrada e não contava no Feito (usuária de teste, 17/12)
         with self.reg.grupo("Reunião registrada"), self._feito_fica_no_dia():
             for q in quais:
@@ -3193,6 +3193,8 @@ class Painel(Reunioes):
                     texto = u.limpo(v, 3000, True, {"resumo": "resumo", "quer": "o que o cliente quer", "objecoes": "objeções"}[q])
                     texto, n_ = sensivel.limpar_texto(texto)  # tarefa 19, etapa 6: o que ela editou também passa pelo filtro
                     pessoal += n_
+                    if n_:  # usuária de teste (23/12): a tela diz de qual campo a parte pessoal saiu
+                        pessoal_campos.append({"resumo": "Resumo", "quer": "O que o cliente quer", "objecoes": "Objeções"}[q])
                     titulo = {"resumo": ev["titulo"], "quer": "O que o cliente quer", "objecoes": "Objeções"}[q]
                     # sessão das 04h de 12/12 (usuária de teste: "a ligação foi em 03/12 e a ficha diz 07/12"): o registro
                     # entra na linha do tempo com a data e a hora da reunião, como no Levar para a ficha
@@ -3263,7 +3265,7 @@ class Painel(Reunioes):
         if cumprir and not corpo.get("encerrar"):  # na tela Reunião registrada, a pergunta já diz
             msg += ". O próximo passo da ficha continua: " + cumprir["texto"]
         r = {"ok": True, "mensagem": msg, "desfazer": True, "gravados": sorted(ja), "criado": dict(criado, frase=frase),
-             "ficha_entrou": levado["entrou"] if levado else [], "pessoal": bool(pessoal)}
+             "ficha_entrou": levado["entrou"] if levado else [], "pessoal": bool(pessoal), "pessoal_campos": pessoal_campos}
         return dict(r, cumprir=cumprir) if cumprir else r
 
     def _passo_que_a_reuniao_nao_resolveu(self, cid, novo, ficha):

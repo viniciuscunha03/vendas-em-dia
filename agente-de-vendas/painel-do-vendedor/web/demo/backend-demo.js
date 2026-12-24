@@ -1731,7 +1731,7 @@
       transcricao: !!t, proposta_livre: primeiroLivre(maisDias(hoje(), 7), 45), criados: todos("combinados", function (k) { return k.evento_id === id; }, porChaves("id")).map(combT), conferencia: conf, proximo_passo: cid ? proximoDoCliente(um("contatos", cid))[0] : "", rascunho_id: rascunhoDoCliente(cid) };
   }
   function posConfirmar(id, b) {
-    var d = pos(id), ev = um("eventos", id), cid = d.cliente ? d.cliente.id : null, n = d.negocio, campos = b.campos || {}, pessoalPos = 0;
+    var d = pos(id), ev = um("eventos", id), cid = d.cliente ? d.cliente.id : null, n = d.negocio, campos = b.campos || {}, pessoalPos = 0, pessoalCampos = [];
     var quais = (b.quais || []).filter(function (q) { return CAMPOS_POS.indexOf(q) >= 0; });
     if (!quais.length) throw new Erro("Nada para confirmar.");
     if (d.conferencia && !d.conferencia.bate && quais.length > 1) throw new Erro("A análise não bate com a conversa colada. Confira e confirme campo por campo.");
@@ -1752,6 +1752,7 @@
         if (q === "resumo" || q === "quer" || q === "objecoes") {
           var texto = limpo(v, 3000, true, { resumo: "resumo", quer: "o que o cliente quer", objecoes: "objeções" }[q]);
           var lp = SENSIVEL.texto(texto); texto = lp[0]; pessoalPos += lp[1];  /* tarefa 19, etapa 6 */
+          if (lp[1]) pessoalCampos.push({ resumo: "Resumo", quer: "O que o cliente quer", objecoes: "Objeções" }[q]);  /* igual ao servidor (usuária de teste, 23/12) */
           novaAtividade(q === "resumo" ? "reuniao" : "anotacao", { resumo: ev.titulo, quer: "O que o cliente quer", objecoes: "Objeções" }[q], texto, cid, nid, { origem: origem, externos: { google_event_id: ev.google_event_id, quando: ev.inicio.slice(0, 16) } });  /* com a data da reunião (igual ao servidor) */
         } else if (q === "combinados") {
           if (!Array.isArray(v)) throw new Erro("Combinados inválidos.");
@@ -1794,7 +1795,7 @@
     if (semRascunho) msg += ". Sem rascunho de e-mail: pediu para não ser chamado";
     if (cumprir && !b.encerrar) msg += ". O próximo passo da ficha continua: " + cumprir.texto;
     var r = { ok: true, mensagem: msg, desfazer: true, gravados: Object.keys(ja).sort(),
-      criado: Object.assign({ tarefas: cr.tarefas, eventos: cr.eventos, cobrancas: cr.cobrancas, frase: frase }, cr.proxima ? { proxima: cr.proxima } : {}), ficha_entrou: levado ? levado.entrou : [], pessoal: !!pessoalPos };
+      criado: Object.assign({ tarefas: cr.tarefas, eventos: cr.eventos, cobrancas: cr.cobrancas, frase: frase }, cr.proxima ? { proxima: cr.proxima } : {}), ficha_entrou: levado ? levado.entrou : [], pessoal: !!pessoalPos, pessoal_campos: pessoalCampos };
     if (cumprir) r.cumprir = cumprir;
     return r;
   }

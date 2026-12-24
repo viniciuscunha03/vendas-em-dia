@@ -43,6 +43,7 @@ class TestReuniaoSemPessoal(unittest.TestCase):
         self.assertEqual(r[4]["status"], 200, r[4])
         self.assertIn("Uma parte pessoal saiu do texto", r[4]["dados"]["mensagem"])
         self.assertTrue(r[4]["dados"]["pessoal"])
+        self.assertEqual(r[4]["dados"]["pessoal_campos"], ["Resumo"])  # usuária de teste (23/12): a tela diz de qual campo saiu
         linha = json.dumps(r[5]["dados"]["linha"], ensure_ascii=False)
         self.assertNotIn("quimioterapia", linha)
         self.assertNotIn("cirurgia", json.dumps(r[5]["dados"], ensure_ascii=False))

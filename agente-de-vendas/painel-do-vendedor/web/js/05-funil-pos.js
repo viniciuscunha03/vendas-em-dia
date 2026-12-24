@@ -265,6 +265,12 @@ function somarCriado(id, antes, agora) {
   return t;
 }
 var PASSO_POS = null, CRIADO_POS = null, DESFAZ_POS = null, PESSOAL_POS = null;
+/* usuária de teste (23/12): a frase diz de qual campo a parte pessoal saiu, e não fica miúda */
+function frasePessoalPos(campos) {
+  var c = (campos || []).map(function (x) { return "\u201c" + x + "\u201d"; });
+  var onde = c.length > 1 ? " de " + c.slice(0, -1).join(", ") + " e " + c[c.length - 1] : c.length ? " de " + c[0] : " do texto";
+  return "Uma parte pessoal saiu" + onde + ": o painel não guarda dado sensível. Confira se o que é de negócio ficou.";
+}
 /* usuária de teste (23/12): corrigiu o combinado e o aviso vermelho da parte pessoal continuou; ao escrever, ele sai */
 document.addEventListener("input", function () {
   var e = document.querySelector(".pos-main .erro-campo");
@@ -379,7 +385,8 @@ TELAS.pos = function (args) {
         DESFAZ_POS = { caminho: "/api/pos/" + id + "/confirmar", criado: CRIADO_POS, passo: PASSO_POS };
         if (x.criado && x.criado.frase) CRIADO_POS = somarCriado(id, antes, x.criado);
         if (pend.indexOf("tarefa") >= 0) PASSO_POS = x.cumprir && r.cliente ? { id: id, cid: r.cliente.id, texto: x.cumprir.texto, depois: x.cumprir.depois } : null;
-        if (x.pessoal) PESSOAL_POS = id;  /* usuária de teste (23/12): na tela Reunião registrada o aviso sumia, e o resumo saía cortado calado */
+        /* usuária de teste (23/12): na tela Reunião registrada o aviso sumia, e o resumo saía cortado calado; depois, a frase não dizia o campo */
+        if (x.pessoal) PESSOAL_POS = { id: id, campos: (PESSOAL_POS && PESSOAL_POS.id === id ? PESSOAL_POS.campos : []).concat((x.pessoal_campos || []).filter(function (c) { return !PESSOAL_POS || PESSOAL_POS.id !== id || PESSOAL_POS.campos.indexOf(c) < 0; })) };
         if (x.ficha_entrou && x.ficha_entrou.length && r.cliente) FICHA_ENTROU = { cid: r.cliente.id, itens: x.ficha_entrou };  /* Ver ficha mostra o que entrou */
         avisar(x.mensagem, x.desfazer);
         /* usuária de teste (16/12): o Falta levar para a ficha está no alto, e a tela ficava embaixo */
@@ -475,7 +482,9 @@ TELAS.pos = function (args) {
       var ver = feito
         ? el("div", { "class": "rev-ver" }, [rot, val])
         : el("button", { type: "button", "class": "rev-ver", k: "ver-" + k, "aria-expanded": aberto ? "true" : "false", "aria-controls": "edita-" + k,
-            on: { click: function () { alternar(edita.hidden); } } }, [rot, val, icone("baixo", 18), nota]);
+            on: { click: function () { alternar(edita.hidden); } } }, [rot, val,
+              /* usuária de teste (23/12): fechado, o campo não parecia editável; a palavra Editar diz que dá para mudar */
+              el("span", { "class": "rev-editar", "aria-hidden": "true", text: "Editar" }), nota]);
       lista.hidden = aberto;
       li = el("li", { "class": "rev" + (feito ? " gravado" : "") + (aberto ? " aberto" : ""), "data-campo": k }, [ver, feito ? null : lista, feito ? null : edita]);
       mostrarDepois.push(mostrar);
@@ -507,7 +516,7 @@ TELAS.pos = function (args) {
       if (nadaMarcado) fichaFalta = el("details", { "class": "dobra levar-depois" }, [el("summary", { k: "pos-levar-depois" }, "Levar algo para a ficha"), fichaFalta]);
       return [cab, el("main", { "class": "pos-main" }, [el("div", { "class": "feito-tela", role: "status" }, [el("span", { "class": "marca-ok", "aria-hidden": "true" }, icone("check", 22)),
         el("b", { text: "Reunião registrada" }), el("span", { "class": "nota", text: (frase ? "Criado: " + frase + "." : "O registro está na ficha do cliente.") + (rascunho ? " O e-mail ficou guardado, sem enviar." : "") }),
-        PESSOAL_POS === id ? el("span", { "class": "nota", k: "pos-pessoal", text: "Uma parte pessoal saiu do texto: o painel não guarda dado sensível." }) : null,
+        PESSOAL_POS && PESSOAL_POS.id === id ? el("p", { "class": "pos-pessoal", k: "pos-pessoal" }, [icone("alerta", 18), el("span", { text: frasePessoalPos(PESSOAL_POS.campos) })]) : null,
         fichaFalta ? el("p", { "class": "falta-ficha", k: "pos-falta-ficha" }, [el("b", { text: nadaMarcado ? "Na ficha ficou só o registro da reunião" : "Falta levar para a ficha" }),
           el("span", { text: (falta.length ? (falta.length > 1 ? falta.slice(0, -1).join(", ") + " e " + falta[falta.length - 1] : falta[0]).replace(/^./, function (c) { return nadaMarcado ? "Ficaram de fora: " + c : c.toUpperCase(); }) + ". " : "")
             + (nadaMarcado ? "" : "Confira logo abaixo o que vai.") }),
