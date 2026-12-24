@@ -1467,7 +1467,7 @@ class Painel(Reunioes):
             self.reg.atualizar("atividades", igual["id"], {"feito": 1})
             self.tarefa_mudou(igual["id"], True)
         # usuária de teste (24/12, nota 3): o retorno saía calado e, ao anotar "ligar na sexta", ela não sabia por que o botão dizia Marcar
-        return ". Retorno de %s cumprido: %s. Sem próximo passo marcado" % (u.ddmm(data), (passo or "sem descrição").rstrip(". "))
+        return ". Retorno de %s cumprido: %s. Sem próximo passo marcado" % (u.ddmm(data), re.sub(r"[.\s]+$", "", passo or "sem descrição"))
 
     def _guardar_retorno(self, c, data, igual):
         saiu = self.reg.plano(self.hoje(), "retornos_feitos", {})
@@ -1761,7 +1761,7 @@ class Painel(Reunioes):
                 troca = self._proposta_substituida(cli)
                 self._proposta_enviada(cli, cv["proposta_centavos"], cv["id"])
         r = {"ok": True, "mensagem": ("E-mail enviado (simulação)" if self.con["email"].estado == "simulado" else "E-mail enviado")
-             + (". Ela ficou no lugar da proposta em aberto: " + troca if troca else "") + (AVISO_EMAIL if pessoal else ""), "desfazer": True}
+             + (". A proposta nova ficou no lugar da que estava em aberto: " + troca if troca else "") + (AVISO_EMAIL if pessoal else ""), "desfazer": True}
         # usuária de teste (18/12): mandar a proposta não resolve o atraso; a pergunta do próximo passo não cabe aqui
         passo = self._passo_vencido(cli) if cli and cv["origem"] != "proposta" else ""
         return dict(r, cumprir={"passo": True, "texto": passo}) if passo else r
@@ -1775,6 +1775,7 @@ class Painel(Reunioes):
         etapa = "Oferta enviada" if funil == "consumidor" else "Proposta enviada"
         valor = centavos / 100  # o total do e-mail que saiu, não o do rascunho de agora (revisor, 18/12)
         n = self._negocio_da_nova_proposta(cid)
+        trocou = bool(n) and n["etapa"] in ("Proposta enviada", "Oferta enviada")
         if n:
             self.reg.atualizar("negocios", n["id"], {"valor": valor, "etapa": etapa, "etapa_desde": self.hoje()})
             nid = n["id"]
@@ -1799,7 +1800,8 @@ class Painel(Reunioes):
         # descoberta de 16/12 (revisor, 18/12): enviada, o "Enviar a proposta" some e o próximo contato fica marcado
         passo = self.proximo_do_cliente(c)[0] or ""
         # usuária de teste (19/12): "Mandar a tabela nova" da Rita também se cumpre com a proposta
-        if re.match(r"\s*(enviar|mandar)\b.*\b(proposta|tabela|or[cç]amento)", passo, re.I):
+        # usuária de teste (24/12): a proposta nova ficou no lugar da antiga e a ficha seguia com "Cobrar resposta da proposta"
+        if re.match(r"\s*(enviar|mandar)\b.*\b(proposta|tabela|or[cç]amento)", passo, re.I) or (trocou and re.search(r"\bproposta\b", passo, re.I)):
             self.mudar_proximo_do_cliente(cid, "Acompanhar a proposta de " + u.ddmm(self.hoje()), u.mais_dias(self.hoje(), self.regras["dias_proposta_aberta"]))
 
     def _negocio_da_nova_proposta(self, cid):

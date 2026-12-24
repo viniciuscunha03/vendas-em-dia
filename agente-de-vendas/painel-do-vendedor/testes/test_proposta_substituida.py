@@ -21,7 +21,7 @@ class TestPropostaSubstituida(unittest.TestCase):
     def test_montagem_e_envio_dizem_qual_sai_do_lugar(self):
         r = caminho(py_passos)
         self.assertEqual(r[2]["substitui"], "Embalagens para delivery, de R$ 3.120,00")
-        self.assertEqual(r[5]["mensagem"], "E-mail enviado (simulação). Ela ficou no lugar da proposta em aberto: Embalagens para delivery, de R$ 3.120,00")
+        self.assertEqual(r[5]["mensagem"], "E-mail enviado (simulação). A proposta nova ficou no lugar da que estava em aberto: Embalagens para delivery, de R$ 3.120,00")
         do3 = [x["situacao"] for x in r[6]["esperando"] + r[6]["respondeu"] if x["contato_id"] == 3]
         self.assertEqual(len(do3), 1)
         self.assertTrue(do3[0].startswith("Enviada hoje"), do3)
@@ -52,3 +52,14 @@ class TestRetornoCumpridoNoAviso(unittest.TestCase):
         py, js = py_passos(self.PASSOS)[0]["mensagem"], js_passos(self.PASSOS)[0]["mensagem"]
         self.assertIn("Retorno de 01/12 cumprido: Chamar no começo de dezembro como ela pediu.", py)
         self.assertEqual(js, py)
+
+
+class TestPassoDaAntiga(unittest.TestCase):
+    """Usuária de teste (24/12): depois da proposta nova, a ficha do Bistrô seguia com "Cobrar resposta da proposta de delivery"."""
+    def test_passo_da_antiga_vira_acompanhar_a_nova(self):
+        r = caminho(py_passos)
+        f = py_passos(ANTES + [["POST", "/api/caixa/%d/enviar" % r[4]["conversa_id"], {"corpo": "Segue a proposta."}], ["GET", "/api/clientes/3"]])[-1]
+        self.assertEqual((f["proximo_passo"], f["proximo_data"]), ("Acompanhar a proposta de 07/12", "2026-12-14"))
+        if shutil.which("node"):
+            j = js_passos(ANTES + [["POST", "/api/caixa/%d/enviar" % r[4]["conversa_id"], {"corpo": "Segue a proposta."}], ["GET", "/api/clientes/3"]])[-1]
+            self.assertEqual((j["proximo_passo"], j["proximo_data"]), (f["proximo_passo"], f["proximo_data"]))

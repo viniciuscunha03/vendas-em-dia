@@ -1108,7 +1108,7 @@
       var s = achar("sugestoes", { chave: "resposta_email:conversa:" + cv.id }); if (s) atualizar("sugestoes", s.id, { estado: "confirmada" });
       if (cv.origem === "proposta" && cli) { troca = propostaSubstituida(cli); propostaEnviada(cli, cv.proposta_centavos, cv.id); }
     });
-    var r = { ok: true, mensagem: "E-mail enviado (simulação)" + (troca ? ". Ela ficou no lugar da proposta em aberto: " + troca : "") + (lt[1] ? AVISO_EMAIL : ""), desfazer: true }, passo = cli && cv.origem !== "proposta" ? passoVencido(cli) : "";
+    var r = { ok: true, mensagem: "E-mail enviado (simulação)" + (troca ? ". A proposta nova ficou no lugar da que estava em aberto: " + troca : "") + (lt[1] ? AVISO_EMAIL : ""), desfazer: true }, passo = cli && cv.origem !== "proposta" ? passoVencido(cli) : "";
     return passo ? Object.assign(r, { cumprir: { passo: true, texto: passo } }) : r;
   }
   function ligarConversa(id, c) {
@@ -3188,7 +3188,7 @@
   function propostaEnviada(cid, centavos, conversaId) {  /* igual a nucleo._proposta_enviada */
     var c = um("contatos", cid);
     var funil = FUNIS[c.roteiro] ? c.roteiro : "lojistas", etapa = funil === "consumidor" ? "Oferta enviada" : "Proposta enviada", valor = centavos / 100;
-    var n = negocioDaNovaProposta(cid);
+    var n = negocioDaNovaProposta(cid), trocou = !!n && (n.etapa === "Proposta enviada" || n.etapa === "Oferta enviada");
     if (n) {
       atualizar("negocios", n.id, { valor: valor, etapa: etapa, etapa_desde: hoje() });
       var nid = n.id;
@@ -3204,7 +3204,7 @@
     });
     if (["Parado", "Novo contato", "Em conversa", "Em atendimento"].indexOf(c.etapa) >= 0) atualizar("contatos", cid, { etapa: etapa });  /* igual ao servidor: só quem ainda não comprava */
     var passo = proximoDoCliente(um("contatos", cid))[0] || "";  /* igual ao servidor: o "Enviar a proposta" some */
-    if (/^\s*(enviar|mandar)\b.*\b(proposta|tabela|or[cç]amento)/i.test(passo)) mudarProximoDoCliente(cid, "Acompanhar a proposta de " + ddmm(hoje()), maisDias(hoje(), REGRAS.dias_proposta_aberta));
+    if (/^\s*(enviar|mandar)\b.*\b(proposta|tabela|or[cç]amento)/i.test(passo) || (trocou && /(^|[^\wÀ-ú])proposta($|[^\wÀ-ú])/i.test(passo))) mudarProximoDoCliente(cid, "Acompanhar a proposta de " + ddmm(hoje()), maisDias(hoje(), REGRAS.dias_proposta_aberta));
   }
   function propostaDaFicha(cid) {  /* igual a nucleo._proposta_da_ficha */
     var rasc = pref("proposta:" + cid, null), enviada = "", valor = 0;

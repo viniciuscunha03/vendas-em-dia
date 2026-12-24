@@ -94,7 +94,9 @@ function botaoAnotarNoAviso(aid, nome) {
   var t = document.getElementById("torrada");
   if (!t || t.hidden) return;
   clearTimeout(TORRADA_T);
-  TORRADA_T = setTimeout(function () { t.hidden = true; proximaDica(); }, 7000);
+  /* usuária de teste (24/12): com o retorno cumprido, o aviso ficou longo e sumia em 7 s; a mesma conta do avisar */
+  var sp = t.querySelector("span");
+  TORRADA_T = setTimeout(function () { t.hidden = true; proximaDica(); }, Math.min(15000, Math.max(7000, (sp ? sp.textContent.length : 0) * 70)));
   t.appendChild(el("button", { type: "button", k: "aviso-anotar", on: { click: function () { t.hidden = true; folhaAnotarConversa(aid, nome); } } }, "Anotar a conversa"));
 }
 /* usuária de teste (22/12): anotou "ligar na sexta" e o aviso não oferecia marcar essa data. Um toque marca o retorno */
