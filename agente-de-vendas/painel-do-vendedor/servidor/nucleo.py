@@ -3,6 +3,7 @@
 A mesma lógica existe em JavaScript em web/backend-demo.js, para a demonstração que abre sem servidor.
 Os dois devolvem o mesmo formato (conferido por testes/test_paridade.py).
 """
+import hashlib
 import json
 import math
 import re
@@ -106,6 +107,11 @@ PEDIR_NOTA_DE, PEDIR_NOTA_ATE = 3, 7
 INTERVALO_PESQUISA_DIAS = 90  # pedido da nota: uma vez a cada três meses por cliente (documento do produto, achado 10)
 PRAZO_CURTO = " horas"  # passo com prazo em horas (ex.: "até 48 horas") abre os retornos de hoje
 GRUPOS_CAIXA = [("precisa", "Precisa de resposta"), ("aguardando", "Aguardando cliente"), ("outros", "Outros")]
+
+
+def _marca(texto):
+    """Marca de uma via só do texto inteiro de um e-mail enviado, para comparar sem guardar o texto."""
+    return hashlib.sha256(texto.encode("utf-8")).hexdigest()
 
 
 def e_contato(a):
@@ -382,6 +388,9 @@ class Painel(Reunioes):
         self.f = ficticios
         self.cfg = config
         self.demo = demo
+        # tarefa 19, etapa 7: a marca do texto inteiro de cada e-mail enviado (sha256), só na memória do programa, nunca gravada;
+        # serve para não barrar como igual um e-mail que só muda na parte pessoal
+        self._marca_enviado = {}
         try:  # base de clientes que simula o CRM (tarefa 15); sem ela, as telas seguem só com o registro
             from conectores.simulado_crm_planilhas import Adaptador as _Crm
             self.crm = _Crm().resumo_por_email(ficticios.get("registro"))
@@ -1732,9 +1741,10 @@ class Painel(Reunioes):
             self.exigir_pode_chamar(trava)
         if not u.endereco(cv["outro_email"]):
             raise Erro("Esta conversa está sem endereço de e-mail.")
-        self._exigir_email_novo([cv], guardado)
+        self._exigir_email_novo([cv], guardado, texto)
         with self.reg.grupo("E-mail enviado"):
             env = self.con["email"].enviar(cv["gmail_thread_id"], cv["outro_email"], "Re: " + cv["assunto"], texto, self.agora())
+            self._marca_enviado[env["id"]] = _marca(texto)
             self.reg.compensar("email", "desfazer_envio", {"mensagem_id": env["id"]})
             self.reg.inserir("mensagens", {"conversa_id": cv["id"], "externo_id": env["id"], "de": self.eu, "nome": self.vendedor,
                                            "quando": self.agora(), "corpo": guardado, "minha": 1})
@@ -2657,10 +2667,11 @@ class Painel(Reunioes):
         assunto = u.limpo(corpo.get("assunto"), 160, True, "assunto")
         texto = u.limpo(corpo.get("corpo"), 5000, True, "texto do e-mail")
         guardado, pessoal = sensivel.limpar_texto(texto)  # tarefa 19, etapa 4: o e-mail sai inteiro; a cópia guardada, não
-        self._exigir_email_novo(self.reg.todos("conversas", "lower(outro_email)=? AND assunto=?", (c["email"].lower(), assunto)), guardado)
+        self._exigir_email_novo(self.reg.todos("conversas", "lower(outro_email)=? AND assunto=?", (c["email"].lower(), assunto)), guardado, texto)
         with self.reg.grupo("E-mail enviado"), self._feito_fica_no_dia():
             self._contato_novo(cid)
             env = self.con["email"].enviar("", c["email"], assunto, texto, self.agora())
+            self._marca_enviado[env["id"]] = _marca(texto)
             self.reg.compensar("email", "desfazer_envio", {"mensagem_id": env["id"]})
             cvid = self.reg.inserir("conversas", {"gmail_thread_id": env["thread_id"], "assunto": assunto, "categoria": "principal",
                                                   "estado": "aguardando", "ultima_em": self.agora(), "outro_nome": c["nome"],
@@ -2677,7 +2688,7 @@ class Painel(Reunioes):
         mail = self.con["email"]
         return mail.falhas_de_envio() if getattr(mail, "estado", "") == "real" else []
 
-    def _exigir_email_novo(self, conversas, texto):
+    def _exigir_email_novo(self, conversas, texto, inteiro=None):
         """Descoberta de 16/12, defeito 2: dois envios iguais seguidos saíam os dois. O mesmo texto, no mesmo dia e assunto,
         não sai duas vezes seguidas. Pode se o cliente escreveu no meio, se o envio foi desfeito ou se o e-mail não saiu
         (revisor, 16/12). Igual na demonstração (exigirEmailNovo)."""
@@ -2685,6 +2696,11 @@ class Painel(Reunioes):
         for cv in conversas:
             for m in self.reg.todos("mensagens", "conversa_id=?", (cv["id"],), "quando, id")[-1:]:
                 if m["minha"] and m["corpo"] == texto and m["quando"][:10] == self.hoje() and m["externo_id"] not in falhou:
+                    # auditor e revisor (22/12): dois e-mails que só mudam na parte pessoal tinham a mesma cópia guardada e o
+                    # segundo era barrado; vale a marca do texto inteiro, se o programa ainda a tem
+                    antes = self._marca_enviado.get(m["externo_id"])
+                    if inteiro is not None and antes and antes != _marca(inteiro):
+                        continue
                     raise Erro("Este e-mail já foi enviado hoje às %s. Para mandar outro, mude o texto." % m["quando"][11:16], 409)
 
     def _com_passo(self, cid, r):

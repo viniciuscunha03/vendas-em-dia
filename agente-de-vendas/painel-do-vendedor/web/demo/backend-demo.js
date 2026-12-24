@@ -1097,9 +1097,10 @@
     var trava = semRespostaPossivel(cv);
     if (trava) exigirPodeChamar(trava);
     if (!endereco(cv.outro_email)) throw new Erro("Esta conversa está sem endereço de e-mail.");
-    exigirEmailNovo([cv], guardado);
+    exigirEmailNovo([cv], guardado, texto);
     grupo("E-mail enviado", function () {
       var env = CON.email.enviar(cv.gmail_thread_id, cv.outro_email, "Re: " + cv.assunto, texto, agora());
+      MARCA_ENVIADO[env.id] = marcaTexto(texto);
       compensar("email", "desfazer_envio", { mensagem_id: env.id });
       inserir("mensagens", { conversa_id: cv.id, externo_id: env.id, de: EU, nome: F.vendedor, quando: agora(), corpo: guardado, minha: 1 });
       atualizar("conversas", cv.id, { estado: "aguardando", ultima_em: agora(), rascunho: "", gmail_thread_id: cv.gmail_thread_id || env.thread_id });
@@ -1500,10 +1501,11 @@
     exigirPodeChamar(c);
     var assunto = limpo(b.assunto, 160, true, "assunto"), texto = limpo(b.corpo, 5000, true, "texto do e-mail");
     var lt = SENSIVEL.texto(texto), guardado = lt[0];  /* tarefa 19, igual ao servidor */
-    exigirEmailNovo(todos("conversas", function (v) { return v.outro_email.toLowerCase() === c.email.toLowerCase() && v.assunto === assunto; }), guardado);
+    exigirEmailNovo(todos("conversas", function (v) { return v.outro_email.toLowerCase() === c.email.toLowerCase() && v.assunto === assunto; }), guardado, texto);
     grupo("E-mail enviado", function () { feitoFicaNoDia(function () {
       contatoNovo(cid);
       var env = CON.email.enviar("", c.email, assunto, texto, agora());
+      MARCA_ENVIADO[env.id] = marcaTexto(texto);
       compensar("email", "desfazer_envio", { mensagem_id: env.id });
       var cv = inserir("conversas", { gmail_thread_id: env.thread_id, assunto: assunto, categoria: "principal", estado: "aguardando", ultima_em: agora(), outro_nome: c.nome, outro_email: c.email, rascunho: "" });
       associar("conversa", cv, "contato", cid);
@@ -1514,9 +1516,13 @@
     return comPasso(cid, { ok: true, mensagem: "E-mail enviado" + sufixo("email") + (lt[1] ? AVISO_EMAIL : ""), desfazer: true });
   }
   /* o mesmo texto, no mesmo dia e assunto, não sai duas vezes seguidas (igual ao servidor, _exigir_email_novo; aqui o envio nunca falha) */
-  function exigirEmailNovo(conversas, texto) {
+  /* igual ao servidor (tarefa 19, etapa 7): a marca do texto inteiro de cada e-mail enviado, só na memória, nunca guardada */
+  var MARCA_ENVIADO = {};
+  function marcaTexto(t) { var h = 5381; for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return t.length + ":" + h; }
+  function exigirEmailNovo(conversas, texto, inteiro) {
     conversas.forEach(function (cv) {
       todos("mensagens", function (m) { return m.conversa_id === cv.id; }, porChaves("quando", "id")).slice(-1).forEach(function (m) {
+        if (m.minha && m.corpo === texto && m.quando.slice(0, 10) === hoje() && inteiro != null && MARCA_ENVIADO[m.externo_id] && MARCA_ENVIADO[m.externo_id] !== marcaTexto(inteiro)) return;
         if (m.minha && m.corpo === texto && m.quando.slice(0, 10) === hoje()) throw new Erro("Este e-mail já foi enviado hoje às " + m.quando.slice(11, 16) + ". Para mandar outro, mude o texto.", 409);
       });
     });
