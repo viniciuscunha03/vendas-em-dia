@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Zf4/JGq0+JW0OCmDsRJ+fLSgQbaw8fPO0Wq4Sdh5QPw='; style-src 'sha256-yp0ef+1RNwFCjEzvnXLYuS/NFj0VoBM7KSSf9GlmzqE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lXd5UdsBoLuIdQvQN/WUpZLML3x6im9Mtfjy8pJIoKE='; style-src 'sha256-yp0ef+1RNwFCjEzvnXLYuS/NFj0VoBM7KSSf9GlmzqE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2172,7 +2172,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       x = um("negocios", a.negocio_id);
       if (x && x.etapa !== "Proposta enviada" && x.etapa !== "Oferta enviada" && x.etapa_desde === h) return "feito";
       if (t !== "contato") return "pendente";
-      if (a.so_proposta && x && (x.etapa === "Proposta enviada" || x.etapa === "Oferta enviada")) return cobrancasDaProposta(a.contato_id, x.etapa_desde, maisDias(h, 1)).ultima === h ? "feito" : "pendente";  /* revisor (22/12), igual ao servidor */
+      if (a.so_proposta && x && (x.etapa === "Proposta enviada" || x.etapa === "Oferta enviada")) return cobrancasDaProposta(a.contato_id, x.etapa_desde, maisDias(h, 1)).feitas > cobrancasDaProposta(a.contato_id, x.etapa_desde, h).feitas ? "feito" : "pendente";  /* revisor (22/12 e 23/12: Esperar mais não conta), igual ao servidor */
     }
     if (t === "contato") { x = ultimoContato(a.contato_id); return x && x.slice(0, 10) === h && !soAReuniao(a.contato_id, h) ? "feito" : "pendente"; }
     return "pendente";

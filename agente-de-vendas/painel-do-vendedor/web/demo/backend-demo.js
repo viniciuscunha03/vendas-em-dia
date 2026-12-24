@@ -796,7 +796,7 @@
       x = um("negocios", a.negocio_id);
       if (x && x.etapa !== "Proposta enviada" && x.etapa !== "Oferta enviada" && x.etapa_desde === h) return "feito";
       if (t !== "contato") return "pendente";
-      if (a.so_proposta && x && (x.etapa === "Proposta enviada" || x.etapa === "Oferta enviada")) return cobrancasDaProposta(a.contato_id, x.etapa_desde, maisDias(h, 1)).ultima === h ? "feito" : "pendente";  /* revisor (22/12), igual ao servidor */
+      if (a.so_proposta && x && (x.etapa === "Proposta enviada" || x.etapa === "Oferta enviada")) return cobrancasDaProposta(a.contato_id, x.etapa_desde, maisDias(h, 1)).feitas > cobrancasDaProposta(a.contato_id, x.etapa_desde, h).feitas ? "feito" : "pendente";  /* revisor (22/12 e 23/12: Esperar mais não conta), igual ao servidor */
     }
     if (t === "contato") { x = ultimoContato(a.contato_id); return x && x.slice(0, 10) === h && !soAReuniao(a.contato_id, h) ? "feito" : "pendente"; }
     return "pendente";

@@ -31,6 +31,19 @@ class TestQuemRespondeuNaoECobrado(unittest.TestCase):
         chamar(p, "POST", "/api/relogio", {"dias": 7})
         self.assertEqual(propostas(chamar(p, "GET", "/api/hoje")[1]).get(12), "Proposta sem resposta há 7 dias")
 
+    def test_esperar_mais_de_hoje_nao_fecha_a_linha_so_da_proposta(self):
+        """Revisor (23/12): na linha só da proposta, feita é a cobrança de hoje; o "Esperar mais" de hoje contava como ela."""
+        from servidor.nucleo import ESPERAR_PROPOSTA
+        p = apoio.painel()
+        mandar(p)
+        chamar(p, "POST", "/api/relogio", {"dias": 7})
+        linha = [i for b in chamar(p, "GET", "/api/hoje")[1]["blocos"] for i in b["itens"] if i["acao"].get("contato_id") == 12]
+        self.assertTrue(linha and linha[0]["acao"].get("so_proposta"), linha)
+        with p.reg.grupo("teste"):
+            p.nova_atividade("anotacao", ESPERAR_PROPOSTA, "", 12, linha[0]["acao"]["negocio_id"], resultado="anotado")
+        depois = [i for b in chamar(p, "GET", "/api/hoje")[1]["blocos"] for i in b["itens"] if i["acao"].get("contato_id") == 12]
+        self.assertEqual([i["estado"] for i in depois], ["pendente"])
+
     def test_respondeu_nao_aparece(self):
         p = apoio.painel()
         mandar(p)
