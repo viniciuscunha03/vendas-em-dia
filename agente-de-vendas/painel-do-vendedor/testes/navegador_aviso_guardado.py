@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Teste no Chromium, na demonstração (revisor, 22/12 e 24/12): o aviso guardado de uma tela (por exemplo "Levado para a
 ficha") não aparece no alto de outra tela aberta nos 7 segundos seguintes; só onde o começo combina. E, no Início do
-celular, o atalho de Propostas vem antes dos de Bem-estar e Números (com a dica aberta, ficava abaixo da dobra).
+celular, o atalho de Propostas vem antes dos de Bem-estar e Números (com a dica aberta, ficava abaixo da dobra). O topo de
+Propostas conta propostas ("1 proposta esperando o cliente"), não clientes.
 
 Uso: python3 testes/navegador_aviso_guardado.py
 """
@@ -36,6 +37,15 @@ def main():
         }""")
         if r != [True, True, True]:
             falhas.append("aviso guardado em outra tela: %s" % r)
+        # usuária de teste (24/12): o topo de Propostas conta propostas, não clientes
+        pg.evaluate("""async () => { const f = await api('GET', '/api/funil');
+            const n = f.etapas.filter(e => e.nome === 'Em conversa')[0].negocios[0];
+            await api('POST', '/api/negocios/' + n.id + '/etapa', { etapa: 'Proposta enviada' }); }""")
+        pg.evaluate("location.hash = '#/propostas'")
+        pg.wait_for_selector("[data-k=pr-esperando]")
+        resumo = pg.inner_text("[data-k=pr-resumo]")
+        if not resumo.endswith("1 proposta esperando o cliente"):
+            falhas.append("o topo de Propostas: %r" % resumo)
         if erros:
             falhas.append("console: %s" % erros[:2])
         if fora:

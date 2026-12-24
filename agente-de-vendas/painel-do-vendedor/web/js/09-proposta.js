@@ -215,7 +215,8 @@ TELAS.propostas = function () {
   return api("GET", "/api/propostas").then(function (r) {
     var nT = r.terminar.length, nR = r.respondeu.length, nE = r.esperando.length;
     var sub = !nT && !nR && !nE ? "Nenhuma proposta em aberto" : [nT ? nT + " para terminar" : "", nR ? plural(nR, "cliente respondeu", "clientes responderam") : "",
-      nE ? nE + " esperando o cliente" : ""].filter(Boolean).join(", ");
+      /* usuária de teste (24/12): "2 esperando o cliente" com uma cliente só e duas propostas; o número conta propostas */
+      nE ? plural(nE, "proposta esperando o cliente", "propostas esperando o cliente") : ""].filter(Boolean).join(", ");
     return [topo("Propostas", el("p", { "class": "sub-topo", k: "pr-resumo", text: sub })), el("main", { "class": "pr-main" }, [
       botao([icone("nota", 18), "Nova proposta"], { "class": "bt cheio", k: "pr-nova" }, function () { folhaNovaProposta(r.clientes); }),
       nT ? el("section", { "aria-label": "Para terminar" }, [el("h2", { "class": "sec-t", text: "Para terminar" }),
