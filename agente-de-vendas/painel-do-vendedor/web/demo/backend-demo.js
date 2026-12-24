@@ -2841,7 +2841,7 @@
    "mais menos muito muita bem ate sobre entre como quando onde isso essa esse esta este ela ele elas eles voce voces nos gente " +
    "vai vou ver fazer faz ter tem tinha ficar fica ficou dia dias semana hoje amanha cliente nossa nosso sua seu suas seus").split(" ").forEach(function (w) { PALAVRAS_FRACAS[w] = 1; });
   function palavrasPrincipais(t) {
-    var r = {}; (semAcento(t).match(/[a-z0-9]+/g) || []).forEach(function (w) { if ((w.length >= 4 || /^[0-9]+$/.test(w)) && !PALAVRAS_FRACAS[w]) r[w.slice(0, 5)] = 1; });
+    var r = {}; (semAcento(t).match(/[a-z0-9]+/g) || []).forEach(function (w) { if ((w.length >= 4 || /^[0-9]+$/.test(w)) && !PALAVRAS_FRACAS[w]) r[/^conta[tc]/.test(w) ? "contat" : w.slice(0, 5)] = 1; });  /* igual a _raiz (revisor, 23/12) */
     return r;
   }
   function falaProvaItem(fala, item) {
@@ -2995,7 +2995,7 @@
     var ts = atividadesDe(cid).filter(function (a) { return a.tipo === "tarefa" && !a.feito && !deCombinado[a.id] && a.resultado !== "espera" && a.vence && a.vence <= hoje(); });
     var comuns = ts.length === 1 ? Object.keys(palavrasPrincipais(ts[0].titulo)).filter(function (w) { return assunto[w]; }) : [];
     /* revisor (22/12): uma palavra de toda tarefa de venda, sozinha, não diz o assunto (igual a PALAVRAS_DE_TODA_TAREFA) */
-    var deToda = ["pedid", "clien", "retor", "ligar", "manda", "envia", "falar", "conta", "whats", "email", "mensa", "compr"];
+    var deToda = ["pedid", "clien", "retor", "ligar", "manda", "envia", "falar", "contat", "whats", "email", "mensa", "compr"];
     if (ts.length !== 1 || textos.map(limpa).indexOf(limpa(ts[0].titulo)) >= 0 || !(comuns.length >= 2 || comuns.some(function (w) { return deToda.indexOf(w) < 0; }))) return null;
     return { id: ts[0].id, texto: ts[0].titulo };
   }

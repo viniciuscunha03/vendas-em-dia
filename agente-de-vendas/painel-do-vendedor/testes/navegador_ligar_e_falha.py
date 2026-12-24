@@ -79,9 +79,12 @@ def rodar(b, largo, falhas):
         # próximo passo, e o botão diz que troca (revisor, 23/12)
         mc = pg.locator("#torrada [data-k=aviso-marcar]")
         # revisor (23/12): o rótulo certo para o estado da ficha agora (com passo, Trocar; sem, Marcar)
-        tem = pg.evaluate("async () => !!(await api('GET', '/api/clientes/4')).proximo_passo")
+        tem = pg.evaluate("async () => (await api('GET', '/api/clientes/4')).proximo_passo")
         certo = "Trocar o retorno: sexta, " if tem else "Marcar retorno: sexta, "
         conferir(mc.count() == 1 and mc.is_visible() and mc.inner_text().startswith(certo), "o aviso não oferece %r: %r" % (certo, mc.inner_text() if mc.count() else ""))
+        # revisor (23/12): ao trocar, o aviso diz qual retorno sai
+        if tem:
+            conferir(("Retorno de agora: " + tem + ".") in pg.inner_text("#torrada span"), "o aviso não diz o retorno que sai: %r" % pg.inner_text("#torrada span"))
         if mc.count():
             caixa = mc.bounding_box()
             conferir(caixa and caixa["height"] >= 43.5 and caixa["x"] + caixa["width"] <= pg.viewport_size["width"], "Marcar retorno pequeno ou fora da tela: %s" % caixa)

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SC7ERPESBEmZIs/Y2anwTdtMKl+b6fr+qnZs6BDGnlw='; style-src 'sha256-yp0ef+1RNwFCjEzvnXLYuS/NFj0VoBM7KSSf9GlmzqE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4tW8Oi/DbIkcnuMysibKoC9wQBIE+t+T7PJp/3Q2ksE='; style-src 'sha256-yp0ef+1RNwFCjEzvnXLYuS/NFj0VoBM7KSSf9GlmzqE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -4217,7 +4217,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
    "mais menos muito muita bem ate sobre entre como quando onde isso essa esse esta este ela ele elas eles voce voces nos gente " +
    "vai vou ver fazer faz ter tem tinha ficar fica ficou dia dias semana hoje amanha cliente nossa nosso sua seu suas seus").split(" ").forEach(function (w) { PALAVRAS_FRACAS[w] = 1; });
   function palavrasPrincipais(t) {
-    var r = {}; (semAcento(t).match(/[a-z0-9]+/g) || []).forEach(function (w) { if ((w.length >= 4 || /^[0-9]+$/.test(w)) && !PALAVRAS_FRACAS[w]) r[w.slice(0, 5)] = 1; });
+    var r = {}; (semAcento(t).match(/[a-z0-9]+/g) || []).forEach(function (w) { if ((w.length >= 4 || /^[0-9]+$/.test(w)) && !PALAVRAS_FRACAS[w]) r[/^conta[tc]/.test(w) ? "contat" : w.slice(0, 5)] = 1; });  /* igual a _raiz (revisor, 23/12) */
     return r;
   }
   function falaProvaItem(fala, item) {
@@ -4371,7 +4371,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var ts = atividadesDe(cid).filter(function (a) { return a.tipo === "tarefa" && !a.feito && !deCombinado[a.id] && a.resultado !== "espera" && a.vence && a.vence <= hoje(); });
     var comuns = ts.length === 1 ? Object.keys(palavrasPrincipais(ts[0].titulo)).filter(function (w) { return assunto[w]; }) : [];
     /* revisor (22/12): uma palavra de toda tarefa de venda, sozinha, não diz o assunto (igual a PALAVRAS_DE_TODA_TAREFA) */
-    var deToda = ["pedid", "clien", "retor", "ligar", "manda", "envia", "falar", "conta", "whats", "email", "mensa", "compr"];
+    var deToda = ["pedid", "clien", "retor", "ligar", "manda", "envia", "falar", "contat", "whats", "email", "mensa", "compr"];
     if (ts.length !== 1 || textos.map(limpa).indexOf(limpa(ts[0].titulo)) >= 0 || !(comuns.length >= 2 || comuns.some(function (w) { return deToda.indexOf(w) < 0; }))) return null;
     return { id: ts[0].id, texto: ts[0].titulo };
   }
@@ -5695,6 +5695,9 @@ function botaoMarcarNoAviso(m) {
   TORRADA_T = setTimeout(function () { t.hidden = true; proximaDica(); }, 7000);
   /* revisor (23/12): com próximo passo na ficha, o botão diz que troca */
   var verbo = m.troca ? "Trocar o retorno" : "Marcar retorno";
+  /* revisor (23/12): a tela não dizia qual passo sai ao trocar; o aviso diz o retorno de agora */
+  var sp = t.querySelector("span");
+  if (m.troca && sp) sp.textContent = sp.textContent.replace(/\.?$/, ". Retorno de agora: " + m.troca + ".");
   t.appendChild(el("button", { type: "button", k: "aviso-marcar", "aria-label": verbo + ", " + m.data_rotulo + ": " + m.passo + (m.troca ? ". Sai: " + m.troca : ""),
     on: { click: function () { t.hidden = true; agir("POST", "/api/clientes/" + m.contato_id + "/proximo", { proximo_passo: m.passo, proximo_data: m.data }).catch(jaAvisou); } } },
     verbo + ": " + m.data_rotulo));

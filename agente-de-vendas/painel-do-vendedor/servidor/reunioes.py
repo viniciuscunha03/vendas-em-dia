@@ -70,16 +70,22 @@ mais menos muito muita bem ate sobre entre como quando onde isso essa esse esta 
 vai vou ver fazer faz ter tem tinha ficar fica ficou dia dias semana hoje amanha cliente nossa nosso sua seu suas seus""".split())
 
 
-# cortadas em 5 letras, como em palavras_principais: pedido, cliente, retorno, ligar, mandar, enviar, falar, contato, WhatsApp,
-# e-mail, mensagem, compra. Igual na demonstração (PALAVRAS_DE_TODA_TAREFA)
-PALAVRAS_DE_TODA_TAREFA = {"pedid", "clien", "retor", "ligar", "manda", "envia", "falar", "conta", "whats", "email", "mensa", "compr"}
+# cortadas em 5 letras, como em palavras_principais: pedido, cliente, retorno, ligar, mandar, enviar, falar, contato (contat),
+# WhatsApp, e-mail, mensagem, compra. Igual na demonstração (PALAVRAS_DE_TODA_TAREFA)
+PALAVRAS_DE_TODA_TAREFA = {"pedid", "clien", "retor", "ligar", "manda", "envia", "falar", "contat", "whats", "email", "mensa", "compr"}
+
+
+def _raiz(w):
+    """Revisor (23/12): cortado em 5 letras, "contas" (de pagar) virava "conta", como "contato", e caía nas palavras de toda
+    tarefa. A família de contato (contato, contatar, contactar) fica "contat"; o resto, 5 letras."""
+    return "contat" if w.startswith(("contat", "contac")) else w[:5]
 
 
 def palavras_principais(texto):
     """Palavras que carregam o sentido (sem acento, 4 letras ou mais, fora as palavras fracas), cortadas em 5 letras
     para casar plural e tempo do verbo (pedido, pedidos; enviar, enviamos)."""
     ws = re.findall(r"[a-z0-9]+", u.sem_acento(str(texto or "")).lower())
-    return {w[:5] for w in ws if (len(w) >= 4 or w.isdigit()) and w not in PALAVRAS_FRACAS}
+    return {_raiz(w) for w in ws if (len(w) >= 4 or w.isdigit()) and w not in PALAVRAS_FRACAS}
 
 
 def fala_prova_item(fala, item):

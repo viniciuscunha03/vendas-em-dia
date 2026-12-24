@@ -150,6 +150,18 @@ class TestCumpriOsDois(unittest.TestCase):
             lista = re.search(r"var deToda = \[(.*?)\];", f.read()).group(1)
         self.assertEqual(set(re.findall(r'"([a-z]+)"', lista)), PALAVRAS_DE_TODA_TAREFA)
 
+    def test_contas_nao_e_contato(self):
+        """Revisor (23/12): "contas" (de pagar) virava "conta", como "contato", e caía nas palavras de toda tarefa."""
+        import os
+        from servidor.reunioes import PALAVRAS_DE_TODA_TAREFA, palavras_principais
+        contas, contato = palavras_principais("Conferir as contas do mês"), palavras_principais("Contatar a Marta e o contato da loja")
+        self.assertFalse(contas & contato)
+        self.assertIn("conta", contas)
+        self.assertNotIn("conta", PALAVRAS_DE_TODA_TAREFA)
+        self.assertEqual(contato & PALAVRAS_DE_TODA_TAREFA, {"contat"})
+        with open(os.path.join(apoio.RAIZ, "web", "demo", "backend-demo.js"), encoding="utf-8") as f:
+            self.assertIn('/^conta[tc]/.test(w) ? "contat" : w.slice(0, 5)', f.read())  # igual na demonstração
+
     def test_desfazer_diz_o_botao_que_ela_tocou(self):
         """Usuária de teste (22/12): "Desfeito: Cumprido junto" não é palavra dela."""
         k = py_passos(self.PASSOS)[0]["cumprir"]
