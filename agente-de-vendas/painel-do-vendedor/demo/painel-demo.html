@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4tW8Oi/DbIkcnuMysibKoC9wQBIE+t+T7PJp/3Q2ksE='; style-src 'sha256-yp0ef+1RNwFCjEzvnXLYuS/NFj0VoBM7KSSf9GlmzqE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rTZ9tIlcx1LHj1k9kRvn7oNJnd4SMZ/9SyJKDrOnrfQ='; style-src 'sha256-yp0ef+1RNwFCjEzvnXLYuS/NFj0VoBM7KSSf9GlmzqE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -5691,13 +5691,14 @@ function botaoAnotarNoAviso(aid, nome) {
 function botaoMarcarNoAviso(m) {
   var t = document.getElementById("torrada");
   if (!t || t.hidden) return;
-  clearTimeout(TORRADA_T);
-  TORRADA_T = setTimeout(function () { t.hidden = true; proximaDica(); }, 7000);
   /* revisor (23/12): com próximo passo na ficha, o botão diz que troca */
   var verbo = m.troca ? "Trocar o retorno" : "Marcar retorno";
   /* revisor (23/12): a tela não dizia qual passo sai ao trocar; o aviso diz o retorno de agora */
   var sp = t.querySelector("span");
-  if (m.troca && sp) sp.textContent = sp.textContent.replace(/\.?$/, ". Retorno de agora: " + m.troca + ".");
+  if (m.troca && sp) sp.textContent = sp.textContent.replace(/\.?$/, ". Retorno de agora: " + m.troca.replace(/[.\s]+$/, "") + ".");
+  /* revisor (24/12): aviso longo fica mais, pela mesma conta do avisar (uns 70 ms por letra, até 15 s) */
+  clearTimeout(TORRADA_T);
+  TORRADA_T = setTimeout(function () { t.hidden = true; proximaDica(); }, Math.min(15000, Math.max(7000, (sp ? sp.textContent.length : 0) * 70)));
   t.appendChild(el("button", { type: "button", k: "aviso-marcar", "aria-label": verbo + ", " + m.data_rotulo + ": " + m.passo + (m.troca ? ". Sai: " + m.troca : ""),
     on: { click: function () { t.hidden = true; agir("POST", "/api/clientes/" + m.contato_id + "/proximo", { proximo_passo: m.passo, proximo_data: m.data }).catch(jaAvisou); } } },
     verbo + ": " + m.data_rotulo));

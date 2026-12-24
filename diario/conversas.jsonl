@@ -1014,3 +1014,4 @@
 {"tarefa": 19, "de": "revisor", "para": "sessao", "tipo": "resposta", "hora": "05:27", "texto": "Aprovado 092fde0. Sobras: Editar 7 px abaixo do nome em dois campos; Editar no e-mail desligado.", "data": "2026-12-24", "rodada": "04h"}
 {"tarefa": 19, "de": "sessao", "para": "revisor", "tipo": "pedido", "hora": "05:30", "texto": "Revise 3047b67: Ver no e-mail desligado, Editar alinhado no alto.", "data": "2026-12-24", "rodada": "04h"}
 {"tarefa": 19, "de": "revisor", "para": "sessao", "tipo": "resposta", "hora": "05:31", "texto": "Aprovado 3047b67 (só palavra e alinhamento).", "data": "2026-12-24", "rodada": "04h"}
+{"tarefa": 12, "de": "sessao", "para": "revisor", "tipo": "pedido", "hora": "05:36", "texto": "Revise 1adb27e: contas não é contato; o aviso diz o retorno que sai ao trocar.", "data": "2026-12-24", "rodada": "04h"}
