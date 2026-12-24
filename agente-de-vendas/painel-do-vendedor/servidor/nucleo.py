@@ -1966,7 +1966,8 @@ class Painel(Reunioes):
             enviada, grupo, alerta = self._rotulo_do_envio(cid, n, dias), esperando, False
             # usuária de teste (24/12): com duas propostas do mesmo cliente, o nome do negócio (como no Funil) diz qual é qual
             if sum(1 for i in self.reg.associados("contato", cid, "negocio")
-                   if (self.reg.um("negocios", i) or {}).get("etapa") in ("Proposta enviada", "Oferta enviada")) > 1:
+                   if (self.reg.um("negocios", i) or {}).get("etapa") in ("Proposta enviada", "Oferta enviada")) > 1 \
+                    and n["titulo"] != "Proposta de " + u.ddmm(n["etapa_desde"]):  # usuária de teste (24/12): "Proposta de 13/12. Enviada em 13/12" repetia a data
                 enviada = n["titulo"] + ". " + enviada
             if self.respondeu_desde(cid, self._desde_da_proposta(cid, n)):
                 situacao, grupo = enviada + ". O cliente respondeu depois", respondeu

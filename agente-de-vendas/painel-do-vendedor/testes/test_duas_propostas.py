@@ -74,7 +74,8 @@ class TestDuasPropostas(unittest.TestCase):
         do12 = {x["negocio_id"]: x["situacao"] for x in chamar(p, "GET", "/api/propostas")[1]["esperando"] if x["contato_id"] == 12}
         # usuária de teste (24/12): com duas, o nome do negócio diz qual é qual, e a reaberta diz quando foi aceita
         self.assertTrue(do12.pop(nid).startswith("Proposta de 07/12. Reaberta em 09/12 (aceita em 07/12)."))
-        self.assertTrue(list(do12.values())[0].startswith("Proposta de 09/12. Enviada em 09/12,"), do12)
+        # usuária de teste (24/12): o nome "Proposta de 09/12" repetia a data do envio; a nova diz só "Enviada em 09/12"
+        self.assertTrue(list(do12.values())[0].startswith("Enviada em 09/12,"), do12)
 
     def test_reaberta_e_enviada_depois_no_mesmo_dia_diz_enviada(self):
         """Revisor (24/12): reaberta pelo Funil e enviada pelo painel mais tarde no mesmo dia é enviada."""

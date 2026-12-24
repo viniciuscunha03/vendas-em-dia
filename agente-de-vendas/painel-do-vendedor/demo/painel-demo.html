@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GwTx+5OHJwhuQ0RJk1AhONvxYsiACR6BOEMYSxedQ8A='; style-src 'sha256-yp0ef+1RNwFCjEzvnXLYuS/NFj0VoBM7KSSf9GlmzqE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MnzeGEduWMyZIIrKh0Nij/aMQgGakKnMFrxXVwwKVCY='; style-src 'sha256-yp0ef+1RNwFCjEzvnXLYuS/NFj0VoBM7KSSf9GlmzqE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -4642,7 +4642,8 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       var cobrada = propostaACobrar(cid), antiga = cobrada.id !== n.id;  /* sobras do revisor (21/12), igual ao servidor */
       var val = antiga ? "" : validadeEnviada(cid), dias = diasEntre(n.etapa_desde, h), situacao, alerta = false, grupo = esperando;
       var enviada = rotuloDoEnvio(cid, n, dias);
-      if (associados("contato", cid, "negocio").filter(function (i) { var x = um("negocios", i); return x && (x.etapa === "Proposta enviada" || x.etapa === "Oferta enviada"); }).length > 1)
+      if (associados("contato", cid, "negocio").filter(function (i) { var x = um("negocios", i); return x && (x.etapa === "Proposta enviada" || x.etapa === "Oferta enviada"); }).length > 1
+          && n.titulo !== "Proposta de " + ddmm(n.etapa_desde))  /* igual ao servidor: sem repetir a data */
         enviada = n.titulo + ". " + enviada;  /* usuária de teste (24/12): o nome do negócio diz qual é qual */
       if (respondeuDesde(cid, desdeDaProposta(cid, n))) { situacao = enviada + ". O cliente respondeu depois"; grupo = respondeu; }
       else if (antiga) situacao = enviada + ". Esta não é cobrada: Tarefas cobra a de " + dinheiro(cobrada.valor);

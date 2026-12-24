@@ -3266,7 +3266,8 @@
       var cobrada = propostaACobrar(cid), antiga = cobrada.id !== n.id;  /* sobras do revisor (21/12), igual ao servidor */
       var val = antiga ? "" : validadeEnviada(cid), dias = diasEntre(n.etapa_desde, h), situacao, alerta = false, grupo = esperando;
       var enviada = rotuloDoEnvio(cid, n, dias);
-      if (associados("contato", cid, "negocio").filter(function (i) { var x = um("negocios", i); return x && (x.etapa === "Proposta enviada" || x.etapa === "Oferta enviada"); }).length > 1)
+      if (associados("contato", cid, "negocio").filter(function (i) { var x = um("negocios", i); return x && (x.etapa === "Proposta enviada" || x.etapa === "Oferta enviada"); }).length > 1
+          && n.titulo !== "Proposta de " + ddmm(n.etapa_desde))  /* igual ao servidor: sem repetir a data */
         enviada = n.titulo + ". " + enviada;  /* usuária de teste (24/12): o nome do negócio diz qual é qual */
       if (respondeuDesde(cid, desdeDaProposta(cid, n))) { situacao = enviada + ". O cliente respondeu depois"; grupo = respondeu; }
       else if (antiga) situacao = enviada + ". Esta não é cobrada: Tarefas cobra a de " + dinheiro(cobrada.valor);
