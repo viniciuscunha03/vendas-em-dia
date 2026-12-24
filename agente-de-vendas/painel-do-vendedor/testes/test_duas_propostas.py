@@ -63,7 +63,7 @@ class TestDuasPropostas(unittest.TestCase):
         self.assertEqual(len(do12), 2)
         cobrada = do12.pop(linha["acao"]["negocio_id"])
         self.assertIn("Vale até", cobrada)
-        self.assertEqual(list(do12.values()), ["Proposta de 07/12. Reaberta em 09/12 (aceita em 07/12). Esta não é cobrada: Tarefas cobra a de R$ 4.860,00"])
+        self.assertEqual(list(do12.values()), ["Proposta de 07/12. Reaberta em 09/12 (aceita em 07/12). Tarefas cobra só a outra, de R$ 4.860,00"])
 
     def test_reaberta_nao_diz_enviada(self):
         """Usuária de teste (23/12): a reaberta pelo Funil dizia "Enviada em" no dia da reabertura, a mesma data da nova.

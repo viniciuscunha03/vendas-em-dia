@@ -1973,7 +1973,7 @@ class Painel(Reunioes):
                 situacao, grupo = enviada + ". O cliente respondeu depois", respondeu
             elif antiga:
                 # usuária de teste (22/12): as duas podem ter a mesma data; o valor diz qual é a cobrada
-                situacao = enviada + ". Esta não é cobrada: Tarefas cobra a de " + u.dinheiro(cobrada["valor"])
+                situacao = enviada + ". Tarefas cobra só a outra, de " + u.dinheiro(cobrada["valor"])
             elif val and val < hoje:
                 situacao, alerta = enviada + ". Venceu em " + u.ddmm(val), True
             else:
