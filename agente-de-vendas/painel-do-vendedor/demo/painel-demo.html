@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oF3ML4VC8EYW9cb96PkC6azxM0u8SxSjzGr5WUKHovI='; style-src 'sha256-OrXEote4vggosjT2/hfUb1dFpR+fCfQpsTSTCweSLAU='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XVuk5idtVl+t/8mqCk8UGr/pvx+b+CmAE91zfhFXRkk='; style-src 'sha256-OrXEote4vggosjT2/hfUb1dFpR+fCfQpsTSTCweSLAU='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -5087,7 +5087,7 @@ function avisoNoFluxo(prefixo, k) {
   }
   var a = TORRADA_FLUXO;
   if (!a || Date.now() >= a.ate) { TORRADA_FLUXO = null; return null; }
-  /* revisor (22/12 e 24/12): o aviso guardado de uma tela não aparece em outra; só onde o começo combina */
+  /* revisor (22/12 e 24/12): o aviso guardado de uma tela não aparece em outra; só onde o texto dele traz o prefixo */
   if (a.texto.indexOf(prefixo) === -1) return null;
   var caixa = el("div", { "class": "aviso-fluxo", role: "status", k: k }, [el("span", { text: a.texto }),
     a.desfazer ? el("button", { type: "button", k: k + "-desfazer", on: { click: function () { TORRADA_FLUXO = null; desfazer(); } } }, "Desfazer") : null]);
