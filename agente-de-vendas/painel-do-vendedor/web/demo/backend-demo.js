@@ -3211,14 +3211,17 @@
   }
   var ETAPAS_DEPOIS_DA_PROPOSTA = ["Ativo", "Comprou", "Encerrado"];
   function rotuloDoEnvio(cid, n, dias) {  /* igual a _rotulo_do_envio (usuária de teste, 23/12): reaberta pelo Funil não diz "Enviada" */
-    var quando = dias <= 0 ? "hoje" : "em " + ddmm(n.etapa_desde), antes = null;
+    var quando = dias <= 0 ? "hoje" : "em " + ddmm(n.etapa_desde), antes = null, volta = "", saiu = null;
     associados("negocio", n.id, "atividade").forEach(function (i) {
       var a = um("atividades", i), k = a ? (a.corpo || "").lastIndexOf(": de ") : -1;
-      if (k >= 0 && a.titulo === "Etapa: " + n.etapa && a.quando.slice(0, 10) === n.etapa_desde) antes = a.corpo.slice(k + 5).split(" para ")[0];
+      if (k < 0) return;
+      var de = a.corpo.slice(k + 5).split(" para ")[0];
+      if (a.titulo === "Etapa: " + n.etapa && a.quando.slice(0, 10) === n.etapa_desde) { antes = de; volta = a.quando; }
+      else if ((de === "Proposta enviada" || de === "Oferta enviada") && ETAPAS_DEPOIS_DA_PROPOSTA.indexOf(a.titulo.slice(7)) >= 0) saiu = a;
     });
-    var depois = ETAPAS_DEPOIS_DA_PROPOSTA.indexOf(antes) >= 0;
-    if (antes === null || enviadaEm(cid).slice(0, 10) === n.etapa_desde && !depois) return "Enviada " + quando;
-    return (depois ? "Reaberta " : "Marcada como enviada ") + quando;
+    if (antes === null || enviadaEm(cid) > volta) return "Enviada " + quando;
+    if (ETAPAS_DEPOIS_DA_PROPOSTA.indexOf(antes) < 0) return "Marcada como enviada " + quando;
+    return "Reaberta " + quando + (saiu && saiu.quando < volta ? " (" + (saiu.titulo === "Etapa: Encerrado" ? "encerrada" : "aceita") + " em " + ddmm(saiu.quando) + ")" : "");
   }
   function propostasEmAberto() {  /* igual a nucleo.propostas_em_aberto (tarefa 18, etapa 4) */
     var h = hoje(), livres = {}, terminar = [], respondeu = [], esperando = [];
@@ -3239,6 +3242,8 @@
       var cobrada = propostaACobrar(cid), antiga = cobrada.id !== n.id;  /* sobras do revisor (21/12), igual ao servidor */
       var val = antiga ? "" : validadeEnviada(cid), dias = diasEntre(n.etapa_desde, h), situacao, alerta = false, grupo = esperando;
       var enviada = rotuloDoEnvio(cid, n, dias);
+      if (associados("contato", cid, "negocio").filter(function (i) { var x = um("negocios", i); return x && (x.etapa === "Proposta enviada" || x.etapa === "Oferta enviada"); }).length > 1)
+        enviada = n.titulo + ". " + enviada;  /* usuária de teste (24/12): o nome do negócio diz qual é qual */
       if (respondeuDesde(cid, desdeDaProposta(cid, n))) { situacao = enviada + ". O cliente respondeu depois"; grupo = respondeu; }
       else if (antiga) situacao = enviada + ". Esta não é cobrada: Tarefas cobra a de " + dinheiro(cobrada.valor);
       else if (val && val < h) { situacao = enviada + ". Venceu em " + ddmm(val); alerta = true; }

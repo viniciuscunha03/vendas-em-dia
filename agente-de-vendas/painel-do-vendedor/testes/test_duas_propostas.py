@@ -63,7 +63,7 @@ class TestDuasPropostas(unittest.TestCase):
         self.assertEqual(len(do12), 2)
         cobrada = do12.pop(linha["acao"]["negocio_id"])
         self.assertIn("Vale até", cobrada)
-        self.assertEqual(list(do12.values()), ["Reaberta em 09/12. Esta não é cobrada: Tarefas cobra a de R$ 4.860,00"])
+        self.assertEqual(list(do12.values()), ["Proposta de 07/12. Reaberta em 09/12 (aceita em 07/12). Esta não é cobrada: Tarefas cobra a de R$ 4.860,00"])
 
     def test_reaberta_nao_diz_enviada(self):
         """Usuária de teste (23/12): a reaberta pelo Funil dizia "Enviada em" no dia da reabertura, a mesma data da nova.
@@ -72,8 +72,27 @@ class TestDuasPropostas(unittest.TestCase):
         nid = duas_propostas(p)
         chamar(p, "POST", "/api/relogio", {"dias": 3})  # o relógio conta do primeiro dia: 10/12
         do12 = {x["negocio_id"]: x["situacao"] for x in chamar(p, "GET", "/api/propostas")[1]["esperando"] if x["contato_id"] == 12}
-        self.assertTrue(do12.pop(nid).startswith("Reaberta em 09/12."))
-        self.assertTrue(list(do12.values())[0].startswith("Enviada em 09/12,"), do12)
+        # usuária de teste (24/12): com duas, o nome do negócio diz qual é qual, e a reaberta diz quando foi aceita
+        self.assertTrue(do12.pop(nid).startswith("Proposta de 07/12. Reaberta em 09/12 (aceita em 07/12)."))
+        self.assertTrue(list(do12.values())[0].startswith("Proposta de 09/12. Enviada em 09/12,"), do12)
+
+    def test_reaberta_e_enviada_depois_no_mesmo_dia_diz_enviada(self):
+        """Revisor (24/12): reaberta pelo Funil e enviada pelo painel mais tarde no mesmo dia é enviada."""
+        p = apoio.painel()
+        mandar(p)
+        nid = next(x for x in chamar(p, "GET", "/api/propostas")[1]["esperando"] if x["contato_id"] == 12)["negocio_id"]
+        chamar(p, "POST", "/api/negocios/%d/proposta" % nid, {"resultado": "aceita", "valor": "100,00"})
+        chamar(p, "POST", "/api/relogio", {"dias": 2})
+        chamar(p, "POST", "/api/negocios/%d/etapa" % nid, {"etapa": "Proposta enviada"})
+        for i in p.reg.associados("negocio", nid, "atividade"):  # a reabertura foi de manhã, o envio depois
+            if p.reg.um("atividades", i)["titulo"] == "Etapa: Proposta enviada":
+                with p.reg.grupo("teste"):
+                    p.reg.atualizar("atividades", i, {"quando": "2026-12-09T08:00"})
+        chamar(p, "POST", "/api/relogio", {"dias": 2})
+        mandar(p)
+        do12 = [x["situacao"] for x in chamar(p, "GET", "/api/propostas")[1]["esperando"] if x["contato_id"] == 12]
+        self.assertEqual(len(do12), 1)
+        self.assertTrue(do12[0].startswith("Enviada hoje"), do12)
 
     def test_posta_na_etapa_pelo_funil_diz_marcada(self):
         """Negócio que entra em Proposta enviada pelo Funil, sem envio pelo painel, diz "Marcada como enviada"."""
@@ -177,7 +196,7 @@ class TestDuasPropostas(unittest.TestCase):
             self.assertEqual(normal(py[i]), normal(js[i]))
         self.assertEqual(py[-3]["espera_proposta"], js[-3]["espera_proposta"])
         self.assertEqual(py[-1]["esperando"], js[-1]["esperando"])
-        self.assertTrue(any(x["situacao"].startswith("Reaberta em 09/12.") for x in js[-1]["esperando"]))  # usuária de teste (23/12)
+        self.assertTrue(any("Reaberta em 09/12 (aceita em 07/12)" in x["situacao"] for x in js[-1]["esperando"]))  # usuária de teste (23/12)
 
 
 if __name__ == "__main__":
