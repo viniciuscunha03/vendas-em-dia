@@ -4,7 +4,7 @@
 
 ## Esperando o Vini (aprovar ou devolver na Sala)
 
-- Da sessão das 04h de 24/12 (tudo aprovado pelo revisor; usuária de teste nota 4):
+- Da sessão das 04h de 24/12 (tudo aprovado pelo revisor; a usuária de teste viu o atalho, o cadastro, a reaberta e a reunião, nota 4; não viu a frase da antiga, o topo, o Esperar mais nem a tarefa 12):
   - Tarefa 18: Propostas a um toque no Início do celular; aviso do cliente cadastrado no alto da proposta, sem tapar o frete; telefone diz "DDD e número"; reaberta pelo Funil diz "Reaberta em DD/MM (aceita em DD/MM)", posta à mão diz "Marcada como enviada"; com duas do mesmo cliente, o nome do negócio e "Tarefas cobra só a outra"; topo conta propostas; o Esperar mais de hoje não fecha a linha da cobrança.
   - Tarefa 19: reunião com Editar nos campos e aviso que diz de qual campo a parte pessoal saiu; promessa depois de parte pessoal vira combinado sem a frase; o Respondeu? vê a promessa pessoal; e-mail que só muda na parte pessoal sai.
   - Tarefa 12: o aviso do Trocar o retorno diz o retorno que sai; "contas" não é contato.
@@ -20,14 +20,14 @@
 
 ## Sobras abertas (idade em sessões)
 
-- Usuária de teste (2, ficam por decisão): o nome buscado no cliente novo cai no campo Loja (decisão de 22/12); guardar "voltou da cirurgia" só com decisão sua. (1): na Caixa, atalho para abrir o e-mail inteiro no Gmail (endereço de fora é proibido no painel hoje: precisa de decisão); em tela baixa a sugestão do assistente fica cortada na caixa menor; depois de enviar, no celular, pergunta do passo, Abrir a próxima e aviso juntos (esconder o Abrir quebrava três roteiros e somava um toque). (0): o total da proposta só muda ao sair do campo do frete; não aparece a data do envio original da reaberta; o topo de Propostas mistura clientes e propostas; nada avisa da parte pessoal antes de gravar a reunião; a ficha mostra o resumo editado como "Assistente".
-- Revisor (1): a limpeza do registro de e-mail relê o histórico a cada leitura (no Gmail real, virar limpeza única); o teste da Caixa não confere a mensagem mais alta que o espaço. (0): o Respondeu? liga o envio ao combinado pelo minuto; com "Votou no PT? Claro. Te retorno amanhã." a ficha mostra a frase e o combinado não; e-mail que entra pela sincronização na linha apagada pelo Desfazer (quase impossível).
+- Usuária de teste (0, ditas às 06h59 de 24/12): ao reabrir pelo Funil a proposta do Bistrô que estava em "respondeu", a antiga some sem aviso e Propostas não diz qual Tarefas cobra (nota 2); depois do Respondeu, o retorno sai antes do Anotar, o botão diz Marcar e o aviso não diz qual retorno saiu (nota 3; o caso do Trocar não acontece nesse caminho). (2, ficam por decisão): o nome buscado no cliente novo cai no campo Loja (decisão de 22/12); guardar "voltou da cirurgia" só com decisão sua. (1): na Caixa, atalho para abrir o e-mail inteiro no Gmail (endereço de fora é proibido no painel hoje: precisa de decisão); em tela baixa a sugestão do assistente fica cortada na caixa menor; depois de enviar, no celular, pergunta do passo, Abrir a próxima e aviso juntos (esconder o Abrir quebrava três roteiros e somava um toque). (0): o total da proposta só muda ao sair do campo do frete; não aparece a data do envio original da reaberta; o topo de Propostas mistura clientes e propostas; nada avisa da parte pessoal antes de gravar a reunião; a ficha mostra o resumo editado como "Assistente".
+- Revisor e auditor (0): a marca do e-mail pede a hora duas vezes (se o minuto virar, o e-mail certo é barrado); o comentário da demonstração diz "igual ao servidor", mas lá a marca é simples, sem segredo; o roteiro do ligar e falha não passa pelo Trocar. Revisor (1): a limpeza do registro de e-mail relê o histórico a cada leitura (no Gmail real, virar limpeza única); o teste da Caixa não confere a mensagem mais alta que o espaço. (0): o Respondeu? liga o envio ao combinado pelo minuto; com "Votou no PT? Claro. Te retorno amanhã." a ficha mostra a frase e o combinado não; e-mail que entra pela sincronização na linha apagada pelo Desfazer (quase impossível).
 - Ambiente: no agente-de-vendas, test_erros_pela_linha_de_comando falha só aqui (o Python do ambiente escreve "[workbook-note]" no stderr).
 
 ## Próximo objetivo
 
 1. Recados do Vini na Sala (devolução primeiro).
-2. Sobras de idade 1 acima (sugestão cortada em tela baixa; três avisos depois de enviar, com teste da usuária; teste da mensagem alta na Caixa; limpeza única do registro de e-mail).
+2. Sobras de 06h59 da usuária de teste (antiga que some ao reabrir; retorno que sai no Respondeu) e as de idade 1 acima (sugestão cortada em tela baixa; três avisos depois de enviar, com teste da usuária; teste da mensagem alta na Caixa; limpeza única do registro de e-mail).
 3. Sobras de idade 0 da tarefa 18 (frete ao vivo, topo de Propostas).
 4. Sala: sugestão do revisor de 23/12 (cada cartão de aprovação diz o que traz e desde quando).
 
