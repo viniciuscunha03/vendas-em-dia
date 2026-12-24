@@ -1040,3 +1040,5 @@
 {"tarefa": null, "de": "auditor", "para": "sessao", "tipo": "resposta", "hora": "06:57", "texto": "Nada grave. Médias: telas sem a usuária de teste e ESTADO dizendo nota 4 para tudo; diário sem minutos e sem o que disseram.", "data": "2026-12-24", "rodada": "04h"}
 {"tarefa": 18, "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "hora": "06:58", "texto": "Veja Propostas com duas da mesma cliente e o Trocar o retorno da Casa Pimenta.", "data": "2026-12-24", "rodada": "04h"}
 {"tarefa": 18, "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "hora": "06:59", "texto": "Notas 2 e 3: proposta antiga do Bistrô some sem aviso ao reabrir; o Respondeu limpa o retorno antes e o botão diz Marcar.", "data": "2026-12-24", "rodada": "04h"}
+{"tarefa": 19, "de": "sessao", "para": "revisor", "tipo": "pedido", "hora": "07:05", "texto": "Revise dd46e93: a marca do e-mail usa o minuto da mensagem gravada.", "data": "2026-12-24", "rodada": "04h"}
+{"tarefa": 19, "de": "revisor", "para": "sessao", "tipo": "resposta", "hora": "07:06", "texto": "Aprovado dd46e93.", "data": "2026-12-24", "rodada": "04h"}

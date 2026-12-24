@@ -16,12 +16,12 @@
 
 - Tarefa 19, etapa 7: travada em duas decisões suas (perguntas abaixo). O resto da 7 está feito.
 - Tarefa 1: etapa 5 travada no settings.json; etapa 6 a fazer. Tarefas 12 e 18: falta a etapa 8 (Bling real). Tarefa 4: 25, 27 a 30 a fazer.
-- Demonstração atualizada às 06h33 (1798104814-d1dc); Sala às 06h20 de 23/12 (1798017639-653e), sem mudança.
+- Demonstração atualizada às 07h06 (1798106797-33d7); Sala às 06h20 de 23/12 (1798017639-653e), sem mudança.
 
 ## Sobras abertas (idade em sessões)
 
 - Usuária de teste (0, ditas às 06h59 de 24/12): ao reabrir pelo Funil a proposta do Bistrô que estava em "respondeu", a antiga some sem aviso e Propostas não diz qual Tarefas cobra (nota 2); depois do Respondeu, o retorno sai antes do Anotar, o botão diz Marcar e o aviso não diz qual retorno saiu (nota 3; o caso do Trocar não acontece nesse caminho). (2, ficam por decisão): o nome buscado no cliente novo cai no campo Loja (decisão de 22/12); guardar "voltou da cirurgia" só com decisão sua. (1): na Caixa, atalho para abrir o e-mail inteiro no Gmail (endereço de fora é proibido no painel hoje: precisa de decisão); em tela baixa a sugestão do assistente fica cortada na caixa menor; depois de enviar, no celular, pergunta do passo, Abrir a próxima e aviso juntos (esconder o Abrir quebrava três roteiros e somava um toque). (0): o total da proposta só muda ao sair do campo do frete; não aparece a data do envio original da reaberta; o topo de Propostas mistura clientes e propostas; nada avisa da parte pessoal antes de gravar a reunião; a ficha mostra o resumo editado como "Assistente".
-- Revisor e auditor (0): a marca do e-mail pede a hora duas vezes (se o minuto virar, o e-mail certo é barrado); o comentário da demonstração diz "igual ao servidor", mas lá a marca é simples, sem segredo; o roteiro do ligar e falha não passa pelo Trocar. Revisor (1): a limpeza do registro de e-mail relê o histórico a cada leitura (no Gmail real, virar limpeza única); o teste da Caixa não confere a mensagem mais alta que o espaço. (0): o Respondeu? liga o envio ao combinado pelo minuto; com "Votou no PT? Claro. Te retorno amanhã." a ficha mostra a frase e o combinado não; e-mail que entra pela sincronização na linha apagada pelo Desfazer (quase impossível).
+- Revisor (0): o roteiro do ligar e falha não passa pelo Trocar o retorno (o Respondeu limpa o retorno antes). Revisor (1): a limpeza do registro de e-mail relê o histórico a cada leitura (no Gmail real, virar limpeza única); o teste da Caixa não confere a mensagem mais alta que o espaço. (0): o Respondeu? liga o envio ao combinado pelo minuto; com "Votou no PT? Claro. Te retorno amanhã." a ficha mostra a frase e o combinado não; e-mail que entra pela sincronização na linha apagada pelo Desfazer (quase impossível).
 - Ambiente: no agente-de-vendas, test_erros_pela_linha_de_comando falha só aqui (o Python do ambiente escreve "[workbook-note]" no stderr).
 
 ## Próximo objetivo
