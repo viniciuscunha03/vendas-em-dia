@@ -334,6 +334,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .origem > span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .origem.quebra > span{white-space:normal}
 .origem b{color:var(--tinta);font-weight:var(--p-medio)}
+/* "Ver inteiro" na linha da origem: alvo de 44 px sem aumentar a linha; o espaço a mais de toque vai mais para cima, para não cobrir a caixa */
+.origem .ver-inteiro{margin:calc(-1 * var(--e4)) 0 calc(-1 * var(--e2)) auto;padding:var(--e4) 0 var(--e2) var(--e2);min-height:var(--alvo);background:none;border:0;color:var(--destaque);font:inherit;font-weight:var(--p-medio);white-space:nowrap;cursor:pointer;flex:none}
+.origem .ver-inteiro[hidden]{display:none}
 .compor{display:grid;gap:var(--e3);padding:var(--e4);background:var(--papel);border-radius:var(--raio)}
 .compor h2{font-size:var(--t-corpo)}
 .enviada-tx{display:flex;gap:var(--e2);align-items:center;font-weight:var(--p-medio)}

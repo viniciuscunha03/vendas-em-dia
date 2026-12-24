@@ -82,6 +82,14 @@ function telaConversa(c, proxima) {
   /* desde 09/12 19h30 (revisor) vale em toda largura: o Enviar à vista sem rolar em todas as conversas */
   var ocultas = CX.todas !== c.id ? c.mensagens.length - 1 : 0;
   var texto = el("textarea", { id: "resposta", k: "resposta", rows: celular ? "5" : "8", value: c.rascunho_texto || (c.sugestao ? c.sugestao.conteudo.corpo : "") });
+  /* usuária de teste (23/12): em tela baixa a caixa fica menor e a sugestão aparecia cortada. Quando não cabe, a linha da origem
+     oferece ler o texto inteiro numa folha, sem mexer no tamanho da caixa (o Enviar segue à vista) */
+  var verInteiro = botao("Ver inteiro", { "class": "ver-inteiro", k: "conv-ver-inteiro", hidden: true }, function () {
+    abrirFolha("Texto da resposta", [el("p", { "class": "pt-texto", k: "conv-texto-inteiro", text: texto.value }),
+      el("p", { "class": "nota", text: "Para mudar, feche e escreva na caixa da resposta." })]);
+  });
+  var cortado = function () { verInteiro.hidden = texto.scrollHeight <= texto.clientHeight + 2; };
+  texto.addEventListener("input", function () { requestAnimationFrame(cortado); });
   /* usuária de teste (18/12): acertou as palavras de data e o aviso continuava; ele acompanha o texto */
   if (avisoDias) texto.addEventListener("input", function () {
     var a = avisoDoDia(texto.value), pd = document.querySelector("[data-k=conv-dia]"), pf = document.querySelector("[data-k=conv-falou]");
@@ -95,6 +103,7 @@ function telaConversa(c, proxima) {
       texto.style.height = "auto";
       var teto = Math.max(72, window.innerHeight - texto.getBoundingClientRect().top - 96);
       texto.style.height = Math.min(texto.scrollHeight + 2, teto) + "px";
+      cortado();
     };
     texto.addEventListener("input", crescer);
     requestAnimationFrame(crescer);
@@ -107,6 +116,7 @@ function telaConversa(c, proxima) {
       /* revisor (23/12): em tela baixa (abaixo de 720 px) a caixa fica menor, para o pedido da cliente caber acima dela */
       var teto = window.innerHeight * (window.innerHeight < 720 ? .18 : .3), inteiro = texto.scrollHeight + borda;
       texto.style.height = (inteiro <= teto ? inteiro : borda + alto + Math.floor((teto - borda - alto) / linha) * linha) + "px";
+      cortado();
     };
     texto.addEventListener("input", linhasInteiras);
     /* revisor e usuária de teste (23/12): em tela baixa, a caixa presa cobria o aviso do painel e o pedido da cliente. Ao abrir
@@ -175,8 +185,8 @@ function telaConversa(c, proxima) {
       el("h2", { "class": celular ? "so-leitor" : null }, el("label", { "for": "resposta", text: "Resposta" })),
       /* a origem da sugestão sem cortar: no computador, com a base em seguida (quebra a linha se precisar);
          no celular, só a origem e a hora, e a base vai para baixo, junto do aviso, para a resposta e o Enviar seguirem à vista */
-      c.sugestao ? el("p", { "class": "origem" + (celular ? "" : " com-fontes") }, [icone("sugestao", 16), el("span", null, ["Sugestão do ", el("b", { text: c.sugestao.origem }), ", às " + c.sugestao.hora + (celular ? "." : ", com base em: " + semQuebra(c.sugestao.fontes.join(", ")) + ".")])])
-        : (c.rascunho_texto ? el("p", { "class": "origem quebra" /* sobra de 19/12: em 320 px a frase cortava com reticências */ }, [icone("sugestao", 16), el("span", { k: "conv-rascunho", text: c.rascunho_origem === "proposta" ? (c.rascunho_mao ? "Rascunho da proposta. Sua frase ficou de fora: ponha de volta se quiser." : "Rascunho da proposta. Confira e toque em Enviar.") : "Rascunho do pós-reunião." })]) : null),
+      c.sugestao ? el("p", { "class": "origem" + (celular ? "" : " com-fontes") }, [icone("sugestao", 16), el("span", null, ["Sugestão do ", el("b", { text: c.sugestao.origem }), ", às " + c.sugestao.hora + (celular ? "." : ", com base em: " + semQuebra(c.sugestao.fontes.join(", ")) + ".")]), verInteiro])
+        : (c.rascunho_texto ? el("p", { "class": "origem quebra" /* sobra de 19/12: em 320 px a frase cortava com reticências */ }, [icone("sugestao", 16), el("span", { k: "conv-rascunho", text: c.rascunho_origem === "proposta" ? (c.rascunho_mao ? "Rascunho da proposta. Sua frase ficou de fora: ponha de volta se quiser." : "Rascunho da proposta. Confira e toque em Enviar.") : "Rascunho do pós-reunião." }), verInteiro]) : null),
       c.falou_hoje && (c.sugestao || c.rascunho_texto) ? el("p", { "class": "falou-hoje", k: "conv-falou", text: "Você já fez contato hoje (" + c.falou_hoje + "). Confira se o texto ainda vale." + (/^reunião/.test(c.falou_hoje) ? "" : avisoDias) })
         : avisoDias ? el("p", { "class": "falou-hoje", k: "conv-dia", text: avisoDias.trim() }) : null,
       /* revisor (19/12): o Enviar mandaria o texto antigo calado */
