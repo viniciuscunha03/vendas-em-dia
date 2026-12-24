@@ -1032,3 +1032,5 @@
 {"tarefa": 18, "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "hora": "06:24", "texto": "Nota 4: linha nova curta e clara; Esta não é cobrada ainda pede segunda leitura; topo mistura clientes e propostas.", "data": "2026-12-24", "rodada": "04h"}
 {"tarefa": 18, "de": "sessao", "para": "revisor", "tipo": "pedido", "hora": "06:30", "texto": "Revise: a antiga diz Tarefas cobra só a outra, de R$ X.", "data": "2026-12-24", "rodada": "04h"}
 {"tarefa": 18, "de": "revisor", "para": "sessao", "tipo": "resposta", "hora": "06:30", "texto": "Aprovado 8bbd8b6.", "data": "2026-12-24", "rodada": "04h"}
+{"tarefa": 18, "de": "sessao", "para": "revisor", "tipo": "pedido", "hora": "06:32", "texto": "Revise: o Esperar mais de hoje não fecha a linha só da proposta.", "data": "2026-12-24", "rodada": "04h"}
+{"tarefa": 18, "de": "revisor", "para": "sessao", "tipo": "resposta", "hora": "06:33", "texto": "Aprovado 00a1059.", "data": "2026-12-24", "rodada": "04h"}
