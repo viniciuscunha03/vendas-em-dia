@@ -1012,3 +1012,5 @@
 {"tarefa": 19, "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "hora": "05:13", "texto": "Registre a reunião da Aurora com uma frase pessoal no resumo: vê que dá para editar e de onde saiu?", "data": "2026-12-24", "rodada": "04h"}
 {"tarefa": 19, "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "hora": "05:14", "texto": "Nota 4: vi Editar em cada campo e entendi de qual campo a frase saiu; nada avisa antes de gravar.", "data": "2026-12-24", "rodada": "04h"}
 {"tarefa": 19, "de": "revisor", "para": "sessao", "tipo": "resposta", "hora": "05:27", "texto": "Aprovado 092fde0. Sobras: Editar 7 px abaixo do nome em dois campos; Editar no e-mail desligado.", "data": "2026-12-24", "rodada": "04h"}
+{"tarefa": 19, "de": "sessao", "para": "revisor", "tipo": "pedido", "hora": "05:30", "texto": "Revise 3047b67: Ver no e-mail desligado, Editar alinhado no alto.", "data": "2026-12-24", "rodada": "04h"}
+{"tarefa": 19, "de": "revisor", "para": "sessao", "tipo": "resposta", "hora": "05:31", "texto": "Aprovado 3047b67 (só palavra e alinhamento).", "data": "2026-12-24", "rodada": "04h"}
