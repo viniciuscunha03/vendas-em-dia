@@ -94,6 +94,31 @@ class TestDuasPropostas(unittest.TestCase):
         self.assertEqual(len(do12), 1)
         self.assertTrue(do12[0].startswith("Enviada hoje"), do12)
 
+    def test_outro_envio_depois_nao_muda_a_reaberta(self):
+        """Revisor (24/12): o envio de outra proposta ao mesmo cliente, depois da reabertura, fazia a reaberta dizer "Enviada"."""
+        passos = [["POST", "/api/relogio", {"dias": 5}], ["POST", "/api/clientes/12/proposta/rascunho", PROPOSTA],
+                  ["POST", "/api/clientes/12/proposta/email", {}]]
+        p = apoio.painel()
+        nid = duas_propostas(p)
+        r = [chamar(p, *x)[1] for x in passos]
+        chamar(p, "POST", "/api/caixa/%d/enviar" % r[2]["conversa_id"], {"corpo": "Segue a proposta."})
+        linha = next(x for x in chamar(p, "GET", "/api/propostas")[1]["esperando"] if x["negocio_id"] == nid)
+        self.assertTrue(linha["situacao"].startswith("Proposta de 07/12. Reaberta em 09/12 (aceita em 07/12)."), linha)
+        if shutil.which("node"):  # igual na demonstração
+            ida = [["POST", "/api/clientes/12/proposta/rascunho", PROPOSTA], ["POST", "/api/clientes/12/proposta/email", {}]]
+            js1 = js_passos(ida)
+            ida += [["POST", "/api/caixa/%d/enviar" % js1[1]["conversa_id"], {"corpo": "Segue a proposta."}], ["GET", "/api/propostas"]]
+            nid_js = next(x for x in js_passos(ida)[-1]["esperando"] if x["contato_id"] == 12)["negocio_id"]
+            ida += [["POST", "/api/negocios/%d/proposta" % nid_js, {"resultado": "aceita", "valor": "100,00"}], ["POST", "/api/relogio", {"dias": 2}]]
+            ida += ida[:2]
+            js2 = js_passos(ida)
+            ida += [["POST", "/api/caixa/%d/enviar" % js2[-1]["conversa_id"], {"corpo": "Segue a proposta."}],
+                    ["POST", "/api/negocios/%d/etapa" % nid_js, {"etapa": "Proposta enviada"}]] + passos
+            js3 = js_passos(ida)
+            ida += [["POST", "/api/caixa/%d/enviar" % js3[-1]["conversa_id"], {"corpo": "Segue a proposta."}], ["GET", "/api/propostas"]]
+            ljs = next(x for x in js_passos(ida)[-1]["esperando"] if x["negocio_id"] == nid_js)
+            self.assertEqual(ljs["situacao"], linha["situacao"])
+
     def test_posta_na_etapa_pelo_funil_diz_marcada(self):
         """Negócio que entra em Proposta enviada pelo Funil, sem envio pelo painel, diz "Marcada como enviada"."""
         p = apoio.painel()

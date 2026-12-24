@@ -1745,14 +1745,14 @@ class Painel(Reunioes):
             if s:
                 self.reg.atualizar("sugestoes", s["id"], {"estado": "confirmada"})
             if cv["origem"] == "proposta" and cli:
-                self._proposta_enviada(cli, cv["proposta_centavos"])
+                self._proposta_enviada(cli, cv["proposta_centavos"], cv["id"])
         r = {"ok": True, "mensagem": ("E-mail enviado (simulação)" if self.con["email"].estado == "simulado" else "E-mail enviado")
              + (AVISO_EMAIL if pessoal else ""), "desfazer": True}
         # usuária de teste (18/12): mandar a proposta não resolve o atraso; a pergunta do próximo passo não cabe aqui
         passo = self._passo_vencido(cli) if cli and cv["origem"] != "proposta" else ""
         return dict(r, cumprir={"passo": True, "texto": passo}) if passo else r
 
-    def _proposta_enviada(self, cid, centavos):
+    def _proposta_enviada(self, cid, centavos, conversa_id=None):
         """Tarefa 18, etapa 2: a proposta saiu, o painel sabe. O negócio aberto do cliente (ou um novo) vai para
         Proposta enviada (Oferta enviada no roteiro do consumidor) com o valor da proposta. Dentro do passo do envio:
         o Desfazer do e-mail desfaz isto junto."""
@@ -1765,10 +1765,13 @@ class Painel(Reunioes):
         if abertos:
             n = max(abertos, key=lambda x: (x["etapa_desde"], x["id"]))
             self.reg.atualizar("negocios", n["id"], {"valor": valor, "etapa": etapa, "etapa_desde": self.hoje()})
+            nid = n["id"]
         else:
             nid = self.reg.inserir("negocios", {"titulo": "Proposta de " + u.ddmm(self.hoje()), "valor": valor, "funil": funil, "etapa": etapa,
                                                 "etapa_desde": self.hoje(), "criado_em": self.hoje(), "hubspot_id": ""})
             self.reg.associar("contato", cid, "negocio", nid)
+        # revisor (24/12): o e-mail da proposta fica ligado ao negócio, para a tela Propostas saber qual negócio foi enviado
+        self.reg.associar("conversa", conversa_id, "negocio", nid)
         # revisor (19/12): o e-mail em que o cliente pediu orçamento fica respondido pela proposta e sai de Responder
         for i in self.reg.associados("contato", cid, "conversa"):
             cv = self.reg.um("conversas", i)
@@ -1883,6 +1886,16 @@ class Painel(Reunioes):
         return {"rascunho": u.ddmm(rasc["salvo_em"]) if nova else "", "enviada": u.ddmm(enviada) if enviada else "",
                 "valor_rotulo": prop.rotulo(valor) if enviada else "", "encerrada": u.ddmm(fim) if fim else "", "resultado": resultado}
 
+    def _enviada_do_negocio(self, nid):
+        """O momento do último envio de proposta ligado a este negócio (vazio se nenhum): a primeira mensagem dela em cada
+        e-mail de proposta ligado a ele. Igual na demonstração (enviadaDoNegocio)."""
+        enviada = ""
+        for i in self.reg.associados("negocio", nid, "conversa"):
+            ms = [m["quando"] for m in self.reg.todos("mensagens", "conversa_id=?", (i,), "quando, id") if m["minha"]]
+            if ms and ms[0] > enviada:
+                enviada = ms[0]
+        return enviada
+
     def _rotulo_do_envio(self, cid, n, dias):
         """Usuária de teste (23/12): a proposta reaberta pelo Funil dizia "Enviada em" no dia da reabertura, e as duas do mesmo
         cliente diziam a mesma data. Se o negócio entrou na etapa pelo Funil, e não por um envio do painel naquele dia, diz
@@ -1896,10 +1909,10 @@ class Painel(Reunioes):
             de = a["corpo"].rsplit(": de ", 1)[1].split(" para ")[0]  # "Título: de Ativo para Proposta enviada."
             if a["titulo"] == "Etapa: " + n["etapa"] and a["quando"][:10] == n["etapa_desde"]:
                 antes, volta = de, a["quando"]
-            elif de in ("Proposta enviada", "Oferta enviada") and a["titulo"][7:] in ETAPAS_DEPOIS_DA_PROPOSTA:
-                saiu = a  # usuária de teste (24/12): quando ela tinha sido aceita ou encerrada
+            elif de in ("Proposta enviada", "Oferta enviada") and a["titulo"][7:] in ETAPAS_DEPOIS_DA_PROPOSTA and (not saiu or a["quando"] >= saiu["quando"]):
+                saiu = a  # usuária de teste (24/12): quando ela tinha sido aceita ou encerrada (a última saída)
         # revisor (24/12): reaberta e enviada pelo painel depois, no mesmo dia, é enviada
-        if antes is None or self._enviada_em(cid) > volta:
+        if antes is None or self._enviada_do_negocio(n["id"]) > volta:
             return "Enviada " + quando
         if antes not in ETAPAS_DEPOIS_DA_PROPOSTA:
             return "Marcada como enviada " + quando

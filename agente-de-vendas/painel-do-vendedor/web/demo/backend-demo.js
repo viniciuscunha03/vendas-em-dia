@@ -1105,7 +1105,7 @@
       atualizar("conversas", cv.id, { estado: "aguardando", ultima_em: agora(), rascunho: "", gmail_thread_id: cv.gmail_thread_id || env.thread_id });
       novaAtividade("email", "E-mail: " + cv.assunto, guardado, cli, null, { origem: "gmail", externos: { gmail_thread_id: env.thread_id } });
       var s = achar("sugestoes", { chave: "resposta_email:conversa:" + cv.id }); if (s) atualizar("sugestoes", s.id, { estado: "confirmada" });
-      if (cv.origem === "proposta" && cli) propostaEnviada(cli, cv.proposta_centavos);
+      if (cv.origem === "proposta" && cli) propostaEnviada(cli, cv.proposta_centavos, cv.id);
     });
     var r = { ok: true, mensagem: "E-mail enviado (simulação)" + (lt[1] ? AVISO_EMAIL : ""), desfazer: true }, passo = cli && cv.origem !== "proposta" ? passoVencido(cli) : "";
     return passo ? Object.assign(r, { cumprir: { passo: true, texto: passo } }) : r;
@@ -3160,17 +3160,19 @@
       "Proposta válida até " + ddmmaaaa(cond.validade) + ".", "", F.vendedor + ", " + F.empresa);
     return l.join("\n");
   }
-  function propostaEnviada(cid, centavos) {  /* igual a nucleo._proposta_enviada */
+  function propostaEnviada(cid, centavos, conversaId) {  /* igual a nucleo._proposta_enviada */
     var c = um("contatos", cid);
     var funil = FUNIS[c.roteiro] ? c.roteiro : "lojistas", etapa = funil === "consumidor" ? "Oferta enviada" : "Proposta enviada", valor = centavos / 100;
     var abertos = associados("contato", cid, "negocio").map(function (i) { return um("negocios", i); }).filter(function (n) { return n && ["Encerrado", "Ativo", "Comprou"].indexOf(n.etapa) < 0; });
     if (abertos.length) {
       var n = abertos.slice().sort(porChaves("-etapa_desde", "-id"))[0];
       atualizar("negocios", n.id, { valor: valor, etapa: etapa, etapa_desde: hoje() });
+      var nid = n.id;
     } else {
-      var nid = inserir("negocios", { titulo: "Proposta de " + ddmm(hoje()), valor: valor, funil: funil, etapa: etapa, etapa_desde: hoje(), criado_em: hoje(), hubspot_id: "" });
+      nid = inserir("negocios", { titulo: "Proposta de " + ddmm(hoje()), valor: valor, funil: funil, etapa: etapa, etapa_desde: hoje(), criado_em: hoje(), hubspot_id: "" });
       associar("contato", cid, "negocio", nid);
     }
+    associar("conversa", conversaId, "negocio", nid);  /* revisor (24/12): o e-mail da proposta fica ligado ao negócio */
     associados("contato", cid, "conversa").forEach(function (i) {  /* igual ao servidor: o pedido de orçamento fica respondido */
       var cv = um("conversas", i); if (!cv || cv.estado !== "precisa" || cv.origem === "proposta") return;
       var deles = todos("mensagens", function (m) { return m.conversa_id === cv.id && !m.minha; }, porChaves("quando", "id"));
@@ -3210,6 +3212,14 @@
     return saida;
   }
   var ETAPAS_DEPOIS_DA_PROPOSTA = ["Ativo", "Comprou", "Encerrado"];
+  function enviadaDoNegocio(nid) {  /* igual a _enviada_do_negocio */
+    var t = "";
+    associados("negocio", nid, "conversa").forEach(function (i) {
+      var ms = todos("mensagens", function (m) { return m.conversa_id === i && m.minha; }, porChaves("quando", "id"));
+      if (ms.length && ms[0].quando > t) t = ms[0].quando;
+    });
+    return t;
+  }
   function rotuloDoEnvio(cid, n, dias) {  /* igual a _rotulo_do_envio (usuária de teste, 23/12): reaberta pelo Funil não diz "Enviada" */
     var quando = dias <= 0 ? "hoje" : "em " + ddmm(n.etapa_desde), antes = null, volta = "", saiu = null;
     associados("negocio", n.id, "atividade").forEach(function (i) {
@@ -3217,9 +3227,9 @@
       if (k < 0) return;
       var de = a.corpo.slice(k + 5).split(" para ")[0];
       if (a.titulo === "Etapa: " + n.etapa && a.quando.slice(0, 10) === n.etapa_desde) { antes = de; volta = a.quando; }
-      else if ((de === "Proposta enviada" || de === "Oferta enviada") && ETAPAS_DEPOIS_DA_PROPOSTA.indexOf(a.titulo.slice(7)) >= 0) saiu = a;
+      else if ((de === "Proposta enviada" || de === "Oferta enviada") && ETAPAS_DEPOIS_DA_PROPOSTA.indexOf(a.titulo.slice(7)) >= 0 && (!saiu || a.quando >= saiu.quando)) saiu = a;
     });
-    if (antes === null || enviadaEm(cid) > volta) return "Enviada " + quando;
+    if (antes === null || enviadaDoNegocio(n.id) > volta) return "Enviada " + quando;
     if (ETAPAS_DEPOIS_DA_PROPOSTA.indexOf(antes) < 0) return "Marcada como enviada " + quando;
     return "Reaberta " + quando + (saiu && saiu.quando < volta ? " (" + (saiu.titulo === "Etapa: Encerrado" ? "encerrada" : "aceita") + " em " + ddmm(saiu.quando) + ")" : "");
   }
