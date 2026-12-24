@@ -2829,7 +2829,8 @@ class Painel(Reunioes):
             # tarefa 19, etapa 7: a promessa é vista no texto inteiro; com parte pessoal na frase, o combinado não a guarda
             prom = promessas.achar(inteiro, self.hoje())  # "te retorno", "vou verificar": a promessa vira combinado com prazo
             if prom:
-                frase = PROMESSA_SEM_FRASE if sensivel.limpar_texto(prom["frase"])[1] else prom["frase"]
+                # revisor (23/12): parte pessoal antes da promessa ("Deu PT? Sim, te retorno amanhã.") também tira a frase
+                frase = PROMESSA_SEM_FRASE if sensivel.limpar_texto(prom["frase"])[1] or sensivel.limpar_texto(inteiro[:max(0, inteiro.find(prom["frase"]))])[1] else prom["frase"]
                 tc = ("Retornar a %s: %s" % (c["nome"].split()[0], frase))[:200]
                 nid = neg["id"] if neg else None
                 aid = self.nova_atividade("tarefa", tc, "Promessa no WhatsApp" + (", prazo posto pelo painel" if prom["vago"] else ""), cid, nid,

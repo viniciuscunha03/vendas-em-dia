@@ -1626,7 +1626,7 @@
       marcarCobrado(b.combinado_id);
       prom = PROMESSAS.achar(inteiro, hoje());  /* no texto inteiro; com parte pessoal na frase, o combinado não a guarda (tarefa 19, etapa 7) */
       if (prom) {
-        var tc = ("Retornar a " + c.nome.split(/\s+/)[0] + ": " + (SENSIVEL.texto(prom.frase)[1] ? "o que prometeu no WhatsApp" : prom.frase)).slice(0, 200), nid = n ? n.id : null;
+        var tc = ("Retornar a " + c.nome.split(/\s+/)[0] + ": " + (SENSIVEL.texto(prom.frase)[1] || SENSIVEL.texto(inteiro.slice(0, Math.max(0, inteiro.indexOf(prom.frase))))[1] ? "o que prometeu no WhatsApp" : prom.frase)).slice(0, 200), nid = n ? n.id : null;
         var aid = novaAtividade("tarefa", tc, "Promessa no WhatsApp" + (prom.vago ? ", prazo posto pelo painel" : ""), cid, nid, { vence: prom.prazo, feito: 0, origem: "whatsapp" });
         inserir("combinados", { evento_id: null, contato_id: cid, negocio_id: nid, quem: "Nós", tipo: "tarefa", texto: tc, data: prom.prazo, atividade_id: aid, cumprido: 0, criado_em: agora() });
       }

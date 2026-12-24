@@ -27,6 +27,23 @@ class TestPromessaComPessoal(unittest.TestCase):
                 abertos = [k["texto"] for k in r[1]["combinados"]["nos"]["abertos"]]
                 self.assertIn("Retornar a Joana: Vou verificar o prazo e te retorno amanhã.", abertos)
 
+    def test_resposta_a_pergunta_pessoal_nao_guarda_a_frase(self):
+        """Revisor (23/12): "Deu PT? Sim, te retorno amanhã." virava combinado com "Sim, te retorno amanhã.", a resposta a uma
+        pergunta pessoal. A frase logo antes, pessoal e com pergunta, faz o combinado ficar "o que prometeu no WhatsApp"."""
+        for texto in ("Deu PT? Sim, te retorno amanhã.", "Oi! Votou no PT? Claro. Te retorno amanhã."):
+            passos = [["POST", "/api/clientes/4/whatsapp", {"texto": texto}], ["GET", "/api/clientes/4"]]
+            for nome, r in (("servidor", py_passos(passos)), ("demonstração", js_passos(passos))):
+                with self.subTest(nome, texto=texto):
+                    abertos = [k["texto"] for k in r[1]["combinados"]["nos"]["abertos"]]
+                    self.assertIn("Retornar a Joana: o que prometeu no WhatsApp", abertos)
+
+    def test_pergunta_de_negocio_antes_segue_com_a_frase(self):
+        passos = [["POST", "/api/clientes/4/whatsapp", {"texto": "Chegou o pedido? Sim, te retorno amanhã com o prazo."}], ["GET", "/api/clientes/4"]]
+        for nome, r in (("servidor", py_passos(passos)), ("demonstração", js_passos(passos))):
+            with self.subTest(nome):
+                abertos = [k["texto"] for k in r[1]["combinados"]["nos"]["abertos"]]
+                self.assertIn("Retornar a Joana: Sim, te retorno amanhã com o prazo.", abertos)
+
 
 if __name__ == "__main__":
     unittest.main()
