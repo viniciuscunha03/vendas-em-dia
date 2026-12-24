@@ -3209,6 +3209,17 @@
     saida.forEach(function (x) { delete x._antiga; });
     return saida;
   }
+  var ETAPAS_DEPOIS_DA_PROPOSTA = ["Ativo", "Comprou", "Encerrado"];
+  function rotuloDoEnvio(cid, n, dias) {  /* igual a _rotulo_do_envio (usuária de teste, 23/12): reaberta pelo Funil não diz "Enviada" */
+    var quando = dias <= 0 ? "hoje" : "em " + ddmm(n.etapa_desde), antes = null;
+    associados("negocio", n.id, "atividade").forEach(function (i) {
+      var a = um("atividades", i), k = a ? (a.corpo || "").lastIndexOf(": de ") : -1;
+      if (k >= 0 && a.titulo === "Etapa: " + n.etapa && a.quando.slice(0, 10) === n.etapa_desde) antes = a.corpo.slice(k + 5).split(" para ")[0];
+    });
+    var depois = ETAPAS_DEPOIS_DA_PROPOSTA.indexOf(antes) >= 0;
+    if (antes === null || enviadaEm(cid).slice(0, 10) === n.etapa_desde && !depois) return "Enviada " + quando;
+    return (depois ? "Reaberta " : "Marcada como enviada ") + quando;
+  }
   function propostasEmAberto() {  /* igual a nucleo.propostas_em_aberto (tarefa 18, etapa 4) */
     var h = hoje(), livres = {}, terminar = [], respondeu = [], esperando = [];
     todos("contatos", function (c) { return !naoChamarDe(c) && c.etapa !== "Encerrado"; }, porChaves("id")).forEach(function (c) {
@@ -3227,7 +3238,7 @@
       if (!livres[cid]) return;
       var cobrada = propostaACobrar(cid), antiga = cobrada.id !== n.id;  /* sobras do revisor (21/12), igual ao servidor */
       var val = antiga ? "" : validadeEnviada(cid), dias = diasEntre(n.etapa_desde, h), situacao, alerta = false, grupo = esperando;
-      var enviada = dias <= 0 ? "Enviada hoje" : "Enviada em " + ddmm(n.etapa_desde);
+      var enviada = rotuloDoEnvio(cid, n, dias);
       if (respondeuDesde(cid, desdeDaProposta(cid, n))) { situacao = enviada + ". O cliente respondeu depois"; grupo = respondeu; }
       else if (antiga) situacao = enviada + ". Esta não é cobrada: Tarefas cobra a de " + dinheiro(cobrada.valor);
       else if (val && val < h) { situacao = enviada + ". Venceu em " + ddmm(val); alerta = true; }

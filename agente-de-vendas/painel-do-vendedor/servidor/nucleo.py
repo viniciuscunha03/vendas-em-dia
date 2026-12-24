@@ -32,6 +32,7 @@ PEDE_ORCAMENTO = re.compile(r"\b(or[cç]amentos?|or[cç]ar|cota[cç](?:ão|ões)
 # tarefa 18, etapa 6: o motivo da recusa em um toque (descoberta de 16/12); a ordem é a dos mais comuns na descoberta
 MOTIVOS_RECUSA = ("Preço", "Prazo de entrega", "Comprou de outro", "Não precisa agora", "Sem resposta")
 ETAPAS_ANTES_DA_PROPOSTA = ("Parado", "Novo contato", "Em conversa", "Em atendimento")  # a proposta enviada muda a etapa do cliente
+ETAPAS_DEPOIS_DA_PROPOSTA = ("Ativo", "Comprou", "Encerrado")  # de onde a proposta volta "Reaberta" pelo Funil
 ETAPAS_DE_PROPOSTA = ("Novo contato", "Em conversa", "Em atendimento")  # onde o Funil oferece Enviar proposta
 LIMITE_COBRANCAS = 3
 # revisor (22/12): a parte pessoal sai do texto, e ela fica sabendo, para reescrever o que é de negócio
@@ -1882,6 +1883,20 @@ class Painel(Reunioes):
         return {"rascunho": u.ddmm(rasc["salvo_em"]) if nova else "", "enviada": u.ddmm(enviada) if enviada else "",
                 "valor_rotulo": prop.rotulo(valor) if enviada else "", "encerrada": u.ddmm(fim) if fim else "", "resultado": resultado}
 
+    def _rotulo_do_envio(self, cid, n, dias):
+        """Usuária de teste (23/12): a proposta reaberta pelo Funil dizia "Enviada em" no dia da reabertura, e as duas do mesmo
+        cliente diziam a mesma data. Se o negócio entrou na etapa pelo Funil, e não por um envio do painel naquele dia, diz
+        "Reaberta" (vinha de Ativo, Comprou ou Encerrado) ou "Marcada como enviada". Igual na demonstração (rotuloDoEnvio)."""
+        quando = "hoje" if dias <= 0 else "em " + u.ddmm(n["etapa_desde"])
+        antes = None
+        for i in self.reg.associados("negocio", n["id"], "atividade"):
+            a = self.reg.um("atividades", i)
+            if a and a["titulo"] == "Etapa: " + n["etapa"] and a["quando"][:10] == n["etapa_desde"] and ": de " in (a["corpo"] or ""):
+                antes = a["corpo"].rsplit(": de ", 1)[1].split(" para ")[0]  # "Título: de Ativo para Proposta enviada."
+        if antes is None or self._enviada_em(cid)[:10] == n["etapa_desde"] and antes not in ETAPAS_DEPOIS_DA_PROPOSTA:
+            return "Enviada " + quando
+        return ("Reaberta " if antes in ETAPAS_DEPOIS_DA_PROPOSTA else "Marcada como enviada ") + quando
+
     def propostas_em_aberto(self):
         """Tarefa 18, etapa 4 (decisão do Vini, 18/12 às 14h29): a tela Propostas. O que falta terminar (rascunho guardado ou
         e-mail da proposta na Caixa sem enviar), o que espera o cliente (negócio em Proposta enviada) e os clientes para a
@@ -1917,7 +1932,7 @@ class Painel(Reunioes):
             antiga = cobrada["id"] != n["id"]
             val, dias = "" if antiga else self._validade_enviada(cid), u.dias_entre(n["etapa_desde"], hoje)
             # revisor (19/12): quem respondeu não está "esperando o cliente"; quem deve agora é a vendedora
-            enviada, grupo, alerta = "Enviada hoje" if dias <= 0 else "Enviada em " + u.ddmm(n["etapa_desde"]), esperando, False
+            enviada, grupo, alerta = self._rotulo_do_envio(cid, n, dias), esperando, False
             if self.respondeu_desde(cid, self._desde_da_proposta(cid, n)):
                 situacao, grupo = enviada + ". O cliente respondeu depois", respondeu
             elif antiga:

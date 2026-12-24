@@ -63,7 +63,30 @@ class TestDuasPropostas(unittest.TestCase):
         self.assertEqual(len(do12), 2)
         cobrada = do12.pop(linha["acao"]["negocio_id"])
         self.assertIn("Vale até", cobrada)
-        self.assertEqual(list(do12.values()), ["Enviada em 09/12. Esta não é cobrada: Tarefas cobra a de R$ 4.860,00"])
+        self.assertEqual(list(do12.values()), ["Reaberta em 09/12. Esta não é cobrada: Tarefas cobra a de R$ 4.860,00"])
+
+    def test_reaberta_nao_diz_enviada(self):
+        """Usuária de teste (23/12): a reaberta pelo Funil dizia "Enviada em" no dia da reabertura, a mesma data da nova.
+        Agora diz "Reaberta"; a enviada pelo painel segue "Enviada em"."""
+        p = apoio.painel()
+        nid = duas_propostas(p)
+        chamar(p, "POST", "/api/relogio", {"dias": 3})  # o relógio conta do primeiro dia: 10/12
+        do12 = {x["negocio_id"]: x["situacao"] for x in chamar(p, "GET", "/api/propostas")[1]["esperando"] if x["contato_id"] == 12}
+        self.assertTrue(do12.pop(nid).startswith("Reaberta em 09/12."))
+        self.assertTrue(list(do12.values())[0].startswith("Enviada em 09/12,"), do12)
+
+    def test_posta_na_etapa_pelo_funil_diz_marcada(self):
+        """Negócio que entra em Proposta enviada pelo Funil, sem envio pelo painel, diz "Marcada como enviada"."""
+        p = apoio.painel()
+        funil = chamar(p, "GET", "/api/funil")[1]
+        nid = next(n["id"] for e in funil["etapas"] if e["nome"] == "Em conversa" for n in e["negocios"])
+        chamar(p, "POST", "/api/negocios/%d/etapa" % nid, {"etapa": "Proposta enviada"})
+        r = chamar(p, "GET", "/api/propostas")[1]
+        linha = [x for x in r["esperando"] + r["respondeu"] if x["negocio_id"] == nid]
+        self.assertTrue(linha and linha[0]["situacao"].startswith("Marcada como enviada hoje"), linha)
+        if shutil.which("node"):  # igual na demonstração
+            js = js_passos([["POST", "/api/negocios/%d/etapa" % nid, {"etapa": "Proposta enviada"}], ["GET", "/api/propostas"]])[1]
+            self.assertEqual(normal(js["esperando"] + js["respondeu"]), normal(r["esperando"] + r["respondeu"]))
 
     def test_a_cobrada_vem_antes_da_antiga(self):
         """Usuária de teste (22/12): em Propostas, a antiga do mesmo cliente ficava em cima, e ela lia primeiro a que não é cobrada."""
@@ -154,6 +177,7 @@ class TestDuasPropostas(unittest.TestCase):
             self.assertEqual(normal(py[i]), normal(js[i]))
         self.assertEqual(py[-3]["espera_proposta"], js[-3]["espera_proposta"])
         self.assertEqual(py[-1]["esperando"], js[-1]["esperando"])
+        self.assertTrue(any(x["situacao"].startswith("Reaberta em 09/12.") for x in js[-1]["esperando"]))  # usuária de teste (23/12)
 
 
 if __name__ == "__main__":
