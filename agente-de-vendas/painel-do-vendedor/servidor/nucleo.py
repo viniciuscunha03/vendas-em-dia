@@ -74,6 +74,12 @@ def passo_so_da_proposta(passo):
     passo = passo or ""
     # revisor (20/12): "Mandar tabela depois ligar" também tem outra coisa junto
     return bool(re.search(r"proposta|or[cç]amento|tabela", passo, re.I)) and not re.search(r"\s(?:e|depois|dps|então|entao|aí|ai)\s|;|,|\+|(?<!\d)/|/(?!\d)", passo, re.I)
+def passo_da_cobranca(passo):
+    """Revisor (24/12): com a proposta nova no lugar da antiga, só sai o passo de cobrar ou acompanhar a proposta, e só ele
+    ("Ligar sexta para falar da proposta" ou "Visitar dia 20 e fechar a proposta" ficam). Igual na demonstração (passoDaCobranca)."""
+    return bool(re.match(r"\s*(cobrar|acompanhar)\b.*\bproposta\b", passo or "", re.I)) and passo_so_da_proposta(passo)
+
+
 # usuária de teste (20/12): no celular a linha cortava em "como prazo ou..."; a contagem é a mesma do aviso do Mandei
 # usuária de teste (21/12): a linha falava em frete e a mensagem não; a dica segue a mensagem pronta de cada cobrança
 COBRANCA_NOVA = {1: ". Cobrança 2 de 3: ofereça outra opção", 2: ". Cobrança 3 de 3: pergunte se é o momento"}
@@ -1801,7 +1807,7 @@ class Painel(Reunioes):
         passo = self.proximo_do_cliente(c)[0] or ""
         # usuária de teste (19/12): "Mandar a tabela nova" da Rita também se cumpre com a proposta
         # usuária de teste (24/12): a proposta nova ficou no lugar da antiga e a ficha seguia com "Cobrar resposta da proposta"
-        if re.match(r"\s*(enviar|mandar)\b.*\b(proposta|tabela|or[cç]amento)", passo, re.I) or (trocou and re.search(r"\bproposta\b", passo, re.I)):
+        if re.match(r"\s*(enviar|mandar)\b.*\b(proposta|tabela|or[cç]amento)", passo, re.I) or (trocou and passo_da_cobranca(passo)):
             self.mudar_proximo_do_cliente(cid, "Acompanhar a proposta de " + u.ddmm(self.hoje()), u.mais_dias(self.hoje(), self.regras["dias_proposta_aberta"]))
 
     def _negocio_da_nova_proposta(self, cid):

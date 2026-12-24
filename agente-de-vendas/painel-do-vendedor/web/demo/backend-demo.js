@@ -1706,6 +1706,7 @@
     return { ok: true, mensagem: msg, desfazer: true };
   }
   function passoSoDaProposta(passo) { passo = passo || ""; return /proposta|or[cç]amento|tabela/i.test(passo) && !/\s(?:e|depois|dps|então|entao|aí|ai)\s|;|,|\+|(?<!\d)\/|\/(?!\d)/i.test(passo); }  /* igual a passo_so_da_proposta */
+  function passoDaCobranca(passo) { return /^\s*(cobrar|acompanhar)(?![\wÀ-ú]).*(^|[^\wÀ-ú])proposta($|[^\wÀ-ú])/i.test(passo || "") && passoSoDaProposta(passo); }  /* igual a passo_da_cobranca (revisor, 24/12) */
   function ultimaPropostaCentavos(cid) {  /* igual a _ultima_proposta_centavos */
     var quando = "", valor = 0;
     associados("contato", cid, "conversa").forEach(function (i) {
@@ -3204,7 +3205,7 @@
     });
     if (["Parado", "Novo contato", "Em conversa", "Em atendimento"].indexOf(c.etapa) >= 0) atualizar("contatos", cid, { etapa: etapa });  /* igual ao servidor: só quem ainda não comprava */
     var passo = proximoDoCliente(um("contatos", cid))[0] || "";  /* igual ao servidor: o "Enviar a proposta" some */
-    if (/^\s*(enviar|mandar)\b.*\b(proposta|tabela|or[cç]amento)/i.test(passo) || (trocou && /(^|[^\wÀ-ú])proposta($|[^\wÀ-ú])/i.test(passo))) mudarProximoDoCliente(cid, "Acompanhar a proposta de " + ddmm(hoje()), maisDias(hoje(), REGRAS.dias_proposta_aberta));
+    if (/^\s*(enviar|mandar)\b.*\b(proposta|tabela|or[cç]amento)/i.test(passo) || (trocou && passoDaCobranca(passo))) mudarProximoDoCliente(cid, "Acompanhar a proposta de " + ddmm(hoje()), maisDias(hoje(), REGRAS.dias_proposta_aberta));
   }
   function propostaDaFicha(cid) {  /* igual a nucleo._proposta_da_ficha */
     var rasc = pref("proposta:" + cid, null), enviada = "", valor = 0;

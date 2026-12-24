@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eOgM6p/HAqWKvPrAId74os7u6xrLKlK+4gdc4LP57JA='; style-src 'sha256-yp0ef+1RNwFCjEzvnXLYuS/NFj0VoBM7KSSf9GlmzqE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sTrBprwpI0GPt25o+2qPjhIvlOYgjRhpo6XMQ12AnU0='; style-src 'sha256-yp0ef+1RNwFCjEzvnXLYuS/NFj0VoBM7KSSf9GlmzqE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -3082,6 +3082,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     return { ok: true, mensagem: msg, desfazer: true };
   }
   function passoSoDaProposta(passo) { passo = passo || ""; return /proposta|or[cç]amento|tabela/i.test(passo) && !/\s(?:e|depois|dps|então|entao|aí|ai)\s|;|,|\+|(?<!\d)\/|\/(?!\d)/i.test(passo); }  /* igual a passo_so_da_proposta */
+  function passoDaCobranca(passo) { return /^\s*(cobrar|acompanhar)(?![\wÀ-ú]).*(^|[^\wÀ-ú])proposta($|[^\wÀ-ú])/i.test(passo || "") && passoSoDaProposta(passo); }  /* igual a passo_da_cobranca (revisor, 24/12) */
   function ultimaPropostaCentavos(cid) {  /* igual a _ultima_proposta_centavos */
     var quando = "", valor = 0;
     associados("contato", cid, "conversa").forEach(function (i) {
@@ -4580,7 +4581,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     });
     if (["Parado", "Novo contato", "Em conversa", "Em atendimento"].indexOf(c.etapa) >= 0) atualizar("contatos", cid, { etapa: etapa });  /* igual ao servidor: só quem ainda não comprava */
     var passo = proximoDoCliente(um("contatos", cid))[0] || "";  /* igual ao servidor: o "Enviar a proposta" some */
-    if (/^\s*(enviar|mandar)\b.*\b(proposta|tabela|or[cç]amento)/i.test(passo) || (trocou && /(^|[^\wÀ-ú])proposta($|[^\wÀ-ú])/i.test(passo))) mudarProximoDoCliente(cid, "Acompanhar a proposta de " + ddmm(hoje()), maisDias(hoje(), REGRAS.dias_proposta_aberta));
+    if (/^\s*(enviar|mandar)\b.*\b(proposta|tabela|or[cç]amento)/i.test(passo) || (trocou && passoDaCobranca(passo))) mudarProximoDoCliente(cid, "Acompanhar a proposta de " + ddmm(hoje()), maisDias(hoje(), REGRAS.dias_proposta_aberta));
   }
   function propostaDaFicha(cid) {  /* igual a nucleo._proposta_da_ficha */
     var rasc = pref("proposta:" + cid, null), enviada = "", valor = 0;

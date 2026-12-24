@@ -63,3 +63,15 @@ class TestPassoDaAntiga(unittest.TestCase):
         if shutil.which("node"):
             j = js_passos(ANTES + [["POST", "/api/caixa/%d/enviar" % r[4]["conversa_id"], {"corpo": "Segue a proposta."}], ["GET", "/api/clientes/3"]])[-1]
             self.assertEqual((j["proximo_passo"], j["proximo_data"]), (f["proximo_passo"], f["proximo_data"]))
+
+    def test_passo_com_outra_coisa_fica(self):
+        """Revisor (24/12): só o passo de cobrar ou acompanhar a proposta sai; o que ela marcou com outra coisa fica, com a data."""
+        for passo in ("Visitar dia 20 e fechar a proposta", "Ligar sexta para falar da proposta", "Preparar proposta de Natal em janeiro"):
+            ida = [["POST", "/api/clientes/3/proximo", {"proximo_passo": passo, "proximo_data": "2026-12-20"}]] + ANTES
+            cv = py_passos(ida)[-1]["conversa_id"]
+            ida += [["POST", "/api/caixa/%d/enviar" % cv, {"corpo": "Segue a proposta."}], ["GET", "/api/clientes/3"]]
+            f = py_passos(ida)[-1]
+            self.assertEqual((f["proximo_passo"], f["proximo_data"]), (passo, "2026-12-20"))
+            if shutil.which("node"):
+                j = js_passos(ida)[-1]
+                self.assertEqual((j["proximo_passo"], j["proximo_data"]), (passo, "2026-12-20"))
