@@ -82,6 +82,9 @@ def principal():
             falhas.append("o rascunho de e-mail deveria estar desligado quando não bate")
         if "Rascunho de e-mail desligado" not in pg.locator("[data-k=pos-email-motivo]").inner_text():
             falhas.append("o rascunho de e-mail desligado sem motivo escrito")
+        # revisor (24/12): o e-mail desligado não promete Editar
+        if pg.locator("[data-k=ver-email] .rev-editar").inner_text() != "Ver" or pg.locator("[data-k=ver-resumo] .rev-editar").inner_text() != "Editar":
+            falhas.append("e-mail desligado diz Editar, ou o resumo não diz")
         pg.evaluate("api('POST', '/api/reunioes/1/transcricao/apagar', {})")
 
         # 1b. conversa do cenário de 08/12 (hora colada ao nome, data no cabeçalho): nomes sem repetir e data que não bate

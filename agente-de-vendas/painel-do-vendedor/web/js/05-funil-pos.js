@@ -484,7 +484,7 @@ TELAS.pos = function (args) {
         : el("button", { type: "button", "class": "rev-ver", k: "ver-" + k, "aria-expanded": aberto ? "true" : "false", "aria-controls": "edita-" + k,
             on: { click: function () { alternar(edita.hidden); } } }, [rot, val,
               /* usuária de teste (23/12): fechado, o campo não parecia editável; a palavra Editar diz que dá para mudar */
-              el("span", { "class": "rev-editar", "aria-hidden": "true", text: "Editar" }), nota]);
+              el("span", { "class": "rev-editar", "aria-hidden": "true", text: k === "email" && emailDesligado ? "Ver" : "Editar" }), nota]);  /* revisor (24/12): e-mail desligado não se edita */
       lista.hidden = aberto;
       li = el("li", { "class": "rev" + (feito ? " gravado" : "") + (aberto ? " aberto" : ""), "data-campo": k }, [ver, feito ? null : lista, feito ? null : edita]);
       mostrarDepois.push(mostrar);
