@@ -198,6 +198,8 @@ function avisoNoFluxo(prefixo, k) {
   }
   var a = TORRADA_FLUXO;
   if (!a || Date.now() >= a.ate) { TORRADA_FLUXO = null; return null; }
+  /* revisor (22/12 e 24/12): o aviso guardado de uma tela não aparece em outra; só onde o começo combina */
+  if (a.texto.indexOf(prefixo) === -1) return null;
   var caixa = el("div", { "class": "aviso-fluxo", role: "status", k: k }, [el("span", { text: a.texto }),
     a.desfazer ? el("button", { type: "button", k: k + "-desfazer", on: { click: function () { TORRADA_FLUXO = null; desfazer(); } } }, "Desfazer") : null]);
   /* revisor (14/12): aos 7 s o aviso sumia e a ficha pulava embaixo do dedo. O texto fica, calmo, e só o Desfazer sai */

@@ -199,6 +199,8 @@ function avisoNoFluxo(prefixo, k) {
   }
   var a = TORRADA_FLUXO;
   if (!a || Date.now() >= a.ate) { TORRADA_FLUXO = null; return null; }
+  /* revisor (22/12 e 24/12): o aviso guardado de uma tela não aparece em outra; só onde o começo combina */
+  if (a.texto.indexOf(prefixo) === -1) return null;
   var caixa = el("div", { "class": "aviso-fluxo", role: "status", k: k }, [el("span", { text: a.texto }),
     a.desfazer ? el("button", { type: "button", k: k + "-desfazer", on: { click: function () { TORRADA_FLUXO = null; desfazer(); } } }, "Desfazer") : null]);
   /* revisor (14/12): aos 7 s o aviso sumia e a ficha pulava embaixo do dedo. O texto fica, calmo, e só o Desfazer sai */
@@ -1466,15 +1468,15 @@ TELAS.inicio = function () {
         el("div", { "class": "trilho", "aria-hidden": "true" }, barra)]),
       /* 09/12 17h (item 8b): os quatro números (urgentes, para hoje, se der tempo, feitos) saíram daqui:
          o cartão Tarefas já mostra quantas são e quais são urgentes, e "feitos" está na barra acima. */
+      /* 24/12 (usuária de teste, 23/12): Propostas achável no celular sem abrir o menu, primeiro dos atalhos (revisor: com a dica aberta ficava abaixo da dobra); a barra segue com 7 abas (Vini, 18/12) */
+      linhaW({ href: "#/propostas", "class": "wl w-bem w-prop", k: "w-propostas" }, [icone("nota", 18), el("span", { "class": "wt" }, [el("span", { "class": "w1", text: "Propostas" }),
+        el("span", { "class": "w2", text: "Nova proposta e as que estão em aberto" })]), icone("seta", 18)]),
       /* atalho da aba Bem-estar no celular, sem passar de 7 abas na barra de baixo (no computador ela está na lateral) */
       linhaW({ href: "#/bem-estar", "class": "wl w-bem", k: "w-bem" }, [icone("bem", 18), el("span", { "class": "wt" }, [el("span", { "class": "w1", text: "Bem-estar" }),
         el("span", { "class": "w2", text: fraseAtalhoBem(D, p) })]), icone("seta", 18)]),
       /* 10/12 15h (sobra da vendedora): Números do mês achável no celular sem abrir o menu (no computador está na lateral) */
       linhaW({ href: "#/numeros", "class": "wl w-bem w-num", k: "w-numeros" }, [icone("numeros", 18), el("span", { "class": "wt" }, [el("span", { "class": "w1", text: "Números do mês" }),
-        el("span", { "class": "w2", text: "Quanto vendeu e quem comprou" })]), icone("seta", 18)]),
-      /* 24/12 (usuária de teste, 23/12): Propostas achável no celular sem abrir o menu; a barra segue com 7 abas (Vini, 18/12) */
-      linhaW({ href: "#/propostas", "class": "wl w-bem w-prop", k: "w-propostas" }, [icone("nota", 18), el("span", { "class": "wt" }, [el("span", { "class": "w1", text: "Propostas" }),
-        el("span", { "class": "w2", text: "Nova proposta e as que estão em aberto" })]), icone("seta", 18)])
+        el("span", { "class": "w2", text: "Quanto vendeu e quem comprou" })]), icone("seta", 18)])
     ]));
 
     /* tarefas: as 3 primeiras pendentes, urgentes antes */

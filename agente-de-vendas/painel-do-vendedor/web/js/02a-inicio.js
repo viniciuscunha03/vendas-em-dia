@@ -53,15 +53,15 @@ TELAS.inicio = function () {
         el("div", { "class": "trilho", "aria-hidden": "true" }, barra)]),
       /* 09/12 17h (item 8b): os quatro números (urgentes, para hoje, se der tempo, feitos) saíram daqui:
          o cartão Tarefas já mostra quantas são e quais são urgentes, e "feitos" está na barra acima. */
+      /* 24/12 (usuária de teste, 23/12): Propostas achável no celular sem abrir o menu, primeiro dos atalhos (revisor: com a dica aberta ficava abaixo da dobra); a barra segue com 7 abas (Vini, 18/12) */
+      linhaW({ href: "#/propostas", "class": "wl w-bem w-prop", k: "w-propostas" }, [icone("nota", 18), el("span", { "class": "wt" }, [el("span", { "class": "w1", text: "Propostas" }),
+        el("span", { "class": "w2", text: "Nova proposta e as que estão em aberto" })]), icone("seta", 18)]),
       /* atalho da aba Bem-estar no celular, sem passar de 7 abas na barra de baixo (no computador ela está na lateral) */
       linhaW({ href: "#/bem-estar", "class": "wl w-bem", k: "w-bem" }, [icone("bem", 18), el("span", { "class": "wt" }, [el("span", { "class": "w1", text: "Bem-estar" }),
         el("span", { "class": "w2", text: fraseAtalhoBem(D, p) })]), icone("seta", 18)]),
       /* 10/12 15h (sobra da vendedora): Números do mês achável no celular sem abrir o menu (no computador está na lateral) */
       linhaW({ href: "#/numeros", "class": "wl w-bem w-num", k: "w-numeros" }, [icone("numeros", 18), el("span", { "class": "wt" }, [el("span", { "class": "w1", text: "Números do mês" }),
-        el("span", { "class": "w2", text: "Quanto vendeu e quem comprou" })]), icone("seta", 18)]),
-      /* 24/12 (usuária de teste, 23/12): Propostas achável no celular sem abrir o menu; a barra segue com 7 abas (Vini, 18/12) */
-      linhaW({ href: "#/propostas", "class": "wl w-bem w-prop", k: "w-propostas" }, [icone("nota", 18), el("span", { "class": "wt" }, [el("span", { "class": "w1", text: "Propostas" }),
-        el("span", { "class": "w2", text: "Nova proposta e as que estão em aberto" })]), icone("seta", 18)])
+        el("span", { "class": "w2", text: "Quanto vendeu e quem comprou" })]), icone("seta", 18)])
     ]));
 
     /* tarefas: as 3 primeiras pendentes, urgentes antes */
