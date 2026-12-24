@@ -96,6 +96,8 @@ function telaProposta(f) {
   frete.addEventListener("change", function () { PT.frete = frete.value.trim(); PT.mudou = true; ptRecalcular(); });
   var p = f.problema_aberto;
   return [cab, el("main", { "class": "pt-main" }, [
+    /* usuária de teste (23/12): o aviso flutuante do cadastro tapava o frete; ele entra no alto da tela, com o Desfazer */
+    avisoNoFluxo("Cliente cadastrado: ", "pt-cadastrado"),
     p && p.texto ? el("div", { "class": "prob-f", k: "pt-problema" }, [el("p", { "class": "r" }, [icone("alerta", 14), el("span", { text: "Problema aberto: resolva antes de vender" })]),
       el("p", { "class": "tx-prob", text: p.texto })]) : null,
     el("p", { "class": "nota", k: "pt-origem", text: (PT.tabela ? "Preços da tabela de " + PT.tabela + ". " : "Sem tabela de preços. ") +
@@ -178,7 +180,7 @@ function folhaNovaProposta(clientes) {
 function folhaClienteNovo(nome) {
   function entrada(k, tipo, extra) { return el("input", Object.assign({ type: tipo, k: k, autocomplete: "off" }, extra || {})); }
   var loja = entrada("cn-loja", "text", { value: nome || "" }), pessoa = entrada("cn-pessoa", "text");
-  var tel = entrada("cn-tel", "tel", { inputmode: "tel", placeholder: "(00) 90000-0000" }), email = entrada("cn-email", "email", { inputmode: "email" });
+  var tel = entrada("cn-tel", "tel", { inputmode: "tel", placeholder: "DDD e número" }), email = entrada("cn-email", "email", { inputmode: "email" });
   var erro = erroCampo();
   var ok = botao("Cadastrar e montar a proposta", { "class": "bt cheio", k: "cn-ok" }, function () {
     ok.disabled = true; erro.textContent = "";

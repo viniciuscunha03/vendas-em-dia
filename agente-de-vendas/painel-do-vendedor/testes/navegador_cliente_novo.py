@@ -47,6 +47,8 @@ def rodar(b, largo, tema, falhas):
     pg.click("[data-k=np-cadastrar]")
     pg.wait_for_selector("[data-k=cn-pessoa]")
     conferir(pg.input_value("[data-k=cn-loja]") == "Mercearia do Largo", "o nome da busca não veio")
+    # usuária de teste (23/12): o exemplo "(00)" do telefone soava estranho
+    conferir(pg.get_attribute("[data-k=cn-tel]", "placeholder") == "DDD e número", "exemplo do telefone: %s" % pg.get_attribute("[data-k=cn-tel]", "placeholder"))
     conferir(not pequenos("#folha input, #folha [data-k=cn-ok]"), "toque pequeno: %s" % pequenos("#folha input, #folha [data-k=cn-ok]"))
     conferir(not cortados("#folha [data-k=cn-ok], #folha label"), "cortado: %s" % cortados("#folha [data-k=cn-ok], #folha label"))
     # 2. falta como mandar
@@ -79,11 +81,15 @@ def rodar(b, largo, tema, falhas):
     pg.wait_for_timeout(700)
     conferir(pg.evaluate("location.hash") == "#/proposta/31", "não abriu a proposta do cliente novo: " + pg.evaluate("location.hash"))
     conferir("Mercearia do Largo" in pg.inner_text("#tela"), "a montagem não diz o nome da loja")
-    conferir("Cliente cadastrado: Mercearia do Largo" in pg.inner_text("#torrada"), "sem o aviso do cadastro")
+    # usuária de teste (23/12): o aviso flutuante tapava o frete; ele fica no alto da tela, com o Desfazer, e nada flutua
+    conferir(pg.locator("[data-k=pt-cadastrado]").count() == 1 and "Cliente cadastrado: Mercearia do Largo" in pg.inner_text("[data-k=pt-cadastrado]"), "sem o aviso do cadastro no alto da tela")
+    conferir(not pg.locator("#torrada").is_visible(), "o aviso do cadastro ainda flutua sobre a tela")
+    conferir(pg.evaluate("""() => { const a = document.querySelector('[data-k=pt-cadastrado]').getBoundingClientRect(), f = document.querySelector('[data-k=pt-frete]').getBoundingClientRect();
+        return a.bottom <= f.top; }"""), "o aviso do cadastro fica sobre o frete")
     conferir(pg.inner_text("[data-k=pt-origem]").endswith("Escolha os produtos abaixo."), "cliente novo: " + pg.inner_text("[data-k=pt-origem]"))
     conferir(pg.inner_text("[data-k=pt-produto] option:first-child") == "Escolha o produto", "a caixa de produtos diz Outro produto sem nenhum item")
     # 4. desfazer
-    pg.click("#torrada [data-k=desfazer]")
+    pg.click("[data-k=pt-cadastrado-desfazer]")
     pg.wait_for_timeout(700)
     # revisor (22/12): desfeito o cadastro, volta a Propostas, e não fica em "Cliente não encontrado"
     conferir(pg.evaluate("location.hash") == "#/propostas" and not pg.locator(".erro-tela").count(), "depois do Desfazer: " + pg.evaluate("location.hash"))

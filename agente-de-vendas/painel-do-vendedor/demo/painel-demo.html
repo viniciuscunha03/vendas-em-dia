@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+pqCuAV2wu/If8pyAq6gHWroPQ4i+gwjwwWPTqce6bY='; style-src 'sha256-OrXEote4vggosjT2/hfUb1dFpR+fCfQpsTSTCweSLAU='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Kx42GnO2hyFzDD/+5iIHZcWX8jJ6EwUaj/nLLHJS2pY='; style-src 'sha256-OrXEote4vggosjT2/hfUb1dFpR+fCfQpsTSTCweSLAU='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -6359,7 +6359,10 @@ TELAS.inicio = function () {
         el("span", { "class": "w2", text: fraseAtalhoBem(D, p) })]), icone("seta", 18)]),
       /* 10/12 15h (sobra da vendedora): Números do mês achável no celular sem abrir o menu (no computador está na lateral) */
       linhaW({ href: "#/numeros", "class": "wl w-bem w-num", k: "w-numeros" }, [icone("numeros", 18), el("span", { "class": "wt" }, [el("span", { "class": "w1", text: "Números do mês" }),
-        el("span", { "class": "w2", text: "Quanto vendeu e quem comprou" })]), icone("seta", 18)])
+        el("span", { "class": "w2", text: "Quanto vendeu e quem comprou" })]), icone("seta", 18)]),
+      /* 24/12 (usuária de teste, 23/12): Propostas achável no celular sem abrir o menu; a barra segue com 7 abas (Vini, 18/12) */
+      linhaW({ href: "#/propostas", "class": "wl w-bem w-prop", k: "w-propostas" }, [icone("nota", 18), el("span", { "class": "wt" }, [el("span", { "class": "w1", text: "Propostas" }),
+        el("span", { "class": "w2", text: "Nova proposta e as que estão em aberto" })]), icone("seta", 18)])
     ]));
 
     /* tarefas: as 3 primeiras pendentes, urgentes antes */
@@ -9028,6 +9031,8 @@ function telaProposta(f) {
   frete.addEventListener("change", function () { PT.frete = frete.value.trim(); PT.mudou = true; ptRecalcular(); });
   var p = f.problema_aberto;
   return [cab, el("main", { "class": "pt-main" }, [
+    /* usuária de teste (23/12): o aviso flutuante do cadastro tapava o frete; ele entra no alto da tela, com o Desfazer */
+    avisoNoFluxo("Cliente cadastrado: ", "pt-cadastrado"),
     p && p.texto ? el("div", { "class": "prob-f", k: "pt-problema" }, [el("p", { "class": "r" }, [icone("alerta", 14), el("span", { text: "Problema aberto: resolva antes de vender" })]),
       el("p", { "class": "tx-prob", text: p.texto })]) : null,
     el("p", { "class": "nota", k: "pt-origem", text: (PT.tabela ? "Preços da tabela de " + PT.tabela + ". " : "Sem tabela de preços. ") +
@@ -9110,7 +9115,7 @@ function folhaNovaProposta(clientes) {
 function folhaClienteNovo(nome) {
   function entrada(k, tipo, extra) { return el("input", Object.assign({ type: tipo, k: k, autocomplete: "off" }, extra || {})); }
   var loja = entrada("cn-loja", "text", { value: nome || "" }), pessoa = entrada("cn-pessoa", "text");
-  var tel = entrada("cn-tel", "tel", { inputmode: "tel", placeholder: "(00) 90000-0000" }), email = entrada("cn-email", "email", { inputmode: "email" });
+  var tel = entrada("cn-tel", "tel", { inputmode: "tel", placeholder: "DDD e número" }), email = entrada("cn-email", "email", { inputmode: "email" });
   var erro = erroCampo();
   var ok = botao("Cadastrar e montar a proposta", { "class": "bt cheio", k: "cn-ok" }, function () {
     ok.disabled = true; erro.textContent = "";

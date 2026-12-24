@@ -49,11 +49,16 @@ def rodar(b, largo, falhas):
     # 1. entrada no menu
     if largo:
         conferir(pg.locator("[data-k=lat-propostas]").count() == 1, "a lateral não tem Propostas")
+        pg.wait_for_selector(".w-dia")
+        conferir(not pg.locator("[data-k=w-propostas]").is_visible(), "o atalho de Propostas do Início aparece no computador")
         pg.click("[data-k=lat-propostas]")
     else:
         conferir(pg.locator("[data-k=aba-propostas]").count() == 0, "a barra de baixo ganhou uma oitava aba")
-        pg.click("[data-k=topo-mais]")
-        pg.click("[data-k=mais-propostas]")
+        conferir(pg.locator("#abas .aba").count() == 7, "a barra de baixo não tem 7 abas")
+        # 24/12 (usuária de teste, 23/12): achável sem abrir o menu, num toque no Início
+        pg.wait_for_selector("[data-k=w-propostas]")
+        conferir(pg.locator("[data-k=w-propostas]").is_visible(), "o Início do celular não mostra o atalho de Propostas")
+        pg.click("[data-k=w-propostas]")
     pg.wait_for_selector("[data-k=pr-nova]")
     conferir(pg.inner_text("#titulo-tela") == "Propostas", "o menu não abriu a tela Propostas")
     # 2. o que espera o cliente
