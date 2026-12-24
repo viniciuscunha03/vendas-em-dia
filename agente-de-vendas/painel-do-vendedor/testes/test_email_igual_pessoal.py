@@ -23,6 +23,22 @@ class TestEmailIgualPessoal(unittest.TestCase):
                 self.assertNotIn("cirurgia", guardado)
                 self.assertNotIn("quimioterapia", guardado)
 
+    def test_depois_de_reiniciar_o_mesmo_texto_segue_barrado(self):
+        """Revisor (24/12): a marca ficava pelo id do envio, que recomeça ao reiniciar; um envio para outra conversa herdava a
+        chave de um e-mail antigo, e o mesmo texto inteiro, repetido na conversa antiga, saía. Agora a chave é a linha da
+        mensagem, a conversa e o minuto."""
+        import itertools
+        import secrets
+        from testes import apoio
+        p = apoio.painel()
+        self.assertTrue(apoio.chamar(p, "POST", "/api/caixa/4/enviar", {"corpo": A})[1].get("ok"))
+        p._marca_enviado, p._segredo_marca = {}, secrets.token_bytes(32)  # o programa reabriu: memória vazia
+        p.con["email"]._seq = itertools.count(1)  # e o conector recomeça a contar os envios
+        self.assertTrue(apoio.chamar(p, "POST", "/api/caixa/1/enviar", {"corpo": "Oi, Marta! Segue a tabela nova."})[1].get("ok"))
+        st, r = apoio.chamar(p, "POST", "/api/caixa/4/enviar", {"corpo": A})
+        self.assertEqual(st, 409, r)
+        self.assertIn("já foi enviado hoje", r.get("erro", ""))
+
 
 if __name__ == "__main__":
     unittest.main()

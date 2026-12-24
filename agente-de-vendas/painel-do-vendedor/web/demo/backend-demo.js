@@ -1100,9 +1100,8 @@
     exigirEmailNovo([cv], guardado, texto);
     grupo("E-mail enviado", function () {
       var env = CON.email.enviar(cv.gmail_thread_id, cv.outro_email, "Re: " + cv.assunto, texto, agora());
-      MARCA_ENVIADO[env.id] = marcaTexto(texto);
       compensar("email", "desfazer_envio", { mensagem_id: env.id });
-      inserir("mensagens", { conversa_id: cv.id, externo_id: env.id, de: EU, nome: F.vendedor, quando: agora(), corpo: guardado, minha: 1 });
+      guardarMarca(inserir("mensagens", { conversa_id: cv.id, externo_id: env.id, de: EU, nome: F.vendedor, quando: agora(), corpo: guardado, minha: 1 }), cv.id, texto);
       atualizar("conversas", cv.id, { estado: "aguardando", ultima_em: agora(), rascunho: "", gmail_thread_id: cv.gmail_thread_id || env.thread_id });
       novaAtividade("email", "E-mail: " + cv.assunto, guardado, cli, null, { origem: "gmail", externos: { gmail_thread_id: env.thread_id } });
       var s = achar("sugestoes", { chave: "resposta_email:conversa:" + cv.id }); if (s) atualizar("sugestoes", s.id, { estado: "confirmada" });
@@ -1505,11 +1504,10 @@
     grupo("E-mail enviado", function () { feitoFicaNoDia(function () {
       contatoNovo(cid);
       var env = CON.email.enviar("", c.email, assunto, texto, agora());
-      MARCA_ENVIADO[env.id] = marcaTexto(texto);
       compensar("email", "desfazer_envio", { mensagem_id: env.id });
       var cv = inserir("conversas", { gmail_thread_id: env.thread_id, assunto: assunto, categoria: "principal", estado: "aguardando", ultima_em: agora(), outro_nome: c.nome, outro_email: c.email, rascunho: "" });
       associar("conversa", cv, "contato", cid);
-      inserir("mensagens", { conversa_id: cv, externo_id: env.id, de: EU, nome: F.vendedor, quando: agora(), corpo: guardado, minha: 1 });
+      guardarMarca(inserir("mensagens", { conversa_id: cv, externo_id: env.id, de: EU, nome: F.vendedor, quando: agora(), corpo: guardado, minha: 1 }), cv, texto);
       novaAtividade("email", "E-mail: " + assunto, guardado, cid, null, { origem: "gmail", externos: { gmail_thread_id: env.thread_id } });
       marcarCobrado(b.combinado_id);
     }); });
@@ -1518,11 +1516,16 @@
   /* o mesmo texto, no mesmo dia e assunto, não sai duas vezes seguidas (igual ao servidor, _exigir_email_novo; aqui o envio nunca falha) */
   /* igual ao servidor (tarefa 19, etapa 7): a marca do texto inteiro de cada e-mail enviado, só na memória, nunca guardada */
   var MARCA_ENVIADO = {};
+  function guardarMarca(mid, cvid, texto) {  /* igual a _guardar_marca: chave da linha, da conversa e do minuto; só as de hoje */
+    Object.keys(MARCA_ENVIADO).forEach(function (k) { if (k.split("|")[2].slice(0, 10) !== hoje()) delete MARCA_ENVIADO[k]; });
+    MARCA_ENVIADO[mid + "|" + cvid + "|" + agora()] = marcaTexto(texto);
+  }
   function marcaTexto(t) { var h = 5381; for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return t.length + ":" + h; }
   function exigirEmailNovo(conversas, texto, inteiro) {
     conversas.forEach(function (cv) {
       todos("mensagens", function (m) { return m.conversa_id === cv.id; }, porChaves("quando", "id")).slice(-1).forEach(function (m) {
-        if (m.minha && m.corpo === texto && m.quando.slice(0, 10) === hoje() && inteiro != null && MARCA_ENVIADO[m.externo_id] && MARCA_ENVIADO[m.externo_id] !== marcaTexto(inteiro)) return;
+        var antes = MARCA_ENVIADO[m.id + "|" + m.conversa_id + "|" + m.quando];
+        if (m.minha && m.corpo === texto && m.quando.slice(0, 10) === hoje() && inteiro != null && antes && antes !== marcaTexto(inteiro)) return;
         if (m.minha && m.corpo === texto && m.quando.slice(0, 10) === hoje()) throw new Erro("Este e-mail já foi enviado hoje às " + m.quando.slice(11, 16) + ". Para mandar outro, mude o texto.", 409);
       });
     });
@@ -3535,7 +3538,7 @@
       return Promise.resolve(tratarSincrono(metodo, caminho, corpo));
     },
     tratarSincrono: tratarSincrono,
-    recomecar: function () { if (ARM) { try { ARM.removeItem(CHAVE); } catch (e) {} } novoEstado(); sincronizar(); INICIO = Date.now(); DO_NAVEGADOR = false; },
+    recomecar: function () { if (ARM) { try { ARM.removeItem(CHAVE); } catch (e) {} } MARCA_ENVIADO = {}; novoEstado(); sincronizar(); INICIO = Date.now(); DO_NAVEGADOR = false; },
     armazena: !!ARM,
     transcricao: TR,  /* para o teste de paridade da leitura de arquivos */
     giroPorProduto: giroPorProduto,  /* para o teste de paridade do giro (test_giro.py) */
