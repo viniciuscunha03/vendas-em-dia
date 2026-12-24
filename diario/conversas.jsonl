@@ -1018,3 +1018,5 @@
 {"tarefa": 12, "de": "revisor", "para": "sessao", "tipo": "resposta", "hora": "05:43", "texto": "Aprovado 1adb27e. Sobras: ponto repetido no fim do aviso; aviso longo some em 7 s.", "data": "2026-12-24", "rodada": "04h"}
 {"tarefa": 12, "de": "sessao", "para": "revisor", "tipo": "pedido", "hora": "05:46", "texto": "Revise 101a336: sem ponto repetido e com tempo de aviso longo.", "data": "2026-12-24", "rodada": "04h"}
 {"tarefa": 12, "de": "revisor", "para": "sessao", "tipo": "resposta", "hora": "05:48", "texto": "Aprovado 101a336.", "data": "2026-12-24", "rodada": "04h"}
+{"tarefa": 19, "de": "sessao", "para": "revisor", "tipo": "pedido", "hora": "05:58", "texto": "Revise 8241442 e 6c7b1d6: resposta a pergunta pessoal sem a frase; Respondeu? vê a promessa pessoal.", "data": "2026-12-24", "rodada": "04h"}
+{"tarefa": 19, "de": "revisor", "para": "sessao", "tipo": "resposta", "hora": "05:59", "texto": "Aprovado 8241442 e 6c7b1d6. Sobras: ligação pelo minuto; a ficha pode mostrar a frase e o combinado não.", "data": "2026-12-24", "rodada": "04h"}
