@@ -1023,3 +1023,6 @@
 {"tarefa": 18, "de": "sessao", "para": "revisor", "tipo": "pedido", "hora": "06:04", "texto": "Revise bcef81a: o topo de Propostas conta propostas.", "data": "2026-12-24", "rodada": "04h"}
 {"tarefa": 18, "de": "revisor", "para": "sessao", "tipo": "resposta", "hora": "06:05", "texto": "Aprovado bcef81a.", "data": "2026-12-24", "rodada": "04h"}
 {"tarefa": 19, "de": "sessao", "para": "revisor", "tipo": "pedido", "hora": "06:11", "texto": "Revise o e-mail que só muda na parte pessoal: marca do texto inteiro só na memória.", "data": "2026-12-24", "rodada": "04h"}
+{"tarefa": 19, "de": "revisor", "para": "sessao", "tipo": "devolucao", "hora": "06:13", "texto": "Devolvi 7f241df: o id do envio recomeça ao reiniciar e o mesmo texto deixa de ser barrado.", "data": "2026-12-24", "rodada": "04h"}
+{"tarefa": 19, "de": "sessao", "para": "revisor", "tipo": "pedido", "hora": "06:16", "texto": "Revise a correção: chave da linha, conversa e minuto; segredo por abertura; teste de reinício.", "data": "2026-12-24", "rodada": "04h"}
+{"tarefa": 19, "de": "revisor", "para": "sessao", "tipo": "resposta", "hora": "06:17", "texto": "Aprovado 7f241df e e4243b2: depois de reiniciar o mesmo texto segue barrado.", "data": "2026-12-24", "rodada": "04h"}

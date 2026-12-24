@@ -385,7 +385,7 @@ class Painel(Reunioes):
         self.f = ficticios
         self.cfg = config
         self.demo = demo
-        # tarefa 19, etapa 7: a marca do texto inteiro de cada e-mail enviado (sha256), só na memória do programa, nunca gravada;
+        # tarefa 19, etapa 7: a marca do texto inteiro de cada e-mail enviado (HMAC-sha256), só na memória do programa, nunca gravada;
         # serve para não barrar como igual um e-mail que só muda na parte pessoal
         # revisor (24/12): a chave junta a linha da mensagem, a conversa e o minuto (id de envio recomeça ao reiniciar; linha
         # apagada pelo Desfazer pode voltar com o mesmo número), e a marca usa um segredo sorteado a cada vez que o programa abre
