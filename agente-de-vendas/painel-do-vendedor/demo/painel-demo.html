@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4tosCtW1JkElClpEn3IlURmdbt/huZHFofhfR+5ctr0='; style-src 'sha256-yp0ef+1RNwFCjEzvnXLYuS/NFj0VoBM7KSSf9GlmzqE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4D2pJEmAIa9W44LZMt3k8dTDAagnEpGWVp6yioDnSUc='; style-src 'sha256-yp0ef+1RNwFCjEzvnXLYuS/NFj0VoBM7KSSf9GlmzqE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2257,7 +2257,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     guardarRetorno(c, ant[1], igual);
     mudarProximoDoCliente(cid, "", "");
     if (igual) { atualizar("atividades", igual.id, { feito: 1 }); tarefaMudou(igual.id, true); }
-    return ". Sem próximo passo marcado";
+    return ". Retorno de " + ddmm(ant[1]) + " cumprido: " + (ant[0] || "sem descrição").replace(/[.\s]+$/, "") + ". Sem próximo passo marcado";
   }
   function guardarRetorno(c, data, igual) {
     var saiu = plano(hoje(), "retornos_feitos", {});
@@ -2474,6 +2474,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     if (trava) exigirPodeChamar(trava);
     if (!endereco(cv.outro_email)) throw new Erro("Esta conversa está sem endereço de e-mail.");
     exigirEmailNovo([cv], guardado, texto);
+    var troca = "";
     grupo("E-mail enviado", function () {
       var env = CON.email.enviar(cv.gmail_thread_id, cv.outro_email, "Re: " + cv.assunto, texto, agora());
       compensar("email", "desfazer_envio", { mensagem_id: env.id });
@@ -2481,9 +2482,9 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       atualizar("conversas", cv.id, { estado: "aguardando", ultima_em: agora(), rascunho: "", gmail_thread_id: cv.gmail_thread_id || env.thread_id });
       novaAtividade("email", "E-mail: " + cv.assunto, guardado, cli, null, { origem: "gmail", externos: { gmail_thread_id: env.thread_id } });
       var s = achar("sugestoes", { chave: "resposta_email:conversa:" + cv.id }); if (s) atualizar("sugestoes", s.id, { estado: "confirmada" });
-      if (cv.origem === "proposta" && cli) propostaEnviada(cli, cv.proposta_centavos, cv.id);
+      if (cv.origem === "proposta" && cli) { troca = propostaSubstituida(cli); propostaEnviada(cli, cv.proposta_centavos, cv.id); }
     });
-    var r = { ok: true, mensagem: "E-mail enviado (simulação)" + (lt[1] ? AVISO_EMAIL : ""), desfazer: true }, passo = cli && cv.origem !== "proposta" ? passoVencido(cli) : "";
+    var r = { ok: true, mensagem: "E-mail enviado (simulação)" + (troca ? ". Ela ficou no lugar da proposta em aberto: " + troca : "") + (lt[1] ? AVISO_EMAIL : ""), desfazer: true }, passo = cli && cv.origem !== "proposta" ? passoVencido(cli) : "";
     return passo ? Object.assign(r, { cumprir: { passo: true, texto: passo } }) : r;
   }
   function ligarConversa(id, c) {
@@ -4551,12 +4552,20 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       "Proposta válida até " + ddmmaaaa(cond.validade) + ".", "", F.vendedor + ", " + F.empresa);
     return l.join("\n");
   }
+  function negocioDaNovaProposta(cid) {  /* igual a nucleo._negocio_da_nova_proposta */
+    var abertos = associados("contato", cid, "negocio").map(function (i) { return um("negocios", i); }).filter(function (n) { return n && ["Encerrado", "Ativo", "Comprou"].indexOf(n.etapa) < 0; });
+    return abertos.length ? abertos.slice().sort(porChaves("-etapa_desde", "-id"))[0] : null;
+  }
+  function propostaSubstituida(cid) {  /* igual a nucleo._proposta_substituida (usuária de teste, 24/12) */
+    var n = negocioDaNovaProposta(cid);
+    if (!n || (n.etapa !== "Proposta enviada" && n.etapa !== "Oferta enviada")) return "";
+    return n.titulo + ", de " + dinheiro(n.valor);
+  }
   function propostaEnviada(cid, centavos, conversaId) {  /* igual a nucleo._proposta_enviada */
     var c = um("contatos", cid);
     var funil = FUNIS[c.roteiro] ? c.roteiro : "lojistas", etapa = funil === "consumidor" ? "Oferta enviada" : "Proposta enviada", valor = centavos / 100;
-    var abertos = associados("contato", cid, "negocio").map(function (i) { return um("negocios", i); }).filter(function (n) { return n && ["Encerrado", "Ativo", "Comprou"].indexOf(n.etapa) < 0; });
-    if (abertos.length) {
-      var n = abertos.slice().sort(porChaves("-etapa_desde", "-id"))[0];
+    var n = negocioDaNovaProposta(cid);
+    if (n) {
       atualizar("negocios", n.id, { valor: valor, etapa: etapa, etapa_desde: hoje() });
       var nid = n.id;
     } else {
@@ -4620,7 +4629,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       if (a.titulo === "Etapa: " + n.etapa && a.quando.slice(0, 10) === n.etapa_desde) { antes = de; volta = a.quando; }
       else if ((de === "Proposta enviada" || de === "Oferta enviada") && ETAPAS_DEPOIS_DA_PROPOSTA.indexOf(a.titulo.slice(7)) >= 0 && (!saiu || a.quando >= saiu.quando)) saiu = a;
     });
-    if (antes === null || enviadaDoNegocio(n.id) > volta) return "Enviada " + quando;
+    if (antes === null || enviadaDoNegocio(n.id) >= volta) return "Enviada " + quando;
     if (ETAPAS_DEPOIS_DA_PROPOSTA.indexOf(antes) < 0) return "Marcada como enviada " + quando;
     return "Reaberta " + quando + (saiu && saiu.quando < volta ? " (" + (saiu.titulo === "Etapa: Encerrado" ? "encerrada" : "aceita") + " em " + ddmm(saiu.quando) + ")" : "");
   }
@@ -4710,7 +4719,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var falta = propFaltam(conta, cond, hoje());
     return { cliente_id: +cid, itens: itens, conta: conta, tabela_em_rotulo: tab.em ? ddmmaaaa(tab.em) : "",
       rascunho: rasc ? { salvo_em_rotulo: rotuloQuando(rasc.salvo_em, hoje()) } : null,
-      condicoes: cond, falta: falta, texto: falta.length ? "" : propTexto(c.nome, conta, cond),
+      condicoes: cond, falta: falta, substitui: propostaSubstituida(cid), texto: falta.length ? "" : propTexto(c.nome, conta, cond),
       produtos: (tab.itens || []).map(function (i) { return { codigo: i.codigo, produto: i.produto, preco_rotulo: propRotulo(i.preco_centavos) }; }) };
   }
   function maiorPorCodigo(pedidos) {  /* igual a giro.maior_por_codigo */
@@ -9002,7 +9011,7 @@ var PT = { cid: null, itens: [], frete: "", conta: null, erro: "" };
 function ptRecomecar(cid, p) {
   PT = { cid: cid, itens: p.itens.map(function (i) { return { codigo: i.codigo, produto: i.produto, quantidade: String(i.quantidade) }; }),
     frete: p.conta.frete ? p.conta.frete_rotulo.replace("R$ ", "") : p.conta.frete_informado ? "0,00" : "", conta: p.conta, erro: "", produtos: p.produtos, tabela: p.tabela_em_rotulo, rascunho: p.rascunho, comecouVazia: !p.itens.length,
-    cond: { chegada: p.condicoes.chegada, pagamento: p.condicoes.pagamento, validade: p.condicoes.validade }, falta: p.falta, texto: p.texto };
+    cond: { chegada: p.condicoes.chegada, pagamento: p.condicoes.pagamento, validade: p.condicoes.validade }, falta: p.falta, texto: p.texto, substitui: p.substitui || "" };
 }
 function quandoRascunho(r) { return /^\d{2}:\d{2}$/.test(r) ? "às " + r : /^\d/.test(r) ? "em " + r : r.toLowerCase(); }
 function semPreco(c) { return (c.itens || []).filter(function (x) { return x.preco == null; }).length; }
@@ -9098,6 +9107,8 @@ function telaProposta(f) {
       (PT.rascunho ? "Rascunho guardado " + quandoRascunho(PT.rascunho.salvo_em_rotulo) + "." :
         /* usuária de teste (22/12): cliente novo nunca comprou; a frase do que ele compra não faz sentido */
         PT.comecouVazia ? "Escolha os produtos abaixo." : "Começa pelo que o cliente compra.") }),
+    /* usuária de teste (24/12): a proposta nova fica no lugar da que está em aberto; antes, a antiga sumia sem aviso */
+    PT.substitui ? el("p", { "class": "pt-aviso", k: "pt-substitui", text: "Este cliente já tem uma proposta em aberto: " + PT.substitui + ". Ao enviar esta, ela fica no lugar da antiga." }) : null,
     /* revisor (18/12): mudança que ainda não foi guardada não pode parecer guardada */
     PT.mudou ? el("p", { "class": "pt-aviso", k: "pt-mudou", role: "status", text: "Você mudou a proposta e ainda não guardou." }) : null,
     el("section", { "class": "bloco-f", "aria-label": "Itens da proposta" }, [

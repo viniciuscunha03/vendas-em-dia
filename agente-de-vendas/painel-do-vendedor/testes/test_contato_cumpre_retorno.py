@@ -149,7 +149,8 @@ class TestContatoCumpreRetorno(unittest.TestCase):
         return [n for n in chamar(self.p, "GET", "/api/numeros")[1]["numeros"] if n["nome"] == "Retornos em dia"][0]["valor"]
 
     def test_respondeu_em_tarefas_cumpre_o_retorno(self):
-        self.assertEqual(self.marcar("feito"), "Respondeu: Casa Pimenta. Sem próximo passo marcado")
+        # usuária de teste (24/12): o aviso diz qual retorno saiu
+        self.assertEqual(self.marcar("feito"), "Respondeu: Casa Pimenta. Retorno de 01/12 cumprido: Chamar no começo de dezembro como ela pediu. Sem próximo passo marcado")
         self.assertFalse(self.ficha()["atrasado"])
         self.assertEqual(self.lista(), [("b-atrasados", "feito")])
         self.p.desloc_dias = 1

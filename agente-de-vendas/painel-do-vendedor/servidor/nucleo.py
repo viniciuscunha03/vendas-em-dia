@@ -487,7 +487,7 @@ class Painel(Reunioes):
         falta = prop.faltam(conta, cond, self.hoje())
         return {"cliente_id": cid, "itens": itens, "conta": conta, "tabela_em_rotulo": u.ddmmaaaa(tabela["em"]) if tabela.get("em") else "",
                 "rascunho": {"salvo_em_rotulo": u.rotulo_quando(rasc["salvo_em"], self.hoje())} if rasc else None,
-                "condicoes": cond, "falta": falta,
+                "condicoes": cond, "falta": falta, "substitui": self._proposta_substituida(cid),
                 "texto": "" if falta else prop.texto(c["nome"], self.empresa, self.vendedor, conta, cond),
                 "produtos": [{"codigo": i["codigo"], "produto": i["produto"], "preco_rotulo": prop.rotulo(i["preco_centavos"])}
                              for i in tabela.get("itens", [])]}
@@ -1466,7 +1466,8 @@ class Painel(Reunioes):
         if igual:
             self.reg.atualizar("atividades", igual["id"], {"feito": 1})
             self.tarefa_mudou(igual["id"], True)
-        return ". Sem próximo passo marcado"
+        # usuária de teste (24/12, nota 3): o retorno saía calado e, ao anotar "ligar na sexta", ela não sabia por que o botão dizia Marcar
+        return ". Retorno de %s cumprido: %s. Sem próximo passo marcado" % (u.ddmm(data), (passo or "sem descrição").rstrip(". "))
 
     def _guardar_retorno(self, c, data, igual):
         saiu = self.reg.plano(self.hoje(), "retornos_feitos", {})
@@ -1755,10 +1756,12 @@ class Painel(Reunioes):
             s = self.reg.achar("sugestoes", chave="resposta_email:conversa:%d" % cv["id"])
             if s:
                 self.reg.atualizar("sugestoes", s["id"], {"estado": "confirmada"})
+            troca = ""
             if cv["origem"] == "proposta" and cli:
+                troca = self._proposta_substituida(cli)
                 self._proposta_enviada(cli, cv["proposta_centavos"], cv["id"])
         r = {"ok": True, "mensagem": ("E-mail enviado (simulação)" if self.con["email"].estado == "simulado" else "E-mail enviado")
-             + (AVISO_EMAIL if pessoal else ""), "desfazer": True}
+             + (". Ela ficou no lugar da proposta em aberto: " + troca if troca else "") + (AVISO_EMAIL if pessoal else ""), "desfazer": True}
         # usuária de teste (18/12): mandar a proposta não resolve o atraso; a pergunta do próximo passo não cabe aqui
         passo = self._passo_vencido(cli) if cli and cv["origem"] != "proposta" else ""
         return dict(r, cumprir={"passo": True, "texto": passo}) if passo else r
@@ -1771,10 +1774,8 @@ class Painel(Reunioes):
         funil = c["roteiro"] if c["roteiro"] in self.funis else "lojistas"
         etapa = "Oferta enviada" if funil == "consumidor" else "Proposta enviada"
         valor = centavos / 100  # o total do e-mail que saiu, não o do rascunho de agora (revisor, 18/12)
-        abertos = [n for n in (self.reg.um("negocios", i) for i in self.reg.associados("contato", cid, "negocio"))
-                   if n and n["etapa"] not in ("Encerrado", "Ativo", "Comprou")]
-        if abertos:
-            n = max(abertos, key=lambda x: (x["etapa_desde"], x["id"]))
+        n = self._negocio_da_nova_proposta(cid)
+        if n:
             self.reg.atualizar("negocios", n["id"], {"valor": valor, "etapa": etapa, "etapa_desde": self.hoje()})
             nid = n["id"]
         else:
@@ -1800,6 +1801,23 @@ class Painel(Reunioes):
         # usuária de teste (19/12): "Mandar a tabela nova" da Rita também se cumpre com a proposta
         if re.match(r"\s*(enviar|mandar)\b.*\b(proposta|tabela|or[cç]amento)", passo, re.I):
             self.mudar_proximo_do_cliente(cid, "Acompanhar a proposta de " + u.ddmm(self.hoje()), u.mais_dias(self.hoje(), self.regras["dias_proposta_aberta"]))
+
+    def _negocio_da_nova_proposta(self, cid):
+        """O negócio aberto mais novo do cliente, que a próxima proposta enviada atualiza (None: ela cria um negócio). Igual na
+        demonstração (negocioDaNovaProposta)."""
+        abertos = [n for n in (self.reg.um("negocios", i) for i in self.reg.associados("contato", cid, "negocio"))
+                   if n and n["etapa"] not in ("Encerrado", "Ativo", "Comprou")]
+        return max(abertos, key=lambda x: (x["etapa_desde"], x["id"])) if abertos else None
+
+    def _proposta_substituida(self, cid):
+        """Usuária de teste (24/12): a proposta nova que sai para um cliente com outra em aberto fica no lugar dela, e a antiga
+        sumia de Propostas sem aviso. Diz qual sai do lugar, pelo nome do negócio, como no Funil: "Embalagens para delivery, de
+        R$ 3.120,00" (vazio se nenhuma). A data não serve: a reaberta tem a data de hoje. Igual na demonstração
+        (propostaSubstituida)."""
+        n = self._negocio_da_nova_proposta(cid)
+        if not n or n["etapa"] not in ("Proposta enviada", "Oferta enviada"):
+            return ""
+        return "%s, de %s" % (n["titulo"], u.dinheiro(n["valor"]))
 
     def _cobrar_proposta_em(self, cid, n, dia):
         """Se a proposta do negócio `n` entra em Tarefas no `dia`: aos 7 dias da proposta ou da última cobrança, ou uma vez
@@ -1923,7 +1941,8 @@ class Painel(Reunioes):
             elif de in ("Proposta enviada", "Oferta enviada") and a["titulo"][7:] in ETAPAS_DEPOIS_DA_PROPOSTA and (not saiu or a["quando"] >= saiu["quando"]):
                 saiu = a  # usuária de teste (24/12): quando ela tinha sido aceita ou encerrada (a última saída)
         # revisor (24/12): reaberta e enviada pelo painel depois, no mesmo dia, é enviada
-        if antes is None or self._enviada_do_negocio(n["id"]) > volta:
+        # usuária de teste (24/12): reaberta e enviada no mesmo minuto (o relógio da demonstração é parado) é enviada
+        if antes is None or self._enviada_do_negocio(n["id"]) >= volta:
             return "Enviada " + quando
         if antes not in ETAPAS_DEPOIS_DA_PROPOSTA:
             return "Marcada como enviada " + quando

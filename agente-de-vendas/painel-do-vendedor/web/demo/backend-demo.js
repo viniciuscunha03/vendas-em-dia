@@ -881,7 +881,7 @@
     guardarRetorno(c, ant[1], igual);
     mudarProximoDoCliente(cid, "", "");
     if (igual) { atualizar("atividades", igual.id, { feito: 1 }); tarefaMudou(igual.id, true); }
-    return ". Sem próximo passo marcado";
+    return ". Retorno de " + ddmm(ant[1]) + " cumprido: " + (ant[0] || "sem descrição").replace(/[.\s]+$/, "") + ". Sem próximo passo marcado";
   }
   function guardarRetorno(c, data, igual) {
     var saiu = plano(hoje(), "retornos_feitos", {});
@@ -1098,6 +1098,7 @@
     if (trava) exigirPodeChamar(trava);
     if (!endereco(cv.outro_email)) throw new Erro("Esta conversa está sem endereço de e-mail.");
     exigirEmailNovo([cv], guardado, texto);
+    var troca = "";
     grupo("E-mail enviado", function () {
       var env = CON.email.enviar(cv.gmail_thread_id, cv.outro_email, "Re: " + cv.assunto, texto, agora());
       compensar("email", "desfazer_envio", { mensagem_id: env.id });
@@ -1105,9 +1106,9 @@
       atualizar("conversas", cv.id, { estado: "aguardando", ultima_em: agora(), rascunho: "", gmail_thread_id: cv.gmail_thread_id || env.thread_id });
       novaAtividade("email", "E-mail: " + cv.assunto, guardado, cli, null, { origem: "gmail", externos: { gmail_thread_id: env.thread_id } });
       var s = achar("sugestoes", { chave: "resposta_email:conversa:" + cv.id }); if (s) atualizar("sugestoes", s.id, { estado: "confirmada" });
-      if (cv.origem === "proposta" && cli) propostaEnviada(cli, cv.proposta_centavos, cv.id);
+      if (cv.origem === "proposta" && cli) { troca = propostaSubstituida(cli); propostaEnviada(cli, cv.proposta_centavos, cv.id); }
     });
-    var r = { ok: true, mensagem: "E-mail enviado (simulação)" + (lt[1] ? AVISO_EMAIL : ""), desfazer: true }, passo = cli && cv.origem !== "proposta" ? passoVencido(cli) : "";
+    var r = { ok: true, mensagem: "E-mail enviado (simulação)" + (troca ? ". Ela ficou no lugar da proposta em aberto: " + troca : "") + (lt[1] ? AVISO_EMAIL : ""), desfazer: true }, passo = cli && cv.origem !== "proposta" ? passoVencido(cli) : "";
     return passo ? Object.assign(r, { cumprir: { passo: true, texto: passo } }) : r;
   }
   function ligarConversa(id, c) {
@@ -3175,12 +3176,20 @@
       "Proposta válida até " + ddmmaaaa(cond.validade) + ".", "", F.vendedor + ", " + F.empresa);
     return l.join("\n");
   }
+  function negocioDaNovaProposta(cid) {  /* igual a nucleo._negocio_da_nova_proposta */
+    var abertos = associados("contato", cid, "negocio").map(function (i) { return um("negocios", i); }).filter(function (n) { return n && ["Encerrado", "Ativo", "Comprou"].indexOf(n.etapa) < 0; });
+    return abertos.length ? abertos.slice().sort(porChaves("-etapa_desde", "-id"))[0] : null;
+  }
+  function propostaSubstituida(cid) {  /* igual a nucleo._proposta_substituida (usuária de teste, 24/12) */
+    var n = negocioDaNovaProposta(cid);
+    if (!n || (n.etapa !== "Proposta enviada" && n.etapa !== "Oferta enviada")) return "";
+    return n.titulo + ", de " + dinheiro(n.valor);
+  }
   function propostaEnviada(cid, centavos, conversaId) {  /* igual a nucleo._proposta_enviada */
     var c = um("contatos", cid);
     var funil = FUNIS[c.roteiro] ? c.roteiro : "lojistas", etapa = funil === "consumidor" ? "Oferta enviada" : "Proposta enviada", valor = centavos / 100;
-    var abertos = associados("contato", cid, "negocio").map(function (i) { return um("negocios", i); }).filter(function (n) { return n && ["Encerrado", "Ativo", "Comprou"].indexOf(n.etapa) < 0; });
-    if (abertos.length) {
-      var n = abertos.slice().sort(porChaves("-etapa_desde", "-id"))[0];
+    var n = negocioDaNovaProposta(cid);
+    if (n) {
       atualizar("negocios", n.id, { valor: valor, etapa: etapa, etapa_desde: hoje() });
       var nid = n.id;
     } else {
@@ -3244,7 +3253,7 @@
       if (a.titulo === "Etapa: " + n.etapa && a.quando.slice(0, 10) === n.etapa_desde) { antes = de; volta = a.quando; }
       else if ((de === "Proposta enviada" || de === "Oferta enviada") && ETAPAS_DEPOIS_DA_PROPOSTA.indexOf(a.titulo.slice(7)) >= 0 && (!saiu || a.quando >= saiu.quando)) saiu = a;
     });
-    if (antes === null || enviadaDoNegocio(n.id) > volta) return "Enviada " + quando;
+    if (antes === null || enviadaDoNegocio(n.id) >= volta) return "Enviada " + quando;
     if (ETAPAS_DEPOIS_DA_PROPOSTA.indexOf(antes) < 0) return "Marcada como enviada " + quando;
     return "Reaberta " + quando + (saiu && saiu.quando < volta ? " (" + (saiu.titulo === "Etapa: Encerrado" ? "encerrada" : "aceita") + " em " + ddmm(saiu.quando) + ")" : "");
   }
@@ -3334,7 +3343,7 @@
     var falta = propFaltam(conta, cond, hoje());
     return { cliente_id: +cid, itens: itens, conta: conta, tabela_em_rotulo: tab.em ? ddmmaaaa(tab.em) : "",
       rascunho: rasc ? { salvo_em_rotulo: rotuloQuando(rasc.salvo_em, hoje()) } : null,
-      condicoes: cond, falta: falta, texto: falta.length ? "" : propTexto(c.nome, conta, cond),
+      condicoes: cond, falta: falta, substitui: propostaSubstituida(cid), texto: falta.length ? "" : propTexto(c.nome, conta, cond),
       produtos: (tab.itens || []).map(function (i) { return { codigo: i.codigo, produto: i.produto, preco_rotulo: propRotulo(i.preco_centavos) }; }) };
   }
   function maiorPorCodigo(pedidos) {  /* igual a giro.maior_por_codigo */

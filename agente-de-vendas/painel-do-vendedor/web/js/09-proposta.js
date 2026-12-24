@@ -8,7 +8,7 @@ var PT = { cid: null, itens: [], frete: "", conta: null, erro: "" };
 function ptRecomecar(cid, p) {
   PT = { cid: cid, itens: p.itens.map(function (i) { return { codigo: i.codigo, produto: i.produto, quantidade: String(i.quantidade) }; }),
     frete: p.conta.frete ? p.conta.frete_rotulo.replace("R$ ", "") : p.conta.frete_informado ? "0,00" : "", conta: p.conta, erro: "", produtos: p.produtos, tabela: p.tabela_em_rotulo, rascunho: p.rascunho, comecouVazia: !p.itens.length,
-    cond: { chegada: p.condicoes.chegada, pagamento: p.condicoes.pagamento, validade: p.condicoes.validade }, falta: p.falta, texto: p.texto };
+    cond: { chegada: p.condicoes.chegada, pagamento: p.condicoes.pagamento, validade: p.condicoes.validade }, falta: p.falta, texto: p.texto, substitui: p.substitui || "" };
 }
 function quandoRascunho(r) { return /^\d{2}:\d{2}$/.test(r) ? "às " + r : /^\d/.test(r) ? "em " + r : r.toLowerCase(); }
 function semPreco(c) { return (c.itens || []).filter(function (x) { return x.preco == null; }).length; }
@@ -104,6 +104,8 @@ function telaProposta(f) {
       (PT.rascunho ? "Rascunho guardado " + quandoRascunho(PT.rascunho.salvo_em_rotulo) + "." :
         /* usuária de teste (22/12): cliente novo nunca comprou; a frase do que ele compra não faz sentido */
         PT.comecouVazia ? "Escolha os produtos abaixo." : "Começa pelo que o cliente compra.") }),
+    /* usuária de teste (24/12): a proposta nova fica no lugar da que está em aberto; antes, a antiga sumia sem aviso */
+    PT.substitui ? el("p", { "class": "pt-aviso", k: "pt-substitui", text: "Este cliente já tem uma proposta em aberto: " + PT.substitui + ". Ao enviar esta, ela fica no lugar da antiga." }) : null,
     /* revisor (18/12): mudança que ainda não foi guardada não pode parecer guardada */
     PT.mudou ? el("p", { "class": "pt-aviso", k: "pt-mudou", role: "status", text: "Você mudou a proposta e ainda não guardou." }) : null,
     el("section", { "class": "bloco-f", "aria-label": "Itens da proposta" }, [
