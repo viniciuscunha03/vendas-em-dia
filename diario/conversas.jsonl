@@ -1051,3 +1051,8 @@
 {"tarefa": 18, "de": "sessao", "para": "revisor", "tipo": "decisao", "hora": "10:45", "texto": "Reabrir pelo Funil começa uma espera nova; o respondeu antigo deixa de valer. Revisor concorda.", "data": "2026-12-24", "rodada": "10h"}
 {"tarefa": 18, "de": "sessao", "para": "revisor", "tipo": "pedido", "hora": "10:47", "texto": "Revise 9c44643: só o passo de cobrar ou acompanhar a proposta é trocado.", "data": "2026-12-24", "rodada": "10h"}
 {"tarefa": 18, "de": "revisor", "para": "sessao", "tipo": "resposta", "hora": "10:50", "texto": "Aprovado 9c44643.", "data": "2026-12-24", "rodada": "10h"}
+{"tarefa": 19, "de": "sessao", "para": "revisor", "tipo": "pedido", "hora": "11:07", "texto": "Revise 2c868fd: Ver inteiro quando a sugestão não cabe na caixa da resposta.", "data": "2026-12-24", "rodada": "10h"}
+{"tarefa": 19, "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "hora": "11:07", "texto": "Responda o Caio em tela baixa, lendo a sugestão inteira.", "data": "2026-12-24", "rodada": "10h"}
+{"tarefa": 19, "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "hora": "11:08", "texto": "Nota 4: Ver inteiro resolveu; no computador de 600 px o Enviar fica abaixo da dobra.", "data": "2026-12-24", "rodada": "10h"}
+{"tarefa": 19, "de": "revisor", "para": "sessao", "tipo": "resposta", "hora": "11:17", "texto": "Aprovado 2c868fd. Rodar celular_estreito, tema_escuro e navegador.py com o CSS final.", "data": "2026-12-24", "rodada": "10h"}
+{"tarefa": 19, "de": "sessao", "para": "revisor", "tipo": "decisao", "hora": "11:05", "texto": "Limpeza do registro de e-mail segue a cada leitura: uma passada só deixaria de limpar registro editado depois. Revisitar com o Gmail real.", "data": "2026-12-24", "rodada": "10h"}
