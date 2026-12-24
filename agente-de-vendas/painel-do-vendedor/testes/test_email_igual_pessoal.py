@@ -39,6 +39,24 @@ class TestEmailIgualPessoal(unittest.TestCase):
         self.assertEqual(st, 409, r)
         self.assertIn("já foi enviado hoje", r.get("erro", ""))
 
+    def test_minuto_que_vira_nao_barra_o_email_certo(self):
+        """Auditor (24/12): a chave da marca pedia a hora de novo; se o minuto virasse entre a mensagem e a marca, a marca não
+        era achada e o e-mail que só muda na parte pessoal voltava a ser barrado. Agora a chave usa o minuto da mensagem."""
+        from testes import apoio
+        p = apoio.painel()
+        virou = []  # o minuto vira logo depois de gravar a mensagem
+        inserir, agora = p.reg.inserir, p.agora
+        def inserir_e_virar(tabela, campos):
+            r = inserir(tabela, campos)
+            if tabela == "mensagens":
+                virou.append(1)
+            return r
+        p.reg.inserir = inserir_e_virar
+        p.agora = lambda: agora()[:11] + ("10:41" if virou else "10:40")
+        self.assertTrue(apoio.chamar(p, "POST", "/api/caixa/4/enviar", {"corpo": A})[1].get("ok"))
+        self.assertTrue(apoio.chamar(p, "POST", "/api/caixa/4/enviar", {"corpo": B})[1].get("ok"))  # só a parte pessoal mudou
+        self.assertTrue(all(k[2] == p.reg.um("mensagens", k[0])["quando"] for k in p._marca_enviado))
+
 
 if __name__ == "__main__":
     unittest.main()

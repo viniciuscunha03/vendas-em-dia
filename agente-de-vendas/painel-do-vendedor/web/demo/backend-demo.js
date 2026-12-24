@@ -1514,11 +1514,12 @@
     return comPasso(cid, { ok: true, mensagem: "E-mail enviado" + sufixo("email") + (lt[1] ? AVISO_EMAIL : ""), desfazer: true });
   }
   /* o mesmo texto, no mesmo dia e assunto, não sai duas vezes seguidas (igual ao servidor, _exigir_email_novo; aqui o envio nunca falha) */
-  /* igual ao servidor (tarefa 19, etapa 7): a marca do texto inteiro de cada e-mail enviado, só na memória, nunca guardada */
+  /* tarefa 19, etapa 7, como no servidor: a marca do texto inteiro de cada e-mail enviado, só na memória, nunca guardada.
+     Aqui é uma marca simples, sem segredo (auditor, 24/12): a demonstração só tem dados fictícios */
   var MARCA_ENVIADO = {};
   function guardarMarca(mid, cvid, texto) {  /* igual a _guardar_marca: chave da linha, da conversa e do minuto; só as de hoje */
     Object.keys(MARCA_ENVIADO).forEach(function (k) { if (k.split("|")[2].slice(0, 10) !== hoje()) delete MARCA_ENVIADO[k]; });
-    MARCA_ENVIADO[mid + "|" + cvid + "|" + agora()] = marcaTexto(texto);
+    MARCA_ENVIADO[mid + "|" + cvid + "|" + um("mensagens", mid).quando] = marcaTexto(texto);  /* o minuto da mensagem gravada (auditor, 24/12) */
   }
   function marcaTexto(t) { var h = 5381; for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return t.length + ":" + h; }
   function exigirEmailNovo(conversas, texto, inteiro) {

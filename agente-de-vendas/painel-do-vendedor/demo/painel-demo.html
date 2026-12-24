@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lXd5UdsBoLuIdQvQN/WUpZLML3x6im9Mtfjy8pJIoKE='; style-src 'sha256-yp0ef+1RNwFCjEzvnXLYuS/NFj0VoBM7KSSf9GlmzqE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4tosCtW1JkElClpEn3IlURmdbt/huZHFofhfR+5ctr0='; style-src 'sha256-yp0ef+1RNwFCjEzvnXLYuS/NFj0VoBM7KSSf9GlmzqE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2890,11 +2890,12 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     return comPasso(cid, { ok: true, mensagem: "E-mail enviado" + sufixo("email") + (lt[1] ? AVISO_EMAIL : ""), desfazer: true });
   }
   /* o mesmo texto, no mesmo dia e assunto, não sai duas vezes seguidas (igual ao servidor, _exigir_email_novo; aqui o envio nunca falha) */
-  /* igual ao servidor (tarefa 19, etapa 7): a marca do texto inteiro de cada e-mail enviado, só na memória, nunca guardada */
+  /* tarefa 19, etapa 7, como no servidor: a marca do texto inteiro de cada e-mail enviado, só na memória, nunca guardada.
+     Aqui é uma marca simples, sem segredo (auditor, 24/12): a demonstração só tem dados fictícios */
   var MARCA_ENVIADO = {};
   function guardarMarca(mid, cvid, texto) {  /* igual a _guardar_marca: chave da linha, da conversa e do minuto; só as de hoje */
     Object.keys(MARCA_ENVIADO).forEach(function (k) { if (k.split("|")[2].slice(0, 10) !== hoje()) delete MARCA_ENVIADO[k]; });
-    MARCA_ENVIADO[mid + "|" + cvid + "|" + agora()] = marcaTexto(texto);
+    MARCA_ENVIADO[mid + "|" + cvid + "|" + um("mensagens", mid).quando] = marcaTexto(texto);  /* o minuto da mensagem gravada (auditor, 24/12) */
   }
   function marcaTexto(t) { var h = 5381; for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return t.length + ":" + h; }
   function exigirEmailNovo(conversas, texto, inteiro) {

@@ -2698,7 +2698,8 @@ class Painel(Reunioes):
         hoje = self.hoje()
         # só as de hoje importam (a trava vale no mesmo dia): as de outros dias saem
         self._marca_enviado = {k: v for k, v in self._marca_enviado.items() if k[2][:10] == hoje}
-        self._marca_enviado[(mid, cvid, self.agora())] = self._marca(texto)
+        # auditor (24/12): o minuto é o da mensagem gravada, e não um segundo pedido da hora, que podia virar o minuto
+        self._marca_enviado[(mid, cvid, self.reg.um("mensagens", mid)["quando"])] = self._marca(texto)
 
     def _exigir_email_novo(self, conversas, texto, inteiro=None):
         """Descoberta de 16/12, defeito 2: dois envios iguais seguidos saíam os dois. O mesmo texto, no mesmo dia e assunto,
