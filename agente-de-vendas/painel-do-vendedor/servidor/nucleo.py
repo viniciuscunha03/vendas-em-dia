@@ -2408,6 +2408,12 @@ class Painel(Reunioes):
         ult_env = envios[-1] if envios else None
         ult_resp = respostas[-1] if respostas else None
         prom = promessas.achar(ult_env["corpo"], ult_env["quando"][:10]) if ult_env else None
+        if ult_env and not prom:
+            # revisor (23/12): a cópia guardada perdeu a frase pessoal com a promessa; vale o combinado que ela criou no envio
+            for a in depois:
+                if (a["tipo"] == "tarefa" and a["origem"] == "whatsapp" and a["quando"] == ult_env["quando"]
+                        and (a["corpo"] or "").startswith("Promessa no WhatsApp") and a["titulo"].endswith(PROMESSA_SEM_FRASE)):
+                    prom = {"frase": PROMESSA_SEM_FRASE, "prazo": a["vence"]}
         pergunta = bool(ult_env) and not prom and t["vence"] <= hoje and (
             not ult_resp or ult_env["id"] > ult_resp["id"] or ult_resp["resultado"] == "resp_depois")
         return {"tarefa_id": t["id"], "desde": t["quando"], "desde_rotulo": u.ddmm(t["quando"]) + " às " + t["quando"][11:16],

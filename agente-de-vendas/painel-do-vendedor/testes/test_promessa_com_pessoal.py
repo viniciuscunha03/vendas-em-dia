@@ -44,6 +44,18 @@ class TestPromessaComPessoal(unittest.TestCase):
                 abertos = [k["texto"] for k in r[1]["combinados"]["nos"]["abertos"]]
                 self.assertIn("Retornar a Joana: Sim, te retorno amanhã com o prazo.", abertos)
 
+    def test_promessa_pessoal_nao_vira_pergunta_respondeu(self):
+        """Revisor (23/12): o "o cliente respondeu?" lia a cópia guardada, sem a frase pessoal, e não via a promessa: perguntava
+        se o cliente respondeu, quando a última mensagem só prometeu. Agora vale o combinado que a promessa criou."""
+        passos = [["POST", "/api/clientes/4/escreveu", {"canal": "whatsapp"}], ["POST", "/api/clientes/4/whatsapp", {"texto": TEXTO}],
+                  ["GET", "/api/clientes/4"]]
+        for nome, r in (("servidor", py_passos(passos)), ("demonstração", js_passos(passos))):
+            with self.subTest(nome):
+                e = r[2]["espera"]
+                self.assertFalse(e["pergunta"])
+                self.assertEqual(e["promessa"], "o que prometeu no WhatsApp")
+                self.assertTrue(e["promessa_prazo"])
+
 
 if __name__ == "__main__":
     unittest.main()

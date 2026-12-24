@@ -1328,6 +1328,10 @@
     var resps = depois.filter(function (a) { return a.origem === "mao" && (a.resultado === "resp_nao" || a.resultado === "resp_depois"); });
     var ue = envios.length ? envios[envios.length - 1] : null, ur = resps.length ? resps[resps.length - 1] : null;
     var prom = ue ? PROMESSAS.achar(ue.corpo, ue.quando.slice(0, 10)) : null;
+    if (ue && !prom) depois.forEach(function (a) {  /* igual ao servidor (revisor, 23/12): vale o combinado que a promessa pessoal criou */
+      if (a.tipo === "tarefa" && a.origem === "whatsapp" && a.quando === ue.quando && (a.corpo || "").indexOf("Promessa no WhatsApp") === 0 && / o que prometeu no WhatsApp$/.test(a.titulo))
+        prom = { frase: "o que prometeu no WhatsApp", prazo: a.vence };
+    });
     var pergunta = !!ue && !prom && t.vence <= h && (!ur || ue.id > ur.id || ur.resultado === "resp_depois");
     return { tarefa_id: t.id, desde: t.quando, desde_rotulo: ddmm(t.quando) + " às " + t.quando.slice(11, 16), hoje: t.quando.slice(0, 10) === h, hora: t.quando.slice(11, 16),
       pergunta: pergunta, promessa: prom ? prom.frase : "", promessa_prazo: prom ? ddmm(prom.prazo) : "" };

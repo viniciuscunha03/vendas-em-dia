@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DdmR5RlnLLKADZpnsdX9uMTFAJpbU8sIIjYJkZ9PkF0='; style-src 'sha256-yp0ef+1RNwFCjEzvnXLYuS/NFj0VoBM7KSSf9GlmzqE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WbjQsdPC00B4H8Kjnw2+oo/f+OrEfblSyx7wYP/WAYU='; style-src 'sha256-yp0ef+1RNwFCjEzvnXLYuS/NFj0VoBM7KSSf9GlmzqE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2704,6 +2704,10 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     var resps = depois.filter(function (a) { return a.origem === "mao" && (a.resultado === "resp_nao" || a.resultado === "resp_depois"); });
     var ue = envios.length ? envios[envios.length - 1] : null, ur = resps.length ? resps[resps.length - 1] : null;
     var prom = ue ? PROMESSAS.achar(ue.corpo, ue.quando.slice(0, 10)) : null;
+    if (ue && !prom) depois.forEach(function (a) {  /* igual ao servidor (revisor, 23/12): vale o combinado que a promessa pessoal criou */
+      if (a.tipo === "tarefa" && a.origem === "whatsapp" && a.quando === ue.quando && (a.corpo || "").indexOf("Promessa no WhatsApp") === 0 && / o que prometeu no WhatsApp$/.test(a.titulo))
+        prom = { frase: "o que prometeu no WhatsApp", prazo: a.vence };
+    });
     var pergunta = !!ue && !prom && t.vence <= h && (!ur || ue.id > ur.id || ur.resultado === "resp_depois");
     return { tarefa_id: t.id, desde: t.quando, desde_rotulo: ddmm(t.quando) + " às " + t.quando.slice(11, 16), hoje: t.quando.slice(0, 10) === h, hora: t.quando.slice(11, 16),
       pergunta: pergunta, promessa: prom ? prom.frase : "", promessa_prazo: prom ? ddmm(prom.prazo) : "" };
