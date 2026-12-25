@@ -3,7 +3,7 @@
 conversa. Agora a página sobe o que falta para o Enviar aparecer, sem esconder o começo da última mensagem da cliente.
 
 Na demonstração, em 1280x520, 560, 580 e 600, cada conversa da Caixa aberta de novo (página recarregada): o começo da última mensagem da cliente
-abaixo do topo fixo (revisor, 25/12) e, de 580 para cima, o Enviar inteiro na tela (abaixo disso, ler o pedido vem primeiro). Em 1280x800, onde já cabia, a página não rola. Sem erro na página.
+abaixo do topo fixo (revisor, 25/12), também pelo Abrir a próxima (usuária de teste, 25/12), e, de 580 para cima, o Enviar inteiro na tela (abaixo disso, ler o pedido vem primeiro). Em 1280x800, onde já cabia, a página não rola. Sem erro na página.
 
 Uso: python3 testes/navegador_enviar_dobra.py
 """
@@ -53,6 +53,25 @@ def main():
                                   % (altura, cid, m["msg_topo"], m["acima"]))
                 if altura == 800 and m["rolou"] > 0:
                     falhas.append("1280x800, conversa %d: a página rolou sem precisar (%d)" % (cid, m["rolou"]))
+            # usuária de teste (25/12): pelo Abrir a próxima a página vinha descida e a mensagem nova ficava escondida
+            if altura in (560, 580):
+                pg.goto(DEMO + "#/caixa")
+                pg.reload()
+                pg.wait_for_selector("#titulo-tela")
+                if pg.locator("[data-k=dica-pular]").count() and pg.locator("[data-k=dica-pular]").first.is_visible():
+                    pg.click("[data-k=dica-pular]")
+                pg.goto(DEMO + "#/caixa/1")
+                pg.wait_for_selector("[data-k=enviar]")
+                for vez in range(2):
+                    pg.click("[data-k=enviar]")
+                    pg.wait_for_timeout(500)
+                    pg.click("[data-k=conv-proxima]")
+                    pg.wait_for_selector("[data-k=enviar]")
+                    pg.wait_for_timeout(500)
+                    m = pg.evaluate(MEDIR)
+                    if m["msg_topo"] is not None and m["msg_topo"] < m["acima"] - 0.5:
+                        falhas.append("1280x%d, Abrir a próxima %d: a mensagem da cliente fica sob o topo (%.0f, topo %.0f)"
+                                      % (altura, vez + 1, m["msg_topo"], m["acima"]))
             falhas += ["1280x%d: erro na página: %s" % (altura, e) for e in erros] + ["1280x%d: rede: %s" % (altura, u) for u in fora]
             c.close()
         b.close()

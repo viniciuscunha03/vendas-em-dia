@@ -118,8 +118,10 @@ function telaConversa(c, proxima) {
       var topo = document.querySelector(".topo"), acima = topo ? Math.max(topo.getBoundingClientRect().bottom, 0) : 0;
       var falta = env.getBoundingClientRect().bottom - window.innerHeight + 16;
       var folga = m ? m.getBoundingClientRect().top - acima - 16 : falta;
-      var passo = Math.min(falta, folga);
-      if (passo > 0) { window.scrollBy(0, passo); crescer(); }
+      /* usuária de teste (25/12): pelo Abrir a próxima, a página vinha descida da conversa anterior e a mensagem nova ficava
+         escondida; aí a página volta até o começo dela */
+      var passo = folga < 0 ? folga : Math.min(Math.max(falta, 0), folga);
+      if (passo) { window.scrollBy(0, passo); crescer(); }
     });
   } else {
     /* usuária de teste (15/12): a última linha à vista vinha cortada. A caixa mostra o texto inteiro ou, se não couber em 30%
