@@ -55,6 +55,9 @@ def rodar(b, largo, falhas):
     aviso = pg.inner_text(".pos-main .erro-campo")
     if not aviso.startswith("Tire a parte pessoal do combinado 1:") or "cirurgia" in aviso:
         falhas.append("%s: recusa do combinado: %r" % (nome, aviso))
+    # revisor (25/12): com a recusa, o aviso junto do campo não repete a mesma coisa
+    if pg.locator(".pos-main .aviso-pessoal:visible").count():
+        falhas.append("%s: depois da recusa, o aviso do campo repete a recusa" % nome)
     # usuária de teste (23/12): a linha recusada fica marcada e com o foco, mesmo com uma linha em branco antes (revisor)
     if pg.get_attribute("[data-k=comb-t-1]", "aria-invalid") != "true" or not pg.evaluate("document.activeElement.id === 'comb-t-1'"):
         falhas.append("%s: o combinado recusado não ficou marcado com o foco" % nome)
@@ -78,6 +81,14 @@ def rodar(b, largo, falhas):
             falhas.append("%s: aviso do resumo antes de gravar: %r" % (nome, aviso_resumo.inner_text()))
         if pg.evaluate("getComputedStyle(document.querySelector('#edita-resumo .aviso-pessoal')).fontSize") != "16px":
             falhas.append("%s: o aviso do resumo está miúdo" % nome)
+        # usuária de teste (25/12): no celular o aviso ficava atrás do pé fixo do Confirmar tudo
+        pg.wait_for_timeout(300)
+        cobre = pg.evaluate("""() => { const a = document.querySelector('#edita-resumo .aviso-pessoal').getBoundingClientRect();
+            const pes = [...document.querySelectorAll('body *')].filter(e => { const s = getComputedStyle(e); return (s.position === 'fixed' || s.position === 'sticky')
+              && e.offsetHeight && e.getBoundingClientRect().top > innerHeight / 2; });
+            return a.bottom > innerHeight || pes.some(e => e.getBoundingClientRect().top < a.bottom); }""")
+        if cobre:
+            falhas.append("%s: o aviso do resumo fica atrás do pé ou fora da tela" % nome)
     except Exception:
         falhas.append("%s: nada avisa da parte pessoal no resumo antes de gravar" % nome)
     pg.click("[data-k=pos-tudo]")

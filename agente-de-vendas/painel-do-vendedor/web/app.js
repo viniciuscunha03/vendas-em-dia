@@ -295,12 +295,27 @@ function avisoPessoal(controle, frase) {
     if (!t.trim()) { nota.hidden = true; nota.textContent = ""; return; }
     api("POST", "/api/pessoal", { texto: t }).then(function (r) {
       if (minha !== vez) return;
+      var apareceu = r.pessoal && nota.hidden;
       nota.textContent = r.pessoal ? frase : ""; nota.hidden = !r.pessoal;
+      /* usuária de teste (25/12): no celular o aviso ficava atrás do pé fixo; ele sobe até a vista (html tem scroll-padding) */
+      if (apareceu && document.activeElement === controle) acimaDoPe(nota);
     }, function () { if (minha === vez) { nota.hidden = true; nota.textContent = ""; } });
   }
   controle.addEventListener("input", function () { clearTimeout(espera); espera = setTimeout(conferir, 400); });
   if (controle.value.trim()) setTimeout(conferir, 0);
   return nota;
+}
+/* o elemento fica à vista acima do pé fixo e das abas de baixo, que no celular somam mais que o scroll-padding da página */
+function acimaDoPe(elemento) {
+  elemento.scrollIntoView({ block: "nearest" });
+  var limite = window.innerHeight;
+  Array.prototype.forEach.call(document.querySelectorAll(".pe-fixo, .abas"), function (e) {
+    var r = e.getBoundingClientRect();
+    var pos = getComputedStyle(e).position;
+    if (e.offsetHeight && (pos === "fixed" || pos === "sticky") && r.top > window.innerHeight / 2) limite = Math.min(limite, r.top);
+  });
+  var falta = elemento.getBoundingClientRect().bottom - (limite - 8);
+  if (falta > 0) window.scrollBy(0, falta);
 }
 var PESSOAL_SAI = "Este campo tem uma parte pessoal. Ela sai ao gravar: o painel não guarda dado sensível.";
 var PESSOAL_TIRE = "Este texto tem uma parte pessoal. Tire antes de gravar: o painel não guarda dado sensível.";
@@ -3131,6 +3146,9 @@ TELAS.pos = function (args) {
         return atualizar().then(function () { if (document.querySelector(".feito-tela")) window.scrollTo(0, 0); });
       }, function (e) {
         erro.textContent = e.message;
+        /* revisor (25/12): com a recusa vermelha, o aviso junto do campo repetia a mesma coisa; fica um recado só.
+           Ao digitar de novo, a recusa sai e o aviso volta se ainda houver parte pessoal */
+        if (/^Tire a parte pessoal/.test(e.message || "")) Array.prototype.forEach.call(document.querySelectorAll(".pos-main .aviso-pessoal"), function (n) { n.hidden = true; n.textContent = ""; });
         /* usuária de teste (23/12): no celular o combinado recusado ficava fora da vista. O número conta só os preenchidos
            (revisor): a linha certa fica marcada e recebe o foco */
         var m = /^Tire a parte pessoal do combinado (\d+)/.exec(e.message || ""), alvo = null;

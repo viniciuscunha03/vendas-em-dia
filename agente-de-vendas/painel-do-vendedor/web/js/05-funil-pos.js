@@ -395,6 +395,9 @@ TELAS.pos = function (args) {
         return atualizar().then(function () { if (document.querySelector(".feito-tela")) window.scrollTo(0, 0); });
       }, function (e) {
         erro.textContent = e.message;
+        /* revisor (25/12): com a recusa vermelha, o aviso junto do campo repetia a mesma coisa; fica um recado só.
+           Ao digitar de novo, a recusa sai e o aviso volta se ainda houver parte pessoal */
+        if (/^Tire a parte pessoal/.test(e.message || "")) Array.prototype.forEach.call(document.querySelectorAll(".pos-main .aviso-pessoal"), function (n) { n.hidden = true; n.textContent = ""; });
         /* usuária de teste (23/12): no celular o combinado recusado ficava fora da vista. O número conta só os preenchidos
            (revisor): a linha certa fica marcada e recebe o foco */
         var m = /^Tire a parte pessoal do combinado (\d+)/.exec(e.message || ""), alvo = null;
