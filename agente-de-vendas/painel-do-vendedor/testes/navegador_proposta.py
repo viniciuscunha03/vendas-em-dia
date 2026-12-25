@@ -62,6 +62,9 @@ def rodar(b, largo, falhas):
     pg.select_option("[data-k=pt-produto]", "SC-04")
     pg.click("[data-k=pt-acrescentar]")
     pg.wait_for_timeout(300)
+    # usuária de teste (24/12): o cursor vai para a quantidade do produto novo, com o 1 marcado para digitar por cima
+    conferir(pg.evaluate("() => { const a = document.activeElement; return a.dataset.k === 'pt-q:SC-04' && a.selectionStart === 0 && a.selectionEnd === a.value.length; }"),
+             "depois de Acrescentar, o cursor não está na quantidade do produto novo")
     mudar("pt-frete", "abc")
     conferir(pg.locator("[data-k=pt-erro]").count() == 1 and total() == "R$ 5.745,35", "frete estranho não mostrou o erro ou mudou o total")
     mudar("pt-frete", "80,00")
@@ -147,6 +150,7 @@ def rodar(b, largo, falhas):
     pg.click("[data-k='pt-tirar:SC-04']")
     pg.wait_for_timeout(250)
     conferir("nenhum item" in pg.inner_text("[data-k=pt-trava]"), "sem itens, a proposta não diz que trava")
+    conferir(pg.inner_text("main").lower().count("nenhum item") == 1, "sem itens, a tela diz \"nenhum item\" mais de uma vez")
     pg.click("[data-k=pt-descartar]")
     pg.wait_for_timeout(300)
     conferir(total() == "R$ 1.425,00", "descartar não voltou ao começo: " + total())

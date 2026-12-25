@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FZp0RNr8ejJIIPvoVI2Nn6ZMuZlino/ttTlXm4ev6Vg='; style-src 'sha256-WjxVMyil3agvYOcsmOr3ILipW06llPH1ydXpUsTxsgc='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TEG1FQKy7cm3Thb9acossb7CsL/V/2A3lnxOVzrEH1g='; style-src 'sha256-WjxVMyil3agvYOcsmOr3ILipW06llPH1ydXpUsTxsgc='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -9173,11 +9173,18 @@ function telaProposta(f) {
     PT.mudou ? el("p", { "class": "pt-aviso", k: "pt-mudou", role: "status", text: "Você mudou a proposta e ainda não guardou." }) : null,
     el("section", { "class": "bloco-f", "aria-label": "Itens da proposta" }, [
       el("h2", { text: "Itens" }),
-      PT.itens.length ? el("ul", { "class": "pt-itens" }, PT.itens.map(linhaItemProposta)) : el("p", { "class": "nota", text: "Nenhum item ainda." }),
+      /* usuária de teste (24/12): vazia, dizia "nenhum item" duas vezes; o que trava, no quadro do total, já diz */
+      PT.itens.length ? el("ul", { "class": "pt-itens" }, PT.itens.map(linhaItemProposta)) : null,
       faltam.length ? el("div", { "class": "pt-mais" }, [escolha, botao("Acrescentar", { "class": "bt quieto", k: "pt-acrescentar" }, function () {
         var pr = faltam.filter(function (x) { return x.codigo === escolha.value; })[0];
         if (!pr) { escolha.focus(); return; }
-        PT.itens.push({ codigo: pr.codigo, produto: pr.produto, quantidade: "1" }); PT.mudou = true; ptRecalcular();
+        PT.itens.push({ codigo: pr.codigo, produto: pr.produto, quantidade: "1" }); PT.mudou = true;
+        /* usuária de teste (24/12): o produto entrava com 1 e o aviso de pedido mínimo vinha antes de ela dizer a quantidade;
+           o cursor já vai para a quantidade do produto novo, com o 1 marcado para ela digitar por cima */
+        ptRecalcular().then(function () {
+          var q = document.querySelector("[data-k='pt-q:" + pr.codigo.replace(/['\\]/g, "") + "']");
+          if (q) { q.focus(); q.select(); q.scrollIntoView({ block: "center" }); }
+        });
       })]) : null]),
     el("section", { "class": "bloco-f pt-conta", "aria-label": "Total da proposta" }, [
       campo("Frete (R$)", frete),
