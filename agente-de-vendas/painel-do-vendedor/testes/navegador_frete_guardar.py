@@ -67,6 +67,20 @@ def rodar(b, largo, falhas):
     pg.wait_for_timeout(800)
     if pg.input_value("[data-k=pt-frete]") != "50,00":
         falhas.append("%s: da quantidade para o frete, o que ela digitou não entrou no frete (%r)" % (nome, pg.input_value("[data-k=pt-frete]")))
+    # revisor (25/12, falhou 1 vez no navegador_todos): o que ela digita no campo novo antes de a tela se refazer não se perde.
+    # No mesmo instante do toque (antes da tela nova), sai da quantidade, entra no frete e troca o valor
+    toque("[data-k='pt-q:SC-03']")
+    pg.evaluate("""() => { const q = document.querySelector("[data-k='pt-q:SC-03']"); q.value = '31';
+      q.dispatchEvent(new Event('input', {bubbles: true})); const f = document.querySelector('[data-k=pt-frete]');
+      q.dispatchEvent(new Event('change', {bubbles: true})); f.focus(); f.select(); f.value = '55,00';
+      f.dispatchEvent(new Event('input', {bubbles: true})); }""")
+    pg.wait_for_timeout(800)
+    if pg.input_value("[data-k=pt-frete]") != "55,00" or pg.input_value("[data-k='pt-q:SC-03']") != "31":
+        falhas.append("%s: o que ela digitou antes de a tela se refazer se perdeu (frete %r, quantidade %r)"
+                      % (nome, pg.input_value("[data-k=pt-frete]"), pg.input_value("[data-k='pt-q:SC-03']")))
+    pg.keyboard.press("Control+A")
+    pg.keyboard.type("50,00")
+    pg.wait_for_timeout(800)
     total_antes = pg.inner_text("[data-k=pt-total]")
     # revisor (25/12): tocar no total do pé (sem guardar) refaz a conta logo depois
     pg.keyboard.press("Control+A")

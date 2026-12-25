@@ -4134,7 +4134,20 @@ function blocoTexto() {
    que ela mudou já está guardado em PT para o botão usar */
 function ptRefazer(fazer) {
   var cid = PT.cid, vez = PT.refazer = {};
-  function agora() { if (PT.refazer === vez && PT.cid === cid) { PT.refazer = null; fazer(); } }
+  function agora() {
+    if (PT.refazer !== vez || PT.cid !== cid) return;
+    PT.refazer = null;
+    /* revisor (25/12): o que ela digita no campo novo enquanto a conta se refaz não se perde nem se mistura com o valor
+       antigo: a tela nova devolve ao campo o texto e a seleção de agora */
+    var a = document.activeElement, k = a && a.tagName === "INPUT" && a.type === "text" ? a.dataset.k : null;
+    Promise.resolve(fazer()).then(function () {
+      if (!k || a.isConnected) return;  /* "a" é o campo da tela velha, com o que ela digitou até a troca */
+      var b = document.querySelector("[data-k='" + k.replace(/['\\]/g, "") + "']");
+      if (!b || b !== document.activeElement) return;
+      if (b.value !== a.value) b.value = a.value;
+      b.setSelectionRange(a.selectionStart, a.selectionEnd);  /* com o "selecionar tudo" que ela já fez, digitar troca o valor */
+    });
+  }
   /* revisor (25/12): tocou no pé sem guardar (no total, ou arrastou para fora do botão): a conta é refeita logo depois */
   if (Date.now() - (PT.tocouNoPe || 0) < 1500) { setTimeout(agora, 800); return; }
   /* usuária de teste (25/12): tocar de um campo no outro (da quantidade no frete) perdia o cursor: a tela era redesenhada
