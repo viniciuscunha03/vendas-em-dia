@@ -1,37 +1,34 @@
 # Estado da fábrica: Vendas em Dia
 
-Última atualização: 24/12/2026, no fechamento da sessão das 10h (às 11h25). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
+Última atualização: 25/12/2026, no fechamento da sessão das 04h (às 07h25). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
 
 ## Esperando o Vini (aprovar ou devolver na Sala)
 
-- Da sessão das 10h de 24/12 (aprovado pelo revisor; usuária de teste nota 4 em tudo):
-  - Tarefa 18: proposta nova para quem já tem outra em aberto avisa na montagem e no envio que fica no lugar da antiga; o passo de cobrar a antiga vira "Acompanhar a proposta de DD/MM"; reaberta e enviada no mesmo minuto diz Enviada.
-  - Tarefa 12: o Respondeu em Tarefas diz qual retorno foi cumprido, e o aviso fica o tempo de ler.
-  - Tarefa 19: na Caixa, a sugestão que não cabe na caixa da resposta abre inteira em "Ver inteiro".
-- Da sessão das 04h de 24/12: tarefa 18 (Propostas a um toque no celular, aviso do cadastro sem tapar o frete, "DDD e número", Reaberta e Marcada como enviada, duas do mesmo cliente, topo conta propostas, Esperar mais); tarefa 19 (reunião com Editar e aviso do campo; promessa depois de parte pessoal; e-mail que só muda na parte pessoal); tarefa 12 (aviso do Trocar o retorno; "contas" não é contato).
-- Das sessões de 23/12 e 22/12: tarefa 19 (etapas 1 a 6, 8, 9 e partes da 7); tarefa 18 (Propostas, cliente novo, Recomeçar); tarefa 12 (Marcar retorno, Cumpri, Copiar); tarefa 4 (etapa 23); tarefa 1 (etapas 4 e 8).
+- Da sessão das 04h de 25/12 (tudo aprovado pelo revisor; usuária de teste notas 4 e 5 no fim):
+  - Tarefa 18: o total muda enquanto ela digita o frete; um toque em Guardar já guarda, com o cursor em qualquer campo; tocar de um campo no outro não perde o que ela digita; produto acrescentado já põe o cursor na quantidade; proposta vazia diz "nenhum item" uma vez; a reaberta diz quando saiu ("enviada e aceita em 07/12"); Funil diz "Nesta etapa desde hoje"; a ficha diz "Você" no que ela mesma registrou.
+  - Tarefa 19: mensagem da cliente maior que a tela sobe com o começo à vista; no computador de tela baixa o Enviar aparece ao abrir a conversa (também pelo Abrir a próxima), sem esconder a mensagem; resumo da reunião que ela corrigiu entra como dela.
+- Das sessões de 24/12, 23/12 e 22/12: tarefas 18, 19, 12, 4 (etapa 23) e 1 (etapas 4 e 8), como no diário.
 - Já aprovado por você e fora do main (main parado): tarefas 11, 12, 18 e 4 até 21/12, e 1 (etapas 1, 2, 7 e parte da 5).
 - Fábrica nova no main: você disse sim em 15/12, mas não foi feito (a tarefa agendada proíbe enviar ao main). Combinar numa conversa.
 
 ## Em andamento e onde parou
 
-- Tarefa 19, etapa 7: travada em duas decisões suas (perguntas 2 e 3). O resto da 7 está feito.
-- Tarefa 1: etapa 5 travada no settings.json; etapa 6 a fazer. Tarefas 12 e 18: falta a etapa 8 (Bling real). Tarefa 4: 25, 27 a 30 a fazer.
-- Demonstração atualizada no fechamento de 24/12 às 11h (com o Ver inteiro); Sala às 06h20 de 23/12, sem mudança.
+- Nada pela metade. Tarefa 19, etapa 7: travada nas perguntas 2 e 3. Tarefa 1: etapa 5 travada no settings.json; etapa 6 a fazer. Tarefas 12 e 18: falta a etapa 8 (Bling real). Tarefa 4: 25, 27 a 30 e 34 (nova, do revisor) a fazer.
+- Demonstração atualizada às 07h21 de 25/12 (versão 1798194088-523c). Sala sem mudança desde 23/12.
 
 ## Sobras abertas (idade em sessões)
 
-- Usuária de teste (0, ditas às 10h25 e 11h08 de 24/12): no computador com 600 px de altura, o Enviar fica abaixo da dobra ao abrir a conversa; no celular, com o Ver inteiro à vista, a linha da sugestão corta a hora (quebrar a linha fazia a caixa cobrir o pedido da cliente); proposta vazia diz "nenhum item" duas vezes; produto acrescentado entra com 1 e o aviso de pedido mínimo vem antes da quantidade; o Respondeu só existe no cartão Agora (tocar na linha abre a ficha). (1): o total da proposta só muda ao sair do campo do frete; não aparece a data do envio original da reaberta; o topo de Propostas mistura clientes e propostas; nada avisa da parte pessoal antes de gravar a reunião; a ficha mostra o resumo editado como "Assistente"; depois de enviar, no celular, pergunta do passo, Abrir a próxima e aviso juntos (2: decidir na próxima sessão ou fechar como decisão). (ficam por decisão): o nome buscado no cliente novo cai no campo Loja; guardar "voltou da cirurgia"; atalho para o Gmail na Caixa (endereço de fora é proibido no painel).
-- Revisor (2): o teste da Caixa não confere a mensagem mais alta que o espaço. (1): o roteiro do ligar e falha não passa pelo Trocar o retorno; o Respondeu? liga o envio ao combinado pelo minuto; "Votou no PT? Claro. Te retorno amanhã." mostra a frase e não o combinado; e-mail da sincronização na linha apagada pelo Desfazer. (0): passo de cobrança com outra coisa junto ("Cobrar a proposta e ligar sexta") fica falando da antiga (aceito, regra de 19/12).
-- Fechadas por decisão nesta sessão: reabrir pelo Funil começa espera nova; limpeza do registro de e-mail segue a cada leitura (revisitar com o Gmail real).
-- Ambiente: no agente-de-vendas, test_erros_pela_linha_de_comando falha só aqui (o Python do ambiente escreve "[workbook-note]" no stderr).
+- Usuária de teste (0): o topo de Propostas mistura clientes e propostas (era 1, segue); na Caixa a caixa da resposta mostra só duas linhas da sugestão antes de enviar; no computador a tela inteira sobe um pouco ao abrir cada conversa; o aviso "E-mail enviado" cobre parte do Abrir a próxima em tela baixa; "Ligação" aparece duas vezes na linha do tempo ("Ligação, Você"); depois de registrar, a ficha fica no topo e a linha do tempo exige rolar; "Pronto" e "Confirmar só este" lado a lado na revisão da reunião; Guardar rascunho ativo com proposta vazia; o total demora um segundo ao tocar no pé. (1): nada avisa da parte pessoal antes de gravar a reunião.
+- Revisor (0): erro ao guardar a proposta sem teste no navegador; Enter na quantidade deixa o texto sem o formato do servidor; sugestão com mais de 3000 letras conta como corrigida; o teste da mensagem alta e o do Abrir a próxima medem o texto e não conferem o Enviar depois; teclado e telas baixas de verdade a confirmar no navegador do Vini. Sala: cartão de aprovação sem o que traz e desde quando (etapa 29 da tarefa 4, recomendada primeiro); linhas do registro sem etapas.
+- Fechadas nesta sessão: teste da mensagem alta na Caixa (revisor, idade 2); três avisos juntos depois de enviar no celular (idade 2, fechada como decisão: a usuária disse que gostou e esconder somava um toque); frete ao vivo, data do envio original, "Assistente" no resumo editado, Enviar abaixo da dobra em 1280x600, "nenhum item" duas vezes, quantidade do produto acrescentado.
+- Ambiente: no agente-de-vendas, test_erros_pela_linha_de_comando falha só aqui (o Python do ambiente escreve "[workbook-note]" no stderr). Auditor sugere uma tarefa para isso.
 
 ## Próximo objetivo
 
 1. Recados do Vini na Sala (devolução primeiro).
-2. Sobras de idade 2: teste da mensagem alta na Caixa (revisor); três avisos juntos depois de enviar no celular (decidir).
-3. Sobras de idade 1 da usuária de teste (frete ao vivo, data do envio original, topo de Propostas, aviso antes de gravar a reunião, "Assistente" no resumo editado) e o Enviar abaixo da dobra em tela baixa no computador.
-4. Sala: sugestão do revisor de 23/12 (cada cartão de aprovação diz o que traz e desde quando).
+2. Sobra de idade 1: avisar da parte pessoal antes de gravar a reunião.
+3. Sala: etapa 29 da tarefa 4 (cada cartão de aprovação diz o que traz e desde quando), recomendada pelo revisor.
+4. Sobras de idade 0 da usuária de teste, começando pelo topo de Propostas e pela caixa da resposta de duas linhas.
 
 ## Perguntas ao Vini
 
