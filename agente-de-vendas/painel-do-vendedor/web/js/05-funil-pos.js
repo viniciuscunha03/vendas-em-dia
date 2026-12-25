@@ -291,6 +291,7 @@ function perguntaPasso(id, passoAgora) {
       botao("Ainda não", { "class": "bt quieto", k: "pos-passo-nao" }, function () { p.fica = true; atualizar(); })])]) : null;
 }
 TELAS.pos = function (args) {
+  PESSOAL_RECUSA_NA_TELA = false;  /* tela redesenhada: a recusa de antes não está mais nela */
   var id = parseInt(args[0], 10);
   if (POS.id !== id) POS = { id: id, rasc: null, abertos: {}, origem: false, combs: null };
   return api("GET", "/api/pos/" + id).then(function (r) {
@@ -397,7 +398,8 @@ TELAS.pos = function (args) {
         erro.textContent = e.message;
         /* revisor (25/12): com a recusa vermelha, o aviso junto do campo repetia a mesma coisa; fica um recado só.
            Ao digitar de novo, a recusa sai e o aviso volta se ainda houver parte pessoal */
-        if (/^Tire a parte pessoal/.test(e.message || "")) Array.prototype.forEach.call(document.querySelectorAll(".pos-main .aviso-pessoal"), function (n) { n.hidden = true; n.textContent = ""; });
+        if (/^Tire a parte pessoal/.test(e.message || "")) PESSOAL_RECUSA_NA_TELA = true;
+        if (PESSOAL_RECUSA_NA_TELA) Array.prototype.forEach.call(document.querySelectorAll(".pos-main .aviso-pessoal"), function (n) { n.hidden = true; n.textContent = ""; });
         /* usuária de teste (23/12): no celular o combinado recusado ficava fora da vista. O número conta só os preenchidos
            (revisor): a linha certa fica marcada e recebe o foco */
         var m = /^Tire a parte pessoal do combinado (\d+)/.exec(e.message || ""), alvo = null;

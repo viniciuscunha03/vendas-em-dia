@@ -285,6 +285,8 @@ function erroCampo() { return el("p", { "class": "erro-campo", role: "alert" });
 /* usuária de teste (24/12): "nada avisa antes de gravar". Enquanto ela digita, o painel diz se o texto tem parte pessoal
    (a mesma regra do servidor, servidor/sensivel.py) e o que vai acontecer com ela. É só um aviso: se o painel não responder,
    ele some, e a regra de verdade continua no servidor ao gravar. */
+/* revisor (25/12): com a recusa do servidor na tela, nenhum aviso aparece (nem o que ainda estava esperando) até ela digitar de novo */
+var PESSOAL_RECUSA_NA_TELA = false;
 function avisoPessoal(controle, frase) {
   var nota = el("p", { "class": "nota aviso-pessoal", "aria-live": "polite", hidden: true });
   nota.id = "pessoal-" + Math.random().toString(36).slice(2, 8);
@@ -294,14 +296,14 @@ function avisoPessoal(controle, frase) {
     var t = controle.value, minha = ++vez;
     if (!t.trim()) { nota.hidden = true; nota.textContent = ""; return; }
     api("POST", "/api/pessoal", { texto: t }).then(function (r) {
-      if (minha !== vez) return;
+      if (minha !== vez || PESSOAL_RECUSA_NA_TELA) return;
       var apareceu = r.pessoal && nota.hidden;
       nota.textContent = r.pessoal ? frase : ""; nota.hidden = !r.pessoal;
       /* usuária de teste (25/12): no celular o aviso ficava atrás do pé fixo; ele sobe até a vista (html tem scroll-padding) */
       if (apareceu && document.activeElement === controle) acimaDoPe(nota);
     }, function () { if (minha === vez) { nota.hidden = true; nota.textContent = ""; } });
   }
-  controle.addEventListener("input", function () { clearTimeout(espera); espera = setTimeout(conferir, 400); });
+  controle.addEventListener("input", function () { PESSOAL_RECUSA_NA_TELA = false; clearTimeout(espera); espera = setTimeout(conferir, 400); });
   if (controle.value.trim()) setTimeout(conferir, 0);
   return nota;
 }
@@ -3042,6 +3044,7 @@ function perguntaPasso(id, passoAgora) {
       botao("Ainda não", { "class": "bt quieto", k: "pos-passo-nao" }, function () { p.fica = true; atualizar(); })])]) : null;
 }
 TELAS.pos = function (args) {
+  PESSOAL_RECUSA_NA_TELA = false;  /* tela redesenhada: a recusa de antes não está mais nela */
   var id = parseInt(args[0], 10);
   if (POS.id !== id) POS = { id: id, rasc: null, abertos: {}, origem: false, combs: null };
   return api("GET", "/api/pos/" + id).then(function (r) {
@@ -3148,7 +3151,8 @@ TELAS.pos = function (args) {
         erro.textContent = e.message;
         /* revisor (25/12): com a recusa vermelha, o aviso junto do campo repetia a mesma coisa; fica um recado só.
            Ao digitar de novo, a recusa sai e o aviso volta se ainda houver parte pessoal */
-        if (/^Tire a parte pessoal/.test(e.message || "")) Array.prototype.forEach.call(document.querySelectorAll(".pos-main .aviso-pessoal"), function (n) { n.hidden = true; n.textContent = ""; });
+        if (/^Tire a parte pessoal/.test(e.message || "")) PESSOAL_RECUSA_NA_TELA = true;
+        if (PESSOAL_RECUSA_NA_TELA) Array.prototype.forEach.call(document.querySelectorAll(".pos-main .aviso-pessoal"), function (n) { n.hidden = true; n.textContent = ""; });
         /* usuária de teste (23/12): no celular o combinado recusado ficava fora da vista. O número conta só os preenchidos
            (revisor): a linha certa fica marcada e recebe o foco */
         var m = /^Tire a parte pessoal do combinado (\d+)/.exec(e.message || ""), alvo = null;

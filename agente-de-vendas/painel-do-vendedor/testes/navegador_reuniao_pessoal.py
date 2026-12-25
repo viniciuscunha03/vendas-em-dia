@@ -58,6 +58,17 @@ def rodar(b, largo, falhas):
     # revisor (25/12): com a recusa, o aviso junto do campo não repete a mesma coisa
     if pg.locator(".pos-main .aviso-pessoal:visible").count():
         falhas.append("%s: depois da recusa, o aviso do campo repete a recusa" % nome)
+    # revisor (25/12): ao digitar de novo, a recusa sai e o aviso volta
+    pg.fill("[data-k=comb-t-1]", "Ligar depois da cirurgia dela, sem pressa")
+    pg.wait_for_timeout(800)
+    if pg.inner_text(".pos-main .erro-campo").strip() or not pg.locator("fieldset.comb-ed[data-i='1'] .aviso-pessoal").is_visible():
+        falhas.append("%s: ao digitar de novo, a recusa não saiu ou o aviso não voltou" % nome)
+    # revisor (25/12): digitou e confirmou na hora, antes do aviso chegar: um recado só, também depois da espera
+    pg.fill("[data-k=comb-t-1]", "Ligar depois da cirurgia")
+    pg.click("[data-k=pos-tudo]")
+    pg.wait_for_timeout(900)
+    if not pg.inner_text(".pos-main .erro-campo").startswith("Tire a parte pessoal") or pg.locator(".pos-main .aviso-pessoal:visible").count():
+        falhas.append("%s: confirmando na hora, recusa e aviso ficaram juntos" % nome)
     # usuária de teste (23/12): a linha recusada fica marcada e com o foco, mesmo com uma linha em branco antes (revisor)
     if pg.get_attribute("[data-k=comb-t-1]", "aria-invalid") != "true" or not pg.evaluate("document.activeElement.id === 'comb-t-1'"):
         falhas.append("%s: o combinado recusado não ficou marcado com o foco" % nome)
