@@ -1933,7 +1933,7 @@ class Painel(Reunioes):
                 enviada = ms[0]
         return enviada
 
-    def _rotulo_do_envio(self, cid, n, dias):
+    def _rotulo_do_envio(self, cid, n, dias, titulo=""):
         """Usuária de teste (23/12): a proposta reaberta pelo Funil dizia "Enviada em" no dia da reabertura, e as duas do mesmo
         cliente diziam a mesma data. Se o negócio entrou na etapa pelo Funil, e não por um envio do painel naquele dia, diz
         "Reaberta" (vinha de Ativo, Comprou ou Encerrado) ou "Marcada como enviada". Igual na demonstração (rotuloDoEnvio)."""
@@ -1950,12 +1950,16 @@ class Painel(Reunioes):
                 saiu = a  # usuária de teste (24/12): quando ela tinha sido aceita ou encerrada (a última saída)
         # revisor (24/12): reaberta e enviada pelo painel depois, no mesmo dia, é enviada
         # usuária de teste (24/12): reaberta e enviada no mesmo minuto (o relógio da demonstração é parado) é enviada
-        if antes is None or self._enviada_do_negocio(n["id"]) >= volta:
+        enviada = self._enviada_do_negocio(n["id"])
+        if antes is None or enviada >= volta:
             return "Enviada " + quando
         if antes not in ETAPAS_DEPOIS_DA_PROPOSTA:
             return "Marcada como enviada " + quando
-        antes_dela = " (%s em %s)" % ("encerrada" if saiu["titulo"] == "Etapa: Encerrado" else "aceita", u.ddmm(saiu["quando"])) if saiu and saiu["quando"] < volta else ""
-        return "Reaberta " + quando + antes_dela
+        # usuária de teste (24/12): a reaberta diz também quando a proposta saiu da primeira vez, se saiu pelo painel
+        # e o nome à mostra ("Proposta de 07/12") já não disser
+        fatos = (["enviada em " + u.ddmm(enviada)] if enviada and titulo != "Proposta de " + u.ddmm(enviada) else []) + (
+            ["%s em %s" % ("encerrada" if saiu["titulo"] == "Etapa: Encerrado" else "aceita", u.ddmm(saiu["quando"]))] if saiu and saiu["quando"] < volta else [])
+        return "Reaberta " + quando + (" (%s)" % ", ".join(fatos) if fatos else "")
 
     def propostas_em_aberto(self):
         """Tarefa 18, etapa 4 (decisão do Vini, 18/12 às 14h29): a tela Propostas. O que falta terminar (rascunho guardado ou
@@ -1992,11 +1996,12 @@ class Painel(Reunioes):
             antiga = cobrada["id"] != n["id"]
             val, dias = "" if antiga else self._validade_enviada(cid), u.dias_entre(n["etapa_desde"], hoje)
             # revisor (19/12): quem respondeu não está "esperando o cliente"; quem deve agora é a vendedora
-            enviada, grupo, alerta = self._rotulo_do_envio(cid, n, dias), esperando, False
             # usuária de teste (24/12): com duas propostas do mesmo cliente, o nome do negócio (como no Funil) diz qual é qual
-            if sum(1 for i in self.reg.associados("contato", cid, "negocio")
-                   if (self.reg.um("negocios", i) or {}).get("etapa") in ("Proposta enviada", "Oferta enviada")) > 1 \
-                    and n["titulo"] != "Proposta de " + u.ddmm(n["etapa_desde"]):  # usuária de teste (24/12): "Proposta de 13/12. Enviada em 13/12" repetia a data
+            mostra = sum(1 for i in self.reg.associados("contato", cid, "negocio")
+                         if (self.reg.um("negocios", i) or {}).get("etapa") in ("Proposta enviada", "Oferta enviada")) > 1 \
+                and n["titulo"] != "Proposta de " + u.ddmm(n["etapa_desde"])  # usuária de teste (24/12): "Proposta de 13/12. Enviada em 13/12" repetia a data
+            enviada, grupo, alerta = self._rotulo_do_envio(cid, n, dias, n["titulo"] if mostra else ""), esperando, False
+            if mostra:
                 enviada = n["titulo"] + ". " + enviada
             if self.respondeu_desde(cid, self._desde_da_proposta(cid, n)):
                 situacao, grupo = enviada + ". O cliente respondeu depois", respondeu

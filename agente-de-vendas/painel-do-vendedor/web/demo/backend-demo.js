@@ -3245,7 +3245,7 @@
     });
     return t;
   }
-  function rotuloDoEnvio(cid, n, dias) {  /* igual a _rotulo_do_envio (usuária de teste, 23/12): reaberta pelo Funil não diz "Enviada" */
+  function rotuloDoEnvio(cid, n, dias, titulo) {  /* igual a _rotulo_do_envio (usuária de teste, 23/12): reaberta pelo Funil não diz "Enviada" */
     var quando = dias <= 0 ? "hoje" : "em " + ddmm(n.etapa_desde), antes = null, volta = "", saiu = null;
     associados("negocio", n.id, "atividade").forEach(function (i) {
       var a = um("atividades", i), k = a ? (a.corpo || "").lastIndexOf(": de ") : -1;
@@ -3254,9 +3254,12 @@
       if (a.titulo === "Etapa: " + n.etapa && a.quando.slice(0, 10) === n.etapa_desde) { antes = de; volta = a.quando; }
       else if ((de === "Proposta enviada" || de === "Oferta enviada") && ETAPAS_DEPOIS_DA_PROPOSTA.indexOf(a.titulo.slice(7)) >= 0 && (!saiu || a.quando >= saiu.quando)) saiu = a;
     });
-    if (antes === null || enviadaDoNegocio(n.id) >= volta) return "Enviada " + quando;
+    var enviada = enviadaDoNegocio(n.id);
+    if (antes === null || enviada >= volta) return "Enviada " + quando;
     if (ETAPAS_DEPOIS_DA_PROPOSTA.indexOf(antes) < 0) return "Marcada como enviada " + quando;
-    return "Reaberta " + quando + (saiu && saiu.quando < volta ? " (" + (saiu.titulo === "Etapa: Encerrado" ? "encerrada" : "aceita") + " em " + ddmm(saiu.quando) + ")" : "");
+    /* usuária de teste (24/12): a reaberta diz também quando a proposta saiu da primeira vez, se saiu pelo painel */
+    var fatos = (enviada && titulo !== "Proposta de " + ddmm(enviada) ? ["enviada em " + ddmm(enviada)] : []).concat(saiu && saiu.quando < volta ? [(saiu.titulo === "Etapa: Encerrado" ? "encerrada" : "aceita") + " em " + ddmm(saiu.quando)] : []);
+    return "Reaberta " + quando + (fatos.length ? " (" + fatos.join(", ") + ")" : "");
   }
   function propostasEmAberto() {  /* igual a nucleo.propostas_em_aberto (tarefa 18, etapa 4) */
     var h = hoje(), livres = {}, terminar = [], respondeu = [], esperando = [];
@@ -3276,10 +3279,10 @@
       if (!livres[cid]) return;
       var cobrada = propostaACobrar(cid), antiga = cobrada.id !== n.id;  /* sobras do revisor (21/12), igual ao servidor */
       var val = antiga ? "" : validadeEnviada(cid), dias = diasEntre(n.etapa_desde, h), situacao, alerta = false, grupo = esperando;
-      var enviada = rotuloDoEnvio(cid, n, dias);
-      if (associados("contato", cid, "negocio").filter(function (i) { var x = um("negocios", i); return x && (x.etapa === "Proposta enviada" || x.etapa === "Oferta enviada"); }).length > 1
-          && n.titulo !== "Proposta de " + ddmm(n.etapa_desde))  /* igual ao servidor: sem repetir a data */
-        enviada = n.titulo + ". " + enviada;  /* usuária de teste (24/12): o nome do negócio diz qual é qual */
+      var mostra = associados("contato", cid, "negocio").filter(function (i) { var x = um("negocios", i); return x && (x.etapa === "Proposta enviada" || x.etapa === "Oferta enviada"); }).length > 1
+          && n.titulo !== "Proposta de " + ddmm(n.etapa_desde);  /* igual ao servidor: sem repetir a data */
+      var enviada = rotuloDoEnvio(cid, n, dias, mostra ? n.titulo : "");
+      if (mostra) enviada = n.titulo + ". " + enviada;  /* usuária de teste (24/12): o nome do negócio diz qual é qual */
       if (respondeuDesde(cid, desdeDaProposta(cid, n))) { situacao = enviada + ". O cliente respondeu depois"; grupo = respondeu; }
       else if (antiga) situacao = enviada + ". Tarefas cobra só a outra, de " + dinheiro(cobrada.valor);
       else if (val && val < h) { situacao = enviada + ". Venceu em " + ddmm(val); alerta = true; }
