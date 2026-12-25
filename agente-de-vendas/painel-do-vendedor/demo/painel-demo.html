@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IVo1B9HWjNxg9j4tTZSoN52Jzp5IaxrVGCeYKrXZuXU='; style-src 'sha256-KPqQpWovZ7DsCB47/3QsN/NjvRy8hE1V5AJcrOo0/yk='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qze6lcBidi7sM16S5XjG97/vpryvaN7BdRCCgdevT1Q='; style-src 'sha256-KPqQpWovZ7DsCB47/3QsN/NjvRy8hE1V5AJcrOo0/yk='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -8115,7 +8115,7 @@ TELAS.pos = function (args) {
         erro.textContent = e.message;
         /* revisor (25/12): com a recusa vermelha, o aviso junto do campo repetia a mesma coisa; fica um recado só.
            Ao digitar de novo, a recusa sai e o aviso volta se ainda houver parte pessoal */
-        if (/^Tire a parte pessoal/.test(e.message || "")) PESSOAL_RECUSA_NA_TELA = true;
+        PESSOAL_RECUSA_NA_TELA = /^Tire a parte pessoal/.test(e.message || "");  /* revisor (25/12): outro erro no lugar da recusa solta os avisos */
         if (PESSOAL_RECUSA_NA_TELA) Array.prototype.forEach.call(document.querySelectorAll(".pos-main .aviso-pessoal"), function (n) { n.hidden = true; n.textContent = ""; });
         /* usuária de teste (23/12): no celular o combinado recusado ficava fora da vista. O número conta só os preenchidos
            (revisor): a linha certa fica marcada e recebe o foco */

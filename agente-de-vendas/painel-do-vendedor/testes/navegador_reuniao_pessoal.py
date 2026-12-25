@@ -69,6 +69,15 @@ def rodar(b, largo, falhas):
     pg.wait_for_timeout(900)
     if not pg.inner_text(".pos-main .erro-campo").startswith("Tire a parte pessoal") or pg.locator(".pos-main .aviso-pessoal:visible").count():
         falhas.append("%s: confirmando na hora, recusa e aviso ficaram juntos" % nome)
+    # revisor (25/12): outro erro no lugar da recusa (aqui, o painel sem responder uma vez) solta os avisos de novo
+    pg.evaluate("""() => { const t = window.BackendDemo.tratar; window.BackendDemo.tratar = function () {
+        window.BackendDemo.tratar = t; return Promise.reject(new ErroApi("O painel não respondeu.", 0)); }; }""")
+    pg.click("[data-k=pos-tudo]")
+    pg.wait_for_timeout(300)
+    if pg.evaluate("PESSOAL_RECUSA_NA_TELA"):
+        falhas.append("%s: depois de outro erro, os avisos continuam calados" % nome)
+    pg.click("[data-k=pos-tudo]")  # a recusa de volta, para as conferências seguintes
+    pg.wait_for_timeout(500)
     # usuária de teste (23/12): a linha recusada fica marcada e com o foco, mesmo com uma linha em branco antes (revisor)
     if pg.get_attribute("[data-k=comb-t-1]", "aria-invalid") != "true" or not pg.evaluate("document.activeElement.id === 'comb-t-1'"):
         falhas.append("%s: o combinado recusado não ficou marcado com o foco" % nome)

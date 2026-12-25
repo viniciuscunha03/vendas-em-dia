@@ -3151,7 +3151,7 @@ TELAS.pos = function (args) {
         erro.textContent = e.message;
         /* revisor (25/12): com a recusa vermelha, o aviso junto do campo repetia a mesma coisa; fica um recado só.
            Ao digitar de novo, a recusa sai e o aviso volta se ainda houver parte pessoal */
-        if (/^Tire a parte pessoal/.test(e.message || "")) PESSOAL_RECUSA_NA_TELA = true;
+        PESSOAL_RECUSA_NA_TELA = /^Tire a parte pessoal/.test(e.message || "");  /* revisor (25/12): outro erro no lugar da recusa solta os avisos */
         if (PESSOAL_RECUSA_NA_TELA) Array.prototype.forEach.call(document.querySelectorAll(".pos-main .aviso-pessoal"), function (n) { n.hidden = true; n.textContent = ""; });
         /* usuária de teste (23/12): no celular o combinado recusado ficava fora da vista. O número conta só os preenchidos
            (revisor): a linha certa fica marcada e recebe o foco */
