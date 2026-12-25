@@ -66,6 +66,22 @@ def rodar(b, largo, falhas):
     conferir(pg.locator("[data-k=pt-erro]").count() == 1 and total() == "R$ 5.745,35", "frete estranho não mostrou o erro ou mudou o total")
     mudar("pt-frete", "80,00")
     conferir(pg.locator("[data-k=pt-erro]").count() == 0 and total() == "R$ 5.825,35", "o frete não entrou no total: " + total())
+    # usuária de teste (24/12): o total muda enquanto ela digita o frete, sem sair do campo e sem fechar o teclado
+    pg.click("[data-k=pt-frete]")
+    pg.keyboard.press("End")
+    for _ in range(5):
+        pg.keyboard.press("Backspace")
+    pg.keyboard.type("95,00")
+    pg.wait_for_timeout(800)
+    conferir(total() == "R$ 5.840,35", "o total não mudou enquanto digitava o frete: " + total())
+    conferir(pg.inner_text("[data-k=pt-frete-valor]") == "R$ 95,00", "a linha do frete não mudou enquanto digitava")
+    conferir(pg.evaluate("() => document.activeElement && document.activeElement.dataset.k") == "pt-frete",
+             "o campo do frete perdeu o foco enquanto digitava")
+    pg.keyboard.press("Backspace")
+    pg.keyboard.type(",")  # "95,0," incompleto: sem erro na hora, o total fica no último que valeu
+    pg.wait_for_timeout(800)
+    conferir(pg.locator("[data-k=pt-erro]").count() == 0 and total() == "R$ 5.840,35", "valor incompleto mostrou erro ou mudou o total")
+    mudar("pt-frete", "80,00")
 
     # cortes no celular e no computador
     cortes = pg.evaluate("() => [...document.querySelectorAll('.pt-item b, .pt-item .m, .pt-valor, .pt-soma dd, [data-k=pt-guardar]')]"

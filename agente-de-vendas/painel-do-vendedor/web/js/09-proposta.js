@@ -93,7 +93,21 @@ function telaProposta(f) {
   var escolha = el("select", { k: "pt-produto", "aria-label": "Produto para acrescentar" },
     [el("option", { value: "", text: PT.itens.length ? "Outro produto" : "Escolha o produto" })].concat(faltam.map(function (p) { return el("option", { value: p.codigo, text: p.produto + ", " + p.preco_rotulo }); })));
   var frete = el("input", { type: "text", inputmode: "decimal", k: "pt-frete", value: PT.frete, placeholder: "0 se for grátis", autocomplete: "off" });
-  frete.addEventListener("change", function () { PT.frete = frete.value.trim(); PT.mudou = true; ptRecalcular(); });
+  frete.addEventListener("change", function () { clearTimeout(PT.freteVivo); PT.frete = frete.value.trim(); PT.mudou = true; ptRecalcular(); });
+  /* usuária de teste (24/12): o total só mudava ao sair do campo; agora muda enquanto ela digita, sem redesenhar a tela
+     (o teclado do celular fica aberto). Valor ainda incompleto não mostra erro: o erro vem ao sair do campo, como antes */
+  frete.addEventListener("input", function () {
+    clearTimeout(PT.freteVivo);
+    PT.freteVivo = setTimeout(function () {
+      var corpo = ptCorpo(); corpo.frete = frete.value.trim();
+      api("POST", "/api/clientes/" + PT.cid + "/proposta/calcular", corpo).then(function (c) {
+        if (frete.value.trim() !== corpo.frete) return;
+        var tot = document.querySelector("[data-k=pt-total]"), fr = document.querySelector("[data-k=pt-frete-valor]");
+        if (tot) tot.textContent = c.total_rotulo || "";
+        if (fr) fr.textContent = c.frete_rotulo || "";
+      }, function () {});
+    }, 300);
+  });
   var p = f.problema_aberto;
   return [cab, el("main", { "class": "pt-main" }, [
     /* usuária de teste (23/12): o aviso flutuante do cadastro tapava o frete; ele entra no alto da tela, com o Desfazer */
@@ -119,7 +133,7 @@ function telaProposta(f) {
     el("section", { "class": "bloco-f pt-conta", "aria-label": "Total da proposta" }, [
       campo("Frete (R$)", frete),
       el("dl", { "class": "pt-soma" }, [el("dt", { text: "Itens" }), el("dd", { k: "pt-subtotal", text: c.subtotal_rotulo || "" }),
-        el("dt", { text: "Frete" }), el("dd", { text: c.frete_rotulo || "" })]),
+        el("dt", { text: "Frete" }), el("dd", { k: "pt-frete-valor", text: c.frete_rotulo || "" })]),
       PT.erro ? el("p", { "class": "erro-campo", role: "alert", k: "pt-erro", text: PT.erro }) : null,
       c.trava.length ? el("div", { "class": "pt-trava", k: "pt-trava", role: "status" }, [el("b", { text: "Ainda não dá para enviar:" }),
         el("ul", null, c.trava.map(function (t) { return el("li", { text: t }); }))]) : null,
