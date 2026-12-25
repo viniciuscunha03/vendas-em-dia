@@ -4133,9 +4133,16 @@ function blocoTexto() {
    e o botão tocado sumia. Se ela está tocando no pé (Guardar, Descartar), a tela não é redesenhada agora: o toque segue, e o
    que ela mudou já está guardado em PT para o botão usar */
 function ptRefazer(fazer) {
-  if (Date.now() - (PT.tocouNoPe || 0) < 1500) return;
-  fazer();
+  var cid = PT.cid, vez = PT.refazer = {};
+  function agora() { if (PT.refazer === vez && PT.cid === cid) { PT.refazer = null; fazer(); } }
+  /* revisor (25/12): tocou no pé sem guardar (no total, ou arrastou para fora do botão): a conta é refeita logo depois */
+  if (Date.now() - (PT.tocouNoPe || 0) < 1500) { setTimeout(agora, 800); return; }
+  /* usuária de teste (25/12): tocar de um campo no outro (da quantidade no frete) perdia o cursor: a tela era redesenhada
+     antes de o toque chegar ao campo novo. Redesenhando depois, o cursor vai para o campo tocado, já na tela nova */
+  setTimeout(agora, 0);
 }
+/* Guardar e Descartar desenham a tela de novo do que foi guardado: a conta pendente não é mais preciso */
+function ptSemRefazer() { PT.refazer = null; }
 function ptRecalcular() {
   return api("POST", "/api/clientes/" + PT.cid + "/proposta/calcular", ptCorpo()).then(function (c) { PT.conta = c; PT.erro = ""; },
     function (e) { PT.erro = e.message; }).then(atualizar);
@@ -4233,11 +4240,15 @@ function telaProposta(f) {
         el("b", { k: "pt-total", text: c.total_rotulo || "" })]),
       el("p", { "class": "pe-diz", text: "Guardar não envia nada ao cliente; o envio vem depois." }),
       botao("Guardar rascunho", { "class": "bt cheio", k: "pt-guardar" }, function () {
+        ptSemRefazer();
         api("POST", "/api/clientes/" + PT.cid + "/proposta/rascunho", ptCorpo()).then(function (x) {
           PT.cid = null; avisar(x.mensagem, false); return atualizar();  /* lê de novo: o texto e o que falta vêm do guardado */
-        }, function (e) { PT.erro = e.message; atualizar(); });
+        }, function (e) {  /* revisor (25/12): com erro, a conta à vista vem refeita do que está na tela, e o erro fica */
+          return ptRecalcular().then(function () { PT.erro = e.message; return atualizar(); });
+        });
       }),
       PT.rascunho ? botao("Descartar rascunho", { "class": "bt quieto", k: "pt-descartar" }, function () {
+        ptSemRefazer();
         api("POST", "/api/clientes/" + PT.cid + "/proposta/descartar", {}).then(function (x) { PT.cid = null; avisar(x.mensagem, false); return atualizar(); });
       }) : null])
   ])];

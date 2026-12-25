@@ -4,7 +4,8 @@ redesenhava a tela e o botão tocado sumia; só o segundo toque guardava.
 
 Na demonstração, em 390 (toque) e 1280 (clique): abre a proposta da Aurora, digita o frete e, sem sair do campo, toca uma vez em
 Guardar rascunho. Confere o aviso de guardado, que o rascunho guardado tem o frete digitado e que o total diz o frete. O mesmo com a
-quantidade e o pagamento. Sem erro.
+quantidade e o pagamento. Da quantidade, um toque no frete: o que ela digita entra no frete. Tocar no total do pé, ou
+arrastar para fora do Guardar, não guarda e refaz a conta logo depois. Sem erro.
 
 Uso: python3 testes/navegador_frete_guardar.py
 """
@@ -55,6 +56,40 @@ def rodar(b, largo, falhas):
         pg.wait_for_timeout(600)
         if not confere(pg.evaluate("() => api('GET', '/api/clientes/1/proposta')")):
             falhas.append("%s: um toque em Guardar com o cursor em %s não guardou" % (nome, campo))
+    # usuária de teste (25/12): da quantidade, um toque no frete; o que ela digita entra no frete e o total refaz as duas
+    toque = (lambda sel: pg.click(sel)) if largo else (lambda sel: pg.tap(sel))
+    toque("[data-k='pt-q:SC-03']")
+    pg.keyboard.press("Control+A")
+    pg.keyboard.type("30")
+    toque("[data-k=pt-frete]")
+    pg.keyboard.press("Control+A")
+    pg.keyboard.type("50,00")
+    pg.wait_for_timeout(800)
+    if pg.input_value("[data-k=pt-frete]") != "50,00":
+        falhas.append("%s: da quantidade para o frete, o que ela digitou não entrou no frete (%r)" % (nome, pg.input_value("[data-k=pt-frete]")))
+    total_antes = pg.inner_text("[data-k=pt-total]")
+    # revisor (25/12): tocar no total do pé (sem guardar) refaz a conta logo depois
+    pg.keyboard.press("Control+A")
+    pg.keyboard.type("60,00")
+    toque("[data-k=pt-total]")
+    pg.wait_for_timeout(1500)
+    if pg.inner_text("[data-k=pt-total]") == total_antes or pg.locator("[data-k=pt-mudou]").count() != 1:
+        falhas.append("%s: depois de tocar no total do pé, a conta não foi refeita (%s)" % (nome, pg.inner_text("[data-k=pt-total]")))
+    if largo:  # arrastar para fora do Guardar: não guarda, e a conta é refeita
+        pg.click("[data-k=pt-frete]")
+        pg.keyboard.press("Control+A")
+        pg.keyboard.type("70,00")
+        caixa = pg.locator("[data-k=pt-guardar]").bounding_box()
+        pg.mouse.move(caixa["x"] + 10, caixa["y"] + 10)
+        pg.mouse.down()
+        pg.mouse.move(caixa["x"] + 10, caixa["y"] - 200)
+        pg.mouse.up()
+        pg.wait_for_timeout(1500)
+        g = pg.evaluate("() => api('GET', '/api/clientes/1/proposta')")
+        if g["conta"].get("frete_rotulo") == "R$ 70,00":
+            falhas.append("%s: arrastar para fora do Guardar guardou" % nome)
+        if pg.inner_text("[data-k=pt-frete-valor]") != "R$ 70,00":
+            falhas.append("%s: depois de arrastar para fora do Guardar, a conta não foi refeita" % nome)
     falhas += ["%s: erro na página: %s" % (nome, e) for e in erros] + ["%s: requisição para fora: %s" % (nome, u) for u in fora]
     c.close()
 
