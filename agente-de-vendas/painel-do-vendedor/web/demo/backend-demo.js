@@ -1746,6 +1746,11 @@
       cliente: resumoCliente(cid), nao_chamar: !!cid && naoChamarDe(um("contatos", cid)), negocio: n ? { id: n.id, titulo: n.titulo, etapa: n.etapa, funil: n.funil } : null, etapas: n ? FUNIS[n.funil] : [], campos: CAMPOS_POS, sugestao: s,
       transcricao: !!t, proposta_livre: primeiroLivre(maisDias(hoje(), 7), 45), criados: todos("combinados", function (k) { return k.evento_id === id; }, porChaves("id")).map(combT), conferencia: conf, proximo_passo: cid ? proximoDoCliente(um("contatos", cid))[0] : "", rascunho_id: rascunhoDoCliente(cid) };
   }
+  /* igual a _editado_por_ela (usuária de teste, 24/12): o que ela corrigiu entra como dela, do Painel, e não do Assistente */
+  function editadoPorEla(s, q, texto) {
+    function semMarca(t) { return t.split(SENSIVEL.MARCA).join(" ").split(/\s+/).join(" ").trim(); }  /* a parte pessoal tirada não conta */
+    return semMarca(SENSIVEL.texto(String(s.conteudo[q] || "").trim())[0]) !== semMarca(texto);
+  }
   function posConfirmar(id, b) {
     var d = pos(id), ev = um("eventos", id), cid = d.cliente ? d.cliente.id : null, n = d.negocio, campos = b.campos || {}, pessoalPos = 0, pessoalCampos = [];
     var quais = (b.quais || []).filter(function (q) { return CAMPOS_POS.indexOf(q) >= 0; });
@@ -1769,7 +1774,7 @@
           var texto = limpo(v, 3000, true, { resumo: "resumo", quer: "o que o cliente quer", objecoes: "objeções" }[q]);
           var lp = SENSIVEL.texto(texto); texto = lp[0]; pessoalPos += lp[1];  /* tarefa 19, etapa 6 */
           if (lp[1]) pessoalCampos.push({ resumo: "Resumo", quer: "O que o cliente quer", objecoes: "Objeções" }[q]);  /* igual ao servidor (usuária de teste, 23/12) */
-          novaAtividade(q === "resumo" ? "reuniao" : "anotacao", { resumo: ev.titulo, quer: "O que o cliente quer", objecoes: "Objeções" }[q], texto, cid, nid, { origem: origem, externos: { google_event_id: ev.google_event_id, quando: ev.inicio.slice(0, 16) } });  /* com a data da reunião (igual ao servidor) */
+          novaAtividade(q === "resumo" ? "reuniao" : "anotacao", { resumo: ev.titulo, quer: "O que o cliente quer", objecoes: "Objeções" }[q], texto, cid, nid, { origem: s && !editadoPorEla(s, q, texto) ? "ia" : "painel", externos: { google_event_id: ev.google_event_id, quando: ev.inicio.slice(0, 16) } });  /* com a data da reunião (igual ao servidor) */
         } else if (q === "combinados") {
           if (!Array.isArray(v)) throw new Erro("Combinados inválidos.");
           var c2 = criarCombinados(ev, cid, nid, v, !!s);

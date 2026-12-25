@@ -3228,6 +3228,14 @@ class Painel(Reunioes):
         c = self.reg.um("contatos", cid)
         return (titulo, data) if self.proximo_do_cliente(c)[0] == ta["titulo"] and not self.nao_chamar(c) else None
 
+    @staticmethod
+    def _editado_por_ela(s, q, texto):
+        """Usuária de teste (24/12): o resumo que ela corrigiu aparecia na ficha como do Assistente. Texto diferente do que a
+        análise sugeriu (com o mesmo filtro de dado sensível) entra como dela, do Painel. Igual na demonstração (editadoPorEla)."""
+        def sem_marca(t):  # a parte pessoal que o filtro tirou não conta como mudança dela
+            return " ".join(t.replace(sensivel.MARCA, " ").split())
+        return sem_marca(sensivel.limpar_texto(str(s["conteudo"].get(q) or "").strip())[0]) != sem_marca(texto)
+
     def pos_confirmar(self, eid, corpo):
         dados = self.pos(eid)
         ev = self.reg.um("eventos", eid)
@@ -3270,7 +3278,8 @@ class Painel(Reunioes):
                     # sessão das 04h de 12/12 (usuária de teste: "a ligação foi em 03/12 e a ficha diz 07/12"): o registro
                     # entra na linha do tempo com a data e a hora da reunião, como no Levar para a ficha
                     self.nova_atividade("reuniao" if q == "resumo" else "anotacao", titulo, texto, cid, n["id"] if n else None,
-                                        origem="ia" if s else "painel", google_event_id=ev["google_event_id"], quando=ev["inicio"][:16])
+                                        origem="ia" if s and not self._editado_por_ela(s, q, texto) else "painel",
+                                        google_event_id=ev["google_event_id"], quando=ev["inicio"][:16])
                 elif q == "combinados":
                     if not isinstance(v, list):
                         raise Erro("Combinados inválidos.")
