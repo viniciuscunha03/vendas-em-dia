@@ -302,6 +302,7 @@ function avisoPessoal(controle, frase) {
       if (apareceu && document.activeElement === controle) acimaDoPe(nota);
     }, function () { if (minha === vez) { nota.hidden = true; nota.textContent = ""; } });
   }
+  nota.conferir = conferir;  /* para a tela pedir de novo, sem ela digitar (revisor, 25/12) */
   controle.addEventListener("input", function () { PESSOAL_RECUSA_NA_TELA = false; clearTimeout(espera); espera = setTimeout(conferir, 400); });
   if (controle.value.trim()) setTimeout(conferir, 0);
   return nota;

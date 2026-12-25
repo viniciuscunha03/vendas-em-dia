@@ -303,6 +303,7 @@ function avisoPessoal(controle, frase) {
       if (apareceu && document.activeElement === controle) acimaDoPe(nota);
     }, function () { if (minha === vez) { nota.hidden = true; nota.textContent = ""; } });
   }
+  nota.conferir = conferir;  /* para a tela pedir de novo, sem ela digitar (revisor, 25/12) */
   controle.addEventListener("input", function () { PESSOAL_RECUSA_NA_TELA = false; clearTimeout(espera); espera = setTimeout(conferir, 400); });
   if (controle.value.trim()) setTimeout(conferir, 0);
   return nota;
@@ -3152,7 +3153,10 @@ TELAS.pos = function (args) {
         /* revisor (25/12): com a recusa vermelha, o aviso junto do campo repetia a mesma coisa; fica um recado só.
            Ao digitar de novo, a recusa sai e o aviso volta se ainda houver parte pessoal */
         PESSOAL_RECUSA_NA_TELA = /^Tire a parte pessoal/.test(e.message || "");  /* revisor (25/12): outro erro no lugar da recusa solta os avisos */
-        if (PESSOAL_RECUSA_NA_TELA) Array.prototype.forEach.call(document.querySelectorAll(".pos-main .aviso-pessoal"), function (n) { n.hidden = true; n.textContent = ""; });
+        /* com outro erro, cada aviso confere de novo e volta se o texto ainda tiver parte pessoal (revisor, 25/12) */
+        Array.prototype.forEach.call(document.querySelectorAll(".pos-main .aviso-pessoal"), function (n) {
+          if (PESSOAL_RECUSA_NA_TELA) { n.hidden = true; n.textContent = ""; } else if (n.conferir) n.conferir();
+        });
         /* usuária de teste (23/12): no celular o combinado recusado ficava fora da vista. O número conta só os preenchidos
            (revisor): a linha certa fica marcada e recebe o foco */
         var m = /^Tire a parte pessoal do combinado (\d+)/.exec(e.message || ""), alvo = null;

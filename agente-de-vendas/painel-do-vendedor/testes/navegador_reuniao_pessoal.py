@@ -73,9 +73,9 @@ def rodar(b, largo, falhas):
     pg.evaluate("""() => { const t = window.BackendDemo.tratar; window.BackendDemo.tratar = function () {
         window.BackendDemo.tratar = t; return Promise.reject(new ErroApi("O painel não respondeu.", 0)); }; }""")
     pg.click("[data-k=pos-tudo]")
-    pg.wait_for_timeout(300)
-    if pg.evaluate("PESSOAL_RECUSA_NA_TELA"):
-        falhas.append("%s: depois de outro erro, os avisos continuam calados" % nome)
+    pg.wait_for_timeout(600)
+    if pg.evaluate("PESSOAL_RECUSA_NA_TELA") or not pg.locator("fieldset.comb-ed[data-i='1'] .aviso-pessoal").is_visible():
+        falhas.append("%s: depois de outro erro, o aviso do combinado não voltou" % nome)
     pg.click("[data-k=pos-tudo]")  # a recusa de volta, para as conferências seguintes
     pg.wait_for_timeout(500)
     # usuária de teste (23/12): a linha recusada fica marcada e com o foco, mesmo com uma linha em branco antes (revisor)
