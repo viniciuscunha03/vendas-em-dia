@@ -106,7 +106,19 @@ function telaConversa(c, proxima) {
       cortado();
     };
     texto.addEventListener("input", crescer);
-    requestAnimationFrame(crescer);
+    requestAnimationFrame(function () {
+      crescer();
+      if (CX.rolada === c.id) return;
+      CX.rolada = c.id;
+      /* usuária de teste (24/12): no computador com tela baixa (600 px), o Enviar ficava abaixo da dobra ao abrir a conversa.
+         A página sobe o que falta para o Enviar aparecer, sem esconder o começo da última mensagem da cliente */
+      var env = document.querySelector("[data-k=enviar]"), ms = document.querySelectorAll(".leitor-conv .msg:not(.minha)"), m = ms[ms.length - 1];
+      if (!env) return;
+      var falta = env.getBoundingClientRect().bottom - window.innerHeight + 16;
+      var folga = m ? m.getBoundingClientRect().top - 16 : falta;
+      var passo = Math.min(falta, folga);
+      if (passo > 0) { window.scrollBy(0, passo); crescer(); }
+    });
   } else {
     /* usuária de teste (15/12): a última linha à vista vinha cortada. A caixa mostra o texto inteiro ou, se não couber em 30%
        da tela, só linhas inteiras; o resto rola dentro dela */
