@@ -1,5 +1,5 @@
 """Sobra da usuária de teste (24/12): a proposta reaberta pelo Funil dizia "Reaberta em 09/12 (aceita em 07/12)" e não dizia
-quando tinha saído da primeira vez. Agora diz "Reaberta hoje (enviada em 07/12, aceita em 07/12)", no aplicativo e na demonstração. Com duas
+quando tinha saído da primeira vez. Agora diz "Reaberta hoje (enviada e aceita em 07/12)" (as duas no mesmo dia, usuária de teste em 25/12), no aplicativo e na demonstração. Com duas
 propostas do mesmo cliente, o nome "Proposta de 07/12" já diz a data, e a linha não repete."""
 import unittest
 
@@ -35,7 +35,7 @@ class TestReabertaEnvioOriginal(unittest.TestCase):
 
     def test_reaberta_diz_quando_saiu(self):
         _, propostas = self.rodar()
-        self.assertEqual(self.do12(propostas), ["Reaberta hoje (enviada em 07/12, aceita em 07/12). Vale até 30/12"])
+        self.assertEqual(self.do12(propostas), ["Reaberta hoje (enviada e aceita em 07/12). Vale até 30/12"])
 
     def test_demonstracao_igual(self):
         passos, propostas = self.rodar()

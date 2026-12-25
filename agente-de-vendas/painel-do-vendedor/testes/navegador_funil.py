@@ -60,6 +60,23 @@ def principal():
                         falhas.append("%s: o número da etapa não diz o que é: %r" % (nome, col["v"]))
                 if x["alerta"]:
                     falhas.append("%s: aviso vermelho fora de negócio sem movimento" % nome)
+            # usuária de teste (25/12): o negócio que mudou de etapa hoje dizia "Nesta etapa há 0 dias"
+            if w == 390:
+                pg.evaluate("location.hash = '#/funil'")
+                pg.wait_for_selector(".funil")
+                pg.locator("[data-k='funil-lojistas']").click()
+                pg.wait_for_timeout(300)
+                nids = pg.evaluate("() => [...document.querySelectorAll('.card')].filter(c => c.querySelector('.di')).map(c => +c.dataset.negocio)")
+                etapa = pg.evaluate("n => api('GET', '/api/funil').then(f => { for (const e of (f.etapas || [])) for (const x of (e.negocios || [])) if (x.id === n) return e; return null; })", nids[0])
+                destino = "Proposta enviada" if etapa and etapa.get("nome", etapa.get("etapa")) != "Proposta enviada" else "Em conversa"
+                pg.evaluate("([n, e]) => api('POST', '/api/negocios/' + n + '/etapa', {etapa: e})", [nids[0], destino])
+                pg.evaluate("location.hash = '#/inicio'")
+                pg.wait_for_selector("#titulo-tela")
+                pg.evaluate("location.hash = '#/funil'")
+                pg.wait_for_selector("[data-k='neg-dias:%d']" % nids[0])
+                dias = pg.inner_text("[data-k='neg-dias:%d']" % nids[0])
+                if dias != "Nesta etapa desde hoje":
+                    falhas.append("390: negócio que mudou de etapa hoje diz %r" % dias)
             if erros or fora:
                 falhas.append("%d: erros %s, rede %s" % (w, erros, fora))
             c.close()

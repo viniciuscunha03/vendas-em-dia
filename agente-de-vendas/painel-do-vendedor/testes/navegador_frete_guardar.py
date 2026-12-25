@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Usuária de teste (25/12): com o cursor ainda no frete, o primeiro toque em Guardar rascunho não guardava. Sair do campo
+redesenhava a tela e o botão tocado sumia; só o segundo toque guardava.
+
+Na demonstração, em 390 (toque) e 1280 (clique): abre a proposta da Aurora, digita o frete e, sem sair do campo, toca uma vez em
+Guardar rascunho. Confere o aviso de guardado, que o rascunho guardado tem o frete digitado e que o total diz o frete. O mesmo com a
+quantidade e o pagamento. Sem erro.
+
+Uso: python3 testes/navegador_frete_guardar.py
+"""
+import os
+import sys
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, RAIZ)
+
+from playwright.sync_api import sync_playwright  # noqa: E402
+
+from testes.navegador import DEMO, contexto, vigiar  # noqa: E402
+
+
+def rodar(b, largo, falhas):
+    nome = "1280" if largo else "390"
+    c = contexto(b, largo)
+    pg = c.new_page()
+    erros, fora = vigiar(pg, "file://")
+    pg.goto(DEMO + "#/clientes/1")
+    pg.wait_for_selector("[data-k=f-proposta]")
+    pg.click("[data-k=f-proposta]")
+    pg.wait_for_selector("[data-k=pt-total]")
+    pg.click("[data-k=pt-frete]")
+    pg.keyboard.type("45,90")
+    if largo:
+        pg.click("[data-k=pt-guardar]")
+    else:
+        pg.tap("[data-k=pt-guardar]")
+    pg.wait_for_timeout(600)
+    aviso = pg.inner_text("#torrada") if pg.locator("#torrada").is_visible() else ""
+    if "guardado" not in aviso:
+        falhas.append("%s: um toque em Guardar com o cursor no frete não guardou (aviso: %r)" % (nome, aviso))
+    guardado = pg.evaluate("() => api('GET', '/api/clientes/1/proposta')")
+    if not guardado.get("rascunho") or guardado["conta"].get("frete_rotulo") != "R$ 45,90":
+        falhas.append("%s: o rascunho guardado não tem o frete digitado: %r" % (nome, guardado["conta"].get("frete_rotulo")))
+    if pg.inner_text("[data-k=pt-total]") != "R$ 1.470,90":
+        falhas.append("%s: o total depois de guardar: %s" % (nome, pg.inner_text("[data-k=pt-total]")))
+    # o mesmo com a quantidade e o pagamento: o cursor no campo e um toque só em Guardar
+    for campo, valor, confere in (("pt-q:SC-03", "20", lambda g: [i["quantidade"] for i in g["itens"] if i["codigo"] == "SC-03"] == [20]),
+                                  ("pt-pagamento", "boleto em 14 dias", lambda g: g["condicoes"]["pagamento"] == "boleto em 14 dias")):
+        pg.wait_for_timeout(300)
+        pg.fill("[data-k='%s']" % campo, valor)  # fill não tira o cursor do campo
+        if largo:
+            pg.click("[data-k=pt-guardar]")
+        else:
+            pg.tap("[data-k=pt-guardar]")
+        pg.wait_for_timeout(600)
+        if not confere(pg.evaluate("() => api('GET', '/api/clientes/1/proposta')")):
+            falhas.append("%s: um toque em Guardar com o cursor em %s não guardou" % (nome, campo))
+    falhas += ["%s: erro na página: %s" % (nome, e) for e in erros] + ["%s: requisição para fora: %s" % (nome, u) for u in fora]
+    c.close()
+
+
+def main():
+    falhas = []
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        for largo in (False, True):
+            rodar(b, largo, falhas)
+        b.close()
+    for f in falhas:
+        print("  FALHOU:", f)
+    print("Guardar com o cursor no frete:", "tudo certo" if not falhas else "%d falha(s)" % len(falhas))
+    return 1 if falhas else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

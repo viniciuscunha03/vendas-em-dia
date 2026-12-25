@@ -3258,8 +3258,10 @@
     if (antes === null || enviada >= volta) return "Enviada " + quando;
     if (ETAPAS_DEPOIS_DA_PROPOSTA.indexOf(antes) < 0) return "Marcada como enviada " + quando;
     /* usuária de teste (24/12): a reaberta diz também quando a proposta saiu da primeira vez, se saiu pelo painel */
-    var fatos = (enviada && titulo !== "Proposta de " + ddmm(enviada) ? ["enviada em " + ddmm(enviada)] : []).concat(saiu && saiu.quando < volta ? [(saiu.titulo === "Etapa: Encerrado" ? "encerrada" : "aceita") + " em " + ddmm(saiu.quando)] : []);
-    return "Reaberta " + quando + (fatos.length ? " (" + fatos.join(", ") + ")" : "");
+    var fatos = enviada && titulo !== "Proposta de " + ddmm(enviada) ? [["enviada", ddmm(enviada)]] : [];
+    if (saiu && saiu.quando < volta) fatos.push([saiu.titulo === "Etapa: Encerrado" ? "encerrada" : "aceita", ddmm(saiu.quando)]);
+    if (fatos.length === 2 && fatos[0][1] === fatos[1][1]) fatos = [[fatos[0][0] + " e " + fatos[1][0], fatos[0][1]]];  /* usuária de teste (25/12) */
+    return "Reaberta " + quando + (fatos.length ? " (" + fatos.map(function (f) { return f[0] + " em " + f[1]; }).join(", ") + ")" : "");
   }
   function propostasEmAberto() {  /* igual a nucleo.propostas_em_aberto (tarefa 18, etapa 4) */
     var h = hoje(), livres = {}, terminar = [], respondeu = [], esperando = [];

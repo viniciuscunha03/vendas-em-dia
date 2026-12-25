@@ -28,7 +28,7 @@ function blocoCondicoes() {
     return campo(rot, i);
   }
   var pag = el("input", { type: "text", k: "pt-pagamento", value: PT.cond.pagamento, maxlength: "120", placeholder: "Ex.: boleto em 28 dias", autocomplete: "off" });
-  pag.addEventListener("change", function () { PT.cond.pagamento = pag.value; PT.mudou = true; atualizar(); });
+  pag.addEventListener("change", function () { PT.cond.pagamento = pag.value; PT.mudou = true; ptRefazer(atualizar); });
   return el("section", { "class": "bloco-f pt-cond", "aria-label": "Condições" }, [el("h2", { text: "Condições" }),
     data("chegada", "Chega até"), campo("Pagamento", pag), data("validade", "Vale até"),
     /* usuária de teste (19/12): o aviso das datas fica junto delas, e não no quadro do frete */
@@ -49,6 +49,13 @@ function blocoTexto() {
     }),
     el("p", { "class": "nota", text: "O e-mail abre na Caixa, para você conferir e enviar. Levar de novo troca o texto que ainda não saiu; o que você mudou à mão fica guardado lá." })]);
 }
+/* usuária de teste (25/12): com o cursor num campo, o primeiro toque em Guardar não guardava: sair do campo redesenhava a tela
+   e o botão tocado sumia. Se ela está tocando no pé (Guardar, Descartar), a tela não é redesenhada agora: o toque segue, e o
+   que ela mudou já está guardado em PT para o botão usar */
+function ptRefazer(fazer) {
+  if (Date.now() - (PT.tocouNoPe || 0) < 1500) return;
+  fazer();
+}
 function ptRecalcular() {
   return api("POST", "/api/clientes/" + PT.cid + "/proposta/calcular", ptCorpo()).then(function (c) { PT.conta = c; PT.erro = ""; },
     function (e) { PT.erro = e.message; }).then(atualizar);
@@ -64,7 +71,7 @@ function linhaItemProposta(it, i) {
   var conta = PT.conta && PT.conta.itens[i] && PT.conta.itens[i].codigo === it.codigo ? PT.conta.itens[i] : null;
   var qtd = el("input", { type: "text", inputmode: "numeric", k: "pt-q:" + it.codigo, value: it.quantidade, "class": "pt-qtd",
     "aria-label": "Quantidade de " + it.produto, autocomplete: "off" });
-  qtd.addEventListener("change", function () { PT.itens[i].quantidade = qtd.value.trim(); PT.mudou = true; ptRecalcular(); });
+  qtd.addEventListener("change", function () { PT.itens[i].quantidade = qtd.value.trim(); PT.mudou = true; ptRefazer(ptRecalcular); });
   var sem = conta && conta.preco == null;
   return el("li", { "class": "pt-item" + (sem ? " sem-preco" : ""), k: "pt-item:" + it.codigo }, [
     el("div", { "class": "pt-nome" }, [el("b", { text: it.produto }),
@@ -93,7 +100,7 @@ function telaProposta(f) {
   var escolha = el("select", { k: "pt-produto", "aria-label": "Produto para acrescentar" },
     [el("option", { value: "", text: PT.itens.length ? "Outro produto" : "Escolha o produto" })].concat(faltam.map(function (p) { return el("option", { value: p.codigo, text: p.produto + ", " + p.preco_rotulo }); })));
   var frete = el("input", { type: "text", inputmode: "decimal", k: "pt-frete", value: PT.frete, placeholder: "0 se for grátis", autocomplete: "off" });
-  frete.addEventListener("change", function () { clearTimeout(PT.freteVivo); PT.frete = frete.value.trim(); PT.mudou = true; ptRecalcular(); });
+  frete.addEventListener("change", function () { clearTimeout(PT.freteVivo); PT.frete = frete.value.trim(); PT.mudou = true; ptRefazer(ptRecalcular); });
   /* usuária de teste (24/12): o total só mudava ao sair do campo; agora muda enquanto ela digita, sem redesenhar a tela
      (o teclado do celular fica aberto). Valor ainda incompleto não mostra erro: o erro vem ao sair do campo, como antes */
   frete.addEventListener("input", function () {
@@ -101,7 +108,7 @@ function telaProposta(f) {
     PT.freteVivo = setTimeout(function () {
       var corpo = ptCorpo(); corpo.frete = frete.value.trim();
       api("POST", "/api/clientes/" + PT.cid + "/proposta/calcular", corpo).then(function (c) {
-        if (frete.value.trim() !== corpo.frete) return;
+        if (!frete.isConnected || frete.value.trim() !== corpo.frete) return;  /* revisor (25/12): tela redesenhada no meio */
         var tot = document.querySelector("[data-k=pt-total]"), fr = document.querySelector("[data-k=pt-frete-valor]");
         if (tot) tot.textContent = c.total_rotulo || "";
         if (fr) fr.textContent = c.frete_rotulo || "";
@@ -139,7 +146,7 @@ function telaProposta(f) {
         el("ul", null, c.trava.map(function (t) { return el("li", { text: t }); }))]) : null,
       c.avisos.length ? el("p", { "class": "pt-aviso", k: "pt-aviso", text: c.avisos.join(" ") }) : null]),
     blocoCondicoes(), blocoTexto(),
-    el("div", { "class": "pe-fixo" }, [
+    el("div", { "class": "pe-fixo", on: { pointerdown: function () { PT.tocouNoPe = Date.now(); } } }, [
       /* revisor (18/12): no computador o total ficava abaixo da dobra; ele mora no pé, sempre à vista */
       /* revisor (18/12): com item sem preço, o total não pode parecer completo */
       el("p", { "class": "pt-pe-total" }, [el("span", { k: "pt-total-rot", text: semPreco(c) ? "Total, falta preço de " + plural(semPreco(c), "item", "itens") : "Total" }),

@@ -1957,9 +1957,12 @@ class Painel(Reunioes):
             return "Marcada como enviada " + quando
         # usuária de teste (24/12): a reaberta diz também quando a proposta saiu da primeira vez, se saiu pelo painel
         # e o nome à mostra ("Proposta de 07/12") já não disser
-        fatos = (["enviada em " + u.ddmm(enviada)] if enviada and titulo != "Proposta de " + u.ddmm(enviada) else []) + (
-            ["%s em %s" % ("encerrada" if saiu["titulo"] == "Etapa: Encerrado" else "aceita", u.ddmm(saiu["quando"]))] if saiu and saiu["quando"] < volta else [])
-        return "Reaberta " + quando + (" (%s)" % ", ".join(fatos) if fatos else "")
+        fatos = [["enviada", u.ddmm(enviada)]] if enviada and titulo != "Proposta de " + u.ddmm(enviada) else []
+        if saiu and saiu["quando"] < volta:
+            fatos.append(["encerrada" if saiu["titulo"] == "Etapa: Encerrado" else "aceita", u.ddmm(saiu["quando"])])
+        if len(fatos) == 2 and fatos[0][1] == fatos[1][1]:  # usuária de teste (25/12): "enviada e aceita em 07/12" lê mais rápido
+            fatos = [[fatos[0][0] + " e " + fatos[1][0], fatos[0][1]]]
+        return "Reaberta " + quando + (" (%s)" % ", ".join("%s em %s" % tuple(f) for f in fatos) if fatos else "")
 
     def propostas_em_aberto(self):
         """Tarefa 18, etapa 4 (decisão do Vini, 18/12 às 14h29): a tela Propostas. O que falta terminar (rascunho guardado ou

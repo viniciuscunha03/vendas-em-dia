@@ -18,7 +18,8 @@ function cartaoNegocio(n, etapa) {
       el("b", { text: n.titulo }), n.cliente ? el("span", { "class": "cl", text: n.cliente.nome }) : null,
       el("span", { "class": "vl", text: n.valor_rotulo }),
       n.parado ? el("span", { "class": "pa" }, [icone("alerta", 14), "Sem movimento há " + plural(n.dias_na_etapa, "dia", "dias")])
-        : el("span", { "class": "di", text: "Nesta etapa há " + plural(n.dias_na_etapa, "dia", "dias") }),
+        /* usuária de teste (25/12): "Nesta etapa há 0 dias" no dia em que entrou */
+        : el("span", { "class": "di", k: "neg-dias:" + n.id, text: n.dias_na_etapa > 0 ? "Nesta etapa há " + plural(n.dias_na_etapa, "dia", "dias") : "Nesta etapa desde hoje" }),
       n.proximo ? el("span", { "class": "px" }, [icone("tarefa", 14), el("span", null, [el("span", { "class": "so-leitor", text: "Próximo passo: " }), n.proximo])]) : null]),
     el("div", { "class": "lado" }, [alca]),
     /* decisão do Vini (18/12, 14h29): no negócio em conversa, a proposta sai daqui, já com o cliente escolhido */
