@@ -42,6 +42,14 @@ def rodar(b, largo, falhas):
     original = pg.input_value("[data-k=comb-t-1]")
     pg.fill("[data-k=comb-t-0]", "")  # revisor (23/12): com uma linha em branco antes, a recusa diz "combinado 1" e marca a linha certa
     pg.fill("[data-k=comb-t-1]", "Ligar depois da cirurgia dela")
+    # usuária de teste (24/12): "nada avisa antes de gravar"; o aviso aparece junto do campo enquanto ela digita
+    aviso_comb = pg.locator("fieldset.comb-ed[data-i='1'] .aviso-pessoal")
+    try:
+        aviso_comb.wait_for(state="visible", timeout=3000)
+        if not aviso_comb.inner_text().startswith("Este texto tem uma parte pessoal. Tire antes de gravar"):
+            falhas.append("%s: aviso do combinado antes de gravar: %r" % (nome, aviso_comb.inner_text()))
+    except Exception:
+        falhas.append("%s: nada avisa da parte pessoal no combinado antes de gravar" % nome)
     pg.click("[data-k=pos-tudo]")
     pg.wait_for_timeout(500)
     aviso = pg.inner_text(".pos-main .erro-campo")
@@ -51,14 +59,27 @@ def rodar(b, largo, falhas):
     if pg.get_attribute("[data-k=comb-t-1]", "aria-invalid") != "true" or not pg.evaluate("document.activeElement.id === 'comb-t-1'"):
         falhas.append("%s: o combinado recusado não ficou marcado com o foco" % nome)
     pg.fill("[data-k=comb-t-1]", original)
-    pg.wait_for_timeout(200)
+    pg.wait_for_timeout(700)
+    if pg.locator("fieldset.comb-ed[data-i='1'] .aviso-pessoal").is_visible():
+        falhas.append("%s: o aviso da parte pessoal do combinado ficou depois de corrigir" % nome)
     if pg.inner_text(".pos-main .erro-campo").strip():
         falhas.append("%s: o aviso da parte pessoal ficou depois de corrigir" % nome)
     pg.click("[data-k=ver-resumo]")
     if pg.locator("[data-k=ver-resumo] .rev-editar").is_visible():
         falhas.append("%s: o campo aberto ainda diz Editar" % nome)
     t = pg.locator("[data-k=pos-resumo]")
+    aviso_resumo = pg.locator("#edita-resumo .aviso-pessoal")
+    if aviso_resumo.is_visible():
+        falhas.append("%s: o resumo sem parte pessoal já mostra o aviso" % nome)
     t.fill(t.input_value() + " Ela contou que está fazendo quimioterapia.")
+    try:
+        aviso_resumo.wait_for(state="visible", timeout=3000)
+        if aviso_resumo.inner_text() != "Este campo tem uma parte pessoal. Ela sai ao gravar: o painel não guarda dado sensível.":
+            falhas.append("%s: aviso do resumo antes de gravar: %r" % (nome, aviso_resumo.inner_text()))
+        if pg.evaluate("getComputedStyle(document.querySelector('#edita-resumo .aviso-pessoal')).fontSize") != "16px":
+            falhas.append("%s: o aviso do resumo está miúdo" % nome)
+    except Exception:
+        falhas.append("%s: nada avisa da parte pessoal no resumo antes de gravar" % nome)
     pg.click("[data-k=pos-tudo]")
     pg.wait_for_selector("[data-k=pos-pessoal]", timeout=5000)
     txt = pg.inner_text("[data-k=pos-pessoal]")

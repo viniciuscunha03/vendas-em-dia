@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-to/Tl8Mk/NLq3p/L8xgnEdDPg7m0VdZ0sJ9Ani4/zUo='; style-src 'sha256-WjxVMyil3agvYOcsmOr3ILipW06llPH1ydXpUsTxsgc='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-i74LhcDjZNoO/NYplpUaQUQ6EWob69UJ6zvAAsgtxzo='; style-src 'sha256-KPqQpWovZ7DsCB47/3QsN/NjvRy8hE1V5AJcrOo0/yk='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -1346,6 +1346,8 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
 .pt-aviso{color:var(--aviso)}
 .pos-pessoal{display:flex;gap:var(--e2);align-items:flex-start;color:var(--aviso);font-size:var(--t-corpo)}
 .pos-pessoal svg{flex:none;margin-top:2px}
+/* usuária de teste (24/12): o aviso da parte pessoal antes de gravar, junto do campo, na letra do corpo */
+.aviso-pessoal{color:var(--aviso);font-size:var(--t-corpo);margin-top:var(--e1)}
 @media (max-width:899px){
   .pt-item{grid-template-columns:104px minmax(0,1fr) auto;grid-template-areas:"nome nome nome" "qtd valor tirar"}
   .pt-nome{grid-area:nome}
@@ -3525,6 +3527,11 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     if (!quando) return ["Ainda não respondeu", "Ainda sem leitura."];
     return [funcionando, "Última leitura: " + quando];
   }
+  function temPartePessoal(c) {  /* igual a nucleo.tem_parte_pessoal: só sim ou não, nada é guardado */
+    var t = c.texto;
+    if (typeof t !== "string" || t.length > 10000) throw new Erro("Texto inválido.");
+    return { pessoal: !!t.trim() && SENSIVEL.texto(t)[1] > 0 };
+  }
   function busca(q) {
     q = semAcento(q).trim();
     if (q.length < 2) return { clientes: [], empresas: [], emails: [] };
@@ -4898,6 +4905,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     ["GET", /^\/api\/numeros$/, function () { return numeros(); }],
     ["GET", /^\/api\/conexoes$/, function () { return conexoes(); }],
     ["GET", /^\/api\/busca$/, function (q) { return busca(q.q || ""); }],
+    ["POST", /^\/api\/pessoal$/, function (q, c) { return temPartePessoal(c); }],
     ["POST", /^\/api\/desfazer$/, function () { return desfazer(); }]
   ];
   function tratarSincrono(metodo, caminho, corpo) {
@@ -5238,6 +5246,28 @@ function campo(rotulo, controle, id) {
   return el("div", { "class": "campo" }, [el("label", { "for": controle.id, text: rotulo }), controle]);
 }
 function erroCampo() { return el("p", { "class": "erro-campo", role: "alert" }); }
+/* usuária de teste (24/12): "nada avisa antes de gravar". Enquanto ela digita, o painel diz se o texto tem parte pessoal
+   (a mesma regra do servidor, servidor/sensivel.py) e o que vai acontecer com ela. É só um aviso: se o painel não responder,
+   ele some, e a regra de verdade continua no servidor ao gravar. */
+function avisoPessoal(controle, frase) {
+  var nota = el("p", { "class": "nota aviso-pessoal", "aria-live": "polite", hidden: true });
+  nota.id = "pessoal-" + Math.random().toString(36).slice(2, 8);
+  controle.setAttribute("aria-describedby", nota.id);
+  var espera = null, vez = 0;
+  function conferir() {
+    var t = controle.value, minha = ++vez;
+    if (!t.trim()) { nota.hidden = true; nota.textContent = ""; return; }
+    api("POST", "/api/pessoal", { texto: t }).then(function (r) {
+      if (minha !== vez) return;
+      nota.textContent = r.pessoal ? frase : ""; nota.hidden = !r.pessoal;
+    }, function () { if (minha === vez) { nota.hidden = true; nota.textContent = ""; } });
+  }
+  controle.addEventListener("input", function () { clearTimeout(espera); espera = setTimeout(conferir, 400); });
+  if (controle.value.trim()) setTimeout(conferir, 0);
+  return nota;
+}
+var PESSOAL_SAI = "Este campo tem uma parte pessoal. Ela sai ao gravar: o painel não guarda dado sensível.";
+var PESSOAL_TIRE = "Este texto tem uma parte pessoal. Tire antes de gravar: o painel não guarda dado sensível.";
 /* envia um formulário de folha: mostra erro dentro da folha, fecha só se deu certo */
 function enviarFolha(botaoEnviar, erro, metodo, caminho, corpo, depois, campos) {
   botaoEnviar.disabled = true; erro.textContent = "";
@@ -8001,6 +8031,7 @@ TELAS.pos = function (args) {
         combs.appendChild(el("fieldset", { "class": "comb-ed", "data-i": i }, [
           el("legend", { "class": "rot", text: "Combinado " + n }),
           campo("O quê", t),
+          avisoPessoal(t, PESSOAL_TIRE),
           el("div", { "class": "comb-linha" }, [quem, tipo ? el("label", { "class": "so-leitor", "for": "comb-tipo-" + i, text: "Tipo do combinado " + n }) : null, tipo]),
           x.tipo === "reuniao" && x.quem === "Nós" ? null : campo("Até quando", data),
           /* sessão das 13h30 de 11/12 (gabarito da Boa Mesa): combinado vago, sem data, vira pergunta à vendedora */
@@ -8103,12 +8134,12 @@ TELAS.pos = function (args) {
       return null;
     }
     var controles = {
-      resumo: function () { return [el("label", { "for": "pos-resumo", "class": "so-leitor", text: NOME_CAMPO.resumo }), area("resumo", c.resumo, 6)]; },
-      quer: function () { return [el("label", { "for": "pos-quer", "class": "so-leitor", text: NOME_CAMPO.quer }), area("quer", c.quer, 3)]; },
-      objecoes: function () { return [el("label", { "for": "pos-objecoes", "class": "so-leitor", text: NOME_CAMPO.objecoes }), area("objecoes", c.objecoes, 3)]; },
+      resumo: function () { return [el("label", { "for": "pos-resumo", "class": "so-leitor", text: NOME_CAMPO.resumo }), area("resumo", c.resumo, 6), avisoPessoal(ctl.resumo, PESSOAL_SAI)]; },
+      quer: function () { return [el("label", { "for": "pos-quer", "class": "so-leitor", text: NOME_CAMPO.quer }), area("quer", c.quer, 3), avisoPessoal(ctl.quer, PESSOAL_SAI)]; },
+      objecoes: function () { return [el("label", { "for": "pos-objecoes", "class": "so-leitor", text: NOME_CAMPO.objecoes }), area("objecoes", c.objecoes, 3), avisoPessoal(ctl.objecoes, PESSOAL_SAI)]; },
       combinados: function () { return combs; },
       etapa: function () { return [el("label", { "for": "pos-etapa", "class": "so-leitor", text: NOME_CAMPO.etapa }), etapa]; },
-      tarefa: function () { return [el("label", { "for": "pos-tarefa", "class": "so-leitor", text: NOME_CAMPO.tarefa }), tarefaT, tarefaD]; },
+      tarefa: function () { return [el("label", { "for": "pos-tarefa", "class": "so-leitor", text: NOME_CAMPO.tarefa }), tarefaT, avisoPessoal(tarefaT, PESSOAL_TIRE), tarefaD]; },
       email: function () { return r.nao_chamar ? [] : [emailA, emailC, el("p", { "class": "nota", text: "Confirmar guarda como rascunho na caixa de entrada. Só envia quando você tocar em Enviar." })]; }
     };
     var semSugestao = !s, mostrarDepois = [], abrirCampo = {};

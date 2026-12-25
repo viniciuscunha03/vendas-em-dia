@@ -2146,6 +2146,11 @@
     if (!quando) return ["Ainda não respondeu", "Ainda sem leitura."];
     return [funcionando, "Última leitura: " + quando];
   }
+  function temPartePessoal(c) {  /* igual a nucleo.tem_parte_pessoal: só sim ou não, nada é guardado */
+    var t = c.texto;
+    if (typeof t !== "string" || t.length > 10000) throw new Erro("Texto inválido.");
+    return { pessoal: !!t.trim() && SENSIVEL.texto(t)[1] > 0 };
+  }
   function busca(q) {
     q = semAcento(q).trim();
     if (q.length < 2) return { clientes: [], empresas: [], emails: [] };
@@ -3519,6 +3524,7 @@
     ["GET", /^\/api\/numeros$/, function () { return numeros(); }],
     ["GET", /^\/api\/conexoes$/, function () { return conexoes(); }],
     ["GET", /^\/api\/busca$/, function (q) { return busca(q.q || ""); }],
+    ["POST", /^\/api\/pessoal$/, function (q, c) { return temPartePessoal(c); }],
     ["POST", /^\/api\/desfazer$/, function () { return desfazer(); }]
   ];
   function tratarSincrono(metodo, caminho, corpo) {

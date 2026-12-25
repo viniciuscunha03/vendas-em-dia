@@ -339,6 +339,11 @@ ROTEIRO = [
     ["POST", "/api/reunioes/1/transcricao", {"origem": "colado", "texto": CONVERSA, "consentimento": True}],
     ["GET", "/api/reunioes/1"], ["GET", "/api/reunioes/1/transcricao"],
     ["POST", "/api/reunioes/1/analisar"], ["GET", "/api/pos/1"],
+    # usuária de teste (24/12): o aviso da parte pessoal enquanto ela digita dá a mesma resposta nos dois
+    ["POST", "/api/pessoal", {"texto": "Quer 40 caixas. Ela contou que está fazendo quimioterapia."}],
+    ["POST", "/api/pessoal", {"texto": "Quer 40 caixas para o Natal."}],
+    ["POST", "/api/pessoal", {"texto": "   "}],
+    ["POST", "/api/pessoal", {"texto": 12}],
 ]
 
 
@@ -391,3 +396,25 @@ class TestParidadeFiltro(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestAvisoAoDigitar(unittest.TestCase):
+    """Usuária de teste (24/12): na revisão da reunião, nada avisava da parte pessoal antes de gravar."""
+
+    def test_diz_so_se_tem_parte_pessoal(self):
+        p = apoio.painel()
+        self.assertEqual(chamar(p, "POST", "/api/pessoal", {"texto": "Ligar depois da cirurgia dela."}), (200, {"pessoal": True}))
+        self.assertEqual(chamar(p, "POST", "/api/pessoal", {"texto": "Ligar na terça para fechar o pedido."}), (200, {"pessoal": False}))
+        self.assertEqual(chamar(p, "POST", "/api/pessoal", {"texto": ""}), (200, {"pessoal": False}))
+
+    def test_recusa_o_que_nao_e_texto_ou_e_grande_demais(self):
+        p = apoio.painel()
+        self.assertEqual(chamar(p, "POST", "/api/pessoal", {"texto": ["cirurgia"]})[0], 400)
+        self.assertEqual(chamar(p, "POST", "/api/pessoal", {"texto": "a" * 10001})[0], 400)
+
+    def test_nao_guarda_nada(self):
+        p = apoio.painel()
+        from servidor.registro import TABELAS
+        antes = {t: p.reg.todos(t) for t in TABELAS}
+        chamar(p, "POST", "/api/pessoal", {"texto": "Ela está internada."})
+        self.assertEqual({t: p.reg.todos(t) for t in TABELAS}, antes)

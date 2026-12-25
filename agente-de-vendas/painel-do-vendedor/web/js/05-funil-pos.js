@@ -331,6 +331,7 @@ TELAS.pos = function (args) {
         combs.appendChild(el("fieldset", { "class": "comb-ed", "data-i": i }, [
           el("legend", { "class": "rot", text: "Combinado " + n }),
           campo("O quê", t),
+          avisoPessoal(t, PESSOAL_TIRE),
           el("div", { "class": "comb-linha" }, [quem, tipo ? el("label", { "class": "so-leitor", "for": "comb-tipo-" + i, text: "Tipo do combinado " + n }) : null, tipo]),
           x.tipo === "reuniao" && x.quem === "Nós" ? null : campo("Até quando", data),
           /* sessão das 13h30 de 11/12 (gabarito da Boa Mesa): combinado vago, sem data, vira pergunta à vendedora */
@@ -433,12 +434,12 @@ TELAS.pos = function (args) {
       return null;
     }
     var controles = {
-      resumo: function () { return [el("label", { "for": "pos-resumo", "class": "so-leitor", text: NOME_CAMPO.resumo }), area("resumo", c.resumo, 6)]; },
-      quer: function () { return [el("label", { "for": "pos-quer", "class": "so-leitor", text: NOME_CAMPO.quer }), area("quer", c.quer, 3)]; },
-      objecoes: function () { return [el("label", { "for": "pos-objecoes", "class": "so-leitor", text: NOME_CAMPO.objecoes }), area("objecoes", c.objecoes, 3)]; },
+      resumo: function () { return [el("label", { "for": "pos-resumo", "class": "so-leitor", text: NOME_CAMPO.resumo }), area("resumo", c.resumo, 6), avisoPessoal(ctl.resumo, PESSOAL_SAI)]; },
+      quer: function () { return [el("label", { "for": "pos-quer", "class": "so-leitor", text: NOME_CAMPO.quer }), area("quer", c.quer, 3), avisoPessoal(ctl.quer, PESSOAL_SAI)]; },
+      objecoes: function () { return [el("label", { "for": "pos-objecoes", "class": "so-leitor", text: NOME_CAMPO.objecoes }), area("objecoes", c.objecoes, 3), avisoPessoal(ctl.objecoes, PESSOAL_SAI)]; },
       combinados: function () { return combs; },
       etapa: function () { return [el("label", { "for": "pos-etapa", "class": "so-leitor", text: NOME_CAMPO.etapa }), etapa]; },
-      tarefa: function () { return [el("label", { "for": "pos-tarefa", "class": "so-leitor", text: NOME_CAMPO.tarefa }), tarefaT, tarefaD]; },
+      tarefa: function () { return [el("label", { "for": "pos-tarefa", "class": "so-leitor", text: NOME_CAMPO.tarefa }), tarefaT, avisoPessoal(tarefaT, PESSOAL_TIRE), tarefaD]; },
       email: function () { return r.nao_chamar ? [] : [emailA, emailC, el("p", { "class": "nota", text: "Confirmar guarda como rascunho na caixa de entrada. Só envia quando você tocar em Enviar." })]; }
     };
     var semSugestao = !s, mostrarDepois = [], abrirCampo = {};

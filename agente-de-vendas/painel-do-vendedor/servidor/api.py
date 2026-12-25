@@ -79,6 +79,7 @@ ROTAS = [
     ("GET", r"/api/numeros", lambda p, q, c: p.numeros()),
     ("GET", r"/api/conexoes", lambda p, q, c: p.conexoes()),
     ("GET", r"/api/busca", lambda p, q, c: p.busca(q.get("q", ""))),
+    ("POST", r"/api/pessoal", lambda p, q, c: p.tem_parte_pessoal(c)),
     ("POST", r"/api/desfazer", lambda p, q, c: p.desfazer()),
 ]
 _COMPILADAS = [(m, re.compile("^" + r + "$"), f) for m, r, f in ROTAS]

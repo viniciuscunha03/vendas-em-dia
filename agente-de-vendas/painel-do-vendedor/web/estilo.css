@@ -1336,6 +1336,8 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
 .pt-aviso{color:var(--aviso)}
 .pos-pessoal{display:flex;gap:var(--e2);align-items:flex-start;color:var(--aviso);font-size:var(--t-corpo)}
 .pos-pessoal svg{flex:none;margin-top:2px}
+/* usuária de teste (24/12): o aviso da parte pessoal antes de gravar, junto do campo, na letra do corpo */
+.aviso-pessoal{color:var(--aviso);font-size:var(--t-corpo);margin-top:var(--e1)}
 @media (max-width:899px){
   .pt-item{grid-template-columns:104px minmax(0,1fr) auto;grid-template-areas:"nome nome nome" "qtd valor tirar"}
   .pt-nome{grid-area:nome}

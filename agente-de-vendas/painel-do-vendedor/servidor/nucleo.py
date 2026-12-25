@@ -3584,6 +3584,15 @@ class Painel(Reunioes):
             return "Ainda não respondeu", "Ainda sem leitura."
         return funcionando, "Última leitura: %s" % quando
 
+    # ================================================================ Parte pessoal ao digitar
+    def tem_parte_pessoal(self, corpo):
+        """Usuária de teste (24/12): na revisão da reunião, nada avisava da parte pessoal antes de gravar. A tela pergunta
+        enquanto ela digita; a resposta é só sim ou não, e o texto não é guardado nem registrado."""
+        t = corpo.get("texto")
+        if not isinstance(t, str) or len(t) > 10000:
+            raise Erro("Texto inválido.")
+        return {"pessoal": bool(t.strip()) and sensivel.limpar_texto(t)[1] > 0}
+
     # ================================================================ Busca
     def busca(self, q):
         q = u.sem_acento(q).strip()
