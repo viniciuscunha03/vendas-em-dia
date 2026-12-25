@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LF+0hF8aQ5qIh76ox7CrXaoa9RSPEx0U4vq2Ystn7Tk='; style-src 'sha256-WjxVMyil3agvYOcsmOr3ILipW06llPH1ydXpUsTxsgc='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zEfuH6+g1mcjyKFaf1sTORb0posutWok4KKHDVE6SC0='; style-src 'sha256-WjxVMyil3agvYOcsmOr3ILipW06llPH1ydXpUsTxsgc='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -6630,8 +6630,10 @@ function telaConversa(c, proxima) {
          A página sobe o que falta para o Enviar aparecer, sem esconder o começo da última mensagem da cliente */
       var env = document.querySelector("[data-k=enviar]"), ms = document.querySelectorAll(".leitor-conv .msg:not(.minha)"), m = ms[ms.length - 1];
       if (!env) return;
+      /* revisor (25/12): a folga conta do fim do topo fixo, como no celular; senão o começo da mensagem some embaixo dele */
+      var topo = document.querySelector(".topo"), acima = topo ? Math.max(topo.getBoundingClientRect().bottom, 0) : 0;
       var falta = env.getBoundingClientRect().bottom - window.innerHeight + 16;
-      var folga = m ? m.getBoundingClientRect().top - 16 : falta;
+      var folga = m ? m.getBoundingClientRect().top - acima - 16 : falta;
       var passo = Math.min(falta, folga);
       if (passo > 0) { window.scrollBy(0, passo); crescer(); }
     });

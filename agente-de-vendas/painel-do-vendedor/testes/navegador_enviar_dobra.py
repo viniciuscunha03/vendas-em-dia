@@ -2,8 +2,8 @@
 """Caixa no computador com tela baixa (usuária de teste, 24/12): em 1280x600 o Enviar ficava abaixo da dobra ao abrir a
 conversa. Agora a página sobe o que falta para o Enviar aparecer, sem esconder o começo da última mensagem da cliente.
 
-Na demonstração, em 1280x600, cada conversa da Caixa aberta de novo (página recarregada): o Enviar inteiro na tela e o começo
-da última mensagem da cliente à vista. Em 1280x800, onde já cabia, a página não rola. Sem erro na página.
+Na demonstração, em 1280x520, 560, 580 e 600, cada conversa da Caixa aberta de novo (página recarregada): o começo da última mensagem da cliente
+abaixo do topo fixo (revisor, 25/12) e, de 580 para cima, o Enviar inteiro na tela (abaixo disso, ler o pedido vem primeiro). Em 1280x800, onde já cabia, a página não rola. Sem erro na página.
 
 Uso: python3 testes/navegador_enviar_dobra.py
 """
@@ -20,7 +20,8 @@ from testes.navegador import DEMO, vigiar  # noqa: E402
 MEDIR = """() => {
   const env = document.querySelector('[data-k=enviar]'), e = [...document.querySelectorAll('.leitor-conv .msg:not(.minha) .corpo')].pop();
   const r = env.getBoundingClientRect();
-  return {enviar_base: r.bottom, msg_topo: e ? e.getBoundingClientRect().top : null, rolou: scrollY, h: innerHeight};
+  const t = document.querySelector('.topo'), acima = t ? Math.max(t.getBoundingClientRect().bottom, 0) : 0;
+  return {enviar_base: r.bottom, msg_topo: e ? e.getBoundingClientRect().top : null, acima: acima, rolou: scrollY, h: innerHeight};
 }"""
 
 
@@ -28,7 +29,7 @@ def main():
     falhas = []
     with sync_playwright() as p:
         b = p.chromium.launch()
-        for altura in (600, 800):
+        for altura in (520, 560, 580, 600, 800):
             c = b.new_context(viewport={"width": 1280, "height": altura}, locale="pt-BR", timezone_id="America/Sao_Paulo")
             pg = c.new_page()
             erros, fora = vigiar(pg, "file://")
@@ -44,10 +45,12 @@ def main():
                 if not pg.locator("[data-k=enviar]").count():
                     continue  # quem pediu para não ser chamado não tem resposta
                 m = pg.evaluate(MEDIR)
-                if m["enviar_base"] > altura + 0.5:
+                if m["enviar_base"] > altura + 0.5 and altura >= 580:
                     falhas.append("1280x%d, conversa %d: o Enviar fica abaixo da dobra (base %.0f)" % (altura, cid, m["enviar_base"]))
-                if m["msg_topo"] is not None and m["msg_topo"] < 0:
-                    falhas.append("1280x%d, conversa %d: o começo da mensagem da cliente sumiu em cima (%.0f)" % (altura, cid, m["msg_topo"]))
+                # revisor (25/12): o começo da mensagem fica abaixo do topo fixo, não só dentro da tela
+                if m["msg_topo"] is not None and m["msg_topo"] < m["acima"] - 0.5:
+                    falhas.append("1280x%d, conversa %d: o começo da mensagem da cliente fica sob o topo (%.0f, topo %.0f)"
+                                  % (altura, cid, m["msg_topo"], m["acima"]))
                 if altura == 800 and m["rolou"] > 0:
                     falhas.append("1280x800, conversa %d: a página rolou sem precisar (%d)" % (cid, m["rolou"]))
             falhas += ["1280x%d: erro na página: %s" % (altura, e) for e in erros] + ["1280x%d: rede: %s" % (altura, u) for u in fora]

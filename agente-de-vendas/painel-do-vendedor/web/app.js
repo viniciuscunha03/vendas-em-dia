@@ -1674,8 +1674,10 @@ function telaConversa(c, proxima) {
          A página sobe o que falta para o Enviar aparecer, sem esconder o começo da última mensagem da cliente */
       var env = document.querySelector("[data-k=enviar]"), ms = document.querySelectorAll(".leitor-conv .msg:not(.minha)"), m = ms[ms.length - 1];
       if (!env) return;
+      /* revisor (25/12): a folga conta do fim do topo fixo, como no celular; senão o começo da mensagem some embaixo dele */
+      var topo = document.querySelector(".topo"), acima = topo ? Math.max(topo.getBoundingClientRect().bottom, 0) : 0;
       var falta = env.getBoundingClientRect().bottom - window.innerHeight + 16;
-      var folga = m ? m.getBoundingClientRect().top - 16 : falta;
+      var folga = m ? m.getBoundingClientRect().top - acima - 16 : falta;
       var passo = Math.min(falta, folga);
       if (passo > 0) { window.scrollBy(0, passo); crescer(); }
     });
