@@ -1690,7 +1690,7 @@ function telaConversa(c, proxima) {
       if (!m || !caixa) return;
       /* usuária de teste (23/12): rola só o que falta para o fim aparecer acima da caixa, sem nunca esconder o começo embaixo
          do topo fixo; se outra rolagem já escondeu o começo, volta até ele.
-         Sobra do revisor (25/12): o topo encolhe depois que a página rola; mede de novo e completa a subida uma vez */
+         Sobra do revisor (25/12): o topo fixo só chega ao alto da tela depois que a página rola; mede de novo e completa a subida uma vez */
       for (var vez = 0; vez < 2; vez++) {
         var acima = topo ? topo.getBoundingClientRect().bottom : 0;
         var r = m.getBoundingClientRect(), falta = r.bottom - caixa.getBoundingClientRect().top + 8, folga = r.top - acima - 8;
