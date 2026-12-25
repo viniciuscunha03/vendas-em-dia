@@ -126,13 +126,18 @@ function telaConversa(c, proxima) {
       if (CX.rolada === c.id) return;
       CX.rolada = c.id;
       var ms = document.querySelectorAll(".leitor-conv .msg:not(.minha)"), m = ms[ms.length - 1], caixa = texto.closest(".compor-preso");
-      var topo = document.querySelector(".topo"), acima = topo ? topo.getBoundingClientRect().bottom : 0;
+      var topo = document.querySelector(".topo");
       if (!m || !caixa) return;
       /* usuária de teste (23/12): rola só o que falta para o fim aparecer acima da caixa, sem nunca esconder o começo embaixo
-         do topo fixo; se outra rolagem já escondeu o começo, volta até ele */
-      var r = m.getBoundingClientRect(), falta = r.bottom - caixa.getBoundingClientRect().top + 8, folga = r.top - acima - 8;
-      var passo = Math.min(Math.max(falta, 0), folga);
-      if (passo) window.scrollBy(0, passo);
+         do topo fixo; se outra rolagem já escondeu o começo, volta até ele.
+         Sobra do revisor (25/12): o topo encolhe depois que a página rola; mede de novo e completa a subida uma vez */
+      for (var vez = 0; vez < 2; vez++) {
+        var acima = topo ? topo.getBoundingClientRect().bottom : 0;
+        var r = m.getBoundingClientRect(), falta = r.bottom - caixa.getBoundingClientRect().top + 8, folga = r.top - acima - 8;
+        var passo = Math.min(Math.max(falta, 0), folga);
+        if (Math.abs(passo) < 1) break;
+        window.scrollBy(0, passo);
+      }
     });
   }
   var erro = erroCampo();
