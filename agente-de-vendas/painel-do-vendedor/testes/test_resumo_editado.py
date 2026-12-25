@@ -40,7 +40,7 @@ class TestResumoEditado(unittest.TestCase):
             achados = [x["origem_rotulo"] for x in linha if trecho in (x.get("corpo") or "")]
             self.assertEqual(len(achados), 1, (trecho, linha))
             return achados[0]
-        self.assertEqual(origem(CORRIGIDO), "Painel")  # ela mudou: é dela
+        self.assertEqual(origem(CORRIGIDO), "Você")  # ela mudou: é dela (usuária de teste, 25/12: "Painel" não dizia que foi ela)
         self.assertEqual(origem(c["quer"].split("\n")[0]), "Assistente")  # confirmou como veio
         self.assertEqual(origem(c["objecoes"].split("\n")[0]), "Assistente")  # só a parte pessoal saiu: segue do Assistente
 

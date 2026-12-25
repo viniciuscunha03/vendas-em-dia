@@ -89,7 +89,8 @@ PASSO = ("proximo_passo", "proximo_data", "proximo_desde")
 ROTULOS_REGISTRAR = ("Contato registrado", "Anotado na ficha")  # os grupos do Desfazer que Tirar, foi engano pode voltar
 NOME_TIPO = {"anotacao": "Anotação", "reuniao": "Reunião", "ligacao": "Ligação", "email": "E-mail",
              "whatsapp": "WhatsApp", "tarefa": "Tarefa"}
-NOME_ORIGEM = {"painel": "Painel", "gmail": "Gmail", "agenda": "Google Agenda", "whatsapp": "WhatsApp",
+NOME_ORIGEM = {"painel": "Você",  # usuária de teste (25/12): "Painel" não dizia que foi ela
+               "gmail": "Gmail", "agenda": "Google Agenda", "whatsapp": "WhatsApp",
                "bling": "Bling", "ia": "Assistente", "hubspot": "HubSpot", "mao": "Marcado à mão",
                "crm": "Base de clientes"}
 CANAIS_ESCREVEU = {"whatsapp": "WhatsApp", "ligacao": "ligação", "email": "e-mail"}  # o painel não lê WhatsApp: a espera é marcada à mão
