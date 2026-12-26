@@ -1264,7 +1264,7 @@
       var titulo = a.resultado === "problema" && a.feito ? "Problema resolvido" : a.titulo, quando = a.quando, fe = (a.feito_em || "").slice(0, 10);
       if (titulo === "Problema resolvido" && fe && fe !== (a.quando || "").slice(0, 10)) { titulo = "Problema resolvido, aberto em " + ddmm(a.quando); quando = a.feito_em; }
       titulo += resultadoNoTitulo(a, titulo);
-      return { id: a.id, tipo: a.tipo, tipo_rotulo: NOME_TIPO[a.tipo] || a.tipo, titulo: titulo, corpo: a.corpo, quando: quando, quando_rotulo: quando ? ddmm(quando) : "",
+      return { id: a.id, tipo: a.tipo, tipo_rotulo: NOME_TIPO[a.tipo] || a.tipo, titulo: titulo, corpo: a.corpo, quando: quando, quando_rotulo: quando ? rotuloData(quando.slice(0, 10), h) : "",
         origem: a.origem, origem_rotulo: NOME_ORIGEM[a.origem] || a.origem, feito: !!a.feito, vence: a.vence, vence_rotulo: rotuloData(a.vence, h) };
     });
     ps.slice(-3).reverse().forEach(function (p) {

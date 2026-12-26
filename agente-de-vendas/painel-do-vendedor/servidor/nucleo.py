@@ -2367,8 +2367,9 @@ class Painel(Reunioes):
             if titulo == "Problema resolvido" and (a["feito_em"] or "")[:10] not in ("", (a["quando"] or "")[:10]):
                 titulo, quando = "Problema resolvido, aberto em " + u.ddmm(a["quando"]), a["feito_em"]
             titulo += _resultado_no_titulo(a, titulo)
+            # usuária de teste (26/12): o contato de agora dizia "07/12"; hoje e ontem dizem Hoje e Ontem, como em Tarefas
             linha.append({"id": a["id"], "tipo": a["tipo"], "tipo_rotulo": NOME_TIPO.get(a["tipo"], a["tipo"]), "titulo": titulo,
-                          "corpo": a["corpo"], "quando": quando, "quando_rotulo": u.ddmm(quando) if quando else "",
+                          "corpo": a["corpo"], "quando": quando, "quando_rotulo": u.rotulo_data(quando, hoje) if quando else "",
                           "origem": a["origem"], "origem_rotulo": NOME_ORIGEM.get(a["origem"], a["origem"]),
                           "feito": bool(a["feito"]), "vence": a["vence"], "vence_rotulo": u.rotulo_data(a["vence"], hoje)})
         for p in reversed(ps[-3:]):

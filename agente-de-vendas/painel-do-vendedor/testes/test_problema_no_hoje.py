@@ -83,7 +83,7 @@ class TestProblemaNoHoje(unittest.TestCase):
         self.assertEqual([x["estado"] for x in problemas(p)], ["feito"])  # continua no dia, como feito
         # usuária de teste (12/12, 06h13): a linha do tempo diz que resolveu; (20/12) e quando, se não foi no dia do problema
         linha = [a for a in chamar(p, "GET", "/api/clientes/%d" % it["acao"]["contato_id"])[1]["linha"] if a["id"] == it["acao"]["atividade_id"]]
-        self.assertEqual([(a["titulo"], a["quando_rotulo"]) for a in linha], [("Problema resolvido, aberto em 02/12", "07/12")])
+        self.assertEqual([(a["titulo"], a["quando_rotulo"]) for a in linha], [("Problema resolvido, aberto em 02/12", "Hoje")])  # usuária de teste (26/12): hoje diz Hoje
         # revisor (21/12): mudar o dia da linha não muda quais contatos da base aparecem (a cotação de 07/12 fica; a
         # reclamação de 02/12, que o problema já traz, não volta)
         ids = {a["id"] for a in chamar(p, "GET", "/api/clientes/%d" % it["acao"]["contato_id"])[1]["linha"]}
