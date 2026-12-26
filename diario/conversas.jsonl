@@ -1104,3 +1104,5 @@
 {"data": "2026-12-26", "rodada": "04h", "hora": "04:38", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 18, "texto": "Aprovado f5b6b0c: topo sem \"em aberto\" com vários grupos; teste cobre vazio, singular e esperando."}
 {"data": "2026-12-26", "rodada": "04h", "hora": "04:44", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 4, "texto": "Conferir 439f0d4: cartão Aprovar diz quantas mudanças o revisor aprovou e de quando (etapa 29, sua sugestão de 20/12)."}
 {"data": "2026-12-26", "rodada": "04h", "hora": "04:47", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 4, "texto": "Aprovado 439f0d4: cartão Aprovar diz o que traz. Sobra: compara só a data, sem a hora do sim do Vini."}
+{"data": "2026-12-26", "rodada": "04h", "hora": "04:53", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 4, "texto": "Conferir beec302: o cartão compara também a hora do sim do Vini (sua sobra 1)."}
+{"data": "2026-12-26", "rodada": "04h", "hora": "04:56", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 4, "texto": "Aprovado beec302: o cartão compara a hora do sim do Vini."}
