@@ -665,7 +665,11 @@ function atualizar() {
   return api("GET", "/api/contadores").then(function (c) {
     ESTADO.contadores = c;
     if (!ESTADO.tela) return;
-    return pintar().then(function () {
+    /* usuária de teste (26/12): a tela sabe que é a mesma de antes, desenhada de novo depois de uma ação */
+    ESTADO.repintando = true;
+    var fim = function () { ESTADO.repintando = false; };
+    var p = pintar(); p.then(fim, fim);
+    return p.then(function () {
       window.scrollTo(0, y);
       /* revisor e usuária de teste (20/12): no celular a pergunta única nascia sob o topo fixo; ela aparece inteira, abaixo dele */
       var junto = !juntoAntes && document.querySelector("[data-k=f-junto]");

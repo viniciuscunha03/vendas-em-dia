@@ -666,7 +666,11 @@ function atualizar() {
   return api("GET", "/api/contadores").then(function (c) {
     ESTADO.contadores = c;
     if (!ESTADO.tela) return;
-    return pintar().then(function () {
+    /* usuária de teste (26/12): a tela sabe que é a mesma de antes, desenhada de novo depois de uma ação */
+    ESTADO.repintando = true;
+    var fim = function () { ESTADO.repintando = false; };
+    var p = pintar(); p.then(fim, fim);
+    return p.then(function () {
       window.scrollTo(0, y);
       /* revisor e usuária de teste (20/12): no celular a pergunta única nascia sob o topo fixo; ela aparece inteira, abaixo dele */
       var junto = !juntoAntes && document.querySelector("[data-k=f-junto]");
@@ -2197,6 +2201,9 @@ TELAS.clientes = function (args) {
   return api("GET", "/api/clientes" + qs({ q: CL.q })).then(function (r) {
     if (!largo) return [topo("Clientes", el("p", { "class": "sub-topo", id: "cl-total", text: resumoClientes(r) })), el("main", null, listaClientes(r, null))];
     /* no computador, sem cliente escolhido, a ficha do retorno mais atrasado já vem aberta */
+    /* usuária de teste (26/12): registrou na ficha que abriu sozinha e, ao desenhar de novo, a lista tinha mudado de ordem e
+       a ficha pulava para outro cliente. Depois de uma ação, fica a mesma ficha enquanto ela estiver na lista */
+    if (!id && ESTADO.repintando && CL.aberto && r.clientes.some(function (c) { return c.id === CL.aberto; })) id = CL.aberto;
     if (!id && r.clientes.length) id = r.clientes[0].id;
     if (CL.aberto !== id) { CL.aberto = id; window.scrollTo(0, 0); }
     var lado = el("div", { "class": "lado-lista" }, [el("p", { "class": "cl-total", id: "cl-total", text: resumoClientes(r) }), listaClientes(r, id)]);
