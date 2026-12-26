@@ -268,9 +268,12 @@ function folhaClienteNovo(nome) {
 TELAS.propostas = function () {
   return api("GET", "/api/propostas").then(function (r) {
     var nT = r.terminar.length, nR = r.respondeu.length, nE = r.esperando.length;
-    var sub = !nT && !nR && !nE ? "Nenhuma proposta em aberto" : [nT ? nT + " para terminar" : "", nR ? plural(nR, "cliente respondeu", "clientes responderam") : "",
-      /* usuária de teste (24/12): "2 esperando o cliente" com uma cliente só e duas propostas; o número conta propostas */
-      nE ? plural(nE, "proposta esperando o cliente", "propostas esperando o cliente") : ""].filter(Boolean).join(", ");
+    /* auditor (24/12) e usuária de teste: o topo misturava "clientes responderam" com "propostas esperando". Conta só propostas,
+       a mesma unidade das três listas; com um grupo só, uma frase curta, sem repetir o total */
+    var partes = [[nT, "para terminar"], [nR, "com resposta do cliente"], [nE, "esperando o cliente"]].filter(function (p) { return p[0]; });
+    var total = nT + nR + nE;
+    var sub = !total ? "Nenhuma proposta em aberto" : partes.length === 1 ? plural(total, "proposta ", "propostas ") + partes[0][1]
+      : plural(total, "proposta em aberto: ", "propostas em aberto: ") + partes.map(function (p) { return p[0] + " " + p[1]; }).join(", ");
     return [topo("Propostas", el("p", { "class": "sub-topo", k: "pr-resumo", text: sub })), el("main", { "class": "pr-main" }, [
       botao([icone("nota", 18), "Nova proposta"], { "class": "bt cheio", k: "pr-nova" }, function () { folhaNovaProposta(r.clientes); }),
       nT ? el("section", { "aria-label": "Para terminar" }, [el("h2", { "class": "sec-t", text: "Para terminar" }),

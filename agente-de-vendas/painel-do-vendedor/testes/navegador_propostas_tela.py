@@ -62,7 +62,7 @@ def rodar(b, largo, falhas):
     pg.wait_for_selector("[data-k=pr-nova]")
     conferir(pg.inner_text("#titulo-tela") == "Propostas", "o menu não abriu a tela Propostas")
     # 2. o que espera o cliente
-    conferir(pg.inner_text("[data-k=pr-resumo]") == "2 clientes responderam", "o resumo do topo: " + pg.inner_text("[data-k=pr-resumo]"))
+    conferir(pg.inner_text("[data-k=pr-resumo]") == "2 propostas com resposta do cliente", "o resumo do topo: " + pg.inner_text("[data-k=pr-resumo]"))
     esp = pg.inner_text("[data-k=pr-respondeu]")
     conferir("Bistrô do Vale" in esp and "Enviada em 24/11. O cliente respondeu depois" in esp, "o Bistrô não aparece em respondeu: " + esp)
     conferir(pg.locator("[data-k=pr-esperando]").count() == 0, "quem respondeu aparece esperando o cliente")
@@ -92,7 +92,7 @@ def rodar(b, largo, falhas):
     pg.wait_for_selector("[data-k=pr-terminar]")
     ter = pg.inner_text("[data-k=pr-terminar]")
     conferir("Loja Ninho" in ter and "Rascunho guardado às" in ter, "o rascunho não aparece para terminar: " + ter)
-    conferir(pg.inner_text("[data-k=pr-resumo]") == "1 para terminar, 2 clientes responderam", "o resumo depois do rascunho: " + pg.inner_text("[data-k=pr-resumo]"))
+    conferir(pg.inner_text("[data-k=pr-resumo]") == "3 propostas em aberto: 1 para terminar, 2 com resposta do cliente", "o resumo depois do rascunho: " + pg.inner_text("[data-k=pr-resumo]"))
     conferir("Sem itens" in ter and "R$ 0,00" not in ter, "o rascunho vazio da Ninho diz zero reais: " + ter)
     conferir(not cortes(".pr-lin .nome, .pr-lin .q, .pr-lin .b"), "cortado na tela Propostas: %s" % cortes(".pr-lin .nome, .pr-lin .q, .pr-lin .b"))
     conferir(not pequenos("[data-k=pr-nova], .pr-lin"), "toque pequeno na tela Propostas: %s" % pequenos("[data-k=pr-nova], .pr-lin"))

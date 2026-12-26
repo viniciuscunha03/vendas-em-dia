@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-V4s2O0DU+W75FXJD4CqxRgLUMWWHy+ycfPQky04VWLE='; style-src 'sha256-KPqQpWovZ7DsCB47/3QsN/NjvRy8hE1V5AJcrOo0/yk='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eOU8zxqsbD1O5U372XuqCjz08AsR7nmEIh6Lj1LHy40='; style-src 'sha256-KPqQpWovZ7DsCB47/3QsN/NjvRy8hE1V5AJcrOo0/yk='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -9377,9 +9377,12 @@ function folhaClienteNovo(nome) {
 TELAS.propostas = function () {
   return api("GET", "/api/propostas").then(function (r) {
     var nT = r.terminar.length, nR = r.respondeu.length, nE = r.esperando.length;
-    var sub = !nT && !nR && !nE ? "Nenhuma proposta em aberto" : [nT ? nT + " para terminar" : "", nR ? plural(nR, "cliente respondeu", "clientes responderam") : "",
-      /* usuária de teste (24/12): "2 esperando o cliente" com uma cliente só e duas propostas; o número conta propostas */
-      nE ? plural(nE, "proposta esperando o cliente", "propostas esperando o cliente") : ""].filter(Boolean).join(", ");
+    /* auditor (24/12) e usuária de teste: o topo misturava "clientes responderam" com "propostas esperando". Conta só propostas,
+       a mesma unidade das três listas; com um grupo só, uma frase curta, sem repetir o total */
+    var partes = [[nT, "para terminar"], [nR, "com resposta do cliente"], [nE, "esperando o cliente"]].filter(function (p) { return p[0]; });
+    var total = nT + nR + nE;
+    var sub = !total ? "Nenhuma proposta em aberto" : partes.length === 1 ? plural(total, "proposta ", "propostas ") + partes[0][1]
+      : plural(total, "proposta em aberto: ", "propostas em aberto: ") + partes.map(function (p) { return p[0] + " " + p[1]; }).join(", ");
     return [topo("Propostas", el("p", { "class": "sub-topo", k: "pr-resumo", text: sub })), el("main", { "class": "pr-main" }, [
       botao([icone("nota", 18), "Nova proposta"], { "class": "bt cheio", k: "pr-nova" }, function () { folhaNovaProposta(r.clientes); }),
       nT ? el("section", { "aria-label": "Para terminar" }, [el("h2", { "class": "sec-t", text: "Para terminar" }),
