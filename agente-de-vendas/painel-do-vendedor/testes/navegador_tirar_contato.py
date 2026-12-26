@@ -75,6 +75,9 @@ def rodar(b, largo, falhas, tamanho=None):
     pedir(pg, "POST", "/api/clientes/4/proximo", {"proximo_passo": "Ligar", "proximo_data": "2026-12-10"})
     pg.evaluate("atualizar()")
     pg.wait_for_selector("[data-k=f-tirar]")
+    # usuária de teste (25/12): "Ligação" duas vezes na linha do tempo, no título e na linha de baixo
+    ev = pg.inner_text(".ev-t:has([data-k=f-tirar])")
+    conferir(ev.count("Ligação") == 1 and "Você" in ev, "a linha da ligação repete o tipo ou perdeu quem registrou: " + ev.replace("\n", " | "))
     pg.click("[data-k=f-tirar]")
     pg.wait_for_timeout(400)
     conferir("Contato tirado. O próximo passo de agora continua" in pg.inner_text("#torrada"), "com o passo já mudado, o aviso é: " + pg.inner_text("#torrada"))
