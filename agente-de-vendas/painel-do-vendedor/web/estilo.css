@@ -415,6 +415,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .tempo{display:grid}
 .ev-t{display:grid;grid-template-columns:auto 1fr;gap:2px var(--e3);padding:var(--e3) 0;border-top:1px solid var(--traco)}
 .ev-t:first-child{border-top:0}
+.ev-t.ev-novo{background:var(--destaque-fundo);border-radius:var(--raio);padding-left:var(--e2);padding-right:var(--e2)}
 .ev-t .ic{width:32px;height:32px;border-radius:var(--raio);background:var(--toque);display:grid;place-items:center;grid-row:span 3;color:var(--suave)}
 .ev-t .l1{display:flex;gap:var(--e2);align-items:baseline;flex-wrap:wrap}
 .ev-t .l1 b{font-weight:var(--p-medio)}

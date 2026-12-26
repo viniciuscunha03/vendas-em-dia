@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-94uJO1WXv0H0CxmsJliGM6LsTHcZIY/7uP0nHuFibjM='; style-src 'sha256-KPqQpWovZ7DsCB47/3QsN/NjvRy8hE1V5AJcrOo0/yk='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JXEJL6zi1j+eyPtQD2aVfL5rOVl9i6oQDj2O63Gjv1Q='; style-src 'sha256-+Jeqoyk/cXX15YVLLQn9LQWvvE0/5FQwHo+KaCqE5tw='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -425,6 +425,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .tempo{display:grid}
 .ev-t{display:grid;grid-template-columns:auto 1fr;gap:2px var(--e3);padding:var(--e3) 0;border-top:1px solid var(--traco)}
 .ev-t:first-child{border-top:0}
+.ev-t.ev-novo{background:var(--destaque-fundo);border-radius:var(--raio);padding-left:var(--e2);padding-right:var(--e2)}
 .ev-t .ic{width:32px;height:32px;border-radius:var(--raio);background:var(--toque);display:grid;place-items:center;grid-row:span 3;color:var(--suave)}
 .ev-t .l1{display:flex;gap:var(--e2);align-items:baseline;flex-wrap:wrap}
 .ev-t .l1 b{font-weight:var(--p-medio)}
@@ -7620,9 +7621,14 @@ function avisoSemData(passo, data, salvar, comAtalhos) {
 }
 var LIGOU = null; /* o último cliente em que ela tocou em Ligar ou em Copiar o telefone (usuária de teste, 21/12: no computador, ela copia o número e liga do celular) */
 /* usuária de teste (25/12): depois de registrar, o contato novo ficava lá embaixo e ela rolava para conferir; a tela leva até ele */
+/* revisor (26/12): se o registro abriu uma pergunta no alto da ficha (resolve o problema? o passo ficou feito?), ela vem antes */
 function mostrarContatoNovo() {
+  var pergunta = document.querySelector("[data-k=f-junto], [data-k=f-passo-feito], [data-k=f-cumprir]");
+  if (pergunta) { pergunta.scrollIntoView({ block: "nearest" }); return; }
   var ev = document.querySelector("section[aria-label='Linha do tempo'] .ev-t");
-  if (ev) ev.scrollIntoView({ block: "center" });
+  if (!ev) return;
+  ev.classList.add("ev-novo");  /* usuária de teste (26/12): depois do pulo, dizer qual é o contato que ela acabou de registrar */
+  ev.scrollIntoView({ block: "center" });
 }
 function folhaRegistrar(f) {
   var tipos = [["whatsapp", "WhatsApp"], ["ligacao", "Ligação"], ["email", "E-mail"], ["reuniao", "Reunião"], ["anotacao", "Anotação"]];

@@ -2649,9 +2649,14 @@ function avisoSemData(passo, data, salvar, comAtalhos) {
 }
 var LIGOU = null; /* o último cliente em que ela tocou em Ligar ou em Copiar o telefone (usuária de teste, 21/12: no computador, ela copia o número e liga do celular) */
 /* usuária de teste (25/12): depois de registrar, o contato novo ficava lá embaixo e ela rolava para conferir; a tela leva até ele */
+/* revisor (26/12): se o registro abriu uma pergunta no alto da ficha (resolve o problema? o passo ficou feito?), ela vem antes */
 function mostrarContatoNovo() {
+  var pergunta = document.querySelector("[data-k=f-junto], [data-k=f-passo-feito], [data-k=f-cumprir]");
+  if (pergunta) { pergunta.scrollIntoView({ block: "nearest" }); return; }
   var ev = document.querySelector("section[aria-label='Linha do tempo'] .ev-t");
-  if (ev) ev.scrollIntoView({ block: "center" });
+  if (!ev) return;
+  ev.classList.add("ev-novo");  /* usuária de teste (26/12): depois do pulo, dizer qual é o contato que ela acabou de registrar */
+  ev.scrollIntoView({ block: "center" });
 }
 function folhaRegistrar(f) {
   var tipos = [["whatsapp", "WhatsApp"], ["ligacao", "Ligação"], ["email", "E-mail"], ["reuniao", "Reunião"], ["anotacao", "Anotação"]];
