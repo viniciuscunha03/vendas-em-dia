@@ -532,6 +532,11 @@ function avisoSemData(passo, data, salvar, comAtalhos) {
   } };
 }
 var LIGOU = null; /* o último cliente em que ela tocou em Ligar ou em Copiar o telefone (usuária de teste, 21/12: no computador, ela copia o número e liga do celular) */
+/* usuária de teste (25/12): depois de registrar, o contato novo ficava lá embaixo e ela rolava para conferir; a tela leva até ele */
+function mostrarContatoNovo() {
+  var ev = document.querySelector("section[aria-label='Linha do tempo'] .ev-t");
+  if (ev) ev.scrollIntoView({ block: "center" });
+}
 function folhaRegistrar(f) {
   var tipos = [["whatsapp", "WhatsApp"], ["ligacao", "Ligação"], ["email", "E-mail"], ["reuniao", "Reunião"], ["anotacao", "Anotação"]];
   /* usuária de teste (13/12, nota baixa): com a ligação da nota esperando, a folha já vem em Ligação e diz o que acontece */
@@ -567,7 +572,7 @@ function folhaRegistrar(f) {
     /* com o retorno vencido e sem resposta, o passo novo fica com a data do retorno: nada se perde (revisor, 17/12) */
     if (!f.nao_chamar && (passo.value.trim() !== (f.proximo_passo || "") || (f.proximo_data && !data.value)) && !(venceu && rs.value !== "respondeu") && semData.falta()) return;
     LIGOU = null; /* vale para este registro só */
-    enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/registrar", { tipo: tp ? tp.value : "", resultado: rs ? rs.value : "", texto: texto.value, proximo_passo: f.nao_chamar ? "" : passo.value, proximo_data: f.nao_chamar ? "" : data.value });
+    enviarFolha(salvar, erro, "POST", "/api/clientes/" + f.id + "/registrar", { tipo: tp ? tp.value : "", resultado: rs ? rs.value : "", texto: texto.value, proximo_passo: f.nao_chamar ? "" : passo.value, proximo_data: f.nao_chamar ? "" : data.value }, mostrarContatoNovo);
   });
   var semData = avisoSemData(passo, data, salvar, true);
   abrirFolha("Registrar contato", [el("p", { "class": "nota", text: f.nome }),
