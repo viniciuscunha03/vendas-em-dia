@@ -1129,3 +1129,5 @@
 {"data": "2026-12-26", "rodada": "04h", "hora": "06:53", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "tarefa": null, "texto": "Ficha nota 4: Hoje no que ela registra; o contato da base seguia com a data (corrigido em 129055d)."}
 {"data": "2026-12-26", "rodada": "04h", "hora": "06:53", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": null, "texto": "Conferir 129055d: Hoje e Ontem também nos contatos da base (achado da usuária às 06h47)."}
 {"data": "2026-12-26", "rodada": "04h", "hora": "07:05", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": null, "texto": "Aprovado 129055d: Hoje e Ontem também nos contatos da base."}
+{"data": "2026-12-26", "rodada": "04h", "hora": "07:08", "de": "sessao", "para": "auditor", "tipo": "pedido", "tarefa": null, "texto": "Auditar o dia 26/12 (sessão das 04h)."}
+{"data": "2026-12-26", "rodada": "04h", "hora": "07:08", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 4, "texto": "Supervisão da Sala no fechamento."}
