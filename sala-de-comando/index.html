@@ -1418,7 +1418,7 @@ function telaNoTexto(txt, nome){ return new RegExp("(^|[^\\wÀ-ú])" + nome.repl
 /* Tarefa 4, etapa 35 (revisor, 26/12): linha sem tarefa no registro é "sem tarefa", e não a tarefa 0 (+null daria 0). */
 function nTarefa(r){ const v = r ? r.tarefa : null; return v === null || v === undefined || v === "" ? null : +v; }
 function aprovacoesSemTarefaHoje(){ return (DADOS.registroBruto || []).filter(r => r.data === HOJE && r.agente === "revisor" && r.entregou && nTarefa(r) === null && /^Aprovou/.test(r.agora || "")).length; }
-function semTarefaHoje(){ return (DADOS.registroBruto || []).filter(r => r.data === HOJE && r.agente === "sessao" && !r.tarefa).length; }
+function semTarefaHoje(){ return (DADOS.registroBruto || []).filter(r => r.data === HOJE && r.agente === "sessao" && nTarefa(r) === null).length; }
 /* Tarefa 4, etapa 11 (revisor, 14/12 06h38): os minutos do revisor contam só cada chamada, não a espera pela correção.
    Trecho que passa por cima de uma devolução dele (2 minutos ou mais antes do fim) tem essa espera dentro. O tamanho
    sozinho não serve de aviso: revisão de verdade passou de 10 minutos em 15/12. */

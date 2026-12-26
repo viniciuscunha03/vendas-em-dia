@@ -587,6 +587,7 @@ async def main():
     await ctx4.close()
     # Tarefa 4, etapa 35 (revisor, 26/12): linha sem tarefa não vira a tarefa 0; aprovação do revisor sem tarefa vira aviso; recados mais novos primeiro
     reg35 = "\n".join(json.dumps(x) for x in (
+      {"data":HOJE,"rodada":"10h","agente":"sessao","tarefa":0,"etapas_concluidas":None,"etapas_total":None,"hora":"09:30","agora":"Trecho da descoberta","testes":"","entregou":False,"inicio":"09:20","fim":"09:30","minutos":10,"travado":None},
       {"data":HOJE,"rodada":"10h","agente":"sessao","tarefa":None,"etapas_concluidas":None,"etapas_total":None,"hora":"10:05","agora":"Começo da sessão","testes":"","entregou":False,"inicio":"10:03","fim":None,"minutos":2,"travado":None},
       {"data":HOJE,"rodada":"10h","agente":"revisor","tarefa":None,"etapas_concluidas":None,"etapas_total":None,"hora":"10:06","agora":"Aprovou o ajuste sem número","testes":"passando","entregou":True,"inicio":"10:05","fim":"10:06","minutos":1,"travado":None}))
     db35 = "window.__REC=[];for(let i=0;i<310;i++){const d=new Date(Date.UTC(2026,0,1)+i*3600e3);window.__REC.push({id:'r'+i,v:{quando:d.toISOString(),para:'sessao',texto:'Recado numero '+i,estado:'lido'}});}" \
@@ -599,6 +600,10 @@ async def main():
     assert "Descoberta de 08/12" not in t35, "linha sem tarefa virou a tarefa 0: " + t35
     h35 = await p35.inner_text("#vista-geral .tres"); print("topo com aprovação sem tarefa:", h35)
     assert "1 aprovação do revisor sem número de tarefa" in h35, "aprovação do revisor sem tarefa sem aviso: " + h35
+    assert "1 trecho da sessão sem tarefa" in h35, "trecho da tarefa 0 contado como sem tarefa, ou a linha sem tarefa sumiu: " + h35
+    await p35.evaluate("location.hash='#gestao'"); await p35.wait_for_timeout(400)
+    c35 = await p35.evaluate("Object.fromEntries([...document.querySelectorAll('#vista-gestao .custo-it')].map(li => [li.querySelector('h3').textContent.split('.')[0], li.innerText.replace(/\\n/g,' | ')]))"); print("custo etapa 35:", c35)
+    assert "3 min" in c35.get("Sem número de tarefa","") and "10 min" in c35.get("Tarefa 0",""), "custo errado (sem tarefa: 2 da sessão + 1 do revisor; tarefa 0: 10): %s" % c35
     rec35 = await p35.evaluate("window.SALA_TESTE.recadosDaSala().then(l => l.map(x => x[1]).join('\\n'))")
     assert await p35.evaluate("window.__DIR") == "desc" and "Recado numero 309" in rec35 and "Recado numero 0\n" not in rec35, "a Sala não leu os recados mais novos"
     assert rec35.index("Recado numero 308") < rec35.index("Recado numero 309"), "recados fora da ordem do dia"
