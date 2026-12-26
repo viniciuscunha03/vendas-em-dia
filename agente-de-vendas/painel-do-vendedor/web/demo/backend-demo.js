@@ -1247,6 +1247,12 @@
     });
     return saida;
   }
+  /* igual ao servidor (_resultado_no_titulo): o contato registrado só com o tipo no título diz o resultado */
+  function resultadoNoTitulo(a, titulo) {
+    if (titulo !== NOME_TIPO[a.tipo] || ["ligacao", "whatsapp", "email"].indexOf(a.tipo) < 0) return "";
+    if (a.resultado === "respondeu") return ", respondeu";
+    return a.resultado === "sem_resposta" && a.tipo === "ligacao" ? ", sem resposta" : "";
+  }
   function ficha(cid) {
     var c = contato(cid), h = hoje(), l = linhaCliente(c), e = empresaDe(cid);
     var negs = [];
@@ -1257,6 +1263,7 @@
       /* igual ao servidor: resolvido em outro dia, a linha fica no dia em que resolveu e diz quando o problema abriu */
       var titulo = a.resultado === "problema" && a.feito ? "Problema resolvido" : a.titulo, quando = a.quando, fe = (a.feito_em || "").slice(0, 10);
       if (titulo === "Problema resolvido" && fe && fe !== (a.quando || "").slice(0, 10)) { titulo = "Problema resolvido, aberto em " + ddmm(a.quando); quando = a.feito_em; }
+      titulo += resultadoNoTitulo(a, titulo);
       return { id: a.id, tipo: a.tipo, tipo_rotulo: NOME_TIPO[a.tipo] || a.tipo, titulo: titulo, corpo: a.corpo, quando: quando, quando_rotulo: quando ? ddmm(quando) : "",
         origem: a.origem, origem_rotulo: NOME_ORIGEM[a.origem] || a.origem, feito: !!a.feito, vence: a.vence, vence_rotulo: rotuloData(a.vence, h) };
     });

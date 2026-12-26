@@ -89,6 +89,19 @@ PASSO = ("proximo_passo", "proximo_data", "proximo_desde")
 ROTULOS_REGISTRAR = ("Contato registrado", "Anotado na ficha")  # os grupos do Desfazer que Tirar, foi engano pode voltar
 NOME_TIPO = {"anotacao": "Anotação", "reuniao": "Reunião", "ligacao": "Ligação", "email": "E-mail",
              "whatsapp": "WhatsApp", "tarefa": "Tarefa"}
+
+
+def _resultado_no_titulo(a, titulo):
+    """Usuária de teste (26/12): registrou "Ligação" com Respondeu e a linha do tempo não dizia que o cliente respondeu.
+    O contato registrado só com o tipo no título ganha o resultado: "Ligação, respondeu" ou "Ligação, sem resposta" (só
+    na ligação: num WhatsApp ou e-mail recém-mandado, sem resposta ainda é o normal). Igual na demonstração (resultadoNoTitulo)."""
+    if titulo != NOME_TIPO.get(a["tipo"]) or a["tipo"] not in ("ligacao", "whatsapp", "email"):
+        return ""
+    if a["resultado"] == "respondeu":
+        return ", respondeu"
+    return ", sem resposta" if a["resultado"] == "sem_resposta" and a["tipo"] == "ligacao" else ""
+
+
 NOME_ORIGEM = {"painel": "Você",  # usuária de teste (25/12): "Painel" não dizia que foi ela
                "gmail": "Gmail", "agenda": "Google Agenda", "whatsapp": "WhatsApp",
                "bling": "Bling", "ia": "Assistente", "hubspot": "HubSpot", "mao": "Marcado à mão",
@@ -2353,6 +2366,7 @@ class Painel(Reunioes):
             quando = a["quando"]
             if titulo == "Problema resolvido" and (a["feito_em"] or "")[:10] not in ("", (a["quando"] or "")[:10]):
                 titulo, quando = "Problema resolvido, aberto em " + u.ddmm(a["quando"]), a["feito_em"]
+            titulo += _resultado_no_titulo(a, titulo)
             linha.append({"id": a["id"], "tipo": a["tipo"], "tipo_rotulo": NOME_TIPO.get(a["tipo"], a["tipo"]), "titulo": titulo,
                           "corpo": a["corpo"], "quando": quando, "quando_rotulo": u.ddmm(quando) if quando else "",
                           "origem": a["origem"], "origem_rotulo": NOME_ORIGEM.get(a["origem"], a["origem"]),

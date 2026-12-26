@@ -55,7 +55,8 @@ class TestRegistro(unittest.TestCase):
         self.assertIn(aid, p.reg.associados("contato", 1, "atividade"))  # nos dois sentidos
         self.assertEqual(p.reg.um("contatos", 1)["proximo_data"], "2026-12-10")
         ficha = chamar(p, "GET", "/api/clientes/1")[1]
-        self.assertEqual(ficha["linha"][0]["titulo"], "Ligação")
+        # usuária de teste (26/12): a linha do tempo diz o resultado da ligação
+        self.assertEqual(ficha["linha"][0]["titulo"], "Ligação, respondeu")
         self.assertTrue(ficha["pedidos"]["lista"])
         self.assertEqual(ficha["empresa"]["nome"], "Empório Aurora")
 
