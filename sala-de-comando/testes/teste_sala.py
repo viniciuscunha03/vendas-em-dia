@@ -61,7 +61,10 @@ reg='\n'.join([json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"usuari
  json.dumps({"data":"2026-12-08","rodada":"12h","agente":"auditor","tarefa":98,"tela":"Agenda","etapas_concluidas":1,"etapas_total":1,"testes":"passando","entregou":True,"inicio":"12:40","fim":"12:47","minutos":None,"travado":None}),
  json.dumps({"data":"2026-12-08","rodada":"12h","agente":"auditor","tarefa":98,"etapas_concluidas":1,"etapas_total":1,"testes":"-","entregou":True,"inicio":None,"fim":"12:50","minutos":0,"travado":None}),
  json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"construtor","tarefa":98,"etapas_concluidas":1,"etapas_total":1,"testes":"passando","entregou":True,"inicio":"13:46","fim":"13:58","minutos":12,"travado":None}),
- json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"cliente-lojista","tarefa":5,"etapas_concluidas":2,"etapas_total":4,"testes":"passando","entregou":True,"inicio":"13:46","fim":"13:58","minutos":12,"travado":None})])
+ json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"cliente-lojista","tarefa":5,"etapas_concluidas":2,"etapas_total":4,"testes":"passando","entregou":True,"inicio":"13:46","fim":"13:58","minutos":12,"travado":None}),
+ # Tarefa 4, etapa 29 (revisor, 20/12): o cartão Aprovar da 92 diz o que traz: 2 aprovadas em 08/12 e 1 em 07/12; a devolução não conta
+ *[json.dumps({"data":d,"rodada":"9h","agente":"revisor","tarefa":92,"etapas_concluidas":None,"etapas_total":None,"hora":h,"agora":a,"testes":"passando","entregou":e,"inicio":h,"fim":h,"minutos":0,"travado":None})
+   for d,h,a,e in (("2026-12-07","09:10","Aprovou a primeira",True),("2026-12-08","09:10","Devolveu a segunda",False),("2026-12-08","09:20","Aprovou a segunda",True),("2026-12-08","09:30","Aprovou a terceira",True))]])
 diario="# Diário 08/12\n\n## Rodada 13h45\n- vendedora: viveu o dia\n\n## Respostas aos recados\n- 14:20, designer: Combinado, aumento o botão.\n\n## Boletim do dia\n- Descoberta feita, proposta pronta.\n"
 recado="# Recados do Vini em 08/12/2026\n\n## 13:55 para Designer\n\nAumente o botão.\n\nEstado: lido na rodada das 14h\n"
 diario_hoje=("# Diário\n\n## Rodada das 7h\n\n### Para o Vini\n\n- Aprovar o pedido velho (pedido #7) no main? Opções: A aprovar ou B devolver. Recomendamos: A, porque passou.\n"
@@ -465,6 +468,10 @@ async def main():
     await pg.evaluate("location.hash='#conversa'"); await pg.wait_for_timeout(300)
     await pg.click("text=Recado ao agente"); await pg.fill("#campoMsg","teste de recado"); await pg.click("#btnEnviarMsg"); await pg.wait_for_timeout(800)
     await pg.evaluate("location.hash='#geral'"); await pg.wait_for_timeout(500)
+    itens = await pg.evaluate("[...document.querySelectorAll('.espera-item .txt')].map(x => x.innerText)")
+    i92 = [x for x in itens if "Esperando com resto" in x]; print("cartão Aprovar da 92:", i92)
+    assert i92 and "Traz 3 mudanças aprovadas pelo revisor: 2 de 08/12, 1 de 07/12." in i92[0], "o cartão Aprovar não diz o que traz: %s" % i92
+    assert any("Tarefa de teste da Sala" in x and "Tarefa 99, esperando o seu sim." in x for x in itens), "sem registro, o cartão devia seguir com a linha de antes: %s" % itens
     await pg.click(".espera-item button:has-text('Aprovar')"); await pg.wait_for_timeout(800)
     aprov = await pg.evaluate("Object.values(window.__DB).some(r => (r.texto||'').startsWith('Aprovado pelo Vini: pedido de aprovação #1 '))")
     print("aprovacao gravada:", aprov); assert aprov, "a aprovacao do pedido nao foi gravada"

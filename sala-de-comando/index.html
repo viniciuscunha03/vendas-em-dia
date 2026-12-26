@@ -964,12 +964,25 @@ async function aprovarTarefa(t, botao){
   try{ await gravarRecado("sessao", "Aprovado pelo Vini: tarefa " + t.n + " (" + t.titulo + "). Sessão: aplique a aprovação na próxima sessão."); avisar("Aprovada. Vale a partir do começo da próxima sessão."); await atualizar(); return true; }
   catch(e){ avisar("Não consegui gravar: " + motivo(e) + ". Tente de novo."); if(botao) botao.disabled = false; return false; }
 }
+/* Tarefa 4, etapa 29 (revisor, 20/12): o cartão Aprovar diz o que traz e desde quando. Conta as mudanças que o revisor aprovou
+   (linha dele no registro com entregou e "Aprovou") depois do último "Aprovado pelo Vini: tarefa N" que a Sala leu; até 3 dias,
+   o resto junto, com a data mais antiga. Sem nada no registro, não inventa: fica a linha de antes. */
+function novidadesTarefa(t){
+  const aprov = (DADOS.recadosDias || []).filter(r => (r[1] || "").includes("Aprovado pelo Vini: tarefa " + t.n + " ") && /^\d{4}-\d{2}-\d{2}$/.test(r[0] || "")).map(r => r[0]).sort().pop() || "";
+  const porDia = {};
+  (DADOS.registroBruto || []).forEach(r => { if(r.agente === "revisor" && r.entregou && +r.tarefa === t.n && /^Aprovou/.test(r.agora || "") && /^\d{4}-\d{2}-\d{2}$/.test(r.data || "") && r.data > aprov && r.data <= HOJE) porDia[r.data] = (porDia[r.data] || 0) + 1; });
+  const dias = Object.keys(porDia).sort().reverse(); if(!dias.length) return "";
+  const total = dias.reduce((s, d) => s + porDia[d], 0), mostra = dias.slice(0, 3), resto = dias.slice(3);
+  const partes = mostra.map(d => porDia[d] + " de " + (d === HOJE ? "hoje" : fmtData(d)));
+  if(resto.length) partes.push(resto.reduce((s, d) => s + porDia[d], 0) + " antes, desde " + fmtData(resto[resto.length - 1]));
+  return (total === 1 ? "Traz 1 mudança aprovada pelo revisor: " : "Traz " + total + " mudanças aprovadas pelo revisor: ") + partes.join(", ") + ".";
+}
 function pendencias(){
   const p = DADOS.decisoes.map(d => ({tipo:"decisao", d, titulo:d.pergunta, sub:"Recomendamos: " + d.recomenda}));
   DADOS.prs.forEach(pr => { const t = DADOS.tarefas.find(x => x.pr === pr); const ja = prJaDecidido(pr);
     p.push({tipo:"pr", tarefa: t ? t.id : null, pr, ja, titulo:"Aprovar: " + (t ? t.titulo : pr.title), sub: ja ? "Você " + ja + ". Vale a partir do começo da próxima sessão." : "Pedido de aprovação #" + pr.number + ". Aprovar junta a entrega ao principal."}); });
   DADOS.tarefas.filter(t => t.coluna === "esperando" && !t.pr && !t.travada).forEach(t => { const ja = tarefaJaDecidida(t);
-    p.push({tipo:"tarefa", tarefa:t.id, t, ja, titulo:"Aprovar: " + t.titulo, sub: ja ? "Você " + ja + ". Vale a partir do começo da próxima sessão." : "Tarefa " + t.n + ", esperando o seu sim."}); });
+    p.push({tipo:"tarefa", tarefa:t.id, t, ja, titulo:"Aprovar: " + t.titulo, sub: ja ? "Você " + ja + ". Vale a partir do começo da próxima sessão." : novidadesTarefa(t) || "Tarefa " + t.n + ", esperando o seu sim."}); });
   DADOS.tarefas.filter(t => t.travada).forEach(t => p.push({tipo:"pergunta", agente:t.agente || "sessao", tarefa:t.id, titulo: nomeDe(t.agente || "sessao") + (t.pergunta ? " pergunta: " + t.pergunta : " está travado em " + t.titulo), sub:"Tarefa " + t.n + ".", acao:"Responder"}));
   /* O que você já decidiu sai da lista: fica só uma linha dizendo quantas a sessão ainda vai aplicar (pedido do Vini em 11/12, 13h14). */
   DADOS.jaDecididas = p.filter(it => it.ja);
