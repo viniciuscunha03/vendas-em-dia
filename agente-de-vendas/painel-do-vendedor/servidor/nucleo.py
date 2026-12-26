@@ -2315,9 +2315,10 @@ class Painel(Reunioes):
                 continue
             saida.append({"id": "b%d-%d" % (c["id"], i), "tipo": "reuniao" if reuniao else "contato",
                           "tipo_rotulo": "Reunião" if reuniao else "Contato", "corpo": "",
-                          # revisor, 11/12 às 10h: a frase da base passa pelo filtro de dado sensível (tarefa 8), igual à demonstração
+                          # revisor, 11/12 às 10h: a frase da base passa pelo filtro de dado sensível (tarefa 8), igual à demonstração.
+                          # Usuária de teste (26/12): Hoje e Ontem também no que veio da base, como no que ela registra
                           "titulo": sensivel.limpar_texto(r["resumo"])[0],
-                          "quando": r["data"] + "T00:00", "quando_rotulo": u.ddmm(r["data"]), "origem": "crm",
+                          "quando": r["data"] + "T00:00", "quando_rotulo": u.rotulo_data(r["data"], hoje), "origem": "crm",
                           "origem_rotulo": NOME_ORIGEM["crm"], "feito": True, "vence": "", "vence_rotulo": ""})
         return saida
 

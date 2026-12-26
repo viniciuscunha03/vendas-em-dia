@@ -38,6 +38,15 @@ class TestLinhaResultado(unittest.TestCase):
     def test_demonstracao_diz_hoje(self):
         self.assertEqual(js_passos(passos("ligacao", "respondeu"))[-1]["linha"][0]["quando_rotulo"], "Hoje")
 
+    def test_contato_da_base_de_hoje_e_de_ontem(self):
+        # usuária de teste (26/12): o Empório Aurora tem contato da base hoje e a Júlia Fontes ontem; a ficha dizia a data
+        for respostas in (py_passos([["GET", "/api/clientes"]] + [["GET", "/api/clientes/%d" % i] for i in range(1, 31)]),) + \
+                ((js_passos([["GET", "/api/clientes"]] + [["GET", "/api/clientes/%d" % i] for i in range(1, 31)]),) if shutil.which("node") else ()):
+            base = [(x["quando"][:10], x["quando_rotulo"]) for f in respostas[1:] if f and "linha" in f for x in f["linha"] if x["origem"] == "crm"]
+            rotulos = {r for _, r in base}
+            self.assertIn("Hoje", rotulos, base)
+            self.assertIn("Ontem", rotulos, base)
+
     @unittest.skipUnless(shutil.which("node"), "sem node")
     def test_demonstracao_igual(self):
         for tipo, res, esperado in CASOS:

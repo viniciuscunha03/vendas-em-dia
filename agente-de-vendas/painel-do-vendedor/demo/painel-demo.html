@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0OcDW1Dof5/6Wnhb+a4WCGnnrl977I7tHyj2RvzL2xQ='; style-src 'sha256-KPqQpWovZ7DsCB47/3QsN/NjvRy8hE1V5AJcrOo0/yk='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HH7FEA2w0oQDeJ/VxKwXWQwUs2tZWeaE6w3ObHX2puo='; style-src 'sha256-KPqQpWovZ7DsCB47/3QsN/NjvRy8hE1V5AJcrOo0/yk='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2624,7 +2624,7 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
       if (r.data > h || dias[r.data] || (reuniao && diasReuniao[r.data])) return;
       saida.push({ id: "b" + c.id + "-" + i, tipo: reuniao ? "reuniao" : "contato", tipo_rotulo: reuniao ? "Reunião" : "Contato", corpo: "",
         titulo: SENSIVEL.texto(r.resumo)[0], /* revisor, 11/12 às 10h: a frase da base passa pelo filtro de dado sensível (tarefa 8), igual ao servidor */
-        quando: r.data + "T00:00", quando_rotulo: ddmm(r.data), origem: "crm", origem_rotulo: NOME_ORIGEM.crm, feito: true, vence: "", vence_rotulo: "" });
+        quando: r.data + "T00:00", quando_rotulo: rotuloData(r.data, h), origem: "crm", origem_rotulo: NOME_ORIGEM.crm, feito: true, vence: "", vence_rotulo: "" });
     });
     return saida;
   }
