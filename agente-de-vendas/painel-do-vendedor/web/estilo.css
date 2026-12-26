@@ -843,7 +843,8 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
   main:has(> .ficha-grade){display:flex;flex-direction:column;gap:var(--e3)}
 }
 @media (max-width:599px){
-  .comb-agenda .grade-3{grid-template-columns:1fr 1fr}
+  .comb-agenda .grade-3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .comb-agenda .grade-3 input{width:100%;min-width:0}  /* revisor (26/12): em 320 px o Fim passava da borda e o cartão rolava de lado */
   .comb-agenda .grade-3 > .campo:first-child{grid-column:1 / -1}
 }
 @media (max-width:374px){

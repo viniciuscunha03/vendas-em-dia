@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UIrur0ux48weASlJSX6q/DlOpLPn721e+FbhUlliAI8='; style-src 'sha256-+Jeqoyk/cXX15YVLLQn9LQWvvE0/5FQwHo+KaCqE5tw='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UIrur0ux48weASlJSX6q/DlOpLPn721e+FbhUlliAI8='; style-src 'sha256-FlKC5APuAXHi5RHTTPQrq+z/hO6h7f+AGlTRLKg0O68='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -853,7 +853,8 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
   main:has(> .ficha-grade){display:flex;flex-direction:column;gap:var(--e3)}
 }
 @media (max-width:599px){
-  .comb-agenda .grade-3{grid-template-columns:1fr 1fr}
+  .comb-agenda .grade-3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .comb-agenda .grade-3 input{width:100%;min-width:0}  /* revisor (26/12): em 320 px o Fim passava da borda e o cartão rolava de lado */
   .comb-agenda .grade-3 > .campo:first-child{grid-column:1 / -1}
 }
 @media (max-width:374px){
