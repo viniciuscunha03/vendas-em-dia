@@ -28,6 +28,8 @@ from zoneinfo import ZoneInfo
 BR=ZoneInfo("America/Sao_Paulo")
 # A Sala usa sempre a data e a hora de Brasília, qualquer que seja o fuso da máquina
 HOJE=datetime.datetime.now(BR).date().isoformat()
+ONTEM=(datetime.datetime.now(BR).date()-datetime.timedelta(days=1)).isoformat()
+recado_ontem="# Recados\n\n## 00:02 para Sessão\n\nAprovado pelo Vini: tarefa 92 (Esperando com resto).\n\nEstado: lido na sessão das 04h\n"
 # Registro de hoje parecido com o real: várias linhas por agente na mesma rodada, minutos acumulados
 def linha(rod,ag,tar,feitas,total,hora,mins,ini): return json.dumps({"data":HOJE,"rodada":rod,"agente":ag,"tarefa":tar,"etapas_concluidas":feitas,"etapas_total":total,"hora":hora,"agora":"Passo "+str(feitas)+" de "+ag,"testes":"passando","entregou":False,"inicio":ini,"fim":None,"minutos":mins,"travado":None})
 reg_hoje=[
@@ -49,6 +51,9 @@ reg_hoje=[
  # C1: integracoes terminou o trecho na rodada atual (10h): Concluiu, não Trabalhando
  json.dumps({"data":HOJE,"rodada":"10h","agente":"auditor","tarefa":3,"etapas_concluidas":2,"etapas_total":2,"hora":"10:12","agora":"Terminou","testes":"unittest 0 falhas, sem erros","entregou":True,"inicio":"10:06","fim":"10:12","minutos":6,"travado":None})]
 reg='\n'.join([json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"usuario-de-teste","tarefa":0,"etapas_concluidas":1,"etapas_total":3,"testes":"","entregou":False,"inicio":"13:50","fim":"14:10","minutos":20,"travado":None}),
+ # Tarefa 4, etapa 29 (revisor, 20/12): o cartão Aprovar da 92 diz o que traz desde o sim do Vini (ontem às 00:02): as 2 de ontem depois dele; a de antes do sim, a de 07/12 e a devolução não contam
+ *[json.dumps({"data":d,"rodada":"9h","agente":"revisor","tarefa":92,"etapas_concluidas":None,"etapas_total":None,"hora":h,"agora":a,"testes":"passando","entregou":e,"inicio":h,"fim":h,"minutos":0,"travado":None})
+   for d,h,a,e in (("2026-12-07","09:10","Aprovou a primeira",True),(ONTEM,"00:01","Aprovou antes do sim",True),(ONTEM,"00:03","Devolveu a segunda",False),(ONTEM,"00:04","Aprovou a segunda",True),(ONTEM,"00:05","Aprovou a terceira",True))],
  *reg_hoje, json.dumps({"data":HOJE,"rodada":"10h","agente":"sessao","tarefa":4,"etapas_concluidas":1,"etapas_total":2,"hora":"10:14","agora":"Desenhando o modulo Agenda com a semana em colunas","testes":"passando","entregou":False,"inicio":"10:06","fim":None,"minutos":8,"travado":None}),
  # C3 (6): trecho de 08/12 com o campo "tela" (custo por tela)
  json.dumps({"data":"2026-12-08","rodada":"9h","agente":"sessao","tarefa":14,"tela":"Agenda","etapas_concluidas":1,"etapas_total":1,"testes":"passando","entregou":False,"inicio":"09:01","fim":"09:11","minutos":10,"travado":None}),
@@ -61,10 +66,7 @@ reg='\n'.join([json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"usuari
  json.dumps({"data":"2026-12-08","rodada":"12h","agente":"auditor","tarefa":98,"tela":"Agenda","etapas_concluidas":1,"etapas_total":1,"testes":"passando","entregou":True,"inicio":"12:40","fim":"12:47","minutos":None,"travado":None}),
  json.dumps({"data":"2026-12-08","rodada":"12h","agente":"auditor","tarefa":98,"etapas_concluidas":1,"etapas_total":1,"testes":"-","entregou":True,"inicio":None,"fim":"12:50","minutos":0,"travado":None}),
  json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"construtor","tarefa":98,"etapas_concluidas":1,"etapas_total":1,"testes":"passando","entregou":True,"inicio":"13:46","fim":"13:58","minutos":12,"travado":None}),
- json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"cliente-lojista","tarefa":5,"etapas_concluidas":2,"etapas_total":4,"testes":"passando","entregou":True,"inicio":"13:46","fim":"13:58","minutos":12,"travado":None}),
- # Tarefa 4, etapa 29 (revisor, 20/12): o cartão Aprovar da 92 diz o que traz: 2 aprovadas em 08/12 e 1 em 07/12; a devolução não conta
- *[json.dumps({"data":d,"rodada":"9h","agente":"revisor","tarefa":92,"etapas_concluidas":None,"etapas_total":None,"hora":h,"agora":a,"testes":"passando","entregou":e,"inicio":h,"fim":h,"minutos":0,"travado":None})
-   for d,h,a,e in (("2026-12-07","09:10","Aprovou a primeira",True),("2026-12-08","09:10","Devolveu a segunda",False),("2026-12-08","09:20","Aprovou a segunda",True),("2026-12-08","09:30","Aprovou a terceira",True))]])
+ json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"cliente-lojista","tarefa":5,"etapas_concluidas":2,"etapas_total":4,"testes":"passando","entregou":True,"inicio":"13:46","fim":"13:58","minutos":12,"travado":None})])
 diario="# Diário 08/12\n\n## Rodada 13h45\n- vendedora: viveu o dia\n\n## Respostas aos recados\n- 14:20, designer: Combinado, aumento o botão.\n\n## Boletim do dia\n- Descoberta feita, proposta pronta.\n"
 recado="# Recados do Vini em 08/12/2026\n\n## 13:55 para Designer\n\nAumente o botão.\n\nEstado: lido na rodada das 14h\n"
 diario_hoje=("# Diário\n\n## Rodada das 7h\n\n### Para o Vini\n\n- Aprovar o pedido velho (pedido #7) no main? Opções: A aprovar ou B devolver. Recomendamos: A, porque passou.\n"
@@ -90,10 +92,10 @@ conversas='\n'.join(json.dumps(x) for x in [
  {"data":HOJE,"rodada":"14h","hora":"14:15","de":"sessao","para":"sessao","tipo":"decisao","tarefa":4,"texto":"Decidi manter o filtro em quatro botões."}])+'\nlinha quebrada\n'
 D3=(datetime.datetime.now(BR).date()-datetime.timedelta(days=4)).isoformat()
 DIARIO_3="# Diário\n\n## Rodada das 9h\n\n### Para o Vini\n\n- Pergunta de quatro dias atrás? Opções: A ou B. Recomendamos: A, porque sim.\n\n### Vendedora, teste de verdade\n\n- Funil, tarefa \"achar quem fechar\": cumpriu, nota 4.\n"
-fs={"diario/"+D3+".md":DIARIO_3,"diario/conversas.jsonl":conversas,"diario/"+HOJE+".md":diario_hoje,"recados/"+HOJE+".md":recado_hoje,"agente-de-vendas/painel-do-vendedor/demo/painel-demo.html":open(repo+"/agente-de-vendas/painel-do-vendedor/demo/painel-demo.html",encoding="utf-8").read(),"lista-de-melhorias.md":lista,"diario/registro.jsonl":reg,"diario/2026-12-08.md":diario,"recados/2026-12-08.md":recado,"documento-do-produto.md":"# Doc\n\nTexto **forte**.","CLAUDE.md":open(repo+"/CLAUDE.md",encoding="utf-8").read()}
+fs={"diario/"+D3+".md":DIARIO_3,"diario/conversas.jsonl":conversas,"diario/"+HOJE+".md":diario_hoje,"recados/"+HOJE+".md":recado_hoje,"recados/"+ONTEM+".md":recado_ontem,"agente-de-vendas/painel-do-vendedor/demo/painel-demo.html":open(repo+"/agente-de-vendas/painel-do-vendedor/demo/painel-demo.html",encoding="utf-8").read(),"lista-de-melhorias.md":lista,"diario/registro.jsonl":reg,"diario/2026-12-08.md":diario,"recados/2026-12-08.md":recado,"documento-do-produto.md":"# Doc\n\nTexto **forte**.","CLAUDE.md":open(repo+"/CLAUDE.md",encoding="utf-8").read()}
 # Em 12/12 o diário de 4 dias atrás é o próprio 08/12: os dois textos ficam juntos no mesmo arquivo, senão um apaga o outro
 if D3=="2026-12-08": fs["diario/2026-12-08.md"]=diario+"\n"+DIARIO_3
-dirs={"diario":[{"name":HOJE+".md","type":"file","path":"diario/"+HOJE+".md"},{"name":"2026-12-08.md","type":"file","path":"diario/2026-12-08.md"},{"name":"registro.jsonl","type":"file","path":"diario/registro.jsonl"}],"recados":[{"name":HOJE+".md","type":"file","path":"recados/"+HOJE+".md"},{"name":"2026-12-08.md","type":"file","path":"recados/2026-12-08.md"}],"descoberta":[{"name":"2026-12-08","type":"dir","path":"descoberta/2026-12-08"}],"cenarios/lojista":[],"cenarios/consumidor":[]}
+dirs={"diario":[{"name":HOJE+".md","type":"file","path":"diario/"+HOJE+".md"},{"name":"2026-12-08.md","type":"file","path":"diario/2026-12-08.md"},{"name":"registro.jsonl","type":"file","path":"diario/registro.jsonl"}],"recados":[{"name":HOJE+".md","type":"file","path":"recados/"+HOJE+".md"},{"name":ONTEM+".md","type":"file","path":"recados/"+ONTEM+".md"},{"name":"2026-12-08.md","type":"file","path":"recados/2026-12-08.md"}],"descoberta":[{"name":"2026-12-08","type":"dir","path":"descoberta/2026-12-08"}],"cenarios/lojista":[],"cenarios/consumidor":[]}
 trig={"data":[{"name":"Vendas em Dia: rodadas de hora em hora","enabled":True,"cron_expression":"3 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23 * * *","next_run_at":"2026-12-08T18:00:00Z"},{"name":"Vendas em Dia: construção de hoje (15h)","enabled":True,"next_run_at":"2026-12-08T18:00:00Z","run_once_at":"2026-12-08T18:00:00Z"},{"name":"Vendas em Dia: descoberta de hoje (13h45)","enabled":False,"run_once_at":"2026-12-08T16:45:00Z","last_run":{"status":"ROUTINE_RUN_STATUS_PENDING"}}]}
 mock="""window.__FS=%s;window.__DIRS=%s;window.__TRIG=%s;window.__ESCRITO=[];
 window.__DB={};const __dbm={doc:(p)=>({set:async(v)=>{window.__DB[p]=v;}}),collection:(c)=>{const q={orderBy:()=>q,limit:()=>q,get:async()=>({docs:Object.entries(window.__DB).filter(([k])=>k.startsWith(c+'/')).map(([k,v])=>({id:k,data:()=>v}))})};return q;}};
@@ -470,7 +472,7 @@ async def main():
     await pg.evaluate("location.hash='#geral'"); await pg.wait_for_timeout(500)
     itens = await pg.evaluate("[...document.querySelectorAll('.espera-item .txt')].map(x => x.innerText)")
     i92 = [x for x in itens if "Esperando com resto" in x]; print("cartão Aprovar da 92:", i92)
-    assert i92 and "Traz 3 mudanças aprovadas pelo revisor: 2 de 08/12, 1 de 07/12." in i92[0], "o cartão Aprovar não diz o que traz: %s" % i92
+    assert i92 and "Traz 2 mudanças aprovadas pelo revisor: 2 de %s/%s." % (ONTEM[8:10], ONTEM[5:7]) in i92[0], "o cartão Aprovar não diz o que traz: %s" % i92
     assert any("Tarefa de teste da Sala" in x and "Tarefa 99, esperando o seu sim." in x for x in itens), "sem registro, o cartão devia seguir com a linha de antes: %s" % itens
     await pg.click(".espera-item button:has-text('Aprovar')"); await pg.wait_for_timeout(800)
     aprov = await pg.evaluate("Object.values(window.__DB).some(r => (r.texto||'').startsWith('Aprovado pelo Vini: pedido de aprovação #1 '))")
