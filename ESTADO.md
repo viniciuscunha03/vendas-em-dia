@@ -1,6 +1,6 @@
 # Estado da fábrica: Vendas em Dia
 
-Última atualização: 26/12/2026, no fechamento da sessão das 10h (às 11h40). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
+Última atualização: 26/12/2026, no fechamento da sessão das 10h (às 11h36). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
 
 ## Esperando o Vini (aprovar ou devolver na Sala)
 
