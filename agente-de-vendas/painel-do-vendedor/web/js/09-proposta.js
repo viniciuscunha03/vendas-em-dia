@@ -265,15 +265,20 @@ function folhaClienteNovo(nome) {
   abrirFolha("Cliente novo", [campo("Loja (em branco, se for pessoa)", loja), campo("Nome da pessoa", pessoa), campo("Telefone", tel), campo("E-mail", email),
     el("p", { "class": "nota", text: "Telefone ou e-mail: basta um, para mandar a proposta." }), erro, jaE, ok]);
 }
+/* auditor (24/12) e usuária de teste: o topo misturava "clientes responderam" com "propostas esperando". Conta só propostas,
+   a mesma unidade das três listas; com um grupo só, uma frase curta. Usuária de teste (26/12): "em aberto" com um rascunho
+   confundia (para ela, em aberto é o que está com o cliente); com vários grupos, só o total e os grupos */
+function resumoPropostas(nT, nR, nE) {
+  var partes = [[nT, "para terminar"], [nR, "com resposta do cliente"], [nE, "esperando o cliente"]].filter(function (p) { return p[0]; });
+  var total = nT + nR + nE;
+  if (!total) return "Nenhuma proposta em aberto";
+  if (partes.length === 1) return plural(total, "proposta ", "propostas ") + partes[0][1];
+  return plural(total, "proposta: ", "propostas: ") + partes.map(function (p) { return p[0] + " " + p[1]; }).join(", ");
+}
 TELAS.propostas = function () {
   return api("GET", "/api/propostas").then(function (r) {
     var nT = r.terminar.length, nR = r.respondeu.length, nE = r.esperando.length;
-    /* auditor (24/12) e usuária de teste: o topo misturava "clientes responderam" com "propostas esperando". Conta só propostas,
-       a mesma unidade das três listas; com um grupo só, uma frase curta, sem repetir o total */
-    var partes = [[nT, "para terminar"], [nR, "com resposta do cliente"], [nE, "esperando o cliente"]].filter(function (p) { return p[0]; });
-    var total = nT + nR + nE;
-    var sub = !total ? "Nenhuma proposta em aberto" : partes.length === 1 ? plural(total, "proposta ", "propostas ") + partes[0][1]
-      : plural(total, "proposta em aberto: ", "propostas em aberto: ") + partes.map(function (p) { return p[0] + " " + p[1]; }).join(", ");
+    var sub = resumoPropostas(nT, nR, nE);
     return [topo("Propostas", el("p", { "class": "sub-topo", k: "pr-resumo", text: sub })), el("main", { "class": "pr-main" }, [
       botao([icone("nota", 18), "Nova proposta"], { "class": "bt cheio", k: "pr-nova" }, function () { folhaNovaProposta(r.clientes); }),
       nT ? el("section", { "aria-label": "Para terminar" }, [el("h2", { "class": "sec-t", text: "Para terminar" }),

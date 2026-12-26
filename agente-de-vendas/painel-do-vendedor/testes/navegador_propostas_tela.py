@@ -92,7 +92,13 @@ def rodar(b, largo, falhas):
     pg.wait_for_selector("[data-k=pr-terminar]")
     ter = pg.inner_text("[data-k=pr-terminar]")
     conferir("Loja Ninho" in ter and "Rascunho guardado às" in ter, "o rascunho não aparece para terminar: " + ter)
-    conferir(pg.inner_text("[data-k=pr-resumo]") == "3 propostas em aberto: 1 para terminar, 2 com resposta do cliente", "o resumo depois do rascunho: " + pg.inner_text("[data-k=pr-resumo]"))
+    conferir(pg.inner_text("[data-k=pr-resumo]") == "3 propostas: 1 para terminar, 2 com resposta do cliente", "o resumo depois do rascunho: " + pg.inner_text("[data-k=pr-resumo]"))
+    # revisor (26/12): os casos que a base fictícia não mostra (vazio, singular, esperando na frase)
+    for args, esperado in (([0, 0, 0], "Nenhuma proposta em aberto"), ([0, 0, 1], "1 proposta esperando o cliente"),
+                           ([1, 0, 0], "1 proposta para terminar"),
+                           ([1, 1, 2], "4 propostas: 1 para terminar, 1 com resposta do cliente, 2 esperando o cliente")):
+        dito = pg.evaluate("a => resumoPropostas(a[0], a[1], a[2])", args)
+        conferir(dito == esperado, "resumo do topo com %s: %s" % (args, dito))
     conferir("Sem itens" in ter and "R$ 0,00" not in ter, "o rascunho vazio da Ninho diz zero reais: " + ter)
     conferir(not cortes(".pr-lin .nome, .pr-lin .q, .pr-lin .b"), "cortado na tela Propostas: %s" % cortes(".pr-lin .nome, .pr-lin .q, .pr-lin .b"))
     conferir(not pequenos("[data-k=pr-nova], .pr-lin"), "toque pequeno na tela Propostas: %s" % pequenos("[data-k=pr-nova], .pr-lin"))
