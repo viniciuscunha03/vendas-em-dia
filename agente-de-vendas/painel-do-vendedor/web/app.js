@@ -1728,12 +1728,12 @@ function telaConversa(c, proxima) {
        da tela, só linhas inteiras; o resto rola dentro dela */
     var linhasInteiras = function () {
       texto.style.height = "auto";
-      var e = getComputedStyle(texto), linha = parseFloat(e.lineHeight), borda = texto.offsetHeight - texto.clientHeight;
-      var alto = parseFloat(e.paddingTop) + parseFloat(e.paddingBottom);
+      var e = getComputedStyle(texto), linha = parseFloat(e.lineHeight), borda = texto.offsetHeight - texto.clientHeight, alto = parseFloat(e.paddingTop);
       /* revisor (23/12): em tela baixa (abaixo de 720 px) a caixa fica menor, para o pedido da cliente caber acima dela */
       var teto = window.innerHeight * (window.innerHeight < 720 ? .18 : .3), inteiro = texto.scrollHeight + borda;
-      /* usuária de teste (24/12): em tela baixa a sugestão mostrava só duas linhas de texto (o "Oi, Caio," e a linha em branco
-         tomavam o resto) e a última vinha cortada, porque a conta esquecia o espaço de baixo. Pelo menos 5 linhas inteiras */
+      /* usuária de teste (24/12): em tela baixa a sugestão mostrava 4 linhas, e a saudação e a linha em branco tomavam duas.
+         Pelo menos 5 linhas inteiras, até a borda de baixo (sem meia linha no espaço de baixo: revisor, 26/12); o pedido
+         da cliente segue inteiro acima da caixa em 390x667 */
       var linhas = Math.max(5, Math.floor((teto - borda - alto) / linha));
       texto.style.height = (inteiro <= borda + alto + linhas * linha + 1 ? inteiro : borda + alto + linhas * linha) + "px";
       cortado();

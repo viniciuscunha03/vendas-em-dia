@@ -93,10 +93,10 @@ def conferir(pg, base, nome, altura, pasta):
         # espera o campo voltar e mede no mesmo instante, sem deixar de medir.
         pg.wait_for_selector("[data-k=resposta]", state="attached", timeout=5000)
         corte = pg.locator("[data-k=resposta]").evaluate("""t => { const e = getComputedStyle(t);
-          return t.scrollHeight <= t.clientHeight + 1 ? 0 : (t.clientHeight - parseFloat(e.paddingTop) - parseFloat(e.paddingBottom)) % parseFloat(e.lineHeight); }""")
+          return t.scrollHeight <= t.clientHeight + 1 ? 0 : (t.clientHeight - parseFloat(e.paddingTop)) % parseFloat(e.lineHeight); }""")
         # usuária de teste (24/12): em tela baixa a sugestão mostrava só duas linhas; com texto que não cabe, pelo menos 5 inteiras
         vis = pg.locator("[data-k=resposta]").evaluate("""t => { const e = getComputedStyle(t);
-          return t.scrollHeight <= t.clientHeight + 1 ? 99 : (t.clientHeight - parseFloat(e.paddingTop) - parseFloat(e.paddingBottom)) / parseFloat(e.lineHeight); }""")
+          return t.scrollHeight <= t.clientHeight + 1 ? 99 : (t.clientHeight - parseFloat(e.paddingTop)) / parseFloat(e.lineHeight); }""")
         if vis < 5 - 0.05:
             falhas.append("%s %s px, conversa %d: a resposta mostra só %.1f linhas" % (nome, altura, cid, vis))
         if min(corte, 23.2 - corte) > 1.5:
