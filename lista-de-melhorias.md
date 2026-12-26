@@ -173,7 +173,7 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
 
 ### 4. Sala de comando: melhoria contínua
 - Agente: sessao (conferido por revisor e usuario-de-teste)
-- Estado: esperando o Vini na etapa 29 (26/12, sessão das 04h, aprovada pelo revisor; Sala atualizada às 04h56): o cartão Aprovar de cada tarefa diz quantas mudanças o revisor aprovou desde o seu último sim e de quando. Esperando o Vini na sobra de 23/12 (sessão das 04h, aprovada pelo revisor; Sala atualizada às 06h20): semana sem commit diz "nenhum commit nos últimos 7 dias" em vez de "não consegui ler". Esperando o Vini na etapa 23 (22/12, sessão das 04h, aprovada pelo revisor; Sala atualizada às 06h00): a Gestão marca a conferir a tela cujo arquivo mudou num commit da semana, e o rodapé diz de onde leu. Antes: aprovada pelo Vini em 21/12 às 14h47 (etapas 1 a 22, 24, 26 e sobras da 20); a ida ao main espera, porque o main está parado. A confirmar no navegador do Vini: o conector GitHub dele tem get_commit. 25, 27, 28, 30 a 34 a fazer.
+- Estado: esperando o Vini na etapa 29 (26/12, sessão das 04h, aprovada pelo revisor; Sala atualizada às 04h56): o cartão Aprovar de cada tarefa diz quantas mudanças o revisor aprovou desde o seu último sim e de quando. Esperando o Vini na sobra de 23/12 (sessão das 04h, aprovada pelo revisor; Sala atualizada às 06h20): semana sem commit diz "nenhum commit nos últimos 7 dias" em vez de "não consegui ler". Esperando o Vini na etapa 23 (22/12, sessão das 04h, aprovada pelo revisor; Sala atualizada às 06h00): a Gestão marca a conferir a tela cujo arquivo mudou num commit da semana, e o rodapé diz de onde leu. Antes: aprovada pelo Vini em 21/12 às 14h47 (etapas 1 a 22, 24, 26 e sobras da 20); a ida ao main espera, porque o main está parado. A confirmar no navegador do Vini: o conector GitHub dele tem get_commit. 25, 27, 28, 30 a 36 a fazer.
 - Objetivo: a Sala de comando (`sala-de-comando/`, ver o LEIA-ME de lá) é o painel do Vini: o que espera por ele, o que cada um está fazendo, quanto falta, com pouco texto e sempre verdade. O revisor acrescenta aqui as etapas que sugerir.
 - Decisões que valem: visual com carinhas dos agentes só com pedido do Vini (maquete com 2 estilos); registro não é dividido por dia (as tarefas agendadas gravam em `diario/registro.jsonl`).
 - Etapas:
@@ -211,6 +211,8 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   32. Ler os commits da semana pelo filtro de data, ou subir o teto, para o aviso "o resto, só pelo registro" só aparecer quando faltar commit de verdade (sugestão do revisor, 22/12)
   33. Mostrar ao lado de cada sobra a data em que foi escrita, para a sobra velha ou já feita aparecer (sugestão do revisor, 22/12)
   34. Quando o ESTADO.md for mais velho que a última linha do registro, o topo diz "Resumo do ESTADO de DD/MM, há trabalho mais novo" (sugestão do revisor na supervisão de 25/12)
+  35. Linha do registro sem tarefa não vira a tarefa 0; aprovação do revisor sem tarefa aparece como aviso no cartão; os recados da Sala são lidos do mais novo para o mais antigo (hoje pega os 300 mais antigos) (sugestão do revisor na supervisão de 26/12)
+  36. Tarefa em construção com parte esperando o Vini (como a 1) ganha cartão em Esperando você; as notas da usuária de teste vêm também do registro (sugestão do revisor na supervisão de 26/12)
 
 ### 18. Envio de Proposta
 - Origem: descoberta de 16/12 (`descoberta/2026-12-16/proposta.md`); o Vini disse sim aos 8 itens em 17/12 às 15h44 (recado na Sala)

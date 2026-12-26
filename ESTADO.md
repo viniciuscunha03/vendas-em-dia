@@ -1,6 +1,6 @@
 # Estado da fábrica: Vendas em Dia
 
-Última atualização: 26/12/2026, no fechamento da sessão das 04h (às 07h10). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
+Última atualização: 26/12/2026, no fechamento da sessão das 04h (às 07h25). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
 
 ## Esperando o Vini (aprovar ou devolver na Sala)
 
@@ -15,7 +15,7 @@
 
 ## Em andamento e onde parou
 
-- Nada pela metade. Tarefa 19, etapa 7: travada nas perguntas 2 e 3. Tarefa 1: etapa 5 travada no settings.json; etapa 6 a fazer. Tarefas 12 e 18: falta a etapa 8 (Bling real). Tarefa 4: 25, 27, 28, 30 a 34 a fazer.
+- Nada pela metade. Tarefa 19, etapa 7: travada nas perguntas 2 e 3. Tarefa 1: etapa 5 travada no settings.json; etapa 6 a fazer. Tarefas 12 e 18: falta a etapa 8 (Bling real). Tarefa 4: 25, 27, 28, 30 a 36 a fazer (35: a Sala pode estar lendo os 300 recados mais antigos, e não os mais novos; a confirmar e corrigir primeiro).
 - Demonstração atualizada às 07h05 de 26/12 (versão 1798279530-1d58). Sala atualizada às 04h56 de 26/12 (versão 1798271794-ae77).
 
 ## Sobras abertas (idade em sessões)
@@ -28,9 +28,10 @@
 ## Próximo objetivo
 
 1. Recados do Vini na Sala (devolução primeiro).
-2. Sobras de idade 2 da usuária de teste, começando por "depois de registrar, a linha do tempo exige rolar" e "Pronto e Confirmar só este lado a lado".
-3. Sobras de idade 2 do revisor: teste no navegador do erro ao guardar a proposta e o Enter na quantidade.
-4. "O cliente respondeu depois" com a data da resposta, em Propostas.
+2. Sala: etapa 35 da tarefa 4 (recados mais novos primeiro; tarefa vazia não vira a 0).
+3. Sobras de idade 2 da usuária de teste, começando por "depois de registrar, a linha do tempo exige rolar" e "Pronto e Confirmar só este lado a lado".
+4. Sobras de idade 2 do revisor: teste no navegador do erro ao guardar a proposta e o Enter na quantidade.
+5. "O cliente respondeu depois" com a data da resposta, em Propostas.
 
 ## Perguntas ao Vini
 
