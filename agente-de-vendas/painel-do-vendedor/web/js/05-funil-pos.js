@@ -470,8 +470,9 @@ TELAS.pos = function (args) {
       var edita = el("div", { "class": "rev-edita", id: "edita-" + k, hidden: aberto ? null : true }, [
         controles[k](),
         el("div", { "class": "fila" }, [
-          semSugestao ? null : botao("Pronto", { "class": "bt quieto pequeno", k: "pronto-" + k }, function () { alternar(false); }),
-          r.nao_chamar && k === "email" ? null : botao("Confirmar só este", { "class": "bt quieto pequeno", k: "conf-" + k, "aria-label": "Confirmar " + NOME_CAMPO[k],
+          /* usuária de teste (25/12): "Pronto" ao lado de "Confirmar só este" parecia confirmar; fechar só guarda o que ela escreveu aqui */
+          semSugestao ? null : botao("Fechar sem gravar", { "class": "bt quieto pequeno", k: "pronto-" + k }, function () { alternar(false); }),
+          r.nao_chamar && k === "email" ? null : botao("Confirmar só este", { "class": "bt cheio pequeno", k: "conf-" + k, "aria-label": "Confirmar " + NOME_CAMPO[k],
             disabled: emailDesligado && k === "email" ? true : null, "aria-describedby": emailDesligado && k === "email" ? "pos-email-motivo" : null },
             function () { if (!(emailDesligado && k === "email")) confirmar([k]); })
         ]),

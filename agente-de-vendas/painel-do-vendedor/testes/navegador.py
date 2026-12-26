@@ -318,6 +318,9 @@ def reunioes(r, pg, largo):
     aj = "ajustar a data de um combinado"
     r.toque("[data-k=ver-combinados]", tarefa=aj)
     r.preenche("[data-k=comb-d-1]", "2026-12-10", tarefa=aj)
+    # usuária de teste (25/12): "Pronto" ao lado de "Confirmar só este" parecia confirmar; fechar não grava e diz isso
+    assert pg.inner_text("[data-k=pronto-combinados]").strip() == "Fechar sem gravar", pg.inner_text("[data-k=pronto-combinados]")
+    assert "cheio" in pg.get_attribute("[data-k=conf-combinados]", "class"), "Confirmar só este devia ser o botão forte"
     r.toque("[data-k=pronto-combinados]", tarefa=aj)
     assert "até 10/12" in pg.locator(".rev[data-campo=combinados] .rev-lista").inner_text()
     assert r.api("/api/reunioes/1")["estado"] == "sugestao", "ajustar não pode gravar"
