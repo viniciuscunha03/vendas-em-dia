@@ -738,12 +738,12 @@ function montar(lista, registro, diarios, recados, prs, rodadas){
   const minR = (r, i) => ultimaDe[chaveR(r)] === i ? minTrecho(r).min : 0;
   DADOS.ritmo = ritmo; DADOS.prs = prs; DADOS.rodadas = rodadas; DADOS.diariosMd = diarios;
   DADOS.tarefas = tarefas.map(t => {
-    const rs = reg.filter(r => +r.tarefa === t.n), u = rs[rs.length - 1];
+    const rs = reg.filter(r => nTarefa(r) === t.n), u = rs[rs.length - 1];
     // Andamento: só pelas linhas de quem constrói a tarefa (agentes do campo Agente, sem quem coordena ou confere).
     // A linha do revisor "2 de 2" fala da revisão dele, não das etapas da tarefa (item 12 do revisor, 10/12).
     const citados = agentesDoTexto(t.agenteTxt), obra = citados.filter(id => !/^(revisor|auditor|usuario-de-teste)$/.test(id));
     const quem = obra.length ? obra : citados, rsObra = rs.filter(r => !quem.length || quem.includes(r.agente)), uo = rsObra[rsObra.length - 1];
-    const min = reg.reduce((s, r, i) => s + (+r.tarefa === t.n ? minR(r, i) : 0), 0);
+    const min = reg.reduce((s, r, i) => s + (nTarefa(r) === t.n ? minR(r, i) : 0), 0);
     const total = uo && +uo.etapas_total ? +uo.etapas_total : t.etapas.length;
     const marcadas = t.etapas.some(e => e[3]);
     let etapas = t.etapas.map(e => e.slice()); while(!marcadas && etapas.length < total) etapas.push(["Etapa " + (etapas.length + 1), "", "", false]);
@@ -804,7 +804,7 @@ function montar(lista, registro, diarios, recados, prs, rodadas){
     const minhas = DADOS.tarefas.filter(t => t.agente === a.id && t.coluna !== "entregue");
     // Tarefa mostrada: a da última linha do agente hoje; sem linha hoje, só a que espera você (nada de tarefa antiga parada).
     const minhaHoje = deHoje.filter(r => r.agente === a.id).slice(-1)[0];
-    const tHoje = minhaHoje ? DADOS.tarefas.find(x => x.n === +minhaHoje.tarefa) : null;
+    const tHoje = minhaHoje ? DADOS.tarefas.find(x => x.n === nTarefa(minhaHoje)) : null;
     const t = tHoje || minhas.find(x => x.travada || x.coluna === "esperando");
     a.tarefa = t ? t.id : "";
     const meus = rodadaAtual ? daViva.filter(r => r.agente === a.id && r.rodada === rodadaAtual) : [], ul = meus[meus.length - 1];
@@ -973,7 +973,7 @@ function novidadesTarefa(t){
   const aprov = (DADOS.recadosDias || []).filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r[0] || "")).flatMap(r => String(r[1] || "").split(/\n(?=## )/)
     .filter(b => b.includes(marca)).map(b => r[0] + " " + ((b.match(/^## (\d{2}:\d{2})/) || [])[1] || "23:59"))).sort().pop() || "";
   const porDia = {};
-  (DADOS.registroBruto || []).forEach(r => { if(r.agente === "revisor" && r.entregou && +r.tarefa === t.n && /^Aprovou/.test(r.agora || "") && /^\d{4}-\d{2}-\d{2}$/.test(r.data || "")
+  (DADOS.registroBruto || []).forEach(r => { if(r.agente === "revisor" && r.entregou && nTarefa(r) === t.n && /^Aprovou/.test(r.agora || "") && /^\d{4}-\d{2}-\d{2}$/.test(r.data || "")
     && r.data + " " + (r.hora || r.fim || "00:00") > aprov && r.data <= HOJE) porDia[r.data] = (porDia[r.data] || 0) + 1; });
   const dias = Object.keys(porDia).sort().reverse(); if(!dias.length) return "";
   const total = dias.reduce((s, d) => s + porDia[d], 0), mostra = dias.slice(0, 3), resto = dias.slice(3);
@@ -1006,9 +1006,12 @@ async function gravarRecado(para, texto){
 async function recadosDaSala(){
   if(!db) return [];
   try{
-    const snap = await db.collection("recados").orderBy("quando").limit(300).get();
+    /* Tarefa 4, etapa 35 (revisor, 26/12): os 300 mais novos, e não os 300 mais antigos; se a ordem ao contrário falhar, volta à antiga. */
+    let snap;
+    try{ snap = await db.collection("recados").orderBy("quando", "desc").limit(300).get(); }
+    catch(e){ snap = await db.collection("recados").orderBy("quando").limit(300).get(); }
     const porDia = {};
-    snap.docs.forEach(d => { const x = d.data() || {}; if((x.projeto || "vendas") !== PROJ_ID) return; const q = new Date(x.quando); if(isNaN(q)) return; const dia = iso(q);
+    snap.docs.slice().sort((a, b) => String((a.data() || {}).quando || "").localeCompare(String((b.data() || {}).quando || ""))).forEach(d => { const x = d.data() || {}; if((x.projeto || "vendas") !== PROJ_ID) return; const q = new Date(x.quando); if(isNaN(q)) return; const dia = iso(q);
       (porDia[dia] = porDia[dia] || []).push("## " + hhmm(q) + " para " + nomeDe(String(x.para || "sessao")) + "\n\n" + String(x.texto || "") + "\n\nEstado: " + String(x.estado || "a ler") + "\n"); });
     DIAG["recados (ler)"] = snap.docs.length + " recados na Sala";
     return Object.entries(porDia).map(([dia, secs]) => [dia, "# Recados da Sala\n" + secs.map(s => "\n" + s).join("")]);
@@ -1069,6 +1072,7 @@ function vGeral(){
     el("span", {}, [el("strong", {text:minDia(HOJE) + " min"}), " de trabalho dos agentes"]),
     /* Tarefa 4, etapa 12 (revisor, 14/12 06h38): trecho da sessão sem número de tarefa não entra em "tarefas andaram"; a Sala avisa */
     semTarefaHoje() ? el("span", {class:"sem-tarefa"}, [el("strong", {text:String(semTarefaHoje())}), semTarefaHoje() === 1 ? " trecho da sessão sem tarefa: a conferir" : " trechos da sessão sem tarefa: a conferir"]) : null,
+    aprovacoesSemTarefaHoje() ? el("span", {class:"sem-tarefa revisor-sem-tarefa"}, [el("strong", {text:String(aprovacoesSemTarefaHoje())}), aprovacoesSemTarefaHoje() === 1 ? " aprovação do revisor sem número de tarefa: não entra em nenhum cartão Aprovar" : " aprovações do revisor sem número de tarefa: não entram em nenhum cartão Aprovar"]) : null,
     comEspera ? el("span", {class:"sem-tarefa revisor-espera"}, [el("strong", {text:String(comEspera)}), (comEspera === 1 ? " trecho" : " trechos") + " do revisor com a espera pela correção dentro: minutos a conferir"]) : null
   ]));
   const errosReg = errosDoRegistro(DADOS.registroBruto, HOJE);
@@ -1193,7 +1197,7 @@ async function abrirSistema(rota){
    cada cartão com título, uma linha dizendo o que falta ou o que espera, e há quanto tempo está parada. */
 function diasEntre(a, b){ return Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5); }
 function ultimaDataTarefa(t){
-  const datas = (DADOS.registroBruto || []).filter(r => +r.tarefa === t.n && /^\d{4}-\d{2}-\d{2}$/.test(r.data || "")).map(r => r.data);
+  const datas = (DADOS.registroBruto || []).filter(r => nTarefa(r) === t.n && /^\d{4}-\d{2}-\d{2}$/.test(r.data || "")).map(r => r.data);
   const ano = +HOJE.slice(0, 4);
   (String(t.estadoOrig || "").match(/\b(\d{1,2})\/(\d{1,2})\b/g) || []).forEach(s => { const [d, m] = s.split("/").map(Number); if(d < 1 || d > 31 || m < 1 || m > 12) return;
     let x = ano + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0"); if(x > HOJE) x = (ano - 1) + x.slice(4); datas.push(x); });
@@ -1411,6 +1415,9 @@ function blocoTarefa(md, n){ const m = String(md || "").split(/\n(?=### )/).find
 function telaNoTexto(txt, nome){ return new RegExp("(^|[^\\wÀ-ú])" + nome.replace(/ /g, "\\s+") + "([^\\wÀ-ú]|$)", "i").test(txt || ""); }
 /* "11/12" vira data completa no ano de hoje; se cair depois de hoje, é do ano anterior (revisor, 14/12: em janeiro,
    a aprovação de dezembro não pode virar dezembro do ano novo) */
+/* Tarefa 4, etapa 35 (revisor, 26/12): linha sem tarefa no registro é "sem tarefa", e não a tarefa 0 (+null daria 0). */
+function nTarefa(r){ const v = r ? r.tarefa : null; return v === null || v === undefined || v === "" ? null : +v; }
+function aprovacoesSemTarefaHoje(){ return (DADOS.registroBruto || []).filter(r => r.data === HOJE && r.agente === "revisor" && r.entregou && nTarefa(r) === null && /^Aprovou/.test(r.agora || "")).length; }
 function semTarefaHoje(){ return (DADOS.registroBruto || []).filter(r => r.data === HOJE && r.agente === "sessao" && !r.tarefa).length; }
 /* Tarefa 4, etapa 11 (revisor, 14/12 06h38): os minutos do revisor contam só cada chamada, não a espera pela correção.
    Trecho que passa por cima de uma devolução dele (2 minutos ou mais antes do fim) tem essa espera dentro. O tamanho
@@ -1597,7 +1604,7 @@ function custoMinutos(){
   Object.values(trechos).forEach(idx => { const linhas = idx.map(i => reg[i]), r = linhas[linhas.length - 1], mt = minTrecho(r), m = mt.min;
     if(mt.calc) calc++; if(mt.falta) falta++;
     if(m <= 0) return;
-    const k = r.tarefa === null || r.tarefa === undefined || r.tarefa === "" || +r.tarefa === 0 ? "0" : String(+r.tarefa);
+    const k = nTarefa(r) === null || isNaN(nTarefa(r)) ? "sem" : String(nTarefa(r));
     const a = porTarefa[k] = porTarefa[k] || {min:0, trechos:0, agentes:new Set()}; a.min += m; a.trechos++; a.agentes.add(r.agente);
     const tl = linhas.map(x => x.tela ? nomeTela(String(x.tela)) || String(x.tela) : ""); if(!tl.some(Boolean)) return;
     for(let j = 1; j < tl.length; j++) if(!tl[j]) tl[j] = tl[j - 1];
@@ -1605,7 +1612,7 @@ function custoMinutos(){
     let ant = 0, soma = 0;
     linhas.forEach((x, j) => { const c = +x.minutos || 0, d = Math.max(0, Math.min(c, m) - ant); ant = Math.max(ant, Math.min(c, m)); if(d){ porTela[tl[j]] = (porTela[tl[j]] || 0) + d; soma += d; } });
     if(m > soma){ const u = tl[tl.length - 1]; porTela[u] = (porTela[u] || 0) + m - soma; } });
-  const tarefas = Object.keys(porTarefa).map(k => Object.assign({n:+k}, porTarefa[k])).sort((a, b) => b.min - a.min);
+  const tarefas = Object.keys(porTarefa).map(k => Object.assign({n: k === "sem" ? null : +k}, porTarefa[k])).sort((a, b) => b.min - a.min);
   return {tarefas, calc, falta, total: tarefas.reduce((s, t) => s + t.min, 0), telas: Object.keys(porTela).map(t => ({tela:t, min:porTela[t]})).sort((a, b) => b.min - a.min)};
 }
 function vGestao(){
@@ -1657,7 +1664,7 @@ function vGestao(){
   if(!cu.tarefas.length) v.appendChild(el("p", {class:"discreto", text:"Por entrega: sem dado ainda."}));
   else { const uc = el("ul", {class:"telas", "aria-labelledby":"g-custo"});
     cu.tarefas.slice(0, 6).forEach(c => { const t = (DADOS.tarefas || []).find(x => x.n === c.n);
-      uc.appendChild(el("li", {class:"tela-it custo-it"}, [el("h3", {text: c.n ? "Tarefa " + c.n + (t ? ". " + t.titulo : "") : "Sem número de tarefa"}),
+      uc.appendChild(el("li", {class:"tela-it custo-it"}, [el("h3", {text: c.n !== null ? "Tarefa " + c.n + (t ? ". " + t.titulo : "") : "Sem número de tarefa"}),
         el("div", {class:"linha-t"}, [el("strong", {text:fmtMin(c.min)}), el("span", {text:c.trechos + (c.trechos > 1 ? " trechos de trabalho, " : " trecho de trabalho, ") + c.agentes.size + (c.agentes.size > 1 ? " agentes" : " agente")})])])); });
     v.appendChild(uc);
     const resto = cu.tarefas.slice(6);

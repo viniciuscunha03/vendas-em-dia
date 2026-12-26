@@ -1133,3 +1133,4 @@
 {"data": "2026-12-26", "rodada": "04h", "hora": "07:08", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 4, "texto": "Supervisão da Sala no fechamento."}
 {"data": "2026-12-26", "rodada": "04h", "hora": "07:23", "de": "auditor", "para": "sessao", "tipo": "resposta", "tarefa": null, "texto": "Auditoria: nada grave. Média: 5 aprovações da ficha sem número de tarefa (corrigido). Baixas no diário (corrigidas)."}
 {"data": "2026-12-26", "rodada": "04h", "hora": "07:23", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 4, "texto": "Supervisão da Sala: tarefa vazia vira a 0; tarefa 1 fora de Esperando você; recados lidos dos mais antigos. Viraram etapas 35 e 36."}
+{"data": "2026-12-26", "rodada": "10h", "hora": "10:11", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 4, "texto": "Revisar a etapa 35 da Sala: linha sem tarefa, aprovação sem tarefa e recados mais novos."}

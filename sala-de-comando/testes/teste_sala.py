@@ -439,7 +439,8 @@ async def main():
     custo = await pg.evaluate("Object.fromEntries([...document.querySelectorAll('#vista-gestao .custo-it')].map(li => [li.querySelector('h3').textContent.split('.')[0], li.innerText.replace(/\\n/g,' | ')]))"); print("custo:", custo)
     assert "33 min" in custo.get("Tarefa 14","") and "3 trechos" in custo["Tarefa 14"], "custo da tarefa 14 errado (21 + 2 + 10): %s" % custo
     assert "29 min" in custo.get("Tarefa 4","") and "2 agentes" in custo["Tarefa 4"], "custo da tarefa 4 errado (8 + 16 + 5): %s" % custo
-    assert "20 min" in custo.get("Sem número de tarefa",""), "trecho sem tarefa devia aparecer: %s" % custo
+    # etapa 35 (26/12): o trecho de 08/12 é da tarefa 0 (a descoberta), e não "sem número"
+    assert "20 min" in custo.get("Tarefa 0","") and "Descoberta" in custo["Tarefa 0"] and "Sem número de tarefa" not in custo, "trecho da tarefa 0 errado: %s" % custo
     ct = await pg.inner_text("#vista-gestao .custo-tela"); print("por tela:", ct.replace("\n"," | "))
     assert "Agenda: 17 min" in ct and "Sem dado" not in ct, "custo por tela errado (10 + 7 pelos horários): " + ct
     assert "Reuniões: 12 min" in ct, "Por tela ignorou a tela escrita só na primeira linha do trecho: " + ct
@@ -584,6 +585,24 @@ async def main():
     l2s = await fs.inner_text("#vista-geral .linha2"); print("fechada sem próxima:", l2s)
     assert l2s == "Sem rodada agendada.", "fechada e sem próxima rodada: " + l2s
     await ctx4.close()
+    # Tarefa 4, etapa 35 (revisor, 26/12): linha sem tarefa não vira a tarefa 0; aprovação do revisor sem tarefa vira aviso; recados mais novos primeiro
+    reg35 = "\n".join(json.dumps(x) for x in (
+      {"data":HOJE,"rodada":"10h","agente":"sessao","tarefa":None,"etapas_concluidas":None,"etapas_total":None,"hora":"10:05","agora":"Começo da sessão","testes":"","entregou":False,"inicio":"10:03","fim":None,"minutos":2,"travado":None},
+      {"data":HOJE,"rodada":"10h","agente":"revisor","tarefa":None,"etapas_concluidas":None,"etapas_total":None,"hora":"10:06","agora":"Aprovou o ajuste sem número","testes":"passando","entregou":True,"inicio":"10:05","fim":"10:06","minutos":1,"travado":None}))
+    db35 = "window.__REC=[];for(let i=0;i<310;i++){const d=new Date(Date.UTC(2026,0,1)+i*3600e3);window.__REC.push({id:'r'+i,v:{quando:d.toISOString(),para:'sessao',texto:'Recado numero '+i,estado:'lido'}});}" \
+      "window.__DIR=null;const __db35={doc:(p)=>({set:async()=>{}}),collection:(c)=>{let dir='asc',lim=1e9;const q={orderBy:(f,d)=>{dir=d||'asc';window.__DIR=dir;return q;},limit:(n)=>{lim=n;return q;},get:async()=>{const l=window.__REC.slice().sort((a,b)=>a.v.quando.localeCompare(b.v.quando));if(dir==='desc')l.reverse();return {docs:l.slice(0,lim).map(x=>({id:x.id,data:()=>x.v}))};}};return q;}};" \
+      "const __u=window.claude.use;window.claude={use:async(n)=>n==='db'?__db35:__u(n)};"
+    ctx35 = await b.new_context(viewport={"width":1200,"height":900}); p35 = await ctx35.new_page(); p35.on("pageerror",lambda e:erros.append(str(e)))
+    await p35.add_init_script(mock); await p35.add_init_script("window.__FS['diario/registro.jsonl']=%s;" % json.dumps(reg35)); await p35.add_init_script(db35)
+    await p35.goto(PAGINA+"#geral"); await p35.wait_for_timeout(1500)
+    t35 = await p35.inner_text("article.agente[aria-labelledby=ag-sessao] .tarefa-atual"); print("sessão sem tarefa mostra:", t35)
+    assert "Descoberta de 08/12" not in t35, "linha sem tarefa virou a tarefa 0: " + t35
+    h35 = await p35.inner_text("#vista-geral .tres"); print("topo com aprovação sem tarefa:", h35)
+    assert "1 aprovação do revisor sem número de tarefa" in h35, "aprovação do revisor sem tarefa sem aviso: " + h35
+    rec35 = await p35.evaluate("window.SALA_TESTE.recadosDaSala().then(l => l.map(x => x[1]).join('\\n'))")
+    assert await p35.evaluate("window.__DIR") == "desc" and "Recado numero 309" in rec35 and "Recado numero 0\n" not in rec35, "a Sala não leu os recados mais novos"
+    assert rec35.index("Recado numero 308") < rec35.index("Recado numero 309"), "recados fora da ordem do dia"
+    await ctx35.close()
     agora_txt = await pg.evaluate("[...document.querySelectorAll('.agora-txt')].map(x=>x.textContent).join(' | ')"); print("agora:", agora_txt)
     assert "Desenhando o modulo Agenda" in agora_txt, "o agora do agente nao apareceu"
     print("tarefas:", await pg.evaluate("document.querySelectorAll('.agente .tarefa-atual')[0].textContent"));print("faixa:", await pg.inner_text("#faixaTxt")); print("erros:",erros)
