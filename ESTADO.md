@@ -1,37 +1,36 @@
 # Estado da fábrica: Vendas em Dia
 
-Última atualização: 27/12/2026, no fechamento da sessão das 04h (às 07h19). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
+Última atualização: 27/12/2026, no fechamento da sessão das 10h (às 11h35). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
 
 ## Esperando o Vini (aprovar ou devolver na Sala)
 
-- Da sessão das 04h de 27/12 (todos aprovados pelo revisor; usuária de teste nota 4):
-  - Tarefa 19 (Caixa no computador): depois do Enviar, o aviso fica na conversa e não cobre o Abrir a próxima; o foco vai para a conversa enviada, com nome para o leitor de tela. O pulo ao abrir uma conversa era do clique automático do teste, não da tela.
-  - Tarefa 18 (Proposta): Enter na quantidade e no frete deixa o número como a conta entendeu; o erro ao guardar aparece no pé, à vista no celular, diz o produto ou "Frete inválido", e o campo errado fica marcado até ser corrigido.
-  - Tarefa 4, etapa 36 (Sala): tarefa com uma parte pronta ganha o cartão "Aprovar a parte pronta", que diz o que está pronto e vale só para aquela parte (a tarefa 1 aparece assim agora, também na aba Tarefas, em Esperando você); a nota da usuária vem também do registro.
-- Da sessão das 10h de 26/12: tarefa 4 (etapa 35), tarefa 12 (contato novo marcado depois de registrar) e tarefa 14 (Fechar sem gravar, combinados em 320 px).
-- Das sessões de 22/12 a 26/12: tarefas 18, 19, 12, 4 (etapas 23 e 29) e 1 (etapas 4 e 8), como no diário.
+- Da sessão das 10h de 27/12 (todos aprovados pelo revisor; usuária de teste nota 4):
+  - Tarefa 18 (Proposta): tocar no pé sem guardar refaz o total na hora (antes, quase um segundo).
+  - Tarefa 18 (Propostas): quem respondeu diz quando ("Respondeu ontem, 19:02", numa linha no celular; a hora desempata) e a janelinha ganha Ver a resposta, que abre o e-mail na Caixa (ler a resposta: de 4 para 2 toques).
+  - Tarefa 19 (Caixa): os testes da mensagem alta e do Abrir a próxima agora conferem que o Enviar envia depois.
+- Da sessão das 04h de 27/12: tarefa 19 (aviso depois do Enviar no computador), tarefa 18 (Enter e erro ao guardar no pé) e tarefa 4, etapa 36 (cartão "Aprovar a parte pronta").
+- Das sessões de 22/12 a 26/12: tarefas 18, 19, 12, 14, 4 (etapas 23, 29 e 35) e 1 (etapas 4 e 8), como no diário.
 - Já aprovado por você e fora do main (main parado): tarefas 11, 12, 18 e 4 até 21/12, e 1 (etapas 1, 2, 7 e parte da 5).
 - Fábrica nova no main: você disse sim em 15/12, mas não foi feito (a tarefa agendada proíbe enviar ao main). Combinar numa conversa.
 
 ## Em andamento e onde parou
 
 - Nada pela metade. Tarefa 19, etapa 7: travada nas perguntas 2 e 3. Tarefa 1: etapa 5 travada no settings.json; etapa 6 a fazer. Tarefas 12 e 18: falta a etapa 8 (Bling real). Tarefa 4: 25, 27, 28, 30 a 34, 37 e 38 a fazer.
-- Demonstração atualizada às 07h19 de 27/12 (versão 1798366762-c318). Sala atualizada às 07h05 de 27/12 (versão 1798365954-9a7f).
+- Demonstração atualizada às 11h30 de 27/12 (versão 1798381852-754c), já com o Ver a resposta. Sala sem mudança nesta sessão (versão 1798365954-9a7f).
 
 ## Sobras abertas (idade em sessões)
 
-- Usuária de teste (4): o total demora um segundo ao tocar no pé (a conferir se ainda vale). (3): "mãe dela no hospital" passa sem aviso no combinado (caso de teste da etapa 7). (2): "O cliente respondeu depois" sem a data; aviso de rascunho cobre o campo de data no celular; registro vem marcado em WhatsApp; contatos da base dizem só "Contato"; "sem resposta" não diz quando tentar de novo; no computador a caixa do Bistrô com espaço sobrando; em 667 px o assunto fica fora da tela. (1): lista da esquerda desce junto ao levar ao contato novo; "Fechar sem gravar" pode soar como jogar fora; Fechar sem gravar parece o Acrescentar combinado no celular; hora "03:30" sem PM (a confirmar). (0): Desfazer logo depois do Enviar não pega (descanso de toque de propósito); "Desfeito" flutua encostado no Enviar; na proposta, com 2,5 na tela, a linha mostra o valor antigo; pedaços de frase no alto da proposta no celular; "Chega até" em mm/dd/aaaa no navegador de teste.
-- Revisor (4): sugestão com mais de 3000 letras conta como corrigida; o teste da mensagem alta e o do Abrir a próxima não conferem o Enviar depois; teclado e telas baixas de verdade a confirmar no navegador do Vini; Sala: linhas do registro sem etapas. (3): leitor de tela lendo o aviso da parte pessoal, a confirmar. (2): ficha que fica usa marca de "mesma tela"; teste da ficha que fica registra pela conexão interna. (1): botão cheio desligado com contraste fraco; ordem "mais novos" dos recados a confirmar. (0): com a página rolada até o fim, conversa curta faz a página subir; Clientes sempre volta ao topo sem teste; leitor de tela no aviso novo a confirmar; número errado de novo sem sair do campo só marca ao sair; item repetido não marca campo; recado sem hora conta como 23:59; Sala: ts.travada e t.travada em dois lugares; selo Testes falhando assusta com a falha do ambiente (etapa 37).
-- Fechadas nesta sessão: a tela que sobe ao abrir a conversa e o "E-mail enviado" cobrindo o Abrir a próxima (idade 3, usuária); Enter na quantidade e erro ao guardar sem teste no navegador (idade 3, revisor); foco perdido depois do Enviar; frete que não tirava a marca; pé sem o lembrete com o aviso escondido.
+- Usuária de teste (4): "mãe dela no hospital" passa sem aviso no combinado (caso de teste da etapa 7). (3): registro vem marcado em WhatsApp; contatos da base dizem só "Contato"; "sem resposta" não diz quando tentar de novo; no computador a caixa do Bistrô com espaço sobrando; em 667 px o assunto fica fora da tela; aviso de rascunho cobre o campo de data no celular. (2): lista da esquerda desce junto ao levar ao contato novo; "Fechar sem gravar" pode soar como jogar fora e parece o Acrescentar combinado no celular; hora "03:30" sem PM (a confirmar). (1): Desfazer logo depois do Enviar não pega (de propósito); "Desfeito" encostado no Enviar; com 2,5 na tela a linha mostra o valor antigo; pedaços de frase no alto da proposta no celular; "Chega até" em mm/dd/aaaa no navegador de teste. (0): no computador, depois de "Você mudou a proposta", a caixa do frete fica atrás da barra do Total; no celular a janelinha de Propostas passa uns 9 px da borda e "Ver a resposta" quebra em duas linhas; a linha de Propostas não diz por onde o cliente respondeu.
+- Revisor (4): teclado e telas baixas de verdade a confirmar no navegador do Vini; Sala: linhas do registro sem etapas. (3): leitor de tela no aviso da parte pessoal, a confirmar. (2): ficha que fica usa marca de "mesma tela"; teste da ficha que fica registra pela conexão interna. (1): botão cheio desligado com contraste fraco; ordem "mais novos" dos recados a confirmar. (0) de antes: conversa curta com a página rolada até o fim faz subir; Clientes sempre volta ao topo sem teste; número errado sem sair do campo só marca ao sair; item repetido não marca campo; recado sem hora conta como 23:59; Sala: ts.travada e t.travada em dois lugares; selo Testes falhando assusta com a falha do ambiente (etapa 37). (0) novas: toque no pé no Safari do iPhone a confirmar; teste do arrastar para fora não mede os 0,4 s; teste da resposta de hoje troca o texto na tela.
+- Fechadas nesta sessão: o total que demorava um segundo (idade 4, usuária); sugestão com mais de 3000 letras (idade 4, revisor: fechada sem mudança, texto cortado por ela é dela); o Enviar depois da mensagem alta e do Abrir a próxima sem teste (idade 4, revisor); "O cliente respondeu depois" sem a data (idade 2, usuária); "dele" na cliente mulher.
 - Ambiente: no agente-de-vendas, test_erros_pela_linha_de_comando falha só aqui (o Python do ambiente escreve "[workbook-note]" no stderr).
 
 ## Próximo objetivo
 
 1. Recados do Vini na Sala (devolução primeiro).
-2. Sobra de idade 4 da usuária: o total que demora um segundo ao tocar no pé (conferir se ainda vale).
-3. Sobras de idade 4 do revisor: sugestão com mais de 3000 letras e o teste do Enviar depois do Abrir a próxima.
-4. "O cliente respondeu depois" com a data da resposta, em Propostas (idade 2).
-5. Sala: etapa 37 (selo Testes falhando sem a falha do ambiente) e etapas 30 a 34.
+2. Janelinha de Propostas no celular: passa da borda e "Ver a resposta" quebra (idade 0, pequena).
+3. Sobra de idade 4 da usuária: caso de teste da "mãe dela no hospital" (sem afrouxar o filtro; depende da etapa 7).
+4. Sala: etapa 37 (selo Testes falhando sem a falha do ambiente) e etapas 30 a 34.
 
 ## Perguntas ao Vini
 

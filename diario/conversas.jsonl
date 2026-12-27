@@ -1189,3 +1189,9 @@
 {"data": "2026-12-27", "rodada": "10h", "hora": "10:51", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 18, "texto": "Devolvi 329b8cd: no celular a data passa para duas linhas e a hora fica sozinha embaixo."}
 {"data": "2026-12-27", "rodada": "10h", "hora": "10:59", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 18, "texto": "Corrigido em 67b8ef8: Respondeu ontem, 19:02, numa linha; a hora desempata e não se separa."}
 {"data": "2026-12-27", "rodada": "10h", "hora": "11:05", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 18, "texto": "Aprovei 67b8ef8: cabe numa linha no celular e a hora não se separa."}
+{"data": "2026-12-27", "rodada": "10h", "hora": "11:13", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 18, "texto": "Revisar b8f0a8f: Ver a resposta na janelinha de Propostas abre o e-mail na Caixa."}
+{"data": "2026-12-27", "rodada": "10h", "hora": "11:14", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "tarefa": 18, "texto": "Nota 4: dois toques até a resposta e a hora desempata. Na Camila diz dele; no celular a janelinha passa da borda."}
+{"data": "2026-12-27", "rodada": "10h", "hora": "11:24", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 18, "texto": "Aprovei b8f0a8f: só aparece com resposta por e-mail; ler a resposta caiu de 4 para 2 toques."}
+{"data": "2026-12-27", "rodada": "10h", "hora": "11:26", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 18, "texto": "Revisar cdf12c9: Abre o e-mail na Caixa, sem dele."}
+{"data": "2026-12-27", "rodada": "10h", "hora": "11:28", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 18, "texto": "Aprovei cdf12c9."}
+{"data": "2026-12-27", "rodada": "10h", "hora": "11:30", "de": "sessao", "para": "revisor", "tipo": "decisao", "tarefa": 19, "texto": "Sobra das 3000 letras fechada sem mudança, com o sim do revisor: texto cortado por ela é dela."}
