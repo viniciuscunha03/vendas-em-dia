@@ -4270,6 +4270,19 @@ function ptRefazer(fazer) {
      antes de o toque chegar ao campo novo. Redesenhando depois, o cursor vai para o campo tocado, já na tela nova */
   setTimeout(agora, 0);
 }
+/* usuária de teste (27/12): com o erro da quantidade, ela não achava qual era. A tela marca a quantidade que a conta recusa
+   (mesma regra do servidor: inteiro de 1 a 1.000.000); quem decide continua sendo o servidor */
+function ptQtdErrada(it) {
+  if (!/^Quantidade inválida/.test(PT.erro || "")) return false;
+  var v = String(it.quantidade || "").trim();
+  return !/^[+-]?[0-9]{1,9}$/.test(v) || +v < 1 || +v > 1000000;
+}
+function ptFreteErrado() { return /^(Valor|Frete)/.test(PT.erro || ""); }
+/* depois do Guardar com erro, o cursor vai ao campo errado, no meio da tela (no celular, acima do pé) */
+function ptIrAoErro() {
+  var q = document.querySelector(".pt-qtd[aria-invalid=true], [data-k=pt-frete][aria-invalid=true]");
+  if (q) { q.focus({ preventScroll: true }); q.scrollIntoView({ block: "center" }); }
+}
 /* o que a conta recebeu daquele campo (null se o campo não é quantidade nem frete) */
 function ptValorGuardado(k) {
   if (k === "pt-frete") return PT.frete;
@@ -4299,7 +4312,8 @@ TELAS.proposta = function (args) {
 function linhaItemProposta(it, i) {
   var conta = PT.conta && PT.conta.itens[i] && PT.conta.itens[i].codigo === it.codigo ? PT.conta.itens[i] : null;
   var qtd = el("input", { type: "text", inputmode: "numeric", k: "pt-q:" + it.codigo, value: it.quantidade, "class": "pt-qtd",
-    "aria-label": "Quantidade de " + it.produto, autocomplete: "off" });
+    "aria-label": "Quantidade de " + it.produto, autocomplete: "off",
+    "aria-invalid": ptQtdErrada(it) ? "true" : null, "aria-describedby": ptQtdErrada(it) ? "pt-erro" : null });
   qtd.addEventListener("change", function () { PT.itens[i].quantidade = qtd.value.trim(); PT.mudou = true; ptRefazer(ptRecalcular); });
   var sem = conta && conta.preco == null;
   return el("li", { "class": "pt-item" + (sem ? " sem-preco" : ""), k: "pt-item:" + it.codigo }, [
@@ -4328,7 +4342,8 @@ function telaProposta(f) {
   var faltam = (PT.produtos || []).filter(function (p) { return !ja[p.codigo]; });
   var escolha = el("select", { k: "pt-produto", "aria-label": "Produto para acrescentar" },
     [el("option", { value: "", text: PT.itens.length ? "Outro produto" : "Escolha o produto" })].concat(faltam.map(function (p) { return el("option", { value: p.codigo, text: p.produto + ", " + p.preco_rotulo }); })));
-  var frete = el("input", { type: "text", inputmode: "decimal", k: "pt-frete", value: PT.frete, placeholder: "0 se for grátis", autocomplete: "off" });
+  var frete = el("input", { type: "text", inputmode: "decimal", k: "pt-frete", value: PT.frete, placeholder: "0 se for grátis", autocomplete: "off",
+    "aria-invalid": ptFreteErrado() ? "true" : null, "aria-describedby": ptFreteErrado() ? "pt-erro" : null });
   frete.addEventListener("change", function () { clearTimeout(PT.freteVivo); PT.frete = frete.value.trim(); PT.mudou = true; ptRefazer(ptRecalcular); });
   /* usuária de teste (24/12): o total só mudava ao sair do campo; agora muda enquanto ela digita, sem redesenhar a tela
      (o teclado do celular fica aberto). Valor ainda incompleto não mostra erro: o erro vem ao sair do campo, como antes */
@@ -4377,7 +4392,6 @@ function telaProposta(f) {
       campo("Frete (R$)", frete),
       el("dl", { "class": "pt-soma" }, [el("dt", { text: "Itens" }), el("dd", { k: "pt-subtotal", text: c.subtotal_rotulo || "" }),
         el("dt", { text: "Frete" }), el("dd", { k: "pt-frete-valor", text: c.frete_rotulo || "" })]),
-      PT.erro ? el("p", { "class": "erro-campo", role: "alert", k: "pt-erro", text: PT.erro }) : null,
       c.trava.length ? el("div", { "class": "pt-trava", k: "pt-trava", role: "status" }, [el("b", { text: "Ainda não dá para enviar:" }),
         el("ul", null, c.trava.map(function (t) { return el("li", { text: t }); }))]) : null,
       c.avisos.length ? el("p", { "class": "pt-aviso", k: "pt-aviso", text: c.avisos.join(" ") }) : null]),
@@ -4387,13 +4401,15 @@ function telaProposta(f) {
       /* revisor (18/12): com item sem preço, o total não pode parecer completo */
       el("p", { "class": "pt-pe-total" }, [el("span", { k: "pt-total-rot", text: semPreco(c) ? "Total, falta preço de " + plural(semPreco(c), "item", "itens") : "Total" }),
         el("b", { k: "pt-total", text: c.total_rotulo || "" })]),
-      el("p", { "class": "pe-diz", text: "Guardar não envia nada ao cliente; o envio vem depois." }),
+      /* usuária de teste (27/12): no celular o erro ficava atrás da barra do Total; ele mora no pé, no lugar do lembrete */
+      PT.erro ? el("p", { "class": "erro-campo", role: "alert", k: "pt-erro", id: "pt-erro", text: PT.erro })
+        : el("p", { "class": "pe-diz", text: "Guardar não envia nada ao cliente; o envio vem depois." }),
       botao("Guardar rascunho", { "class": "bt cheio", k: "pt-guardar" }, function () {
         ptSemRefazer();
         api("POST", "/api/clientes/" + PT.cid + "/proposta/rascunho", ptCorpo()).then(function (x) {
           PT.cid = null; avisar(x.mensagem, false); return atualizar();  /* lê de novo: o texto e o que falta vêm do guardado */
         }, function (e) {  /* revisor (25/12): com erro, a conta à vista vem refeita do que está na tela, e o erro fica */
-          return ptRecalcular().then(function () { PT.erro = e.message; return atualizar(); });
+          return ptRecalcular().then(function () { PT.erro = e.message; return atualizar(); }).then(ptIrAoErro);
         });
       }),
       PT.rascunho ? botao("Descartar rascunho", { "class": "bt quieto", k: "pt-descartar" }, function () {

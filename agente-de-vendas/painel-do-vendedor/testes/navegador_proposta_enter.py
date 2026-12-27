@@ -5,7 +5,8 @@
    sem o formato da conta ("7"). Agora fica o formato da conta, com o cursor no fim e o total refeito. O mesmo no frete
    ("45" vira "45,00").
 2. Erro ao guardar, no navegador (só havia teste do servidor): com uma quantidade que não serve, um toque em Guardar
-   rascunho mostra o erro perto do pé, não guarda e o total à vista continua o da última conta boa.
+   rascunho mostra o erro no pé, à vista, não guarda e o total à vista continua o da última conta boa. A quantidade
+   errada fica marcada, com o cursor, à vista e fora do pé (usuária de teste, 27/12: no celular o erro ficava atrás do pé).
 
 Na demonstração, em 1280 (clique) e 390 (toque), proposta da Aurora (cliente 1). Sem erro na página e sem rede para fora.
 
@@ -22,6 +23,13 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 from testes.navegador import DEMO, contexto, vigiar  # noqa: E402
 
 QTD = "[data-k='pt-q:SC-03']"
+ONDE = """s => { const e = document.querySelector(s); const r = e.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  return [Math.round(r.top), Math.round(r.bottom), innerHeight, t ? t.tagName + '.' + t.className : null, document.activeElement.dataset.k || document.activeElement.tagName]; }"""
+# inteiro na tela e nada por cima (o pé fixo, por exemplo): o meio e o alto e o baixo do meio, 4 px para dentro, são dele
+VISIVEL = """s => { const e = document.querySelector(s); if (!e) return false; const r = e.getBoundingClientRect();
+  if (r.top < 0 || r.bottom > innerHeight || r.height === 0) return false;
+  return [[r.left + r.width / 2, r.top + r.height / 2], [r.left + r.width / 2, r.top + 4], [r.left + r.width / 2, r.bottom - 4]].every(([x, y]) => {
+    const t = document.elementFromPoint(x, y); return !!t && (t === e || e.contains(t)); }); }"""
 
 
 def rodar(b, largo, falhas):
@@ -80,6 +88,15 @@ def rodar(b, largo, falhas):
         falhas.append("%s: com o erro, o total à vista mudou (%s, era %s)" % (nome, pg.inner_text("[data-k=pt-total]"), total_bom))
     if pg.input_value(QTD) != "2.5":
         falhas.append("%s: com o erro, a quantidade digitada sumiu da tela (%r)" % (nome, pg.input_value(QTD)))
+    # usuária de teste (27/12): no celular o erro ficava atrás da barra do Total, e no computador a quantidade errada fora da tela
+    for sel, rotulo in (("[data-k=pt-erro]", "o erro"), (QTD, "a quantidade errada")):
+        v = pg.evaluate(VISIVEL, sel)
+        if not v:
+            falhas.append("%s: depois do Guardar com erro, %s não está à vista (fora da tela ou coberto): %s" % (nome, rotulo, pg.evaluate(ONDE, sel)))
+    if pg.get_attribute(QTD, "aria-invalid") != "true" or not pg.evaluate("s => document.activeElement === document.querySelector(s)", QTD):
+        falhas.append("%s: a quantidade errada não ficou marcada nem com o cursor" % nome)
+    if pg.locator(".pt-qtd[aria-invalid=true]").count() != 1:
+        falhas.append("%s: marcou como errada uma quantidade que está certa" % nome)
     falhas += ["%s: erro na página: %s" % (nome, e) for e in erros if "400" not in e] + ["%s: requisição para fora: %s" % (nome, u) for u in fora]
     c.close()
 
