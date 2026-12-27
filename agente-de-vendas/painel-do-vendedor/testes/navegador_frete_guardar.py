@@ -5,7 +5,7 @@ redesenhava a tela e o botão tocado sumia; só o segundo toque guardava.
 Na demonstração, em 390 (toque) e 1280 (clique): abre a proposta da Aurora, digita o frete e, sem sair do campo, toca uma vez em
 Guardar rascunho. Confere o aviso de guardado, que o rascunho guardado tem o frete digitado e que o total diz o frete. O mesmo com a
 quantidade e o pagamento. Da quantidade, um toque no frete: o que ela digita entra no frete. Tocar no total do pé, ou
-arrastar para fora do Guardar, não guarda e refaz a conta logo depois. Sem erro.
+arrastar para fora do Guardar, não guarda e refaz a conta logo depois (o total, em menos de 0,4 s). Sem erro.
 
 Uso: python3 testes/navegador_frete_guardar.py
 """
@@ -86,7 +86,11 @@ def rodar(b, largo, falhas):
     pg.keyboard.press("Control+A")
     pg.keyboard.type("60,00")
     toque("[data-k=pt-total]")
-    pg.wait_for_timeout(1500)
+    # usuária de teste (27/12): o total demorava um segundo; agora vem logo depois do toque
+    pg.wait_for_timeout(400)
+    if pg.inner_text("[data-k=pt-total]") == total_antes:
+        falhas.append("%s: depois de tocar no total do pé, a conta demorou mais de 0,4 s" % nome)
+    pg.wait_for_timeout(1100)
     if pg.inner_text("[data-k=pt-total]") == total_antes or pg.locator("[data-k=pt-mudou]").count() != 1:
         falhas.append("%s: depois de tocar no total do pé, a conta não foi refeita (%s)" % (nome, pg.inner_text("[data-k=pt-total]")))
     if largo:  # arrastar para fora do Guardar: não guarda, e a conta é refeita

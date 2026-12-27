@@ -4265,7 +4265,9 @@ function ptRefazer(fazer) {
     });
   }
   /* revisor (25/12): tocou no pé sem guardar (no total, ou arrastou para fora do botão): a conta é refeita logo depois */
-  if (Date.now() - (PT.tocouNoPe || 0) < 1500) { setTimeout(agora, 800); return; }
+  /* usuária de teste (27/12): esperar 800 ms fazia o total demorar um segundo. A conta é refeita assim que o toque termina
+     (o clique chega depois do Guardar, que já cancelou a conta); os 800 ms ficam só para o toque que não vira clique */
+  if (Date.now() - (PT.tocouNoPe || 0) < 1500) { PT.depoisDoToque = agora; setTimeout(agora, 800); return; }
   /* usuária de teste (25/12): tocar de um campo no outro (da quantidade no frete) perdia o cursor: a tela era redesenhada
      antes de o toque chegar ao campo novo. Redesenhando depois, o cursor vai para o campo tocado, já na tela nova */
   setTimeout(agora, 0);
@@ -4307,7 +4309,12 @@ function ptValorGuardado(k) {
   return it ? it.quantidade : null;
 }
 /* Guardar e Descartar desenham a tela de novo do que foi guardado: a conta pendente não é mais preciso */
-function ptSemRefazer() { PT.refazer = null; }
+function ptSemRefazer() { PT.refazer = null; PT.depoisDoToque = null; }
+function ptFimDoToque() {
+  setTimeout(function () { var f = PT.depoisDoToque; PT.depoisDoToque = null; if (f) f(); }, 0);
+}
+document.addEventListener("click", ptFimDoToque);
+document.addEventListener("pointercancel", ptFimDoToque);
 function ptRecalcular() {
   var corpo = ptCorpo(), enviado = JSON.stringify(corpo);
   return api("POST", "/api/clientes/" + PT.cid + "/proposta/calcular", corpo).then(function (c) {
