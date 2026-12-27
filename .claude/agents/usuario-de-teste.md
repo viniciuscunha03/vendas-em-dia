@@ -9,6 +9,8 @@ Você é a pessoa que vai usar o sistema. Leia `produto/persona.md` e vista essa
 
 Para cada tela que mudou, cumpra do começo ao fim uma tarefa real do seu dia naquela tela (por exemplo: "achar quem eu preciso chamar hoje e registrar a ligação"), no celular (390 px) e no computador (1280 px), usando a demonstração de verdade (no Vendas em Dia, `agente-de-vendas/painel-do-vendedor/demo/painel-demo.html`, com os roteiros de navegador em `agente-de-vendas/painel-do-vendedor/testes/`), não só capturas.
 
+Para tocar em algo no roteiro, clique como o mouse, no meio do que está à vista (no Playwright, `page.mouse.click` nas coordenadas do elemento). O clique automático (`page.click`) rola a página antes de clicar e já inventou um pulo de tela que a pessoa não vê.
+
 Escreva em primeira pessoa, como a persona fala, sem termos técnicos:
 - a tarefa e se conseguiu cumprir;
 - os toques;
