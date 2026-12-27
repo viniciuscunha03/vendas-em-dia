@@ -1261,7 +1261,7 @@ function cartaoTarefa(ts){
   if(t.testes.estado === "falhando" && ts.coluna !== "afazer") rod.push(seloTestes(t.testes));
   if(ts.travada) rod.push(seloEstado({id:"travado", texto:"Travada"}));
   // Etapa 9 (revisor, 09/12 21h): o estado escrito também fala em "esperando o Vini", mas a tarefa está em outra coluna.
-  const parte = parteEsperando({coluna:ts.coluna, estadoEscrito:t.estadoEscrito});
+  const parte = parteEsperando({coluna:ts.coluna, estadoEscrito:t.estadoEscrito}) && !tarefaJaDecidida(t, true);  /* revisor (27/12): aprovada, não pede de novo */
   return el("article", {class:"ct"}, [
     el("button", {class:"abrir", type:"button", onclick:() => abrirTarefa(ts.id), text:t.n + ". " + t.titulo}),
     el("p", {class:"falta-ct", text:linhaTarefa(t)}),

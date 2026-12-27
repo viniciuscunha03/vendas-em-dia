@@ -507,11 +507,13 @@ async def main():
     # revisor (27/12): a janela da tarefa com a parte já aprovada não pede o sim de novo
     await pg.evaluate("location.hash='#tarefas'"); await pg.wait_for_timeout(300)
     await pg.evaluate("[...document.querySelectorAll('#vista-tarefas article.ct .abrir')].find(b => b.textContent.startsWith('97.')).click()"); await pg.wait_for_timeout(200)
+    aviso97 = await pg.evaluate("[...document.querySelectorAll('#vista-tarefas article.ct')].filter(a => a.querySelector('.abrir').textContent.startsWith('97.')).map(a => (a.querySelector('.aviso-ct') || {}).textContent || '')[0]")
     pede = await pg.evaluate("!!document.querySelector('#dlgTarefa .decisao')"); await pg.keyboard.press("Escape"); await pg.wait_for_timeout(200)
     await pg.evaluate("[...document.querySelectorAll('#vista-tarefas article.ct .abrir')].find(b => b.textContent.startsWith('90.')).click()"); await pg.wait_for_timeout(200)
     pede90 = await pg.evaluate("(document.querySelector('#dlgTarefa .decisao') || {}).innerText || ''"); await pg.keyboard.press("Escape"); await pg.wait_for_timeout(200)
     await pg.evaluate("location.hash='#geral'"); await pg.wait_for_timeout(300)
     assert not pede, "a janela da 97 pede o sim da parte já aprovada"
+    assert not aviso97, "depois do sim, o cartão da 97 ainda diz que a parte espera: %r" % aviso97
     assert "Uma parte espera você: Etapas 8 e 4." in pede90 and "Aprovar a parte" in pede90, "a janela da 90 não oferece o sim da parte: %r" % pede90
     assert i92 and "Traz 2 mudanças aprovadas pelo revisor: 2 de %s/%s." % (ONTEM[8:10], ONTEM[5:7]) in i92[0], "o cartão Aprovar não diz o que traz: %s" % i92
     assert any("Tarefa de teste da Sala" in x and "Tarefa 99, esperando o seu sim." in x for x in itens), "sem registro, o cartão devia seguir com a linha de antes: %s" % itens
