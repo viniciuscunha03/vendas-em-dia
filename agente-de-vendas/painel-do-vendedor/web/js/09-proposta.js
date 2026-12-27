@@ -95,8 +95,12 @@ function ptErroComProduto() {
 function ptTirarMarca(campo) {
   campo.removeAttribute("aria-invalid"); campo.removeAttribute("aria-describedby");
   var e = document.getElementById("pt-erro");
-  if (e && !document.querySelector(".pt-main [aria-invalid=true]")) e.hidden = true;
+  if (!e || e.hidden || document.querySelector(".pt-main [aria-invalid=true]")) return;
+  /* revisor (27/12): sem o aviso, o lembrete volta ao pé */
+  e.hidden = true;
+  e.after(el("p", { "class": "pe-diz", k: "pt-lembrete", text: PT_LEMBRETE }));
 }
+var PT_LEMBRETE = "Guardar não envia nada ao cliente; o envio vem depois.";
 function ptFreteErrado() { return /^(Valor|Frete)/.test(PT.erro || ""); }
 /* depois do Guardar com erro, o cursor vai ao campo errado, no meio da tela (no celular, acima do pé) */
 function ptIrAoErro() {
@@ -231,7 +235,7 @@ function telaProposta(f) {
         el("b", { k: "pt-total", text: c.total_rotulo || "" })]),
       /* usuária de teste (27/12): no celular o erro ficava atrás da barra do Total; ele mora no pé, no lugar do lembrete */
       PT.erro ? el("p", { "class": "erro-campo", role: "alert", k: "pt-erro", id: "pt-erro", text: ptErroComProduto() })
-        : el("p", { "class": "pe-diz", text: "Guardar não envia nada ao cliente; o envio vem depois." }),
+        : el("p", { "class": "pe-diz", k: "pt-lembrete", text: PT_LEMBRETE }),
       botao("Guardar rascunho", { "class": "bt cheio", k: "pt-guardar" }, function () {
         ptSemRefazer();
         api("POST", "/api/clientes/" + PT.cid + "/proposta/rascunho", ptCorpo()).then(function (x) {

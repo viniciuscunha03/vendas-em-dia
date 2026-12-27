@@ -122,6 +122,8 @@ def rodar(b, largo, falhas):
     pg.wait_for_timeout(900)
     if pg.get_attribute("[data-k=pt-frete]", "aria-invalid") == "true" or pg.locator("[data-k=pt-erro]").is_visible():
         falhas.append("%s: com o frete corrigido, a marca ou o aviso continuam" % nome)
+    if not pg.locator("[data-k=pt-lembrete]").is_visible():
+        falhas.append("%s: com o erro corrigido, o lembrete \"Guardar não envia nada\" não voltou ao pé" % nome)
     falhas += ["%s: erro na página: %s" % (nome, e) for e in erros if "400" not in e] + ["%s: requisição para fora: %s" % (nome, u) for u in fora]
     c.close()
 

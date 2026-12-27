@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-joU5s6o6x3+sianRLl6gqfv6Q0S+5CL7vNUQLBUSX1A='; style-src 'sha256-7cCnptIJ48c45HHNNUTt8TwveSpiChBFG5L+KI7RzmQ='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9fXf0/TUg6xVA8hT/YMYgvUgE4bDxl0zXreR9lfuaZA='; style-src 'sha256-7cCnptIJ48c45HHNNUTt8TwveSpiChBFG5L+KI7RzmQ='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -9264,8 +9264,12 @@ function ptErroComProduto() {
 function ptTirarMarca(campo) {
   campo.removeAttribute("aria-invalid"); campo.removeAttribute("aria-describedby");
   var e = document.getElementById("pt-erro");
-  if (e && !document.querySelector(".pt-main [aria-invalid=true]")) e.hidden = true;
+  if (!e || e.hidden || document.querySelector(".pt-main [aria-invalid=true]")) return;
+  /* revisor (27/12): sem o aviso, o lembrete volta ao pé */
+  e.hidden = true;
+  e.after(el("p", { "class": "pe-diz", k: "pt-lembrete", text: PT_LEMBRETE }));
 }
+var PT_LEMBRETE = "Guardar não envia nada ao cliente; o envio vem depois.";
 function ptFreteErrado() { return /^(Valor|Frete)/.test(PT.erro || ""); }
 /* depois do Guardar com erro, o cursor vai ao campo errado, no meio da tela (no celular, acima do pé) */
 function ptIrAoErro() {
@@ -9400,7 +9404,7 @@ function telaProposta(f) {
         el("b", { k: "pt-total", text: c.total_rotulo || "" })]),
       /* usuária de teste (27/12): no celular o erro ficava atrás da barra do Total; ele mora no pé, no lugar do lembrete */
       PT.erro ? el("p", { "class": "erro-campo", role: "alert", k: "pt-erro", id: "pt-erro", text: ptErroComProduto() })
-        : el("p", { "class": "pe-diz", text: "Guardar não envia nada ao cliente; o envio vem depois." }),
+        : el("p", { "class": "pe-diz", k: "pt-lembrete", text: PT_LEMBRETE }),
       botao("Guardar rascunho", { "class": "bt cheio", k: "pt-guardar" }, function () {
         ptSemRefazer();
         api("POST", "/api/clientes/" + PT.cid + "/proposta/rascunho", ptCorpo()).then(function (x) {
