@@ -382,14 +382,17 @@
     return val;
   }
   function respondeuDesde(cid, desde) { return !!respondeuEm(cid, desde); }  /* igual a respondeu_desde */
-  function respondeuEm(cid, desde) {  /* igual a respondeu_em: um dia vale inteiro; um momento, só o que veio depois */
+  function respondeuEm(cid, desde) { return primeiraResposta(cid, desde)[0]; }  /* igual a respondeu_em */
+  function primeiraResposta(cid, desde) {  /* igual a primeira_resposta: [quando, conversa_id ou null] */
     var dia = desde.length <= 10, vezes = [];
-    atividadesDe(cid).forEach(function (a) { if (a.resultado === "respondeu" && (dia ? String(a.quando).slice(0, 10) : String(a.quando)) >= desde) vezes.push(String(a.quando)); });
+    atividadesDe(cid).forEach(function (a) { if (a.resultado === "respondeu" && (dia ? String(a.quando).slice(0, 10) : String(a.quando)) >= desde) vezes.push([String(a.quando), 1, null]); });
     associados("contato", cid, "conversa").forEach(function (i) {
       todos("mensagens", function (m) { return m.conversa_id === i && !m.minha && (dia ? String(m.quando).slice(0, 10) >= desde : String(m.quando) > desde); })
-        .forEach(function (m) { vezes.push(String(m.quando)); });
+        .forEach(function (m) { vezes.push([String(m.quando), 0, i]); });
     });
-    return vezes.length ? vezes.sort()[0] : "";
+    if (!vezes.length) return ["", null];
+    vezes.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1] || (a[2] || 0) - (b[2] || 0); });
+    return [vezes[0][0], vezes[0][2]];
   }
   function rotuloResposta(q, hoje) {  /* igual a rotulo_resposta */
     var n = diasEntre(q.slice(0, 10), hoje), hora = q.length >= 16 ? ",\u00a0" + q.slice(11, 16) : "";
@@ -3310,13 +3313,14 @@
           && n.titulo !== "Proposta de " + ddmm(n.etapa_desde);  /* igual ao servidor: sem repetir a data */
       var enviada = rotuloDoEnvio(cid, n, dias, mostra ? n.titulo : "");
       if (mostra) enviada = n.titulo + ". " + enviada;  /* usuária de teste (24/12): o nome do negócio diz qual é qual */
-      var resposta = respondeuEm(cid, desdeDaProposta(cid, n));
+      var pr1 = primeiraResposta(cid, desdeDaProposta(cid, n)), resposta = pr1[0];
       if (resposta) { situacao = enviada + ". Respondeu\u00a0" + rotuloResposta(resposta, h); grupo = respondeu; }
       else if (antiga) situacao = enviada + ". Tarefas cobra só a outra, de " + dinheiro(cobrada.valor);
       else if (val && val < h) { situacao = enviada + ". Venceu em " + ddmm(val); alerta = true; }
       else situacao = dias <= 0 ? enviada : enviada + ", sem resposta há " + plural(dias, "dia", "dias");
       if (val && val >= h) situacao += ". Vale até " + ddmm(val);
-      grupo.push({ contato_id: cid, negocio_id: n.id, nome: nomeCliente(livres[cid]), valor_rotulo: dinheiro(n.valor), situacao: situacao, alerta: alerta, _antiga: antiga });
+      grupo.push({ contato_id: cid, negocio_id: n.id, nome: nomeCliente(livres[cid]), valor_rotulo: dinheiro(n.valor), situacao: situacao, alerta: alerta, _antiga: antiga,
+        resposta_conversa_id: resposta ? pr1[1] : null });
     });
     respondeu = cobradaPrimeiro(respondeu); esperando = cobradaPrimeiro(esperando);
     var clientes = Object.keys(livres).map(function (k) { var c = livres[k]; return { id: c.id, nome: nomeCliente(c), pessoa: c.nome }; });

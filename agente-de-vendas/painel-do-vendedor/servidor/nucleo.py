@@ -624,13 +624,21 @@ class Painel(Reunioes):
     def respondeu_em(self, cid, desde):
         """Quando veio a primeira resposta do cliente a partir de `desde` (mesma regra de respondeu_desde), ou vazio.
         Igual na demonstração (respondeuEm)."""
+        return self.primeira_resposta(cid, desde)[0]
+
+    def primeira_resposta(self, cid, desde):
+        """(quando, conversa_id) da primeira resposta a partir de `desde`; conversa_id é None se ela veio por contato
+        registrado. ("", None) sem resposta. Igual na demonstração (primeiraResposta)."""
         dia = len(desde) <= 10
-        vezes = [a["quando"] for a in self.atividades_de(cid)
+        vezes = [(a["quando"], 1, None) for a in self.atividades_de(cid)
                  if a["resultado"] == "respondeu" and (a["quando"][:10] if dia else a["quando"]) >= desde]
         for i in self.reg.associados("contato", cid, "conversa"):
-            vezes += [m["quando"] for m in self.reg.todos("mensagens", "conversa_id=?", (i,), "quando, id")
+            vezes += [(m["quando"], 0, i) for m in self.reg.todos("mensagens", "conversa_id=?", (i,), "quando, id")
                       if not m["minha"] and (m["quando"][:10] >= desde if dia else m["quando"] > desde)]
-        return min(vezes) if vezes else ""
+        if not vezes:
+            return "", None
+        q, _, conversa = min(vezes, key=lambda v: (v[0], v[1], v[2] or 0))  # no mesmo minuto, o e-mail antes do contato
+        return q, conversa
 
     def _desde_da_proposta(self, cid, n):
         """Sobra de 18/12: o e-mail do cliente no mesmo dia, antes do envio, contava como resposta. Se a proposta saiu pelo
@@ -2024,7 +2032,7 @@ class Painel(Reunioes):
             enviada, grupo, alerta = self._rotulo_do_envio(cid, n, dias, n["titulo"] if mostra else ""), esperando, False
             if mostra:
                 enviada = n["titulo"] + ". " + enviada
-            resposta = self.respondeu_em(cid, self._desde_da_proposta(cid, n))
+            resposta, conversa_resposta = self.primeira_resposta(cid, self._desde_da_proposta(cid, n))
             if resposta:  # usuária de teste (24/12): "respondeu depois" não dizia quando
                 situacao, grupo = enviada + ". Respondeu\u00a0" + u.rotulo_resposta(resposta, hoje), respondeu
             elif antiga:
@@ -2037,7 +2045,8 @@ class Painel(Reunioes):
             if val and val >= hoje:
                 situacao += ". Vale até " + u.ddmm(val)
             grupo.append({"contato_id": cid, "negocio_id": n["id"], "nome": self.nome_cliente(livres[cid]), "valor_rotulo": u.dinheiro(n["valor"]),
-                          "situacao": situacao, "alerta": alerta, "_antiga": antiga})
+                          "situacao": situacao, "alerta": alerta, "_antiga": antiga,
+                          "resposta_conversa_id": conversa_resposta if resposta else None})
         respondeu, esperando = _cobrada_primeiro(respondeu), _cobrada_primeiro(esperando)
         clientes = sorted(({"id": c["id"], "nome": self.nome_cliente(c), "pessoa": c["nome"]} for c in livres.values()),
                           key=lambda x: (x["nome"].lower(), x["id"]))

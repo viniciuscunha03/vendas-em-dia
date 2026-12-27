@@ -38,6 +38,15 @@ class TestTelaPropostas(unittest.TestCase):
         chamar(p, "POST", "/api/relogio", {"dias": 7})
         self.assertEqual(linha(chamar(p, "GET", "/api/propostas")[1]["respondeu"], 3)["situacao"], "Enviada em 24/11. Respondeu\u00a0em\u00a006/12")
 
+    def test_resposta_por_email_leva_a_conversa(self):
+        """Usuária de teste (27/12): tocava no Bistrô para ler o que ele respondeu e não achava. A primeira resposta por e-mail
+        diz a conversa, para abrir na Caixa; resposta só por contato registrado não tem conversa."""
+        p = apoio.painel()
+        d = chamar(p, "GET", "/api/propostas")[1]
+        self.assertEqual(linha(d["respondeu"], 3)["resposta_conversa_id"], 1)
+        self.assertEqual(chamar(p, "GET", "/api/caixa/1")[1]["assunto"], "Dúvida sobre a proposta")
+        self.assertEqual(p.primeira_resposta(3, "2099-01-01"), ("", None))
+
     def test_rotulo_da_resposta(self):
         from servidor import util as u
         self.assertEqual([u.rotulo_resposta(q, "2026-12-07") for q in ("2026-12-07T10:30", "2026-12-07", "2026-12-06T18:00", "2026-11-30T09:00")],

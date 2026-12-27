@@ -77,6 +77,18 @@ def rodar(b, largo, falhas):
     conferir(pg.locator("[data-k=pr-terminar]").count() == 0, "aparece o que terminar sem rascunho nenhum")
     if FOTOS:
         pg.screenshot(path="%s/propostas-%s.png" % (FOTOS, nome))
+    # usuária de teste (27/12): do Bistrô, um toque abre o que ele respondeu, na Caixa
+    lin = pg.locator("[data-k=pr-respondeu] .pr-lin").first.bounding_box()
+    pg.mouse.click(lin["x"] + lin["width"] / 2, lin["y"] + lin["height"] / 2)
+    pg.wait_for_selector("[data-k=pr-resposta]")
+    conferir(not pequenos("[data-k=pr-resposta]"), "Ver a resposta menor que 44 px")
+    vr = pg.locator("[data-k=pr-resposta]").bounding_box()
+    pg.mouse.click(vr["x"] + vr["width"] / 2, vr["y"] + vr["height"] / 2)
+    pg.wait_for_timeout(400)
+    conferir(pg.evaluate("() => location.hash") == "#/caixa/1" and "Dúvida sobre a proposta" in pg.inner_text("main"),
+             "Ver a resposta não abriu o e-mail do Bistrô: %s" % pg.evaluate("() => location.hash"))
+    ir("#/propostas")
+    pg.wait_for_selector("[data-k=pr-nova]")
     # 3. Nova proposta: escolhe pelo nome, sem acento, e abre a tela de montar
     pg.click("[data-k=pr-nova]")
     pg.wait_for_selector("[data-k=np-q]")
