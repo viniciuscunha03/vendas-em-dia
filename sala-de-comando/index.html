@@ -1265,15 +1265,17 @@ function cartaoTarefa(ts){
   return el("article", {class:"ct"}, [
     el("button", {class:"abrir", type:"button", onclick:() => abrirTarefa(ts.id), text:t.n + ". " + t.titulo}),
     el("p", {class:"falta-ct", text:linhaTarefa(t)}),
-    parte ? el("p", {class:"aviso-ct"}, [icone("info"), el("span", {text:"O texto da tarefa diz que uma parte espera você. Abra para ver."})]) : null,
+    parte ? el("p", {class:"aviso-ct"}, [icone("info"), el("span", {text:"Pronto para o seu sim: " + partesEsperando(t) + ". O resto segue em construção."})]) : null,
     rod.length ? el("div", {class:"rodape-ct"}, rod) : null]);
 }
+function comParteParaSim(ts){ const t = tarefaDados(ts.id); return !t.pr && !ts.travada && parteEsperando(t) && !tarefaJaDecidida(t, true); }
 function vTarefas(){
   const v = document.getElementById("vista-tarefas"); v.textContent = "";
   v.appendChild(cabeca("tarefas", "Tarefas", "Da lista de melhorias. O que espera você vem primeiro."));
   const grupos = [["esperando", "Esperando você"], ["revisao", "Em revisão"], ["construcao", "Em construção"], ["afazer", "A fazer"]];
   grupos.forEach(([id, nome]) => {
-    let lista = estado.tarefas.filter(t => t.coluna === id);
+    /* supervisão do revisor (27/12): a tarefa com uma parte pronta para o sim fica em Esperando você, e não em Em construção */
+    let lista = estado.tarefas.filter(t => id === "esperando" ? t.coluna === id || comParteParaSim(t) : t.coluna === id && !comParteParaSim(t));
     // Esperando e em construção: a mais parada primeiro (usuário de teste, 11/12).
     if(id !== "afazer") lista = lista.slice().sort((a, b) => (idadeTarefa(tarefaDados(b.id)).dias || 0) - (idadeTarefa(tarefaDados(a.id)).dias || 0));
     if(!lista.length && id !== "esperando") return;
@@ -1281,7 +1283,7 @@ function vTarefas(){
     if(!lista.length) sec.appendChild(el("p", {class:"discreto", text:"Nenhuma tarefa esperando você agora."}));
     else sec.appendChild(el("div", {class:"cartoes-t"}, lista.map(cartaoTarefa)));
     // Perguntas e pedidos ficam na Visão geral: o número aqui diz isso, para não parecer outra contagem.
-    const outras = id === "esperando" ? pendencias().filter(it => !it.tarefa || tarefaDados(it.tarefa).coluna !== "esperando").length : 0;
+    const outras = id === "esperando" ? pendencias().filter(it => !it.parte && (!it.tarefa || tarefaDados(it.tarefa).coluna !== "esperando")).length : 0;
     if(outras) sec.appendChild(el("button", {type:"button", class:"link-t mais-geral", onclick:() => irPara("geral")}, [(outras === 1 ? "Mais 1 pergunta" : "Mais " + outras + " perguntas e pedidos") + " para você na Visão geral", icone("avancar")]));
     v.appendChild(sec);
   });

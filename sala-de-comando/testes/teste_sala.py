@@ -166,6 +166,12 @@ async def main():
     # Etapa 9: estado que fala em "esperando o Vini" numa tarefa de outra coluna ganha aviso no cartão
     avisos = await pg.evaluate("[...document.querySelectorAll('#vista-tarefas article.ct')].filter(a => a.querySelector('.aviso-ct')).map(a => a.querySelector('.abrir').textContent)"); print("cartões com aviso de estado:", avisos)
     assert "97. Construção com parte esperando" in avisos and not any(a.startswith("99.") or a.startswith("96.") for a in avisos), "aviso de estado esperando o Vini em outra coluna errado: %s" % avisos
+    # supervisão do revisor (27/12): a tarefa com parte pronta fica no grupo Esperando você da aba Tarefas, e uma vez só
+    gr = await pg.evaluate("Object.fromEntries([...document.querySelectorAll('#vista-tarefas section.grupo-t')].map(s => [s.querySelector('h2').id, [...s.querySelectorAll('article.ct .abrir')].map(b => b.textContent.split('.')[0])]))")
+    print("grupos da aba Tarefas:", gr)
+    assert "90" in gr.get("col-esperando", []) and "90" not in gr.get("col-construcao", []), "tarefa com parte pronta fora de Esperando você: %s" % gr
+    a90 = await pg.evaluate("[...document.querySelectorAll('#vista-tarefas article.ct')].filter(a => a.querySelector('.abrir').textContent.startsWith('90.')).map(a => a.querySelector('.aviso-ct').textContent)[0]")
+    assert a90 == "Pronto para o seu sim: Etapas 8 e 4. O resto segue em construção.", "aviso da parte pronta no cartão: %r" % a90
     # Item 12 (revisor, 10/12): o andamento da tarefa vem de quem a constrói, não da linha do revisor (2 de 2)
     await pg.evaluate("[...document.querySelectorAll('#vista-tarefas article.ct .abrir')].find(b => b.textContent.startsWith('96.')).click()"); await pg.wait_for_timeout(200)
     and96 = await pg.evaluate("(document.querySelector('#dlgTarefa .andamento .rot') || {}).textContent || ''"); print("andamento da tarefa 96:", and96)
