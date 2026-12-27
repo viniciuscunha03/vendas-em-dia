@@ -995,7 +995,11 @@ function partesEsperando(t){
   const txt = String(t.estadoOrig || "").split(/\bAntes:/i)[0], out = [];
   const re = /([^.;(]*?)\s*(?:está|estão|fica|ficam)?\s*esperando o Vini/gi; let m;
   while((m = re.exec(txt)) && out.length < 3){ const p = m[1].replace(/^\s*(?:em construção\b|e\b)\s*/i, "").trim(); if(p && p.length <= 40 && !out.includes(p)) out.push(p); }
-  return out.length ? out.join(", ").replace(/, ([^,]*)$/, " e $1") : "uma parte";
+  if(!out.length) return "uma parte";
+  /* revisor (27/12): "Etapa 8 e Etapa 4" fica "Etapas 8 e 4" */
+  const nums = out.map(p => (p.match(/^etapa\s+(\d+)$/i) || [])[1]);
+  const lista = nums.every(Boolean) ? nums : out, junta = lista.join(", ").replace(/, ([^,]*)$/, " e $1");
+  return nums.every(Boolean) ? (nums.length > 1 ? "Etapas " : "Etapa ") + junta : junta;
 }
 function parteEsperando(t){ return t.coluna !== "esperando" && t.coluna !== "entregue" && /esperando o vini/.test(String(t.estadoEscrito || "").split(/\bantes:/)[0]); }
 function pendencias(){
@@ -1007,7 +1011,7 @@ function pendencias(){
   /* Tarefa 4, etapa 36 (revisor, 26/12): tarefa em construção com uma parte esperando o Vini (como a 1) também ganha cartão;
      o sim vale para a parte que espera, e o resto segue em construção. Mesma leitura do aviso do cartão (antes de "Antes:"). */
   DADOS.tarefas.filter(t => parteEsperando(t) && !t.pr && !t.travada).forEach(t => { const ja = tarefaJaDecidida(t, true), parte = partesEsperando(t);
-    p.push({tipo:"tarefa", tarefa:t.id, t, ja, parte, titulo:"Aprovar a parte pronta: " + t.titulo, sub: ja ? "Você " + ja + " a parte pronta. Vale a partir do começo da próxima sessão." : "Pronto para o seu sim: " + parte + ". Tarefa " + t.n + ": o resto segue em construção."}); });
+    p.push({tipo:"tarefa", tarefa:t.id, t, ja, parte, titulo:"Aprovar a parte pronta: " + t.titulo, sub: ja ? "Você " + ja + " a parte pronta. Vale a partir do começo da próxima sessão." : (novidadesTarefa(t) ? novidadesTarefa(t) + " " : "") + "Pronto para o seu sim: " + parte + ". Tarefa " + t.n + ": o resto segue em construção."}); });
   DADOS.tarefas.filter(t => t.travada).forEach(t => p.push({tipo:"pergunta", agente:t.agente || "sessao", tarefa:t.id, titulo: nomeDe(t.agente || "sessao") + (t.pergunta ? " pergunta: " + t.pergunta : " está travado em " + t.titulo), sub:"Tarefa " + t.n + ".", acao:"Responder"}));
   /* O que você já decidiu sai da lista: fica só uma linha dizendo quantas a sessão ainda vai aplicar (pedido do Vini em 11/12, 13h14). */
   DADOS.jaDecididas = p.filter(it => it.ja);
@@ -1301,7 +1305,8 @@ function montarDialogo(id){
     ts.coluna === "entregue" ? el("span", {class:"entregou"}, [icone("entregue"), "Entregue" + (ts.entregueEm ? " em " + ts.entregueEm : "")]) : seloEstado(ts.travada ? {id:"travado", texto:"Travada"} : ts.coluna === "esperando" ? {id:"esperando", texto:nomeCol} : {id:"parado", texto:nomeCol}),
     t.testes.estado === "semrodar" ? null : seloTestes(t.testes)]);
   corpo.appendChild(el("div", {style:"display:grid;gap:14px"}, [meta, barraAndamento(ts.feitas, t.etapas.length), t.objetivo ? inl(el("p", {class:"discreto"}), t.objetivo) : null]));
-  const parteT = !t.pr && ts.coluna !== "esperando" && parteEsperando(t) ? partesEsperando(t) : "";  /* etapa 36: só uma parte espera */
+  /* etapa 36: só uma parte espera; já aprovada nesta Sala, a janela não pede o sim de novo (revisor, 27/12) */
+  const parteT = !t.pr && ts.coluna !== "esperando" && parteEsperando(t) && !tarefaJaDecidida(t, true) ? partesEsperando(t) : "";
   if(ts.coluna === "esperando" || t.pr || parteT){
     const erro = el("p", {class:"erro-campo", id:"erroDevolver", hidden:true, text:"Escreva o que precisa mudar para devolver."});
     const area = el("textarea", {id:"comentDevolver", "aria-describedby":"erroDevolver", placeholder:"Ex.: troque a ordem dos itens da barra"});

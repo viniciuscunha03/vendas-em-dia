@@ -487,13 +487,22 @@ async def main():
     # devolução do revisor (27/12): o cartão diz o que está pronto, e o sim da parte tem recado próprio, que não é o sim da tarefa inteira
     assert "Pronto para o seu sim: a parte 1. Tarefa 97: o resto segue em construção." in i97[0], "o cartão não diz qual parte espera: %s" % i97
     i90 = [x for x in itens if "Parte com etapas" in x]
-    assert i90 and "Pronto para o seu sim: Etapa 8 e Etapa 4. Tarefa 90:" in i90[0], "partes que esperam, do jeito da tarefa 1: %s" % i90
+    assert i90 and "Pronto para o seu sim: Etapas 8 e 4. Tarefa 90:" in i90[0], "partes que esperam, do jeito da tarefa 1: %s" % i90
     await pg.evaluate("[...document.querySelectorAll('.espera-item')].find(x => x.innerText.includes('Construção com parte esperando')).querySelector('button.primario').click()"); await pg.wait_for_timeout(800)
     rec97 = await pg.evaluate("Object.values(window.__DB).map(r => r.texto || '').filter(t => t.includes('tarefa 97'))"); print("recado da 97:", rec97)
     assert len(rec97) == 1 and rec97[0].startswith("Aprovado pelo Vini: parte pronta da tarefa 97 (Construção com parte esperando): a parte 1. O resto da tarefa segue em construção."), "recado do sim da parte: %s" % rec97
     assert not any(t.startswith("Aprovado pelo Vini: tarefa 97 ") for t in rec97), "o sim da parte virou sim da tarefa inteira"
     itens = await pg.evaluate("[...document.querySelectorAll('.espera-item .txt')].map(x => x.innerText)")
     assert not any("Construção com parte esperando" in x for x in itens), "depois do sim, o cartão da parte continua pedindo: %s" % itens
+    # revisor (27/12): a janela da tarefa com a parte já aprovada não pede o sim de novo
+    await pg.evaluate("location.hash='#tarefas'"); await pg.wait_for_timeout(300)
+    await pg.evaluate("[...document.querySelectorAll('#vista-tarefas article.ct .abrir')].find(b => b.textContent.startsWith('97.')).click()"); await pg.wait_for_timeout(200)
+    pede = await pg.evaluate("!!document.querySelector('#dlgTarefa .decisao')"); await pg.keyboard.press("Escape"); await pg.wait_for_timeout(200)
+    await pg.evaluate("[...document.querySelectorAll('#vista-tarefas article.ct .abrir')].find(b => b.textContent.startsWith('90.')).click()"); await pg.wait_for_timeout(200)
+    pede90 = await pg.evaluate("(document.querySelector('#dlgTarefa .decisao') || {}).innerText || ''"); await pg.keyboard.press("Escape"); await pg.wait_for_timeout(200)
+    await pg.evaluate("location.hash='#geral'"); await pg.wait_for_timeout(300)
+    assert not pede, "a janela da 97 pede o sim da parte já aprovada"
+    assert "Uma parte espera você: Etapas 8 e 4." in pede90 and "Aprovar a parte" in pede90, "a janela da 90 não oferece o sim da parte: %r" % pede90
     assert i92 and "Traz 2 mudanças aprovadas pelo revisor: 2 de %s/%s." % (ONTEM[8:10], ONTEM[5:7]) in i92[0], "o cartão Aprovar não diz o que traz: %s" % i92
     assert any("Tarefa de teste da Sala" in x and "Tarefa 99, esperando o seu sim." in x for x in itens), "sem registro, o cartão devia seguir com a linha de antes: %s" % itens
     await pg.click(".espera-item button:has-text('Aprovar')"); await pg.wait_for_timeout(800)
