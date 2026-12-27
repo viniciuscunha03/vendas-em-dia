@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-A98aIQ2A4unKjFYofVJtTQcxzIc9TwaMv0RAmxMgvmM='; style-src 'sha256-7cCnptIJ48c45HHNNUTt8TwveSpiChBFG5L+KI7RzmQ='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vrq4dLyNQbm8ASptdowWk4Nf10MPPyPrg9Q0msPx8i8='; style-src 'sha256-7cCnptIJ48c45HHNNUTt8TwveSpiChBFG5L+KI7RzmQ='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -9562,7 +9562,7 @@ function folhaDaProposta(x) {
   /* revisor (19/12): ir à ficha passou de 1 para 2 toques, em troca de registrar o resultado sem sair daqui */
   abrirFolha(x.nome, [el("p", { "class": "motivo", text: x.valor_rotulo + ". " + x.situacao }), el("div", { "class": "opcoes" }, [
     /* usuária de teste (27/12): ela tocava no Bistrô para ler o que ele respondeu e não achava; a resposta por e-mail abre na Caixa */
-    x.resposta_conversa_id ? opcao("Ver a resposta", "Abre o e-mail dele na Caixa, para responder", function () {
+    x.resposta_conversa_id ? opcao("Ver a resposta", "Abre o e-mail na Caixa, para responder", function () {
       fecharFolha(); location.hash = "#/caixa/" + x.resposta_conversa_id; }, { k: "pr-resposta" }) : null,
     opcao("Aceitou", "Registrar a venda com o valor final", function () { folhaAceitou(x.negocio_id, x.nome, x.valor_rotulo); }, { k: "pr-aceitou" }),
     opcao("Recusou", "Desistiu ou disse não: sai das propostas", function () { folhaRecusou(x.negocio_id, x.nome); }, { k: "pr-recusou" }),

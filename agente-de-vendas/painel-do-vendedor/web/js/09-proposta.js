@@ -381,7 +381,7 @@ function folhaDaProposta(x) {
   /* revisor (19/12): ir à ficha passou de 1 para 2 toques, em troca de registrar o resultado sem sair daqui */
   abrirFolha(x.nome, [el("p", { "class": "motivo", text: x.valor_rotulo + ". " + x.situacao }), el("div", { "class": "opcoes" }, [
     /* usuária de teste (27/12): ela tocava no Bistrô para ler o que ele respondeu e não achava; a resposta por e-mail abre na Caixa */
-    x.resposta_conversa_id ? opcao("Ver a resposta", "Abre o e-mail dele na Caixa, para responder", function () {
+    x.resposta_conversa_id ? opcao("Ver a resposta", "Abre o e-mail na Caixa, para responder", function () {
       fecharFolha(); location.hash = "#/caixa/" + x.resposta_conversa_id; }, { k: "pr-resposta" }) : null,
     opcao("Aceitou", "Registrar a venda com o valor final", function () { folhaAceitou(x.negocio_id, x.nome, x.valor_rotulo); }, { k: "pr-aceitou" }),
     opcao("Recusou", "Desistiu ou disse não: sai das propostas", function () { folhaRecusou(x.negocio_id, x.nome); }, { k: "pr-recusou" }),

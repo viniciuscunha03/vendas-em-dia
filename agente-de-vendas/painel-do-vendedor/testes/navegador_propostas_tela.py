@@ -82,6 +82,8 @@ def rodar(b, largo, falhas):
     pg.mouse.click(lin["x"] + lin["width"] / 2, lin["y"] + lin["height"] / 2)
     pg.wait_for_selector("[data-k=pr-resposta]")
     conferir(not pequenos("[data-k=pr-resposta]"), "Ver a resposta menor que 44 px")
+    # usuária de teste (27/12): "e-mail dele" na Camila; a frase não diz o gênero
+    conferir(pg.inner_text("[data-k=pr-resposta]").find(" dele ") < 0, "Ver a resposta diz dele: " + pg.inner_text("[data-k=pr-resposta]"))
     vr = pg.locator("[data-k=pr-resposta]").bounding_box()
     pg.mouse.click(vr["x"] + vr["width"] / 2, vr["y"] + vr["height"] / 2)
     pg.wait_for_timeout(400)
