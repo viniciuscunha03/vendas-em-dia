@@ -42,6 +42,11 @@ reg_hoje=[
  # C1 item 12: segundo trecho do revisor na mesma rodada (outro início) soma aos minutos
  linha("11h","revisor",4,1,1,"11:30",5,"11:25"),
  json.dumps({"data":HOJE,"rodada":"11h","agente":"revisor","tarefa":4,"etapas_concluidas":1,"etapas_total":1,"hora":"11:31","agora":"Passo 1 de revisor","testes":"3 testes novos falham sem a mudança","entregou":False,"inicio":"11:25","fim":None,"minutos":5,"travado":None}),
+ # Tarefa 4, etapa 36 (revisor, 26/12): nota da usuária vinda do registro. "Caixa" é a Caixa de entrada e conta (o diário
+ # de hoje não tem nota dela); Conexões já tem nota no diário de hoje e não conta duas vezes; a de 08/12 passou dos 7 dias
+ json.dumps({"data":HOJE,"rodada":"11h","agente":"usuario-de-teste","tarefa":14,"etapas_concluidas":None,"etapas_total":None,"hora":"11:01","agora":"Respondeu três e-mails: nota 3","testes":"","entregou":True,"inicio":"11:01","fim":"11:01","minutos":0,"travado":None,"tela":"Caixa"}),
+ json.dumps({"data":HOJE,"rodada":"11h","agente":"usuario-de-teste","tarefa":4,"etapas_concluidas":None,"etapas_total":None,"hora":"11:02","agora":"Conferiu as conexões, nota 1","testes":"","entregou":True,"inicio":"11:02","fim":"11:02","minutos":0,"travado":None,"tela":"Conexões"}),
+ json.dumps({"data":"2026-12-08","rodada":"11h","agente":"usuario-de-teste","tarefa":10,"etapas_concluidas":None,"etapas_total":None,"hora":"11:03","agora":"Funil antigo, nota 1","testes":"","entregou":True,"inicio":"11:03","fim":"11:03","minutos":0,"travado":None,"tela":"Funil"}),
  # C1: vendedora numa rodada que já passou, sem fim: não pode aparecer Trabalhando
  linha("11h","usuario-de-teste",14,0,2,"11:06",2,"11:06"),
  # Devolução do revisor (16h29): só é falha "FAILED" ou número maior que zero antes de falha/erro
@@ -182,7 +187,7 @@ async def main():
     assert "Pergunta de quatro dias atrás?" in await pg.inner_text("#vista-geral"), "pergunta aberta no diário de 4 dias atrás sumiu da Visão geral"
     await pg.evaluate("location.hash='#gestao'"); await pg.wait_for_timeout(300)
     q3 = await pg.evaluate("[...document.querySelectorAll('#vista-gestao .qual-it')].map(li => li.innerText).find(x => /entendi sem pensar/.test(x)) || ''")
-    assert "3 testes" in q3, "nota da vendedora do diário de 4 dias atrás não entrou na Qualidade: %s" % q3
+    assert "4 testes" in q3, "nota da vendedora do diário de 4 dias atrás não entrou na Qualidade (com a do registro, 4): %s" % q3
     # Cenários: só quando o Vini pede
     await pg.evaluate("location.hash='#geral'"); await pg.wait_for_timeout(300)
     assert "Proposta da descoberta de 08/12" in await pg.inner_text("#vista-geral"), "proposta da descoberta sumiu dos documentos"
@@ -232,7 +237,8 @@ async def main():
     qual = await pg.evaluate("Object.fromEntries([...document.querySelectorAll('#vista-gestao .qual-it')].map(li => [li.querySelector('h3').textContent, li.innerText.replace(/\\n/g,' | ')]))"); print("qualidade:", qual)
     assert "1 hoje, 1 nos últimos 7 dias" in qual.get("Devoluções do revisor",""), "devoluções do revisor erradas: %s" % qual
     nota = [v for k,v in qual.items() if "entendi sem pensar" in k]
-    assert nota and "Média 4,0 de 5" in nota[0] and "3 testes" in nota[0], "nota média da vendedora errada (Conexões 5, Números 3 e Funil 4 de 4 dias atrás): %s" % nota
+    assert nota and "Média 3,8 de 5" in nota[0] and "4 testes" in nota[0], "nota média da vendedora errada (Conexões 5, Números 3, Funil 4 de 4 dias atrás e Caixa 3 do registro): %s" % nota
+    assert "Nota da vendedora: 3 (teste de" in ges["Caixa de entrada"], "nota da usuária vinda do registro não aparece na tela: " + ges["Caixa de entrada"]
     # Tarefa 4, etapa 13 (revisor, 15/12): a linha de nota que a Sala não entende aparece, em vez de sumir da média
     assert "2 linhas de nota do diário não entendidas, fora da média, a conferir: “Início, Agenda e Números" in nota[0], "a Sala não avisou da nota não entendida: %s" % nota
     th = qual.get("Testes hoje","")
@@ -473,6 +479,10 @@ async def main():
     await pg.evaluate("location.hash='#geral'"); await pg.wait_for_timeout(500)
     itens = await pg.evaluate("[...document.querySelectorAll('.espera-item .txt')].map(x => x.innerText)")
     i92 = [x for x in itens if "Esperando com resto" in x]; print("cartão Aprovar da 92:", i92)
+    # Tarefa 4, etapa 36 (revisor, 26/12): em construção com uma parte esperando o Vini ganha cartão; "Antes: esperando" não
+    i97 = [x for x in itens if "Construção com parte esperando" in x]; print("cartão da 97:", i97)
+    assert i97 and i97[0].startswith("Aprovar a parte pronta: ") and "Tarefa 97: o resto segue em construção." in i97[0], "tarefa com parte esperando sem cartão: %s" % itens
+    assert not any("Construção com histórico" in x for x in itens), "tarefa que esperou antes ganhou cartão: %s" % itens
     assert i92 and "Traz 2 mudanças aprovadas pelo revisor: 2 de %s/%s." % (ONTEM[8:10], ONTEM[5:7]) in i92[0], "o cartão Aprovar não diz o que traz: %s" % i92
     assert any("Tarefa de teste da Sala" in x and "Tarefa 99, esperando o seu sim." in x for x in itens), "sem registro, o cartão devia seguir com a linha de antes: %s" % itens
     await pg.click(".espera-item button:has-text('Aprovar')"); await pg.wait_for_timeout(800)

@@ -981,12 +981,19 @@ function novidadesTarefa(t){
   if(resto.length) partes.push(resto.reduce((s, d) => s + porDia[d], 0) + " antes, desde " + fmtData(resto[resto.length - 1]));
   return (total === 1 ? "Traz 1 mudança aprovada pelo revisor: " : "Traz " + total + " mudanças aprovadas pelo revisor: ") + partes.join(", ") + ".";
 }
+/* O texto do estado diz que uma parte espera o Vini, mas a tarefa está em construção, em revisão ou a fazer (o que vem
+   depois de "Antes:" é histórico) */
+function parteEsperando(t){ return t.coluna !== "esperando" && t.coluna !== "entregue" && /esperando o vini/.test(String(t.estadoEscrito || "").split(/\bantes:/)[0]); }
 function pendencias(){
   const p = DADOS.decisoes.map(d => ({tipo:"decisao", d, titulo:d.pergunta, sub:"Recomendamos: " + d.recomenda}));
   DADOS.prs.forEach(pr => { const t = DADOS.tarefas.find(x => x.pr === pr); const ja = prJaDecidido(pr);
     p.push({tipo:"pr", tarefa: t ? t.id : null, pr, ja, titulo:"Aprovar: " + (t ? t.titulo : pr.title), sub: ja ? "Você " + ja + ". Vale a partir do começo da próxima sessão." : "Pedido de aprovação #" + pr.number + ". Aprovar junta a entrega ao principal."}); });
   DADOS.tarefas.filter(t => t.coluna === "esperando" && !t.pr && !t.travada).forEach(t => { const ja = tarefaJaDecidida(t);
     p.push({tipo:"tarefa", tarefa:t.id, t, ja, titulo:"Aprovar: " + t.titulo, sub: ja ? "Você " + ja + ". Vale a partir do começo da próxima sessão." : novidadesTarefa(t) || "Tarefa " + t.n + ", esperando o seu sim."}); });
+  /* Tarefa 4, etapa 36 (revisor, 26/12): tarefa em construção com uma parte esperando o Vini (como a 1) também ganha cartão;
+     o sim vale para a parte que espera, e o resto segue em construção. Mesma leitura do aviso do cartão (antes de "Antes:"). */
+  DADOS.tarefas.filter(t => parteEsperando(t) && !t.pr && !t.travada).forEach(t => { const ja = tarefaJaDecidida(t);
+    p.push({tipo:"tarefa", tarefa:t.id, t, ja, titulo:"Aprovar a parte pronta: " + t.titulo, sub: ja ? "Você " + ja + ". Vale a partir do começo da próxima sessão." : (novidadesTarefa(t) ? novidadesTarefa(t) + " " : "") + "Tarefa " + t.n + ": o resto segue em construção."}); });
   DADOS.tarefas.filter(t => t.travada).forEach(t => p.push({tipo:"pergunta", agente:t.agente || "sessao", tarefa:t.id, titulo: nomeDe(t.agente || "sessao") + (t.pergunta ? " pergunta: " + t.pergunta : " está travado em " + t.titulo), sub:"Tarefa " + t.n + ".", acao:"Responder"}));
   /* O que você já decidiu sai da lista: fica só uma linha dizendo quantas a sessão ainda vai aplicar (pedido do Vini em 11/12, 13h14). */
   DADOS.jaDecididas = p.filter(it => it.ja);
@@ -1235,7 +1242,7 @@ function cartaoTarefa(ts){
   if(t.testes.estado === "falhando" && ts.coluna !== "afazer") rod.push(seloTestes(t.testes));
   if(ts.travada) rod.push(seloEstado({id:"travado", texto:"Travada"}));
   // Etapa 9 (revisor, 09/12 21h): o estado escrito também fala em "esperando o Vini", mas a tarefa está em outra coluna.
-  const parte = ts.coluna !== "esperando" && ts.coluna !== "entregue" && /esperando o vini/.test(String(t.estadoEscrito || "").split(/\bantes:/)[0]);
+  const parte = parteEsperando({coluna:ts.coluna, estadoEscrito:t.estadoEscrito});
   return el("article", {class:"ct"}, [
     el("button", {class:"abrir", type:"button", onclick:() => abrirTarefa(ts.id), text:t.n + ". " + t.titulo}),
     el("p", {class:"falta-ct", text:linhaTarefa(t)}),
@@ -1493,7 +1500,16 @@ function notasVendedora(){
     const tela = TELAS.map(t => t[0]).find(n => nomeSemAcento(n) === nomeSemAcento(m[1].replace(/\s+/g, " ")));
     if(tela) out.push({tela, nota:+m[2], dia});
   }));
-  return out;
+  /* Tarefa 4, etapa 36 (revisor, 26/12): a nota também vem do registro (linha da usuária de teste com tela e "nota N"), quando
+     o diário daquele dia não traz nota para aquela tela (o mesmo teste não conta duas vezes) */
+  const doDiario = new Set(out.map(x => x.dia + "|" + x.tela)), desde = iso(new Date(new Date(HOJE + "T12:00:00").getTime() - 6 * 864e5));  /* últimos 7 dias, como o diário */
+  (DADOS.registroBruto || []).forEach(r => {
+    const m = String(r.agora || "").match(/\bnota\s+([1-5])\b/i), dia = String(r.data || "");
+    const tela = nomeTela(String(r.tela || ""));
+    if(r.agente !== "usuario-de-teste" || !m || !tela || !/^\d{4}-\d{2}-\d{2}$/.test(dia) || dia < desde || dia > HOJE || doDiario.has(dia + "|" + tela)) return;
+    out.push({tela, nota:+m[1], dia, doRegistro:true});
+  });
+  return out.sort((a, b) => a.dia.localeCompare(b.dia));
 }
 /* Falha quando o texto diz FAILED, falhou, falharam ou falhando (sem zero na frente), ou um número maior que zero logo antes de falha/erro ("2 falhando", "1 erro").
    "3 testes novos falham sem a mudança", "0 falhas" e "sem erros" não são falha. "teste_sala falhou" é, mesmo com "OK" na frase
