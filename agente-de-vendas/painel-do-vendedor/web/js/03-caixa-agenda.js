@@ -44,8 +44,10 @@ function conversaEnviada(c, proxima, celular) {
   var prox = proxima ? link(["Abrir a próxima: " + nomeProx, icone("seta", 18)], "#/caixa/" + proxima.id, { "class": "bt quieto", k: "conv-proxima" })
     : el("p", { "class": "nota", text: "Nada mais esperando resposta." });
   /* usuária de teste (15/12): no celular o aviso preto tapava o Abrir a próxima por 7 segundos; aqui ele entra na tela, por
-     último, para o texto dele ficar onde estava o Enviar (o segundo de dois toques seguidos não abre nem manda nada) */
-  var aviso = celular ? avisoNoFluxo(": " + CX.enviada.nome, "conv-aviso") : null;
+     último, para o texto dele ficar onde estava o Enviar (o segundo de dois toques seguidos não abre nem manda nada).
+     Usuária de teste (idade 3, 27/12): no computador o aviso flutuante cobria o Abrir a próxima e a pergunta do passo em
+     telas de 600 a 800 px de altura; vale o mesmo aviso na tela em toda largura */
+  var aviso = avisoNoFluxo(": " + CX.enviada.nome, "conv-aviso", true);
   /* usuária de teste (17/12): respondeu a Loja Ninho e no dia seguinte foi cobrada do retorno que era aquele e-mail */
   var env = CX.enviada, pergunta = env.passo ? el("div", { "class": "cumprir-junto", k: "conv-passo", role: "group", "aria-label": "O próximo passo está feito?" }, [
     el("p", null, ["Esta resposta cumpre o próximo passo? ", el("b", { text: env.passo })]),
@@ -53,6 +55,12 @@ function conversaEnviada(c, proxima, celular) {
       var de = env.passo; env.passo = "";
       agir("POST", "/api/clientes/" + c.cliente.id + "/proximo", { feito: true, de: de }).catch(function () { atualizar(); });
     }), botao("Ainda não", { "class": "bt quieto pequeno", k: "conv-passo-nao" }, function () { env.passo = ""; atualizar(); })])]) : null;
+  /* no computador de tela baixa o Abrir a próxima ficava abaixo da dobra depois do Enviar: a página sobe o que falta */
+  if (!celular) requestAnimationFrame(function () {
+    var b = document.querySelector("[data-k=conv-enviada]");
+    var falta = b ? b.getBoundingClientRect().bottom - window.innerHeight + 16 : 0;
+    if (falta > 0) window.scrollBy(0, falta);
+  });
   return el("div", { "class": "compor enviada" + (celular ? " compor-preso" : ""), k: "conv-enviada" }, aviso ? [pergunta, prox, aviso] : [
     el("p", { "class": "enviada-tx", role: "status" }, [icone("check", 18), el("span", { text: "Resposta enviada para " + CX.enviada.nome + "." })]), pergunta, prox]);
 }

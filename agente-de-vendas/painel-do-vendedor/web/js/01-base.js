@@ -187,13 +187,15 @@ var TORRADA_T = null;
    Rodada das 10h de 11/12 (vendedora, 10h08): no computador (1280 px) ele cobria o topo de "Por que falar hoje";
    agora fica no quadro também no computador. */
 var TORRADA_FLUXO = null;
-function avisoNoFluxo(prefixo, k) {
+function avisoNoFluxo(prefixo, k, longo) {
   var t = document.getElementById("torrada");
   /* usuária de teste (14/12, 10h15): o aviso do Confirmar tudo começa por "Reunião registrada" e traz o Levado para a
      ficha no meio; ficava flutuando sobre o quadro no computador */
   if (t && !t.hidden && t.textContent.indexOf(prefixo) !== -1) {
     var sp = t.querySelector("span");
-    TORRADA_FLUXO = { texto: sp ? sp.textContent : t.textContent, desfazer: !!t.querySelector("[data-k=desfazer]"), ate: Date.now() + 7000 };
+    /* com "longo", o Desfazer fica o mesmo tempo que ficaria no aviso flutuante (o do Enviar da Caixa, 27/12); sem ele, 7 s */
+    var txt = sp ? sp.textContent : t.textContent, comD = !!t.querySelector("[data-k=desfazer]");
+    TORRADA_FLUXO = { texto: txt, desfazer: comD, ate: longo ? TORRADA_DESDE + duracaoAviso(txt, comD) : Date.now() + 7000 };
     t.hidden = true; clearTimeout(TORRADA_T);
   }
   var a = TORRADA_FLUXO;
@@ -250,8 +252,11 @@ function avisar(texto, comDesfazer) {
   t.hidden = false;
   subirTorrada();
   clearTimeout(TORRADA_T);
-  /* aviso longo fica mais (usuária de teste e revisor, 22/12): uns 70 ms por letra, até 15 segundos */
-  TORRADA_T = setTimeout(function () { t.hidden = true; proximaDica(); }, Math.min(15000, Math.max(comDesfazer ? 7000 : 4000, String(texto || "").length * 70)));
+  TORRADA_T = setTimeout(function () { t.hidden = true; proximaDica(); }, duracaoAviso(texto, comDesfazer));
+}
+/* aviso longo fica mais (usuária de teste e revisor, 22/12): uns 70 ms por letra, até 15 segundos */
+function duracaoAviso(texto, comDesfazer) {
+  return Math.min(15000, Math.max(comDesfazer ? 7000 : 4000, String(texto || "").length * 70));
 }
 
 /* ------------------------------------------------------------------ folha (diálogo nativo) */
