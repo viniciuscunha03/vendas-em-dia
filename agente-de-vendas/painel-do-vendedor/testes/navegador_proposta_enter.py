@@ -107,6 +107,19 @@ def rodar(b, largo, falhas):
     pg.wait_for_timeout(200)
     if pg.get_attribute(QTD, "aria-invalid") == "true" or pg.locator("[data-k=pt-erro]").is_visible():
         falhas.append("%s: com a quantidade corrigida, a marca ou o aviso continuam" % nome)
+    # 3. erro do frete (sobra do revisor, 27/12): marcado ao guardar; com um valor certo, a marca e o aviso saem enquanto ela digita
+    toque("[data-k=pt-frete]")
+    pg.keyboard.press("Control+A")
+    pg.keyboard.type("abc")
+    toque("[data-k=pt-guardar]")
+    pg.wait_for_timeout(1200)
+    if pg.get_attribute("[data-k=pt-frete]", "aria-invalid") != "true" or not pg.evaluate(VISIVEL, "[data-k=pt-erro]"):
+        falhas.append("%s: frete errado ao guardar não ficou marcado ou o aviso não está à vista" % nome)
+    pg.keyboard.press("Control+A")
+    pg.keyboard.type("12")
+    pg.wait_for_timeout(900)
+    if pg.get_attribute("[data-k=pt-frete]", "aria-invalid") == "true" or pg.locator("[data-k=pt-erro]").is_visible():
+        falhas.append("%s: com o frete corrigido, a marca ou o aviso continuam" % nome)
     falhas += ["%s: erro na página: %s" % (nome, e) for e in erros if "400" not in e] + ["%s: requisição para fora: %s" % (nome, u) for u in fora]
     c.close()
 

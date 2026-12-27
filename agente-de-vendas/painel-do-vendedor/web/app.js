@@ -4282,6 +4282,12 @@ function ptErroComProduto() {
   var erradas = PT.itens.filter(ptQtdErrada);
   return erradas.length === 1 ? PT.erro.replace(/^Quantidade inválida/, "Quantidade inválida em " + erradas[0].produto) : PT.erro;
 }
+/* tira a marca do campo e, sem outro campo marcado, esconde o aviso do pé (a conta confere de novo ao sair ou guardar) */
+function ptTirarMarca(campo) {
+  campo.removeAttribute("aria-invalid"); campo.removeAttribute("aria-describedby");
+  var e = document.getElementById("pt-erro");
+  if (e && !document.querySelector(".pt-main [aria-invalid=true]")) e.hidden = true;
+}
 function ptFreteErrado() { return /^(Valor|Frete)/.test(PT.erro || ""); }
 /* depois do Guardar com erro, o cursor vai ao campo errado, no meio da tela (no celular, acima do pé) */
 function ptIrAoErro() {
@@ -4323,9 +4329,7 @@ function linhaItemProposta(it, i) {
      sai na hora; sem nenhum campo marcado, o aviso também (a conta e o servidor conferem de novo ao sair ou guardar) */
   qtd.addEventListener("input", function () {
     if (qtd.getAttribute("aria-invalid") !== "true" || ptQtdErrada({ quantidade: qtd.value })) return;
-    qtd.removeAttribute("aria-invalid"); qtd.removeAttribute("aria-describedby");
-    var e = document.getElementById("pt-erro");
-    if (e && !document.querySelector(".pt-qtd[aria-invalid=true]")) e.hidden = true;
+    ptTirarMarca(qtd);
   });
   qtd.addEventListener("change", function () { PT.itens[i].quantidade = qtd.value.trim(); PT.mudou = true; ptRefazer(ptRecalcular); });
   var sem = conta && conta.preco == null;
@@ -4369,6 +4373,8 @@ function telaProposta(f) {
         var tot = document.querySelector("[data-k=pt-total]"), fr = document.querySelector("[data-k=pt-frete-valor]");
         if (tot) tot.textContent = c.total_rotulo || "";
         if (fr) fr.textContent = c.frete_rotulo || "";
+        /* revisor (27/12): como na quantidade, o frete certo tira a marca na hora */
+        if (frete.getAttribute("aria-invalid") === "true") ptTirarMarca(frete);
       }, function () {});
     }, 300);
   });
