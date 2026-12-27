@@ -957,11 +957,17 @@ async function decidirPR(pr, aprovado, comentario, botao){
   try{ await gravarRecado("sessao", txt); avisar(aprovado ? "Aprovado. A sessão aplica na próxima sessão." : "Devolvido. A sessão recebe na próxima sessão."); await atualizar(); return true; }
   catch(e){ avisar("Não consegui gravar: " + motivo(e) + ". Tente de novo."); if(botao) botao.disabled = false; return false; }
 }
-function tarefaJaDecidida(t){ const x = DADOS.recadosPendentesTexto || ""; const n = "tarefa " + t.n + " ";
-  return x.includes("Aprovado pelo Vini: " + n) ? "aprovou" : x.includes("Sobre a tarefa " + t.n + ": Devolvido") ? "devolveu" : ""; }
-async function aprovarTarefa(t, botao){
+function tarefaJaDecidida(t, parte){ const x = DADOS.recadosPendentesTexto || ""; const n = "tarefa " + t.n + " ";
+  return x.includes("Aprovado pelo Vini: " + (parte ? "parte pronta da " : "") + n) ? "aprovou" : x.includes("Sobre a tarefa " + t.n + ": Devolvido") ? "devolveu" : ""; }
+/* Tarefa 4, etapa 36 (devolução do revisor, 27/12): o sim de uma parte tem recado próprio, que diz qual parte e que o resto
+   segue; ele não começa por "Aprovado pelo Vini: tarefa N", que é o sim da tarefa inteira */
+function recadoAprovar(t, parte){
+  return parte ? "Aprovado pelo Vini: parte pronta da tarefa " + t.n + " (" + t.titulo + "): " + parte + ". O resto da tarefa segue em construção. Sessão: aplique o sim só a essa parte e tire dela o \u201cesperando o Vini\u201d no estado."
+    : "Aprovado pelo Vini: tarefa " + t.n + " (" + t.titulo + "). Sessão: aplique a aprovação na próxima sessão.";
+}
+async function aprovarTarefa(t, botao, parte){
   if(botao) botao.disabled = true;
-  try{ await gravarRecado("sessao", "Aprovado pelo Vini: tarefa " + t.n + " (" + t.titulo + "). Sessão: aplique a aprovação na próxima sessão."); avisar("Aprovada. Vale a partir do começo da próxima sessão."); await atualizar(); return true; }
+  try{ await gravarRecado("sessao", recadoAprovar(t, parte)); avisar((parte ? "Parte aprovada: " + parte + ". O resto segue em construção." : "Aprovada.") + " Vale a partir do começo da próxima sessão."); await atualizar(); return true; }
   catch(e){ avisar("Não consegui gravar: " + motivo(e) + ". Tente de novo."); if(botao) botao.disabled = false; return false; }
 }
 /* Tarefa 4, etapa 29 (revisor, 20/12): o cartão Aprovar diz o que traz e desde quando. Conta as mudanças que o revisor aprovou
@@ -983,6 +989,14 @@ function novidadesTarefa(t){
 }
 /* O texto do estado diz que uma parte espera o Vini, mas a tarefa está em construção, em revisão ou a fazer (o que vem
    depois de "Antes:" é histórico) */
+/* O que espera o Vini, nas palavras do estado: o trecho antes de "esperando o Vini", até o começo da frase ou do parêntese
+   ("Etapa 8 esperando o Vini (...)" dá "Etapa 8"). Até 3 partes; sem trecho que sirva, "uma parte". */
+function partesEsperando(t){
+  const txt = String(t.estadoOrig || "").split(/\bAntes:/i)[0], out = [];
+  const re = /([^.;(]*?)\s*(?:está|estão|fica|ficam)?\s*esperando o Vini/gi; let m;
+  while((m = re.exec(txt)) && out.length < 3){ const p = m[1].replace(/^\s*(?:em construção\b|e\b)\s*/i, "").trim(); if(p && p.length <= 40 && !out.includes(p)) out.push(p); }
+  return out.length ? out.join(", ").replace(/, ([^,]*)$/, " e $1") : "uma parte";
+}
 function parteEsperando(t){ return t.coluna !== "esperando" && t.coluna !== "entregue" && /esperando o vini/.test(String(t.estadoEscrito || "").split(/\bantes:/)[0]); }
 function pendencias(){
   const p = DADOS.decisoes.map(d => ({tipo:"decisao", d, titulo:d.pergunta, sub:"Recomendamos: " + d.recomenda}));
@@ -992,8 +1006,8 @@ function pendencias(){
     p.push({tipo:"tarefa", tarefa:t.id, t, ja, titulo:"Aprovar: " + t.titulo, sub: ja ? "Você " + ja + ". Vale a partir do começo da próxima sessão." : novidadesTarefa(t) || "Tarefa " + t.n + ", esperando o seu sim."}); });
   /* Tarefa 4, etapa 36 (revisor, 26/12): tarefa em construção com uma parte esperando o Vini (como a 1) também ganha cartão;
      o sim vale para a parte que espera, e o resto segue em construção. Mesma leitura do aviso do cartão (antes de "Antes:"). */
-  DADOS.tarefas.filter(t => parteEsperando(t) && !t.pr && !t.travada).forEach(t => { const ja = tarefaJaDecidida(t);
-    p.push({tipo:"tarefa", tarefa:t.id, t, ja, titulo:"Aprovar a parte pronta: " + t.titulo, sub: ja ? "Você " + ja + ". Vale a partir do começo da próxima sessão." : (novidadesTarefa(t) ? novidadesTarefa(t) + " " : "") + "Tarefa " + t.n + ": o resto segue em construção."}); });
+  DADOS.tarefas.filter(t => parteEsperando(t) && !t.pr && !t.travada).forEach(t => { const ja = tarefaJaDecidida(t, true), parte = partesEsperando(t);
+    p.push({tipo:"tarefa", tarefa:t.id, t, ja, parte, titulo:"Aprovar a parte pronta: " + t.titulo, sub: ja ? "Você " + ja + " a parte pronta. Vale a partir do começo da próxima sessão." : "Pronto para o seu sim: " + parte + ". Tarefa " + t.n + ": o resto segue em construção."}); });
   DADOS.tarefas.filter(t => t.travada).forEach(t => p.push({tipo:"pergunta", agente:t.agente || "sessao", tarefa:t.id, titulo: nomeDe(t.agente || "sessao") + (t.pergunta ? " pergunta: " + t.pergunta : " está travado em " + t.titulo), sub:"Tarefa " + t.n + ".", acao:"Responder"}));
   /* O que você já decidiu sai da lista: fica só uma linha dizendo quantas a sessão ainda vai aplicar (pedido do Vini em 11/12, 13h14). */
   DADOS.jaDecididas = p.filter(it => it.ja);
@@ -1097,7 +1111,7 @@ function vGeral(){
     el("span", {class:"ic-wrap"}, [icone("esperando")]),
     el("div", {class:"txt"}, [el("strong", {text:it.titulo}), el("span", {text:it.sub})]),
     it.ja ? el("span", {class:"discreto", text: it.ja === "aprovou" ? "Aprovada" : "Devolvida"}) : el("div", {class:"botoes"}, [
-      el("button", {class:"btn primario", type:"button", onclick:(ev) => aprovarTarefa(it.t, ev.currentTarget)}, [icone("check"), "Aprovar"]),
+      el("button", {class:"btn primario", type:"button", onclick:(ev) => aprovarTarefa(it.t, ev.currentTarget, it.parte)}, [icone("check"), "Aprovar"]),
       el("button", {class:"btn", type:"button", onclick:() => abrirTarefa(it.tarefa), text:"Ver ou devolver"})
     ])
   ]) : it.tipo === "pr" ? el("div", {class:"espera-item"}, [
@@ -1287,14 +1301,15 @@ function montarDialogo(id){
     ts.coluna === "entregue" ? el("span", {class:"entregou"}, [icone("entregue"), "Entregue" + (ts.entregueEm ? " em " + ts.entregueEm : "")]) : seloEstado(ts.travada ? {id:"travado", texto:"Travada"} : ts.coluna === "esperando" ? {id:"esperando", texto:nomeCol} : {id:"parado", texto:nomeCol}),
     t.testes.estado === "semrodar" ? null : seloTestes(t.testes)]);
   corpo.appendChild(el("div", {style:"display:grid;gap:14px"}, [meta, barraAndamento(ts.feitas, t.etapas.length), t.objetivo ? inl(el("p", {class:"discreto"}), t.objetivo) : null]));
-  if(ts.coluna === "esperando" || t.pr){
+  const parteT = !t.pr && ts.coluna !== "esperando" && parteEsperando(t) ? partesEsperando(t) : "";  /* etapa 36: só uma parte espera */
+  if(ts.coluna === "esperando" || t.pr || parteT){
     const erro = el("p", {class:"erro-campo", id:"erroDevolver", hidden:true, text:"Escreva o que precisa mudar para devolver."});
     const area = el("textarea", {id:"comentDevolver", "aria-describedby":"erroDevolver", placeholder:"Ex.: troque a ordem dos itens da barra"});
     corpo.appendChild(el("div", {class:"decisao", role:"region", "aria-label":"Sua decisão"}, [
-      el("p", {}, [el("strong", {text:"Sua decisão. "}), t.pr ? "Aprovar junta a entrega ao principal: a sessão aplica no início da próxima sessão." : "Esta tarefa está marcada como esperando você."]),
+      el("p", {}, [el("strong", {text:"Sua decisão. "}), t.pr ? "Aprovar junta a entrega ao principal: a sessão aplica no início da próxima sessão." : parteT ? "Uma parte espera você: " + parteT + ". Aprovar vale só para ela; o resto segue em construção." : "Esta tarefa está marcada como esperando você."]),
       el("div", {}, [el("label", {class:"rot", for:"comentDevolver", text:"Para devolver, diga o que muda"}), area, erro]),
       el("div", {class:"botoes"}, [
-        el("button", {class:"btn primario", type:"button", onclick:async (ev) => { if(await (t.pr ? decidirPR(t.pr, true, "", ev.currentTarget) : aprovarTarefa(t, ev.currentTarget))) fecharTarefa(); }}, [icone("check"), "Aprovar"]),
+        el("button", {class:"btn primario", type:"button", onclick:async (ev) => { if(await (t.pr ? decidirPR(t.pr, true, "", ev.currentTarget) : aprovarTarefa(t, ev.currentTarget, parteT || undefined))) fecharTarefa(); }}, [icone("check"), parteT ? "Aprovar a parte" : "Aprovar"]),
         el("button", {class:"btn", type:"button", onclick:async (ev) => { const txt = area.value.trim(); if(!txt){ erro.hidden = false; area.focus(); return; } ev.currentTarget.disabled = true;
           try{ if(t.pr){ if(await decidirPR(t.pr, false, "Sobre a tarefa " + t.n + ": " + txt)) fecharTarefa(); return; } await gravarRecado(t.agente || "sessao", "Sobre a tarefa " + t.n + ": Devolvido. " + txt); avisar("Devolvida. " + nomeDe(t.agente || "sessao") + " recebe na próxima sessão."); fecharTarefa(); atualizar(); }catch(e){ avisar("Não consegui gravar no repositório: " + motivo(e) + ". Tente de novo."); ev.currentTarget.disabled = false; } }}, [icone("voltar"), "Devolver com comentário"])
       ])

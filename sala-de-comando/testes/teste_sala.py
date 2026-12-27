@@ -16,6 +16,7 @@ lista=lista.replace("### 14. ","### 14x. ",1)+("\n### 14. Redesenho de teste\n- 
  "- Telas com mudança nova esperando o Vini: Números do mês, Conexões.\n"
  "- Rodada de teste: nota da vendedora para Agenda: 4\n"
  "\n### 97. Construção com parte esperando\n- Agente: sessao\n- Estado: em construção (a parte 1 está esperando o Vini)\n- Objetivo: teste.\n"
+ "\n### 90. Parte com etapas\n- Agente: sessao\n- Estado: em construção. Etapa 8 esperando o Vini (21/12, aprovada). Etapa 4 esperando o Vini (20/12). Antes: etapa 2 esperando o Vini.\n- Objetivo: teste.\n"
  "\n### 91. Etapas marcadas na lista\n- Agente: sessao\n- Estado: em construção.\n- Objetivo: teste.\n- Etapas (escritas em 18/12):\n  1. Primeira (feito 18/12: pronta)\n  2. Segunda, em partes. Falta: o resto\n  3. Terceira: feita em 17/12\n"
  "\n### 96. Construção com histórico\n- Agente: sessao\n- Estado: em construção (falta a etapa 2). Antes: esperando o Vini na etapa 1.\n- Objetivo: teste.\n"
  "\n### 95. Faltas com espera\n- Agente: sessao\n- Estado: em construção desde 08/12. Faltam as etapas 5 e 7; a 12 (feita em 08/12) espera o revisor. Etapas 4 e 6 aprovadas.\n- Objetivo: teste.\n"
@@ -483,6 +484,16 @@ async def main():
     i97 = [x for x in itens if "Construção com parte esperando" in x]; print("cartão da 97:", i97)
     assert i97 and i97[0].startswith("Aprovar a parte pronta: ") and "Tarefa 97: o resto segue em construção." in i97[0], "tarefa com parte esperando sem cartão: %s" % itens
     assert not any("Construção com histórico" in x for x in itens), "tarefa que esperou antes ganhou cartão: %s" % itens
+    # devolução do revisor (27/12): o cartão diz o que está pronto, e o sim da parte tem recado próprio, que não é o sim da tarefa inteira
+    assert "Pronto para o seu sim: a parte 1. Tarefa 97: o resto segue em construção." in i97[0], "o cartão não diz qual parte espera: %s" % i97
+    i90 = [x for x in itens if "Parte com etapas" in x]
+    assert i90 and "Pronto para o seu sim: Etapa 8 e Etapa 4. Tarefa 90:" in i90[0], "partes que esperam, do jeito da tarefa 1: %s" % i90
+    await pg.evaluate("[...document.querySelectorAll('.espera-item')].find(x => x.innerText.includes('Construção com parte esperando')).querySelector('button.primario').click()"); await pg.wait_for_timeout(800)
+    rec97 = await pg.evaluate("Object.values(window.__DB).map(r => r.texto || '').filter(t => t.includes('tarefa 97'))"); print("recado da 97:", rec97)
+    assert len(rec97) == 1 and rec97[0].startswith("Aprovado pelo Vini: parte pronta da tarefa 97 (Construção com parte esperando): a parte 1. O resto da tarefa segue em construção."), "recado do sim da parte: %s" % rec97
+    assert not any(t.startswith("Aprovado pelo Vini: tarefa 97 ") for t in rec97), "o sim da parte virou sim da tarefa inteira"
+    itens = await pg.evaluate("[...document.querySelectorAll('.espera-item .txt')].map(x => x.innerText)")
+    assert not any("Construção com parte esperando" in x for x in itens), "depois do sim, o cartão da parte continua pedindo: %s" % itens
     assert i92 and "Traz 2 mudanças aprovadas pelo revisor: 2 de %s/%s." % (ONTEM[8:10], ONTEM[5:7]) in i92[0], "o cartão Aprovar não diz o que traz: %s" % i92
     assert any("Tarefa de teste da Sala" in x and "Tarefa 99, esperando o seu sim." in x for x in itens), "sem registro, o cartão devia seguir com a linha de antes: %s" % itens
     await pg.click(".espera-item button:has-text('Aprovar')"); await pg.wait_for_timeout(800)
