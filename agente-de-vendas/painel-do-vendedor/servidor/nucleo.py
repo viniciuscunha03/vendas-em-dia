@@ -2026,7 +2026,7 @@ class Painel(Reunioes):
                 enviada = n["titulo"] + ". " + enviada
             resposta = self.respondeu_em(cid, self._desde_da_proposta(cid, n))
             if resposta:  # usuária de teste (24/12): "respondeu depois" não dizia quando
-                situacao, grupo = enviada + ". O cliente respondeu " + u.rotulo_resposta(resposta, hoje), respondeu
+                situacao, grupo = enviada + ". Respondeu\u00a0" + u.rotulo_resposta(resposta, hoje), respondeu
             elif antiga:
                 # usuária de teste (22/12): as duas podem ter a mesma data; o valor diz qual é a cobrada
                 situacao = enviada + ". Tarefas cobra só a outra, de " + u.dinheiro(cobrada["valor"])

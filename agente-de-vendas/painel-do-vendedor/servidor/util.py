@@ -122,11 +122,11 @@ def rotulo_quando(q, hoje):
 
 
 def rotulo_resposta(q, hoje):
-    """Quando o cliente respondeu, para seguir "O cliente respondeu": "hoje às 10:30", "hoje", "ontem" ou "em 15/12"."""
+    """Quando o cliente respondeu, para seguir "Respondeu": "hoje, 10:30", "ontem, 18:40" (a hora desempata quem respondeu
+    antes) ou "em 15/12". Curto para caber numa linha no celular (revisor, 27/12)."""
     n = dias_entre(q[:10], hoje)
-    if n == 0:
-        return "hoje às " + q[11:16] if len(q) >= 16 else "hoje"
-    return "ontem" if n == 1 else "em " + ddmm(q)
+    hora = ",\u00a0" + q[11:16] if len(q) >= 16 else ""  # espaço que não quebra: a hora não vai sozinha para a linha de baixo
+    return ("hoje" if n == 0 else "ontem") + hora if n <= 1 else "em\u00a0" + ddmm(q)
 
 
 def rotulo_ha(q, hoje):

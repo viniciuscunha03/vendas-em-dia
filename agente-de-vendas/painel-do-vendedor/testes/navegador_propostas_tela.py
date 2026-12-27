@@ -44,6 +44,10 @@ def rodar(b, largo, falhas):
     def pequenos(sel):
         return pg.evaluate("s => [...document.querySelectorAll(s)].filter(e => e.getBoundingClientRect().height < 44 && e.offsetParent).map(e => e.dataset.k || e.textContent)", sel)
 
+    def linhas_quebradas():  # revisor (27/12): no celular, "às 10:30" ia sozinho para a linha de baixo
+        return pg.evaluate("""() => [...document.querySelectorAll('[data-k=pr-respondeu] .pr-lin .b')].filter(e =>
+          e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).lineHeight) * 1.5).map(e => e.textContent)""")
+
     pg.goto(DEMO + "#/inicio")
     pg.wait_for_selector("#titulo-tela")
     # 1. entrada no menu
@@ -64,7 +68,9 @@ def rodar(b, largo, falhas):
     # 2. o que espera o cliente
     conferir(pg.inner_text("[data-k=pr-resumo]") == "2 propostas com resposta do cliente", "o resumo do topo: " + pg.inner_text("[data-k=pr-resumo]"))
     esp = pg.inner_text("[data-k=pr-respondeu]")
-    conferir("Bistrô do Vale" in esp and "Enviada em 24/11. O cliente respondeu ontem" in esp, "o Bistrô não aparece em respondeu: " + esp)
+    # usuária de teste (24/12): diz quando respondeu; a hora desempata quem respondeu antes (usuária de teste, 27/12)
+    conferir("Bistrô do Vale" in esp and "Enviada em 24/11. Respondeu\u00a0ontem,\u00a019:02" in esp, "o Bistrô não aparece em respondeu: " + esp)
+    conferir(not linhas_quebradas(), "a situação de quem respondeu quebra linha: %s" % linhas_quebradas())
     conferir(pg.locator("[data-k=pr-esperando]").count() == 0, "quem respondeu aparece esperando o cliente")
     t, l = pg.locator("#titulo-tela").bounding_box(), pg.locator("[data-k=pr-nova]").bounding_box()
     conferir(abs(t["x"] - l["x"]) < 4, "o botão Nova proposta não começa na linha do título")
@@ -151,6 +157,25 @@ def rodar(b, largo, falhas):
     caixa = pg.evaluate("() => { return parseFloat(getComputedStyle(document.querySelector('[data-k=ligar-vazio]')).paddingLeft); }")
     conferir(caixa >= 12, "o aviso da busca vazia fica colado na borda: %s px" % caixa)
     pg.keyboard.press("Escape")
+    # revisor (27/12): uma semana depois, a resposta diz o dia; e a resposta de hoje diz a hora, sem quebrar a linha
+    pg.evaluate("() => api('POST', '/api/relogio', {dias: 7})")
+    ir("#/inicio")
+    ir("#/propostas")
+    pg.wait_for_selector("[data-k=pr-respondeu]")
+    esp = pg.inner_text("[data-k=pr-respondeu]")
+    conferir("Enviada em 24/11. Respondeu\u00a0em\u00a006/12" in esp, "uma semana depois, a resposta não diz o dia: " + esp)
+    conferir(not linhas_quebradas(), "uma semana depois, a situação quebra linha: %s" % linhas_quebradas())
+    # com o nome do negócio na frente (duas propostas do mesmo cliente) pode ir a duas linhas, mas "Respondeu hoje, 10:30" fica junto
+    # com qualquer tamanho de nome do negócio na frente, "Respondeu hoje, 10:30" nunca se parte
+    partidos = pg.evaluate("""() => { const b = document.querySelector('[data-k=pr-respondeu] .pr-lin .b'), t = b.firstChild;
+      const resto = t.textContent.slice(t.textContent.indexOf('Respondeu')).replace(/em\\u00a0[0-9\\/]+/, 'hoje,\\u00a010:30'), ruins = [];
+      for (let n = 0; n < 60; n++) {
+        t.textContent = 'Proposta ' + 'de Natal '.repeat(n).slice(0, n) + '. Enviada em 24/11. ' + resto;
+        const r = document.createRange(); r.setStart(t, t.textContent.indexOf('Respondeu')); r.setEnd(t, t.textContent.length);
+        if (new Set([...r.getClientRects()].map(x => Math.round(x.top))).size > 1) ruins.push(t.textContent);
+      }
+      return ruins; }""")
+    conferir(not partidos, "a resposta de hoje se parte em duas linhas: %s" % partidos[:1])
     conferir(not erros, "erros no console: %s" % erros)
     conferir(not fora, "pedidos para fora: %s" % fora)
     c.close()

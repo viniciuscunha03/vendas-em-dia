@@ -392,9 +392,8 @@
     return vezes.length ? vezes.sort()[0] : "";
   }
   function rotuloResposta(q, hoje) {  /* igual a rotulo_resposta */
-    var n = diasEntre(q.slice(0, 10), hoje);
-    if (n === 0) return q.length >= 16 ? "hoje às " + q.slice(11, 16) : "hoje";
-    return n === 1 ? "ontem" : "em " + ddmm(q);
+    var n = diasEntre(q.slice(0, 10), hoje), hora = q.length >= 16 ? ",\u00a0" + q.slice(11, 16) : "";
+    return n <= 1 ? (n === 0 ? "hoje" : "ontem") + hora : "em\u00a0" + ddmm(q);
   }
   function enviadaEm(cid) {  /* igual a _enviada_em */
     var t = "";
@@ -3312,7 +3311,7 @@
       var enviada = rotuloDoEnvio(cid, n, dias, mostra ? n.titulo : "");
       if (mostra) enviada = n.titulo + ". " + enviada;  /* usuária de teste (24/12): o nome do negócio diz qual é qual */
       var resposta = respondeuEm(cid, desdeDaProposta(cid, n));
-      if (resposta) { situacao = enviada + ". O cliente respondeu " + rotuloResposta(resposta, h); grupo = respondeu; }
+      if (resposta) { situacao = enviada + ". Respondeu\u00a0" + rotuloResposta(resposta, h); grupo = respondeu; }
       else if (antiga) situacao = enviada + ". Tarefas cobra só a outra, de " + dinheiro(cobrada.valor);
       else if (val && val < h) { situacao = enviada + ". Venceu em " + ddmm(val); alerta = true; }
       else situacao = dias <= 0 ? enviada : enviada + ", sem resposta há " + plural(dias, "dia", "dias");

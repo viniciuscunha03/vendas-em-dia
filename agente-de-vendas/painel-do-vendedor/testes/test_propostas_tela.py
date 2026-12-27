@@ -32,16 +32,16 @@ class TestTelaPropostas(unittest.TestCase):
         """Revisor (19/12): o Bistrô e a Camila já responderam; quem deve agir é a vendedora."""
         d = chamar(apoio.painel(), "GET", "/api/propostas")[1]
         # usuária de teste (24/12): "respondeu depois" não dizia quando; a primeira resposta depois da proposta foi ontem
-        self.assertEqual(linha(d["respondeu"], 3)["situacao"], "Enviada em 24/11. O cliente respondeu ontem")
+        self.assertEqual(linha(d["respondeu"], 3)["situacao"], "Enviada em 24/11. Respondeu\u00a0ontem,\u00a019:02")
         self.assertEqual((d["esperando"], d["terminar"]), ([], []))
         p = apoio.painel()
         chamar(p, "POST", "/api/relogio", {"dias": 7})
-        self.assertEqual(linha(chamar(p, "GET", "/api/propostas")[1]["respondeu"], 3)["situacao"], "Enviada em 24/11. O cliente respondeu em 06/12")
+        self.assertEqual(linha(chamar(p, "GET", "/api/propostas")[1]["respondeu"], 3)["situacao"], "Enviada em 24/11. Respondeu\u00a0em\u00a006/12")
 
     def test_rotulo_da_resposta(self):
         from servidor import util as u
         self.assertEqual([u.rotulo_resposta(q, "2026-12-07") for q in ("2026-12-07T10:30", "2026-12-07", "2026-12-06T18:00", "2026-11-30T09:00")],
-                         ["hoje às 10:30", "hoje", "ontem", "em 30/11"])
+                         ["hoje,\u00a010:30", "hoje", "ontem,\u00a018:00", "em\u00a030/11"])
 
     def test_rascunho_sem_itens_nao_diz_zero_reais(self):
         p = apoio.painel()
