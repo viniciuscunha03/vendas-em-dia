@@ -1662,16 +1662,22 @@ function conversaEnviada(c, proxima, celular) {
     el("p", null, ["Esta resposta cumpre o próximo passo? ", el("b", { text: env.passo })]),
     el("div", { "class": "cumprir-bts" }, [botao([icone("check", 18), "Passo feito"], { "class": "bt contorno pequeno", k: "conv-passo-sim", "aria-label": "Passo feito: " + env.passo }, function () {
       var de = env.passo; env.passo = "";
-      agir("POST", "/api/clientes/" + c.cliente.id + "/proximo", { feito: true, de: de }).catch(function () { atualizar(); });
-    }), botao("Ainda não", { "class": "bt quieto pequeno", k: "conv-passo-nao" }, function () { env.passo = ""; atualizar(); })])]) : null;
+      agir("POST", "/api/clientes/" + c.cliente.id + "/proximo", { feito: true, de: de }).then(focarEnviada, function () { atualizar(); });
+    }), botao("Ainda não", { "class": "bt quieto pequeno", k: "conv-passo-nao" }, function () { env.passo = ""; atualizar().then(focarEnviada); })])]) : null;
   /* no computador de tela baixa o Abrir a próxima ficava abaixo da dobra depois do Enviar: a página sobe o que falta */
   if (!celular) requestAnimationFrame(function () {
     var b = document.querySelector("[data-k=conv-enviada]");
     var falta = b ? b.getBoundingClientRect().bottom - window.innerHeight + 16 : 0;
     if (falta > 0) window.scrollBy(0, falta);
   });
-  return el("div", { "class": "compor enviada" + (celular ? " compor-preso" : ""), k: "conv-enviada" }, aviso ? [pergunta, prox, aviso] : [
+  return el("div", { "class": "compor enviada" + (celular ? " compor-preso" : ""), k: "conv-enviada", tabindex: "-1" }, aviso ? [pergunta, prox, aviso] : [
     el("p", { "class": "enviada-tx", role: "status" }, [icone("check", 18), el("span", { text: "Resposta enviada para " + CX.enviada.nome + "." })]), pergunta, prox]);
+}
+/* revisor (27/12): o Enviar (e a pergunta do passo) sai da tela e o foco caía no começo da página. Ele vai para o bloco da
+   conversa enviada: o leitor de tela lê o aviso, e o próximo Tab chega à pergunta ou ao Abrir a próxima (focar não abre nada) */
+function focarEnviada() {
+  var b = document.querySelector("[data-k=conv-enviada]");
+  if (b) b.focus({ preventScroll: true });
 }
 /* o segundo de dois toques seguidos no Enviar caía no que subia para o lugar dele (atalho do cliente ou Abrir a próxima), e a
    vendedora perdia o aviso com Desfazer de vista: por menos de 1 segundo a tela não aceita toque (revisor, 16/12) */
@@ -1799,7 +1805,7 @@ function telaConversa(c, proxima) {
       CX.enviada = { id: c.id, nome: nome, passo: r.cumprir && c.cliente ? r.cumprir.texto : "" };
       descansarToque();
       if (ESTADO.rota !== "caixa/" + c.id) { location.hash = "#/caixa/" + c.id; return; }
-      return atualizar();
+      return atualizar().then(focarEnviada);
     }, function (e) { enviar.disabled = false; erro.textContent = e.message; });
   });
   var cliente = c.cliente
@@ -4193,7 +4199,7 @@ var PT = { cid: null, itens: [], frete: "", conta: null, erro: "" };
 
 function ptRecomecar(cid, p) {
   PT = { cid: cid, itens: p.itens.map(function (i) { return { codigo: i.codigo, produto: i.produto, quantidade: String(i.quantidade) }; }),
-    frete: p.conta.frete ? p.conta.frete_rotulo.replace("R$ ", "") : p.conta.frete_informado ? "0,00" : "", conta: p.conta, erro: "", produtos: p.produtos, tabela: p.tabela_em_rotulo, rascunho: p.rascunho, comecouVazia: !p.itens.length,
+    frete: ptFreteDaConta(p.conta), conta: p.conta, erro: "", produtos: p.produtos, tabela: p.tabela_em_rotulo, rascunho: p.rascunho, comecouVazia: !p.itens.length,
     cond: { chegada: p.condicoes.chegada, pagamento: p.condicoes.pagamento, validade: p.condicoes.validade }, falta: p.falta, texto: p.texto, substitui: p.substitui || "" };
 }
 function quandoRascunho(r) { return /^\d{2}:\d{2}$/.test(r) ? "às " + r : /^\d/.test(r) ? "em " + r : r.toLowerCase(); }
@@ -4245,11 +4251,14 @@ function ptRefazer(fazer) {
     PT.refazer = null;
     /* revisor (25/12): o que ela digita no campo novo enquanto a conta se refaz não se perde nem se mistura com o valor
        antigo: a tela nova devolve ao campo o texto e a seleção de agora */
-    var a = document.activeElement, k = a && a.tagName === "INPUT" && a.type === "text" ? a.dataset.k : null;
+    var a = document.activeElement, k = a && a.tagName === "INPUT" && a.type === "text" ? a.dataset.k : null, enviado = a ? a.value : null;
     Promise.resolve(fazer()).then(function () {
       if (!k || a.isConnected) return;  /* "a" é o campo da tela velha, com o que ela digitou até a troca */
       var b = document.querySelector("[data-k='" + k.replace(/['\\]/g, "") + "']");
       if (!b || b !== document.activeElement) return;
+      /* revisor (25/12): com o Enter o cursor fica no campo e a tela nova voltava ao texto dela ("03"), sem o formato da
+         conta ("3"). Se ela não digitou nada depois do pedido, fica o formato da conta, com o cursor no fim */
+      if (a.value === enviado) { b.setSelectionRange(b.value.length, b.value.length); return; }
       if (b.value !== a.value) b.value = a.value;
       b.setSelectionRange(a.selectionStart, a.selectionEnd);  /* com o "selecionar tudo" que ela já fez, digitar troca o valor */
     });
@@ -4263,9 +4272,16 @@ function ptRefazer(fazer) {
 /* Guardar e Descartar desenham a tela de novo do que foi guardado: a conta pendente não é mais preciso */
 function ptSemRefazer() { PT.refazer = null; }
 function ptRecalcular() {
-  return api("POST", "/api/clientes/" + PT.cid + "/proposta/calcular", ptCorpo()).then(function (c) { PT.conta = c; PT.erro = ""; },
-    function (e) { PT.erro = e.message; }).then(atualizar);
+  var corpo = ptCorpo(), enviado = JSON.stringify(corpo);
+  return api("POST", "/api/clientes/" + PT.cid + "/proposta/calcular", corpo).then(function (c) {
+    PT.conta = c; PT.erro = "";
+    /* a tela mostra as quantidades e o frete como a conta entendeu ("03" vira "3", "5" vira "5,00"), se nada mudou no meio */
+    if (JSON.stringify(ptCorpo()) !== enviado) return;
+    PT.itens.forEach(function (it, i) { var x = c.itens[i]; if (x && x.codigo === it.codigo) it.quantidade = String(x.quantidade); });
+    if (PT.frete !== "") PT.frete = ptFreteDaConta(c);
+  }, function (e) { PT.erro = e.message; }).then(atualizar);
 }
+function ptFreteDaConta(c) { return c.frete ? c.frete_rotulo.replace("R$ ", "") : c.frete_informado ? "0,00" : ""; }
 
 TELAS.proposta = function (args) {
   var cid = parseInt(args[0], 10);

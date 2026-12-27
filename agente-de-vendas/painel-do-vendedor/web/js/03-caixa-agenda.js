@@ -53,16 +53,22 @@ function conversaEnviada(c, proxima, celular) {
     el("p", null, ["Esta resposta cumpre o próximo passo? ", el("b", { text: env.passo })]),
     el("div", { "class": "cumprir-bts" }, [botao([icone("check", 18), "Passo feito"], { "class": "bt contorno pequeno", k: "conv-passo-sim", "aria-label": "Passo feito: " + env.passo }, function () {
       var de = env.passo; env.passo = "";
-      agir("POST", "/api/clientes/" + c.cliente.id + "/proximo", { feito: true, de: de }).catch(function () { atualizar(); });
-    }), botao("Ainda não", { "class": "bt quieto pequeno", k: "conv-passo-nao" }, function () { env.passo = ""; atualizar(); })])]) : null;
+      agir("POST", "/api/clientes/" + c.cliente.id + "/proximo", { feito: true, de: de }).then(focarEnviada, function () { atualizar(); });
+    }), botao("Ainda não", { "class": "bt quieto pequeno", k: "conv-passo-nao" }, function () { env.passo = ""; atualizar().then(focarEnviada); })])]) : null;
   /* no computador de tela baixa o Abrir a próxima ficava abaixo da dobra depois do Enviar: a página sobe o que falta */
   if (!celular) requestAnimationFrame(function () {
     var b = document.querySelector("[data-k=conv-enviada]");
     var falta = b ? b.getBoundingClientRect().bottom - window.innerHeight + 16 : 0;
     if (falta > 0) window.scrollBy(0, falta);
   });
-  return el("div", { "class": "compor enviada" + (celular ? " compor-preso" : ""), k: "conv-enviada" }, aviso ? [pergunta, prox, aviso] : [
+  return el("div", { "class": "compor enviada" + (celular ? " compor-preso" : ""), k: "conv-enviada", tabindex: "-1" }, aviso ? [pergunta, prox, aviso] : [
     el("p", { "class": "enviada-tx", role: "status" }, [icone("check", 18), el("span", { text: "Resposta enviada para " + CX.enviada.nome + "." })]), pergunta, prox]);
+}
+/* revisor (27/12): o Enviar (e a pergunta do passo) sai da tela e o foco caía no começo da página. Ele vai para o bloco da
+   conversa enviada: o leitor de tela lê o aviso, e o próximo Tab chega à pergunta ou ao Abrir a próxima (focar não abre nada) */
+function focarEnviada() {
+  var b = document.querySelector("[data-k=conv-enviada]");
+  if (b) b.focus({ preventScroll: true });
 }
 /* o segundo de dois toques seguidos no Enviar caía no que subia para o lugar dele (atalho do cliente ou Abrir a próxima), e a
    vendedora perdia o aviso com Desfazer de vista: por menos de 1 segundo a tela não aceita toque (revisor, 16/12) */
@@ -190,7 +196,7 @@ function telaConversa(c, proxima) {
       CX.enviada = { id: c.id, nome: nome, passo: r.cumprir && c.cliente ? r.cumprir.texto : "" };
       descansarToque();
       if (ESTADO.rota !== "caixa/" + c.id) { location.hash = "#/caixa/" + c.id; return; }
-      return atualizar();
+      return atualizar().then(focarEnviada);
     }, function (e) { enviar.disabled = false; erro.textContent = e.message; });
   });
   var cliente = c.cliente
