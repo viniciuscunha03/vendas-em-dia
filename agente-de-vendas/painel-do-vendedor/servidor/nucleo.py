@@ -619,14 +619,18 @@ class Painel(Reunioes):
         """O cliente respondeu a partir de `desde`: e-mail dele numa conversa ou contato com resposta. `desde` é um dia
         (AAAA-MM-DD, vale o dia inteiro) ou um momento (AAAA-MM-DDTHH:MM: o e-mail dele tem de ser depois; o contato
         registrado vale no mesmo minuto). Igual na demonstração (respondeuDesde)."""
+        return bool(self.respondeu_em(cid, desde))
+
+    def respondeu_em(self, cid, desde):
+        """Quando veio a primeira resposta do cliente a partir de `desde` (mesma regra de respondeu_desde), ou vazio.
+        Igual na demonstração (respondeuEm)."""
         dia = len(desde) <= 10
-        if any(a["resultado"] == "respondeu" and (a["quando"][:10] if dia else a["quando"]) >= desde for a in self.atividades_de(cid)):
-            return True
+        vezes = [a["quando"] for a in self.atividades_de(cid)
+                 if a["resultado"] == "respondeu" and (a["quando"][:10] if dia else a["quando"]) >= desde]
         for i in self.reg.associados("contato", cid, "conversa"):
-            if any(not m["minha"] and (m["quando"][:10] >= desde if dia else m["quando"] > desde)
-                   for m in self.reg.todos("mensagens", "conversa_id=?", (i,), "quando, id")):
-                return True
-        return False
+            vezes += [m["quando"] for m in self.reg.todos("mensagens", "conversa_id=?", (i,), "quando, id")
+                      if not m["minha"] and (m["quando"][:10] >= desde if dia else m["quando"] > desde)]
+        return min(vezes) if vezes else ""
 
     def _desde_da_proposta(self, cid, n):
         """Sobra de 18/12: o e-mail do cliente no mesmo dia, antes do envio, contava como resposta. Se a proposta saiu pelo
@@ -2020,8 +2024,9 @@ class Painel(Reunioes):
             enviada, grupo, alerta = self._rotulo_do_envio(cid, n, dias, n["titulo"] if mostra else ""), esperando, False
             if mostra:
                 enviada = n["titulo"] + ". " + enviada
-            if self.respondeu_desde(cid, self._desde_da_proposta(cid, n)):
-                situacao, grupo = enviada + ". O cliente respondeu depois", respondeu
+            resposta = self.respondeu_em(cid, self._desde_da_proposta(cid, n))
+            if resposta:  # usuária de teste (24/12): "respondeu depois" não dizia quando
+                situacao, grupo = enviada + ". O cliente respondeu " + u.rotulo_resposta(resposta, hoje), respondeu
             elif antiga:
                 # usuária de teste (22/12): as duas podem ter a mesma data; o valor diz qual é a cobrada
                 situacao = enviada + ". Tarefas cobra só a outra, de " + u.dinheiro(cobrada["valor"])

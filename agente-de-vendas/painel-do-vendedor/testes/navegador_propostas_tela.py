@@ -64,7 +64,7 @@ def rodar(b, largo, falhas):
     # 2. o que espera o cliente
     conferir(pg.inner_text("[data-k=pr-resumo]") == "2 propostas com resposta do cliente", "o resumo do topo: " + pg.inner_text("[data-k=pr-resumo]"))
     esp = pg.inner_text("[data-k=pr-respondeu]")
-    conferir("Bistrô do Vale" in esp and "Enviada em 24/11. O cliente respondeu depois" in esp, "o Bistrô não aparece em respondeu: " + esp)
+    conferir("Bistrô do Vale" in esp and "Enviada em 24/11. O cliente respondeu ontem" in esp, "o Bistrô não aparece em respondeu: " + esp)
     conferir(pg.locator("[data-k=pr-esperando]").count() == 0, "quem respondeu aparece esperando o cliente")
     t, l = pg.locator("#titulo-tela").bounding_box(), pg.locator("[data-k=pr-nova]").bounding_box()
     conferir(abs(t["x"] - l["x"]) < 4, "o botão Nova proposta não começa na linha do título")

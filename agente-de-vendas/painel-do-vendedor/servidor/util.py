@@ -121,6 +121,14 @@ def rotulo_quando(q, hoje):
     return ddmm(q)
 
 
+def rotulo_resposta(q, hoje):
+    """Quando o cliente respondeu, para seguir "O cliente respondeu": "hoje às 10:30", "hoje", "ontem" ou "em 15/12"."""
+    n = dias_entre(q[:10], hoje)
+    if n == 0:
+        return "hoje às " + q[11:16] if len(q) >= 16 else "hoje"
+    return "ontem" if n == 1 else "em " + ddmm(q)
+
+
 def rotulo_ha(q, hoje):
     if not q:
         return "Nunca"

@@ -381,12 +381,20 @@
     });
     return val;
   }
-  function respondeuDesde(cid, desde) {  /* igual a respondeu_desde: um dia vale inteiro; um momento, só o que veio depois */
-    var dia = desde.length <= 10;
-    if (atividadesDe(cid).some(function (a) { return a.resultado === "respondeu" && (dia ? String(a.quando).slice(0, 10) : String(a.quando)) >= desde; })) return true;
-    return associados("contato", cid, "conversa").some(function (i) {
-      return todos("mensagens", function (m) { return m.conversa_id === i && !m.minha && (dia ? String(m.quando).slice(0, 10) >= desde : String(m.quando) > desde); }).length > 0;
+  function respondeuDesde(cid, desde) { return !!respondeuEm(cid, desde); }  /* igual a respondeu_desde */
+  function respondeuEm(cid, desde) {  /* igual a respondeu_em: um dia vale inteiro; um momento, só o que veio depois */
+    var dia = desde.length <= 10, vezes = [];
+    atividadesDe(cid).forEach(function (a) { if (a.resultado === "respondeu" && (dia ? String(a.quando).slice(0, 10) : String(a.quando)) >= desde) vezes.push(String(a.quando)); });
+    associados("contato", cid, "conversa").forEach(function (i) {
+      todos("mensagens", function (m) { return m.conversa_id === i && !m.minha && (dia ? String(m.quando).slice(0, 10) >= desde : String(m.quando) > desde); })
+        .forEach(function (m) { vezes.push(String(m.quando)); });
     });
+    return vezes.length ? vezes.sort()[0] : "";
+  }
+  function rotuloResposta(q, hoje) {  /* igual a rotulo_resposta */
+    var n = diasEntre(q.slice(0, 10), hoje);
+    if (n === 0) return q.length >= 16 ? "hoje às " + q.slice(11, 16) : "hoje";
+    return n === 1 ? "ontem" : "em " + ddmm(q);
   }
   function enviadaEm(cid) {  /* igual a _enviada_em */
     var t = "";
@@ -3303,7 +3311,8 @@
           && n.titulo !== "Proposta de " + ddmm(n.etapa_desde);  /* igual ao servidor: sem repetir a data */
       var enviada = rotuloDoEnvio(cid, n, dias, mostra ? n.titulo : "");
       if (mostra) enviada = n.titulo + ". " + enviada;  /* usuária de teste (24/12): o nome do negócio diz qual é qual */
-      if (respondeuDesde(cid, desdeDaProposta(cid, n))) { situacao = enviada + ". O cliente respondeu depois"; grupo = respondeu; }
+      var resposta = respondeuEm(cid, desdeDaProposta(cid, n));
+      if (resposta) { situacao = enviada + ". O cliente respondeu " + rotuloResposta(resposta, h); grupo = respondeu; }
       else if (antiga) situacao = enviada + ". Tarefas cobra só a outra, de " + dinheiro(cobrada.valor);
       else if (val && val < h) { situacao = enviada + ". Venceu em " + ddmm(val); alerta = true; }
       else situacao = dias <= 0 ? enviada : enviada + ", sem resposta há " + plural(dias, "dia", "dias");
