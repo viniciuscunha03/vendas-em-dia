@@ -115,6 +115,8 @@ def rodar(b, largo, falhas):
     pg.wait_for_timeout(1200)
     if pg.get_attribute("[data-k=pt-frete]", "aria-invalid") != "true" or not pg.evaluate(VISIVEL, "[data-k=pt-erro]"):
         falhas.append("%s: frete errado ao guardar não ficou marcado ou o aviso não está à vista" % nome)
+    if not pg.inner_text("[data-k=pt-erro]").startswith("Frete inválido:"):
+        falhas.append("%s: o aviso do frete errado não diz que é o frete (%r)" % (nome, pg.inner_text("[data-k=pt-erro]")))
     pg.keyboard.press("Control+A")
     pg.keyboard.type("12")
     pg.wait_for_timeout(900)

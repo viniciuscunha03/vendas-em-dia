@@ -4279,6 +4279,8 @@ function ptQtdErrada(it) {
 }
 /* usuária de teste (27/12): o aviso não dizia de qual produto era a quantidade; com uma só marcada, diz o nome */
 function ptErroComProduto() {
+  /* usuária de teste (27/12): "Valor inválido" não dizia que era o frete */
+  if (ptFreteErrado() && /^Valor inválido/.test(PT.erro)) return PT.erro.replace(/^Valor inválido/, "Frete inválido");
   var erradas = PT.itens.filter(ptQtdErrada);
   return erradas.length === 1 ? PT.erro.replace(/^Quantidade inválida/, "Quantidade inválida em " + erradas[0].produto) : PT.erro;
 }
