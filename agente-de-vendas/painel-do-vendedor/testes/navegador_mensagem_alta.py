@@ -6,7 +6,7 @@ nunca escondido embaixo dele. Antes, o teste só passava por mensagens curtas.
 
 Na demonstração, em 390 de largura e 844, 740 e 667 de altura: a mensagem da Rita ("Tabela nova?") ganha 30 linhas de
 pedido; abre a conversa direto e também depois de rolar a lista, como a usuária de teste fez, e confere que o começo da
-mensagem está à vista, com o cartão dela encostado no topo (sem pular parte dela), e que o Enviar continua inteiro. Sem erro na página.
+mensagem está à vista, com o cartão dela encostado no topo (sem pular parte dela), e que o Enviar continua inteiro e envia com um toque no meio dele (cada jeito numa página nova). Sem erro na página.
 
 Uso: python3 testes/navegador_mensagem_alta.py"""
 import os
@@ -93,6 +93,23 @@ def main():
                 enviar = pg.locator("[data-k=enviar]").bounding_box()
                 if not enviar or enviar["y"] + enviar["height"] > altura + 0.5:
                     falhas.append("390x%d, %s: o Enviar sai da tela" % (altura, jeito))
+                    continue
+                # revisor (sobra de 23/12): o Enviar inteiro na tela também envia com um toque no meio dele
+                if not pg.locator("[data-k=resposta]").input_value().strip():
+                    pg.fill("[data-k=resposta]", "Oi, Rita! Mando a tabela nova hoje.")
+                enviar = pg.locator("[data-k=enviar]").bounding_box()
+                pg.mouse.click(enviar["x"] + enviar["width"] / 2, enviar["y"] + enviar["height"] / 2)
+                pg.wait_for_timeout(500)
+                if not pg.locator("[data-k=conv-enviada]").count() or not pg.locator("[data-k=conv-enviada]").is_visible():
+                    falhas.append("390x%d, %s: um toque no meio do Enviar não enviou" % (altura, jeito))
+                c.close()
+                c = nav.new_context(viewport={"width": 390, "height": altura}, has_touch=True, is_mobile=True,
+                                    locale="pt-BR", timezone_id="America/Sao_Paulo")
+                pg = c.new_page()
+                pg.on("pageerror", lambda e: erros.append(str(e)))
+                pg.goto(DEMO + "#/caixa")
+                pg.wait_for_selector("#titulo-tela")
+                cid = pg.evaluate(ALONGAR, [CHAVE, "Tabela nova?", "\n".join(LINHAS)])
             c.close()
         nav.close()
     falhas += ["erro na página: " + e for e in erros]

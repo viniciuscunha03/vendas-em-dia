@@ -6,7 +6,7 @@ e o botão "Abrir a próxima", que só abre.
 
 Na demonstração e no aplicativo, em 1280x800 e 390x844: abre a primeira conversa que espera resposta, toca duas
 vezes no ponto do Enviar e confere que só ela mudou para Aguardando, que a tela mostra o aviso e nenhum Enviar, e que
-Abrir a próxima abre a conversa seguinte com a resposta pronta, sem enviar nada. Sem erro na página e sem rede para fora.
+Abrir a próxima abre a conversa seguinte com a resposta pronta, sem enviar nada, e um toque no Enviar dela envia. Sem erro na página e sem rede para fora.
 
 Uso: python3 testes/navegador_enviar_seguido.py"""
 import os
@@ -116,6 +116,13 @@ def conferir(pg, base, nome):
         falhas.append("%s: a próxima abriu sem resposta pronta" % nome)
     if segunda not in esperando(pg):
         falhas.append("%s: abrir a próxima enviou alguma coisa" % nome)
+        return falhas
+    # revisor (sobra de 23/12): depois do Abrir a próxima, o Enviar dela funciona com um toque, como o da primeira
+    caixa = pg.locator("[data-k=enviar]").bounding_box()
+    pg.mouse.click(caixa["x"] + caixa["width"] / 2, caixa["y"] + caixa["height"] / 2)
+    pg.wait_for_timeout(500)
+    if segunda in esperando(pg) or not pg.locator("[data-k=conv-enviada]").is_visible():
+        falhas.append("%s: depois do Abrir a próxima, um toque no Enviar não enviou a conversa %d" % (nome, segunda))
     return falhas
 
 
