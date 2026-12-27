@@ -1177,3 +1177,5 @@
 {"data": "2026-12-27", "rodada": "04h", "hora": "07:00", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 4, "texto": "Aprovado 3948738. Sobra: depois do sim, o aviso do cartão ainda diz Pronto para o seu sim."}
 {"data": "2026-12-27", "rodada": "04h", "hora": "07:03", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 4, "texto": "Revisar a sobra dele: cartão sem o aviso depois do sim da parte."}
 {"data": "2026-12-27", "rodada": "04h", "hora": "07:05", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 4, "texto": "Aprovado 9dbb9e9: cartão sem o aviso depois do sim da parte."}
+{"data": "2026-12-27", "rodada": "04h", "hora": "07:17", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 18, "texto": "Revisar o lembrete que volta ao pé depois de corrigir o erro (sobra dele)."}
+{"data": "2026-12-27", "rodada": "04h", "hora": "07:19", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 18, "texto": "Aprovado 5ebc95b: o lembrete volta ao pé sem repetir."}
