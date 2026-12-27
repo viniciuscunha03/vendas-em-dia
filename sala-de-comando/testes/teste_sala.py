@@ -30,7 +30,7 @@ BR=ZoneInfo("America/Sao_Paulo")
 # A Sala usa sempre a data e a hora de Brasília, qualquer que seja o fuso da máquina
 HOJE=datetime.datetime.now(BR).date().isoformat()
 ONTEM=(datetime.datetime.now(BR).date()-datetime.timedelta(days=1)).isoformat()
-recado_ontem="# Recados\n\n## 00:02 para Sessão\n\nAprovado pelo Vini: tarefa 92 (Esperando com resto).\n\nEstado: lido na sessão das 04h\n"
+recado_ontem="# Recados\n\n## 00:02 para Sessão\n\nAprovado pelo Vini: tarefa 92 (Esperando com resto).\n\nEstado: lido na sessão das 04h\n\n## 00:02 para Sessão\n\nAprovado pelo Vini: parte pronta da tarefa 90 (Parte com etapas): Etapa 2. O resto da tarefa segue em construção.\n\nEstado: lido na sessão das 04h\n"
 # Registro de hoje parecido com o real: várias linhas por agente na mesma rodada, minutos acumulados
 def linha(rod,ag,tar,feitas,total,hora,mins,ini): return json.dumps({"data":HOJE,"rodada":rod,"agente":ag,"tarefa":tar,"etapas_concluidas":feitas,"etapas_total":total,"hora":hora,"agora":"Passo "+str(feitas)+" de "+ag,"testes":"passando","entregou":False,"inicio":ini,"fim":None,"minutos":mins,"travado":None})
 reg_hoje=[
@@ -58,6 +58,8 @@ reg_hoje=[
  json.dumps({"data":HOJE,"rodada":"10h","agente":"auditor","tarefa":3,"etapas_concluidas":2,"etapas_total":2,"hora":"10:12","agora":"Terminou","testes":"unittest 0 falhas, sem erros","entregou":True,"inicio":"10:06","fim":"10:12","minutos":6,"travado":None})]
 reg='\n'.join([json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"usuario-de-teste","tarefa":0,"etapas_concluidas":1,"etapas_total":3,"testes":"","entregou":False,"inicio":"13:50","fim":"14:10","minutos":20,"travado":None}),
  # Tarefa 4, etapa 29 (revisor, 20/12): o cartão Aprovar da 92 diz o que traz desde o sim do Vini (ontem às 00:02): as 2 de ontem depois dele; a de antes do sim, a de 07/12 e a devolução não contam
+ # revisor (27/12): na 90, o sim de uma parte (ontem às 00:02) também zera a conta: só a mudança de 00:05 conta no cartão
+ *[json.dumps({"data":ONTEM,"rodada":"9h","agente":"revisor","tarefa":90,"etapas_concluidas":None,"etapas_total":None,"hora":h,"agora":"Aprovou a etapa","testes":"passando","entregou":True,"inicio":h,"fim":h,"minutos":0,"travado":None}) for h in ("00:01","00:05")],
  *[json.dumps({"data":d,"rodada":"9h","agente":"revisor","tarefa":92,"etapas_concluidas":None,"etapas_total":None,"hora":h,"agora":a,"testes":"passando","entregou":e,"inicio":h,"fim":h,"minutos":0,"travado":None})
    for d,h,a,e in (("2026-12-07","09:10","Aprovou a primeira",True),(ONTEM,"00:01","Aprovou antes do sim",True),(ONTEM,"00:03","Devolveu a segunda",False),(ONTEM,"00:04","Aprovou a segunda",True),(ONTEM,"00:05","Aprovou a terceira",True))],
  *reg_hoje, json.dumps({"data":HOJE,"rodada":"10h","agente":"sessao","tarefa":4,"etapas_concluidas":1,"etapas_total":2,"hora":"10:14","agora":"Desenhando o modulo Agenda com a semana em colunas","testes":"passando","entregou":False,"inicio":"10:06","fim":None,"minutos":8,"travado":None}),
@@ -488,6 +490,8 @@ async def main():
     assert "Pronto para o seu sim: a parte 1. Tarefa 97: o resto segue em construção." in i97[0], "o cartão não diz qual parte espera: %s" % i97
     i90 = [x for x in itens if "Parte com etapas" in x]
     assert i90 and "Pronto para o seu sim: Etapas 8 e 4. Tarefa 90:" in i90[0], "partes que esperam, do jeito da tarefa 1: %s" % i90
+    assert i90[0].split("\n")[1].startswith("Traz 1 mudança aprovada pelo revisor: 1 de %s/%s. Pronto" % (ONTEM[8:10], ONTEM[5:7])), "o cartão da parte conta mudanças de antes do sim da parte: %s" % i90
+    assert "Traz" not in i97[0], "cartão da parte sem mudanças do revisor inventou novidade: %s" % i97
     await pg.evaluate("[...document.querySelectorAll('.espera-item')].find(x => x.innerText.includes('Construção com parte esperando')).querySelector('button.primario').click()"); await pg.wait_for_timeout(800)
     rec97 = await pg.evaluate("Object.values(window.__DB).map(r => r.texto || '').filter(t => t.includes('tarefa 97'))"); print("recado da 97:", rec97)
     assert len(rec97) == 1 and rec97[0].startswith("Aprovado pelo Vini: parte pronta da tarefa 97 (Construção com parte esperando): a parte 1. O resto da tarefa segue em construção."), "recado do sim da parte: %s" % rec97
