@@ -53,7 +53,7 @@ function conversaEnviada(c, proxima, celular) {
     el("p", null, ["Esta resposta cumpre o próximo passo? ", el("b", { text: env.passo })]),
     el("div", { "class": "cumprir-bts" }, [botao([icone("check", 18), "Passo feito"], { "class": "bt contorno pequeno", k: "conv-passo-sim", "aria-label": "Passo feito: " + env.passo }, function () {
       var de = env.passo; env.passo = "";
-      agir("POST", "/api/clientes/" + c.cliente.id + "/proximo", { feito: true, de: de }).then(focarEnviada, function () { atualizar(); });
+      agir("POST", "/api/clientes/" + c.cliente.id + "/proximo", { feito: true, de: de }).then(focarEnviada, function () { atualizar().then(focarEnviada); });
     }), botao("Ainda não", { "class": "bt quieto pequeno", k: "conv-passo-nao" }, function () { env.passo = ""; atualizar().then(focarEnviada); })])]) : null;
   /* no computador de tela baixa o Abrir a próxima ficava abaixo da dobra depois do Enviar: a página sobe o que falta */
   if (!celular) requestAnimationFrame(function () {
@@ -61,7 +61,8 @@ function conversaEnviada(c, proxima, celular) {
     var falta = b ? b.getBoundingClientRect().bottom - window.innerHeight + 16 : 0;
     if (falta > 0) window.scrollBy(0, falta);
   });
-  return el("div", { "class": "compor enviada" + (celular ? " compor-preso" : ""), k: "conv-enviada", tabindex: "-1" }, aviso ? [pergunta, prox, aviso] : [
+  return el("div", { "class": "compor enviada" + (celular ? " compor-preso" : ""), k: "conv-enviada", tabindex: "-1",
+    role: "group", "aria-label": "Resposta enviada para " + CX.enviada.nome }, aviso ? [pergunta, prox, aviso] : [
     el("p", { "class": "enviada-tx", role: "status" }, [icone("check", 18), el("span", { text: "Resposta enviada para " + CX.enviada.nome + "." })]), pergunta, prox]);
 }
 /* revisor (27/12): o Enviar (e a pergunta do passo) sai da tela e o foco caía no começo da página. Ele vai para o bloco da

@@ -7,7 +7,7 @@ var PT = { cid: null, itens: [], frete: "", conta: null, erro: "" };
 
 function ptRecomecar(cid, p) {
   PT = { cid: cid, itens: p.itens.map(function (i) { return { codigo: i.codigo, produto: i.produto, quantidade: String(i.quantidade) }; }),
-    frete: p.conta.frete ? p.conta.frete_rotulo.replace("R$ ", "") : p.conta.frete_informado ? "0,00" : "", conta: p.conta, erro: "", produtos: p.produtos, tabela: p.tabela_em_rotulo, rascunho: p.rascunho, comecouVazia: !p.itens.length,
+    frete: ptFreteDaConta(p.conta), conta: p.conta, erro: "", produtos: p.produtos, tabela: p.tabela_em_rotulo, rascunho: p.rascunho, comecouVazia: !p.itens.length,
     cond: { chegada: p.condicoes.chegada, pagamento: p.condicoes.pagamento, validade: p.condicoes.validade }, falta: p.falta, texto: p.texto, substitui: p.substitui || "" };
 }
 function quandoRascunho(r) { return /^\d{2}:\d{2}$/.test(r) ? "às " + r : /^\d/.test(r) ? "em " + r : r.toLowerCase(); }
@@ -59,11 +59,14 @@ function ptRefazer(fazer) {
     PT.refazer = null;
     /* revisor (25/12): o que ela digita no campo novo enquanto a conta se refaz não se perde nem se mistura com o valor
        antigo: a tela nova devolve ao campo o texto e a seleção de agora */
-    var a = document.activeElement, k = a && a.tagName === "INPUT" && a.type === "text" ? a.dataset.k : null;
+    var a = document.activeElement, k = a && a.tagName === "INPUT" && a.type === "text" ? a.dataset.k : null, enviado = ptValorGuardado(k);
     Promise.resolve(fazer()).then(function () {
       if (!k || a.isConnected) return;  /* "a" é o campo da tela velha, com o que ela digitou até a troca */
       var b = document.querySelector("[data-k='" + k.replace(/['\\]/g, "") + "']");
       if (!b || b !== document.activeElement) return;
+      /* revisor (25/12): com o Enter o cursor fica no campo e a tela nova voltava ao texto dela ("03"), sem o formato da
+         conta ("3"). Se o campo diz o mesmo que foi para a conta (ela não digitou nada depois), fica o formato da conta */
+      if (a.value === enviado) { b.setSelectionRange(b.value.length, b.value.length); return; }
       if (b.value !== a.value) b.value = a.value;
       b.setSelectionRange(a.selectionStart, a.selectionEnd);  /* com o "selecionar tudo" que ela já fez, digitar troca o valor */
     });
@@ -74,12 +77,25 @@ function ptRefazer(fazer) {
      antes de o toque chegar ao campo novo. Redesenhando depois, o cursor vai para o campo tocado, já na tela nova */
   setTimeout(agora, 0);
 }
+/* o que a conta recebeu daquele campo (null se o campo não é quantidade nem frete) */
+function ptValorGuardado(k) {
+  if (k === "pt-frete") return PT.frete;
+  var it = k && k.indexOf("pt-q:") === 0 ? PT.itens.filter(function (x) { return "pt-q:" + x.codigo === k; })[0] : null;
+  return it ? it.quantidade : null;
+}
 /* Guardar e Descartar desenham a tela de novo do que foi guardado: a conta pendente não é mais preciso */
 function ptSemRefazer() { PT.refazer = null; }
 function ptRecalcular() {
-  return api("POST", "/api/clientes/" + PT.cid + "/proposta/calcular", ptCorpo()).then(function (c) { PT.conta = c; PT.erro = ""; },
-    function (e) { PT.erro = e.message; }).then(atualizar);
+  var corpo = ptCorpo(), enviado = JSON.stringify(corpo);
+  return api("POST", "/api/clientes/" + PT.cid + "/proposta/calcular", corpo).then(function (c) {
+    PT.conta = c; PT.erro = "";
+    /* a tela mostra as quantidades e o frete como a conta entendeu ("03" vira "3", "5" vira "5,00"), se nada mudou no meio */
+    if (JSON.stringify(ptCorpo()) !== enviado) return;
+    PT.itens.forEach(function (it, i) { var x = c.itens[i]; if (x && x.codigo === it.codigo) it.quantidade = String(x.quantidade); });
+    if (PT.frete !== "") PT.frete = ptFreteDaConta(c);
+  }, function (e) { PT.erro = e.message; }).then(atualizar);
 }
+function ptFreteDaConta(c) { return c.frete ? c.frete_rotulo.replace("R$ ", "") : c.frete_informado ? "0,00" : ""; }
 
 TELAS.proposta = function (args) {
   var cid = parseInt(args[0], 10);

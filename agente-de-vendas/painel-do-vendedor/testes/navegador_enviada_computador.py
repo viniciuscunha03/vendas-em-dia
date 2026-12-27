@@ -24,7 +24,8 @@ MEDIR = """() => {
   const av = document.querySelector('[data-k=conv-aviso]');
   return {flutuante: R('#torrada'), prox: R('[data-k=conv-proxima]'), passo: R('[data-k=conv-passo]'), h: innerHeight,
           aviso: av ? av.textContent : null, desfazer: !!document.querySelector('[data-k=conv-aviso-desfazer]'),
-          foco: !!document.activeElement.closest('[data-k=conv-enviada]')};
+          foco: !!document.activeElement.closest('[data-k=conv-enviada]'),
+          nome_bloco: (document.querySelector('[data-k=conv-enviada]') || {getAttribute: () => null}).getAttribute('aria-label')};
 }"""
 
 
@@ -74,6 +75,8 @@ def main():
                     falhas.append("%s: o aviso na tela não diz de quem é ou não traz o Desfazer (%r)" % (onde, m["aviso"]))
                 if not m["foco"]:
                     falhas.append("%s: depois do Enviar o foco não ficou na conversa enviada" % onde)
+                if m["nome_bloco"] != "Resposta enviada para " + nome:  # revisor (27/12): o leitor de tela diz o que é o bloco
+                    falhas.append("%s: o bloco da conversa enviada não tem nome para o leitor de tela (%r)" % (onde, m["nome_bloco"]))
                 if m["passo"]:  # "Ainda não" tira a pergunta da tela: o foco também fica no bloco
                     x, y = pg.evaluate("() => { const q = document.querySelector('[data-k=conv-passo-nao]').getBoundingClientRect(); "
                                        "return [q.left + q.width / 2, q.top + q.height / 2]; }")

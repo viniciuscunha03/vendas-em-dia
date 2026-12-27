@@ -1662,7 +1662,7 @@ function conversaEnviada(c, proxima, celular) {
     el("p", null, ["Esta resposta cumpre o próximo passo? ", el("b", { text: env.passo })]),
     el("div", { "class": "cumprir-bts" }, [botao([icone("check", 18), "Passo feito"], { "class": "bt contorno pequeno", k: "conv-passo-sim", "aria-label": "Passo feito: " + env.passo }, function () {
       var de = env.passo; env.passo = "";
-      agir("POST", "/api/clientes/" + c.cliente.id + "/proximo", { feito: true, de: de }).then(focarEnviada, function () { atualizar(); });
+      agir("POST", "/api/clientes/" + c.cliente.id + "/proximo", { feito: true, de: de }).then(focarEnviada, function () { atualizar().then(focarEnviada); });
     }), botao("Ainda não", { "class": "bt quieto pequeno", k: "conv-passo-nao" }, function () { env.passo = ""; atualizar().then(focarEnviada); })])]) : null;
   /* no computador de tela baixa o Abrir a próxima ficava abaixo da dobra depois do Enviar: a página sobe o que falta */
   if (!celular) requestAnimationFrame(function () {
@@ -1670,7 +1670,8 @@ function conversaEnviada(c, proxima, celular) {
     var falta = b ? b.getBoundingClientRect().bottom - window.innerHeight + 16 : 0;
     if (falta > 0) window.scrollBy(0, falta);
   });
-  return el("div", { "class": "compor enviada" + (celular ? " compor-preso" : ""), k: "conv-enviada", tabindex: "-1" }, aviso ? [pergunta, prox, aviso] : [
+  return el("div", { "class": "compor enviada" + (celular ? " compor-preso" : ""), k: "conv-enviada", tabindex: "-1",
+    role: "group", "aria-label": "Resposta enviada para " + CX.enviada.nome }, aviso ? [pergunta, prox, aviso] : [
     el("p", { "class": "enviada-tx", role: "status" }, [icone("check", 18), el("span", { text: "Resposta enviada para " + CX.enviada.nome + "." })]), pergunta, prox]);
 }
 /* revisor (27/12): o Enviar (e a pergunta do passo) sai da tela e o foco caía no começo da página. Ele vai para o bloco da
@@ -4251,13 +4252,13 @@ function ptRefazer(fazer) {
     PT.refazer = null;
     /* revisor (25/12): o que ela digita no campo novo enquanto a conta se refaz não se perde nem se mistura com o valor
        antigo: a tela nova devolve ao campo o texto e a seleção de agora */
-    var a = document.activeElement, k = a && a.tagName === "INPUT" && a.type === "text" ? a.dataset.k : null, enviado = a ? a.value : null;
+    var a = document.activeElement, k = a && a.tagName === "INPUT" && a.type === "text" ? a.dataset.k : null, enviado = ptValorGuardado(k);
     Promise.resolve(fazer()).then(function () {
       if (!k || a.isConnected) return;  /* "a" é o campo da tela velha, com o que ela digitou até a troca */
       var b = document.querySelector("[data-k='" + k.replace(/['\\]/g, "") + "']");
       if (!b || b !== document.activeElement) return;
       /* revisor (25/12): com o Enter o cursor fica no campo e a tela nova voltava ao texto dela ("03"), sem o formato da
-         conta ("3"). Se ela não digitou nada depois do pedido, fica o formato da conta, com o cursor no fim */
+         conta ("3"). Se o campo diz o mesmo que foi para a conta (ela não digitou nada depois), fica o formato da conta */
       if (a.value === enviado) { b.setSelectionRange(b.value.length, b.value.length); return; }
       if (b.value !== a.value) b.value = a.value;
       b.setSelectionRange(a.selectionStart, a.selectionEnd);  /* com o "selecionar tudo" que ela já fez, digitar troca o valor */
@@ -4268,6 +4269,12 @@ function ptRefazer(fazer) {
   /* usuária de teste (25/12): tocar de um campo no outro (da quantidade no frete) perdia o cursor: a tela era redesenhada
      antes de o toque chegar ao campo novo. Redesenhando depois, o cursor vai para o campo tocado, já na tela nova */
   setTimeout(agora, 0);
+}
+/* o que a conta recebeu daquele campo (null se o campo não é quantidade nem frete) */
+function ptValorGuardado(k) {
+  if (k === "pt-frete") return PT.frete;
+  var it = k && k.indexOf("pt-q:") === 0 ? PT.itens.filter(function (x) { return "pt-q:" + x.codigo === k; })[0] : null;
+  return it ? it.quantidade : null;
 }
 /* Guardar e Descartar desenham a tela de novo do que foi guardado: a conta pendente não é mais preciso */
 function ptSemRefazer() { PT.refazer = null; }
