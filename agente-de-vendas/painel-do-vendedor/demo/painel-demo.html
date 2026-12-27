@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rgFniExUCgrgrHQSb+BmDUSo7xyFDNOaU6KwB+E4QQ4='; style-src 'sha256-qCh2fcN3XsENf7QGjvsDItHXGu2+KFxnmOdJ7bLao+s='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SkL3787g493PmyT1PLUV92XwMLf3iVaRHki07DZRSfE='; style-src 'sha256-7cCnptIJ48c45HHNNUTt8TwveSpiChBFG5L+KI7RzmQ='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -328,8 +328,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .erro-campo{color:var(--urgente);font-weight:var(--p-medio);font-size:var(--t-meta)}
 .erro-campo:empty{display:none}
 .campo [aria-invalid=true]{border-color:var(--urgente)}
-.pos-main input[aria-invalid=true]{border-color:var(--urgente)}
-.pt-qtd[aria-invalid=true],.pt-conta input[aria-invalid=true]{border-color:var(--urgente);box-shadow:0 0 0 1px var(--urgente)} /* usuária de teste (27/12): a quantidade recusada fica marcada */ /* usuária de teste (23/12): o combinado recusado fica marcado */
+.pos-main input[aria-invalid=true]{border-color:var(--urgente)} /* usuária de teste (23/12): o combinado recusado fica marcado */
+/* usuária de teste (27/12): a quantidade recusada fica marcada, com borda grossa para não sumir atrás do anel do cursor */
+.pt-qtd[aria-invalid=true],.pt-conta input[aria-invalid=true]{border-color:var(--urgente);box-shadow:0 0 0 2px var(--urgente)}
+.pt-qtd[aria-invalid=true]:focus-visible,.pt-conta input[aria-invalid=true]:focus-visible{outline-color:var(--urgente)}
 
 /* =============================================================== CONVERSA */
 .msgs{display:grid;gap:var(--e2)}
@@ -9251,6 +9253,11 @@ function ptQtdErrada(it) {
   var v = String(it.quantidade || "").trim();
   return !/^[+-]?[0-9]{1,9}$/.test(v) || +v < 1 || +v > 1000000;
 }
+/* usuária de teste (27/12): o aviso não dizia de qual produto era a quantidade; com uma só marcada, diz o nome */
+function ptErroComProduto() {
+  var erradas = PT.itens.filter(ptQtdErrada);
+  return erradas.length === 1 ? PT.erro.replace(/^Quantidade inválida/, "Quantidade inválida em " + erradas[0].produto) : PT.erro;
+}
 function ptFreteErrado() { return /^(Valor|Frete)/.test(PT.erro || ""); }
 /* depois do Guardar com erro, o cursor vai ao campo errado, no meio da tela (no celular, acima do pé) */
 function ptIrAoErro() {
@@ -9288,6 +9295,14 @@ function linhaItemProposta(it, i) {
   var qtd = el("input", { type: "text", inputmode: "numeric", k: "pt-q:" + it.codigo, value: it.quantidade, "class": "pt-qtd",
     "aria-label": "Quantidade de " + it.produto, autocomplete: "off",
     "aria-invalid": ptQtdErrada(it) ? "true" : null, "aria-describedby": ptQtdErrada(it) ? "pt-erro" : null });
+  /* usuária de teste (27/12): corrigiu para 25 e o vermelho e o aviso ficavam até guardar de novo. Com o número certo, a marca
+     sai na hora; sem nenhum campo marcado, o aviso também (a conta e o servidor conferem de novo ao sair ou guardar) */
+  qtd.addEventListener("input", function () {
+    if (qtd.getAttribute("aria-invalid") !== "true" || ptQtdErrada({ quantidade: qtd.value })) return;
+    qtd.removeAttribute("aria-invalid"); qtd.removeAttribute("aria-describedby");
+    var e = document.getElementById("pt-erro");
+    if (e && !document.querySelector(".pt-qtd[aria-invalid=true]")) e.hidden = true;
+  });
   qtd.addEventListener("change", function () { PT.itens[i].quantidade = qtd.value.trim(); PT.mudou = true; ptRefazer(ptRecalcular); });
   var sem = conta && conta.preco == null;
   return el("li", { "class": "pt-item" + (sem ? " sem-preco" : ""), k: "pt-item:" + it.codigo }, [
@@ -9376,7 +9391,7 @@ function telaProposta(f) {
       el("p", { "class": "pt-pe-total" }, [el("span", { k: "pt-total-rot", text: semPreco(c) ? "Total, falta preço de " + plural(semPreco(c), "item", "itens") : "Total" }),
         el("b", { k: "pt-total", text: c.total_rotulo || "" })]),
       /* usuária de teste (27/12): no celular o erro ficava atrás da barra do Total; ele mora no pé, no lugar do lembrete */
-      PT.erro ? el("p", { "class": "erro-campo", role: "alert", k: "pt-erro", id: "pt-erro", text: PT.erro })
+      PT.erro ? el("p", { "class": "erro-campo", role: "alert", k: "pt-erro", id: "pt-erro", text: ptErroComProduto() })
         : el("p", { "class": "pe-diz", text: "Guardar não envia nada ao cliente; o envio vem depois." }),
       botao("Guardar rascunho", { "class": "bt cheio", k: "pt-guardar" }, function () {
         ptSemRefazer();

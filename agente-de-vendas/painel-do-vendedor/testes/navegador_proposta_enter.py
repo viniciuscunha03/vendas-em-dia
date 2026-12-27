@@ -6,7 +6,8 @@
    ("45" vira "45,00").
 2. Erro ao guardar, no navegador (só havia teste do servidor): com uma quantidade que não serve, um toque em Guardar
    rascunho mostra o erro no pé, à vista, não guarda e o total à vista continua o da última conta boa. A quantidade
-   errada fica marcada, com o cursor, à vista e fora do pé (usuária de teste, 27/12: no celular o erro ficava atrás do pé).
+   errada fica marcada, com o cursor, à vista e fora do pé (usuária de teste, 27/12: no celular o erro ficava atrás do pé);
+   o aviso diz o produto, e corrigir o número tira a marca e o aviso na hora.
 
 Na demonstração, em 1280 (clique) e 390 (toque), proposta da Aurora (cliente 1). Sem erro na página e sem rede para fora.
 
@@ -97,6 +98,15 @@ def rodar(b, largo, falhas):
         falhas.append("%s: a quantidade errada não ficou marcada nem com o cursor" % nome)
     if pg.locator(".pt-qtd[aria-invalid=true]").count() != 1:
         falhas.append("%s: marcou como errada uma quantidade que está certa" % nome)
+    produto = pg.evaluate("s => document.querySelector(s).getAttribute('aria-label').replace('Quantidade de ', '')", QTD)
+    if not pg.inner_text("[data-k=pt-erro]").startswith("Quantidade inválida em " + produto + ":"):
+        falhas.append("%s: o erro não diz de qual produto é a quantidade (%r)" % (nome, pg.inner_text("[data-k=pt-erro]")))
+    # corrigindo o número, a marca e o aviso saem na hora, sem sair do campo
+    pg.keyboard.press("Control+A")
+    pg.keyboard.type("25")
+    pg.wait_for_timeout(200)
+    if pg.get_attribute(QTD, "aria-invalid") == "true" or pg.locator("[data-k=pt-erro]").is_visible():
+        falhas.append("%s: com a quantidade corrigida, a marca ou o aviso continuam" % nome)
     falhas += ["%s: erro na página: %s" % (nome, e) for e in erros if "400" not in e] + ["%s: requisição para fora: %s" % (nome, u) for u in fora]
     c.close()
 

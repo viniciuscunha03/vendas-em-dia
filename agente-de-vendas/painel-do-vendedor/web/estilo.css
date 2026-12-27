@@ -318,8 +318,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 .erro-campo{color:var(--urgente);font-weight:var(--p-medio);font-size:var(--t-meta)}
 .erro-campo:empty{display:none}
 .campo [aria-invalid=true]{border-color:var(--urgente)}
-.pos-main input[aria-invalid=true]{border-color:var(--urgente)}
-.pt-qtd[aria-invalid=true],.pt-conta input[aria-invalid=true]{border-color:var(--urgente);box-shadow:0 0 0 1px var(--urgente)} /* usuária de teste (27/12): a quantidade recusada fica marcada */ /* usuária de teste (23/12): o combinado recusado fica marcado */
+.pos-main input[aria-invalid=true]{border-color:var(--urgente)} /* usuária de teste (23/12): o combinado recusado fica marcado */
+/* usuária de teste (27/12): a quantidade recusada fica marcada, com borda grossa para não sumir atrás do anel do cursor */
+.pt-qtd[aria-invalid=true],.pt-conta input[aria-invalid=true]{border-color:var(--urgente);box-shadow:0 0 0 2px var(--urgente)}
+.pt-qtd[aria-invalid=true]:focus-visible,.pt-conta input[aria-invalid=true]:focus-visible{outline-color:var(--urgente)}
 
 /* =============================================================== CONVERSA */
 .msgs{display:grid;gap:var(--e2)}

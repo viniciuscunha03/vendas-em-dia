@@ -4277,6 +4277,11 @@ function ptQtdErrada(it) {
   var v = String(it.quantidade || "").trim();
   return !/^[+-]?[0-9]{1,9}$/.test(v) || +v < 1 || +v > 1000000;
 }
+/* usuária de teste (27/12): o aviso não dizia de qual produto era a quantidade; com uma só marcada, diz o nome */
+function ptErroComProduto() {
+  var erradas = PT.itens.filter(ptQtdErrada);
+  return erradas.length === 1 ? PT.erro.replace(/^Quantidade inválida/, "Quantidade inválida em " + erradas[0].produto) : PT.erro;
+}
 function ptFreteErrado() { return /^(Valor|Frete)/.test(PT.erro || ""); }
 /* depois do Guardar com erro, o cursor vai ao campo errado, no meio da tela (no celular, acima do pé) */
 function ptIrAoErro() {
@@ -4314,6 +4319,14 @@ function linhaItemProposta(it, i) {
   var qtd = el("input", { type: "text", inputmode: "numeric", k: "pt-q:" + it.codigo, value: it.quantidade, "class": "pt-qtd",
     "aria-label": "Quantidade de " + it.produto, autocomplete: "off",
     "aria-invalid": ptQtdErrada(it) ? "true" : null, "aria-describedby": ptQtdErrada(it) ? "pt-erro" : null });
+  /* usuária de teste (27/12): corrigiu para 25 e o vermelho e o aviso ficavam até guardar de novo. Com o número certo, a marca
+     sai na hora; sem nenhum campo marcado, o aviso também (a conta e o servidor conferem de novo ao sair ou guardar) */
+  qtd.addEventListener("input", function () {
+    if (qtd.getAttribute("aria-invalid") !== "true" || ptQtdErrada({ quantidade: qtd.value })) return;
+    qtd.removeAttribute("aria-invalid"); qtd.removeAttribute("aria-describedby");
+    var e = document.getElementById("pt-erro");
+    if (e && !document.querySelector(".pt-qtd[aria-invalid=true]")) e.hidden = true;
+  });
   qtd.addEventListener("change", function () { PT.itens[i].quantidade = qtd.value.trim(); PT.mudou = true; ptRefazer(ptRecalcular); });
   var sem = conta && conta.preco == null;
   return el("li", { "class": "pt-item" + (sem ? " sem-preco" : ""), k: "pt-item:" + it.codigo }, [
@@ -4402,7 +4415,7 @@ function telaProposta(f) {
       el("p", { "class": "pt-pe-total" }, [el("span", { k: "pt-total-rot", text: semPreco(c) ? "Total, falta preço de " + plural(semPreco(c), "item", "itens") : "Total" }),
         el("b", { k: "pt-total", text: c.total_rotulo || "" })]),
       /* usuária de teste (27/12): no celular o erro ficava atrás da barra do Total; ele mora no pé, no lugar do lembrete */
-      PT.erro ? el("p", { "class": "erro-campo", role: "alert", k: "pt-erro", id: "pt-erro", text: PT.erro })
+      PT.erro ? el("p", { "class": "erro-campo", role: "alert", k: "pt-erro", id: "pt-erro", text: ptErroComProduto() })
         : el("p", { "class": "pe-diz", text: "Guardar não envia nada ao cliente; o envio vem depois." }),
       botao("Guardar rascunho", { "class": "bt cheio", k: "pt-guardar" }, function () {
         ptSemRefazer();
