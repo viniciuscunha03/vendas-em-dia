@@ -1179,3 +1179,6 @@
 {"data": "2026-12-27", "rodada": "04h", "hora": "07:05", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 4, "texto": "Aprovado 9dbb9e9: cartão sem o aviso depois do sim da parte."}
 {"data": "2026-12-27", "rodada": "04h", "hora": "07:17", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 18, "texto": "Revisar o lembrete que volta ao pé depois de corrigir o erro (sobra dele)."}
 {"data": "2026-12-27", "rodada": "04h", "hora": "07:19", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 18, "texto": "Aprovado 5ebc95b: o lembrete volta ao pé sem repetir."}
+{"data": "2026-12-27", "rodada": "10h", "hora": "10:12", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 18, "texto": "Revisar c263e23: o total da proposta se refaz logo ao tocar no pé."}
+{"data": "2026-12-27", "rodada": "10h", "hora": "10:14", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "tarefa": 18, "texto": "Nota 4: o total muda na hora. No computador, a caixa do frete fica atrás da barra do Total depois que mudo a quantidade."}
+{"data": "2026-12-27", "rodada": "10h", "hora": "10:20", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 18, "texto": "Aprovei c263e23: total na hora e um toque só no Guardar continua guardando. Safari do iPhone a confirmar."}
