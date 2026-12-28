@@ -24,7 +24,9 @@ function blocoCondicoes() {
     var i = el("input", { type: "date", k: "pt-" + k, value: PT.cond[k], "aria-invalid": errada ? "true" : null, "aria-describedby": errada ? "pt-erro" : null });
     i.addEventListener("change", function () {  /* refaz o aviso das datas na hora */
       /* data impossível (31/02): o navegador deixa o campo vazio; a data de antes fica e o erro diz qual campo */
-      if (i.validity && i.validity.badInput) { PT.erro = rot + ": data inválida."; ptRefazer(atualizar); return; }
+      /* usuária de teste (28/12, 10h): no meio da digitação a data passa por um dia que não existe (31 de fevereiro); com o
+         cursor no campo, o erro espera ela sair dele */
+      if (i.validity && i.validity.badInput) { if (document.activeElement === i) { i.dataset.refazer = "1"; return; } PT.erro = rot + ": data inválida."; ptRefazer(atualizar); return; }
       PT.cond[k] = i.value; PT.mudou = true;
       if (i.getAttribute("aria-invalid")) ptTirarMarca(i);
       /* revisor (28/12): pelo teclado, cada parte da data (dia, mês, ano) dispara a mudança, e redesenhar tirava o cursor do
@@ -32,7 +34,12 @@ function blocoCondicoes() {
       if (document.activeElement === i) { i.dataset.refazer = "1"; ptAvisoDatasNoLugar(i); return; }
       ptRecalcularDatas();
     });
-    i.addEventListener("blur", function () { if (i.dataset.refazer) { delete i.dataset.refazer; ptRefazer(ptRecalcularDatas); } });
+    i.addEventListener("blur", function () {
+      if (!i.dataset.refazer) return;
+      delete i.dataset.refazer;
+      if (i.validity && i.validity.badInput) { PT.erro = rot + ": data inválida."; ptRefazer(atualizar); return; }
+      ptRefazer(ptRecalcularDatas);
+    });
     return campo(rot, i);
   }
   var pag = el("input", { type: "text", k: "pt-pagamento", value: PT.cond.pagamento, maxlength: "120", placeholder: "Ex.: boleto em 28 dias", autocomplete: "off" });
