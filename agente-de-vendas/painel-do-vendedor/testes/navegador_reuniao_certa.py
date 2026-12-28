@@ -92,7 +92,8 @@ def principal():
         if not pg.locator("[data-k=pos-tudo]").is_disabled():
             falhas.append("Confirmar tudo deveria estar desligado")
         motivo = pg.locator("[data-k=pos-tudo-motivo]").inner_text()
-        if "Nenhum item da análise aparece na conversa colada" not in motivo:
+        # 28/12: a conversa OUTRA não tem horários; o motivo diz isso, e não que nenhum item aparece
+        if "A conversa colada não tem os horários" not in motivo:
             falhas.append("motivo não escrito: %r" % motivo)
         if "A conversa não diz a data" not in pg.locator("[data-k=conf-data]").inner_text():
             falhas.append("sem data na conversa, deveria dizer que a conversa não diz a data")
@@ -116,11 +117,16 @@ def principal():
             falhas.append("a data da conversa diferente da reunião não foi avisada")
         pg.evaluate("api('POST', '/api/reunioes/1/transcricao/apagar', {})")
 
-        # 1c. usuária de teste (28/12): a conversa certa colada sem os horários dava "0 de 9" e desligava o Confirmar tudo
+        # 1c. usuária de teste (28/12): a conversa certa colada sem os horários dava "0 de 9, nenhum item aparece"
         ir_reunioes(r, False)
         colar_e_analisar(r, conversa_sem_horas())
-        if pg.locator("[data-k=pos-tudo]").is_disabled() or pg.locator(".conf-motivos").count():
-            falhas.append("a conversa certa sem horários não bate: %r" % pg.locator("[data-k=pos-conferir]").inner_text()[:300])
+        # revisor (28/12): adivinhar pelas palavras desligava a proteção; sem horário, a análise de exemplo não se confere,
+        # e o painel diz o motivo verdadeiro, com cada item "sem horário" e não "não achei"
+        quadro = pg.locator("[data-k=pos-conferir]").inner_text()
+        if not pg.locator("[data-k=pos-tudo]").is_disabled() or "não tem os horários" not in quadro:
+            falhas.append("a conversa sem horários não diz o motivo certo: %r" % quadro[:300])
+        if "Não achei na conversa" in quadro or "Sem horário para apontar o trecho" not in quadro:
+            falhas.append("sem horário, os itens dizem que não foram achados: %r" % quadro[:300])
         pg.evaluate("api('POST', '/api/reunioes/1/transcricao/apagar', {})")
 
         # 2. conversa certa: no máximo 6 toques da lista até registrada

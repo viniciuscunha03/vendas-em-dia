@@ -2873,12 +2873,11 @@
     /* prova só vale se a fala tem as palavras principais do item; fala apontada sem relação não conta (igual ao servidor) */
     var itens = itensComTrecho(c, falas);
     itens.forEach(function (x) { x.prova = null; for (var j = 0; j < x.falas.length; j++) { if (porId[x.falas[j]] && falaProvaItem(porId[x.falas[j]].texto, x.texto)) { x.prova = x.falas[j]; break; } } });
-    /* usuária de teste (28/12): sem horário nenhum na conversa, o item procura a fala que o prova no texto todo (igual ao servidor) */
-    var semHora = !falas.some(function (f) { return f.inicio; });
-    itens.forEach(function (x) { if (!x.prova && !x.falas.length && semHora) x.prova = melhorFala(falas, x.texto); });
     var achados = itens.filter(function (x) { return x.prova; });
-    if (itens.length && !achados.length) motivos.push("Nenhum item da análise aparece na conversa colada.");
-    return { exemplo: String(s.origem || "").toLowerCase().indexOf("simulado") >= 0, bate: !motivos.length, motivos: motivos,
+    /* conversa colada sem horário e análise que aponta pelo horário: o motivo diz a verdade (igual ao servidor, MOTIVO_SEM_HORA) */
+    var semHora = itens.length > 0 && !achados.length && !falas.some(function (f) { return f.inicio; }) && !itens.some(function (x) { return x.falas.length; });
+    if (itens.length && !achados.length) motivos.push(semHora ? "A conversa colada não tem os horários: a análise não consegue apontar os trechos. Confira campo por campo." : "Nenhum item da análise aparece na conversa colada.");
+    return { exemplo: String(s.origem || "").toLowerCase().indexOf("simulado") >= 0, bate: !motivos.length, motivos: motivos, sem_hora: semHora,
       data_reuniao: rotuloDia(ev.inicio), data_conversa: dataConversa, falantes: fal, itens: itens.length, achados: achados.length,
       trechos: achados.slice(0, 3).map(function (x) { var f = porId[x.prova]; return { rotulo: x.rotulo, texto: x.texto, fala: x.prova, falante: f.falante, trecho: f.texto.slice(0, 160) }; }),
       nao_achei: itens.filter(function (x) { return !x.prova; }).map(function (x) { return { rotulo: x.rotulo, texto: x.texto }; }) };
@@ -2890,16 +2889,6 @@
   function palavrasPrincipais(t) {
     var r = {}; (semAcento(t).match(/[a-z0-9]+/g) || []).forEach(function (w) { if ((w.length >= 4 || /^[0-9]+$/.test(w)) && !PALAVRAS_FRACAS[w]) r[/^conta[tc]/.test(w) ? "contat" : w.slice(0, 5)] = 1; });  /* igual a _raiz (revisor, 23/12) */
     return r;
-  }
-  /* a fala de gente com mais palavras principais do item (pelo menos duas, ou todas se o item tiver uma só); igual a melhor_fala */
-  function melhorFala(falas, item) {
-    var p = Object.keys(palavrasPrincipais(item)), melhor = null, nMelhor = Math.min(2, p.length) - 1;  /* pelo menos duas em comum */
-    falas.forEach(function (f) {
-      if (!f.falante || !falaProvaItem(f.texto, item)) return;
-      var w = palavrasPrincipais(f.texto), n = p.filter(function (x) { return w[x]; }).length;
-      if (n > nMelhor) { melhor = f.id; nMelhor = n; }
-    });
-    return melhor;
   }
   function falaProvaItem(fala, item) {
     var p = Object.keys(palavrasPrincipais(item)); if (!p.length) return false;

@@ -47,6 +47,11 @@ def conversa_certa_sem_horas():
     return "".join(l.split("] ", 1)[1] + "\n" for l in conversa_certa_com_entrega().splitlines() if ENTREGA not in l)
 
 
+# revisor (28/12): sem horário, falas inventadas com as palavras dos itens, ou outra reunião da mesma cliente, não podem bater
+DUAS_LINHAS = "Bia: Mando a tabela nova e a sugestão de pedido.\nMarta Lins: Pedido mínimo alto, hein.\n"
+NOVEMBRO = ("Bia: Oi, Marta! Mando as fotos dos potes novos amanhã.\nMarta Lins: O estoque atual está ok, não preciso de lista.\n"
+            "Bia: Então fechamos o pedido de dezembro na reunião da semana que vem.\nMarta Lins: O pedido mínimo está alto e o prazo de entrega do outro fornecedor é menor.\n"
+            "Bia: Te mando a tabela nova com a sugestão de itens.\n")
 # sem horário e sem as palavras dos itens: continua sem prova
 SEM_RELACAO_SEM_HORAS = "".join("%s: Fala de teste número %d.\n" % ("Bia" if m % 2 else "Marta Lins", m) for m in range(0, 12))
 
@@ -86,7 +91,10 @@ class TestConferencia(unittest.TestCase):
     def test_outra_conversa_nao_bate(self):
         k = colar(self.p, OUTRA)["conferencia"]
         self.assertFalse(k["bate"])
-        self.assertIn("Nenhum item da análise aparece na conversa colada.", k["motivos"])
+        # 28/12: OUTRA não tem horários; o motivo diz isso
+        from servidor.reunioes import MOTIVO_SEM_HORA
+        self.assertEqual(k["motivos"], [MOTIVO_SEM_HORA])
+        self.assertTrue(k["sem_hora"])
         self.assertEqual(k["achados"], 0)
         self.assertEqual(k["trechos"], [])
 
@@ -110,17 +118,20 @@ class TestConferencia(unittest.TestCase):
         self.assertFalse(k["bate"])
         self.assertIn("Nenhum item da análise aparece na conversa colada.", k["motivos"])
 
-    def test_conversa_certa_sem_horas_bate(self):
-        k = colar(self.p, conversa_certa_sem_horas())["conferencia"]
-        self.assertTrue(k["bate"], k["motivos"])
-        self.assertEqual(k["achados"], k["itens"], k["nao_achei"])
-        self.assertTrue(all("fotos" not in t["texto"].lower() or "dourada" in t["trecho"].lower() for t in k["trechos"]), k["trechos"])
-
-    def test_sem_horas_e_sem_relacao_nao_bate(self):
-        for texto in (SEM_RELACAO_SEM_HORAS, OUTRA):
+    def test_sem_horas_nao_bate_e_diz_por_que(self):
+        """Usuária de teste e revisor (28/12): sem horário a análise de exemplo não se confere. Não bate (a proteção fica),
+        nem com a conversa certa, nem com falas inventadas que têm as palavras dos itens, e o motivo diz a verdade."""
+        from servidor.reunioes import MOTIVO_SEM_HORA
+        for texto in (conversa_certa_sem_horas(), SEM_RELACAO_SEM_HORAS, OUTRA, DUAS_LINHAS, NOVEMBRO):
             k = colar(apoio.painel(), texto)["conferencia"]
             self.assertFalse(k["bate"], texto)
-            self.assertIn("Nenhum item da análise aparece na conversa colada.", k["motivos"])
+            self.assertEqual(k["motivos"], [MOTIVO_SEM_HORA], texto)
+            self.assertEqual(k["achados"], 0, k["trechos"])
+
+    def test_com_horas_continua_nenhum_item(self):
+        k = colar(self.p, SEM_RELACAO)["conferencia"]
+        self.assertFalse(k["sem_hora"])
+        self.assertIn("Nenhum item da análise aparece na conversa colada.", k["motivos"])
 
     def test_conversa_certa_nao_tem_item_sem_prova(self):
         chamar(self.p, "POST", "/api/reunioes/1/transcricao", {"origem": "pasta", "nome": "aurora-2026-12-07.vtt", "consentimento": True})
@@ -237,6 +248,9 @@ ROTEIRO = [
     ["POST", "/api/reunioes/1/analisar"], ["GET", "/api/pos/1"],
     ["POST", "/api/reunioes/1/transcricao/apagar"],
     ["POST", "/api/reunioes/1/transcricao", {"origem": "colado", "texto": SEM_RELACAO_SEM_HORAS, "consentimento": True}],
+    ["POST", "/api/reunioes/1/analisar"], ["GET", "/api/pos/1"],
+    ["POST", "/api/reunioes/1/transcricao/apagar"],
+    ["POST", "/api/reunioes/1/transcricao", {"origem": "colado", "texto": NOVEMBRO, "consentimento": True}],
     ["POST", "/api/reunioes/1/analisar"], ["GET", "/api/pos/1"],
     ["POST", "/api/reunioes/1/transcricao/apagar"],
     ["POST", "/api/reunioes/1/transcricao", {"origem": "pasta", "nome": "aurora-2026-12-07.vtt", "consentimento": True}],
