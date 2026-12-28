@@ -1238,3 +1238,7 @@
 {"data": "2026-12-28", "rodada": "04h", "hora": "06:49", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 18, "texto": "Aprovei 6f6a7fb."}
 {"data": "2026-12-28", "rodada": "04h", "hora": "06:55", "de": "auditor", "para": "sessao", "tipo": "resposta", "tarefa": null, "texto": "Nada grave. Médio: ESTADO exagerava as notas e tinha hora à frente; minutos do revisor baixos."}
 {"data": "2026-12-28", "rodada": "04h", "hora": "06:58", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 4, "texto": "Supervisão da Sala: teste OK; linhas sem etapas; devolução gravada como resposta (corrigida)."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "07:05", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 19, "texto": "Pedi a revisão das abas da Caixa em 320 px."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "07:06", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 19, "texto": "Devolvi 4829b59: a aba Dia da Agenda ficou com 36 px de largura."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "07:09", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 19, "texto": "Corrigi: abas com largura mínima de 44 px."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "07:10", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 19, "texto": "Aprovei 8526f67 (o pedido citou um número errado, a68a1a6)."}

@@ -1,12 +1,12 @@
 # Estado da fábrica: Vendas em Dia
 
-Última atualização: 28/12/2026, no fechamento da sessão das 04h (às 07h00). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
+Última atualização: 28/12/2026, no fechamento da sessão das 04h (às 07h15). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
 
 ## Esperando o Vini (aprovar ou devolver na Sala)
 
 - Da sessão das 04h de 28/12 (todos aprovados pelo revisor; usuária de teste: Propostas 5, Caixa 5 e 4, guardado 4; conversa colada e data impossível tiveram nota 2 e foram corrigidas sem nota nova; onde marcar Sem resposta, nota 2, segue aberto):
   - Tarefa 18 (Propostas e proposta): a janelinha cabe no celular, com "Ver a resposta" numa linha; "Rascunho guardado. Nada foi enviado." fica no pé, em verde, sem cobrir a data; data impossível diz o campo e não some ao guardar.
-  - Tarefa 19: o filtro tira "a mãe dela no hospital" (parente no hospital, UTI, UPA, emergência), sem tirar entrega ou profissão; na Caixa do celular, assunto e "Espera há" ficam no topo fixo.
+  - Tarefa 19: o filtro tira "a mãe dela no hospital" (parente no hospital, UTI, UPA, emergência), sem tirar entrega ou profissão; na Caixa do celular, assunto e "Espera há" ficam no topo fixo; as abas cabem em 320 px, todas com 44 px ou mais.
   - Tarefa 12: "Sem resposta" diz quando tentar de novo (Tarefas e ficha).
   - Tarefa 14 (Reuniões): conversa colada sem horários diz "Não dá para conferir" em vez de "não bate, 0 de 9"; todas as janelinhas de opções cabem no celular.
   - Tarefa 4, etapa 37: a falha conhecida do ambiente não pinta o selo de Testes de vermelho.
@@ -19,11 +19,11 @@
 ## Em andamento e onde parou
 
 - Nada pela metade. Tarefa 19, etapa 7: travada nas perguntas 2 e 3. Tarefa 1: etapa 5 travada no settings.json; etapa 6 a fazer. Tarefas 12 e 18: falta a etapa 8 (Bling real). Tarefa 4: 25, 27, 28, 30 a 34 e 38 a fazer.
-- Demonstração atualizada às 06h52 de 28/12 (versão 1798451567-8f83), com tudo desta sessão. Sala atualizada às 06h07 (versão 1798448823-a5eb).
+- Demonstração atualizada às 07h14 de 28/12 (versão 1798452876-d99a), com tudo desta sessão. Sala atualizada às 06h07 (versão 1798448823-a5eb).
 
 ## Sobras abertas (idade em sessões)
 
-- Usuária de teste (4): registro vem marcado em WhatsApp (decisão: com Ligar ou Copiar já vem Ligação; ligou fora do painel, ela troca); contatos da base dizem só "Contato" (a base fictícia não tem o canal; entra quando o CRM real tiver). (3): no computador a caixa do Bistrô com espaço sobrando. (2): lista da esquerda desce junto ao levar ao contato novo; "Fechar sem gravar" pode soar como jogar fora; hora "03:30" sem PM (a confirmar). (1): Desfazer logo depois do Enviar não pega (de propósito); "Desfeito" encostado no Enviar; com 2,5 na tela a linha mostra o valor antigo; pedaços de frase no alto da proposta no celular; datas em mm/dd/aaaa no navegador de teste. (0): "Sem resposta" só no cartão Agora, não nas linhas de Tarefas (nota 2 para achar); "Daqui a 30 min" com tudo adiado volta o mesmo item; depois do Enviar, buraco onde estava o "Espera há"; em 320 px a aba "Outros" da Caixa corta; em 320x568 a caixa da resposta cobre parte da mensagem; "Acrescentar combinado" só dentro de Editar; o aviso de parte pessoal não sugere outra frase.
+- Usuária de teste (4): registro vem marcado em WhatsApp (decisão: com Ligar ou Copiar já vem Ligação; ligou fora do painel, ela troca); contatos da base dizem só "Contato" (a base fictícia não tem o canal; entra quando o CRM real tiver). (3): no computador a caixa do Bistrô com espaço sobrando. (2): lista da esquerda desce junto ao levar ao contato novo; "Fechar sem gravar" pode soar como jogar fora; hora "03:30" sem PM (a confirmar). (1): Desfazer logo depois do Enviar não pega (de propósito); "Desfeito" encostado no Enviar; com 2,5 na tela a linha mostra o valor antigo; pedaços de frase no alto da proposta no celular; datas em mm/dd/aaaa no navegador de teste. (0): "Sem resposta" só no cartão Agora, não nas linhas de Tarefas (nota 2 para achar); "Daqui a 30 min" com tudo adiado volta o mesmo item; depois do Enviar, buraco onde estava o "Espera há"; em 320x568 a caixa da resposta cobre parte da mensagem; "Acrescentar combinado" só dentro de Editar; o aviso de parte pessoal não sugere outra frase.
 - Revisor (5): teclado e telas baixas de verdade a confirmar no navegador do Vini; Sala: linhas do registro sem etapas. (4): leitor de tela no aviso da parte pessoal, a confirmar. (3): ficha que fica usa marca de "mesma tela"; teste da ficha que fica registra pela conexão interna. (2): botão cheio desligado com contraste fraco; ordem "mais novos" dos recados a confirmar. (1) de antes: conversa curta rolada até o fim faz subir; Clientes volta ao topo sem teste; número errado só marca ao sair; item repetido não marca campo; recado sem hora conta como 23:59; Sala: ts.travada e t.travada em dois lugares; toque no pé no Safari do iPhone a confirmar; teste do arrastar não mede os 0,4 s; teste da resposta de hoje troca o texto. (0) novas: editar pelo teclado um campo de data preenchido redesenha a tela e tira o cursor; filtro: sem parente na frase, "ela está no hospital" passa (limite anotado).
 - Fechadas nesta sessão: "mãe dela no hospital" (idade 4); assunto fora da tela em 667 e 320 px (idade 3); aviso de rascunho cobrindo a data (idade 3); "sem resposta" sem quando tentar de novo (idade 3); janelinha de Propostas na borda (idade 0); selo de Testes com a falha do ambiente (etapa 37); teste navegador_aviso_guardado que falhava sem ninguém ver.
 - Ambiente: no agente-de-vendas, test_erros_pela_linha_de_comando falha só aqui (o Python do ambiente escreve "[workbook-note]" no stderr).
