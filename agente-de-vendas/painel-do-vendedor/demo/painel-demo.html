@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cw1MbDhBjrSQGb0CWd40xHCLUnRQduPhDNzPcou8TI8='; style-src 'sha256-FNPDqDamAG4SqGlrJxVL4Bad6cWg5iqDqq3WhtstzOg='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7E2Zk9+dYIj1Xk6n7B7CxH0uVD0lCRp9Ha52PX2UV3s='; style-src 'sha256-FNPDqDamAG4SqGlrJxVL4Bad6cWg5iqDqq3WhtstzOg='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2331,7 +2331,10 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     if (a.tipo === "contato" && (e === "feito" || e === "sem_resposta")) {
       var aid = novaAtividade(canal || "anotacao", e === "feito" ? "Respondeu" : "Sem resposta", "Marcado em Tarefas: " + it.motivo, a.contato_id, a.negocio_id, { resultado: e === "feito" ? "respondeu" : "sem_resposta" });
       if (e === "feito") ANOTAVEL = aid;
-      return e === "feito" ? cumprirRetorno(a.contato_id) : "";
+      if (e === "feito") return cumprirRetorno(a.contato_id);
+      /* igual a _quando_tentar_de_novo: parado volta depois do intervalo; o resto, amanhã */
+      return it.motivo.indexOf("Sem pedido há") === 0 ? ". Volta para Tarefas em " + ddmm(maisDias(hoje(), REGRAS.intervalo_contatos)) + ", para tentar de novo"
+        : ". Fica em Tarefas amanhã, para tentar de novo";
     }
     if (a.tipo === "decidir_proposta" && e === "feito") {  /* igual ao servidor: Esperar mais volta a lembrar em 7 dias */
       novaAtividade("anotacao", ESPERAR_PROPOSTA, "Marcado em Tarefas: " + it.motivo, a.contato_id, a.negocio_id, { resultado: "anotado" });

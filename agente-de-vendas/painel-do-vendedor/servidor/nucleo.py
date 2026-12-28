@@ -1454,6 +1454,13 @@ class Painel(Reunioes):
                         "data_rotulo": "%s, %s" % (DIAS_LONGOS[date.fromisoformat(d).weekday()], u.ddmm(d))}
         return None
 
+    def _quando_tentar_de_novo(self, it):
+        """usuária de teste (26/12): "sem resposta" não dizia quando tentar de novo. Cliente parado volta depois do intervalo entre
+        contatos (a mesma regra da lista); o resto (retorno, resposta, problema) segue em Tarefas amanhã. Igual na demonstração."""
+        if it["motivo"].startswith("Sem pedido há"):
+            return ". Volta para Tarefas em %s, para tentar de novo" % u.ddmm(u.mais_dias(self.hoje(), self.regras["intervalo_contatos"]))
+        return ". Fica em Tarefas amanhã, para tentar de novo"
+
     def _efeito_do_estado(self, it, est, canal=""):
         """Resultado dado no Hoje vira registro: contato vira atividade (ligação, se ela tocou em Ligar ou copiou o número), tarefa
         vira feita."""
@@ -1464,7 +1471,7 @@ class Painel(Reunioes):
                                       resultado="respondeu" if est == "feito" else "sem_resposta")
             if est == "feito":
                 self._anotavel = aid
-            return self._cumprir_retorno(a["contato_id"]) if est == "feito" else ""
+            return self._cumprir_retorno(a["contato_id"]) if est == "feito" else self._quando_tentar_de_novo(it)
         if a["tipo"] == "decidir_proposta" and est == "feito":  # tarefa 18, etapa 3: "Esperar mais" volta a lembrar em 7 dias
             self.nova_atividade("anotacao", ESPERAR_PROPOSTA, "Marcado em Tarefas: " + it["motivo"], a["contato_id"], a.get("negocio_id"),
                                 resultado="anotado")

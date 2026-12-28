@@ -934,7 +934,10 @@
     if (a.tipo === "contato" && (e === "feito" || e === "sem_resposta")) {
       var aid = novaAtividade(canal || "anotacao", e === "feito" ? "Respondeu" : "Sem resposta", "Marcado em Tarefas: " + it.motivo, a.contato_id, a.negocio_id, { resultado: e === "feito" ? "respondeu" : "sem_resposta" });
       if (e === "feito") ANOTAVEL = aid;
-      return e === "feito" ? cumprirRetorno(a.contato_id) : "";
+      if (e === "feito") return cumprirRetorno(a.contato_id);
+      /* igual a _quando_tentar_de_novo: parado volta depois do intervalo; o resto, amanhã */
+      return it.motivo.indexOf("Sem pedido há") === 0 ? ". Volta para Tarefas em " + ddmm(maisDias(hoje(), REGRAS.intervalo_contatos)) + ", para tentar de novo"
+        : ". Fica em Tarefas amanhã, para tentar de novo";
     }
     if (a.tipo === "decidir_proposta" && e === "feito") {  /* igual ao servidor: Esperar mais volta a lembrar em 7 dias */
       novaAtividade("anotacao", ESPERAR_PROPOSTA, "Marcado em Tarefas: " + it.motivo, a.contato_id, a.negocio_id, { resultado: "anotado" });
