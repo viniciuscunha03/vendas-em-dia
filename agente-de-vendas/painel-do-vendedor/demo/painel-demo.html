@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vrq4dLyNQbm8ASptdowWk4Nf10MPPyPrg9Q0msPx8i8='; style-src 'sha256-7cCnptIJ48c45HHNNUTt8TwveSpiChBFG5L+KI7RzmQ='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vrq4dLyNQbm8ASptdowWk4Nf10MPPyPrg9Q0msPx8i8='; style-src 'sha256-zSiupausgBy9/DURDgLC+4tNM9nOR9hzhKa4EF4vgiw='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -796,8 +796,11 @@ dialog[open]{animation:folha-sobe var(--medio) ease-out}
 dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(--alvo) + 2 * var(--e3) + var(--e2))} /* o campo com foco e o erro param acima do botão */
 .folha-corpo > .bt.cheio:last-child{position:sticky;bottom:var(--e3);z-index:1;box-shadow:0 0 0 var(--e3) var(--elevado)}
 .opcoes{display:grid;gap:var(--e1)}
-.opcao{min-height:52px;border-radius:var(--raio);background:var(--toque);display:flex;align-items:center;gap:var(--e3);padding:0 var(--e4);font-weight:var(--p-medio);width:100%}
-.opcao .sub{margin-left:auto;white-space:nowrap;font-weight:var(--p-normal);color:var(--suave);font-size:var(--t-meta)}
+/* usuária de teste (27/12): no celular o nome da opção quebrava e a explicação empurrava a janelinha para fora da borda.
+   O nome fica inteiro numa linha; a explicação é que encolhe e quebra, alinhada à direita */
+.opcao{min-height:52px;border-radius:var(--raio);background:var(--toque);display:flex;align-items:center;gap:var(--e3);padding:var(--e2) var(--e4);font-weight:var(--p-medio);width:100%;min-width:0;text-align:left}
+.opcao > span:first-child:not(:only-child){flex-shrink:0;max-width:60%}
+.opcao .sub{margin-left:auto;min-width:0;text-align:right;font-weight:var(--p-normal);color:var(--suave);font-size:var(--t-meta)}
 .opcao[aria-current="true"]{background:var(--destaque-fundo);color:var(--destaque);font-weight:var(--p-forte)}
 .opcoes > li.papel{background:var(--toque)}
 .radios{display:flex;gap:6px;flex-wrap:wrap}

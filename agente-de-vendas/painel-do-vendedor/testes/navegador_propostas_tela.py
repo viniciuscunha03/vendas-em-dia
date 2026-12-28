@@ -84,6 +84,21 @@ def rodar(b, largo, falhas):
     conferir(not pequenos("[data-k=pr-resposta]"), "Ver a resposta menor que 44 px")
     # usuária de teste (27/12): "e-mail dele" na Camila; a frase não diz o gênero
     conferir(pg.inner_text("[data-k=pr-resposta]").find(" dele ") < 0, "Ver a resposta diz dele: " + pg.inner_text("[data-k=pr-resposta]"))
+    # usuária de teste (27/12): no celular "Ver a resposta" quebrava em duas linhas e a janelinha passava da borda
+    if not largo:
+        for w in (390, 360, 320):
+            pg.set_viewport_size({"width": w, "height": 844})
+            pg.wait_for_timeout(100)
+            medida = pg.evaluate("""() => ({
+              fora: [...document.querySelectorAll('dialog .opcao, dialog .opcao span')].filter(e => {
+                const r = e.getBoundingClientRect(); return r.right > innerWidth + 0.5 || r.left < -0.5; }).map(e => e.textContent),
+              quebra: [...document.querySelectorAll('dialog .opcao > span:first-child')].filter(e =>
+                e.getClientRects().length > 1 || e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).lineHeight) * 1.5).map(e => e.textContent)})""")
+            conferir(not medida["fora"], "em %d px a janelinha passa da borda: %s" % (w, medida["fora"][:3]))
+            conferir(not medida["quebra"], "em %d px o nome da opção quebra linha: %s" % (w, medida["quebra"]))
+            conferir(not pequenos("dialog .opcao"), "em %d px opção menor que 44 px" % w)
+        pg.set_viewport_size({"width": 390, "height": 844})
+        pg.wait_for_timeout(100)
     vr = pg.locator("[data-k=pr-resposta]").bounding_box()
     pg.mouse.click(vr["x"] + vr["width"] / 2, vr["y"] + vr["height"] / 2)
     pg.wait_for_timeout(400)
