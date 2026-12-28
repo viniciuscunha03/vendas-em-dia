@@ -158,11 +158,13 @@ def _padrao(termos):
     return re.compile("(?<![a-z0-9])(?:" + "|".join(partes) + ")")
 
 
-# Parente no hospital ou na UTI (usuária de teste e revisor, 25/12): "a mãe dela no hospital" passava, porque "hospital" sozinho
-# é de pedido; com um parente logo antes, é saúde de alguém da vida do cliente.
+# Parente no hospital ou na UTI (usuária de teste e revisor, 25/12; revisor, 28/12): "a mãe dela no hospital" passava, porque
+# "hospital" sozinho é de pedido; com um parente logo antes, é saúde de alguém da vida do cliente. Não conta quando há entrega,
+# venda ou trabalho no meio ("a mãe da Rita entrega no hospital", "a filha dela é enfermeira na UTI"); bebê e criança só com
+# "dela" ou "dele", por "chá de bebê" e "kit da bebê". Limite: sem parente na frase passa ("ela ainda está lá no hospital").
 # Consulta com especialista dita por extenso (devolução do revisor em 11/12): a lista de especialidades nunca fecha,
 # então vale qualquer palavra terminada em -logista, -iatra, -ólogo, -óloga, dentista ou oculista depois de "fui no", "levei minha mãe na", "consulta com".
-PADROES = ["(?<![a-z0-9])(?:fui|foi|fomos|vou|vai|ir|levei|levo|levar|levou|levamos|levando) (?:[a-z]+ ){0,2}(?:no|na|ao|a|pro|pra|para o|para a) (?:[a-z]+ ){0,2}[a-z]*(?:logista|iatra|dentista|oculista|ologo|ologa)s?(?![a-z0-9])", "(?<![a-z0-9])consultas? (?:com|no|na|do|da) (?:[a-z]+ ){0,2}[a-z]*(?:logista|iatra|dentista|oculista|ologo|ologa)s?(?![a-z0-9])", "(?<![a-z0-9])(?:mae|pai|filh[oa]|espos[oa]|marido|avo|irma|irmao|sogr[oa]|ti[oa]|net[oa]|sobrinh[oa]|prim[oa]|namorad[oa]|noiv[oa]|cunhad[oa]|genro|nora|bebe|crianca)s? (?:[a-z]+ ){0,3}(?:no|na|pro|pra|ao) (?:hospital|uti)(?![a-z0-9])"]
+PADROES = ["(?<![a-z0-9])(?:fui|foi|fomos|vou|vai|ir|levei|levo|levar|levou|levamos|levando) (?:[a-z]+ ){0,2}(?:no|na|ao|a|pro|pra|para o|para a) (?:[a-z]+ ){0,2}[a-z]*(?:logista|iatra|dentista|oculista|ologo|ologa)s?(?![a-z0-9])", "(?<![a-z0-9])consultas? (?:com|no|na|do|da) (?:[a-z]+ ){0,2}[a-z]*(?:logista|iatra|dentista|oculista|ologo|ologa)s?(?![a-z0-9])", "(?<![a-z0-9])(?:(?:mae|pai|filh[oa]|espos[oa]|marido|avo|irma|irmao|sogr[oa]|ti[oa]|net[oa]|sobrinh[oa]|prim[oa]|namorad[oa]|noiv[oa]|cunhad[oa]|genro|nora)s?|(?:bebe|crianca)s? del[ea]s?) (?:(?!(?:entreg|vend|trabalh|enfermeir|medic|plantao|fornec|atend|compr|caix|pedid|encomend|produt|kit|bolo|doce|lembranc|cest)[a-z]*(?![a-z0-9]))[a-z]+ ){0,4}(?:(?:no|na|pro|pra|ao|num|numa|para o|para a|em um|em uma) |(?:alta|saiu|saindo|voltou|volta) d[oa] )(?:hospital|uti|cti|emergencia|santa casa|pronto atendimento)(?![a-z0-9])(?! (?:para |pra )?(?:entreg|lev|vend|busc)[a-z]*)"]
 
 RE_TERMOS = _padrao(TERMOS)
 RE_PADROES = [re.compile(p) for p in PADROES]

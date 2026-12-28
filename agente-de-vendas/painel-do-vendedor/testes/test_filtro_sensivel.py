@@ -122,9 +122,20 @@ NEUTRAS = NEUTRAS + NEUTRAS_11_12
 SENSIVEIS_28_12 = [
     "Ligar para saber como está a mãe dela no hospital.", "O pai dele está na UTI.", "A filha da Marta foi pro hospital ontem.",
     "Visitar a sogra no hospital.", "O marido dela segue na UTI.", "Os filhos dela estão no hospital.",
+    # revisor (28/12): ainda escapavam
+    "Levaram a mãe dela para o hospital.", "A mãe dela voltou para o hospital.", "A mãe dela teve alta do hospital.",
+    "O pai dela saiu do hospital.", "Mãe dela está numa UTI.", "A filha dela está em um hospital.",
+    "A esposa dele teve que ir ao hospital.", "A mãe dela está na emergência.", "O pai dela está no CTI.",
+    "A mãe dela segue na Santa Casa.", "O bebê dela está na UTI neonatal.", "O marido dela ainda está lá no hospital.",
 ]
 NEUTRAS_28_12 = ["Entregar o pedido no hospital às 10h.", "O dono do hospital pediu 40 caixas.", "A mãe da Rita levou as caixas na loja.",
-                 "Kit para a festa da UTI neonatal.", "Pai e filho compraram juntos."]
+                 "Kit para a festa da UTI neonatal.", "Pai e filho compraram juntos.",
+                 # revisor (28/12): frase de pedido que o padrão apagava
+                 "A mãe da Rita entrega no hospital.", "Mãe da Bia vende pro hospital.", "Pai da noiva levou as caixas ao hospital.",
+                 "Bolo para o chá de bebê no hospital.", "Kit maternidade da bebê na UTI neonatal.", "A tia Rosa trabalha no hospital.",
+                 "A filha dela é enfermeira na UTI.", "Pai e filho foram no hospital entregar."]
+# Limite conhecido (revisor, 28/12): sem parente na frase, "hospital" continua de pedido
+LIMITE_CONHECIDO = LIMITE_CONHECIDO + ["Ela ainda está lá no hospital."]
 NEUTRAS = NEUTRAS + NEUTRAS_28_12
 SENSIVEIS = SENSIVEIS + SENSIVEIS_NOVAS + SENSIVEIS_15H26 + SENSIVEIS_16H18 + SENSIVEIS_11_12 + SENSIVEIS_28_12
 
