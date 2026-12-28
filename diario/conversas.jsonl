@@ -1251,3 +1251,4 @@
 {"data": "2026-12-28", "rodada": "10h", "hora": "10:53", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "tarefa": 19, "texto": "Cumpri em 2 toques. Nota 4 em 667 (resposta cortada, selo discreto), 5 em 844."}
 {"data": "2026-12-28", "rodada": "10h", "hora": "10:54", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 19, "texto": "Devolvi 9df9892: dois selos ficam colados no topo."}
 {"data": "2026-12-28", "rodada": "10h", "hora": "10:55", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 19, "texto": "Corrigi em 8ce89b1: selos com espaço; teste novo falha sem."}
+{"data": "2026-12-28", "rodada": "10h", "hora": "10:55", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 19, "texto": "Aprovei 9df9892 e 8ce89b1."}
