@@ -1195,3 +1195,46 @@
 {"data": "2026-12-27", "rodada": "10h", "hora": "11:26", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 18, "texto": "Revisar cdf12c9: Abre o e-mail na Caixa, sem dele."}
 {"data": "2026-12-27", "rodada": "10h", "hora": "11:28", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 18, "texto": "Aprovei cdf12c9."}
 {"data": "2026-12-27", "rodada": "10h", "hora": "11:30", "de": "sessao", "para": "revisor", "tipo": "decisao", "tarefa": 19, "texto": "Sobra das 3000 letras fechada sem mudança, com o sim do revisor: texto cortado por ela é dela."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "04:16", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 18, "texto": "Pedi a revisão de c9ac954 (janelinha no celular) e ac21c74 (parente no hospital)."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "04:20", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 18, "texto": "Devolvi c9ac954: Relógio da demonstração quebra em duas linhas no Mais."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "04:20", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 19, "texto": "Devolvi ac21c74: escapam 'para o hospital', 'saiu do hospital', CTI; apaga 'a mãe da Rita entrega no hospital'."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "04:25", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "tarefa": 18, "texto": "Ler e responder o Bistrô: nota 5 em 390 e 1280, 4 em 320. Combinado da mãe no hospital avisado e recusado: nota 3."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "04:36", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 18, "texto": "Corrigi: 59c599c (janelinhas e Só guardar) e 54cbba9 (filtro mais largo)."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "04:39", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 18, "texto": "Aprovei 59c599c."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "04:39", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 19, "texto": "Devolvi 54cbba9: 'atendida' e 'medicada' cancelavam o aviso."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "04:41", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 19, "texto": "Corrigi em b1eff00."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "04:43", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 19, "texto": "Devolvi b1eff00: 'atendida pela enfermeira na UPA' passava."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "04:46", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 19, "texto": "Corrigi em daf07fe: sinal de saúde vence palavra de trabalho."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "04:48", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 19, "texto": "Aprovei daf07fe."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "05:03", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 4, "texto": "Pedi a revisão de b9998f4 (conferência no celular) e 373f0b0 (Sala, etapa 37)."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "05:06", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 14, "texto": "Devolvi b9998f4: os itens da conferência seguem cortados com reticências; aviso difícil."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "05:06", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 4, "texto": "Devolvi 373f0b0: '5 falhas antigas' ficava verde; a conhecida é uma só."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "05:12", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 4, "texto": "Corrigi em 311e22f e d76108d."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "05:15", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 4, "texto": "Aprovei 311e22f e d76108d."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "05:22", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 18, "texto": "Pedi a revisão de b6624ee (guardado no pé da proposta)."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "05:23", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 18, "texto": "Devolvi b6624ee: o guardado nasce pronto no pé e o leitor de tela não anuncia."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "05:30", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "tarefa": 18, "texto": "Proposta: nota 4 (aviso no pé, discreto demais). Conversa colada igual ao arquivo dá 0 de 9: nota 2."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "05:35", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 18, "texto": "Aprovei 1a75462."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "05:39", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 14, "texto": "Pedi a revisão de 601ecca (conversa colada sem horários bate)."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "05:40", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 14, "texto": "Devolvi 601ecca: duas falas inventadas sem horário já batiam."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "05:43", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 14, "texto": "Corrigi com o caminho que o revisor indicou: sem horário não bate e diz por quê."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "05:45", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 14, "texto": "Devolvi e3dc91c: título 'não bate' e '0 de 9' continuavam na tela."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "05:48", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 14, "texto": "Corrigi em f0bc03b."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "05:50", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 14, "texto": "Aprovei f0bc03b."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "05:54", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 18, "texto": "Pedi a revisão de 00cc5bc (data errada diz o campo; motivo uma vez)."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "05:56", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 18, "texto": "Aprovei 00cc5bc."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "06:02", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 12, "texto": "Pedi a revisão do Sem resposta que diz quando tentar de novo."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "06:03", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 12, "texto": "Aprovei 9967146: conferi 117 casos em 8 dias."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "06:15", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 19, "texto": "Pedi a revisão de 2354a8e (assunto no topo da conversa no celular)."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "06:16", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 19, "texto": "Devolvi 2354a8e: o Espera há continuava atrás do topo."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "06:20", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 19, "texto": "Corrigi: os selos vão para o topo junto do assunto."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "06:22", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 19, "texto": "Aprovei 23fb6fe."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "06:34", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "tarefa": 19, "texto": "Caixa: nota 5 (390x844) e 4 (667). Sem resposta: aviso nota 5, achar onde marcar nota 2. Data 31/02 some sem erro: nota 2."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "06:37", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 12, "texto": "Pedi a revisão de 200cd21 (Sem resposta pela ficha diz quando volta)."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "06:38", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 12, "texto": "Devolvi 200cd21: clientes 23 e 25 voltam antes da data dita; a lista de parados só tem 8."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "06:40", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 12, "texto": "Corrigi: 'pode voltar a partir de', e o retorno da base conta."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "06:42", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 12, "texto": "Aprovei 83686fd."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "06:48", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 18, "texto": "Pedi a revisão da data impossível na proposta."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "06:49", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 18, "texto": "Aprovei 6f6a7fb."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "06:55", "de": "auditor", "para": "sessao", "tipo": "resposta", "tarefa": null, "texto": "Nada grave. Médio: ESTADO exagerava as notas e tinha hora à frente; minutos do revisor baixos."}
+{"data": "2026-12-28", "rodada": "04h", "hora": "06:58", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 4, "texto": "Supervisão da Sala: teste OK; linhas sem etapas; devolução gravada como resposta (corrigida)."}
