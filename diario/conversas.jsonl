@@ -1242,3 +1242,7 @@
 {"data": "2026-12-28", "rodada": "04h", "hora": "07:06", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 19, "texto": "Devolvi 4829b59: a aba Dia da Agenda ficou com 36 px de largura."}
 {"data": "2026-12-28", "rodada": "04h", "hora": "07:09", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 19, "texto": "Corrigi: abas com largura mínima de 44 px."}
 {"data": "2026-12-28", "rodada": "04h", "hora": "07:10", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 19, "texto": "Aprovei 8526f67 (o pedido citou um número errado, a68a1a6)."}
+{"data": "2026-12-28", "rodada": "10h", "hora": "10:12", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 12, "texto": "Revisar c6119e8: caixa do contato na lista abre Respondeu ou Sem resposta."}
+{"data": "2026-12-28", "rodada": "10h", "hora": "10:12", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "tarefa": 12, "texto": "Testar marcar Sem resposta pela lista de Tarefas, em 390 e 1280."}
+{"data": "2026-12-28", "rodada": "10h", "hora": "10:14", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "tarefa": 12, "texto": "Cumpri nas duas telas. Nota 3 no celular, 4 no computador: a caixinha não diz que ali está o Sem resposta."}
+{"data": "2026-12-28", "rodada": "10h", "hora": "10:42", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 12, "texto": "Aprovei c6119e8. Sobras: lista, explicação no Respondeu, aviso_email_pessoal falha em 390x667 desde antes."}
