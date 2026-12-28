@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Teste no Chromium, na demonstração, em 1280 e 390 px: sobra do revisor (28/12, sessão das 04h).
+
+Na proposta, mudar pelo teclado uma data já preenchida (Chega até, Vale até) redesenhava a tela a cada parte da data, e o
+cursor saía do campo: para mudar dia e mês, ela tinha que voltar ao campo a cada número. Agora, enquanto o cursor está na data,
+a tela não é redesenhada (o aviso das datas muda no lugar); ao sair do campo, a tela se refaz com a data nova.
+
+Uso: python3 testes/navegador_data_pelo_teclado.py
+"""
+import os
+import sys
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, RAIZ)
+sys.path.insert(0, os.path.join(RAIZ, "ferramentas"))
+
+from playwright.sync_api import sync_playwright  # noqa: E402
+
+from testes.navegador import DEMO, contexto, vigiar  # noqa: E402
+
+
+def rodar(b, largo, falhas):
+    nome = "1280" if largo else "390"
+    c = contexto(b, largo)
+    pg = c.new_page()
+    erros, fora = vigiar(pg, "file://")
+
+    def conferir(certo, frase):
+        if not certo:
+            falhas.append("%s: %s" % (nome, frase))
+
+    pg.goto(DEMO + "#/proposta/1")
+    pg.wait_for_selector("[data-k=pt-validade]")
+    pg.wait_for_timeout(300)
+    pg.fill("[data-k=pt-validade]", "2026-12-14")
+    pg.focus("[data-k=pt-pagamento]")  # o Tab dentro da data só passa de uma parte para a outra
+    pg.wait_for_timeout(500)
+    campo = pg.locator("[data-k=pt-validade]")
+    campo.scroll_into_view_if_needed()
+    campo.focus()
+    pg.evaluate("() => { window._data = document.querySelector('[data-k=pt-validade]'); }")
+    valores = []
+    for _ in range(2):
+        pg.keyboard.press("ArrowUp")
+        pg.wait_for_timeout(500)
+        ficou = pg.evaluate("() => !!window._data && window._data.isConnected && document.activeElement === window._data")
+        conferir(ficou, "mudar a data pelo teclado redesenhou a tela e tirou o cursor do campo")
+        valores.append(pg.evaluate("() => document.querySelector('[data-k=pt-validade]').value"))
+    conferir(len(set(valores + ["2026-12-14"])) == 3, "as duas setas não mudaram a data duas vezes: %s" % valores)
+    pg.focus("[data-k=pt-pagamento]")
+    pg.wait_for_timeout(600)
+    depois = pg.evaluate("() => document.querySelector('[data-k=pt-validade]').value")
+    conferir(depois == valores[-1], "ao sair do campo a data voltou para %s (era %s)" % (depois, valores[-1]))
+    conferir(pg.locator("[data-k=pt-texto-guardar]").count() == 1, "depois de mudar a data, a tela não pede para guardar o rascunho")
+    conferir(not erros, "erros no console: %s" % erros)
+    conferir(not fora, "pedidos para fora: %s" % fora)
+    c.close()
+
+
+def main():
+    import gerar_demo
+    gerar_demo.gerar()
+    falhas = []
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        for largo in (True, False):
+            rodar(b, largo, falhas)
+        b.close()
+    for f in falhas:
+        print(f)
+    if falhas:
+        sys.exit(1)
+    print("Data da proposta pelo teclado: tudo certo")
+
+
+if __name__ == "__main__":
+    main()
