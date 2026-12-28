@@ -4246,9 +4246,12 @@ function blocoCondicoes() {
       if (i.validity && i.validity.badInput) { PT.erro = rot + ": data inválida."; ptRefazer(atualizar); return; }
       PT.cond[k] = i.value; PT.mudou = true;
       if (i.getAttribute("aria-invalid")) ptTirarMarca(i);
-      /* revisor (19/12): no celular o aviso nascia embaixo do pé fixo do Total; ele vem para o meio da tela */
-      ptRecalcular().then(function () { var a = document.querySelector("[data-k=pt-datas]"); if (a) a.scrollIntoView({ block: "center" }); });
+      /* revisor (28/12): pelo teclado, cada parte da data (dia, mês, ano) dispara a mudança, e redesenhar tirava o cursor do
+         campo. Com o cursor nele, só o aviso das datas muda no lugar; a tela se refaz ao sair */
+      if (document.activeElement === i) { i.dataset.refazer = "1"; ptAvisoDatasNoLugar(i); return; }
+      ptRecalcularDatas();
     });
+    i.addEventListener("blur", function () { if (i.dataset.refazer) { delete i.dataset.refazer; ptRefazer(ptRecalcularDatas); } });
     return campo(rot, i);
   }
   var pag = el("input", { type: "text", k: "pt-pagamento", value: PT.cond.pagamento, maxlength: "120", placeholder: "Ex.: boleto em 28 dias", autocomplete: "off" });
@@ -4257,6 +4260,22 @@ function blocoCondicoes() {
     data("chegada", "Chega até"), campo("Pagamento", pag), data("validade", "Vale até"),
     /* usuária de teste (19/12): o aviso das datas fica junto delas, e não no quadro do frete */
     PT.conta && PT.conta.aviso_datas ? el("p", { "class": "pt-aviso", k: "pt-datas", role: "status", text: PT.conta.aviso_datas }) : null]);
+}
+/* revisor (19/12): no celular o aviso nascia embaixo do pé fixo do Total; ele vem para o meio da tela */
+function ptRecalcularDatas() {
+  return ptRecalcular().then(function () { var a = document.querySelector("[data-k=pt-datas]"); if (a) a.scrollIntoView({ block: "center" }); });
+}
+function ptAvisoDatasNoLugar(i) {
+  var corpo = ptCorpo();
+  api("POST", "/api/clientes/" + PT.cid + "/proposta/calcular", corpo).then(function (c) {
+    if (!i.isConnected || JSON.stringify(ptCorpo()) !== JSON.stringify(corpo)) return;  /* tela redesenhada ou data mudou no meio */
+    PT.conta = c;
+    var sec = i.closest(".pt-cond"), a = sec && sec.querySelector("[data-k=pt-datas]");
+    if (!sec) return;
+    if (!c.aviso_datas) { if (a) a.remove(); return; }
+    if (!a) { a = el("p", { "class": "pt-aviso", k: "pt-datas", role: "status" }); sec.appendChild(a); }
+    a.textContent = c.aviso_datas;
+  }, function () {});  /* o erro aparece ao sair do campo, quando a tela se refaz */
 }
 function blocoTexto() {
   if (PT.mudou) return el("p", { "class": "nota", k: "pt-texto-guardar", text: "Guarde o rascunho para ver o texto que o cliente vai ler." });
