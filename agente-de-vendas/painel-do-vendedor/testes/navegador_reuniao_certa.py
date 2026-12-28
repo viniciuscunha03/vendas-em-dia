@@ -74,8 +74,16 @@ def principal():
             return [...document.querySelectorAll('[data-k=pos-conferir] > *')].filter(e => e.getBoundingClientRect().right > q.right + 1).map(e => e.className); }""")
         if largos:
             falhas.append("o quadro da conferência passa da borda: %s" % largos)
-        if "só se reconhece na conversa do arquivo" not in pg.locator("[data-k=pos-exemplo]").inner_text():
-            falhas.append("o aviso de exemplo não diz que a análise só se reconhece na conversa do arquivo")
+        if "só bate com a conversa de teste trazida pelo arquivo" not in pg.locator("[data-k=pos-exemplo]").inner_text():
+            falhas.append("o aviso de exemplo não diz que a análise só bate com a conversa de teste do arquivo")
+        for largura in (390, 320):  # revisor (28/12): o item que faltou se lê inteiro, sem reticências
+            pg.set_viewport_size({"width": largura, "height": 844})
+            pg.wait_for_timeout(150)
+            cortados = pg.evaluate("""() => [...document.querySelectorAll('[data-k=pos-conferir] .m')].filter(e =>
+                e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)""")
+            if cortados:
+                falhas.append("em %d px, item da conferência cortado: %s" % (largura, cortados[:2]))
+        pg.set_viewport_size({"width": 390, "height": 844})
         if not pg.locator("[data-k=pos-tudo]").is_disabled():
             falhas.append("Confirmar tudo deveria estar desligado")
         motivo = pg.locator("[data-k=pos-tudo-motivo]").inner_text()
