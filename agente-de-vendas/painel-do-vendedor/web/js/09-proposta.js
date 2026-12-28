@@ -254,7 +254,7 @@ function telaProposta(f) {
         el("b", { k: "pt-total", text: c.total_rotulo || "" })]),
       /* usuária de teste (27/12): no celular o erro ficava atrás da barra do Total; ele mora no pé, no lugar do lembrete */
       PT.erro ? el("p", { "class": "erro-campo", role: "alert", k: "pt-erro", id: "pt-erro", text: ptErroComProduto() })
-        : ptGuardadoAgora() ? el("p", { "class": "pe-diz pe-guardado", role: "status", k: "pt-guardado", text: PT_GUARDADO.texto })
+        : ptGuardadoAgora() ? el("p", { "class": "pe-diz pe-guardado", k: "pt-guardado", text: PT_GUARDADO.texto })
         : el("p", { "class": "pe-diz", k: "pt-lembrete", text: PT_LEMBRETE }),
       botao("Guardar rascunho", { "class": "bt cheio", k: "pt-guardar" }, function () {
         ptSemRefazer();

@@ -2873,6 +2873,9 @@
     /* prova só vale se a fala tem as palavras principais do item; fala apontada sem relação não conta (igual ao servidor) */
     var itens = itensComTrecho(c, falas);
     itens.forEach(function (x) { x.prova = null; for (var j = 0; j < x.falas.length; j++) { if (porId[x.falas[j]] && falaProvaItem(porId[x.falas[j]].texto, x.texto)) { x.prova = x.falas[j]; break; } } });
+    /* usuária de teste (28/12): sem horário nenhum na conversa, o item procura a fala que o prova no texto todo (igual ao servidor) */
+    var semHora = !falas.some(function (f) { return f.inicio; });
+    itens.forEach(function (x) { if (!x.prova && !x.falas.length && semHora) x.prova = melhorFala(falas, x.texto); });
     var achados = itens.filter(function (x) { return x.prova; });
     if (itens.length && !achados.length) motivos.push("Nenhum item da análise aparece na conversa colada.");
     return { exemplo: String(s.origem || "").toLowerCase().indexOf("simulado") >= 0, bate: !motivos.length, motivos: motivos,
@@ -2887,6 +2890,16 @@
   function palavrasPrincipais(t) {
     var r = {}; (semAcento(t).match(/[a-z0-9]+/g) || []).forEach(function (w) { if ((w.length >= 4 || /^[0-9]+$/.test(w)) && !PALAVRAS_FRACAS[w]) r[/^conta[tc]/.test(w) ? "contat" : w.slice(0, 5)] = 1; });  /* igual a _raiz (revisor, 23/12) */
     return r;
+  }
+  /* a fala de gente com mais palavras principais do item (pelo menos duas, ou todas se o item tiver uma só); igual a melhor_fala */
+  function melhorFala(falas, item) {
+    var p = Object.keys(palavrasPrincipais(item)), melhor = null, nMelhor = Math.min(2, p.length) - 1;  /* pelo menos duas em comum */
+    falas.forEach(function (f) {
+      if (!f.falante || !falaProvaItem(f.texto, item)) return;
+      var w = palavrasPrincipais(f.texto), n = p.filter(function (x) { return w[x]; }).length;
+      if (n > nMelhor) { melhor = f.id; nMelhor = n; }
+    });
+    return melhor;
   }
   function falaProvaItem(fala, item) {
     var p = Object.keys(palavrasPrincipais(item)); if (!p.length) return false;

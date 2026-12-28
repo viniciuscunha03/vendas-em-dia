@@ -30,6 +30,11 @@ def conversa_certa():
     return "".join("[%s] %s: %s\n" % (x["inicio"], x["falante"], x["texto"]) for x in falas if x["falante"])
 
 
+def conversa_sem_horas():
+    """A mesma conversa colada sem os horários ("Nome: fala"), como a usuária de teste colou em 28/12."""
+    return "".join(l.split("] ", 1)[1] + "\n" for l in conversa_certa().splitlines())
+
+
 def colar_e_analisar(r, texto):
     r.toque("[data-k='reu:1']")
     r.toque("[data-k=tx-adicionar]")
@@ -74,8 +79,8 @@ def principal():
             return [...document.querySelectorAll('[data-k=pos-conferir] > *')].filter(e => e.getBoundingClientRect().right > q.right + 1).map(e => e.className); }""")
         if largos:
             falhas.append("o quadro da conferência passa da borda: %s" % largos)
-        if "só bate com a conversa de teste trazida pelo arquivo" not in pg.locator("[data-k=pos-exemplo]").inner_text():
-            falhas.append("o aviso de exemplo não diz que a análise só bate com a conversa de teste do arquivo")
+        if "preparada para a conversa de teste" not in pg.locator("[data-k=pos-exemplo]").inner_text():
+            falhas.append("o aviso de exemplo não diz que a análise foi preparada para a conversa de teste")
         for largura in (390, 320):  # revisor (28/12): o item que faltou se lê inteiro, sem reticências
             pg.set_viewport_size({"width": largura, "height": 844})
             pg.wait_for_timeout(150)
@@ -109,6 +114,13 @@ def principal():
             falhas.append("Falam com nomes repetidos ou com hora: %r" % pg.locator("[data-k=conf-falam]").inner_text())
         if "Na conversa: 08/12/2026, não bate" not in pg.locator("[data-k=conf-data]").inner_text():
             falhas.append("a data da conversa diferente da reunião não foi avisada")
+        pg.evaluate("api('POST', '/api/reunioes/1/transcricao/apagar', {})")
+
+        # 1c. usuária de teste (28/12): a conversa certa colada sem os horários dava "0 de 9" e desligava o Confirmar tudo
+        ir_reunioes(r, False)
+        colar_e_analisar(r, conversa_sem_horas())
+        if pg.locator("[data-k=pos-tudo]").is_disabled() or pg.locator(".conf-motivos").count():
+            falhas.append("a conversa certa sem horários não bate: %r" % pg.locator("[data-k=pos-conferir]").inner_text()[:300])
         pg.evaluate("api('POST', '/api/reunioes/1/transcricao/apagar', {})")
 
         # 2. conversa certa: no máximo 6 toques da lista até registrada

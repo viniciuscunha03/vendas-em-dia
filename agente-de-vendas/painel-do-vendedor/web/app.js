@@ -3046,7 +3046,7 @@ function blocoConferencia(id, k, origemTexto) {
     el("p", { "class": "nota", text: "Confira na conversa. Você ainda pode corrigir e confirmar campo por campo." })]);
   return el("section", { "class": "papel conferir" + (k.bate ? "" : " nao-bate"), "aria-label": "Conferir com a conversa", k: "pos-conferir" }, [
     k.exemplo ? el("p", { "class": "conf-exemplo", k: "pos-exemplo" }, [icone("sugestao", 18), el("span", null, [el("b", { text: "Análise de exemplo. " }),
-      origemTexto === "colado" ? "Nesta demonstração o assistente não lê o texto colado: a análise de exemplo só bate com a conversa de teste trazida pelo arquivo. Confira antes de gravar."
+      origemTexto === "colado" ? "Nesta demonstração o assistente não lê o texto colado: a análise é de exemplo, preparada para a conversa de teste. Confira antes de gravar."
         : "Nesta demonstração o assistente não lê a conversa: esta análise foi preparada para a conversa de teste. Confira antes de gravar."])]) : null,
     falt,
     el("dl", { "class": "conf-dados" }, [
@@ -4455,7 +4455,7 @@ function telaProposta(f) {
         el("b", { k: "pt-total", text: c.total_rotulo || "" })]),
       /* usuária de teste (27/12): no celular o erro ficava atrás da barra do Total; ele mora no pé, no lugar do lembrete */
       PT.erro ? el("p", { "class": "erro-campo", role: "alert", k: "pt-erro", id: "pt-erro", text: ptErroComProduto() })
-        : ptGuardadoAgora() ? el("p", { "class": "pe-diz pe-guardado", role: "status", k: "pt-guardado", text: PT_GUARDADO.texto })
+        : ptGuardadoAgora() ? el("p", { "class": "pe-diz pe-guardado", k: "pt-guardado", text: PT_GUARDADO.texto })
         : el("p", { "class": "pe-diz", k: "pt-lembrete", text: PT_LEMBRETE }),
       botao("Guardar rascunho", { "class": "bt cheio", k: "pt-guardar" }, function () {
         ptSemRefazer();

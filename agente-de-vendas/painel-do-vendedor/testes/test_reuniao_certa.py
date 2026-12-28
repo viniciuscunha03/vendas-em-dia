@@ -42,6 +42,14 @@ def conversa_certa_com_entrega():
     linhas = r.texto_das_falas(falas).splitlines()
     return "\n".join(linhas[:10] + ["[%s] %s" % (falas[9]["inicio"], ENTREGA)] + linhas[10:]) + "\n"
 
+def conversa_certa_sem_horas():
+    """Usuária de teste (28/12): a conversa certa da Marta colada sem os horários ("Nome: fala")."""
+    return "".join(l.split("] ", 1)[1] + "\n" for l in conversa_certa_com_entrega().splitlines() if ENTREGA not in l)
+
+
+# sem horário e sem as palavras dos itens: continua sem prova
+SEM_RELACAO_SEM_HORAS = "".join("%s: Fala de teste número %d.\n" % ("Bia" if m % 2 else "Marta Lins", m) for m in range(0, 12))
+
 TODOS = {"resumo": "Resumo.", "quer": "Tabela.", "objecoes": "Mínimo alto.", "combinados": [], "etapa": "Proposta enviada",
          "tarefa": {"titulo": "Ligar", "data": "2026-12-14"}, "email": {"assunto": "Tabela", "corpo": "Oi, Marta."}}
 
@@ -101,6 +109,18 @@ class TestConferencia(unittest.TestCase):
         self.assertEqual(len(k["nao_achei"]), k["itens"])
         self.assertFalse(k["bate"])
         self.assertIn("Nenhum item da análise aparece na conversa colada.", k["motivos"])
+
+    def test_conversa_certa_sem_horas_bate(self):
+        k = colar(self.p, conversa_certa_sem_horas())["conferencia"]
+        self.assertTrue(k["bate"], k["motivos"])
+        self.assertEqual(k["achados"], k["itens"], k["nao_achei"])
+        self.assertTrue(all("fotos" not in t["texto"].lower() or "dourada" in t["trecho"].lower() for t in k["trechos"]), k["trechos"])
+
+    def test_sem_horas_e_sem_relacao_nao_bate(self):
+        for texto in (SEM_RELACAO_SEM_HORAS, OUTRA):
+            k = colar(apoio.painel(), texto)["conferencia"]
+            self.assertFalse(k["bate"], texto)
+            self.assertIn("Nenhum item da análise aparece na conversa colada.", k["motivos"])
 
     def test_conversa_certa_nao_tem_item_sem_prova(self):
         chamar(self.p, "POST", "/api/reunioes/1/transcricao", {"origem": "pasta", "nome": "aurora-2026-12-07.vtt", "consentimento": True})
@@ -211,6 +231,12 @@ ROTEIRO = [
     ["POST", "/api/reunioes/1/analisar"], ["GET", "/api/pos/1"],
     ["POST", "/api/reunioes/1/transcricao/apagar"],
     ["POST", "/api/reunioes/1/transcricao", {"origem": "colado", "texto": conversa_certa_com_entrega(), "consentimento": True}],
+    ["POST", "/api/reunioes/1/analisar"], ["GET", "/api/pos/1"],
+    ["POST", "/api/reunioes/1/transcricao/apagar"],
+    ["POST", "/api/reunioes/1/transcricao", {"origem": "colado", "texto": conversa_certa_sem_horas(), "consentimento": True}],
+    ["POST", "/api/reunioes/1/analisar"], ["GET", "/api/pos/1"],
+    ["POST", "/api/reunioes/1/transcricao/apagar"],
+    ["POST", "/api/reunioes/1/transcricao", {"origem": "colado", "texto": SEM_RELACAO_SEM_HORAS, "consentimento": True}],
     ["POST", "/api/reunioes/1/analisar"], ["GET", "/api/pos/1"],
     ["POST", "/api/reunioes/1/transcricao/apagar"],
     ["POST", "/api/reunioes/1/transcricao", {"origem": "pasta", "nome": "aurora-2026-12-07.vtt", "consentimento": True}],

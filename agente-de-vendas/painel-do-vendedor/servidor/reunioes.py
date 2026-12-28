@@ -96,6 +96,19 @@ def fala_prova_item(fala, item):
     return len(p & palavras_principais(fala)) >= (2 if len(p) >= 5 else 1)
 
 
+def melhor_fala(falas, item):
+    """A fala de gente com mais palavras principais do item (a primeira, no empate), ou None. Sem a fala apontada, a regra é
+    mais dura que fala_prova_item: pelo menos duas palavras em comum (ou todas, se o item tiver uma só)."""
+    p, melhor = palavras_principais(item), None
+    n_melhor = min(2, len(p)) - 1
+    for f in falas:
+        if f.get("falante") and fala_prova_item(f["texto"], item):
+            n = len(p & palavras_principais(f["texto"]))
+            if n > n_melhor:
+                melhor, n_melhor = f["id"], n
+    return melhor
+
+
 RE_DATA_NOME = re.compile(r"(\d{4})-(\d{2})-(\d{2})")
 
 
@@ -694,8 +707,13 @@ class Reunioes:
         itens = self.itens_com_trecho(c, falas)
         por_id = {f["id"]: f for f in falas}
         # prova só vale se a fala tem as palavras principais do item; fala apontada sem relação não conta
+        # usuária de teste (28/12): a conversa colada sem os horários não achava nada, porque a análise apontava o trecho pelo
+        # horário. Sem horário nenhum na conversa, o item que não achou a fala apontada procura a fala que o prova no texto todo
+        sem_hora = not any(f.get("inicio") for f in falas)
         for i in itens:
             i["prova"] = next((x for x in i["falas"] if x in por_id and fala_prova_item(por_id[x]["texto"], i["texto"])), None)
+            if not i["prova"] and not i["falas"] and sem_hora:
+                i["prova"] = melhor_fala(falas, i["texto"])
         achados = [i for i in itens if i["prova"]]
         if itens and not achados:
             motivos.append("Nenhum item da análise aparece na conversa colada.")
