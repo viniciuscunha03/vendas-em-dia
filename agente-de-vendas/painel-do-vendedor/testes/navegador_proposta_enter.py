@@ -128,12 +128,36 @@ def rodar(b, largo, falhas):
     c.close()
 
 
+def data_impossivel(b, largo, falhas):
+    """Usuária de teste (28/12): 31/02 digitado no Vale até vazio sumia ao guardar, sem erro; agora diz qual campo, marca e não guarda."""
+    nome = "1280" if largo else "390"
+    c = contexto(b, largo)
+    pg = c.new_page()
+    pg.goto(DEMO + "#/proposta/1")
+    pg.wait_for_selector("[data-k=pt-validade]")
+    pg.wait_for_timeout(300)
+    pg.locator("[data-k=pt-validade]").scroll_into_view_if_needed()
+    pg.locator("[data-k=pt-validade]").focus()
+    pg.keyboard.type("02312026")
+    pg.wait_for_timeout(300)
+    gd = pg.locator("[data-k=pt-guardar]").bounding_box()
+    pg.mouse.click(gd["x"] + gd["width"] / 2, gd["y"] + gd["height"] / 2)
+    pg.wait_for_timeout(500)
+    erro = pg.inner_text("[data-k=pt-erro]") if pg.locator("[data-k=pt-erro]").count() else ""
+    if erro != "Vale até: data inválida." or pg.get_attribute("[data-k=pt-validade]", "aria-invalid") != "true":
+        falhas.append("%s: 31/02 no Vale até não deu erro marcado (%r)" % (nome, erro))
+    if pg.evaluate("() => api('GET', '/api/clientes/1/proposta')").get("rascunho"):
+        falhas.append("%s: com a data impossível, guardou mesmo assim" % nome)
+    c.close()
+
+
 def main():
     falhas = []
     with sync_playwright() as p:
         b = p.chromium.launch()
         for largo in (True, False):
             rodar(b, largo, falhas)
+            data_impossivel(b, largo, falhas)
         b.close()
     for f in falhas:
         print("FALHA:", f)

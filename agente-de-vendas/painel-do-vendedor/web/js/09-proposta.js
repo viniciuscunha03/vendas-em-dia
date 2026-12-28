@@ -19,9 +19,14 @@ function ptCorpo() {
 /* parte 3: chegada, pagamento e validade, e o texto que o cliente vai ler, do rascunho guardado */
 function blocoCondicoes() {
   function data(k, rot) {
-    var i = el("input", { type: "date", k: "pt-" + k, value: PT.cond[k] });
+    /* usuária de teste (28/12): a data com erro fica marcada, como a quantidade e o frete */
+    var errada = (PT.erro || "").indexOf(rot + ":") === 0;
+    var i = el("input", { type: "date", k: "pt-" + k, value: PT.cond[k], "aria-invalid": errada ? "true" : null, "aria-describedby": errada ? "pt-erro" : null });
     i.addEventListener("change", function () {  /* refaz o aviso das datas na hora */
+      /* data impossível (31/02): o navegador deixa o campo vazio; a data de antes fica e o erro diz qual campo */
+      if (i.validity && i.validity.badInput) { PT.erro = rot + ": data inválida."; ptRefazer(atualizar); return; }
       PT.cond[k] = i.value; PT.mudou = true;
+      if (i.getAttribute("aria-invalid")) ptTirarMarca(i);
       /* revisor (19/12): no celular o aviso nascia embaixo do pé fixo do Total; ele vem para o meio da tela */
       ptRecalcular().then(function () { var a = document.querySelector("[data-k=pt-datas]"); if (a) a.scrollIntoView({ block: "center" }); });
     });
@@ -118,7 +123,7 @@ function ptVoltarLembrete() {
 function ptFreteErrado() { return /^(Valor|Frete)/.test(PT.erro || ""); }
 /* depois do Guardar com erro, o cursor vai ao campo errado, no meio da tela (no celular, acima do pé) */
 function ptIrAoErro() {
-  var q = document.querySelector(".pt-qtd[aria-invalid=true], [data-k=pt-frete][aria-invalid=true]");
+  var q = document.querySelector(".pt-qtd[aria-invalid=true], [data-k=pt-frete][aria-invalid=true], .pt-cond input[type=date][aria-invalid=true]");
   if (q) { q.focus({ preventScroll: true }); q.scrollIntoView({ block: "center" }); }
 }
 /* o que a conta recebeu daquele campo (null se o campo não é quantidade nem frete) */
@@ -258,6 +263,10 @@ function telaProposta(f) {
         : el("p", { "class": "pe-diz", k: "pt-lembrete", text: PT_LEMBRETE }),
       botao("Guardar rascunho", { "class": "bt cheio", k: "pt-guardar" }, function () {
         ptSemRefazer();
+        /* usuária de teste (28/12): 31/02 digitado no campo de data sumia ao guardar, sem erro (o navegador deixa o campo vazio) */
+        var ruim = [["chegada", "Chega até"], ["validade", "Vale até"]].filter(function (d) {
+          var i = document.querySelector("[data-k=pt-" + d[0] + "]"); return i && i.validity && i.validity.badInput; })[0];
+        if (ruim) { PT.erro = ruim[1] + ": data inválida."; atualizar().then(ptIrAoErro); return; }
         api("POST", "/api/clientes/" + PT.cid + "/proposta/rascunho", ptCorpo()).then(function (x) {
           /* usuária de teste (idade 3): no celular o aviso flutuante cobria o campo de data; o "guardado" fica no pé, no lugar do lembrete */
           PT_GUARDADO = { texto: x.mensagem + ".", em: Date.now(), cid: PT.cid }; PT.cid = null; ptVoltarLembrete(); anunciar(PT_GUARDADO.texto); return atualizar();  /* lê de novo: o texto e o que falta vêm do guardado */
