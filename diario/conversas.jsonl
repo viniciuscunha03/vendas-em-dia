@@ -1252,3 +1252,7 @@
 {"data": "2026-12-28", "rodada": "10h", "hora": "10:54", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 19, "texto": "Devolvi 9df9892: dois selos ficam colados no topo."}
 {"data": "2026-12-28", "rodada": "10h", "hora": "10:55", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 19, "texto": "Corrigi em 8ce89b1: selos com espaço; teste novo falha sem."}
 {"data": "2026-12-28", "rodada": "10h", "hora": "10:55", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 19, "texto": "Aprovei 9df9892 e 8ce89b1."}
+{"data": "2026-12-28", "rodada": "10h", "hora": "11:06", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 12, "texto": "Revisar 84d6a9f: explicação no Respondeu e relógio no Tentou contato."}
+{"data": "2026-12-28", "rodada": "10h", "hora": "11:06", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "tarefa": 12, "texto": "Testar de novo o Sem resposta pela lista com o relógio."}
+{"data": "2026-12-28", "rodada": "10h", "hora": "11:05", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 12, "texto": "Aprovei 84d6a9f."}
+{"data": "2026-12-28", "rodada": "10h", "hora": "11:05", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "tarefa": 12, "texto": "Nota 4 nas duas telas (antes 3 no celular). Falta: a caixinha vazia não mostra que tem Sem resposta."}
