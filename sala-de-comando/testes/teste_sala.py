@@ -350,11 +350,12 @@ async def main():
     assert classes == ["falhando"] * 4 + ["passando"] * 4 + [""], "frase de teste mal lida: %s" % list(zip(frases, classes))
     # Tarefa 4, etapa 37 (revisor, 27/12): a falha conhecida do ambiente não pinta o selo de vermelho; outra falha junto, sim
     frases = ["painel 911 OK; agente-de-vendas 1 falha do ambiente; teste_sala OK", "painel 875 OK; Sala OK; agente 1 falha antiga",
-              "agente-de-vendas 397, 1 falha antiga do ambiente", "painel 2 falhando; agente 1 falha antiga", "1 falha nova no painel"]
+              "agente-de-vendas 397, 1 falha antiga do ambiente", "painel 2 falhando; agente 1 falha antiga", "1 falha nova no painel",
+              "agente-de-vendas 5 falhas antigas", "2 falhas do ambiente", "11 falha antiga"]
     classes = await pg.evaluate("l => l.map(window.SALA_TESTE.classeTeste)", frases)
-    assert classes == ["passando"] * 3 + ["falhando"] * 2, "falha do ambiente mal lida: %s" % list(zip(frases, classes))
+    assert classes == ["passando"] * 3 + ["falhando"] * 5, "falha do ambiente mal lida: %s" % list(zip(frases, classes))
     amb = await pg.evaluate("l => l.map(window.SALA_TESTE.soAmbiente)", frases)
-    assert amb == [True, True, True, True, False], "falha do ambiente não reconhecida: %s" % list(zip(frases, amb))
+    assert amb == [True, True, True, True, False, False, False, False], "falha do ambiente não reconhecida: %s" % list(zip(frases, amb))
     # Tarefa 4, etapa 18 (17/12): minuto negativo e agente que não existe ficam marcados na Visão geral
     er = lambda *ls: pg.evaluate("l => window.SALA_TESTE.errosDoRegistro(l[0], l[1])", [list(ls), HOJE])
     assert await er({"data": HOJE, "agente": "sessao", "minutos": 5}, {"data": "2026-12-08", "agente": "ninguem", "minutos": -3}) == [], "aviso do registro sem motivo"

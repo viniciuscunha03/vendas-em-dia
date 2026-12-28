@@ -1539,7 +1539,7 @@ function notasVendedora(){
    (revisor, 17/12: era a linha de 15/12). */
 /* Tarefa 4, etapa 37 (revisor, 27/12): a falha conhecida do ambiente ("1 falha antiga", "1 falha do ambiente", o [workbook-note] do
    agente-de-vendas) não é falha do trabalho: sai da conta e aparece à parte em Testes hoje. */
-const RE_AMBIENTE = /(?:^|[^\d])\d+\s+falhas?\s+(?:antigas?|do\s+ambiente)(?:\s+do\s+ambiente)?/gi;
+const RE_AMBIENTE = /(?:^|[^\d])0*1\s+falha\s+(?:antiga|do\s+ambiente)(?:\s+do\s+ambiente)?/gi;  /* só uma: a conhecida é uma só (test_erros_pela_linha_de_comando) */
 function soAmbiente(t){ return new RegExp(RE_AMBIENTE.source, "i").test(String(t == null ? "" : t)); }
 function classeTeste(t){ const x = String(t == null ? "" : t).replace(RE_AMBIENTE, " ok ");
   if(/FAILED/.test(x) || /falhou|falharam|falhando/i.test(x.replace(/(^|[^\d])0+\s+falh[a-z]+/gi, "$1")) || /(^|[^\d])0*[1-9]\d*\s+(falh|erro)/i.test(x)) return "falhando";
@@ -1563,7 +1563,9 @@ function qualidade(){
   const semLer = notasNaoLidas(), avisoNotas = semLer.length ? " " + semLer.length + (semLer.length > 1 ? " linhas de nota do diário não entendidas" : " linha de nota do diário não entendida") + ", fora da média, a conferir: \u201c" + semLer[0].txt + "\u201d, em " + fmtData(semLer[0].dia) + "." : "";
   const ult = ultimosTestes(DADOS.registroBruto, HOJE);
   const falham = Object.keys(ult).filter(a => ult[a] === "falhando"), passam = Object.keys(ult).length - falham.length;
-  const amb = new Set((DADOS.registroBruto || []).filter(r => r.data === HOJE && soAmbiente(r.testes)).map(r => r.agente));
+  /* revisor (28/12): vale a última linha com teste de cada agente no dia; quem passou limpo depois sai do aviso */
+  const ultLinha = {}; (DADOS.registroBruto || []).filter(r => r.data === HOJE && classeTeste(r.testes)).forEach(r => { ultLinha[r.agente] = r; });
+  const amb = new Set(Object.keys(ultLinha).filter(a => soAmbiente(ultLinha[a].testes)));
   const avisoAmb = amb.size ? " Falha conhecida do ambiente, fora da conta: " + [...amb].map(nomeDe).join(", ") + "." : "";
   return [
     ["Devoluções do revisor", dev.length ? devHoje + " hoje, " + dev.length + " nos últimos 7 dias" : "Sem dado ainda", "Lido da Equipe."],

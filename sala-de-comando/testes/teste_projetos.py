@@ -74,7 +74,9 @@ async def main():
         assert novo["projeto"] == "financeiro", novo
         # Voltar ao Vendas em Dia pelo botão
         await pg.click('.projetos button[data-projeto="vendas"]')
-        await pg.wait_for_timeout(1500)
+        # 28/12: com 1,5 s fixo, falhou uma vez com a máquina ocupada; espera a troca de verdade (até 10 s)
+        await pg.wait_for_function("localStorage.getItem('sala-projeto') === 'vendas'", timeout=10000)
+        await pg.wait_for_timeout(300)
         assert await pg.evaluate("localStorage.getItem('sala-projeto')") == "vendas"
         # Sem escolha guardada, abre no Vendas em Dia e lê só o repositório dele
         pv, erros_v = await abrir(b, None)
