@@ -36,7 +36,7 @@ def rodar(b, largo, falhas):
     else:
         pg.tap("[data-k=pt-guardar]")
     pg.wait_for_timeout(600)
-    aviso = pg.inner_text("#torrada") if pg.locator("#torrada").is_visible() else ""
+    aviso = pg.inner_text("[data-k=pt-guardado]") if pg.locator("[data-k=pt-guardado]").count() else ""
     if "guardado" not in aviso:
         falhas.append("%s: um toque em Guardar com o cursor no frete não guardou (aviso: %r)" % (nome, aviso))
     guardado = pg.evaluate("() => api('GET', '/api/clientes/1/proposta')")

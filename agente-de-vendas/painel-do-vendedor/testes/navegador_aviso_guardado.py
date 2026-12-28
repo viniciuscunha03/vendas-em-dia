@@ -44,7 +44,8 @@ def main():
         pg.evaluate("location.hash = '#/propostas'")
         pg.wait_for_selector("[data-k=pr-esperando]")
         resumo = pg.inner_text("[data-k=pr-resumo]")
-        if not resumo.endswith("1 proposta esperando o cliente"):
+        # 28/12: desde 26/12 (f5b6b0c, aprovado), com vários grupos o topo diz o total e cada grupo
+        if resumo != "3 propostas: 2 com resposta do cliente, 1 esperando o cliente":
             falhas.append("o topo de Propostas: %r" % resumo)
         if erros:
             falhas.append("console: %s" % erros[:2])

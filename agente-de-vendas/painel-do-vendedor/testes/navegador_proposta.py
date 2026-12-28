@@ -107,7 +107,13 @@ def rodar(b, largo, falhas):
     # guardar e voltar: igual; recomeçar a tela lê do rascunho
     pg.click("[data-k=pt-guardar]")
     pg.wait_for_timeout(300)
-    conferir("Nada foi enviado" in pg.inner_text("#torrada"), "o aviso de guardar não diz que nada foi enviado")
+    conferir(pg.locator("[data-k=pt-guardado]").count() == 1 and "Nada foi enviado" in pg.inner_text("[data-k=pt-guardado]"),
+             "o aviso de guardar, no pé, não diz que nada foi enviado")
+    # usuária de teste (idade 3): no celular o aviso flutuante cobria o campo de data; ele fica no pé, sem aviso por cima
+    conferir(pg.locator("#torrada").is_hidden(), "depois de guardar, o aviso flutuante aparece por cima dos campos")
+    pg.wait_for_timeout(6300)
+    conferir(pg.locator("[data-k=pt-guardado]").count() == 0 and pg.locator("[data-k=pt-lembrete]").count() == 1,
+             "6 segundos depois de guardar, o pé não voltou ao lembrete")
     conferir(pg.locator("[data-k=pt-mudou]").count() == 0, "depois de guardar, ainda diz que não guardou")
     texto = pg.inner_text("[data-k=pt-texto]") if pg.locator("[data-k=pt-texto]").count() else ""
     conferir(texto.startswith("Oi, Marta! Tudo bem?") and "Total: R$ 5.825,35" in texto and "Proposta válida até 14/12/2026." in texto, "o texto da proposta: %r" % texto[:200])

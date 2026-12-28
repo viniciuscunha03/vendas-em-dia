@@ -4247,6 +4247,7 @@ function blocoTexto() {
    que ela mudou já está guardado em PT para o botão usar */
 function ptRefazer(fazer) {
   var cid = PT.cid, vez = PT.refazer = {};
+  PT_GUARDADO = null;  /* mudou depois de guardar: o pé volta ao lembrete */
   function agora() {
     if (PT.refazer !== vez || PT.cid !== cid) return;
     PT.refazer = null;
@@ -4296,6 +4297,17 @@ function ptTirarMarca(campo) {
   e.after(el("p", { "class": "pe-diz", k: "pt-lembrete", text: PT_LEMBRETE }));
 }
 var PT_LEMBRETE = "Guardar não envia nada ao cliente; o envio vem depois.";
+/* o aviso de guardado fica no pé por 6 segundos e volta a ser o lembrete; qualquer mudança na tela também o tira */
+var PT_GUARDADO_MS = 6000, PT_GUARDADO = null;
+function ptGuardadoAgora() { return !!(PT_GUARDADO && PT_GUARDADO.cid === PT.cid && Date.now() - PT_GUARDADO.em < PT_GUARDADO_MS); }
+function ptVoltarLembrete() {
+  var de = PT_GUARDADO;
+  setTimeout(function () {
+    var g = document.querySelector("[data-k=pt-guardado]");
+    if (PT_GUARDADO !== de || !g) return;
+    g.replaceWith(el("p", { "class": "pe-diz", k: "pt-lembrete", text: PT_LEMBRETE }));
+  }, PT_GUARDADO_MS);
+}
 function ptFreteErrado() { return /^(Valor|Frete)/.test(PT.erro || ""); }
 /* depois do Guardar com erro, o cursor vai ao campo errado, no meio da tela (no celular, acima do pé) */
 function ptIrAoErro() {
@@ -4435,11 +4447,13 @@ function telaProposta(f) {
         el("b", { k: "pt-total", text: c.total_rotulo || "" })]),
       /* usuária de teste (27/12): no celular o erro ficava atrás da barra do Total; ele mora no pé, no lugar do lembrete */
       PT.erro ? el("p", { "class": "erro-campo", role: "alert", k: "pt-erro", id: "pt-erro", text: ptErroComProduto() })
+        : ptGuardadoAgora() ? el("p", { "class": "pe-diz pe-guardado", role: "status", k: "pt-guardado", text: PT_GUARDADO.texto })
         : el("p", { "class": "pe-diz", k: "pt-lembrete", text: PT_LEMBRETE }),
       botao("Guardar rascunho", { "class": "bt cheio", k: "pt-guardar" }, function () {
         ptSemRefazer();
         api("POST", "/api/clientes/" + PT.cid + "/proposta/rascunho", ptCorpo()).then(function (x) {
-          PT.cid = null; avisar(x.mensagem, false); return atualizar();  /* lê de novo: o texto e o que falta vêm do guardado */
+          /* usuária de teste (idade 3): no celular o aviso flutuante cobria o campo de data; o "guardado" fica no pé, no lugar do lembrete */
+          PT_GUARDADO = { texto: x.mensagem + ".", em: Date.now(), cid: PT.cid }; PT.cid = null; ptVoltarLembrete(); return atualizar();  /* lê de novo: o texto e o que falta vêm do guardado */
         }, function (e) {  /* revisor (25/12): com erro, a conta à vista vem refeita do que está na tela, e o erro fica */
           return ptRecalcular().then(function () { PT.erro = e.message; return atualizar(); }).then(ptIrAoErro);
         });
