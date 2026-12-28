@@ -127,6 +127,8 @@ def principal():
             falhas.append("a conversa sem horários não diz o motivo certo: %r" % quadro[:300])
         if "Não achei na conversa" in quadro or "Sem horário para apontar o trecho" not in quadro:
             falhas.append("sem horário, os itens dizem que não foram achados: %r" % quadro[:300])
+        if "não bate" in quadro or " de 9 itens aparecem" in quadro or quadro.count("campo por campo") > 1:
+            falhas.append("sem horário, o quadro diz que não bate, conta 0 de 9 ou repete: %r" % quadro[:400])
         pg.evaluate("api('POST', '/api/reunioes/1/transcricao/apagar', {})")
 
         # 2. conversa certa: no máximo 6 toques da lista até registrada

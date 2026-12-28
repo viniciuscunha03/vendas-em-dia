@@ -3041,9 +3041,11 @@ function blocoFicha(f, id, cliente, gravados, comBotao) {
 }
 function blocoConferencia(id, k, origemTexto) {
   if (!k) return null;
-  var falt = k.bate ? null : el("div", { "class": "conf-motivos", role: "alert" }, [el("b", null, [icone("alerta", 18), "A análise não bate com a conversa colada"]),
+  /* revisor (28/12): sem horário não dá para dizer que não bate nem que nada aparece; só que não dá para conferir */
+  var soSemHora = k.sem_hora && k.motivos.length === 1;
+  var falt = k.bate ? null : el("div", { "class": "conf-motivos", role: "alert" }, [el("b", null, [icone("alerta", 18), soSemHora ? "Não dá para conferir com a conversa colada" : "A análise não bate com a conversa colada"]),
     el("ul", null, k.motivos.map(function (m) { return el("li", { text: m }); })),
-    el("p", { "class": "nota", text: "Confira na conversa. Você ainda pode corrigir e confirmar campo por campo." })]);
+    soSemHora ? null : el("p", { "class": "nota", text: "Confira na conversa. Você ainda pode corrigir e confirmar campo por campo." })]);
   return el("section", { "class": "papel conferir" + (k.bate ? "" : " nao-bate"), "aria-label": "Conferir com a conversa", k: "pos-conferir" }, [
     k.exemplo ? el("p", { "class": "conf-exemplo", k: "pos-exemplo" }, [icone("sugestao", 18), el("span", null, [el("b", { text: "Análise de exemplo. " }),
       origemTexto === "colado" ? "Nesta demonstração o assistente não lê o texto colado: a análise é de exemplo, preparada para a conversa de teste. Confira antes de gravar."
@@ -3053,7 +3055,7 @@ function blocoConferencia(id, k, origemTexto) {
       el("dt", { text: "Data" }), el("dd", { k: "conf-data", text: k.data_reuniao + ". " + (k.data_conversa ? "Na conversa: " + k.data_conversa +
         (k.motivos.some(function (m) { return m.indexOf("A conversa colada é de") === 0; }) ? ", não bate" : "") : "A conversa não diz a data") }),
       el("dt", { text: "Falam" }), el("dd", { k: "conf-falam", text: k.falantes.length ? nomesComE(k.falantes) : "Sem nomes na conversa" }),
-      el("dt", { text: "Trechos" }), el("dd", { text: k.itens ? k.achados + " de " + k.itens + " itens aparecem na conversa" : "Sem itens para conferir" })]),
+      el("dt", { text: "Trechos" }), el("dd", { k: "conf-trechos-n", text: k.sem_hora ? "A conversa não tem horários para apontar os trechos" : k.itens ? k.achados + " de " + k.itens + " itens aparecem na conversa" : "Sem itens para conferir" })]),
     k.trechos.length ? el("ul", { "class": "conf-trechos" }, k.trechos.map(function (x, i) {
       return el("li", null, el("a", { href: "#/reunioes/" + id + "/leitura/" + x.fala, k: "conf-trecho-" + i,
         on: { click: function (ev) { ev.preventDefault(); if (POS.salvar) POS.salvar(); irConversa(id, x.fala); } } }, [
