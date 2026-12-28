@@ -127,13 +127,19 @@ SENSIVEIS_28_12 = [
     "O pai dela saiu do hospital.", "Mãe dela está numa UTI.", "A filha dela está em um hospital.",
     "A esposa dele teve que ir ao hospital.", "A mãe dela está na emergência.", "O pai dela está no CTI.",
     "A mãe dela segue na Santa Casa.", "O bebê dela está na UTI neonatal.", "O marido dela ainda está lá no hospital.",
+    # revisor (28/12, segunda revisão): atendida e medicada são saúde, não trabalho
+    "A mãe dela foi atendida no hospital.", "A filha dela foi medicada no hospital.", "A mãe dela foi atendida às pressas na UTI.",
+    "O pai dela está sendo atendido na emergência.", "A mãe dela caiu e foi parar no hospital.", "O pai dela foi levado à emergência.",
+    "A mãe dela no hospital buscando exame.", "A mãe dela está na UPA.",
 ]
 NEUTRAS_28_12 = ["Entregar o pedido no hospital às 10h.", "O dono do hospital pediu 40 caixas.", "A mãe da Rita levou as caixas na loja.",
                  "Kit para a festa da UTI neonatal.", "Pai e filho compraram juntos.",
                  # revisor (28/12): frase de pedido que o padrão apagava
                  "A mãe da Rita entrega no hospital.", "Mãe da Bia vende pro hospital.", "Pai da noiva levou as caixas ao hospital.",
                  "Bolo para o chá de bebê no hospital.", "Kit maternidade da bebê na UTI neonatal.", "A tia Rosa trabalha no hospital.",
-                 "A filha dela é enfermeira na UTI.", "Pai e filho foram no hospital entregar."]
+                 "A filha dela é enfermeira na UTI.", "Pai e filho foram no hospital entregar.",
+                 "Mãe da Ana é diretora no hospital.", "A filha dela é recepcionista no hospital.", "A irmã dela é a secretária no hospital.",
+                 "Filho dela é residente no hospital.", "Pai dela tem lanchonete no hospital.", "A filha dela é médica no hospital."]
 # Limite conhecido (revisor, 28/12): sem parente na frase, "hospital" continua de pedido
 LIMITE_CONHECIDO = LIMITE_CONHECIDO + ["Ela ainda está lá no hospital."]
 NEUTRAS = NEUTRAS + NEUTRAS_28_12
