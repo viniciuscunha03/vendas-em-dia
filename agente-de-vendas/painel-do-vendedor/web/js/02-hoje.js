@@ -184,7 +184,7 @@ function marcarContato(it, estado) {
 function folhaContato(it) {
   function ir(estado) { return function () { fecharFolha(); marcarContato(it, estado).catch(jaAvisou); }; }
   abrirFolha(it.titulo, [el("p", { "class": "motivo", text: it.motivo }), el("div", { "class": "opcoes" }, [
-    opcao("Respondeu", null, ir("feito"), { k: "ct-respondeu" }),
+    opcao("Respondeu", "Conta como contato feito", ir("feito"), { k: "ct-respondeu" }),
     opcao("Sem resposta", "Tenta de novo depois", ir("sem_resposta"), { k: "ct-sem" })])]);
 }
 function daProposta(it) { return it.acao.tipo === "rever_proposta" || it.acao.tipo === "decidir_proposta" || (it.acao.tipo === "contato" && !!it.acao.negocio_id); }
@@ -509,6 +509,7 @@ function caixaMarca(it, fixo) {
   var sim = it.estado !== "pendente", tentou = soTentou(it);
   var nota = it.acao.tipo === "pedir_nota", rever = it.acao.tipo === "rever_proposta", folha = daProposta(it) && !sim;
   var contato = it.acao.tipo === "contato" && !daProposta(it) && !sim;
+  /* usuária de teste (28/12): depois do Sem resposta, o telefone na caixa parecia "ligar de novo"; o relógio diz "tenta depois" */
   /* usuária de teste (13/12, duas vezes): marcar "Mandar a tabela" avisava "Respondeu", e ela não respondeu nada; o aviso diz Feito */
   var nome = (nota ? (sim ? "Nota já pedida hoje: " : "Pedir a nota: ") : it.acao.tipo === "cobranca" ? "Cobrado: " : it.acao.tipo === "problema" ? "Resolvido: " : folha ? "Cobrança da proposta: " : "Feito: ") + it.titulo;
   /* revisor e usuária de teste (13/12): pedir a nota só conta com o Mandei; a caixa abre a mensagem pronta (botão, não caixa de marcar) */
@@ -518,7 +519,7 @@ function caixaMarca(it, fixo) {
       if (folha) { folhaProposta(it); return; }
       /* revisor (21/12): a caixa da lista também grava Ligação se ela tocou em Ligar ou copiou o número deste cliente (marcarContato) */
       if (contato) { folhaContato(it); return; }
-      marcar(it.id, sim ? "pendente" : "feito", sim ? "Voltou para a lista: " + it.titulo : nome, "").catch(jaAvisou); } } }, el("i", null, icone(tentou ? "tel" : rever ? "nota" : "check", 20)));
+      marcar(it.id, sim ? "pendente" : "feito", sim ? "Voltou para a lista: " + it.titulo : nome, "").catch(jaAvisou); } } }, el("i", null, icone(tentou ? "relogio" : rever ? "nota" : "check", 20)));
 }
 /* usuária de teste (17/12): o e-mail por mandar junto do retorno atrasado são duas coisas a fazer, e a linha mostra as duas (inteiro).
    No celular, "1 dia de atraso. Retorno combinado para 07/12:" ocupava a linha e cortava o que fazer */

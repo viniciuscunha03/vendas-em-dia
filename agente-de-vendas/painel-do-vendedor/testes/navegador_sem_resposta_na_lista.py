@@ -53,7 +53,7 @@ def rodar(b, largo, falhas):
     pg.click(sel)
     pg.wait_for_timeout(300)
     conferir(pg.locator("dialog#folha[open] [data-k=ct-sem]").count() == 1, "a caixa do contato não abriu a escolha com Sem resposta")
-    conferir(pg.locator("dialog#folha[open] [data-k=ct-respondeu]").count() == 1, "a escolha não tem Respondeu")
+    conferir(pg.locator("dialog#folha[open] [data-k=ct-respondeu] .sub").count() == 1, "a escolha não tem Respondeu com a explicação")
     estado = pg.evaluate("""async id => { const h = await api('GET', '/api/hoje');
         for (const b of h.blocos) for (const i of b.itens) if (i.id === id) return i.estado; }""", iid)
     conferir(estado == "pendente", "o toque na caixa já marcou o item (%s) antes de ela escolher" % estado)
@@ -63,6 +63,9 @@ def rodar(b, largo, falhas):
         estado = pg.evaluate("""async id => { const h = await api('GET', '/api/hoje');
             for (const b of h.blocos) for (const i of b.itens) if (i.id === id) return i.estado; }""", iid)
         conferir(estado == "sem_resposta", "Sem resposta na lista gravou %s" % estado)
+        # usuária de teste (28/12, 10h): o telefone na caixa depois do Sem resposta parecia "ligar de novo"
+        desenho = pg.evaluate("s => { const e = document.querySelector(s + ' svg'); return e ? e.innerHTML : ''; }", sel)
+        conferir(desenho == pg.evaluate("() => icone('relogio', 20).innerHTML"), "a caixa do Tentou contato não mostra o relógio")
         aviso = pg.locator("#torrada").inner_text() if pg.locator("#torrada").count() else ""
         conferir("Sem resposta" in aviso, "o aviso não diz Sem resposta: %r" % aviso)
         if cid:
