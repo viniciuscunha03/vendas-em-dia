@@ -45,6 +45,16 @@ def main():
             larg = pg.evaluate("() => { const s = document.querySelector('.segs'); return [s.scrollWidth, s.clientWidth]; }")
             if larg[0] > larg[1] + 1:
                 falhas.append("%dx%d: as abas da Caixa não cabem (%s)" % (w, h, larg))
+            # revisor (28/12): com o espaço menor, nenhuma aba de faixa fica abaixo de 44 px (Caixa, Agenda, Funil, Números)
+            for tela in ("#/caixa", "#/agenda", "#/funil", "#/numeros"):
+                pg.evaluate("h => { location.hash = h; }", tela)
+                pg.wait_for_timeout(500)
+                peq = pg.evaluate("""() => [...document.querySelectorAll('.segs .seg')].filter(e => e.offsetParent).filter(e => {
+                    const r = e.getBoundingClientRect(); return r.width < 44 || r.height < 44; }).map(e => e.textContent)""")
+                if peq:
+                    falhas.append("%dx%d, %s: aba menor que 44 px: %s" % (w, h, tela, peq))
+            pg.evaluate("location.hash = '#/caixa'")
+            pg.wait_for_selector(".segs")
             ids = pg.evaluate("async () => (await api('GET', '/api/caixa')).grupos[0].conversas.map(c => c.id)")
             for cid in ids:
                 pg.evaluate("i => { location.hash = '#/caixa/' + i; }", cid)

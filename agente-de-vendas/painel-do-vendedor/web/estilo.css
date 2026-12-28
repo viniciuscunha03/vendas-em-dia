@@ -305,7 +305,7 @@ button.h{border-radius:var(--raio);width:100%;text-align:right}
 .seg[aria-pressed="true"]{background:var(--elevado);color:var(--tinta);font-weight:var(--p-forte);box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .seg .n{font-weight:var(--p-forte);color:inherit}
 .segs .seg{min-height:var(--alvo)}
-@media (max-width:400px){.segs .seg{padding:0 var(--e2);gap:var(--e1)}} /* usuária de teste (28/12): em 320 px a aba Outros da Caixa cortava */
+@media (max-width:400px){.segs .seg{padding:0 var(--e2);gap:var(--e1);min-width:var(--alvo);justify-content:center}} /* usuária de teste (28/12): em 320 px a aba Outros da Caixa cortava */
 
 /* campos de formulário: a única borda que fica */
 .campo{display:grid;gap:var(--e1)}
