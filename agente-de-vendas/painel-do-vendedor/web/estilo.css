@@ -1150,6 +1150,8 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
 .leitor-conv{gap:var(--e3)}
 .leitor-conv .conv-cab{display:grid;gap:var(--e1);padding:var(--e1) 2px var(--e2)}
 .conv-assunto{font-size:var(--t-tela);font-weight:var(--p-forte);line-height:1.25;overflow-wrap:anywhere}
+.conv-assunto-topo{overflow-wrap:anywhere}
+body:has(.conv-assunto-topo) .leitor-conv .conv-assunto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} /* no celular o assunto está no topo; aqui só para o leitor de tela */
 .conv-de{display:flex;flex-wrap:wrap;gap:var(--e2);align-items:center;font-size:var(--t-meta);color:var(--suave)}
 .conv-de .chips{display:flex;gap:6px;flex-wrap:wrap}
 .conv-email{overflow-wrap:anywhere}

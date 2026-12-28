@@ -323,7 +323,10 @@ TELAS.caixa = function (args) {
     var n = lista.grupos[0].conversas.length;
     var proxima = conv ? lista.grupos[0].conversas.filter(function (x) { return x.id !== conv.id; })[0] || null : null;
     if (conv && !largo) {
-      return [topo(conv.de, null, { href: "#/caixa", rot: "Caixa" }), el("main", null, telaConversa(conv, proxima))];
+      /* usuária de teste (idade 3, e de novo em 28/12): no celular, ao abrir a conversa a página sobe até a mensagem e o assunto
+         sumia atrás do topo. O assunto mora no topo fixo, sempre à vista; o título da conversa fica para o leitor de tela */
+      return [topo(conv.de, el("p", { "class": "sub-topo conv-assunto-topo", k: "conv-assunto-topo", "aria-hidden": "true", text: conv.assunto }),
+        { href: "#/caixa", rot: "Caixa" }), el("main", null, telaConversa(conv, proxima))];
     }
     /* o número já está na aba Responder e no menu: o topo diz o que a aba não diz, há quanto tempo espera a mais antiga */
     var antiga = lista.grupos[0].conversas.reduce(function (m, x) { return x.espera_real && (!m || x.espera_real.minutos > m.minutos) ? x.espera_real : m; }, null);
