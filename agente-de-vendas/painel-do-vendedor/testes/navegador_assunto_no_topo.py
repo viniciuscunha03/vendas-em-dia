@@ -25,7 +25,10 @@ MEDIR = """() => {
           envBot: env ? env.getBoundingClientRect().bottom : null, alto: innerHeight,
           /* revisor (28/12): o "Espera há..." à vista: dentro do topo, ou abaixo dele */
           espera: [...document.querySelectorAll('.selo.espera')].filter(e => e.getBoundingClientRect().height > 2).map(e => {
-            const r = e.getBoundingClientRect(); return {txt: e.textContent, dentro: !!e.closest('.topo'), top: r.top}; })};
+            const r = e.getBoundingClientRect(); return {txt: e.textContent, dentro: !!e.closest('.topo'), top: r.top}; }),
+          /* revisor (28/12, sessão das 10h): dois selos no topo ficavam colados */
+          colados: (() => { const s = [...document.querySelectorAll('.topo .chips .selo')].map(e => e.getBoundingClientRect());
+            return s.slice(1).some((r, i) => Math.abs(r.top - s[i].top) < 2 && r.left - s[i].right < 2); })()};
 }"""
 
 
@@ -71,6 +74,8 @@ def main():
                 visiveis = [x for x in m["espera"] if x["dentro"] or x["top"] >= m["topo"]]
                 if len(m["espera"]) > 1 or (m["espera"] and not visiveis):
                     falhas.append("%s: o Espera há fica atrás do topo ou aparece duas vezes: %r" % (nome, m["espera"]))
+                if m["colados"]:
+                    falhas.append("%s: selos do topo colados um no outro" % nome)
                 if m["envBot"] is None or m["envBot"] > m["alto"]:
                     falhas.append("%s: o Enviar fora da tela" % nome)
             for e in erros:

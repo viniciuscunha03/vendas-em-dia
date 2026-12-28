@@ -1153,7 +1153,7 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
 .conv-assunto{font-size:var(--t-tela);font-weight:var(--p-forte);line-height:1.25;overflow-wrap:anywhere}
 .conv-assunto-topo{overflow-wrap:anywhere}
 .conv-topo{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e1) var(--e2)} /* selo na linha do assunto: em 390x667 o pedido da cliente cabe acima da caixa da resposta */
-.conv-topo .chips{margin:0}
+.conv-topo .chips{display:flex;flex-wrap:wrap;gap:var(--e1);margin:0} /* revisor (28/12): dois selos ficavam colados */
 body:has(.conv-assunto-topo) .leitor-conv .conv-cab .chips{display:none}
 body:has(.conv-assunto-topo) .leitor-conv .conv-assunto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} /* no celular o assunto está no topo; aqui só para o leitor de tela */
 .conv-de{display:flex;flex-wrap:wrap;gap:var(--e2);align-items:center;font-size:var(--t-meta);color:var(--suave)}

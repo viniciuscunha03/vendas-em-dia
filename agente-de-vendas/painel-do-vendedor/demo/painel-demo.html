@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LGTZf4KQbaknGjfujr8+IRxXErUy34NRj7TrP77uT0A='; style-src 'sha256-ilt1fpWQbdq/yILQ8wYopunrPLAm/TF95GXFndLzauE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LGTZf4KQbaknGjfujr8+IRxXErUy34NRj7TrP77uT0A='; style-src 'sha256-HzZ406jqRLwgHPonkM6V+mh1UmCUcKJFRYT6yThc460='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -1163,7 +1163,7 @@ dialog:has(.folha-corpo > .bt.cheio:last-child){scroll-padding:56px 0 calc(var(-
 .conv-assunto{font-size:var(--t-tela);font-weight:var(--p-forte);line-height:1.25;overflow-wrap:anywhere}
 .conv-assunto-topo{overflow-wrap:anywhere}
 .conv-topo{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e1) var(--e2)} /* selo na linha do assunto: em 390x667 o pedido da cliente cabe acima da caixa da resposta */
-.conv-topo .chips{margin:0}
+.conv-topo .chips{display:flex;flex-wrap:wrap;gap:var(--e1);margin:0} /* revisor (28/12): dois selos ficavam colados */
 body:has(.conv-assunto-topo) .leitor-conv .conv-cab .chips{display:none}
 body:has(.conv-assunto-topo) .leitor-conv .conv-assunto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} /* no celular o assunto está no topo; aqui só para o leitor de tela */
 .conv-de{display:flex;flex-wrap:wrap;gap:var(--e2);align-items:center;font-size:var(--t-meta);color:var(--suave)}

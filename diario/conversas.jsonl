@@ -1246,3 +1246,7 @@
 {"data": "2026-12-28", "rodada": "10h", "hora": "10:12", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "tarefa": 12, "texto": "Testar marcar Sem resposta pela lista de Tarefas, em 390 e 1280."}
 {"data": "2026-12-28", "rodada": "10h", "hora": "10:14", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "tarefa": 12, "texto": "Cumpri nas duas telas. Nota 3 no celular, 4 no computador: a caixinha não diz que ali está o Sem resposta."}
 {"data": "2026-12-28", "rodada": "10h", "hora": "10:42", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 12, "texto": "Aprovei c6119e8. Sobras: lista, explicação no Respondeu, aviso_email_pessoal falha em 390x667 desde antes."}
+{"data": "2026-12-28", "rodada": "10h", "hora": "10:52", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 19, "texto": "Revisar 9df9892: Espera há na linha do assunto (o teste de 390x667 falhava desde 23fb6fe)."}
+{"data": "2026-12-28", "rodada": "10h", "hora": "10:52", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "tarefa": 19, "texto": "Testar responder a Camila no celular baixo (390x667)."}
+{"data": "2026-12-28", "rodada": "10h", "hora": "10:53", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "tarefa": 19, "texto": "Cumpri em 2 toques. Nota 4 em 667 (resposta cortada, selo discreto), 5 em 844."}
+{"data": "2026-12-28", "rodada": "10h", "hora": "10:54", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 19, "texto": "Devolvi 9df9892: dois selos ficam colados no topo."}
