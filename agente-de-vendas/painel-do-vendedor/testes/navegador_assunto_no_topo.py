@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Teste no Chromium, na demonstração (usuária de teste, idade 3 e 28/12): no celular, ao abrir a conversa a página sobe até
 a mensagem e o assunto sumia atrás do topo. O assunto fica no topo fixo, à vista, uma vez só na tela; a mensagem começa abaixo
-do topo; o Enviar continua à vista. Em 320x844, 390x667 e 390x844, em todas as conversas da Caixa.
+do topo; o Enviar continua à vista. Em 320x844, 320x667, 390x667 e 390x844, em todas as conversas da Caixa.
 
 Uso: python3 testes/navegador_assunto_no_topo.py
 """
@@ -22,7 +22,10 @@ MEDIR = """() => {
   const ra = a ? a.getBoundingClientRect() : null;
   return {assunto: a ? a.textContent : null, h2: h2 ? h2.textContent : null, h2Visivel: !!h2 && h2.getBoundingClientRect().height > 2,
           noTopo: !!ra && ra.top >= 0 && ra.bottom <= t.bottom + 1, msgTop: m ? m.top : null, topo: t.bottom,
-          envBot: env ? env.getBoundingClientRect().bottom : null, alto: innerHeight};
+          envBot: env ? env.getBoundingClientRect().bottom : null, alto: innerHeight,
+          /* revisor (28/12): o "Espera há..." à vista: dentro do topo, ou abaixo dele */
+          espera: [...document.querySelectorAll('.selo.espera')].filter(e => e.getBoundingClientRect().height > 2).map(e => {
+            const r = e.getBoundingClientRect(); return {txt: e.textContent, dentro: !!e.closest('.topo'), top: r.top}; })};
 }"""
 
 
@@ -30,7 +33,7 @@ def main():
     falhas = []
     with sync_playwright() as p:
         b = p.chromium.launch()
-        for w, h in ((320, 844), (390, 667), (390, 844)):
+        for w, h in ((320, 844), (320, 667), (390, 667), (390, 844)):
             c = contexto(b, False)
             pg = c.new_page()
             pg.set_viewport_size({"width": w, "height": h})
@@ -50,6 +53,9 @@ def main():
                     falhas.append("%s: o assunto aparece duas vezes" % nome)
                 if m["msgTop"] is not None and m["msgTop"] < m["topo"] - 1:
                     falhas.append("%s: o começo da mensagem fica atrás do topo" % nome)
+                visiveis = [x for x in m["espera"] if x["dentro"] or x["top"] >= m["topo"]]
+                if len(m["espera"]) > 1 or (m["espera"] and not visiveis):
+                    falhas.append("%s: o Espera há fica atrás do topo ou aparece duas vezes: %r" % (nome, m["espera"]))
                 if m["envBot"] is None or m["envBot"] > m["alto"]:
                     falhas.append("%s: o Enviar fora da tela" % nome)
             for e in erros:

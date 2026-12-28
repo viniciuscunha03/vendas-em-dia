@@ -1942,7 +1942,9 @@ TELAS.caixa = function (args) {
     if (conv && !largo) {
       /* usuária de teste (idade 3, e de novo em 28/12): no celular, ao abrir a conversa a página sobe até a mensagem e o assunto
          sumia atrás do topo. O assunto mora no topo fixo, sempre à vista; o título da conversa fica para o leitor de tela */
-      return [topo(conv.de, el("p", { "class": "sub-topo conv-assunto-topo", k: "conv-assunto-topo", "aria-hidden": "true", text: conv.assunto }),
+      /* revisor (28/12): o "Espera há..." também sumia atrás do topo; os selos da conversa vão junto do assunto */
+      return [topo(conv.de, el("div", { "class": "conv-topo" }, [
+          el("p", { "class": "sub-topo conv-assunto-topo", k: "conv-assunto-topo", "aria-hidden": "true", text: conv.assunto }), chipsConversa(conv)]),
         { href: "#/caixa", rot: "Caixa" }), el("main", null, telaConversa(conv, proxima))];
     }
     /* o número já está na aba Responder e no menu: o topo diz o que a aba não diz, há quanto tempo espera a mais antiga */
