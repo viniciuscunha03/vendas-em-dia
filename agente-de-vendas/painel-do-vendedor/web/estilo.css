@@ -529,7 +529,9 @@ body.arrasto{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .tx-botoes{display:flex;flex-wrap:wrap;gap:var(--e2)}
 .tx-botoes > .bt{flex:1 1 auto;white-space:nowrap}
 .tx-botoes > .bt:first-child{flex-grow:2}
-.conferir{padding:var(--e3);display:grid;gap:var(--e2);font-size:var(--t-meta)}
+/* usuária de teste (28/12): com a análise que não bate, a lista de itens empurrava o quadro para fora da tela no celular */
+.conferir{padding:var(--e3);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--e2);font-size:var(--t-meta)}
+.conf-sem-prova li{display:grid;overflow-wrap:anywhere}
 .ficha-sugere{display:flex;flex-direction:column;gap:var(--e2);padding:var(--e4)}
 .passo-pos{display:grid;gap:var(--e2);padding:var(--e4);font-size:var(--t-corpo)}
 .falou-hoje{margin:0;font-size:var(--t-meta);font-weight:var(--p-medio);color:var(--tinta)}

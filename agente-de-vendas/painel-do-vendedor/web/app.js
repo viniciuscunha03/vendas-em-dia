@@ -3038,7 +3038,7 @@ function blocoConferencia(id, k, origemTexto) {
     el("p", { "class": "nota", text: "Confira na conversa. Você ainda pode corrigir e confirmar campo por campo." })]);
   return el("section", { "class": "papel conferir" + (k.bate ? "" : " nao-bate"), "aria-label": "Conferir com a conversa", k: "pos-conferir" }, [
     k.exemplo ? el("p", { "class": "conf-exemplo", k: "pos-exemplo" }, [icone("sugestao", 18), el("span", null, [el("b", { text: "Análise de exemplo. " }),
-      origemTexto === "colado" ? "Nesta demonstração o assistente não lê o texto colado: confira com a conversa antes de gravar."
+      origemTexto === "colado" ? "Nesta demonstração o assistente não lê o texto colado: a análise de exemplo só se reconhece na conversa do arquivo, com os horários. Confira antes de gravar."
         : "Nesta demonstração o assistente não lê a conversa: esta análise foi preparada para a conversa de teste. Confira antes de gravar."])]) : null,
     falt,
     el("dl", { "class": "conf-dados" }, [

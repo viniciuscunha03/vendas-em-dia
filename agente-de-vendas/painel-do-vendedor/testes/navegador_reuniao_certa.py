@@ -69,6 +69,13 @@ def principal():
         colar_e_analisar(r, OUTRA)
         if not pg.locator("[data-k=pos-exemplo]").is_visible():
             falhas.append("não avisou que a análise é de exemplo")
+        # usuária de teste (28/12): com a análise que não bate, o quadro passava da borda no celular e cortava o texto
+        largos = pg.evaluate("""() => { const q = document.querySelector('[data-k=pos-conferir]').getBoundingClientRect();
+            return [...document.querySelectorAll('[data-k=pos-conferir] > *')].filter(e => e.getBoundingClientRect().right > q.right + 1).map(e => e.className); }""")
+        if largos:
+            falhas.append("o quadro da conferência passa da borda: %s" % largos)
+        if "só se reconhece na conversa do arquivo" not in pg.locator("[data-k=pos-exemplo]").inner_text():
+            falhas.append("o aviso de exemplo não diz que a análise só se reconhece na conversa do arquivo")
         if not pg.locator("[data-k=pos-tudo]").is_disabled():
             falhas.append("Confirmar tudo deveria estar desligado")
         motivo = pg.locator("[data-k=pos-tudo-motivo]").inner_text()
