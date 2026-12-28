@@ -126,10 +126,13 @@ def rodar(b, largo, falhas):
         pg.evaluate("""() => { const api0 = api; window.api = function (m, c, b) {
             if (m === 'POST' && c === '/api/hoje' && b && b.estados) { window.api = api0; return Promise.reject(new Error('Sem conexão agora.')); }
             return api0(m, c, b); }; }""")
+        # usuária de teste (28/12): a caixa do contato pergunta Respondeu ou Sem resposta
         pg.click(sel)
+        pg.click("[data-k=ct-respondeu]")
         pg.wait_for_timeout(600)
         pg.wait_for_selector(sel, state="visible")
         pg.click(sel)
+        pg.click("[data-k=ct-respondeu]")
         pg.wait_for_timeout(800)
         f = pg.evaluate("c => api('GET', '/api/clientes/' + c)", cid)
         feitos = [[a["tipo"], a["titulo"]] for a in f["linha"] if (a.get("corpo") or "").startswith("Marcado em Tarefas")]

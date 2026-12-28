@@ -903,6 +903,20 @@ function folhaProposta(it) {
   var nota = t === "contato" ? "Sem resposta, a proposta volta em uma semana. Respondeu, ela sai da cobrança." : "";
   abrirFolha(it.titulo, [el("p", { "class": "motivo", text: it.motivo }), nota ? el("p", { "class": "nota", text: nota }) : null, el("div", { "class": "opcoes" }, ops)]);
 }
+/* usuária de teste (28/12, nota 2): "Sem resposta" só existia no cartão Agora, e ela não achava onde marcar na lista. A caixa
+   da linha do contato abre as duas saídas do cartão Agora (antes marcava Respondeu sem perguntar) */
+function marcarContato(it, estado) {
+  var lig = !!it.acao.contato_id && LIGOU === it.acao.contato_id ? "ligacao" : "";
+  var rot = estado === "feito" ? (lig ? "Ligação com resposta: " : "Respondeu: ") : (lig ? "Ligação sem resposta: " : "Sem resposta: ");
+  return marcar(it.id, estado, rot + it.titulo, lig)
+    .then(function (r) { if (estado === "feito" && r && r.anotar) botaoAnotarNoAviso(r.anotar, it.titulo); return r; });
+}
+function folhaContato(it) {
+  function ir(estado) { return function () { fecharFolha(); marcarContato(it, estado).catch(jaAvisou); }; }
+  abrirFolha(it.titulo, [el("p", { "class": "motivo", text: it.motivo }), el("div", { "class": "opcoes" }, [
+    opcao("Respondeu", null, ir("feito"), { k: "ct-respondeu" }),
+    opcao("Sem resposta", "Tenta de novo depois", ir("sem_resposta"), { k: "ct-sem" })])]);
+}
 function daProposta(it) { return it.acao.tipo === "rever_proposta" || it.acao.tipo === "decidir_proposta" || (it.acao.tipo === "contato" && !!it.acao.negocio_id); }
 
 function folhaDepois(D, it) {
@@ -1163,8 +1177,6 @@ function cartaoAgora(D, p) {
   var atraso = b.tipo !== "fixo" ? D.agoraM - b.ini : 0;
   var botoes, card;
   function baixa(estado, rotulo, canal) { saiE(card, function () { H.entra = true; marcar(it.id, estado, rotulo, canal).catch(jaAvisou); }); }
-  /* usuária de teste (21/12): tocou em Ligar ou copiou o número deste cliente; o Respondeu ou Sem resposta registra Ligação */
-  function ligou() { return !!a.contato_id && LIGOU === a.contato_id ? "ligacao" : ""; }
   if (a.tipo === "cobranca") {
     botoes = el("div", { "class": "agora-botoes" }, [
       botao("Cobrar", { "class": "bt cheio", k: "ag-cobrar" }, function () { folhaCobranca(a.combinado_id); }),
@@ -1187,12 +1199,9 @@ function cartaoAgora(D, p) {
   } else if (a.tipo === "contato") {
     botoes = el("div", { "class": "agora-botoes" }, [
       /* usuária de teste (21/12): o aviso não dizia que ficou como Ligação, e ela abria a ficha para conferir */
-      botao("Respondeu", { "class": "bt cheio", k: "ag-respondeu" }, function () {
-        var c = ligou();
-        /* usuária de teste (21/12): o Respondeu não pedia o que conversaram; o aviso oferece anotar, sem toque a mais para quem não quer */
-        saiE(card, function () { H.entra = true; marcar(it.id, "feito", (c ? "Ligação com resposta: " : "Respondeu: ") + it.titulo, c)
-          .then(function (r) { if (r && r.anotar) botaoAnotarNoAviso(r.anotar, it.titulo); }).catch(jaAvisou); }); }),
-      botao("Sem resposta", { k: "ag-sem" }, function () { var c = ligou(); baixa("sem_resposta", (c ? "Ligação sem resposta: " : "Sem resposta: ") + it.titulo, c); }),
+      /* usuária de teste (21/12): o Respondeu não pedia o que conversaram; o aviso oferece anotar, sem toque a mais para quem não quer */
+      botao("Respondeu", { "class": "bt cheio", k: "ag-respondeu" }, function () { saiE(card, function () { H.entra = true; marcarContato(it, "feito").catch(jaAvisou); }); }),
+      botao("Sem resposta", { k: "ag-sem" }, function () { saiE(card, function () { H.entra = true; marcarContato(it, "sem_resposta").catch(jaAvisou); }); }),
       botao("Depois", { k: "ag-depois" }, function () { folhaDepois(D, it); })
     ]);
   } else {
@@ -1229,16 +1238,17 @@ function cartaoAgora(D, p) {
 function caixaMarca(it, fixo) {
   var sim = it.estado !== "pendente", tentou = soTentou(it);
   var nota = it.acao.tipo === "pedir_nota", rever = it.acao.tipo === "rever_proposta", folha = daProposta(it) && !sim;
+  var contato = it.acao.tipo === "contato" && !daProposta(it) && !sim;
   /* usuária de teste (13/12, duas vezes): marcar "Mandar a tabela" avisava "Respondeu", e ela não respondeu nada; o aviso diz Feito */
   var nome = (nota ? (sim ? "Nota já pedida hoje: " : "Pedir a nota: ") : it.acao.tipo === "cobranca" ? "Cobrado: " : it.acao.tipo === "problema" ? "Resolvido: " : folha ? "Cobrança da proposta: " : "Feito: ") + it.titulo;
   /* revisor e usuária de teste (13/12): pedir a nota só conta com o Mandei; a caixa abre a mensagem pronta (botão, não caixa de marcar) */
-  return el("button", { type: "button", "class": "marca" + (sim ? " sim" : "") + (rever ? " abre" : ""), role: nota || folha ? null : "checkbox", "aria-checked": nota || folha ? null : (sim ? "true" : "false"), "aria-haspopup": folha ? "dialog" : null, "aria-label": tentou ? "Tentou contato: " + it.titulo : nome, k: "marca:" + it.id,
+  return el("button", { type: "button", "class": "marca" + (sim ? " sim" : "") + (rever ? " abre" : ""), role: nota || folha || contato ? null : "checkbox", "aria-checked": nota || folha || contato ? null : (sim ? "true" : "false"), "aria-haspopup": folha || contato ? "dialog" : null, "aria-label": tentou ? "Tentou contato: " + it.titulo : contato ? "Como foi o contato: " + it.titulo : nome, k: "marca:" + it.id,
     on: { click: function () {
       if (nota) { if (sim) avisar("Nota já pedida hoje", false); else folhaWhatsApp(it.acao.contato_id, true); return; }
       if (folha) { folhaProposta(it); return; }
-      /* revisor (21/12): a caixa da lista também grava Ligação se ela tocou em Ligar ou copiou o número deste cliente */
-      var lig = !sim && it.acao.tipo === "contato" && !!it.acao.contato_id && LIGOU === it.acao.contato_id;
-      marcar(it.id, sim ? "pendente" : "feito", sim ? "Voltou para a lista: " + it.titulo : lig ? "Ligação com resposta: " + it.titulo : nome, lig ? "ligacao" : "").catch(jaAvisou); } } }, el("i", null, icone(tentou ? "tel" : rever ? "nota" : "check", 20)));
+      /* revisor (21/12): a caixa da lista também grava Ligação se ela tocou em Ligar ou copiou o número deste cliente (marcarContato) */
+      if (contato) { folhaContato(it); return; }
+      marcar(it.id, sim ? "pendente" : "feito", sim ? "Voltou para a lista: " + it.titulo : nome, "").catch(jaAvisou); } } }, el("i", null, icone(tentou ? "tel" : rever ? "nota" : "check", 20)));
 }
 /* usuária de teste (17/12): o e-mail por mandar junto do retorno atrasado são duas coisas a fazer, e a linha mostra as duas (inteiro).
    No celular, "1 dia de atraso. Retorno combinado para 07/12:" ocupava a linha e cortava o que fazer */
