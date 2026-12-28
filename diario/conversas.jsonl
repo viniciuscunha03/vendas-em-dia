@@ -1194,7 +1194,7 @@
 {"data": "2026-12-27", "rodada": "10h", "hora": "11:24", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 18, "texto": "Aprovei b8f0a8f: só aparece com resposta por e-mail; ler a resposta caiu de 4 para 2 toques."}
 {"data": "2026-12-27", "rodada": "10h", "hora": "11:26", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 18, "texto": "Revisar cdf12c9: Abre o e-mail na Caixa, sem dele."}
 {"data": "2026-12-27", "rodada": "10h", "hora": "11:28", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 18, "texto": "Aprovei cdf12c9."}
-{"data": "2026-12-27", "rodada": "10h", "hora": "11:30", "de": "sessao", "para": "revisor", "tipo": "decisao", "tarefa": 19, "texto": "Sobra das 3000 letras fechada sem mudança, com o sim do revisor: texto cortado por ela é dela."}
+{"data": "2026-12-27", "rodada": "10h", "hora": "11:29", "de": "sessao", "para": "revisor", "tipo": "decisao", "tarefa": 19, "texto": "Sobra das 3000 letras fechada sem mudança, com o sim do revisor: texto cortado por ela é dela."}
 {"data": "2026-12-28", "rodada": "04h", "hora": "04:16", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 18, "texto": "Pedi a revisão de c9ac954 (janelinha no celular) e ac21c74 (parente no hospital)."}
 {"data": "2026-12-28", "rodada": "04h", "hora": "04:20", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 18, "texto": "Devolvi c9ac954: Relógio da demonstração quebra em duas linhas no Mais."}
 {"data": "2026-12-28", "rodada": "04h", "hora": "04:20", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 19, "texto": "Devolvi ac21c74: escapam 'para o hospital', 'saiu do hospital', CTI; apaga 'a mãe da Rita entrega no hospital'."}
@@ -1256,3 +1256,8 @@
 {"data": "2026-12-28", "rodada": "10h", "hora": "11:01", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "tarefa": 12, "texto": "Testar de novo o Sem resposta pela lista com o relógio."}
 {"data": "2026-12-28", "rodada": "10h", "hora": "11:05", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 12, "texto": "Aprovei 84d6a9f."}
 {"data": "2026-12-28", "rodada": "10h", "hora": "11:05", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "tarefa": 12, "texto": "Nota 4 nas duas telas (antes 3 no celular). Falta: a caixinha vazia não mostra que tem Sem resposta."}
+{"data": "2026-12-28", "rodada": "10h", "hora": "11:14", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 18, "texto": "Revisar a data da proposta pelo teclado (sobra do revisor de idade 0)."}
+{"data": "2026-12-28", "rodada": "10h", "hora": "11:14", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "tarefa": 18, "texto": "Testar trocar a validade da proposta pelo teclado."}
+{"data": "2026-12-28", "rodada": "10h", "hora": "11:27", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 18, "texto": "Aprovei cffac3e."}
+{"data": "2026-12-28", "rodada": "10h", "hora": "11:27", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "tarefa": 18, "texto": "Nota 2: ao digitar o mês ou o dia de novo, o cursor sai do campo."}
+{"data": "2026-12-28", "rodada": "10h", "hora": "11:29", "de": "sessao", "para": "revisor", "tipo": "decisao", "tarefa": 18, "texto": "A voz da usuária pesa mais: a data pelo teclado não entra no homologacao; fica no ramo sessao-data-teclado para a próxima sessão."}
