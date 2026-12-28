@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Teste no Chromium, na demonstração (usuária de teste, idade 3 e 28/12): no celular, ao abrir a conversa a página sobe até
 a mensagem e o assunto sumia atrás do topo. O assunto fica no topo fixo, à vista, uma vez só na tela; a mensagem começa abaixo
-do topo; o Enviar continua à vista. Em 320x844, 320x667, 390x667 e 390x844, em todas as conversas da Caixa.
+do topo; o Enviar continua à vista. As abas da lista (Responder, Aguardando, Outros) cabem. Em 320x844, 320x667, 390x667 e 390x844, em todas as conversas da Caixa.
 
 Uso: python3 testes/navegador_assunto_no_topo.py
 """
@@ -40,6 +40,11 @@ def main():
             erros, fora = vigiar(pg, "file://")
             pg.goto(DEMO + "#/caixa")
             pg.wait_for_selector("#titulo-tela")
+            pg.wait_for_selector(".segs")
+            # usuária de teste (28/12): em 320 px a aba Outros da lista da Caixa cortava
+            larg = pg.evaluate("() => { const s = document.querySelector('.segs'); return [s.scrollWidth, s.clientWidth]; }")
+            if larg[0] > larg[1] + 1:
+                falhas.append("%dx%d: as abas da Caixa não cabem (%s)" % (w, h, larg))
             ids = pg.evaluate("async () => (await api('GET', '/api/caixa')).grupos[0].conversas.map(c => c.id)")
             for cid in ids:
                 pg.evaluate("i => { location.hash = '#/caixa/' + i; }", cid)

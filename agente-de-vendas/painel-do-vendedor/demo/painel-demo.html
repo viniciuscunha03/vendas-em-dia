@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KHd04kzoWIzuNhv4uz2GfirRldxr8c9vXARBKRFqUTA='; style-src 'sha256-9uS4EPOB1FZzWpuy2ea1nz4DA3hsqNWZJsHMUNa1BV8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KHd04kzoWIzuNhv4uz2GfirRldxr8c9vXARBKRFqUTA='; style-src 'sha256-d8iB01yhqMsXnHr0QNfl5djtyQpZO5YoTGPsF6eFWD4='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -315,6 +315,7 @@ button.h{border-radius:var(--raio);width:100%;text-align:right}
 .seg[aria-pressed="true"]{background:var(--elevado);color:var(--tinta);font-weight:var(--p-forte);box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .seg .n{font-weight:var(--p-forte);color:inherit}
 .segs .seg{min-height:var(--alvo)}
+@media (max-width:400px){.segs .seg{padding:0 var(--e2);gap:var(--e1)}} /* usuária de teste (28/12): em 320 px a aba Outros da Caixa cortava */
 
 /* campos de formulário: a única borda que fica */
 .campo{display:grid;gap:var(--e1)}
