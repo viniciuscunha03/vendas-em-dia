@@ -131,6 +131,10 @@ SENSIVEIS_28_12 = [
     "A mãe dela foi atendida no hospital.", "A filha dela foi medicada no hospital.", "A mãe dela foi atendida às pressas na UTI.",
     "O pai dela está sendo atendido na emergência.", "A mãe dela caiu e foi parar no hospital.", "O pai dela foi levado à emergência.",
     "A mãe dela no hospital buscando exame.", "A mãe dela está na UPA.",
+    # revisor (28/12, terceira revisão): palavra de trabalho no meio não apaga o sinal de saúde
+    "A sogra dela foi atendida pelo plantonista no hospital.", "A mãe dela foi atendida pela enfermeira na UPA.",
+    "A mãe dela foi levada pela funcionária ao hospital.", "O pai dela passou mal na cozinha e levaram na UPA.",
+    "A mãe dela passou mal na entrega e está na emergência.", "A avó dela comprou passagem e voltou da UTI.",
 ]
 NEUTRAS_28_12 = ["Entregar o pedido no hospital às 10h.", "O dono do hospital pediu 40 caixas.", "A mãe da Rita levou as caixas na loja.",
                  "Kit para a festa da UTI neonatal.", "Pai e filho compraram juntos.",
@@ -139,7 +143,8 @@ NEUTRAS_28_12 = ["Entregar o pedido no hospital às 10h.", "O dono do hospital p
                  "Bolo para o chá de bebê no hospital.", "Kit maternidade da bebê na UTI neonatal.", "A tia Rosa trabalha no hospital.",
                  "A filha dela é enfermeira na UTI.", "Pai e filho foram no hospital entregar.",
                  "Mãe da Ana é diretora no hospital.", "A filha dela é recepcionista no hospital.", "A irmã dela é a secretária no hospital.",
-                 "Filho dela é residente no hospital.", "Pai dela tem lanchonete no hospital.", "A filha dela é médica no hospital."]
+                 "Filho dela é residente no hospital.", "Pai dela tem lanchonete no hospital.", "A filha dela é médica no hospital.",
+                 "A irmã dela é fisioterapeuta no hospital.", "A filha dela é técnica de enfermagem no hospital."]
 # Limite conhecido (revisor, 28/12): sem parente na frase, "hospital" continua de pedido
 LIMITE_CONHECIDO = LIMITE_CONHECIDO + ["Ela ainda está lá no hospital."]
 NEUTRAS = NEUTRAS + NEUTRAS_28_12
