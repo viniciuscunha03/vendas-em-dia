@@ -1474,6 +1474,12 @@
     /* usuária de teste (14/12, igual ao servidor): outro contato com a nota baixa esperando diz que a ligação continua esperando */
     var livre = !naoChamarDe(um("contatos", cid));
     var espera = !notas.length && livre && atividadesDe(cid).some(function (a) { return a.resultado === "detrator" && !a.feito; });
+    /* igual a _volta_parado: o parado sem resposta diz quando volta para Tarefas */
+    if (!cumpriu && !vencido && res === "sem_resposta" && livre && !(passo || data)) {
+      var cc = um("contatos", cid), up = ultimoPedido(cid);
+      if (!(cc.proximo_data && cc.proximo_data >= hoje()) && up && !pedidoRecente(up.data, hoje()))
+        sobreRetorno = ". Volta para Tarefas em " + ddmm(maisDias(hoje(), REGRAS.intervalo_contatos)) + ", para tentar de novo";
+    }
     var r = { ok: true, mensagem: feito + sobreRetorno + (notas.length && livre ? ". A ligação da nota baixa saiu de Tarefas" + aindaAberto(notas[0].id) : espera ? ". A ligação da nota baixa continua esperando" : "") + (pessoal ? AVISO_PESSOAL : ""), desfazer: true };
     var falta = res === "respondeu" ? faltaCumprir(cid) : null;
     if (falta) r.cumprir = falta;

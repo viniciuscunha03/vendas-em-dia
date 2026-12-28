@@ -48,12 +48,26 @@ class TestQuandoTentarDeNovo(unittest.TestCase):
         chamar(p, "POST", "/api/relogio", {"dias": 1})
         self.assertTrue(any(x["acao"]["contato_id"] == 4 for x in contatos_do_dia(p)))
 
+    def test_pela_ficha_o_parado_diz_a_data(self):
+        """Usuária de teste (28/12): pela ficha (Registrar contato, Ligação, Sem resposta) o aviso dizia só "Contato registrado"."""
+        p = apoio.painel()
+        it = [x for x in contatos_do_dia(p) if x["motivo"].startswith("Sem pedido há")][0]
+        cid = it["acao"]["contato_id"]
+        r = chamar(p, "POST", "/api/clientes/%d/registrar" % cid, {"tipo": "ligacao", "resultado": "sem_resposta", "texto": "Não atendeu"})[1]
+        self.assertEqual(r["mensagem"], "Contato registrado. Volta para Tarefas em 22/12, para tentar de novo")
+        # com retorno marcado, não diz a data do parado
+        r = chamar(p, "POST", "/api/clientes/%d/registrar" % cid, {"tipo": "ligacao", "resultado": "sem_resposta", "texto": "De novo",
+                                                                  "proximo_passo": "Ligar de novo", "proximo_data": "2026-12-10"})[1]
+        self.assertNotIn("Volta para Tarefas", r["mensagem"])
+
     @unittest.skipUnless(shutil.which("node"), "Node não instalado")
     def test_demo_diz_o_mesmo(self):
         p = apoio.painel()
         parado = [x for x in contatos_do_dia(p) if x["motivo"].startswith("Sem pedido há")][0]["id"]
         passos = [["POST", "/api/hoje", {"estados": {"c-4": "sem_resposta"}, "rotulo": "Sem resposta: Casa Pimenta"}],
-                  ["POST", "/api/hoje", {"estados": {parado: "sem_resposta"}, "rotulo": "Sem resposta: parado"}]]
+                  ["POST", "/api/hoje", {"estados": {parado: "sem_resposta"}, "rotulo": "Sem resposta: parado"}],
+                  ["POST", "/api/clientes/%s/registrar" % parado[2:], {"tipo": "ligacao", "resultado": "sem_resposta", "texto": "Não atendeu"}],
+                  ["POST", "/api/clientes/2/registrar", {"tipo": "whatsapp", "resultado": "sem_resposta", "texto": "Mandei"}]]
         py = [chamar(p, *x)[1]["mensagem"] for x in passos]
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
             json.dump([[x[0], x[1], x[2]] for x in passos], f)

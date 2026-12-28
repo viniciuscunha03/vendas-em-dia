@@ -1454,6 +1454,15 @@ class Painel(Reunioes):
                         "data_rotulo": "%s, %s" % (DIAS_LONGOS[date.fromisoformat(d).weekday()], u.ddmm(d))}
         return None
 
+    def _volta_parado(self, cid):
+        """usuária de teste (28/12): pela ficha, o "Sem resposta" do cliente parado não dizia quando ele volta para Tarefas. Mesma
+        regra da lista de parados (sem retorno marcado, último pedido antigo): volta depois do intervalo entre contatos."""
+        c, hoje = self.reg.um("contatos", cid), self.hoje()
+        p = self.ultimo_pedido(cid)
+        if (c["proximo_data"] and c["proximo_data"] >= hoje) or not p or pedido_recente(p["data"], hoje, self.regras["dias_parado"]):
+            return ""
+        return ". Volta para Tarefas em %s, para tentar de novo" % u.ddmm(u.mais_dias(hoje, self.regras["intervalo_contatos"]))
+
     def _quando_tentar_de_novo(self, it):
         """usuária de teste (26/12): "sem resposta" não dizia quando tentar de novo. Cliente parado volta depois do intervalo entre
         contatos (a mesma regra da lista); o resto (retorno, resposta, problema) segue em Tarefas amanhã. Igual na demonstração."""
@@ -2672,6 +2681,8 @@ class Painel(Reunioes):
             fim = ". Retorno de %s feito" % u.ddmm(antiga) + ("" if novo else ", sem próximo passo marcado") + fim
         elif vencido:
             fim = ". O retorno de %s continua" % u.ddmm(antiga) + fim
+        elif resultado == "sem_resposta" and livre and not (passo or data):
+            fim = self._volta_parado(cid) + fim
         r = {"ok": True, "mensagem": feito + fim + (AVISO_PESSOAL if pessoal else ""), "desfazer": True}
         falta = self.falta_cumprir(cid) if resultado == "respondeu" and tipo != "anotacao" else None
         return dict(r, cumprir=falta) if falta else r

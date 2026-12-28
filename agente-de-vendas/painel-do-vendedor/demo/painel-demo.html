@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-reFpCPdH2RVY28OFn1XL8jTNMJDtgwPxOF8CERkGF/M='; style-src 'sha256-9uS4EPOB1FZzWpuy2ea1nz4DA3hsqNWZJsHMUNa1BV8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-s/mVjVu0MN5qX639SdtRfKEpE285EXctzcVLB2RraU8='; style-src 'sha256-9uS4EPOB1FZzWpuy2ea1nz4DA3hsqNWZJsHMUNa1BV8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -2876,6 +2876,12 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     /* usuária de teste (14/12, igual ao servidor): outro contato com a nota baixa esperando diz que a ligação continua esperando */
     var livre = !naoChamarDe(um("contatos", cid));
     var espera = !notas.length && livre && atividadesDe(cid).some(function (a) { return a.resultado === "detrator" && !a.feito; });
+    /* igual a _volta_parado: o parado sem resposta diz quando volta para Tarefas */
+    if (!cumpriu && !vencido && res === "sem_resposta" && livre && !(passo || data)) {
+      var cc = um("contatos", cid), up = ultimoPedido(cid);
+      if (!(cc.proximo_data && cc.proximo_data >= hoje()) && up && !pedidoRecente(up.data, hoje()))
+        sobreRetorno = ". Volta para Tarefas em " + ddmm(maisDias(hoje(), REGRAS.intervalo_contatos)) + ", para tentar de novo";
+    }
     var r = { ok: true, mensagem: feito + sobreRetorno + (notas.length && livre ? ". A ligação da nota baixa saiu de Tarefas" + aindaAberto(notas[0].id) : espera ? ". A ligação da nota baixa continua esperando" : "") + (pessoal ? AVISO_PESSOAL : ""), desfazer: true };
     var falta = res === "respondeu" ? faltaCumprir(cid) : null;
     if (falta) r.cumprir = falta;
