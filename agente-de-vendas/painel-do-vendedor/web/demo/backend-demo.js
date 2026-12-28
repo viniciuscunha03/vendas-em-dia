@@ -936,7 +936,7 @@
       if (e === "feito") ANOTAVEL = aid;
       if (e === "feito") return cumprirRetorno(a.contato_id);
       /* igual a _quando_tentar_de_novo: parado volta depois do intervalo; o resto, amanhã */
-      return it.motivo.indexOf("Sem pedido há") === 0 ? ". Volta para Tarefas em " + ddmm(maisDias(hoje(), REGRAS.intervalo_contatos)) + ", para tentar de novo"
+      return it.motivo.indexOf("Sem pedido há") === 0 ? ". Pode voltar para Tarefas a partir de " + ddmm(maisDias(hoje(), REGRAS.intervalo_contatos)) + ", para tentar de novo"
         : ". Fica em Tarefas amanhã, para tentar de novo";
     }
     if (a.tipo === "decidir_proposta" && e === "feito") {  /* igual ao servidor: Esperar mais volta a lembrar em 7 dias */
@@ -1476,9 +1476,9 @@
     var espera = !notas.length && livre && atividadesDe(cid).some(function (a) { return a.resultado === "detrator" && !a.feito; });
     /* igual a _volta_parado: o parado sem resposta diz quando volta para Tarefas */
     if (!cumpriu && !vencido && res === "sem_resposta" && livre && !(passo || data)) {
-      var cc = um("contatos", cid), up = ultimoPedido(cid);
-      if (!(cc.proximo_data && cc.proximo_data >= hoje()) && up && !pedidoRecente(up.data, hoje()))
-        sobreRetorno = ". Volta para Tarefas em " + ddmm(maisDias(hoje(), REGRAS.intervalo_contatos)) + ", para tentar de novo";
+      var ret = proximoDoCliente(um("contatos", cid))[1], up = ultimoPedido(cid);  /* o retorno da base também conta */
+      if (!(ret && ret >= hoje()) && up && !pedidoRecente(up.data, hoje()))
+        sobreRetorno = ". Pode voltar para Tarefas a partir de " + ddmm(maisDias(hoje(), REGRAS.intervalo_contatos)) + ", para tentar de novo";
     }
     var r = { ok: true, mensagem: feito + sobreRetorno + (notas.length && livre ? ". A ligação da nota baixa saiu de Tarefas" + aindaAberto(notas[0].id) : espera ? ". A ligação da nota baixa continua esperando" : "") + (pessoal ? AVISO_PESSOAL : ""), desfazer: true };
     var falta = res === "respondeu" ? faltaCumprir(cid) : null;

@@ -33,6 +33,8 @@ TIPOS_CONTATO = {"ligacao", "whatsapp", "email", "reuniao", "anotacao"}
 # o pedido de orçamento na mensagem do cliente; as palavras começam por letra sem acento, para o \b valer igual no JavaScript
 PEDE_ORCAMENTO = re.compile(r"\b(or[cç]amentos?|or[cç]ar|cota[cç](?:ão|ões)|cotar|pre[cç]os?|tabela nova|quanto (?:custa|sai|fica|ficaria))(?![\wÀ-ÿ])", re.I)
 # tarefa 18, etapa 6: o motivo da recusa em um toque (descoberta de 16/12); a ordem é a dos mais comuns na descoberta
+# revisor (28/12): a lista de parados mostra só os 8 de maior valor; a data é a partir de quando ele pode voltar, não uma promessa
+FRASE_PARADO_VOLTA = ". Pode voltar para Tarefas a partir de %s, para tentar de novo"
 MOTIVOS_RECUSA = ("Preço", "Prazo de entrega", "Comprou de outro", "Não precisa agora", "Sem resposta")
 ETAPAS_ANTES_DA_PROPOSTA = ("Parado", "Novo contato", "Em conversa", "Em atendimento")  # a proposta enviada muda a etapa do cliente
 ETAPAS_DEPOIS_DA_PROPOSTA = ("Ativo", "Comprou", "Encerrado")  # de onde a proposta volta "Reaberta" pelo Funil
@@ -1458,16 +1460,16 @@ class Painel(Reunioes):
         """usuária de teste (28/12): pela ficha, o "Sem resposta" do cliente parado não dizia quando ele volta para Tarefas. Mesma
         regra da lista de parados (sem retorno marcado, último pedido antigo): volta depois do intervalo entre contatos."""
         c, hoje = self.reg.um("contatos", cid), self.hoje()
-        p = self.ultimo_pedido(cid)
-        if (c["proximo_data"] and c["proximo_data"] >= hoje) or not p or pedido_recente(p["data"], hoje, self.regras["dias_parado"]):
+        p, retorno = self.ultimo_pedido(cid), self.proximo_do_cliente(c)[1]  # revisor (28/12): o retorno da base também conta
+        if (retorno and retorno >= hoje) or not p or pedido_recente(p["data"], hoje, self.regras["dias_parado"]):
             return ""
-        return ". Volta para Tarefas em %s, para tentar de novo" % u.ddmm(u.mais_dias(hoje, self.regras["intervalo_contatos"]))
+        return FRASE_PARADO_VOLTA % u.ddmm(u.mais_dias(hoje, self.regras["intervalo_contatos"]))
 
     def _quando_tentar_de_novo(self, it):
         """usuária de teste (26/12): "sem resposta" não dizia quando tentar de novo. Cliente parado volta depois do intervalo entre
         contatos (a mesma regra da lista); o resto (retorno, resposta, problema) segue em Tarefas amanhã. Igual na demonstração."""
         if it["motivo"].startswith("Sem pedido há"):
-            return ". Volta para Tarefas em %s, para tentar de novo" % u.ddmm(u.mais_dias(self.hoje(), self.regras["intervalo_contatos"]))
+            return FRASE_PARADO_VOLTA % u.ddmm(u.mais_dias(self.hoje(), self.regras["intervalo_contatos"]))
         return ". Fica em Tarefas amanhã, para tentar de novo"
 
     def _efeito_do_estado(self, it, est, canal=""):
