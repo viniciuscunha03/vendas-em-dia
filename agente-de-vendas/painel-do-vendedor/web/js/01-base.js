@@ -240,6 +240,14 @@ function subirTorrada() {
   var t = document.getElementById("torrada"), pe = document.querySelector(".pe-fixo"), y = pe ? pe.getBoundingClientRect().top : -1;
   t.style.bottom = y > 0 && y < window.innerHeight ? Math.round(window.innerHeight - y + 8) + "px" : "";
 }
+/* revisor (28/12): texto que aparece dentro da tela redesenhada nasce pronto e o leitor de tela não lê; ele é dito também
+   neste lugar escondido, que existe desde o começo da página */
+function anunciar(texto) {
+  var a = document.getElementById("anuncio");
+  if (!a) return;
+  a.textContent = "";
+  setTimeout(function () { a.textContent = texto; }, 50);
+}
 function avisar(texto, comDesfazer) {
   var t = document.getElementById("torrada");
   TORRADA_DESDE = Date.now();

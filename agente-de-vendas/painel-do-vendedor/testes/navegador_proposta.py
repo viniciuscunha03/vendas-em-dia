@@ -111,6 +111,8 @@ def rodar(b, largo, falhas):
              "o aviso de guardar, no pé, não diz que nada foi enviado")
     # usuária de teste (idade 3): no celular o aviso flutuante cobria o campo de data; ele fica no pé, sem aviso por cima
     conferir(pg.locator("#torrada").is_hidden(), "depois de guardar, o aviso flutuante aparece por cima dos campos")
+    # revisor (28/12): o leitor de tela ouve o guardado, num lugar que já existia antes de guardar
+    conferir("Nada foi enviado" in pg.inner_text("#anuncio"), "o leitor de tela não ouve que o rascunho foi guardado")
     pg.wait_for_timeout(6300)
     conferir(pg.locator("[data-k=pt-guardado]").count() == 0 and pg.locator("[data-k=pt-lembrete]").count() == 1,
              "6 segundos depois de guardar, o pé não voltou ao lembrete")

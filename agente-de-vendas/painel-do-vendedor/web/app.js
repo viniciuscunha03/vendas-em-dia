@@ -241,6 +241,14 @@ function subirTorrada() {
   var t = document.getElementById("torrada"), pe = document.querySelector(".pe-fixo"), y = pe ? pe.getBoundingClientRect().top : -1;
   t.style.bottom = y > 0 && y < window.innerHeight ? Math.round(window.innerHeight - y + 8) + "px" : "";
 }
+/* revisor (28/12): texto que aparece dentro da tela redesenhada nasce pronto e o leitor de tela não lê; ele é dito também
+   neste lugar escondido, que existe desde o começo da página */
+function anunciar(texto) {
+  var a = document.getElementById("anuncio");
+  if (!a) return;
+  a.textContent = "";
+  setTimeout(function () { a.textContent = texto; }, 50);
+}
 function avisar(texto, comDesfazer) {
   var t = document.getElementById("torrada");
   TORRADA_DESDE = Date.now();
@@ -4453,7 +4461,7 @@ function telaProposta(f) {
         ptSemRefazer();
         api("POST", "/api/clientes/" + PT.cid + "/proposta/rascunho", ptCorpo()).then(function (x) {
           /* usuária de teste (idade 3): no celular o aviso flutuante cobria o campo de data; o "guardado" fica no pé, no lugar do lembrete */
-          PT_GUARDADO = { texto: x.mensagem + ".", em: Date.now(), cid: PT.cid }; PT.cid = null; ptVoltarLembrete(); return atualizar();  /* lê de novo: o texto e o que falta vêm do guardado */
+          PT_GUARDADO = { texto: x.mensagem + ".", em: Date.now(), cid: PT.cid }; PT.cid = null; ptVoltarLembrete(); anunciar(PT_GUARDADO.texto); return atualizar();  /* lê de novo: o texto e o que falta vêm do guardado */
         }, function (e) {  /* revisor (25/12): com erro, a conta à vista vem refeita do que está na tela, e o erro fica */
           return ptRecalcular().then(function () { PT.erro = e.message; return atualizar(); }).then(ptIrAoErro);
         });
