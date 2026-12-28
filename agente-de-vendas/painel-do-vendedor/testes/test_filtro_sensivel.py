@@ -118,7 +118,15 @@ SENSIVEIS_11_12 = [
 ]
 NEUTRAS_11_12 = ["O dentista da esquina comprou sacolas.", "Levei a caixa no motorista.", "Vou pro jornalista dar entrevista.", "Fui no ateliê da Simone.", "As vendas estão se recuperando em dezembro.", "Entrego no hospital da cidade às terças.", "A panela de pressão esgotou."]
 NEUTRAS = NEUTRAS + NEUTRAS_11_12
-SENSIVEIS = SENSIVEIS + SENSIVEIS_NOVAS + SENSIVEIS_15H26 + SENSIVEIS_16H18 + SENSIVEIS_11_12
+# Usuária de teste e revisor (25/12), caso da etapa 7 da tarefa 19: parente no hospital passava ("hospital" sozinho é de pedido)
+SENSIVEIS_28_12 = [
+    "Ligar para saber como está a mãe dela no hospital.", "O pai dele está na UTI.", "A filha da Marta foi pro hospital ontem.",
+    "Visitar a sogra no hospital.", "O marido dela segue na UTI.", "Os filhos dela estão no hospital.",
+]
+NEUTRAS_28_12 = ["Entregar o pedido no hospital às 10h.", "O dono do hospital pediu 40 caixas.", "A mãe da Rita levou as caixas na loja.",
+                 "Kit para a festa da UTI neonatal.", "Pai e filho compraram juntos."]
+NEUTRAS = NEUTRAS + NEUTRAS_28_12
+SENSIVEIS = SENSIVEIS + SENSIVEIS_NOVAS + SENSIVEIS_15H26 + SENSIVEIS_16H18 + SENSIVEIS_11_12 + SENSIVEIS_28_12
 
 IA_COM_SENSIVEL = {
     "resumo": "Marta quer a tabela nova. " + MARTA + " Pediu o orçamento das caixas.",
