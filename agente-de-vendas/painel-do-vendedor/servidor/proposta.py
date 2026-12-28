@@ -170,12 +170,20 @@ def _chave_em_pedacos(palavras):
 _CONTATO = re.compile(r"@|(?<!\d)(?:\d[\s.,()/-]?){8,}")  # auditor (18/12): também com vírgulas ("123,456,789,09")  # e-mail, telefone ou chave Pix escritos no pagamento
 
 
+def _data_do_campo(data_valida, valor, campo):
+    """usuária de teste (28/12): "Data inválida." não dizia qual das duas datas estava errada."""
+    try:
+        return data_valida(valor)
+    except Erro:
+        raise Erro("%s: data inválida." % campo)
+
+
 def condicoes(corpo, hoje, data_valida, limpo):
     """Chegada, pagamento e validade (parte 3). Vazio pode ficar no rascunho; data passada ou impossível, não.
     A validade vai até 60 dias: proposta longa demais vira preço velho (descoberta de 16/12: vencida não é cobrada)."""
     corpo = corpo if isinstance(corpo, dict) else {}
-    chegada = data_valida(corpo.get("chegada"))
-    validade = data_valida(corpo.get("validade"))
+    chegada = _data_do_campo(data_valida, corpo.get("chegada"), "Chega até")
+    validade = _data_do_campo(data_valida, corpo.get("validade"), "Vale até")
     # revisor (18/12): o pagamento vai no texto ao cliente; CPF, CNPJ, e-mail, telefone ou chave Pix não entram
     pagamento = limpo(" ".join(str(corpo.get("pagamento") or "").split()), 120, False, "pagamento")
     sem_datas = _DATAS.sub(" ", pagamento)  # revisor (18/12): "boleto em 15/01/2027" é data, não chave

@@ -125,8 +125,8 @@ def principal():
         quadro = pg.locator("[data-k=pos-conferir]").inner_text()
         if not pg.locator("[data-k=pos-tudo]").is_disabled() or "não tem os horários" not in quadro:
             falhas.append("a conversa sem horários não diz o motivo certo: %r" % quadro[:300])
-        if "Não achei na conversa" in quadro or "Sem horário para apontar o trecho" not in quadro:
-            falhas.append("sem horário, os itens dizem que não foram achados: %r" % quadro[:300])
+        if "Não achei na conversa" in quadro or "Sem horário para apontar o trecho" in quadro:
+            falhas.append("sem horário, os itens dizem que não foram achados ou repetem o motivo: %r" % quadro[:300])
         if "não bate" in quadro or " de 9 itens aparecem" in quadro or quadro.count("campo por campo") > 1:
             falhas.append("sem horário, o quadro diz que não bate, conta 0 de 9 ou repete: %r" % quadro[:400])
         pg.evaluate("api('POST', '/api/reunioes/1/transcricao/apagar', {})")

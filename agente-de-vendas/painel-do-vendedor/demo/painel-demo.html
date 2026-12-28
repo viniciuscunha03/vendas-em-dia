@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KBb6l6Xx7bUv5XY2WEu0iQ7F/hflxo+azcZt0gJ4bxc='; style-src 'sha256-FNPDqDamAG4SqGlrJxVL4Bad6cWg5iqDqq3WhtstzOg='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cw1MbDhBjrSQGb0CWd40xHCLUnRQduPhDNzPcou8TI8='; style-src 'sha256-FNPDqDamAG4SqGlrJxVL4Bad6cWg5iqDqq3WhtstzOg='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -4574,7 +4574,9 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
   }
   function propCondicoes(c, h) {  /* igual a proposta.condicoes */
     c = c && typeof c === "object" ? c : {};
-    var chegada = dataValida(c.chegada), validade = dataValida(c.validade);
+    /* usuária de teste (28/12): o erro diz qual das duas datas (igual a proposta._data_do_campo) */
+    function doCampo(v, campo) { try { return dataValida(v); } catch (e) { throw new Erro(campo + ": data inválida."); } }
+    var chegada = doCampo(c.chegada, "Chega até"), validade = doCampo(c.validade, "Vale até");
     var pagamento = limpo(String(c.pagamento || "").split(/\s+/).filter(Boolean).join(" "), 120, false, "pagamento");
     var semDatas = pagamento.replace(/\d{1,2}\/\d{1,2}\/\d{4}|\d{4}-\d{2}-\d{2}/g, " ");
     if (/@|(^|[^\d])(\d[\s.,()\/-]?){8,}/.test(semDatas) || semDatas.split(/\s+/).some(function (t) { return /^(?=(?:[^0-9]*[0-9]){3})(?=.*[A-Za-z])[A-Za-z0-9-]{8,}$/.test(t) && !t.split("-").every(function (p) { return /^(?:[0-9]*[A-Za-z]*|[A-Za-z]*[0-9]*)$/.test(p); }); }) || chaveEmPedacos(semDatas.split(/\s+/).filter(Boolean))) throw new Erro("Não ponha documento, telefone, e-mail nem chave Pix no pagamento.");
@@ -8064,7 +8066,7 @@ function blocoConferencia(id, k, origemTexto) {
         el("q", { text: (x.falante ? x.falante + ": " : "") + x.trecho })]));
     })) : null,
     (k.nao_achei || []).length ? el("ul", { "class": "conf-trechos conf-sem-prova", k: "conf-sem-prova" }, k.nao_achei.map(function (x) {
-      return el("li", null, [el("span", { "class": "m", text: x.rotulo + ": " + x.texto }), el("span", { "class": "nota", text: k.sem_hora ? "Sem horário para apontar o trecho." : "Não achei na conversa." })]);
+      return el("li", null, [el("span", { "class": "m", text: x.rotulo + ": " + x.texto }), k.sem_hora ? null : el("span", { "class": "nota", text: "Não achei na conversa." })]);  /* revisor (28/12): sem horário, a linha Trechos já diz, uma vez */
     })) : null]);
 }
 /* descoberta de 16/12, defeito 6: o próximo passo que a conversa não tratou continua na ficha; um toque troca pela tarefa nova */

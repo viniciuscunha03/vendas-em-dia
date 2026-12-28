@@ -3177,7 +3177,9 @@
   }
   function propCondicoes(c, h) {  /* igual a proposta.condicoes */
     c = c && typeof c === "object" ? c : {};
-    var chegada = dataValida(c.chegada), validade = dataValida(c.validade);
+    /* usuária de teste (28/12): o erro diz qual das duas datas (igual a proposta._data_do_campo) */
+    function doCampo(v, campo) { try { return dataValida(v); } catch (e) { throw new Erro(campo + ": data inválida."); } }
+    var chegada = doCampo(c.chegada, "Chega até"), validade = doCampo(c.validade, "Vale até");
     var pagamento = limpo(String(c.pagamento || "").split(/\s+/).filter(Boolean).join(" "), 120, false, "pagamento");
     var semDatas = pagamento.replace(/\d{1,2}\/\d{1,2}\/\d{4}|\d{4}-\d{2}-\d{2}/g, " ");
     if (/@|(^|[^\d])(\d[\s.,()\/-]?){8,}/.test(semDatas) || semDatas.split(/\s+/).some(function (t) { return /^(?=(?:[^0-9]*[0-9]){3})(?=.*[A-Za-z])[A-Za-z0-9-]{8,}$/.test(t) && !t.split("-").every(function (p) { return /^(?:[0-9]*[A-Za-z]*|[A-Za-z]*[0-9]*)$/.test(p); }); }) || chaveEmPedacos(semDatas.split(/\s+/).filter(Boolean))) throw new Erro("Não ponha documento, telefone, e-mail nem chave Pix no pagamento.");

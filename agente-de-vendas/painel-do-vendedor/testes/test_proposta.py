@@ -141,6 +141,9 @@ class TestCondicoes(unittest.TestCase):
                       {"pagamento": "Pix 7d9f abcd 8b6a"}, {"pagamento": "Pix 1a2b cafe 3c4d"}):  # sobra de 19/12: grupo só de letras no meio  # revisor (19/12)  # sobra de 18/12 (idade 2)
             st, r = chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, **troca))
             self.assertEqual(st, 400, troca)
+        # usuária de teste (28/12): a data impossível diz qual campo
+        for troca, frase in (({"chegada": "2026-02-30"}, "Chega até: data inválida."), ({"validade": "2026-13-01"}, "Vale até: data inválida.")):
+            self.assertEqual(chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, **troca))[1]["erro"], frase)
         self.assertEqual(chamar(self.p, "POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, validade="2027-02-05"))[0], 200)  # 60 dias
         for ok in ("Boleto em 15/01/2027", "Boleto em 2027-01-15", "30/60/90 dias", "3 vezes de R$ 1.620,00", "Boleto 28DDL", "Cartão em 10x sem juros", "Pix à vista",
                    "Boleto 30-60-90DDL", "1x-2x-3x no cartão", "Com NF-e123456", "Boleto 30 60 90 dias", "Cartão em 2 x de 10",
@@ -287,6 +290,8 @@ class TestIgualNaDemonstracao(unittest.TestCase):
                   ["GET", "/api/clientes/1/proposta"], ["POST", "/api/clientes/1/proposta/descartar", {}], ["GET", "/api/clientes/1/proposta"],
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, validade="2027-03-01")],
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, chegada="2026-12-01")],
+                  ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, chegada="2026-02-30")],
+                  ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, validade="2026-13-01")],
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="Pix 123.456.789-00")],
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="Boleto em 15/01/2027")],
                   ["POST", "/api/clientes/1/proposta/rascunho", dict(COMPLETA, pagamento="Pix 00 900000001")],
