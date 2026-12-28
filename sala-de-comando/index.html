@@ -1467,7 +1467,7 @@ function errosDoRegistro(registro, dia){
   return [neg.length ? neg.length + (neg.length > 1 ? " linhas" : " linha") + " com minutos negativos" : "",
     estranhos.length ? (estranhos.length > 1 ? "agentes que não existem: " : "agente que não existe: ") + estranhos.map(a => a.slice(0, 40)).join(", ") : ""].filter(Boolean);
 }
-window.SALA_TESTE = { isoDeDdmm, revisorComEspera, separarOpcoes, ultimosTestes, classeTeste, errosDoRegistro, recadosDaSala: () => recadosDaSala(), gravarRecado: (p, t) => gravarRecado(p, t) };  /* só para o teste_sala.py conferir a virada do ano */
+window.SALA_TESTE = { isoDeDdmm, revisorComEspera, separarOpcoes, ultimosTestes, classeTeste, soAmbiente, errosDoRegistro, recadosDaSala: () => recadosDaSala(), gravarRecado: (p, t) => gravarRecado(p, t) };  /* só para o teste_sala.py conferir a virada do ano */
 function telasProduto(){
   /* Situação de cada tela em duas linhas fixas da tarefa 14 (sugestão do revisor em 11/12, 16h13):
      "- Telas aprovadas pelo Vini em DD/MM: Início, Tarefas, ..." e "- Telas com mudança nova esperando o Vini: Agenda, ...". */
@@ -1537,7 +1537,11 @@ function notasVendedora(){
 /* Falha quando o texto diz FAILED, falhou, falharam ou falhando (sem zero na frente), ou um número maior que zero logo antes de falha/erro ("2 falhando", "1 erro").
    "3 testes novos falham sem a mudança", "0 falhas" e "sem erros" não são falha. "teste_sala falhou" é, mesmo com "OK" na frase
    (revisor, 17/12: era a linha de 15/12). */
-function classeTeste(t){ const x = String(t == null ? "" : t);
+/* Tarefa 4, etapa 37 (revisor, 27/12): a falha conhecida do ambiente ("1 falha antiga", "1 falha do ambiente", o [workbook-note] do
+   agente-de-vendas) não é falha do trabalho: sai da conta e aparece à parte em Testes hoje. */
+const RE_AMBIENTE = /(?:^|[^\d])\d+\s+falhas?\s+(?:antigas?|do\s+ambiente)(?:\s+do\s+ambiente)?/gi;
+function soAmbiente(t){ return new RegExp(RE_AMBIENTE.source, "i").test(String(t == null ? "" : t)); }
+function classeTeste(t){ const x = String(t == null ? "" : t).replace(RE_AMBIENTE, " ok ");
   if(/FAILED/.test(x) || /falhou|falharam|falhando/i.test(x.replace(/(^|[^\d])0+\s+falh[a-z]+/gi, "$1")) || /(^|[^\d])0*[1-9]\d*\s+(falh|erro)/i.test(x)) return "falhando";
   return /pass|\bok\b|\b0\s+(falh|erro)|sem\s+erro/i.test(x) ? "passando" : ""; }
 /* Último resultado de teste de cada agente no dia. Falha que passou depois na mesma tarefa, com qualquer agente, já foi arrumada (etapa 16). */
@@ -1559,10 +1563,12 @@ function qualidade(){
   const semLer = notasNaoLidas(), avisoNotas = semLer.length ? " " + semLer.length + (semLer.length > 1 ? " linhas de nota do diário não entendidas" : " linha de nota do diário não entendida") + ", fora da média, a conferir: \u201c" + semLer[0].txt + "\u201d, em " + fmtData(semLer[0].dia) + "." : "";
   const ult = ultimosTestes(DADOS.registroBruto, HOJE);
   const falham = Object.keys(ult).filter(a => ult[a] === "falhando"), passam = Object.keys(ult).length - falham.length;
+  const amb = new Set((DADOS.registroBruto || []).filter(r => r.data === HOJE && soAmbiente(r.testes)).map(r => r.agente));
+  const avisoAmb = amb.size ? " Falha conhecida do ambiente, fora da conta: " + [...amb].map(nomeDe).join(", ") + "." : "";
   return [
     ["Devoluções do revisor", dev.length ? devHoje + " hoje, " + dev.length + " nos últimos 7 dias" : "Sem dado ainda", "Lido da Equipe."],
     ["Nota \u201centendi sem pensar\u201d", media === null ? "Sem dado ainda" : "Média " + media.toFixed(1).replace(".", ",") + " de 5", notas.length ? notas.length + (notas.length > 1 ? " testes" : " teste") + " da vendedora nos últimos 7 dias." + avisoNotas : "Lido do diário." + avisoNotas],
-    ["Testes hoje", Object.keys(ult).length ? passam + " passando, " + falham.length + " falhando" : "Sem dado ainda", falham.length ? "Falhando: " + falham.map(nomeDe).join(", ") + "." : "Último teste de cada agente no registro."]];
+    ["Testes hoje", Object.keys(ult).length ? passam + " passando, " + falham.length + " falhando" : "Sem dado ainda", (falham.length ? "Falhando: " + falham.map(nomeDe).join(", ") + "." : "Último teste de cada agente no registro.") + avisoAmb]];
 }
 function chaveRodada(d, r){ const m = String(r || "").match(/^(\d{1,2})h(\d{2})?/); return d + "|" + (m ? String(+m[1] * 60 + (+m[2] || 0)).padStart(4, "0") : "9999" + r); }
 // Idade da pendência: a mesma conta da tela Tarefas (dias desde a última data no registro ou no estado escrito).
