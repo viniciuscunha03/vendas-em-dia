@@ -4239,19 +4239,20 @@ function ptCorpo() {
 function blocoCondicoes() {
   function data(k, rot) {
     /* usuária de teste (28/12): a data com erro fica marcada, como a quantidade e o frete */
-    var errada = (PT.erro || "").indexOf(rot + ":") === 0;
+    /* usuária de teste (29/12): o erro dos 60 dias, ao guardar, também marca a Vale até */
+    var errada = (PT.erro || "").indexOf(rot + ":") === 0 || (k === "validade" && /^A validade/.test(PT.erro || ""));
     var i = el("input", { type: "date", k: "pt-" + k, value: PT.cond[k], "aria-invalid": errada ? "true" : null, "aria-describedby": errada ? "pt-erro" : null });
     i.addEventListener("change", function () {  /* refaz o aviso das datas na hora */
       /* data impossível (31/02): o navegador deixa o campo vazio; a data de antes fica e o erro diz qual campo */
       /* usuária de teste (28/12, 10h): no meio da digitação a data passa por um dia que não existe (31 de fevereiro); com o
          cursor no campo, o erro espera ela sair dele */
-      if (i.validity && i.validity.badInput) { if (ptCursorNaData(i)) { i.dataset.refazer = "1"; return; } PT.erro = rot + ": data inválida."; ptRefazer(atualizar); return; }
+      if (i.validity && i.validity.badInput) { if (ptCursorNaData(i)) { i.dataset.refazer = "1"; ptSemGuardado(); return; } PT.erro = rot + ": data inválida."; ptRefazer(atualizar); return; }
       PT.cond[k] = i.value; PT.mudou = true;
       if ((PT.erroData || "").indexOf(rot + ":") === 0) PT.erroData = "";
       if (i.getAttribute("aria-invalid")) ptTirarMarca(i);
       /* revisor (28/12): pelo teclado, cada parte da data (dia, mês, ano) dispara a mudança, e redesenhar tirava o cursor do
          campo. Com o cursor nele, só o aviso das datas muda no lugar; a tela se refaz ao sair */
-      if (ptCursorNaData(i)) { i.dataset.refazer = "1"; ptAvisoDatasNoLugar(i); return; }
+      if (ptCursorNaData(i)) { i.dataset.refazer = "1"; ptSemGuardado(); ptAvisoDatasNoLugar(i); return; }
       ptRecalcularDatas();
     });
     i.addEventListener("focus", function () { i.dataset.cursor = "1"; i.dataset.antes = PT.cond[k] || ""; });
@@ -4260,7 +4261,8 @@ function blocoCondicoes() {
       delete i.dataset.cursor; delete i.dataset.digitou;
       if (!i.dataset.refazer) return;
       delete i.dataset.refazer;
-      if (i.validity && i.validity.badInput) { ptDataImpossivel(k, rot, i.dataset.antes); ptRefazer(atualizar); return; }
+      /* revisor (29/12): a conta é refeita com a data que voltou; sem isso, o aviso das datas ficava com a data de passagem */
+      if (i.validity && i.validity.badInput) { ptDataImpossivel(k, rot, i.dataset.antes); ptRefazer(ptRecalcularDatas); return; }
       ptRefazer(ptRecalcularDatas);
     });
     return campo(rot, i);
@@ -4419,7 +4421,16 @@ function ptAdiarComCursorNaData() {
    data de novo, mesmo que a conta seja refeita no meio */
 function ptDataImpossivel(k, rot, antes) {
   PT.cond[k] = antes || "";
-  PT.erroData = PT.erro = rot + (antes ? ": data inválida. Voltou a data de antes." : ": data inválida.");
+  /* usuária de teste (29/12): a frase diz qual data voltou */
+  PT.erroData = PT.erro = rot + (antes ? ": data inválida. Voltou a " + antes.split("-").reverse().join("/") + "." : ": data inválida.");
+}
+/* usuária de teste (29/12): mudou a data com o rascunho guardado e o verde "guardado" continuava, como se a data nova já
+   estivesse guardada; com a primeira mudança, o pé volta ao lembrete */
+function ptSemGuardado() {
+  if (!PT_GUARDADO) return;
+  PT_GUARDADO = null;
+  var g = document.querySelector("[data-k=pt-guardado]");
+  if (g) g.replaceWith(el("p", { "class": "pe-diz", k: "pt-lembrete", text: PT_LEMBRETE }));
 }
 function ptCursorNaData(i) { return !!i.dataset.cursor && i.isConnected; }
 function ptFreteDaConta(c) { return c.frete ? c.frete_rotulo.replace("R$ ", "") : c.frete_informado ? "0,00" : ""; }
@@ -4537,13 +4548,15 @@ function telaProposta(f) {
       botao("Guardar rascunho", { "class": "bt cheio", k: "pt-guardar" }, function () {
         ptSemRefazer();
         /* usuária de teste (28/12): 31/02 digitado no campo de data sumia ao guardar, sem erro (o navegador deixa o campo vazio) */
-        var ruim = [["chegada", "Chega até"], ["validade", "Vale até"]].filter(function (d) {
-          var i = document.querySelector("[data-k=pt-" + d[0] + "]"); return i && i.validity && i.validity.badInput; })[0];
-        if (ruim) { PT.erro = ruim[1] + ": data inválida."; atualizar().then(ptIrAoErro); return; }
+        var ruim = [["chegada", "Chega até"], ["validade", "Vale até"]].map(function (d) {
+          return d.concat(document.querySelector("[data-k=pt-" + d[0] + "]")); }).filter(function (d) { return d[2] && d[2].validity && d[2].validity.badInput; })[0];
+        /* revisor (29/12): a mesma frase e a mesma data de volta que ao sair do campo, e a conta refeita com ela */
+        if (ruim) { ptDataImpossivel(ruim[0], ruim[1], ruim[2].dataset.antes); ptRecalcular().then(ptIrAoErro); return; }
         api("POST", "/api/clientes/" + PT.cid + "/proposta/rascunho", ptCorpo()).then(function (x) {
           /* usuária de teste (idade 3): no celular o aviso flutuante cobria o campo de data; o "guardado" fica no pé, no lugar do lembrete */
           PT_GUARDADO = { texto: x.mensagem + ".", em: Date.now(), cid: PT.cid }; PT.cid = null; ptVoltarLembrete(); anunciar(PT_GUARDADO.texto); return atualizar();  /* lê de novo: o texto e o que falta vêm do guardado */
         }, function (e) {  /* revisor (25/12): com erro, a conta à vista vem refeita do que está na tela, e o erro fica */
+          PT.erroData = "";  /* revisor (29/12): o erro de data antigo não volta no lugar deste */
           return ptRecalcular().then(function () { PT.erro = e.message; return atualizar(); }).then(ptIrAoErro);
         });
       }),

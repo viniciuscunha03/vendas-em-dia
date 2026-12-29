@@ -25,6 +25,13 @@ def tocar(pg, seletor):
     pg.mouse.click(caixa["x"] + 12, caixa["y"] + caixa["height"] / 2)
 
 
+def aviso_certo(pg, conferir, quando):
+    """O aviso das datas na tela é o que a conta dá para as datas que estão nos campos (não o de uma data de passagem)."""
+    tela = pg.inner_text("[data-k=pt-datas]") if pg.locator("[data-k=pt-datas]").count() else ""
+    conta = pg.evaluate("() => api('POST', '/api/clientes/' + PT.cid + '/proposta/calcular', ptCorpo()).then(c => c.aviso_datas)")
+    conferir(tela == conta, "%s, o aviso das datas diz %r, mas para as datas da tela seria %r" % (quando, tela, conta))
+
+
 def rodar(b, largo, falhas):
     nome = "1280" if largo else "390"
     c = contexto(b, largo)
@@ -84,8 +91,12 @@ def rodar(b, largo, falhas):
     tocar(pg, "[data-k=pt-chegada]")
     pg.keyboard.press("ArrowUp")
     tocar(pg, "[data-k=pt-validade]")
-    pg.evaluate("() => { window._data = document.querySelector('[data-k=pt-validade]'); }")
-    pg.keyboard.type("03")
+    # o campo que recebe a primeira tecla (a tela pode se refazer entre o toque e a tecla, e aí o campo novo é o certo)
+    pg.evaluate("() => { window._data = null; document.addEventListener('keydown', e => { window._data = e.target; }, {capture: true, once: true}); }")
+    pg.keyboard.type("0")
+    pg.evaluate("() => ptRefazer(ptRecalcular)")  # a conta pedida antes chega no meio da digitação, sem depender do relógio
+    pg.wait_for_timeout(400)
+    pg.keyboard.type("3")
     pg.wait_for_timeout(600)
     ficou = pg.evaluate("() => !!window._data && window._data.isConnected && document.activeElement === window._data")
     conferir(ficou, "ao passar de uma data para a outra, o campo novo foi trocado no meio da digitação")
@@ -110,6 +121,56 @@ def rodar(b, largo, falhas):
     conferir(pg.get_attribute("[data-k=pt-chegada]", "aria-invalid") == "true", "depois do 31/02, a Chega até não ficou marcada")
     validade = pg.evaluate("() => document.querySelector('[data-k=pt-validade]').value")
     conferir(validade == "2027-04-28", "a Vale até ficou %r (esperado 2027-04-28)" % validade)
+    conferir("Voltou a 20/02/2027" in erro, "a frase não diz qual data voltou (%r)" % erro)
+    aviso_certo(pg, conferir, "depois do 31/02 e da Vale até")
+    # revisor (29/12): 31/02 e saída pelo Enter e outro campo, ou pelo Guardar direto: o aviso ficava com a data de passagem
+    pg.fill("[data-k=pt-validade]", "2027-01-31")
+    pg.focus("[data-k=pt-pagamento]")
+    pg.wait_for_timeout(600)
+    for saida in ("enter", "guardar"):
+        tocar(pg, "[data-k=pt-chegada]")
+        pg.keyboard.type("0231")
+        if saida == "enter":
+            pg.keyboard.press("Enter")
+            pg.focus("[data-k=pt-pagamento]")
+        else:
+            gd = pg.locator("[data-k=pt-guardar]").bounding_box()
+            pg.mouse.click(gd["x"] + gd["width"] / 2, gd["y"] + gd["height"] / 2)
+        pg.wait_for_timeout(700)
+        chegada = pg.evaluate("() => document.querySelector('[data-k=pt-chegada]').value")
+        erro = pg.inner_text("[data-k=pt-erro]") if pg.locator("[data-k=pt-erro]").count() else ""
+        conferir(chegada == "2027-02-20", "%s: depois do 31/02, a Chega até ficou %r" % (saida, chegada))
+        conferir(erro == "Chega até: data inválida. Voltou a 20/02/2027.", "%s: a frase do erro foi %r" % (saida, erro))
+        aviso_certo(pg, conferir, "%s, depois do 31/02" % saida)
+    # revisor (29/12): o erro antigo da data voltava no lugar do erro do Guardar; usuária: o erro dos 60 dias marca a Vale até
+    pg.fill("[data-k=pt-validade]", "2027-06-30")
+    pg.focus("[data-k=pt-pagamento]")
+    pg.wait_for_timeout(600)
+    gd = pg.locator("[data-k=pt-guardar]").bounding_box()
+    pg.mouse.click(gd["x"] + gd["width"] / 2, gd["y"] + gd["height"] / 2)
+    pg.wait_for_timeout(700)
+    erro = pg.inner_text("[data-k=pt-erro]") if pg.locator("[data-k=pt-erro]").count() else ""
+    conferir(erro.startswith("A validade vai até 60 dias"), "o Guardar com a validade longe mostrou %r" % erro)
+    conferir(pg.get_attribute("[data-k=pt-validade]", "aria-invalid") == "true", "o erro dos 60 dias não marcou a Vale até")
+    pg.wait_for_timeout(1000)  # depois de um toque no pé, a conta espera 0,8 s (ptRefazer)
+    pg.fill("[data-k=pt-frete]", "12")
+    pg.keyboard.press("Tab")
+    pg.wait_for_timeout(700)
+    erro = pg.inner_text("[data-k=pt-erro]") if pg.locator("[data-k=pt-erro]").count() else ""
+    conferir(not erro.startswith("Chega até"), "depois de mudar o frete, voltou o erro antigo da Chega até (%r)" % erro)
+    # usuária de teste (29/12): com o rascunho guardado, mudar a data com o cursor nela deixava o verde de guardado à vista
+    pg.fill("[data-k=pt-validade]", "2027-01-20")
+    pg.focus("[data-k=pt-pagamento]")
+    pg.wait_for_timeout(600)
+    gd = pg.locator("[data-k=pt-guardar]").bounding_box()
+    pg.mouse.click(gd["x"] + gd["width"] / 2, gd["y"] + gd["height"] / 2)
+    pg.wait_for_timeout(700)
+    conferir(pg.locator("[data-k=pt-guardado]").count() == 1, "o rascunho não foi guardado para o teste do verde")
+    pg.locator("[data-k=pt-validade]").scroll_into_view_if_needed()
+    tocar(pg, "[data-k=pt-validade]")
+    pg.keyboard.press("ArrowUp")
+    pg.wait_for_timeout(300)
+    conferir(pg.locator("[data-k=pt-guardado]").count() == 0, "com a data mudada e o cursor nela, o verde de guardado continua")
     conferir(not erros, "erros no console: %s" % erros)
     conferir(not fora, "pedidos para fora: %s" % fora)
     c.close()
