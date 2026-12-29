@@ -159,6 +159,19 @@ def rodar(b, largo, falhas):
     pg.wait_for_timeout(700)
     erro = pg.inner_text("[data-k=pt-erro]") if pg.locator("[data-k=pt-erro]").count() else ""
     conferir(not erro.startswith("Chega até"), "depois de mudar o frete, voltou o erro antigo da Chega até (%r)" % erro)
+    # usuária de teste (29/12): digitando 31/02 por cima de 10/03, a data passa por 10/02 e 03/02, antes da chegada (20/02), e o
+    # aviso mostrava essas datas que ela não escreveu; com a data impossível, o aviso sai
+    pg.fill("[data-k=pt-validade]", "2027-03-10")
+    pg.focus("[data-k=pt-pagamento]")
+    pg.wait_for_timeout(1000)
+    pg.locator("[data-k=pt-validade]").scroll_into_view_if_needed()
+    tocar(pg, "[data-k=pt-validade]")
+    pg.keyboard.type("0231")
+    pg.wait_for_timeout(1000)
+    aviso = pg.inner_text("[data-k=pt-datas]") if pg.locator("[data-k=pt-datas]").count() else ""
+    conferir("10/02" not in aviso and "03/02" not in aviso, "enquanto digitava 31/02, o aviso mostrou uma data que ela não escreveu: %r" % aviso)
+    pg.focus("[data-k=pt-pagamento]")
+    pg.wait_for_timeout(1000)
     # usuária de teste (29/12): com o rascunho guardado, mudar a data com o cursor nela deixava o verde de guardado à vista
     pg.fill("[data-k=pt-validade]", "2027-01-20")
     pg.focus("[data-k=pt-pagamento]")

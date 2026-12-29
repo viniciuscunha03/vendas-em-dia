@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HvnCDkO80mRBDZo7z3mzevRRYw4P0ruK8pY5scYwV0g='; style-src 'sha256-HzZ406jqRLwgHPonkM6V+mh1UmCUcKJFRYT6yThc460='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BrzldGLtJEPrnH6uVDdXs4xtbxMAsN4qN0odT4ikGN0='; style-src 'sha256-HzZ406jqRLwgHPonkM6V+mh1UmCUcKJFRYT6yThc460='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -9269,13 +9269,13 @@ function blocoCondicoes() {
       /* data impossível (31/02): o navegador deixa o campo vazio; a data de antes fica e o erro diz qual campo */
       /* usuária de teste (28/12, 10h): no meio da digitação a data passa por um dia que não existe (31 de fevereiro); com o
          cursor no campo, o erro espera ela sair dele */
-      if (i.validity && i.validity.badInput) { if (ptCursorNaData(i)) { i.dataset.refazer = "1"; ptSemGuardado(); return; } PT.erro = rot + ": data inválida."; ptRefazer(atualizar); return; }
+      if (i.validity && i.validity.badInput) { if (ptCursorNaData(i)) { i.dataset.refazer = "1"; ptSemGuardado(); ptAvisoDatasDepois(i, true); return; } PT.erro = rot + ": data inválida."; ptRefazer(atualizar); return; }
       PT.cond[k] = i.value; PT.mudou = true;
       if ((PT.erroData || "").indexOf(rot + ":") === 0) PT.erroData = "";
       if (i.getAttribute("aria-invalid")) ptTirarMarca(i);
       /* revisor (28/12): pelo teclado, cada parte da data (dia, mês, ano) dispara a mudança, e redesenhar tirava o cursor do
          campo. Com o cursor nele, só o aviso das datas muda no lugar; a tela se refaz ao sair */
-      if (ptCursorNaData(i)) { i.dataset.refazer = "1"; ptSemGuardado(); ptAvisoDatasNoLugar(i); return; }
+      if (ptCursorNaData(i)) { i.dataset.refazer = "1"; ptSemGuardado(); ptAvisoDatasDepois(i, false); return; }
       ptRecalcularDatas();
     });
     i.addEventListener("focus", function () { i.dataset.cursor = "1"; i.dataset.antes = PT.cond[k] || ""; });
@@ -9300,6 +9300,14 @@ function blocoCondicoes() {
 /* revisor (19/12): no celular o aviso nascia embaixo do pé fixo do Total; ele vem para o meio da tela */
 function ptRecalcularDatas() {
   return ptRecalcular().then(function () { var a = document.querySelector("[data-k=pt-datas]"); if (a) a.scrollIntoView({ block: "center" }); });
+}
+/* usuária de teste (29/12): no meio da digitação a data passa por dias que ela não escreveu (31/02 passa por 10/02 e 03/02), e
+   o aviso mostrava essas datas. O aviso espera uma pausa na digitação; com a data impossível, ele sai até ela acertar */
+var PT_AVISO_PAUSA_MS = 700;
+function ptAvisoDatasDepois(i, impossivel) {
+  clearTimeout(PT.avisoDepois);
+  if (impossivel) { var a = document.querySelector("[data-k=pt-datas]"); if (a) a.remove(); return; }
+  PT.avisoDepois = setTimeout(function () { ptAvisoDatasNoLugar(i); }, PT_AVISO_PAUSA_MS);
 }
 function ptAvisoDatasNoLugar(i) {
   var corpo = ptCorpo();
