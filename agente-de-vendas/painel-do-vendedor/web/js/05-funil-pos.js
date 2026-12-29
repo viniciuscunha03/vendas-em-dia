@@ -452,6 +452,9 @@ TELAS.pos = function (args) {
       tarefa: function () { return [el("label", { "for": "pos-tarefa", "class": "so-leitor", text: NOME_CAMPO.tarefa }), tarefaT, avisoPessoal(tarefaT, PESSOAL_TIRE), tarefaD]; },
       email: function () { return r.nao_chamar ? [] : [emailA, emailC, el("p", { "class": "nota", text: "Confirmar guarda como rascunho na caixa de entrada. Só envia quando você tocar em Enviar." })]; }
     };
+    /* revisor (29/12): "mudado" compara com o que a tela abriu, para valer também para Tirar este, Nós ou Cliente e
+       Acrescentar combinado, e para sumir quando ela volta ao texto de antes */
+    function mudouCampo(k) { return JSON.stringify(valores()[k]) !== JSON.stringify(JSON.parse(POS.inicial)[k]); }
     var semSugestao = !s, mostrarDepois = [], abrirCampo = {};
     /* o rascunho promete prazos da análise: não sai se ela não bate; e quem pediu para não ser chamado não recebe e-mail */
     var emailDesligado = r.nao_chamar ? "pediu para não ser chamado." : s && r.conferencia && !r.conferencia.bate ? r.conferencia.motivos[0] : "";
@@ -469,11 +472,10 @@ TELAS.pos = function (args) {
         val.textContent = t || "Vazio. Toque para escrever.";
         val.classList.toggle("vazio-campo", !t);
         val.hidden = !!(tr && k !== "combinados" && k !== "tarefa");
-        mudou.hidden = feito || !(POS.mudados && POS.mudados[k]);
+        mudou.hidden = feito || !edita.hidden || !mudouCampo(k);
         junta(limpar(lista), tr);
       }
-      var edita = el("div", { "class": "rev-edita", id: "edita-" + k, hidden: aberto ? null : true,
-        on: { input: marcarMudado, change: marcarMudado } }, [
+      var edita = el("div", { "class": "rev-edita", id: "edita-" + k, hidden: aberto ? null : true }, [
         controles[k](),
         el("div", { "class": "fila" }, [
           /* usuária de teste (25/12): "Pronto" ao lado de "Confirmar só este" parecia confirmar; (26/12) "Fechar sem gravar" soava
@@ -487,12 +489,11 @@ TELAS.pos = function (args) {
           text: "Rascunho de e-mail desligado: " + emailDesligado }) : null
       ]);
       var li;
-      function marcarMudado(ev) { if (ev.target && /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) (POS.mudados = POS.mudados || {})[k] = true; }
       function alternar(abrir) {
         POS.abertos[k] = abrir;
         li.classList.toggle("aberto", abrir);
         ver.setAttribute("aria-expanded", abrir ? "true" : "false");
-        edita.hidden = !abrir; lista.hidden = abrir;
+        edita.hidden = !abrir; lista.hidden = abrir; if (abrir) mudou.hidden = true;
         if (abrir) { var f = edita.querySelector("textarea, input, select"); if (f) f.focus(); }
         else { POS.salvar(); mostrar(); ver.focus(); }
       }
@@ -611,6 +612,7 @@ TELAS.pos = function (args) {
       l[0].f.focus({ preventScroll: true });
       l[0].f.scrollIntoView({ block: "center" });
     }
+    if (!POS.inicial) POS.inicial = JSON.stringify(valores());
     mostrarDepois.forEach(function (f) { f(); }); /* todos os campos já existem: a prévia sai do valor atual */
     var principal = el("main", { "class": "pos-main", on: { input: mostrarFalta, change: mostrarFalta } }, [
       origem,

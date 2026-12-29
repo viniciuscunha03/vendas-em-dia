@@ -316,6 +316,14 @@ def reunioes(r, pg, largo):
 
     # ajustar a data de um combinado (contado à parte)
     aj = "ajustar a data de um combinado"
+    # revisor (29/12): mudança feita por botão (Nós ou Cliente) também marca "Mudado"; aberto, o selo some; voltar ao de antes tira o selo
+    mud = ".rev[data-campo=combinados] .rev-mudou"
+    pg.click("[data-k=ver-combinados]"); pg.click("[data-k=comb-quem-1-Cliente]"); pg.click("[data-k=pronto-combinados]")
+    assert pg.locator(mud).is_visible(), "Nós ou Cliente mudado por botão não marca o selo"
+    pg.click("[data-k=ver-combinados]")
+    assert not pg.locator(mud).is_visible(), "selo de mudado aparece com o campo aberto"
+    pg.click("[data-k=comb-quem-1-Nós]"); pg.click("[data-k=pronto-combinados]")
+    assert not pg.locator(mud).is_visible(), "voltou ao que era e ainda diz mudado"
     r.toque("[data-k=ver-combinados]", tarefa=aj)
     r.preenche("[data-k=comb-d-1]", "2026-12-10", tarefa=aj)
     # usuária de teste (25/12): "Pronto" ao lado de "Confirmar só este" parecia confirmar; (26/12) "Fechar sem gravar" soava como jogar fora
