@@ -1743,7 +1743,9 @@ function telaConversa(c, proxima) {
   if (!celular) {
     /* cresce até o limite em que o Enviar ainda cabe na tela; texto maior rola dentro da caixa */
     var crescer = function () {
-      texto.style.height = "auto";
+      /* usuária de teste (27/12): com "auto" a caixa nunca ficava menor que as 8 linhas do rows, e a sugestão curta deixava
+         linhas vazias embaixo; medida a partir de zero, ela fica da altura do texto (o mínimo vem do estilo) */
+      texto.style.height = "0px";
       var teto = Math.max(72, window.innerHeight - texto.getBoundingClientRect().top - 96);
       texto.style.height = Math.min(texto.scrollHeight + 2, teto) + "px";
       cortado();

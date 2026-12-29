@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-O0uMDhy620PTlGnMAZOGuFjdaXZajyhlPsdeb9VYk/A='; style-src 'sha256-HzZ406jqRLwgHPonkM6V+mh1UmCUcKJFRYT6yThc460='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HvnCDkO80mRBDZo7z3mzevRRYw4P0ruK8pY5scYwV0g='; style-src 'sha256-HzZ406jqRLwgHPonkM6V+mh1UmCUcKJFRYT6yThc460='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -6763,7 +6763,9 @@ function telaConversa(c, proxima) {
   if (!celular) {
     /* cresce até o limite em que o Enviar ainda cabe na tela; texto maior rola dentro da caixa */
     var crescer = function () {
-      texto.style.height = "auto";
+      /* usuária de teste (27/12): com "auto" a caixa nunca ficava menor que as 8 linhas do rows, e a sugestão curta deixava
+         linhas vazias embaixo; medida a partir de zero, ela fica da altura do texto (o mínimo vem do estilo) */
+      texto.style.height = "0px";
       var teto = Math.max(72, window.innerHeight - texto.getBoundingClientRect().top - 96);
       texto.style.height = Math.min(texto.scrollHeight + 2, teto) + "px";
       cortado();
