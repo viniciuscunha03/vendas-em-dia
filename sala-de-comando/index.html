@@ -1463,12 +1463,13 @@ function semTarefaHoje(){ return (DADOS.registroBruto || []).filter(r => r.data 
    Trecho que passa por cima de uma devolução dele (2 minutos ou mais antes do fim) tem essa espera dentro. O tamanho
    sozinho não serve de aviso: revisão de verdade passou de 10 minutos em 15/12. */
 /* Tarefa 4, etapa 41 (revisor, 28/12): resposta do revisor que traz uma devolução dentro ("Aprovei X; devolvi Y") conta como devolução */
-/* Revisor (29/12): conta só "devolvi" sem negação no mesmo pedaço da frase ("Nada devolvido", "não devolvi Y" não contam;
-   em "não devolvi Y, mas devolvi Z" o segundo pedaço conta) */
+/* Revisor (29/12): conta "devolvi", menos com "não" logo antes ou "nada"/"nenhum" logo depois; "Nada devolvido" e
+   "nada a devolver" não têm "devolvi"; em "não devolvi Y, mas devolvi Z" o segundo pedaço conta */
 function tipoConversa(c){
   if(!c || c.tipo !== "resposta" || c.de !== "revisor") return c && c.tipo;
   const pedacos = String(c.texto || "").split(/[;.,]/);
-  return pedacos.some(p => /(^|[^a-zà-ú])devolvi([^a-zà-ú]|$)/i.test(p) && !/(^|[^a-zà-ú])(não|nada|sem|nenhuma?)[^a-zà-ú][^;.,]*devolvi/i.test(p)) ? "devolucao" : c.tipo;
+  const conta = p => [...p.matchAll(/(\S*)\s*\bdevolvi(?![a-zà-ú])\s*(\S*)/gi)].some(m => !/^não$/i.test(m[1]) && !/^(nada|nenhuma?)$/i.test(m[2]));
+  return pedacos.some(conta) ? "devolucao" : c.tipo;
 }
 function revisorComEspera(registro, conversas){
   const dev = (conversas || []).filter(c => c.data === HOJE && c.de === "revisor" && tipoConversa(c) === "devolucao" && c.hora).map(c => minutos(c.hora));

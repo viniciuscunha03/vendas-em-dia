@@ -104,6 +104,9 @@ conversas='\n'.join(json.dumps(x) for x in [
  {"data":HOJE,"rodada":"14h","hora":"14:14","de":"revisor","para":"sessao","tipo":"resposta","tarefa":4,"texto":"Aprovei os 3 commits. Nada devolvido."},
  {"data":HOJE,"rodada":"14h","hora":"14:14","de":"revisor","para":"sessao","tipo":"resposta","tarefa":4,"texto":"Aprovado, nada a devolver."},
  {"data":HOJE,"rodada":"14h","hora":"14:14","de":"revisor","para":"sessao","tipo":"resposta","tarefa":4,"texto":"Aprovei X; não devolvi Y, mas devolvi Z."},
+ # revisor (29/12): "sem" longe do "devolvi" não tira a devolução; "Devolvi nada" não conta
+ {"data":HOJE,"rodada":"14h","hora":"14:14","de":"revisor","para":"sessao","tipo":"resposta","tarefa":4,"texto":"Aprovei sem ressalvas e devolvi o Funil."},
+ {"data":HOJE,"rodada":"14h","hora":"14:14","de":"revisor","para":"sessao","tipo":"resposta","tarefa":4,"texto":"Devolvi nada."},
  {"data":HOJE,"rodada":"14h","hora":"14:15","de":"sessao","para":"sessao","tipo":"decisao","tarefa":4,"texto":"Decidi manter o filtro em quatro botões."}])+'\nlinha quebrada\n'
 D3=(datetime.datetime.now(BR).date()-datetime.timedelta(days=4)).isoformat()
 DIARIO_3="# Diário\n\n## Rodada das 9h\n\n### Para o Vini\n\n- Pergunta de quatro dias atrás? Opções: A ou B. Recomendamos: A, porque sim.\n\n### Vendedora, teste de verdade\n\n- Funil, tarefa \"achar quem fechar\": cumpriu, nota 4.\n"
@@ -226,7 +229,7 @@ async def main():
     assert rot == "Devolução", "resposta com devolução dentro sem o rótulo Devolução: " + rot
     nada = await pg.evaluate("[...document.querySelectorAll('#vista-bastidores .bast-lista li')].find(li => li.textContent.includes('Nada devolvido')).querySelector('.tipo-m').textContent")
     assert nada == "Resposta", "aprovação com Nada devolvido virou devolução: " + nada
-    assert fdev == "Devoluções (3)", "filtro Devoluções não conta a devolução dentro da resposta: %s" % fdev
+    assert fdev == "Devoluções (4)", "filtro Devoluções não conta a devolução dentro da resposta: %s" % fdev
     # Devolução do revisor (10/12, 15h29): um nome só para Ajustes no computador e no celular
     assert await pg.inner_text("#navLateral [data-vista=ajustes] span") == "Ajustes" == await pg.inner_text("#btnAjustesTopo"), "menu do computador e topo do celular com nomes diferentes para Ajustes"
     await pg.evaluate("location.hash='#ajustes'"); await pg.wait_for_timeout(300)
@@ -260,7 +263,7 @@ async def main():
     # C3 (2) qualidade e (4) pendências com idade, lidas do repositório
     assert not await pg.evaluate("[...document.querySelectorAll('#vista-gestao .atalhos-g')].some(n => n.offsetParent)"), "atalhos da Gestão deviam aparecer só no celular"
     qual = await pg.evaluate("Object.fromEntries([...document.querySelectorAll('#vista-gestao .qual-it')].map(li => [li.querySelector('h3').textContent, li.innerText.replace(/\\n/g,' | ')]))"); print("qualidade:", qual)
-    assert "3 hoje, 3 nos últimos 7 dias" in qual.get("Devoluções do revisor",""), "devoluções do revisor erradas (a escrita dentro da resposta conta): %s" % qual
+    assert "4 hoje, 4 nos últimos 7 dias" in qual.get("Devoluções do revisor",""), "devoluções do revisor erradas (a escrita dentro da resposta conta): %s" % qual
     nota = [v for k,v in qual.items() if "entendi sem pensar" in k]
     assert nota and "Média 3,8 de 5" in nota[0] and "4 testes" in nota[0], "nota média da vendedora errada (Conexões 5, Números 3, Funil 4 de 4 dias atrás e Caixa 3 do registro): %s" % nota
     assert "Nota da vendedora: 3 (teste de" in ges["Caixa de entrada"], "nota da usuária vinda do registro não aparece na tela: " + ges["Caixa de entrada"]
