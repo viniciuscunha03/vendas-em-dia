@@ -19,6 +19,12 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 from testes.navegador import DEMO, contexto, vigiar  # noqa: E402
 
 
+def tocar(pg, seletor):
+    """Toca como o mouse na primeira parte da data (o mês, no navegador de teste em mm/dd/aaaa), sem rolar a página."""
+    caixa = pg.locator(seletor).bounding_box()
+    pg.mouse.click(caixa["x"] + 12, caixa["y"] + caixa["height"] / 2)
+
+
 def rodar(b, largo, falhas):
     nome = "1280" if largo else "390"
     c = contexto(b, largo)
@@ -68,6 +74,27 @@ def rodar(b, largo, falhas):
     pg.wait_for_timeout(600)
     depois2 = pg.evaluate("() => document.querySelector('[data-k=pt-validade]').value")
     conferir(depois2 == "2027-02-28", "depois de acertar o dia, a data ficou %r" % depois2)
+    # usuária de teste (28/12, 10h): mudou a Chega até e tocou direto na Vale até para digitar o mês; a tela se refazia (pela
+    # saída da primeira data) já com o cursor na segunda, e o campo era trocado no meio da digitação
+    pg.fill("[data-k=pt-chegada]", "2027-01-20")
+    pg.focus("[data-k=pt-pagamento]")
+    pg.wait_for_timeout(600)
+    pg.locator("[data-k=pt-validade]").scroll_into_view_if_needed()
+    pg.wait_for_timeout(300)
+    tocar(pg, "[data-k=pt-chegada]")
+    pg.keyboard.press("ArrowUp")
+    tocar(pg, "[data-k=pt-validade]")
+    pg.evaluate("() => { window._data = document.querySelector('[data-k=pt-validade]'); }")
+    pg.keyboard.type("03")
+    pg.wait_for_timeout(600)
+    ficou = pg.evaluate("() => !!window._data && window._data.isConnected && document.activeElement === window._data")
+    conferir(ficou, "ao passar de uma data para a outra, o campo novo foi trocado no meio da digitação")
+    pg.focus("[data-k=pt-pagamento]")
+    pg.wait_for_timeout(600)
+    chegada = pg.evaluate("() => document.querySelector('[data-k=pt-chegada]').value")
+    validade = pg.evaluate("() => document.querySelector('[data-k=pt-validade]').value")
+    conferir(chegada == "2027-02-20", "a Chega até ficou %r depois da seta (esperado 2027-02-20)" % chegada)
+    conferir(validade == "2027-03-28", "a Vale até ficou %r depois de digitar o mês 03 (esperado 2027-03-28)" % validade)
     conferir(not erros, "erros no console: %s" % erros)
     conferir(not fora, "pedidos para fora: %s" % fora)
     c.close()

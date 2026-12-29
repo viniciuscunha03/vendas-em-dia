@@ -4245,15 +4245,17 @@ function blocoCondicoes() {
       /* data impossível (31/02): o navegador deixa o campo vazio; a data de antes fica e o erro diz qual campo */
       /* usuária de teste (28/12, 10h): no meio da digitação a data passa por um dia que não existe (31 de fevereiro); com o
          cursor no campo, o erro espera ela sair dele */
-      if (i.validity && i.validity.badInput) { if (document.activeElement === i) { i.dataset.refazer = "1"; return; } PT.erro = rot + ": data inválida."; ptRefazer(atualizar); return; }
+      if (i.validity && i.validity.badInput) { if (ptCursorNaData(i)) { i.dataset.refazer = "1"; return; } PT.erro = rot + ": data inválida."; ptRefazer(atualizar); return; }
       PT.cond[k] = i.value; PT.mudou = true;
       if (i.getAttribute("aria-invalid")) ptTirarMarca(i);
       /* revisor (28/12): pelo teclado, cada parte da data (dia, mês, ano) dispara a mudança, e redesenhar tirava o cursor do
          campo. Com o cursor nele, só o aviso das datas muda no lugar; a tela se refaz ao sair */
-      if (document.activeElement === i) { i.dataset.refazer = "1"; ptAvisoDatasNoLugar(i); return; }
+      if (ptCursorNaData(i)) { i.dataset.refazer = "1"; ptAvisoDatasNoLugar(i); return; }
       ptRecalcularDatas();
     });
+    i.addEventListener("focus", function () { i.dataset.cursor = "1"; });
     i.addEventListener("blur", function () {
+      delete i.dataset.cursor;
       if (!i.dataset.refazer) return;
       delete i.dataset.refazer;
       if (i.validity && i.validity.badInput) { PT.erro = rot + ": data inválida."; ptRefazer(atualizar); return; }
@@ -4308,6 +4310,7 @@ function ptRefazer(fazer) {
   function agora() {
     if (PT.refazer !== vez || PT.cid !== cid) return;
     PT.refazer = null;
+    if (ptAdiarComCursorNaData()) return;
     /* revisor (25/12): o que ela digita no campo novo enquanto a conta se refaz não se perde nem se mistura com o valor
        antigo: a tela nova devolve ao campo o texto e a seleção de agora */
     var a = document.activeElement, k = a && a.tagName === "INPUT" && a.type === "text" ? a.dataset.k : null, enviado = ptValorGuardado(k);
@@ -4392,8 +4395,20 @@ function ptRecalcular() {
     if (JSON.stringify(ptCorpo()) !== enviado) return;
     PT.itens.forEach(function (it, i) { var x = c.itens[i]; if (x && x.codigo === it.codigo) it.quantidade = String(x.quantidade); });
     if (PT.frete !== "") PT.frete = ptFreteDaConta(c);
-  }, function (e) { PT.erro = e.message; }).then(atualizar);
+  }, function (e) { PT.erro = e.message; }).then(function () { if (!ptAdiarComCursorNaData()) return atualizar(); });
 }
+/* usuária de teste (28/12, 10h): mudou uma data (ou o frete) e tocou direto na outra data para digitar; a tela se refazia já com
+   o cursor na data nova e o campo era trocado no meio da digitação. Com o cursor numa data, a tela espera ela sair dela */
+function ptAdiarComCursorNaData() {
+  var a = document.querySelector(".pt-cond input[type=date][data-cursor]");
+  if (!a) return false;
+  a.dataset.refazer = "1";
+  return true;
+}
+/* o Chrome, ao completar uma parte da data pelo teclado (o mês) e passar para a próxima, avisa a mudança com o cursor fora de
+   qualquer campo (document.activeElement é a página), sem tirar o cursor de fato. Quem diz se o cursor está na data é ela
+   mesma: entrou (focus) e ainda não saiu (blur) */
+function ptCursorNaData(i) { return !!i.dataset.cursor && i.isConnected; }
 function ptFreteDaConta(c) { return c.frete ? c.frete_rotulo.replace("R$ ", "") : c.frete_informado ? "0,00" : ""; }
 
 TELAS.proposta = function (args) {
