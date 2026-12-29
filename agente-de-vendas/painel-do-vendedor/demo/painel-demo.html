@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-b+7PusPT2A+nrIs86tqKzaESHN3v7uI8ZwDG55A1T5w='; style-src 'sha256-HzZ406jqRLwgHPonkM6V+mh1UmCUcKJFRYT6yThc460='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-prsC4h5MHL2ZmdC2sAArVcvvyxvz69/StTp+YCXb/FM='; style-src 'sha256-HzZ406jqRLwgHPonkM6V+mh1UmCUcKJFRYT6yThc460='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -4609,7 +4609,9 @@ window.CRM_BASE={"marta@emporioaurora.example":{"contatos":["2026-11-26","2026-1
     return f;
   }
   function propAvisarDatas(conta, chegada, validade) {  /* igual a proposta.avisar_datas */
-    conta.aviso_datas = chegada && validade && validade < chegada ? "Vale até " + ddmmaaaa(validade).slice(0, 5) + ", antes da chegada em " + ddmmaaaa(chegada).slice(0, 5) + ": confira as datas." : "";
+    var limite = maisDias(hoje(), 60);
+    if (validade && validade > limite) conta.aviso_datas = "Vale até no máximo " + ddmmaaaa(limite) + " (60 dias a partir de hoje).";
+    else conta.aviso_datas = chegada && validade && validade < chegada ? "Vale até " + ddmmaaaa(validade).slice(0, 5) + ", antes da chegada em " + ddmmaaaa(chegada).slice(0, 5) + ": confira as datas." : "";
     return conta;
   }
   function propTexto(pessoa, conta, cond) {  /* igual a proposta.texto */

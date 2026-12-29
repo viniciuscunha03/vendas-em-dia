@@ -193,7 +193,7 @@ def condicoes(corpo, hoje, data_valida, limpo):
         raise Erro("A chegada não pode ser antes de hoje.")
     if validade and validade < hoje:
         raise Erro("A validade não pode ser antes de hoje.")
-    if validade and validade > (date.fromisoformat(hoje) + timedelta(days=60)).isoformat():
+    if validade and validade > limite_validade(hoje):
         raise Erro("A validade vai até 60 dias a partir de hoje.")
     return {"chegada": chegada, "pagamento": pagamento, "validade": validade}
 
@@ -214,11 +214,19 @@ def faltam(conta, cond, hoje):
     return f
 
 
-def avisar_datas(conta, chegada, validade):
+def limite_validade(hoje):
+    return (date.fromisoformat(hoje) + timedelta(days=60)).isoformat()
+
+
+def avisar_datas(conta, chegada, validade, hoje):
     """Sobra de 18/12: a proposta que vence antes de a mercadoria chegar só avisa (pode ser de propósito). A tela mostra
-    junto das datas (usuária de teste, 19/12)."""
-    conta["aviso_datas"] = ("Vale até %s, antes da chegada em %s: confira as datas." % (_dm(validade)[:5], _dm(chegada)[:5])
-                            if chegada and validade and validade < chegada else "")
+    junto das datas (usuária de teste, 19/12). Usuária de teste (29/12): a validade além de 60 dias também avisa ali, com o
+    último dia aceito, antes de ela tentar guardar."""
+    if validade and validade > limite_validade(hoje):
+        conta["aviso_datas"] = "Vale até no máximo %s (60 dias a partir de hoje)." % _dm(limite_validade(hoje))
+    else:
+        conta["aviso_datas"] = ("Vale até %s, antes da chegada em %s: confira as datas." % (_dm(validade)[:5], _dm(chegada)[:5])
+                                if chegada and validade and validade < chegada else "")
     return conta
 
 

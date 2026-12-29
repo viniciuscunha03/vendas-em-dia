@@ -505,7 +505,7 @@ class Painel(Reunioes):
             ps = [{"data": p["data"], "itens": json.loads(p["itens"])} for p in self.pedidos_de(cid)]
             itens, frete = prop.itens_sugeridos(ps, tabela, self.hoje(), u.dias_entre), None
         conta = self._giro_na_proposta(cid, prop.calcular(itens, None, tabela, self.regras.get("pedido_minimo_centavos", 0), frete_centavos=frete))
-        prop.avisar_datas(conta, cond["chegada"], cond["validade"])
+        prop.avisar_datas(conta, cond["chegada"], cond["validade"], self.hoje())
         falta = prop.faltam(conta, cond, self.hoje())
         return {"cliente_id": cid, "itens": itens, "conta": conta, "tabela_em_rotulo": u.ddmmaaaa(tabela["em"]) if tabela.get("em") else "",
                 "rascunho": {"salvo_em_rotulo": u.rotulo_quando(rasc["salvo_em"], self.hoje())} if rasc else None,
@@ -536,7 +536,7 @@ class Painel(Reunioes):
         conta = self._giro_na_proposta(cid, prop.calcular(corpo.get("itens") or [], corpo.get("frete"), self._tabela_de_precos(),
                                                           self.regras.get("pedido_minimo_centavos", 0)))
         try:  # data estranha aqui só não avisa; quem recusa é o guardar
-            return prop.avisar_datas(conta, u.data_valida(corpo.get("chegada")), u.data_valida(corpo.get("validade")))
+            return prop.avisar_datas(conta, u.data_valida(corpo.get("chegada")), u.data_valida(corpo.get("validade")), self.hoje())
         except Erro:
             return dict(conta, aviso_datas="")
 
@@ -552,7 +552,7 @@ class Painel(Reunioes):
         if antes.get("levado"):  # revisor (19/12): guardar depois de levar ao e-mail marca que mudou, sem comparar minutos
             novo.update(levado=True, mudou_depois=True)
         self.reg.definir_pref("proposta:%d" % cid, novo)
-        conta = prop.avisar_datas(self._giro_na_proposta(cid, conta), cond["chegada"], cond["validade"])
+        conta = prop.avisar_datas(self._giro_na_proposta(cid, conta), cond["chegada"], cond["validade"], self.hoje())
         return {"ok": True, "mensagem": "Rascunho da proposta guardado. Nada foi enviado", "desfazer": False, "conta": conta}
 
     def proposta_para_email(self, cid):

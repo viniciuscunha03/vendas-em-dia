@@ -173,9 +173,15 @@ class TestTelaPropostas(unittest.TestCase):
         self.assertEqual(r["conta"]["aviso_datas"], "Vale até 15/12, antes da chegada em 20/12: confira as datas.")
         self.assertEqual(chamar(p, "POST", "/api/clientes/12/proposta/calcular", dict(corpo, validade="2026-12-30"))[1]["aviso_datas"], "")
         self.assertEqual(chamar(p, "POST", "/api/clientes/12/proposta/calcular", dict(corpo, validade="31/12"))[0], 200)  # data estranha só não avisa
+        # usuária de teste (29/12): o limite de 60 dias só aparecia ao guardar, longe da data; agora avisa junto dela, com o dia
+        longe = dict(corpo, validade="2027-02-06")  # hoje fictício 07/12/2026 + 60 dias = 05/02/2027 (conta em Python)
+        self.assertEqual(chamar(p, "POST", "/api/clientes/12/proposta/calcular", longe)[1]["aviso_datas"],
+                         "Vale até no máximo 05/02/2027 (60 dias a partir de hoje).")
+        self.assertEqual(chamar(p, "POST", "/api/clientes/12/proposta/calcular", dict(corpo, validade="2027-02-05"))[1]["aviso_datas"], "")
         if shutil.which("node"):
             passos = [["POST", "/api/clientes/12/proposta/calcular", corpo], ["POST", "/api/clientes/12/proposta/rascunho", corpo],
-                      ["GET", "/api/clientes/12/proposta"], ["POST", "/api/clientes/12/proposta/calcular", dict(corpo, validade="31/12")]]
+                      ["GET", "/api/clientes/12/proposta"], ["POST", "/api/clientes/12/proposta/calcular", dict(corpo, validade="31/12")],
+                      ["POST", "/api/clientes/12/proposta/calcular", longe]]
             p = apoio.painel()
             self.assertEqual([chamar(p, *x)[1] for x in passos], js_passos(passos))
 

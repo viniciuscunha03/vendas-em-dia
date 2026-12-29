@@ -3206,7 +3206,9 @@
     return f;
   }
   function propAvisarDatas(conta, chegada, validade) {  /* igual a proposta.avisar_datas */
-    conta.aviso_datas = chegada && validade && validade < chegada ? "Vale até " + ddmmaaaa(validade).slice(0, 5) + ", antes da chegada em " + ddmmaaaa(chegada).slice(0, 5) + ": confira as datas." : "";
+    var limite = maisDias(hoje(), 60);
+    if (validade && validade > limite) conta.aviso_datas = "Vale até no máximo " + ddmmaaaa(limite) + " (60 dias a partir de hoje).";
+    else conta.aviso_datas = chegada && validade && validade < chegada ? "Vale até " + ddmmaaaa(validade).slice(0, 5) + ", antes da chegada em " + ddmmaaaa(chegada).slice(0, 5) + ": confira as datas." : "";
     return conta;
   }
   function propTexto(pessoa, conta, cond) {  /* igual a proposta.texto */
