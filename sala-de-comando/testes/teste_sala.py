@@ -604,6 +604,14 @@ async def main():
     await pz.clock.set_fixed_time(datetime.datetime.fromisoformat(HOJE+"T12:41:00-03:00")); await pz.goto(PAGINA+"#geral"); await pz.wait_for_timeout(1500)
     await pz.screenshot(path="/tmp/sala-parado.png",full_page=True)
     er = await pz.inner_text("article.agente[aria-labelledby=ag-revisor] .estado"); assert er == "Parado desde 12:10", "linha aberta há mais de 30 minutos ainda aparece como: " + er
+    # Revisor (29/12): o selo mais longo do cartão cabe no celular, em uma linha, sem passar da largura
+    for larg in (390, 320):
+      await pz.set_viewport_size({"width":larg,"height":844}); await pz.wait_for_timeout(300)
+      cab = await pz.evaluate("""() => { const a = document.querySelector('article.agente[aria-labelledby=ag-revisor]'), s = a.querySelector('.estado'), r = s.getBoundingClientRect(), c = a.getBoundingClientRect();
+        return {larga: document.documentElement.scrollWidth > innerWidth, fora: r.right > c.right + 1 || r.left < c.left - 1, linhas: r.height > parseFloat(getComputedStyle(s).lineHeight || 20) * 1.6 + 8, txt: s.textContent}; }""")
+      assert not cab["larga"] and not cab["fora"] and not cab["linhas"], "selo Parado desde não cabe em %d px: %s" % (larg, cab)
+      await pz.evaluate("document.querySelector('article.agente[aria-labelledby=ag-revisor]').scrollIntoView({block:'center'})"); await pz.screenshot(path="/tmp/sala-parado-%d.png" % larg)
+    await pz.set_viewport_size({"width":1200,"height":900})
     await pz.clock.set_fixed_time(datetime.datetime.fromisoformat(HOJE+"T12:40:00-03:00")); await pz.reload(); await pz.wait_for_timeout(1500)
     er = await pz.inner_text("article.agente[aria-labelledby=ag-revisor] .estado"); assert er.startswith("Trabalhando"), "com 30 minutos exatos ainda é Trabalhando: " + er
     await pz.close()

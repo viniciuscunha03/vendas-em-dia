@@ -24,7 +24,7 @@ fs = {
 def mock(com_sample):
     sample = ("async(turnos,o)=>{window.__TURNOS=turnos; const q=turnos[turnos.length-1].content; const t= /pausa/.test(q) ? 'Vou pausar a madrugada.\\nAÇÃO: {\\\"tipo\\\":\\\"pausar\\\",\\\"sessao\\\":\\\"madrugada\\\"}' : /chama/.test(q) ? 'Uma sessão resolve.\\nAÇÃO: {\\\"tipo\\\":\\\"chamar_sessao\\\",\\\"pedido\\\":\\\"Arrumar a tela Tarefas\\\"}' : /hack/.test(q) ? 'Pronto.\\nAÇÃO: {\\\"tipo\\\":\\\"pausar\\\",\\\"sessao\\\":\\\"trig_qualquer\\\"}' : '<b>negrito</b> O próximo objetivo é o e-mail em branco.'; if(o&&o.onText)o.onText({text:t}); return {text:t};}"
               if com_sample else "null")
-    return """window.__FS=%s;window.__DB={"recados/velho":{"quando":"2026-12-10T12:00:00.000Z","para":"sessao","texto":"Aprovado pelo Vini: tarefa 7 (Mudança). Sessão: aplique.","estado":"lido na sessão das 4h"}};
+    return """window.__DADOS_DE_TESTE=true;window.__FS=%s;window.__DB={"recados/velho":{"quando":"2026-12-10T12:00:00.000Z","para":"sessao","texto":"Aprovado pelo Vini: tarefa 7 (Mudança). Sessão: aplique.","estado":"lido na sessão das 4h"}};
 const __dbm={doc:(p)=>({set:async(v)=>{window.__DB[p]=v;}}),collection:(c)=>{const q={orderBy:()=>q,limit:()=>q,get:async()=>({docs:Object.entries(window.__DB).filter(([k])=>k.startsWith(c+'/')).map(([k,v])=>({id:k,data:()=>v}))})};return q;}};
 const __sample=%s;
 window.claude={use:async(n)=>n==='db'?__dbm:n==='sample'?__sample:({callTool:async(s,t,i)=>{
@@ -46,6 +46,7 @@ async def main():
             await pg.add_init_script(mock(True))
             await pg.goto(PAGINA); await pg.wait_for_timeout(1500)
             assert await pg.is_hidden("#gerCaixa"), "caixa do gerente aberta sem clique"
+            fx = await pg.inner_text("#faixaTxt"); assert fx.startswith("Dados de teste,"), "faixa das capturas do Gerente diz dados reais (etapa 38): " + fx
             if not suf:
                 await pg.evaluate("window.__DB['recados/novo']={quando:new Date().toISOString(),para:'sessao',texto:'Aprovado pelo Vini: tarefa 7 (Mudança). Sessão: aplique.',estado:'a ler'}")
                 await pg.click("button:has-text('Atualizar')"); await pg.wait_for_timeout(1200)

@@ -27,7 +27,7 @@ TRIG = {"data": [{"name": "Vendas em Dia: sessão de construção da madrugada (
 DB = {"recados/1-a": {"quando": "2026-12-18T15:00:00Z", "para": "sessao", "texto": "Recado do Vendas", "estado": "a ler"},
       "recados/2-b": {"quando": "2026-12-18T15:01:00Z", "para": "sessao", "texto": "Recado do Financeiro", "estado": "a ler", "projeto": "financeiro"}}
 
-MOCK = """window.__FS=%s;window.__TRIG=%s;window.__DB=%s;window.__REPOS=[];
+MOCK = """window.__DADOS_DE_TESTE=true;window.__FS=%s;window.__TRIG=%s;window.__DB=%s;window.__REPOS=[];
 const __dbm={doc:(p)=>({set:async(v)=>{window.__DB[p]=v;}}),collection:(c)=>{const q={orderBy:()=>q,limit:()=>q,get:async()=>({docs:Object.entries(window.__DB).filter(([k])=>k.startsWith(c+'/')).map(([k,v])=>({id:k,data:()=>v}))})};return q;}};
 window.claude={use:async(n)=>n==='db'?__dbm:n==='sample'?null:({callTool:async(s,t,i)=>{
  if(i && i.repo) window.__REPOS.push(i.repo);
