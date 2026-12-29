@@ -461,19 +461,24 @@ TELAS.pos = function (args) {
       var aberto = !feito && (semSugestao || !!POS.abertos[k]);
       var val = el("span", { "class": "rev-val" });
       var lista = el("div", { "class": "rev-lista" });
+      /* usuária de teste (26/12): fechado depois de mudar, o campo diz que a mudança ficou e ainda falta confirmar */
+      var mudou = el("span", { "class": "rev-mudou", hidden: true }, selo("aviso", "Mudado, falta confirmar"));
       var nota = k === "email" && !feito ? el("span", { "class": "nota", text: r.nao_chamar ? "Desligado: pediu para não ser chamado." : emailDesligado ? "Desligado: a análise não bate com a conversa." : "Vai como rascunho. Só envia quando você tocar em Enviar." }) : null;
       function mostrar() {
         var v = valores(), t = previa(k, v), tr = feito ? null : trechos(k, v);
         val.textContent = t || "Vazio. Toque para escrever.";
         val.classList.toggle("vazio-campo", !t);
         val.hidden = !!(tr && k !== "combinados" && k !== "tarefa");
+        mudou.hidden = feito || !(POS.mudados && POS.mudados[k]);
         junta(limpar(lista), tr);
       }
-      var edita = el("div", { "class": "rev-edita", id: "edita-" + k, hidden: aberto ? null : true }, [
+      var edita = el("div", { "class": "rev-edita", id: "edita-" + k, hidden: aberto ? null : true,
+        on: { input: marcarMudado, change: marcarMudado } }, [
         controles[k](),
         el("div", { "class": "fila" }, [
-          /* usuária de teste (25/12): "Pronto" ao lado de "Confirmar só este" parecia confirmar; fechar só guarda o que ela escreveu aqui */
-          semSugestao ? null : botao("Fechar sem gravar", { "class": "bt quieto pequeno", k: "pronto-" + k }, function () { alternar(false); }),
+          /* usuária de teste (25/12): "Pronto" ao lado de "Confirmar só este" parecia confirmar; (26/12) "Fechar sem gravar" soava
+             como jogar fora. Fechar guarda o que ela escreveu aqui, e a confirmação fica para depois */
+          semSugestao ? null : botao("Confirmar depois", { "class": "bt quieto pequeno", k: "pronto-" + k }, function () { alternar(false); }),
           r.nao_chamar && k === "email" ? null : botao("Confirmar só este", { "class": "bt cheio pequeno", k: "conf-" + k, "aria-label": "Confirmar " + NOME_CAMPO[k],
             disabled: emailDesligado && k === "email" ? true : null, "aria-describedby": emailDesligado && k === "email" ? "pos-email-motivo" : null },
             function () { if (!(emailDesligado && k === "email")) confirmar([k]); })
@@ -482,6 +487,7 @@ TELAS.pos = function (args) {
           text: "Rascunho de e-mail desligado: " + emailDesligado }) : null
       ]);
       var li;
+      function marcarMudado(ev) { if (ev.target && /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) (POS.mudados = POS.mudados || {})[k] = true; }
       function alternar(abrir) {
         POS.abertos[k] = abrir;
         li.classList.toggle("aberto", abrir);
@@ -491,7 +497,7 @@ TELAS.pos = function (args) {
         else { POS.salvar(); mostrar(); ver.focus(); }
       }
       abrirCampo[k] = function () { if (edita.hidden) alternar(true); };
-      var rot = el("span", { "class": "rev-rot" }, [NOME_CAMPO[k], feito ? selo("ok", "Gravado") : null]);
+      var rot = el("span", { "class": "rev-rot" }, [NOME_CAMPO[k], feito ? selo("ok", "Gravado") : mudou]);
       var ver = feito
         ? el("div", { "class": "rev-ver" }, [rot, val])
         : el("button", { type: "button", "class": "rev-ver", k: "ver-" + k, "aria-expanded": aberto ? "true" : "false", "aria-controls": "edita-" + k,

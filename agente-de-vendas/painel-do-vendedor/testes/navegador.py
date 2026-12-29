@@ -318,11 +318,16 @@ def reunioes(r, pg, largo):
     aj = "ajustar a data de um combinado"
     r.toque("[data-k=ver-combinados]", tarefa=aj)
     r.preenche("[data-k=comb-d-1]", "2026-12-10", tarefa=aj)
-    # usuária de teste (25/12): "Pronto" ao lado de "Confirmar só este" parecia confirmar; fechar não grava e diz isso
-    assert pg.inner_text("[data-k=pronto-combinados]").strip() == "Fechar sem gravar", pg.inner_text("[data-k=pronto-combinados]")
+    # usuária de teste (25/12): "Pronto" ao lado de "Confirmar só este" parecia confirmar; (26/12) "Fechar sem gravar" soava como jogar fora
+    assert pg.inner_text("[data-k=pronto-combinados]").strip() == "Confirmar depois", pg.inner_text("[data-k=pronto-combinados]")
     assert "cheio" in pg.get_attribute("[data-k=conf-combinados]", "class"), "Confirmar só este devia ser o botão forte"
     r.toque("[data-k=pronto-combinados]", tarefa=aj)
     assert "até 10/12" in pg.locator(".rev[data-campo=combinados] .rev-lista").inner_text()
+    # fechado depois de mudar, o campo diz que a mudança ficou e falta confirmar; campo aberto e fechado sem mudança, não
+    assert pg.locator(".rev[data-campo=combinados] .rev-mudou").is_visible(), "campo mudado não diz que falta confirmar"
+    assert pg.locator(".rev[data-campo=combinados] .rev-mudou").inner_text().strip() == "Mudado, falta confirmar"
+    pg.click("[data-k=ver-objecoes]"); pg.click("[data-k=pronto-objecoes]")
+    assert not pg.locator(".rev[data-campo=objecoes] .rev-mudou").is_visible(), "campo sem mudança diz que mudou"
     assert r.api("/api/reunioes/1")["estado"] == "sugestao", "ajustar não pode gravar"
     corr = "corrigir um campo da sugestão"
     r.toque("[data-k=ver-quer]", tarefa=corr)
@@ -331,8 +336,10 @@ def reunioes(r, pg, largo):
     assert pg.locator(".rev[data-campo=quer] .rev-val").inner_text() == "Tabela nova até quarta."
     assert r.api("/api/reunioes/1")["estado"] == "sugestao", "editar não pode gravar"
 
+    assert pg.locator(".rev[data-campo=quer] .rev-mudou").is_visible()
     r.toque("[data-k=pos-tudo]")
     pg.wait_for_selector(".feito-tela")
+    assert pg.locator(".rev-mudou:visible").count() == 0, "depois de confirmar, ainda diz que falta confirmar"
     assert "3 tarefas, 2 eventos na agenda, 1 cobrança em 10/12" in pg.locator(".feito-tela").inner_text()
     fotos = [c for c in r.api("/api/clientes/1")["combinados"]["nos"]["abertos"] if c["texto"].startswith("Mandar fotos")][0]
     assert fotos["data"] == "2026-12-10", fotos
