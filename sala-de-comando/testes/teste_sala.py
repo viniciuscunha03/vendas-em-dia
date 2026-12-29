@@ -100,6 +100,10 @@ conversas='\n'.join(json.dumps(x) for x in [
  # Tarefa 4, etapa 41 (revisor, 28/12): devolução escrita dentro de uma resposta conta; "não devolvi" não conta
  {"data":HOJE,"rodada":"14h","hora":"14:13","de":"revisor","para":"sessao","tipo":"resposta","tarefa":4,"texto":"Aprovei a Agenda; devolvi o Funil."},
  {"data":HOJE,"rodada":"14h","hora":"14:14","de":"revisor","para":"sessao","tipo":"resposta","tarefa":4,"texto":"Aprovado; não devolvi nada."},
+ # revisor (29/12): "Nada devolvido" e "nada a devolver" não contam; em "não devolvi Y, mas devolvi Z" o segundo pedaço conta
+ {"data":HOJE,"rodada":"14h","hora":"14:14","de":"revisor","para":"sessao","tipo":"resposta","tarefa":4,"texto":"Aprovei os 3 commits. Nada devolvido."},
+ {"data":HOJE,"rodada":"14h","hora":"14:14","de":"revisor","para":"sessao","tipo":"resposta","tarefa":4,"texto":"Aprovado, nada a devolver."},
+ {"data":HOJE,"rodada":"14h","hora":"14:14","de":"revisor","para":"sessao","tipo":"resposta","tarefa":4,"texto":"Aprovei X; não devolvi Y, mas devolvi Z."},
  {"data":HOJE,"rodada":"14h","hora":"14:15","de":"sessao","para":"sessao","tipo":"decisao","tarefa":4,"texto":"Decidi manter o filtro em quatro botões."}])+'\nlinha quebrada\n'
 D3=(datetime.datetime.now(BR).date()-datetime.timedelta(days=4)).isoformat()
 DIARIO_3="# Diário\n\n## Rodada das 9h\n\n### Para o Vini\n\n- Pergunta de quatro dias atrás? Opções: A ou B. Recomendamos: A, porque sim.\n\n### Vendedora, teste de verdade\n\n- Funil, tarefa \"achar quem fechar\": cumpriu, nota 4.\n"
@@ -218,7 +222,11 @@ async def main():
     prim = await pg.evaluate("document.querySelector('#vista-bastidores .bast-lista li p').textContent"); print("primeira conversa:", prim)
     assert prim.startswith("Decidi manter"), "Bastidores não mostra o mais novo em cima"
     fdev = await pg.evaluate("[...document.querySelectorAll('#vista-bastidores .filtros button')].map(b => b.textContent).find(t => t.startsWith('Devoluções'))")
-    assert fdev == "Devoluções (2)", "filtro Devoluções não conta a devolução dentro da resposta: %s" % fdev
+    rot = await pg.evaluate("[...document.querySelectorAll('#vista-bastidores .bast-lista li')].find(li => li.textContent.includes('devolvi o Funil')).querySelector('.tipo-m').textContent")
+    assert rot == "Devolução", "resposta com devolução dentro sem o rótulo Devolução: " + rot
+    nada = await pg.evaluate("[...document.querySelectorAll('#vista-bastidores .bast-lista li')].find(li => li.textContent.includes('Nada devolvido')).querySelector('.tipo-m').textContent")
+    assert nada == "Resposta", "aprovação com Nada devolvido virou devolução: " + nada
+    assert fdev == "Devoluções (3)", "filtro Devoluções não conta a devolução dentro da resposta: %s" % fdev
     # Devolução do revisor (10/12, 15h29): um nome só para Ajustes no computador e no celular
     assert await pg.inner_text("#navLateral [data-vista=ajustes] span") == "Ajustes" == await pg.inner_text("#btnAjustesTopo"), "menu do computador e topo do celular com nomes diferentes para Ajustes"
     await pg.evaluate("location.hash='#ajustes'"); await pg.wait_for_timeout(300)
@@ -252,7 +260,7 @@ async def main():
     # C3 (2) qualidade e (4) pendências com idade, lidas do repositório
     assert not await pg.evaluate("[...document.querySelectorAll('#vista-gestao .atalhos-g')].some(n => n.offsetParent)"), "atalhos da Gestão deviam aparecer só no celular"
     qual = await pg.evaluate("Object.fromEntries([...document.querySelectorAll('#vista-gestao .qual-it')].map(li => [li.querySelector('h3').textContent, li.innerText.replace(/\\n/g,' | ')]))"); print("qualidade:", qual)
-    assert "2 hoje, 2 nos últimos 7 dias" in qual.get("Devoluções do revisor",""), "devoluções do revisor erradas (a escrita dentro da resposta conta): %s" % qual
+    assert "3 hoje, 3 nos últimos 7 dias" in qual.get("Devoluções do revisor",""), "devoluções do revisor erradas (a escrita dentro da resposta conta): %s" % qual
     nota = [v for k,v in qual.items() if "entendi sem pensar" in k]
     assert nota and "Média 3,8 de 5" in nota[0] and "4 testes" in nota[0], "nota média da vendedora errada (Conexões 5, Números 3, Funil 4 de 4 dias atrás e Caixa 3 do registro): %s" % nota
     assert "Nota da vendedora: 3 (teste de" in ges["Caixa de entrada"], "nota da usuária vinda do registro não aparece na tela: " + ges["Caixa de entrada"]
@@ -338,6 +346,8 @@ async def main():
     assert await com_espera([rv("04:16", "04:45")], [dv]) == 1, "faltou marcar o trecho com a espera dentro"
     assert await com_espera([rv("04:28", "04:45")], [dv]) == 0, "devolução anotada no minuto em que a revisão seguinte começa não é espera"
     assert await com_espera([rv("04:16", "04:45")], [dict(dv, de="usuario-de-teste")]) == 0, "devolução de outro agente não conta"
+    assert await com_espera([rv("04:16", "04:45")], [dict(dv, tipo="resposta", texto="Aprovei a Agenda; devolvi o Funil.")]) == 1, "devolução dentro da resposta não marca a espera (etapa 41)"
+    assert await com_espera([rv("04:16", "04:45")], [dict(dv, tipo="resposta", texto="Aprovado. Nada devolvido.")]) == 0, "aprovação marcou espera"
     sp3=await b.new_page(viewport={"width":390,"height":844}); await sp3.add_init_script(mock)
     await sp3.add_init_script("window.__FS['diario/registro.jsonl']+='\\n'+JSON.stringify(%s); window.__FS['diario/conversas.jsonl']+=JSON.stringify(%s)+'\\n';" % (json.dumps(rv("04:16", "04:45")), json.dumps(dv)))
     await sp3.goto(PAGINA); await sp3.wait_for_timeout(1500); await sp3.screenshot(path="/tmp/sala-espera-390.png")
