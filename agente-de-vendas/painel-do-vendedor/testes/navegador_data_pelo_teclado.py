@@ -45,6 +45,10 @@ def rodar(b, largo, falhas):
     pg.goto(DEMO + "#/proposta/1")
     pg.wait_for_selector("[data-k=pt-validade]")
     pg.wait_for_timeout(300)
+    # usuária de teste (29/12): o calendário do aparelho não oferece dia passado nem validade além de 60 dias
+    entre = pg.evaluate("() => api('GET', '/api/clientes/1/proposta').then(p => p.datas_entre)")
+    conferir(bool(entre.get("validade_max")) and pg.get_attribute("[data-k=pt-validade]", "max") == entre["validade_max"]
+             and pg.get_attribute("[data-k=pt-chegada]", "min") == entre["min"], "as datas não dizem ao calendário o intervalo aceito: %r" % entre)
     pg.fill("[data-k=pt-validade]", "2026-12-14")
     pg.focus("[data-k=pt-pagamento]")  # o Tab dentro da data só passa de uma parte para a outra
     pg.wait_for_timeout(500)

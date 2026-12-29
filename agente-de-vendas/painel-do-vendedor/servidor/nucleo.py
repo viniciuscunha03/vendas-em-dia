@@ -510,6 +510,7 @@ class Painel(Reunioes):
         return {"cliente_id": cid, "itens": itens, "conta": conta, "tabela_em_rotulo": u.ddmmaaaa(tabela["em"]) if tabela.get("em") else "",
                 "rascunho": {"salvo_em_rotulo": u.rotulo_quando(rasc["salvo_em"], self.hoje())} if rasc else None,
                 "condicoes": cond, "falta": falta, "substitui": self._proposta_substituida(cid),
+                "datas_entre": {"min": self.hoje(), "validade_max": prop.limite_validade(self.hoje())},
                 "texto": "" if falta else prop.texto(c["nome"], self.empresa, self.vendedor, conta, cond),
                 "produtos": [{"codigo": i["codigo"], "produto": i["produto"], "preco_rotulo": prop.rotulo(i["preco_centavos"])}
                              for i in tabela.get("itens", [])]}

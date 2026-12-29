@@ -8,7 +8,7 @@ var PT = { cid: null, itens: [], frete: "", conta: null, erro: "" };
 function ptRecomecar(cid, p) {
   PT = { cid: cid, itens: p.itens.map(function (i) { return { codigo: i.codigo, produto: i.produto, quantidade: String(i.quantidade) }; }),
     frete: ptFreteDaConta(p.conta), conta: p.conta, erro: "", produtos: p.produtos, tabela: p.tabela_em_rotulo, rascunho: p.rascunho, comecouVazia: !p.itens.length,
-    cond: { chegada: p.condicoes.chegada, pagamento: p.condicoes.pagamento, validade: p.condicoes.validade }, falta: p.falta, texto: p.texto, substitui: p.substitui || "" };
+    datas: p.datas_entre || {}, cond: { chegada: p.condicoes.chegada, pagamento: p.condicoes.pagamento, validade: p.condicoes.validade }, falta: p.falta, texto: p.texto, substitui: p.substitui || "" };
 }
 function quandoRascunho(r) { return /^\d{2}:\d{2}$/.test(r) ? "às " + r : /^\d/.test(r) ? "em " + r : r.toLowerCase(); }
 function semPreco(c) { return (c.itens || []).filter(function (x) { return x.preco == null; }).length; }
@@ -23,7 +23,8 @@ function blocoCondicoes() {
     /* usuária de teste (29/12): o erro dos 60 dias, ao guardar, também marca a Vale até */
     /* usuária de teste (29/12): a data que voltou depois de 31/02 está certa; a frase avisa, mas o campo não fica marcado */
     var errada = ((PT.erro || "").indexOf(rot + ":") === 0 && !/Voltou a /.test(PT.erro)) || (k === "validade" && /^A validade/.test(PT.erro || ""));
-    var i = el("input", { type: "date", k: "pt-" + k, value: PT.cond[k], "aria-invalid": errada ? "true" : null, "aria-describedby": errada ? "pt-erro" : null });
+    /* usuária de teste (29/12): o calendário do aparelho já não oferece dia passado nem validade além de 60 dias */
+    var i = el("input", { type: "date", k: "pt-" + k, value: PT.cond[k], min: PT.datas.min || null, max: k === "validade" ? PT.datas.validade_max || null : null, "aria-invalid": errada ? "true" : null, "aria-describedby": errada ? "pt-erro" : null });
     i.addEventListener("change", function () {  /* refaz o aviso das datas na hora */
       /* data impossível (31/02): o navegador deixa o campo vazio; a data de antes fica e o erro diz qual campo */
       /* usuária de teste (28/12, 10h): no meio da digitação a data passa por um dia que não existe (31 de fevereiro); com o

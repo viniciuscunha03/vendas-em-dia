@@ -3394,7 +3394,7 @@
     var falta = propFaltam(conta, cond, hoje());
     return { cliente_id: +cid, itens: itens, conta: conta, tabela_em_rotulo: tab.em ? ddmmaaaa(tab.em) : "",
       rascunho: rasc ? { salvo_em_rotulo: rotuloQuando(rasc.salvo_em, hoje()) } : null,
-      condicoes: cond, falta: falta, substitui: propostaSubstituida(cid), texto: falta.length ? "" : propTexto(c.nome, conta, cond),
+      condicoes: cond, falta: falta, substitui: propostaSubstituida(cid), datas_entre: { min: hoje(), validade_max: maisDias(hoje(), 60) }, texto: falta.length ? "" : propTexto(c.nome, conta, cond),
       produtos: (tab.itens || []).map(function (i) { return { codigo: i.codigo, produto: i.produto, preco_rotulo: propRotulo(i.preco_centavos) }; }) };
   }
   function maiorPorCodigo(pedidos) {  /* igual a giro.maior_por_codigo */

@@ -178,6 +178,8 @@ class TestTelaPropostas(unittest.TestCase):
         self.assertEqual(chamar(p, "POST", "/api/clientes/12/proposta/calcular", longe)[1]["aviso_datas"],
                          "Vale até no máximo 05/02/2027 (60 dias a partir de hoje).")
         self.assertEqual(chamar(p, "POST", "/api/clientes/12/proposta/calcular", dict(corpo, validade="2027-02-05"))[1]["aviso_datas"], "")
+        # usuária de teste (29/12): a tela recebe o intervalo das datas para o calendário do aparelho não oferecer o que o guardar recusa
+        self.assertEqual(chamar(p, "GET", "/api/clientes/12/proposta")[1]["datas_entre"], {"min": "2026-12-07", "validade_max": "2027-02-05"})
         if shutil.which("node"):
             passos = [["POST", "/api/clientes/12/proposta/calcular", corpo], ["POST", "/api/clientes/12/proposta/rascunho", corpo],
                       ["GET", "/api/clientes/12/proposta"], ["POST", "/api/clientes/12/proposta/calcular", dict(corpo, validade="31/12")],
