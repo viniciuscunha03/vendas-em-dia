@@ -105,7 +105,7 @@ fs={"diario/"+D3+".md":DIARIO_3,"diario/conversas.jsonl":conversas,"diario/"+HOJ
 if D3=="2026-12-08": fs["diario/2026-12-08.md"]=diario+"\n"+DIARIO_3
 dirs={"diario":[{"name":HOJE+".md","type":"file","path":"diario/"+HOJE+".md"},{"name":"2026-12-08.md","type":"file","path":"diario/2026-12-08.md"},{"name":"registro.jsonl","type":"file","path":"diario/registro.jsonl"}],"recados":[{"name":HOJE+".md","type":"file","path":"recados/"+HOJE+".md"},{"name":ONTEM+".md","type":"file","path":"recados/"+ONTEM+".md"},{"name":"2026-12-08.md","type":"file","path":"recados/2026-12-08.md"}],"descoberta":[{"name":"2026-12-08","type":"dir","path":"descoberta/2026-12-08"}],"cenarios/lojista":[],"cenarios/consumidor":[]}
 trig={"data":[{"name":"Vendas em Dia: rodadas de hora em hora","enabled":True,"cron_expression":"3 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23 * * *","next_run_at":"2026-12-08T18:00:00Z"},{"name":"Vendas em Dia: construção de hoje (15h)","enabled":True,"next_run_at":"2026-12-08T18:00:00Z","run_once_at":"2026-12-08T18:00:00Z"},{"name":"Vendas em Dia: descoberta de hoje (13h45)","enabled":False,"run_once_at":"2026-12-08T16:45:00Z","last_run":{"status":"ROUTINE_RUN_STATUS_PENDING"}}]}
-mock="""window.__FS=%s;window.__DIRS=%s;window.__TRIG=%s;window.__ESCRITO=[];
+mock="""window.__DADOS_DE_TESTE=true;window.__FS=%s;window.__DIRS=%s;window.__TRIG=%s;window.__ESCRITO=[];
 window.__DB={};const __dbm={doc:(p)=>({set:async(v)=>{window.__DB[p]=v;}}),collection:(c)=>{const q={orderBy:()=>q,limit:()=>q,get:async()=>({docs:Object.entries(window.__DB).filter(([k])=>k.startsWith(c+'/')).map(([k,v])=>({id:k,data:()=>v}))})};return q;}};
 window.claude={use:async(n)=>n==='db'?__dbm:n==='sample'?null:({callTool:async(s,t,i)=>{
  if(t==='get_file_contents'){ if(window.__DIRS[i.path]) return {payload:{content:[{type:'text',text:JSON.stringify(window.__DIRS[i.path])}]}};
@@ -123,7 +123,10 @@ async def main():
     b=await p.chromium.launch(); pg=await b.new_page(viewport={"width":1200,"height":900})
     erros=[]; pg.on("pageerror",lambda e:erros.append(str(e))); pg.on("console",lambda m: m.type=="error" and erros.append(m.text))
     await pg.add_init_script(mock)
+    # Relógio parado às 10h20 de Brasília: a linha aberta da sessão (10:14) tem menos de 30 minutos (etapa 40)
+    await pg.clock.set_fixed_time(datetime.datetime.fromisoformat(HOJE+"T10:20:00-03:00"))
     await pg.goto(""+PAGINA+""); await pg.wait_for_timeout(1500)
+    fx0 = await pg.inner_text("#faixaTxt"); assert fx0.startswith("Dados de teste,"), "faixa das capturas diz dados reais (etapas 25 e 38): " + fx0
     await pg.screenshot(path="/tmp/sala-geral.png",full_page=True)
     # Etapa 4: minutos pela última linha de cada agente em cada rodada
     md = await pg.evaluate("['sessao','revisor'].map(id => document.querySelector('article.agente[aria-labelledby=ag-'+id+'] .ultima').textContent)"); print("minutos hoje (designer, revisor):", md)
@@ -588,13 +591,24 @@ async def main():
      {"data":HOJE,"rodada":"11h","agente":"sessao","tarefa":4,"etapas_concluidas":1,"etapas_total":3,"hora":"11:20","agora":"Linha aberta da rodada das 11h","testes":"-","entregou":False,"inicio":"11:04","fim":None,"minutos":16,"travado":None},
      {"data":HOJE,"rodada":"12h","agente":"usuario-de-teste","tarefa":4,"etapas_concluidas":None,"etapas_total":None,"hora":"12:15","agora":"Testou a tela","testes":"nota 4","entregou":False,"inicio":"12:12","fim":"12:15","minutos":3,"travado":None}])
     await tk.add_init_script(mock); await tk.add_init_script("window.__TRIG=%s;window.__FS['diario/registro.jsonl']=%s;" % (json.dumps(trig_viva), json.dumps(reg_viva)))
+    agora_tk = datetime.datetime.fromisoformat(HOJE+"T12:20:00-03:00"); await tk.clock.set_fixed_time(agora_tk)
     await tk.goto(PAGINA+"#geral"); await tk.wait_for_timeout(1500); await tk.screenshot(path="/tmp/sala-toquio.png",full_page=True)
     ag = await tk.evaluate("Object.fromEntries(['sessao','revisor'].map(id => { const a = document.querySelector('article.agente[aria-labelledby=ag-'+id+']'); const t = a.querySelector('.agora-txt'); return [id, a.querySelector('.estado').textContent + ' | ' + (t ? t.textContent : '')]; }))"); print("rodada viva às 12h03:", ag)
     assert ag["revisor"].startswith("Trabalhando") and "Agora (12:10): Conferindo" in ag["revisor"], "revisor com linha da rodada atual devia estar Trabalhando com Agora: " + ag["revisor"]
     ut = await tk.evaluate("(document.querySelector('article.agente[aria-labelledby=ag-usuario-de-teste]') || {}).textContent || ''")
-    assert "Trabalhou nesta rodada, sem etapas no registro" in ut, "quem trabalhou sem etapas aparece sem trabalho (etapa 24): " + ut[:200]
+    assert "Sem etapas gravadas nesta rodada" in ut, "quem trabalhou sem etapas aparece sem trabalho (etapas 24 e 39): " + ut[:200]
+    # Etapa 39 (revisor, 28/12): o topo diz quem anotou trabalho sem gravar etapas; quem gravou (revisor) não entra
+    se = await tk.inner_text("#vista-geral .hero .sem-etapas"); assert se == "Sem etapas gravadas: Usuária de teste", "topo não diz quem ficou sem etapas: " + se
+    # Etapa 40 (revisor, 28/12): a mesma linha aberta do revisor (12:10), vista às 12:41, já não é Trabalhando
+    pz = await ctx.new_page(); await pz.add_init_script(mock); await pz.add_init_script("window.__TRIG=%s;window.__FS['diario/registro.jsonl']=%s;" % (json.dumps(trig_viva), json.dumps(reg_viva)))
+    await pz.clock.set_fixed_time(datetime.datetime.fromisoformat(HOJE+"T12:41:00-03:00")); await pz.goto(PAGINA+"#geral"); await pz.wait_for_timeout(1500)
+    await pz.screenshot(path="/tmp/sala-parado.png",full_page=True)
+    er = await pz.inner_text("article.agente[aria-labelledby=ag-revisor] .estado"); assert er == "Parado desde 12:10", "linha aberta há mais de 30 minutos ainda aparece como: " + er
+    await pz.clock.set_fixed_time(datetime.datetime.fromisoformat(HOJE+"T12:40:00-03:00")); await pz.reload(); await pz.wait_for_timeout(1500)
+    er = await pz.inner_text("article.agente[aria-labelledby=ag-revisor] .estado"); assert er.startswith("Trabalhando"), "com 30 minutos exatos ainda é Trabalhando: " + er
+    await pz.close()
     assert not ag["sessao"].startswith("Trabalhando") and "Por último (11:20)" in ag["sessao"] and "Agora" not in ag["sessao"], "linha aberta de rodada passada aparece Trabalhando ou Agora: " + ag["sessao"]
-    br = datetime.datetime.now(BR); perto = {(br + datetime.timedelta(minutes=d)).strftime("%H:%M") for d in (-1, 0, 1)}
+    br = agora_tk.astimezone(BR); perto = {(br + datetime.timedelta(minutes=d)).strftime("%H:%M") for d in (-1, 0, 1)}
     l2 = await tk.inner_text("#vista-geral .linha2"); fx = await tk.inner_text("#faixaTxt"); dt = await tk.inner_text("#vista-geral .data")
     rg = await tk.get_attribute("#vista-geral .regua","aria-label"); print("Tóquio:", l2, "|", fx, "|", dt, "|", rg)
     assert l2 == "Começou às 12:03.", "título com hora fora de Brasília: " + l2

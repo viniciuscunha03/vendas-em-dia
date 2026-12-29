@@ -812,9 +812,12 @@ function montar(lista, registro, diarios, recados, prs, rodadas){
     const aberto = !!ul && !ul.fim && !ul.entregou;
     a.temLinha = !!ul;  // etapa 24: trabalhou nesta rodada, mesmo sem etapas no registro
     a.prog = ul && +ul.etapas_total ? {feitas: Math.min(+ul.etapas_concluidas || 0, +ul.etapas_total), total: +ul.etapas_total, tarefa: ul.tarefa} : {feitas:0, total:0};
+    a.textoEstado = "";
     const s = (ritmo[a.id] || "").toLowerCase(), u = reg.filter(r => r.agente === a.id).slice(-1)[0];
     a.ultima = u ? (DADOS.diario[reg.indexOf(u)] || [])[3] || "" : "Ainda não registrou trabalho.";
     if(/paus/.test(s)){ a.estado = "parado"; a.detalheEstado = "Pausado"; }
+    /* Tarefa 4, etapa 40 (revisor, 28/12): linha aberta sem anotação nova há mais de 30 minutos não é "Trabalhando" */
+    else if(aberto && paradoHaMais30(ul.hora || ul.inicio)){ a.estado = "parado"; a.textoEstado = "Parado desde " + (ul.hora || ul.inicio); a.detalheEstado = "Sem anotação nova há mais de 30 minutos"; }
     else if(aberto){ a.estado = "trabalhando"; a.detalheEstado = "Na rodada" + desde; }
     else if(t && t.travada){ a.estado = "travado"; a.detalheEstado = t.pergunta ? "Esperando sua resposta" : "Travado"; }
     else if(t && t.coluna === "esperando" && t.agente === a.id){ a.estado = "esperando"; a.detalheEstado = "Esperando sua aprovação"; }
@@ -921,7 +924,7 @@ function barraAgente(a){
   const p = a.prog || {feitas:0, total:0};
   if(p.total) return barraAndamento(p.feitas, p.total, p.feitas >= p.total ? "Concluiu nesta rodada, aguardando a próxima tarefa" : "Faltam " + (p.total - p.feitas) + " de " + p.total + " etapas");
   /* etapa 24 (revisor, 19/12): quem trabalhou sem gravar etapas não aparece como "Sem trabalho nesta rodada" */
-  return barraAndamento(0, 0, a.estado === "trabalhando" ? "Começando: ainda sem etapas registradas" : a.temLinha ? "Trabalhou nesta rodada, sem etapas no registro" : "Sem trabalho nesta rodada");
+  return barraAndamento(0, 0, a.temLinha ? "Sem etapas gravadas nesta rodada" : "Sem trabalho nesta rodada");
 }
 function proximaRodada(){
   const fut = DADOS.rodadas.filter(r => r.enabled && r.next_run_at).map(r => new Date(r.next_run_at)).filter(d => d > new Date()).sort((a,b) => a - b)[0];
@@ -938,7 +941,13 @@ function linhasDia(dia, id){ return DADOS.diario.filter(r => r[0] === dia && (!i
 function minDia(dia, id){ return linhasDia(dia, id).reduce((s,r) => s + r[7], 0); }
 function rodadasDia(dia, id){ return new Set(linhasDia(dia, id).map(r => r[8] || r[1])).size; }
 function ultimos7(){ const out = []; for(let i = 6; i >= 0; i--) out.push(somaDias(HOJE, -i)); return out; }
-function estadoAgente(a){ const nomes = {trabalhando:"Trabalhando", parado:"Parado", esperando:"Esperando você", travado:"Travado", concluiu:"Concluiu"}; return {id:a.estado, texto:nomes[a.estado], detalhe:a.detalheEstado}; }
+function estadoAgente(a){ const nomes = {trabalhando:"Trabalhando", parado:"Parado", esperando:"Esperando você", travado:"Travado", concluiu:"Concluiu"}; return {id:a.estado, texto:a.textoEstado || nomes[a.estado], detalhe:a.detalheEstado}; }
+function paradoHaMais30(hora){
+  const m = String(hora || "").match(/^(\d{1,2}):(\d{2})/);
+  return !!m && agoraMin() - (+m[1] * 60 + +m[2]) > 30;
+}
+/* Tarefa 4, etapa 39 (revisor, 28/12): quem anotou trabalho nesta rodada sem gravar etapas, para o topo dizer quem não gravou */
+function semEtapasNaRodada(){ return vivaAgora() ? DADOS.agentes.filter(a => a.temLinha && !(a.prog && a.prog.total)) : []; }
 function seloEstado(e){ if(e.id === "concluiu") return el("span", {class:"estado trabalhando sem-pulso"}, [icone("check"), e.texto || "Concluiu"]); const s = el("span", {class:"estado " + e.id}); if(e.id === "trabalhando") s.appendChild(el("span", {class:"pulso", "aria-hidden":"true"})); else s.appendChild(icone(e.id)); s.appendChild(document.createTextNode(e.texto)); return s; }
 function seloTestes(t){ const nomes = {passando:"Testes passando", falhando:"Testes falhando", semrodar:"Testes sem rodar"}; const txt = t.total ? (t.estado === "falhando" ? "Falhando " + (t.total - t.ok) + " de " + t.total : "Passando " + t.ok + " de " + t.total) : nomes[t.estado]; return el("span", {class:"testes " + t.estado}, [icone(t.estado), txt]); }
 function barraAndamento(feitas, total, rotulo){
@@ -1099,6 +1108,7 @@ function vGeral(){
     /* Tarefa 4, etapa 12 (revisor, 14/12 06h38): trecho da sessão sem número de tarefa não entra em "tarefas andaram"; a Sala avisa */
     semTarefaHoje() ? el("span", {class:"sem-tarefa"}, [el("strong", {text:String(semTarefaHoje())}), semTarefaHoje() === 1 ? " trecho da sessão sem tarefa: a conferir" : " trechos da sessão sem tarefa: a conferir"]) : null,
     aprovacoesSemTarefaHoje() ? el("span", {class:"sem-tarefa revisor-sem-tarefa"}, [el("strong", {text:String(aprovacoesSemTarefaHoje())}), aprovacoesSemTarefaHoje() === 1 ? " aprovação do revisor sem número de tarefa: não entra em nenhum cartão Aprovar" : " aprovações do revisor sem número de tarefa: não entram em nenhum cartão Aprovar"]) : null,
+    semEtapasNaRodada().length ? el("span", {class:"sem-tarefa sem-etapas"}, ["Sem etapas gravadas: ", el("strong", {text:juntarE(semEtapasNaRodada().map(a => a.nome))})]) : null,
     comEspera ? el("span", {class:"sem-tarefa revisor-espera"}, [el("strong", {text:String(comEspera)}), (comEspera === 1 ? " trecho" : " trechos") + " do revisor com a espera pela correção dentro: minutos a conferir"]) : null
   ]));
   const errosReg = errosDoRegistro(DADOS.registroBruto, HOJE);
@@ -2006,7 +2016,8 @@ async function atualizar(forcar){
     }
     ULTIMO.rodadas = rodadas; ULTIMO.recadosSala = recadosSala; ULTIMO.commits = commits; ULTIMO.quando = Date.now(); guardarCache();
     aplicar(ULTIMO.tx, rodadas, recadosSala, commits);
-    faixa.textContent = "Dados reais do repositório, atualizados às " + hhmm(new Date()) + ".";
+    /* Tarefa 4, etapas 25 e 38 (revisor): nas capturas do teste a página roda com dados simulados e não pode dizer "Dados reais" */
+    faixa.textContent = (window.__DADOS_DE_TESTE ? "Dados de teste" : "Dados reais do repositório") + ", atualizados às " + hhmm(new Date()) + ".";
     // Segunda leva: dias antigos da semana e propostas, só quando o commit mudou (ou ainda não foram lidos hoje).
     if(!igual || !ULTIMO.antigos){
       const [antigos, arqs] = await Promise.all([lerAntigos(), lerArquivosDosCommits(ULTIMO.arqCommits)]);
