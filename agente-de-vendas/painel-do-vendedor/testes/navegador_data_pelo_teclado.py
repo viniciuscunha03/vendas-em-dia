@@ -118,7 +118,8 @@ def rodar(b, largo, falhas):
     erro = pg.inner_text("[data-k=pt-erro]") if pg.locator("[data-k=pt-erro]").count() else ""
     conferir(chegada == "2027-02-20", "depois do 31/02, a Chega até ficou %r (esperado voltar a 2027-02-20)" % chegada)
     conferir(erro.startswith("Chega até: data inválida"), "depois do 31/02, o erro da Chega até não apareceu (%r)" % erro)
-    conferir(pg.get_attribute("[data-k=pt-chegada]", "aria-invalid") == "true", "depois do 31/02, a Chega até não ficou marcada")
+    # usuária de teste (29/12): a data que voltou está certa; a frase avisa, o campo não fica marcado de vermelho
+    conferir(pg.get_attribute("[data-k=pt-chegada]", "aria-invalid") != "true", "depois do 31/02, a data que voltou (certa) ficou marcada de vermelho")
     validade = pg.evaluate("() => document.querySelector('[data-k=pt-validade]').value")
     conferir(validade == "2027-04-28", "a Vale até ficou %r (esperado 2027-04-28)" % validade)
     conferir("Voltou a 20/02/2027" in erro, "a frase não diz qual data voltou (%r)" % erro)

@@ -21,7 +21,8 @@ function blocoCondicoes() {
   function data(k, rot) {
     /* usuária de teste (28/12): a data com erro fica marcada, como a quantidade e o frete */
     /* usuária de teste (29/12): o erro dos 60 dias, ao guardar, também marca a Vale até */
-    var errada = (PT.erro || "").indexOf(rot + ":") === 0 || (k === "validade" && /^A validade/.test(PT.erro || ""));
+    /* usuária de teste (29/12): a data que voltou depois de 31/02 está certa; a frase avisa, mas o campo não fica marcado */
+    var errada = ((PT.erro || "").indexOf(rot + ":") === 0 && !/Voltou a /.test(PT.erro)) || (k === "validade" && /^A validade/.test(PT.erro || ""));
     var i = el("input", { type: "date", k: "pt-" + k, value: PT.cond[k], "aria-invalid": errada ? "true" : null, "aria-describedby": errada ? "pt-erro" : null });
     i.addEventListener("change", function () {  /* refaz o aviso das datas na hora */
       /* data impossível (31/02): o navegador deixa o campo vazio; a data de antes fica e o erro diz qual campo */
@@ -201,7 +202,8 @@ function ptAdiarComCursorNaData() {
    valor de passagem do meio da digitação (03/02). Volta a data de quando ela entrou no campo, e o erro fica até ela mudar essa
    data de novo, mesmo que a conta seja refeita no meio */
 function ptDataImpossivel(k, rot, antes) {
-  PT.cond[k] = antes || "";
+  if (antes == null) antes = PT.cond[k] || "";  /* revisor (29/12): sem a data de quando entrou, fica a que está guardada na tela */
+  PT.cond[k] = antes;
   /* usuária de teste (29/12): a frase diz qual data voltou */
   PT.erroData = PT.erro = rot + (antes ? ": data inválida. Voltou a " + antes.split("-").reverse().join("/") + "." : ": data inválida.");
 }
