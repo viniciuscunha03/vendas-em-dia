@@ -172,6 +172,30 @@ def rodar(b, largo, falhas):
     conferir("10/02" not in aviso and "03/02" not in aviso, "enquanto digitava 31/02, o aviso mostrou uma data que ela não escreveu: %r" % aviso)
     pg.focus("[data-k=pt-pagamento]")
     pg.wait_for_timeout(1000)
+    # revisor (29/12): com a conta lenta (servidor de verdade), o aviso pedido na pausa chegava depois do 31/02 e voltava a data
+    # de passagem. A conta da demonstração passa a demorar 400 ms e ela para depois do "3" o bastante para o aviso ser pedido
+    erro = pg.inner_text("[data-k=pt-erro]") if pg.locator("[data-k=pt-erro]").count() else ""
+    conferir(erro.startswith("Vale até: data inválida"), "o 31/02 de antes não deixou a frase do erro (%r)" % erro)
+    pg.evaluate("""() => { window._api = window.api; window.api = function (m, u, c) { const r = window._api(m, u, c);
+      return u.indexOf('/calcular') > 0 ? r.then(x => new Promise(ok => setTimeout(() => ok(x), 400))) : r; }; }""")
+    pg.locator("[data-k=pt-validade]").scroll_into_view_if_needed()
+    tocar(pg, "[data-k=pt-validade]")
+    pg.keyboard.type("023")
+    pg.wait_for_timeout(750)
+    pg.keyboard.type("1")
+    pg.wait_for_timeout(900)
+    aviso = pg.inner_text("[data-k=pt-datas]") if pg.locator("[data-k=pt-datas]").count() else ""
+    conferir("03/02" not in aviso, "com a conta lenta, o aviso voltou com a data de passagem: %r" % aviso)
+    # usuária de teste (29/12): ela escreve uma data que existe e a frase vermelha antiga sai na hora, sem esperar ela sair
+    pg.keyboard.type("2027")
+    pg.keyboard.press("ArrowLeft")
+    pg.keyboard.press("ArrowLeft")
+    pg.keyboard.type("15")
+    pg.wait_for_timeout(300)
+    conferir(pg.locator("[data-k=pt-erro]").count() == 0, "com uma data que existe no campo, a frase vermelha da data impossível continua")
+    pg.evaluate("() => { window.api = window._api; }")
+    pg.focus("[data-k=pt-pagamento]")
+    pg.wait_for_timeout(1500)
     # usuária de teste (29/12): com o rascunho guardado, mudar a data com o cursor nela deixava o verde de guardado à vista
     pg.fill("[data-k=pt-validade]", "2027-01-20")
     pg.focus("[data-k=pt-pagamento]")

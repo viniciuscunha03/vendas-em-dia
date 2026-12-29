@@ -4251,7 +4251,8 @@ function blocoCondicoes() {
          cursor no campo, o erro espera ela sair dele */
       if (i.validity && i.validity.badInput) { if (ptCursorNaData(i)) { i.dataset.refazer = "1"; ptSemGuardado(); ptAvisoDatasDepois(i, true); return; } PT.erro = rot + ": data inválida."; ptRefazer(atualizar); return; }
       PT.cond[k] = i.value; PT.mudou = true;
-      if ((PT.erroData || "").indexOf(rot + ":") === 0) PT.erroData = "";
+      /* usuária de teste (29/12): escreveu uma data que existe e a frase vermelha da data impossível ficava até guardar */
+      if ((PT.erroData || "").indexOf(rot + ":") === 0) { PT.erroData = ""; ptSemErroDeData(rot); }
       if (i.getAttribute("aria-invalid")) ptTirarMarca(i);
       /* revisor (28/12): pelo teclado, cada parte da data (dia, mês, ano) dispara a mudança, e redesenhar tirava o cursor do
          campo. Com o cursor nele, só o aviso das datas muda no lugar; a tela se refaz ao sair */
@@ -4286,13 +4287,14 @@ function ptRecalcularDatas() {
 var PT_AVISO_PAUSA_MS = 700;
 function ptAvisoDatasDepois(i, impossivel) {
   clearTimeout(PT.avisoDepois);
+  PT.avisoVez = {};  /* revisor (29/12): a conta pedida antes e ainda sem resposta também deixa de valer */
   if (impossivel) { var a = document.querySelector("[data-k=pt-datas]"); if (a) a.remove(); return; }
   PT.avisoDepois = setTimeout(function () { ptAvisoDatasNoLugar(i); }, PT_AVISO_PAUSA_MS);
 }
 function ptAvisoDatasNoLugar(i) {
-  var corpo = ptCorpo();
+  var corpo = ptCorpo(), vez = PT.avisoVez;
   api("POST", "/api/clientes/" + PT.cid + "/proposta/calcular", corpo).then(function (c) {
-    if (!i.isConnected || JSON.stringify(ptCorpo()) !== JSON.stringify(corpo)) return;  /* tela redesenhada ou data mudou no meio */
+    if (!i.isConnected || PT.avisoVez !== vez || JSON.stringify(ptCorpo()) !== JSON.stringify(corpo)) return;  /* tela redesenhada ou data mudou no meio */
     PT.conta = c;
     var sec = i.closest(".pt-cond"), a = sec && sec.querySelector("[data-k=pt-datas]");
     if (!sec) return;
@@ -4438,6 +4440,12 @@ function ptDataImpossivel(k, rot, antes) {
 }
 /* usuária de teste (29/12): mudou a data com o rascunho guardado e o verde "guardado" continuava, como se a data nova já
    estivesse guardada; com a primeira mudança, o pé volta ao lembrete */
+function ptSemErroDeData(rot) {
+  if ((PT.erro || "").indexOf(rot + ":") !== 0) return;
+  PT.erro = "";
+  var e = document.querySelector("[data-k=pt-erro]");
+  if (e) e.remove();
+}
 function ptSemGuardado() {
   if (!PT_GUARDADO) return;
   PT_GUARDADO = null;
