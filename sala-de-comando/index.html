@@ -1462,8 +1462,13 @@ function semTarefaHoje(){ return (DADOS.registroBruto || []).filter(r => r.data 
 /* Tarefa 4, etapa 11 (revisor, 14/12 06h38): os minutos do revisor contam só cada chamada, não a espera pela correção.
    Trecho que passa por cima de uma devolução dele (2 minutos ou mais antes do fim) tem essa espera dentro. O tamanho
    sozinho não serve de aviso: revisão de verdade passou de 10 minutos em 15/12. */
+/* Tarefa 4, etapa 41 (revisor, 28/12): resposta do revisor que traz uma devolução dentro ("Aprovei X; devolvi Y") conta como devolução */
+function tipoConversa(c){
+  const t = String(c && c.texto || "");
+  return c && c.tipo === "resposta" && c.de === "revisor" && /\bdevolv/i.test(t) && !/\bnão devolv/i.test(t) ? "devolucao" : c && c.tipo;
+}
 function revisorComEspera(registro, conversas){
-  const dev = (conversas || []).filter(c => c.data === HOJE && c.de === "revisor" && c.tipo === "devolucao" && c.hora).map(c => minutos(c.hora));
+  const dev = (conversas || []).filter(c => c.data === HOJE && c.de === "revisor" && tipoConversa(c) === "devolucao" && c.hora).map(c => minutos(c.hora));
   const vistos = {};
   (registro || []).forEach(r => { if(r.data === HOJE && r.agente === "revisor" && r.inicio && r.fim) vistos[r.rodada + "|" + r.inicio] = r; });
   return Object.values(vistos).filter(r => dev.some(d => d > minutos(r.inicio) && d <= minutos(r.fim) - 2));
@@ -1567,7 +1572,7 @@ function ultimosTestes(registro, dia){
   return ult;
 }
 function qualidade(){
-  const dev = (DADOS.conversasEquipe || []).filter(c => c.tipo === "devolucao" && c.de === "revisor");
+  const dev = (DADOS.conversasEquipe || []).filter(c => tipoConversa(c) === "devolucao" && c.de === "revisor");
   const devHoje = dev.filter(c => c.data === HOJE).length;
   const notas = notasVendedora(), media = notas.length ? notas.reduce((s, x) => s + x.nota, 0) / notas.length : null;
   const semLer = notasNaoLidas(), avisoNotas = semLer.length ? " " + semLer.length + (semLer.length > 1 ? " linhas de nota do diário não entendidas" : " linha de nota do diário não entendida") + ", fora da média, a conferir: \u201c" + semLer[0].txt + "\u201d, em " + fmtData(semLer[0].dia) + "." : "";
@@ -1743,19 +1748,19 @@ function vBastidores(){
   v.appendChild(cabeca("bastidores", "Equipe", "O que os agentes pedem, respondem e decidem entre si. Mais novo em cima."));
   const todas = DADOS.conversasEquipe || [], f = TIPOS_CONV[estado.ui.filtroBast] ? estado.ui.filtroBast : "todos";
   const fil = el("div", {class:"filtros quebra", role:"group", "aria-label":"Mostrar"});
-  FILTROS_BAST.forEach(([id, n]) => { const q = id === "todos" ? todas.length : todas.filter(c => c.tipo === id).length;
+  FILTROS_BAST.forEach(([id, n]) => { const q = id === "todos" ? todas.length : todas.filter(c => tipoConversa(c) === id).length;
     fil.appendChild(el("button", {type:"button", "aria-pressed": f === id ? "true" : "false", onclick:() => { estado.ui.filtroBast = id; salvar(); vBastidores(); }}, [n + " (" + q + ")"])); });
   v.appendChild(fil);
-  const lista = todas.filter(c => f === "todos" || c.tipo === f);
+  const lista = todas.filter(c => f === "todos" || tipoConversa(c) === f);
   if(!lista.length){ v.appendChild(el("p", {class:"discreto", text: todas.length ? "Nada deste tipo nos últimos 7 dias." : "Nenhuma conversa registrada ainda."})); return; }
   const dias = [...new Set(lista.map(c => c.data))].sort().reverse();
   dias.forEach(dia => {
     v.appendChild(el("h2", {class:"bast-dia", text: dia === HOJE ? "Hoje" : capital(dataLonga(dia))}));
     const ol = el("ol", {class:"bast-lista"});
     lista.filter(c => c.data === dia).reverse().forEach(c => {
-      const forte = c.tipo === "discordancia" || c.tipo === "devolucao";
+      const tipo = tipoConversa(c), forte = tipo === "discordancia" || tipo === "devolucao";
       ol.appendChild(el("li", {class:"msg agente-m" + (forte ? " forte" : "")}, [
-        el("div", {class:"de"}, [ponto(c.de), el("span", {class:"tipo-m", text: TIPOS_CONV[c.tipo] || "Aviso"}), el("span", {text: nomeDe(c.de) + (c.para ? " para " + nomeDe(c.para) : "")}),
+        el("div", {class:"de"}, [ponto(c.de), el("span", {class:"tipo-m", text: TIPOS_CONV[tipo] || "Aviso"}), el("span", {text: nomeDe(c.de) + (c.para ? " para " + nomeDe(c.para) : "")}),
           el("span", {class:"num", text: c.hora || ""}), c.tarefa ? el("span", {text:"Tarefa " + c.tarefa}) : null]),
         el("p", {text: c.texto})]));
     });
