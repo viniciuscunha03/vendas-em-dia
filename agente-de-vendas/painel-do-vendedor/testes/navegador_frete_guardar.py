@@ -67,6 +67,14 @@ def rodar(b, largo, falhas):
     pg.wait_for_timeout(800)
     if pg.input_value("[data-k=pt-frete]") != "50,00":
         falhas.append("%s: da quantidade para o frete, o que ela digitou não entrou no frete (%r)" % (nome, pg.input_value("[data-k=pt-frete]")))
+    # sessão de 29/12 (este teste falhava às vezes com '45,9050,00'): ela entrou no frete e marcou tudo (Control+A), e a tela
+    # se refez antes de ela digitar; a tela nova punha o cursor no fim e o que ela digitava se juntava ao valor velho
+    pg.evaluate("""() => { const f = document.querySelector('[data-k=pt-frete]'); f.focus(); f.select(); ptRefazer(ptRecalcular); }""")
+    pg.wait_for_timeout(600)
+    marcado = pg.evaluate("""() => { const a = document.activeElement; return a.dataset.k === 'pt-frete' && a.value.length > 0
+      && a.selectionStart === 0 && a.selectionEnd === a.value.length; }""")
+    if not marcado:
+        falhas.append("%s: com o frete todo marcado, a tela refeita tirou a marca (o que ela digitar se junta ao valor velho)" % nome)
     # revisor (25/12, falhou 1 vez no navegador_todos): o que ela digita no campo novo antes de a tela se refazer não se perde.
     # No mesmo instante do toque (antes da tela nova), sai da quantidade, entra no frete e troca o valor
     toque("[data-k='pt-q:SC-03']")
