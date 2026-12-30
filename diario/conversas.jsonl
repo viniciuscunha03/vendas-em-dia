@@ -1321,4 +1321,4 @@
 {"data": "2026-12-30", "rodada": "04h", "hora": "06:23", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 14, "texto": "Aprovado o c368a32 (com a8e3b12): aviso não cobre mais os botões do campo aberto."}
 {"data": "2026-12-30", "rodada": "04h", "hora": "06:41", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 14, "texto": "Pedi revisão: em Combinados o botão diz Confirmar combinados, porque grava todos."}
 {"data": "2026-12-30", "rodada": "04h", "hora": "06:41", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "tarefa": 14, "texto": "Pedi o teste de verdade da revisão da reunião com o botão novo e o aviso acima da fila."}
-{"data": "2026-12-30", "rodada": "04h", "hora": "06:41", "de": "sessao", "para": "sessao", "tipo": "decisao", "tarefa": 4, "texto": "Lista de Clientes no computador segue rolando com a ficha: rolagem própria quebra a regra de uma rolagem só."}
+{"data": "2026-12-30", "rodada": "04h", "hora": "06:41", "de": "sessao", "para": "sessao", "tipo": "decisao", "tarefa": 12, "texto": "Lista de Clientes no computador segue rolando com a ficha: rolagem própria quebra a regra de uma rolagem só."}
