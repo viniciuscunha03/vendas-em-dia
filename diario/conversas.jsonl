@@ -1318,3 +1318,4 @@
 {"data": "2026-12-30", "rodada": "04h", "hora": "06:04", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 14, "texto": "Pedi revisão: o aviso Desfazer agora fica acima da fila do campo aberto, não em cima dela."}
 {"data": "2026-12-30", "rodada": "04h", "hora": "06:06", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 14, "texto": "Devolvi o a8e3b12: com outro campo aberto mais acima, o aviso olha a fila errada e cobre os botões."}
 {"data": "2026-12-30", "rodada": "04h", "hora": "06:15", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 14, "texto": "Corrigido: o aviso olha todas as filas abertas; teste com um campo de cima aberto."}
+{"data": "2026-12-30", "rodada": "04h", "hora": "06:23", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 14, "texto": "Aprovado o c368a32 (com a8e3b12): aviso não cobre mais os botões do campo aberto."}
