@@ -424,6 +424,14 @@ TELAS.pos = function (args) {
       if (k === "email") return v.email.assunto || v.email.corpo ? [v.email.assunto, v.email.corpo.split("\n").filter(function (l) { return l.trim(); }).slice(0, 2).join("\n")].filter(Boolean).join("\n") : "";
       return v[k] || "";
     }
+    /* usuária de teste (30/12): depois de gravar, o campo dizia só "5 combinados" e a data que ela mudou sumia.
+       Gravado, cada combinado aparece com o prazo, só para ler (sem link nem botão) */
+    function combinadosGravados() {
+      var l = POS.combs.filter(function (x) { return String(x.texto || "").trim(); });
+      return l.length ? el("ul", { "class": "rev-itens" }, l.map(function (x, i) {
+        return itemComTrecho(id, null, x.texto, metaComb(x), ICONE_COMB[x.quem === "Cliente" ? "aguardando" : x.tipo] || "tarefa", "grav-comb-" + i);
+      })) : null;
+    }
     /* itens com trecho de origem, mostrados abaixo do campo (fora do botão que abre a edição) */
     function trechos(k, v) {
       if (k === "combinados") {
@@ -468,7 +476,7 @@ TELAS.pos = function (args) {
       var mudou = el("span", { "class": "rev-mudou", hidden: true }, selo("aviso", "Mudado, falta confirmar"));
       var nota = k === "email" && !feito ? el("span", { "class": "nota", text: r.nao_chamar ? "Desligado: pediu para não ser chamado." : emailDesligado ? "Desligado: a análise não bate com a conversa." : "Vai como rascunho. Só envia quando você tocar em Enviar." }) : null;
       function mostrar() {
-        var v = valores(), t = previa(k, v), tr = feito ? null : trechos(k, v);
+        var v = valores(), t = previa(k, v), tr = feito ? (k === "combinados" ? combinadosGravados() : null) : trechos(k, v);
         val.textContent = t || "Vazio. Toque para escrever.";
         val.classList.toggle("vazio-campo", !t);
         val.hidden = !!(tr && k !== "combinados" && k !== "tarefa");
@@ -510,7 +518,7 @@ TELAS.pos = function (args) {
               /* usuária de teste (23/12): fechado, o campo não parecia editável; a palavra Editar diz que dá para mudar */
               el("span", { "class": "rev-editar", "aria-hidden": "true", text: k === "email" && emailDesligado ? "Ver" : "Editar" }), nota]);  /* revisor (24/12): e-mail desligado não se edita */
       lista.hidden = aberto;
-      li = el("li", { "class": "rev" + (feito ? " gravado" : "") + (aberto ? " aberto" : ""), "data-campo": k }, [ver, feito ? null : lista, feito ? null : edita]);
+      li = el("li", { "class": "rev" + (feito ? " gravado" : "") + (aberto ? " aberto" : ""), "data-campo": k }, [ver, feito && k !== "combinados" ? null : lista, feito ? null : edita]);
       mostrarDepois.push(mostrar);
       return li;
     }
