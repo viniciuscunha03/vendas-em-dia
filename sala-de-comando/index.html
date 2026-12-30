@@ -180,7 +180,7 @@ svg.ic.p{width:16px;height:16px}
 @media (min-width:700px){.agentes{grid-template-columns:1fr 1fr}}
 .agente{position:relative;background:var(--superficie);border-radius:var(--raio);padding:16px 18px;box-shadow:var(--sombra);display:grid;gap:10px;align-content:start}
 .agente:hover{box-shadow:0 0 0 2px var(--destaque-suave),var(--sombra)}
-.agente .topo{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:28px}
+.agente .topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;min-height:28px}.agente .topo .estado{white-space:nowrap}
 .agente h3{font-size:var(--t3);display:flex;align-items:center;gap:8px}
 .agente .abrir-ag{appearance:none;border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;display:flex;align-items:center;gap:8px;text-align:left}
 .agente .abrir-ag::after{content:"";position:absolute;inset:0;border-radius:var(--raio)}
@@ -823,7 +823,8 @@ function montar(lista, registro, diarios, recados, prs, rodadas){
     a.ultima = u ? (DADOS.diario[reg.indexOf(u)] || [])[3] || "" : "Ainda não registrou trabalho.";
     if(/paus/.test(s)){ a.estado = "parado"; a.detalheEstado = "Pausado"; }
     /* Tarefa 4, etapa 40 (revisor, 28/12): linha aberta sem anotação nova há mais de 30 minutos não é "Trabalhando" */
-    else if(aberto && paradoHaMais30(ul.hora || ul.inicio)){ a.estado = "parado"; a.textoEstado = "Parado desde " + (ul.hora || ul.inicio); a.detalheEstado = "Sem anotação nova há mais de 30 minutos"; }
+    /* Supervisão de 30/12: sem linha nova não quer dizer parado (a sessão pode estar trabalhando sem anotar); diz só o que se sabe */
+    else if(aberto && paradoHaMais30(ul.hora || ul.inicio)){ a.estado = "parado"; a.textoEstado = "Sem registro desde " + (ul.hora || ul.inicio); a.detalheEstado = "Sem anotação nova há mais de 30 minutos"; }
     else if(aberto){ a.estado = "trabalhando"; a.detalheEstado = "Na rodada" + desde; }
     else if(t && t.travada){ a.estado = "travado"; a.detalheEstado = t.pergunta ? "Esperando sua resposta" : "Travado"; }
     else if(t && t.coluna === "esperando" && t.agente === a.id){ a.estado = "esperando"; a.detalheEstado = "Esperando sua aprovação"; }
@@ -998,10 +999,16 @@ function novidadesTarefa(t){
   (DADOS.registroBruto || []).forEach(r => { if(r.agente === "revisor" && r.entregou && nTarefa(r) === t.n && /^Aprovou/.test(r.agora || "") && /^\d{4}-\d{2}-\d{2}$/.test(r.data || "")
     && r.data + " " + (r.hora || r.fim || "00:00") > aprov && r.data <= HOJE) porDia[r.data] = (porDia[r.data] || 0) + 1; });
   const dias = Object.keys(porDia).sort().reverse(); if(!dias.length) return "";
+  /* Supervisão de 30/12: o cartão diz quais telas mudam, pelo campo tela das linhas da sessão desde o último sim */
+  const telas = [];
+  (DADOS.registroBruto || []).forEach(r => { if(r.agente !== "sessao" || nTarefa(r) !== t.n || !r.tela || !/^\d{4}-\d{2}-\d{2}$/.test(r.data || "") || r.data + " " + (r.hora || "00:00") <= aprov) return;
+    const nome = r.tela === "Sala" ? "Sala de comando" : nomeTela(String(r.tela)); if(nome && !telas.includes(nome)) telas.push(nome); });
+  const qt = telas.length > 4 ? telas.slice(0, 4).join(", ") + " e mais " + (telas.length - 4) : telas.join(", ").replace(/, ([^,]*)$/, " e $1");
+  const frase = telas.length ? (telas.length === 1 ? " Tela que muda: " : " Telas que mudam: ") + qt + "." : "";
   const total = dias.reduce((s, d) => s + porDia[d], 0), mostra = dias.slice(0, 3), resto = dias.slice(3);
   const partes = mostra.map(d => porDia[d] + " de " + (d === HOJE ? "hoje" : fmtData(d)));
   if(resto.length) partes.push(resto.reduce((s, d) => s + porDia[d], 0) + " antes, desde " + fmtData(resto[resto.length - 1]));
-  return (total === 1 ? "Traz 1 mudança aprovada pelo revisor: " : "Traz " + total + " mudanças aprovadas pelo revisor: ") + partes.join(", ") + ".";
+  return (total === 1 ? "Traz 1 mudança aprovada pelo revisor: " : "Traz " + total + " mudanças aprovadas pelo revisor: ") + partes.join(", ") + "." + frase;
 }
 /* O que espera o Vini, nas palavras do estado: o trecho antes de "esperando o Vini", até o começo da frase ou do parêntese
    ("Etapa 8 esperando o Vini (...)" dá "Etapa 8"). Até 3 partes; sem trecho que sirva, "uma parte". */
@@ -1028,6 +1035,9 @@ function pendencias(){
      o sim vale para a parte que espera, e o resto segue em construção. Mesma leitura do aviso do cartão (antes de "Antes:"). */
   DADOS.tarefas.filter(t => parteEsperando(t) && !t.pr && !t.travada).forEach(t => { const ja = tarefaJaDecidida(t, true), parte = partesEsperando(t);
     p.push({tipo:"tarefa", tarefa:t.id, t, ja, parte, titulo:"Aprovar a parte pronta: " + t.titulo, sub: ja ? "Você " + ja + " a parte pronta. Vale a partir do começo da próxima sessão." : (novidadesTarefa(t) ? novidadesTarefa(t) + " " : "") + "Pronto para o seu sim: " + parte + ". Tarefa " + t.n + ": o resto segue em construção."}); });
+  /* Supervisão de 30/12: tela "fora da lista: a conferir" há mais de 2 dias sai da Gestão e sobe para cá (a Agenda ficou assim desde 22/12 sem ninguém ver) */
+  if(DADOS.listaMd) telasProduto().filter(t => t.conferir && t.mudouEm && diasEntre(t.mudouEm, HOJE) > 2).forEach(t => { const d = diasEntre(t.mudouEm, HOJE);
+    p.push({tipo:"conferir", titulo:"A conferir: a tela " + t.nome + " mudou em " + fmtData(t.mudouEm) + " e não está na lista de mudanças", sub:"Faz " + d + " dias que a sessão mexeu nela depois da sua aprovação, sem pedir o seu sim.", acao:"Ver na Gestão"}); });
   DADOS.tarefas.filter(t => t.travada).forEach(t => p.push({tipo:"pergunta", agente:t.agente || "sessao", tarefa:t.id, titulo: nomeDe(t.agente || "sessao") + (t.pergunta ? " pergunta: " + t.pergunta : " está travado em " + t.titulo), sub:"Tarefa " + t.n + ".", acao:"Responder"}));
   /* O que você já decidiu sai da lista: fica só uma linha dizendo quantas a sessão ainda vai aplicar (pedido do Vini em 11/12, 13h14). */
   DADOS.jaDecididas = p.filter(it => it.ja);
@@ -1147,7 +1157,7 @@ function vGeral(){
     el("div", {class:"txt"}, [el("strong", {text:it.titulo}), el("span", {text:it.sub})]),
     it.tipo === "aprovar" && !it.tarefa ? el("a", {class:"btn" + (i === 0 ? " primario" : ""), href:link(it.pr.html_url), target:"_blank", rel:"noopener", text:it.acao}) :
     el("button", {class:"btn" + (i === 0 ? " primario" : ""), type:"button", onclick:() => {
-      if(it.tipo === "aprovar") abrirTarefa(it.tarefa); else if(it.tipo === "doc") abrirDoc(it.doc[0], it.doc[1]);
+      if(it.tipo === "aprovar") abrirTarefa(it.tarefa); else if(it.tipo === "doc") abrirDoc(it.doc[0], it.doc[1]); else if(it.tipo === "conferir") irPara("gestao");
       else { estado.ui.agenteConversa = it.agente; estado.ui.modo = "pedido"; estado.ui.tarefaPedido = it.tarefa; irPara("conversa"); } }, text:it.acao})
   ]))); sec.appendChild(l); }
   const s2 = el("div", {class:"secao"}, [el("div", {class:"titulo-linha"}, [el("h2", {text:"Agentes"})])]);
@@ -1523,7 +1533,7 @@ function telasProduto(){
     else if(nova){ situacao = "Mudança nova esperando você"; detalhe = antiga ? "A versão anterior você aprovou" + quando + "." : ""; }
     const conferir = !minha && !nova && antiga && !!mexidas[nome];
     if(conferir){ situacao = "Mudou em " + fmtData(mexidas[nome]) + ", fora da lista: a conferir"; detalhe = "A sessão mexeu nesta tela depois da sua aprovação" + quando + ", mas não a pôs na linha de mudança nova da tarefa 14."; }
-    return {nome, rota, situacao, detalhe, aprovada: minha || (antiga && !nova && !conferir), nova, nota, pedeSim: nova && !minha};
+    return {nome, rota, situacao, detalhe, aprovada: minha || (antiga && !nova && !conferir), nova, nota, pedeSim: nova && !minha, conferir, mudouEm: conferir ? mexidas[nome] : ""};
   }).sort((a, b) => (b.pedeSim ? 1 : 0) - (a.pedeSim ? 1 : 0));
 }
 /* C3 (2) e (4): qualidade e pendências, lidas só do repositório. Sem dado, a tela diz "Sem dado ainda". */

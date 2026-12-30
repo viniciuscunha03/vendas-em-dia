@@ -62,6 +62,9 @@ reg='\n'.join([json.dumps({"data":"2026-12-08","rodada":"13h45","agente":"usuari
  *[json.dumps({"data":ONTEM,"rodada":"9h","agente":"revisor","tarefa":90,"etapas_concluidas":None,"etapas_total":None,"hora":h,"agora":"Aprovou a etapa","testes":"passando","entregou":True,"inicio":h,"fim":h,"minutos":0,"travado":None}) for h in ("00:01","00:05")],
  *[json.dumps({"data":d,"rodada":"9h","agente":"revisor","tarefa":92,"etapas_concluidas":None,"etapas_total":None,"hora":h,"agora":a,"testes":"passando","entregou":e,"inicio":h,"fim":h,"minutos":0,"travado":None})
    for d,h,a,e in (("2026-12-07","09:10","Aprovou a primeira",True),(ONTEM,"00:01","Aprovou antes do sim",True),(ONTEM,"00:03","Devolveu a segunda",False),(ONTEM,"00:04","Aprovou a segunda",True),(ONTEM,"00:05","Aprovou a terceira",True))],
+ # Supervisão de 30/12: o cartão Aprovar da 92 diz as telas que a sessão mexeu depois do sim (Sala, de antes do sim, fica de fora; telas da linha de mudança nova, para não mexer na Gestão)
+ *[json.dumps({"data":ONTEM,"rodada":"9h","agente":"sessao","tarefa":92,"tela":tl,"etapas_concluidas":None,"etapas_total":None,"hora":h,"agora":"Mexeu na tela","testes":"passando","entregou":True,"inicio":h,"fim":h,"minutos":0,"travado":None})
+   for h,tl in (("00:01","Sala"),("00:04","Números"),("00:05","Números do mês"))],
  *reg_hoje, json.dumps({"data":HOJE,"rodada":"10h","agente":"sessao","tarefa":4,"etapas_concluidas":1,"etapas_total":2,"hora":"10:14","agora":"Desenhando o modulo Agenda com a semana em colunas","testes":"passando","entregou":False,"inicio":"10:06","fim":None,"minutos":8,"travado":None}),
  # C3 (6): trecho de 08/12 com o campo "tela" (custo por tela)
  json.dumps({"data":"2026-12-08","rodada":"9h","agente":"sessao","tarefa":14,"tela":"Agenda","etapas_concluidas":1,"etapas_total":1,"testes":"passando","entregou":False,"inicio":"09:01","fim":"09:11","minutos":10,"travado":None}),
@@ -435,6 +438,8 @@ async def main():
     assert all(x in bts for x in ("Preço", "Prazo", "Desconto")), "três opções deviam ser três botões: %s" % bts
     assert "Aprovada por você em 02/12" in sit14["Funil"] and "Aprovada por você em 10/12" in sit14["Início"], "data de cada tela: %s" % sit14
     assert "fora da lista: a conferir" in sit14["Conexões"], "mexida depois da data dela devia ficar a conferir: %s" % sit14["Conexões"]
+    # Supervisão de 30/12: a conferir há mais de 2 dias sobe para Esperando você, com a data e o botão para a Gestão
+    assert "A conferir: a tela Conexões mudou em 05/12 e não está na lista de mudanças" in esp14 and "Ver na Gestão" in bts, "a conferir antigo não subiu: %s" % esp14[:800]
     # Tarefa 4, etapa 23 (o Vini disse sim em 21/12): tela cujo arquivo mudou num commit de hoje fica a conferir, sem o campo tela
     c23=await b.new_page(viewport={"width":1200,"height":900}); await c23.add_init_script(mock)
     await c23.add_init_script("""(() => { const F = window.__FS, l = 'lista-de-melhorias.md';
@@ -446,6 +451,7 @@ async def main():
       window.__ARQS = {['9'.repeat(40)]: ['agente-de-vendas/painel-do-vendedor/web/js/02a-inicio.js'], ['e'.repeat(40)]: ['agente-de-vendas/painel-do-vendedor/web/js/04-clientes.js', 'agente-de-vendas/painel-do-vendedor/web/app.js'],
                        ['f'.repeat(40)]: ['agente-de-vendas/painel-do-vendedor/web/js/01-base.js', 'agente-de-vendas/painel-do-vendedor/web/estilo.css']}; })();""" % (json.dumps(HOJE + "T05:10:00-03:00"), json.dumps(HOJE + "T05:20:00-03:00")))
     await c23.goto(PAGINA); await c23.wait_for_timeout(2500)
+    geral23 = await c23.inner_text("#vista-geral")
     await c23.evaluate("location.hash='#gestao'"); await c23.wait_for_timeout(400)
     if await c23.evaluate("() => { const x = document.getElementById('btnTelasAprov'); return !!x && x.getAttribute('aria-expanded') === 'false'; }"): await c23.click("#btnTelasAprov")
     sit23 = {n: s_ for n, s_ in await c23.evaluate("() => [...document.querySelectorAll('#vista-gestao .tela-it')].map(li => [li.querySelector('h3') ? li.querySelector('h3').textContent : '', li.innerText])")}
@@ -464,6 +470,7 @@ async def main():
       fx = await cx.inner_text("#telas-fonte"); await cx.close()
       assert certo in fx, "%s: %s" % (nome, fx)
     assert "fora da lista: a conferir" in sit23.get("Clientes", ""), "Clientes mudou num commit de hoje e devia ficar a conferir: %s" % sit23
+    assert "A conferir: a tela Clientes" not in geral23, "a conferir de hoje não deve subir para Esperando você ainda"
     assert "a conferir" not in sit23.get("Início", "") and "a conferir" not in sit23.get("Funil", ""), "base e estilo não marcam tela: %s" % sit23
     assert lidos23 == 2, "cada commit da semana lido uma vez, e o de fora da semana não: %s" % lidos23
     assert "entregas" not in tres and "6 tarefas andaram" in tres.replace("\n"," "), "números do topo errados: %s" % tres
@@ -545,6 +552,7 @@ async def main():
     assert not aviso97, "depois do sim, o cartão da 97 ainda diz que a parte espera: %r" % aviso97
     assert "Uma parte espera você: Etapas 8 e 4." in pede90 and "Aprovar a parte" in pede90, "a janela da 90 não oferece o sim da parte: %r" % pede90
     assert i92 and "Traz 2 mudanças aprovadas pelo revisor: 2 de %s/%s." % (ONTEM[8:10], ONTEM[5:7]) in i92[0], "o cartão Aprovar não diz o que traz: %s" % i92
+    assert "Tela que muda: Números do mês." in i92[0] and "Sala" not in i92[0], "o cartão Aprovar não diz quais telas mudam: %s" % i92
     assert any("Tarefa de teste da Sala" in x and "Tarefa 99, esperando o seu sim." in x for x in itens), "sem registro, o cartão devia seguir com a linha de antes: %s" % itens
     await pg.click(".espera-item button:has-text('Aprovar')"); await pg.wait_for_timeout(800)
     aprov = await pg.evaluate("Object.values(window.__DB).some(r => (r.texto||'').startsWith('Aprovado pelo Vini: pedido de aprovação #1 '))")
@@ -621,13 +629,13 @@ async def main():
     pz = await ctx.new_page(); await pz.add_init_script(mock); await pz.add_init_script("window.__TRIG=%s;window.__FS['diario/registro.jsonl']=%s;" % (json.dumps(trig_viva), json.dumps(reg_viva)))
     await pz.clock.set_fixed_time(datetime.datetime.fromisoformat(HOJE+"T12:41:00-03:00")); await pz.goto(PAGINA+"#geral"); await pz.wait_for_timeout(1500)
     await pz.screenshot(path="/tmp/sala-parado.png",full_page=True)
-    er = await pz.inner_text("article.agente[aria-labelledby=ag-revisor] .estado"); assert er == "Parado desde 12:10", "linha aberta há mais de 30 minutos ainda aparece como: " + er
+    er = await pz.inner_text("article.agente[aria-labelledby=ag-revisor] .estado"); assert er == "Sem registro desde 12:10", "linha aberta há mais de 30 minutos ainda aparece como: " + er
     # Revisor (29/12): o selo mais longo do cartão cabe no celular, em uma linha, sem passar da largura
     for larg in (390, 320):
       await pz.set_viewport_size({"width":larg,"height":844}); await pz.wait_for_timeout(300)
       cab = await pz.evaluate("""() => { const a = document.querySelector('article.agente[aria-labelledby=ag-revisor]'), s = a.querySelector('.estado'), r = s.getBoundingClientRect(), c = a.getBoundingClientRect();
         return {larga: document.documentElement.scrollWidth > innerWidth, fora: r.right > c.right + 1 || r.left < c.left - 1, linhas: r.height > parseFloat(getComputedStyle(s).lineHeight || 20) * 1.6 + 8, txt: s.textContent}; }""")
-      assert not cab["larga"] and not cab["fora"] and not cab["linhas"], "selo Parado desde não cabe em %d px: %s" % (larg, cab)
+      assert not cab["larga"] and not cab["fora"] and not cab["linhas"], "selo Sem registro desde não cabe em %d px: %s" % (larg, cab)
       await pz.evaluate("document.querySelector('article.agente[aria-labelledby=ag-revisor]').scrollIntoView({block:'center'})"); await pz.screenshot(path="/tmp/sala-parado-%d.png" % larg)
     await pz.set_viewport_size({"width":1200,"height":900})
     await pz.clock.set_fixed_time(datetime.datetime.fromisoformat(HOJE+"T12:40:00-03:00")); await pz.reload(); await pz.wait_for_timeout(1500)
