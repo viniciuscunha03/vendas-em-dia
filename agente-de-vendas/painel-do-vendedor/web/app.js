@@ -240,8 +240,11 @@ window.addEventListener("hashchange", function () {
 function subirTorrada() {
   var t = document.getElementById("torrada"), pe = document.querySelector(".pe-fixo"), y = pe ? pe.getBoundingClientRect().top : -1;
   /* usuária de teste (30/12): o aviso cobria a fila "Confirmar depois / Confirmar só este" do campo aberto, grudada acima do pé */
-  var fila = document.querySelector(".rev.aberto > .rev-edita > .fila"), yf = fila ? fila.getBoundingClientRect().top : -1;
-  if (yf > window.innerHeight / 2 && yf < window.innerHeight && (y <= 0 || yf < y)) y = yf;
+  /* revisor (30/12): vários campos podem estar abertos; vale a fila mais alta entre as da metade de baixo da tela */
+  Array.prototype.forEach.call(document.querySelectorAll(".rev.aberto > .rev-edita > .fila"), function (fila) {
+    var yf = fila.getBoundingClientRect().top;
+    if (yf > window.innerHeight / 2 && yf < window.innerHeight && (y <= 0 || yf < y)) y = yf;
+  });
   t.style.bottom = y > 0 && y < window.innerHeight ? Math.round(window.innerHeight - y + 8) + "px" : "";
 }
 /* revisor (28/12): texto que aparece dentro da tela redesenhada nasce pronto e o leitor de tela não lê; ele é dito também

@@ -86,7 +86,10 @@ def rodar(b, largo, falhas):
             pg.wait_for_timeout(300)
     # com o aviso de campo gravado na tela, abrir outro campo: os botões dele não ficam atrás do aviso
     ultimo = [k for k in campos if pg.locator("[data-k=conf-%s]" % k).count()][-1]
-    primeiro = campos[0]
+    primeiro, segundo = campos[0], campos[1]
+    # revisor (30/12): um campo de cima fica aberto (a fila dele também é grudada) e o aviso não pode olhar só para ela
+    pg.locator("button.rev-ver[data-k=ver-%s]" % segundo).click()
+    pg.wait_for_timeout(300)
     pg.locator("button.rev-ver[data-k=ver-%s]" % primeiro).click()
     pg.wait_for_timeout(300)
     pg.locator("[data-k=conf-%s]" % primeiro).click()
