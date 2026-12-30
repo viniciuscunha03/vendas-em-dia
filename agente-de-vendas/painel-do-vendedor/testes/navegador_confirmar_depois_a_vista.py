@@ -5,7 +5,7 @@ No celular, ao abrir um campo da revisão da reunião que estava logo acima do p
 os botões "Confirmar depois" e "Confirmar só este" ficavam atrás do pé até ela rolar mais.
 Para cada campo: rola até ele ficar logo acima do pé, toca como o mouse e confere que os dois botões estão à vista
 e que o começo do campo aberto continua na tela.
-Usuária de teste (30/12): em Combinados o botão diz "Confirmar combinados", porque grava todos.
+Usuária de teste (30/12): em Combinados o botão diz "Confirmar todos", porque grava todos; em 360 px fica na mesma linha do Confirmar depois.
 Usuária de teste (30/12): com o aviso "Campo gravado / Desfazer" na tela, o campo aberto em seguida tem os botões à vista.
 Revisor (30/12): andando com Tab por cada campo aberto, nenhum campo com foco fica atrás da fila grudada ou do pé.
 
@@ -46,7 +46,7 @@ def rodar(b, largo, falhas):
     campos = pg.evaluate("[...document.querySelectorAll('.revisao li.rev:not(.gravado):not(.aberto) button.rev-ver')].map(b => b.dataset.k.slice(4))")
     conferidos = 0
     # usuária de teste (30/12): em Combinados o botão diz que grava todos os combinados
-    if pg.locator("[data-k=conf-combinados]").count() and pg.locator("[data-k=conf-combinados]").text_content().strip() != "Confirmar combinados":
+    if pg.locator("[data-k=conf-combinados]").count() and pg.locator("[data-k=conf-combinados]").text_content().strip() != "Confirmar todos":
         falhas.append("%s: o botão dos Combinados diz %r" % (nome, pg.locator("[data-k=conf-combinados]").text_content()))
     for k in campos:
         if not pg.locator("[data-k=pronto-%s]" % k).count():
@@ -117,12 +117,27 @@ def rodar(b, largo, falhas):
     c.close()
 
 
+def numa_linha_360(b, falhas):
+    """Revisor (30/12): em 360 px (muitos celulares Android), Confirmar depois e o botão dos Combinados na mesma linha."""
+    c = b.new_context(viewport={"width": 360, "height": 780}, has_touch=True, is_mobile=True, locale="pt-BR", timezone_id="America/Sao_Paulo")
+    pg = c.new_page()
+    abrir_revisao(pg, False)
+    if not pg.evaluate("document.querySelector('li.rev[data-campo=combinados]').classList.contains('aberto')"):
+        pg.locator("button.rev-ver[data-k=ver-combinados]").click()
+        pg.wait_for_timeout(300)
+    topos = pg.evaluate("['pronto-combinados', 'conf-combinados'].map(k => Math.round(document.querySelector('[data-k=' + k + ']').getBoundingClientRect().top))")
+    if abs(topos[0] - topos[1]) > 4:
+        falhas.append("360: Confirmar depois e o botão dos Combinados em linhas diferentes (%s)" % topos)
+    c.close()
+
+
 def main():
     falhas = []
     with sync_playwright() as p:
         b = p.chromium.launch()
         for largo in (False, True):
             rodar(b, largo, falhas)
+        numa_linha_360(b, falhas)
         b.close()
     if falhas:
         print("FALHOU:")
