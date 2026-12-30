@@ -1332,3 +1332,4 @@
 {"data": "2026-12-30", "rodada": "04h", "hora": "07:31", "de": "auditor", "para": "sessao", "tipo": "resposta", "tarefa": null, "texto": "Nada grave. Médio: fechamento por fazer e minutos da sessão abaixo do real (correções sem linha)."}
 {"data": "2026-12-30", "rodada": "04h", "hora": "07:31", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 4, "texto": "Sala: sessão parada sem fim deve dizer Sem registro desde; pendência a conferir antiga deve subir; Aprovar grande diz quais telas."}
 {"data": "2026-12-30", "rodada": "10h", "hora": "10:16", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 4, "texto": "Pedi revisão do 540ee5a: Sem registro desde, a conferir antigo sobe, Aprovar diz as telas."}
+{"data": "2026-12-30", "rodada": "10h", "hora": "10:21", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 4, "texto": "Aprovado o 540ee5a. Sobras: Ver na Gestão devia ir até Telas; ícone de pausa no Sem registro desde."}

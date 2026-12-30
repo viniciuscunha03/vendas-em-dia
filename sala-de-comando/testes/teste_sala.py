@@ -430,6 +430,12 @@ async def main():
     await q14.goto(PAGINA); await q14.wait_for_timeout(2500)
     esp14 = await q14.inner_text("#vista-geral")
     bts = await q14.evaluate("() => [...document.querySelectorAll('#vista-geral button')].map(x => x.textContent)")
+    # revisor (30/12): "Ver na Gestão" leva direto a Telas do produto, e não ao topo da Gestão
+    if "Ver na Gestão" in bts:
+      await q14.click("#vista-geral button:has-text('Ver na Gestão')"); await q14.wait_for_timeout(400)
+      topo_telas = await q14.evaluate("() => { const g = document.getElementById('g-telas'); return g && !document.getElementById('vista-gestao').hidden ? Math.round(g.getBoundingClientRect().top) : null; }")
+      assert topo_telas is not None and 0 <= topo_telas < 200, "Ver na Gestão não chegou em Telas: %s" % topo_telas
+      await q14.evaluate("location.hash='#geral'"); await q14.wait_for_timeout(400)
     await q14.evaluate("location.hash='#gestao'"); await q14.wait_for_timeout(400)
     if await q14.evaluate("() => { const x = document.getElementById('btnTelasAprov'); return !!x && x.getAttribute('aria-expanded') === 'false'; }"): await q14.click("#btnTelasAprov")
     sit14 = {n: s for n, s in await q14.evaluate("() => [...document.querySelectorAll('#vista-gestao .tela-it')].map(li => [li.querySelector('h3') ? li.querySelector('h3').textContent : '', li.innerText])")}
@@ -630,6 +636,8 @@ async def main():
     await pz.clock.set_fixed_time(datetime.datetime.fromisoformat(HOJE+"T12:41:00-03:00")); await pz.goto(PAGINA+"#geral"); await pz.wait_for_timeout(1500)
     await pz.screenshot(path="/tmp/sala-parado.png",full_page=True)
     er = await pz.inner_text("article.agente[aria-labelledby=ag-revisor] .estado"); assert er == "Sem registro desde 12:10", "linha aberta há mais de 30 minutos ainda aparece como: " + er
+    ic = await pz.evaluate("document.querySelector('article.agente[aria-labelledby=ag-revisor] .estado svg path').getAttribute('d')")
+    assert not str(ic).startswith("M9 6v12M15 6v12"), "Sem registro desde ainda usa o ícone de pausa"
     # Revisor (29/12): o selo mais longo do cartão cabe no celular, em uma linha, sem passar da largura
     for larg in (390, 320):
       await pz.set_viewport_size({"width":larg,"height":844}); await pz.wait_for_timeout(300)

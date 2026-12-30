@@ -955,7 +955,7 @@ function paradoHaMais30(hora){
 }
 /* Tarefa 4, etapa 39 (revisor, 28/12): quem anotou trabalho nesta rodada sem gravar etapas, para o topo dizer quem não gravou */
 function semEtapasNaRodada(){ return vivaAgora() ? DADOS.agentes.filter(a => a.temLinha && !(a.prog && a.prog.total)) : []; }
-function seloEstado(e){ if(e.id === "concluiu") return el("span", {class:"estado trabalhando sem-pulso"}, [icone("check"), e.texto || "Concluiu"]); const s = el("span", {class:"estado " + e.id}); if(e.id === "trabalhando") s.appendChild(el("span", {class:"pulso", "aria-hidden":"true"})); else s.appendChild(icone(e.id)); s.appendChild(document.createTextNode(e.texto)); return s; }
+function seloEstado(e){ if(e.id === "concluiu") return el("span", {class:"estado trabalhando sem-pulso"}, [icone("check"), e.texto || "Concluiu"]); const s = el("span", {class:"estado " + e.id}); if(e.id === "trabalhando") s.appendChild(el("span", {class:"pulso", "aria-hidden":"true"})); else s.appendChild(icone(/^Sem registro/.test(e.texto || "") ? "esperando" : e.id)); s.appendChild(document.createTextNode(e.texto)); return s; }  /* revisor (30/12): "Sem registro" não é pausa, leva o relógio */
 function seloTestes(t){ const nomes = {passando:"Testes passando", falhando:"Testes falhando", semrodar:"Testes sem rodar"}; const txt = t.total ? (t.estado === "falhando" ? "Falhando " + (t.total - t.ok) + " de " + t.total : "Passando " + t.ok + " de " + t.total) : nomes[t.estado]; return el("span", {class:"testes " + t.estado}, [icone(t.estado), txt]); }
 function barraAndamento(feitas, total, rotulo){
   /* Tarefa 4, etapa 17 (revisor, 17/12): sem etapas não há o que medir; "0%" parecia trabalho parado */
@@ -1157,7 +1157,7 @@ function vGeral(){
     el("div", {class:"txt"}, [el("strong", {text:it.titulo}), el("span", {text:it.sub})]),
     it.tipo === "aprovar" && !it.tarefa ? el("a", {class:"btn" + (i === 0 ? " primario" : ""), href:link(it.pr.html_url), target:"_blank", rel:"noopener", text:it.acao}) :
     el("button", {class:"btn" + (i === 0 ? " primario" : ""), type:"button", onclick:() => {
-      if(it.tipo === "aprovar") abrirTarefa(it.tarefa); else if(it.tipo === "doc") abrirDoc(it.doc[0], it.doc[1]); else if(it.tipo === "conferir") irPara("gestao");
+      if(it.tipo === "aprovar") abrirTarefa(it.tarefa); else if(it.tipo === "doc") abrirDoc(it.doc[0], it.doc[1]); else if(it.tipo === "conferir"){ irPara("gestao"); const g = document.getElementById("g-telas"); if(g) g.scrollIntoView({block:"start"}); }
       else { estado.ui.agenteConversa = it.agente; estado.ui.modo = "pedido"; estado.ui.tarefaPedido = it.tarefa; irPara("conversa"); } }, text:it.acao})
   ]))); sec.appendChild(l); }
   const s2 = el("div", {class:"secao"}, [el("div", {class:"titulo-linha"}, [el("h2", {text:"Agentes"})])]);
