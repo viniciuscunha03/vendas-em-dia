@@ -150,3 +150,4 @@ Ritmo combinado (desde 11/12): uma sessão de construção das 4h03 às 7h45, o 
 ## 30/12, 13h26: sessões pausadas pelo Vini
 
 - Madrugada, manhã e sob demanda desligadas. Últimas rodadas: madrugada e manhã de 30/12. Para voltar: religar pela caixa Gerente da Sala ou pedir ao gerente.
+- 30/12, 13h29: Vini mandou tirar Gmail e Google Agenda. Feito: proibição no texto das sessões da madrugada e da manhã (a sob demanda já tinha) e bloqueio no .claude/settings.json do homologacao. Os conectores seguem ligados às tarefas agendadas na plataforma: só o Vini tira, nas configurações de cada tarefa.
