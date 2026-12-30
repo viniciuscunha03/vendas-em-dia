@@ -2,6 +2,8 @@
 
 Última atualização: 30/12/2026, no fechamento da sessão das 10h (às 11h45). A próxima sessão reescreve este arquivo inteiro no fim, em no máximo uma página.
 
+Sessões pausadas pelo Vini em 30/12 às 13h26: madrugada, manhã e sob demanda desligadas até ele dizer que voltam.
+
 ## Esperando o Vini (aprovar ou devolver na Sala)
 
 - Da sessão das 10h de 30/12 (aprovados pelo revisor):
