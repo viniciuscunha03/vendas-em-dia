@@ -146,3 +146,7 @@ Ritmo combinado (desde 11/12): uma sessão de construção das 4h03 às 7h45, o 
 - Usuária de teste: média 3,6 em 8 notas (11/12: 3,8). Telas ainda pedem procura.
 - Falha: aprovações do revisor anotadas só no fechamento e sem minutos. Ajuste feito na skill sessao-de-construcao: anotar na hora, com início e fim.
 - Esperando o Vini: 16 (sobras), 10 (inteira), 11 (etapas 1 e 2), 4 (Sala).
+
+## 30/12, 13h26: sessões pausadas pelo Vini
+
+- Madrugada, manhã e sob demanda desligadas. Últimas rodadas: madrugada e manhã de 30/12. Para voltar: religar pela caixa Gerente da Sala ou pedir ao gerente.
