@@ -321,17 +321,25 @@ function avisoPessoal(controle, frase) {
   if (controle.value.trim()) setTimeout(conferir, 0);
   return nota;
 }
-/* o elemento fica à vista acima do pé fixo e das abas de baixo, que no celular somam mais que o scroll-padding da página */
-function acimaDoPe(elemento) {
-  elemento.scrollIntoView({ block: "nearest" });
+/* o elemento fica à vista acima do pé fixo e das abas de baixo, que no celular somam mais que o scroll-padding da página,
+   e acima da fila de botões grudada do campo aberto da reunião (30/12). Com manterTopo (campo que acabou de abrir),
+   rola só até onde o começo do elemento continua abaixo do topo fixo */
+function acimaDoPe(elemento, manterTopo) {
+  if (!manterTopo) elemento.scrollIntoView({ block: "nearest" });
   var limite = window.innerHeight;
-  Array.prototype.forEach.call(document.querySelectorAll(".pe-fixo, .abas"), function (e) {
+  Array.prototype.forEach.call(document.querySelectorAll(".pe-fixo, .abas, .rev.aberto > .rev-edita > .fila"), function (e) {
+    if (elemento.contains(e)) return;
     var r = e.getBoundingClientRect();
     var pos = getComputedStyle(e).position;
     if (e.offsetHeight && (pos === "fixed" || pos === "sticky") && r.top > window.innerHeight / 2) limite = Math.min(limite, r.top);
   });
-  var falta = elemento.getBoundingClientRect().bottom - (limite - 8);
-  if (falta > 0) window.scrollBy(0, falta);
+  var caixa = elemento.getBoundingClientRect(), falta = caixa.bottom - (limite - 8);
+  if (manterTopo) {
+    var topo = document.querySelector(".topo"), cima = (topo ? Math.max(0, topo.getBoundingClientRect().bottom) : 0) + 8;
+    falta = caixa.top < cima ? caixa.top - cima : Math.min(falta, caixa.top - cima);
+    if (falta < 0 && caixa.top >= cima) falta = 0;
+  }
+  if (falta) window.scrollBy(0, falta);
 }
 var PESSOAL_SAI = "Este campo tem uma parte pessoal. Ela sai ao gravar: o painel não guarda dado sensível.";
 var PESSOAL_TIRE = "Este texto tem uma parte pessoal. Tire antes de gravar: o painel não guarda dado sensível.";
@@ -3321,7 +3329,9 @@ TELAS.pos = function (args) {
         li.classList.toggle("aberto", abrir);
         ver.setAttribute("aria-expanded", abrir ? "true" : "false");
         edita.hidden = !abrir; lista.hidden = abrir; if (abrir) mudou.hidden = true;
-        if (abrir) { var f = edita.querySelector("textarea, input, select"); if (f) f.focus(); }
+        if (abrir) { var f = edita.querySelector("textarea, input, select"); if (f) f.focus({ preventScroll: true });
+          /* usuária de teste (29/12): no celular, "Confirmar depois" e "Confirmar só este" ficavam atrás do pé fixo */
+          acimaDoPe(li, true); }
         else { POS.salvar(); mostrar(); ver.focus(); }
       }
       abrirCampo[k] = function () { if (edita.hidden) alternar(true); };
@@ -3466,6 +3476,14 @@ TELAS.pos = function (args) {
       ])
     ]);
     mostrarFalta();
+    /* a altura do pé fixo (que muda com o "Falta preencher") vai para --pe-ocupa, onde a fila do campo aberto gruda */
+    var peFixo = principal.querySelector(".pe-fixo"), obsPe = window.ResizeObserver ? new ResizeObserver(medirPe) : null;
+    function medirPe() {
+      if (!peFixo.isConnected) { if (obsPe && document.querySelector(".pe-fixo") !== peFixo) obsPe.disconnect(); return; }
+      var b = parseFloat(getComputedStyle(peFixo).bottom) || 0;
+      document.documentElement.style.setProperty("--pe-ocupa", Math.ceil(peFixo.offsetHeight + b) + "px");
+    }
+    if (obsPe) obsPe.observe(peFixo);
     /* usuária de teste (11/12, 14h35): a pergunta da data ficava escondida nos combinados fechados; combinado sem data
        já abre os combinados e o pé já diz o que falta, antes do primeiro toque */
     if (!naoBate && todos.indexOf("combinados") >= 0 && POS.combs.some(semData)) { abrirCampo.combinados(); mostrarFalta(); }

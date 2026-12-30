@@ -505,7 +505,7 @@ body.arrasto{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .origem-caixa[aria-expanded="true"]{align-items:flex-start;padding:var(--e3)}
 .origem-caixa[aria-expanded="true"] .txt{white-space:normal}
 .origem-caixa b{font-weight:var(--p-forte)}
-.revisao{background:var(--papel);border-radius:var(--raio);overflow:hidden}
+.revisao{background:var(--papel);border-radius:var(--raio);overflow:hidden;overflow:clip}
 .rev + .rev{box-shadow:inset 0 1px 0 var(--traco)}
 .rev-ver{display:grid;grid-template-columns:1fr auto;gap:2px var(--e3);width:100%;padding:var(--e3) var(--e3) var(--e3) var(--e4);min-height:56px;text-align:left;align-items:start}
 .rev-ver > .rev-rot,.rev-ver > .rev-val,.rev-ver > .nota{grid-column:1}
@@ -520,6 +520,8 @@ body.arrasto{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .rev-edita{display:grid;gap:var(--e2);padding:var(--e2) var(--e4) var(--e3);animation:abre var(--medio) ease-out}
 @keyframes abre{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .rev-edita .fila{justify-content:space-between}
+/* usuária de teste (29/12): campo aberto mais alto que a tela (Combinados) deixava os botões atrás do pé fixo; a fila fica grudada logo acima dele */
+.rev.aberto > .rev-edita > .fila{position:sticky;bottom:var(--pe-ocupa,0px);z-index:14;background:var(--papel);margin:0 calc(-1 * var(--e4));padding:var(--e2) var(--e4)}
 .rev.gravado .rev-ver{cursor:default}
 .rev.gravado .rev-val{color:var(--suave)}
 .combinado{display:grid;grid-template-columns:1fr;gap:6px;padding:var(--e2) 0;border-top:1px solid var(--traco)}

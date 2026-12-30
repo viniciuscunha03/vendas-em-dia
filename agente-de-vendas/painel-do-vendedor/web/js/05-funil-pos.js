@@ -494,7 +494,9 @@ TELAS.pos = function (args) {
         li.classList.toggle("aberto", abrir);
         ver.setAttribute("aria-expanded", abrir ? "true" : "false");
         edita.hidden = !abrir; lista.hidden = abrir; if (abrir) mudou.hidden = true;
-        if (abrir) { var f = edita.querySelector("textarea, input, select"); if (f) f.focus(); }
+        if (abrir) { var f = edita.querySelector("textarea, input, select"); if (f) f.focus({ preventScroll: true });
+          /* usuária de teste (29/12): no celular, "Confirmar depois" e "Confirmar só este" ficavam atrás do pé fixo */
+          acimaDoPe(li, true); }
         else { POS.salvar(); mostrar(); ver.focus(); }
       }
       abrirCampo[k] = function () { if (edita.hidden) alternar(true); };
@@ -639,6 +641,14 @@ TELAS.pos = function (args) {
       ])
     ]);
     mostrarFalta();
+    /* a altura do pé fixo (que muda com o "Falta preencher") vai para --pe-ocupa, onde a fila do campo aberto gruda */
+    var peFixo = principal.querySelector(".pe-fixo"), obsPe = window.ResizeObserver ? new ResizeObserver(medirPe) : null;
+    function medirPe() {
+      if (!peFixo.isConnected) { if (obsPe && document.querySelector(".pe-fixo") !== peFixo) obsPe.disconnect(); return; }
+      var b = parseFloat(getComputedStyle(peFixo).bottom) || 0;
+      document.documentElement.style.setProperty("--pe-ocupa", Math.ceil(peFixo.offsetHeight + b) + "px");
+    }
+    if (obsPe) obsPe.observe(peFixo);
     /* usuária de teste (11/12, 14h35): a pergunta da data ficava escondida nos combinados fechados; combinado sem data
        já abre os combinados e o pé já diz o que falta, antes do primeiro toque */
     if (!naoBate && todos.indexOf("combinados") >= 0 && POS.combs.some(semData)) { abrirCampo.combinados(); mostrarFalta(); }
