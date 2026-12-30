@@ -496,7 +496,8 @@ TELAS.pos = function (args) {
         edita.hidden = !abrir; lista.hidden = abrir; if (abrir) mudou.hidden = true;
         if (abrir) { var f = edita.querySelector("textarea, input, select"); if (f) f.focus({ preventScroll: true });
           /* usuária de teste (29/12): no celular, "Confirmar depois" e "Confirmar só este" ficavam atrás do pé fixo */
-          acimaDoPe(li, true); }
+          acimaDoPe(li, true);
+          var torr = document.getElementById("torrada"); if (torr && !torr.hidden) subirTorrada(); }
         else { POS.salvar(); mostrar(); ver.focus(); }
       }
       abrirCampo[k] = function () { if (edita.hidden) alternar(true); };

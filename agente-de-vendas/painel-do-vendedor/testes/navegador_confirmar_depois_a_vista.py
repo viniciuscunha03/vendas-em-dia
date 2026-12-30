@@ -5,6 +5,7 @@ No celular, ao abrir um campo da revisão da reunião que estava logo acima do p
 os botões "Confirmar depois" e "Confirmar só este" ficavam atrás do pé até ela rolar mais.
 Para cada campo: rola até ele ficar logo acima do pé, toca como o mouse e confere que os dois botões estão à vista
 e que o começo do campo aberto continua na tela.
+Usuária de teste (30/12): com o aviso "Campo gravado / Desfazer" na tela, o campo aberto em seguida tem os botões à vista.
 Revisor (30/12): andando com Tab por cada campo aberto, nenhum campo com foco fica atrás da fila grudada ou do pé.
 
 Uso: python3 testes/navegador_confirmar_depois_a_vista.py
@@ -83,6 +84,22 @@ def rodar(b, largo, falhas):
         if pg.locator("[data-k=pronto-%s]" % k).is_visible():
             pg.locator("[data-k=pronto-%s]" % k).click()
             pg.wait_for_timeout(300)
+    # com o aviso de campo gravado na tela, abrir outro campo: os botões dele não ficam atrás do aviso
+    ultimo = [k for k in campos if pg.locator("[data-k=conf-%s]" % k).count()][-1]
+    primeiro = campos[0]
+    pg.locator("button.rev-ver[data-k=ver-%s]" % primeiro).click()
+    pg.wait_for_timeout(300)
+    pg.locator("[data-k=conf-%s]" % primeiro).click()
+    pg.wait_for_selector("#torrada:not([hidden])", timeout=5000)
+    pg.evaluate("""k => { var v = document.querySelector('button.rev-ver[data-k=ver-' + k + ']'), pe = document.querySelector('.pe-fixo');
+      window.scrollBy(0, v.getBoundingClientRect().bottom - (pe.getBoundingClientRect().top - 8)); }""", ultimo)
+    pg.wait_for_timeout(150)
+    tocar_como_mouse(pg, "button.rev-ver[data-k=ver-%s]" % ultimo)
+    if pg.locator("#torrada").is_hidden():
+        falhas.append("%s: o aviso sumiu antes da conferência" % nome)
+    for bt in ("pronto-" + ultimo, "conf-" + ultimo):
+        if not a_vista(pg, "[data-k=%s]" % bt):
+            falhas.append("%s: com o aviso de gravado na tela, o botão %s ficou coberto" % (nome, bt))
     if not focos:
         falhas.append("%s: o Tab não passou por nenhum campo aberto" % nome)
     if not conferidos:
