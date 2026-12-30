@@ -72,12 +72,14 @@ async def main():
         await pg.evaluate("SALA_TESTE.gravarRecado('sessao','Teste novo')")
         novo = [v for v in (await pg.evaluate("window.__DB")).values() if v["texto"] == "Teste novo"][0]
         assert novo["projeto"] == "financeiro", novo
-        # Voltar ao Vendas em Dia pelo botão
+        # Voltar ao Vendas em Dia pelo botão.
+        # 30/12: a causa da falha de 1 em 3 era a escolha gravada no navegador se perder no recarregar.
+        # Aqui a gravação some de propósito: a troca tem de vir pelo endereço da página.
+        await pg.evaluate("(()=>{const s=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k!=='sala-projeto')s.call(this,k,v);};})()")
         await pg.click('.projetos button[data-projeto="vendas"]')
-        # 28/12: com 1,5 s fixo, falhou uma vez com a máquina ocupada; espera a troca de verdade (até 10 s)
-        await pg.wait_for_function("localStorage.getItem('sala-projeto') === 'vendas'", timeout=10000)
-        await pg.wait_for_timeout(300)
+        await pg.wait_for_function("document.getElementById('marcaProjeto') && document.getElementById('marcaProjeto').textContent === 'Vendas em Dia'", timeout=10000)
         assert await pg.evaluate("localStorage.getItem('sala-projeto')") == "vendas"
+        assert "projeto=" not in await pg.evaluate("location.hash"), "o endereço ficou com a troca"
         # Sem escolha guardada, abre no Vendas em Dia e lê só o repositório dele
         pv, erros_v = await abrir(b, None)
         repos_v = set(await pv.evaluate("window.__REPOS"))
