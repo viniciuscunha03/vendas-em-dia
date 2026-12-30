@@ -1328,3 +1328,4 @@
 {"data": "2026-12-30", "rodada": "04h", "hora": "07:05", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 14, "texto": "Devolvi o 36ca8ef: falta a usuária testar Confirmar todos perto do Confirmar tudo; leitor de tela deve ouvir o texto da tela."}
 {"data": "2026-12-30", "rodada": "04h", "hora": "07:15", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "tarefa": 14, "texto": "Confirmar todos não confundiu com o do pé; nota 4. Depois de gravar, não vejo a data nova."}
 {"data": "2026-12-30", "rodada": "04h", "hora": "07:15", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 14, "texto": "Corrigido: leitor de tela ouve Confirmar todos os combinados; a usuária não confundiu (nota 4)."}
+{"data": "2026-12-30", "rodada": "04h", "hora": "07:17", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 14, "texto": "Aprovado o e8ddcad (com 36ca8ef e 2c08752): botão Confirmar todos; sobras vão para a lista."}
