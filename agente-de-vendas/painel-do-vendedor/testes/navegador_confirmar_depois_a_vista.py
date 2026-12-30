@@ -5,6 +5,7 @@ No celular, ao abrir um campo da revisão da reunião que estava logo acima do p
 os botões "Confirmar depois" e "Confirmar só este" ficavam atrás do pé até ela rolar mais.
 Para cada campo: rola até ele ficar logo acima do pé, toca como o mouse e confere que os dois botões estão à vista
 e que o começo do campo aberto continua na tela.
+Revisor (30/12): andando com Tab por cada campo aberto, nenhum campo com foco fica atrás da fila grudada ou do pé.
 
 Uso: python3 testes/navegador_confirmar_depois_a_vista.py
 """
@@ -59,11 +60,36 @@ def rodar(b, largo, falhas):
         if not topo:
             falhas.append("%s: ao abrir %s, o começo do campo saiu da tela" % (nome, k))
         tocar_como_mouse(pg, "[data-k=pronto-%s]" % k)
+    # pelo teclado: Tab por cada campo aberto; o que recebe o foco não pode ficar coberto
+    focos = 0
+    for k in campos:
+        if not pg.locator("button.rev-ver[data-k=ver-%s]" % k).count():
+            continue
+        if not pg.evaluate("k => document.querySelector('li.rev[data-campo=' + k + ']').classList.contains('aberto')", k):
+            pg.locator("button.rev-ver[data-k=ver-%s]" % k).click()  # aqui o que se confere é o Tab, não o jeito de abrir
+            pg.wait_for_timeout(300)
+        for _ in range(60):
+            pg.keyboard.press("Tab")
+            pg.wait_for_timeout(40)
+            r = pg.evaluate("""k => { const a = document.activeElement, li = document.querySelector('li.rev[data-campo=' + k + ']');
+              if (!li || !li.contains(a)) return null; const q = a.getBoundingClientRect();
+              const e = document.elementFromPoint(q.x + q.width / 2, q.y + Math.min(q.height / 2, 12));
+              return [a.tagName + (a.dataset.k ? ':' + a.dataset.k : ''), !!e && (e === a || a.contains(e))]; }""", k)
+            if r is None:
+                break
+            focos += 1
+            if not r[1]:
+                falhas.append("%s: com Tab em %s, %s ficou coberto" % (nome, k, r[0]))
+        if pg.locator("[data-k=pronto-%s]" % k).is_visible():
+            pg.locator("[data-k=pronto-%s]" % k).click()
+            pg.wait_for_timeout(300)
+    if not focos:
+        falhas.append("%s: o Tab não passou por nenhum campo aberto" % nome)
     if not conferidos:
         falhas.append("%s: nenhum campo com Confirmar depois para conferir" % nome)
     if erros:
         falhas.append("%s: erros no console: %s" % (nome, erros))
-    print("%s: %d campos conferidos (%s)" % (nome, conferidos, ", ".join(campos)))
+    print("%s: %d campos conferidos (%s), %d focos com Tab" % (nome, conferidos, ", ".join(campos), focos))
     c.close()
 
 

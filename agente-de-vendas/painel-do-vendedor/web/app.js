@@ -3451,7 +3451,14 @@ TELAS.pos = function (args) {
     }
     if (!POS.inicial) POS.inicial = JSON.stringify(valores());
     mostrarDepois.forEach(function (f) { f(); }); /* todos os campos já existem: a prévia sai do valor atual */
-    var principal = el("main", { "class": "pos-main", on: { input: mostrarFalta, change: mostrarFalta } }, [
+    /* revisor (30/12): andando com Tab, o campo que recebe o foco fica acima da fila grudada e do pé fixo. Só foco de
+       teclado (:focus-visible): no toque, rolar no meio do toque fazia o dedo soltar em outro lugar */
+    function focoAVista(ev) {
+      var a = ev.target, teclado = true;
+      try { teclado = a.matches(":focus-visible"); } catch (e) { /* navegador sem :focus-visible: segue como teclado */ }
+      if (teclado && a.closest && !a.closest(".pe-fixo, .abas")) acimaDoPe(a);
+    }
+    var principal = el("main", { "class": "pos-main", on: { input: mostrarFalta, change: mostrarFalta, focusin: focoAVista } }, [
       origem,
       blocoConferencia(id, s ? r.conferencia : null, r.transcricao_origem),
       r.transcricao ? link([icone("transcricao", 18), "Ler a conversa inteira"], "#/reunioes/" + id + "/leitura", { "class": "ligacao ler-tudo", k: "pos-ler",

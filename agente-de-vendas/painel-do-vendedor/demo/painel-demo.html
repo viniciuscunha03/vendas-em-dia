@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-H0sAKDqS0oI6R131pOBvoSmpXVXRYXQL05fs5wXnov0='; style-src 'sha256-wKFWOpZRXILPnfVUH/nGC9YW3O7WubZ873IF8rbKdOg='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1GVgzgfMwcf/5Ud1a6e0v9SA5U6qvVOv7Ykb9WriAZs='; style-src 'sha256-wKFWOpZRXILPnfVUH/nGC9YW3O7WubZ873IF8rbKdOg='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -8473,7 +8473,14 @@ TELAS.pos = function (args) {
     }
     if (!POS.inicial) POS.inicial = JSON.stringify(valores());
     mostrarDepois.forEach(function (f) { f(); }); /* todos os campos já existem: a prévia sai do valor atual */
-    var principal = el("main", { "class": "pos-main", on: { input: mostrarFalta, change: mostrarFalta } }, [
+    /* revisor (30/12): andando com Tab, o campo que recebe o foco fica acima da fila grudada e do pé fixo. Só foco de
+       teclado (:focus-visible): no toque, rolar no meio do toque fazia o dedo soltar em outro lugar */
+    function focoAVista(ev) {
+      var a = ev.target, teclado = true;
+      try { teclado = a.matches(":focus-visible"); } catch (e) { /* navegador sem :focus-visible: segue como teclado */ }
+      if (teclado && a.closest && !a.closest(".pe-fixo, .abas")) acimaDoPe(a);
+    }
+    var principal = el("main", { "class": "pos-main", on: { input: mostrarFalta, change: mostrarFalta, focusin: focoAVista } }, [
       origem,
       blocoConferencia(id, s ? r.conferencia : null, r.transcricao_origem),
       r.transcricao ? link([icone("transcricao", 18), "Ler a conversa inteira"], "#/reunioes/" + id + "/leitura", { "class": "ligacao ler-tudo", k: "pos-ler",
