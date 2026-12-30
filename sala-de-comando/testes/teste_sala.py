@@ -698,6 +698,26 @@ async def main():
     assert await p35.evaluate("window.__DIR") == "desc" and "Recado numero 309" in rec35 and "Recado numero 0\n" not in rec35, "a Sala não leu os recados mais novos"
     assert rec35.index("Recado numero 308") < rec35.index("Recado numero 309"), "recados fora da ordem do dia"
     await ctx35.close()
+    # revisor (29/12), sessão de 30/12: conversa que cita commit fora do homologacao ganha aviso; aprovação do revisor sem tarefa ganha marca.
+    # Com a lista de commits falhando, não há como saber: nenhum aviso.
+    conv_c = '\n'.join(json.dumps(x) for x in [
+      {"data":HOJE,"rodada":"4h","hora":"04:10","de":"sessao","para":"revisor","tipo":"pedido","tarefa":4,"texto":"Pedi revisão do abc1234 e do 7b15494."},
+      {"data":HOJE,"rodada":"4h","hora":"04:11","de":"revisor","para":"sessao","tipo":"resposta","texto":"Aprovei as duas entregas."},
+      {"data":HOJE,"rodada":"4h","hora":"04:12","de":"revisor","para":"sessao","tipo":"resposta","tarefa":4,"texto":"Aprovado o abc1234, com decade sem número."}])
+    for nome, extra, n_aviso in (("lista lida", "window.__SEMANA=[{sha:'abc1234'+'0'.repeat(33),commit:{committer:{date:%s}}}];" % json.dumps(HOJE + "T04:05:00-03:00"), 1),
+                                 ("lista falhou", "window.__LISTA_FALHA=true;", 0)):
+      cc=await b.new_page(viewport={"width":390,"height":844}); erros_c=[]; cc.on("pageerror", lambda e: erros_c.append(str(e)))
+      await cc.add_init_script(mock); await cc.add_init_script(extra + "window.__FS['diario/conversas.jsonl']=%s;" % json.dumps(conv_c))
+      await cc.goto(PAGINA + "#bastidores"); await cc.wait_for_timeout(2500)
+      av = await cc.evaluate("[...document.querySelectorAll('#vista-bastidores .bast-lista li')].map(li => [li.querySelector('p').textContent, [...li.querySelectorAll('.aviso-m')].map(x => x.textContent)])")
+      larga = await cc.evaluate("document.documentElement.scrollWidth > innerWidth")
+      if n_aviso: await cc.screenshot(path="/tmp/sala-bastidores-avisos.png", full_page=True)
+      await cc.close(); print("avisos de commit (%s):" % nome, av)
+      assert not erros_c and not larga, (erros_c, larga)
+      ped = [a for p_, a in av if p_.startswith("Pedi revisão")][0]
+      assert [a for a in ped if "commit" in a] == (["O commit 7b15494 não está no homologacao."] if n_aviso else []), "%s: %s" % (nome, ped)
+      assert [a for p_, a in av if p_.startswith("Aprovado o abc1234")][0] == [], "aviso indevido (commit conhecido, palavra sem número ou com tarefa): %s" % av
+      assert [a for p_, a in av if p_.startswith("Aprovei as duas")][0] == ["Sem número de tarefa"], "aprovação sem tarefa sem marca: %s" % av
     agora_txt = await pg.evaluate("[...document.querySelectorAll('.agora-txt')].map(x=>x.textContent).join(' | ')"); print("agora:", agora_txt)
     assert "Desenhando o modulo Agenda" in agora_txt, "o agora do agente nao apareceu"
     print("tarefas:", await pg.evaluate("document.querySelectorAll('.agente .tarefa-atual')[0].textContent"));print("faixa:", await pg.inner_text("#faixaTxt")); print("erros:",erros)

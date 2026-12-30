@@ -308,6 +308,8 @@ label.rot{display:block;font-size:var(--t2);font-weight:600;margin-bottom:6px}
 .bast-lista .msg{max-width:min(640px,100%)}
 .bast-lista .msg.forte{box-shadow:inset 3px 0 0 var(--trava)}
 .tipo-m{font-weight:700;color:var(--tinta)}
+.aviso-m{font-weight:600;color:var(--espera)}
+p.aviso-m{margin:6px 0 0;font-size:var(--t1)}
 .barra .nav-item span{max-width:100%;text-align:center;white-space:nowrap}
 @media (max-width:359px){.barra{padding-left:0;padding-right:0}.barra .nav-item{font-size:11px;letter-spacing:-.02em}}
 .dia{background:var(--superficie);border-radius:var(--raio);box-shadow:var(--sombra);margin-bottom:12px;overflow:hidden}
@@ -1751,6 +1753,16 @@ function vGestao(){
 /* ===================== BASTIDORES: pedidos e respostas entre os agentes (diario/conversas.jsonl) ===================== */
 const TIPOS_CONV = {pedido:"Pedido", resposta:"Resposta", devolucao:"Devolução", discordancia:"Discordância", decisao:"Decisão", aviso:"Aviso"};
 const FILTROS_BAST = [["todos","Tudo"],["discordancia","Discordâncias"],["devolucao","Devoluções"],["decisao","Decisões"]];
+/* revisor (29/12): conversa que cita um commit que não está no homologacao ganha aviso. Só com a lista da semana inteira
+   lida, e não no dia mais antigo dos 7 (o commit citado pode ser de antes da semana). */
+function commitsForaDoRamo(c){
+  const x = DADOS.arqLeitura; if(!x || x.falhou || x.cortou || !Array.isArray(x.shas) || !c || c.data === ultimos7()[0]) return [];
+  const conhecidos = x.shas.concat((DADOS.commits || []).map(k => k && k.sha).filter(Boolean));
+  const citados = [...new Set(String(c.texto || "").match(/\b[0-9a-f]{7,40}\b/g) || [])].filter(h => /[0-9]/.test(h) && /[a-f]/.test(h));
+  return citados.filter(h => !conhecidos.some(sha => sha.startsWith(h)));
+}
+/* auditor (29/12): aprovação do revisor sem número de tarefa não diz o que foi aprovado */
+function aprovacaoSemTarefa(c){ return !!c && c.de === "revisor" && !c.tarefa && tipoConversa(c) === "resposta" && /\baprov/i.test(String(c.texto || "")); }
 function vBastidores(){
   const v = document.getElementById("vista-bastidores"); v.textContent = "";
   v.appendChild(cabeca("bastidores", "Equipe", "O que os agentes pedem, respondem e decidem entre si. Mais novo em cima."));
@@ -1769,8 +1781,10 @@ function vBastidores(){
       const tipo = tipoConversa(c), forte = tipo === "discordancia" || tipo === "devolucao";
       ol.appendChild(el("li", {class:"msg agente-m" + (forte ? " forte" : "")}, [
         el("div", {class:"de"}, [ponto(c.de), el("span", {class:"tipo-m", text: TIPOS_CONV[tipo] || "Aviso"}), el("span", {text: nomeDe(c.de) + (c.para ? " para " + nomeDe(c.para) : "")}),
-          el("span", {class:"num", text: c.hora || ""}), c.tarefa ? el("span", {text:"Tarefa " + c.tarefa}) : null]),
-        el("p", {text: c.texto})]));
+          el("span", {class:"num", text: c.hora || ""}), c.tarefa ? el("span", {text:"Tarefa " + c.tarefa}) : null,
+          aprovacaoSemTarefa(c) ? el("span", {class:"aviso-m", text:"Sem número de tarefa"}) : null]),
+        el("p", {text: c.texto}),
+        ...commitsForaDoRamo(c).map(h => el("p", {class:"aviso-m", text:"O commit " + h + " não está no homologacao."}))]));
     });
     v.appendChild(ol);
   });
@@ -1964,7 +1978,7 @@ async function lerArquivosDosCommits(guardados){
     }catch(e){ /* sem a ferramenta ou sem resposta: a tela segue só pelo registro, e tenta de novo na próxima leitura */ } }));
   }
   /* revisor (22/12): o aviso diz quantos desta leitura tiveram os arquivos lidos, de quantos, e se a semana tem mais */
-  return {arq: fora, leitura: {cortou: !!cortou, falhou: !!falhou, total: lista.length, lidos: lista.filter(c => fora[c.sha]).length}};
+  return {arq: fora, leitura: {cortou: !!cortou, falhou: !!falhou, total: lista.length, lidos: lista.filter(c => fora[c.sha]).length, shas: lista.map(c => c && c.sha).filter(Boolean)}};
 }
 async function lerCommits(){ try{ const d = dados(await chamar("github", "list_commits", {owner:DONO, repo:REPO, sha:RAMO, perPage:12, fields:["sha","html_url","commit"]})); return Array.isArray(d) ? d : (d && (d.commits || d.items || d.data)) || []; }catch(e){ return []; } }
 async function lerRodadas(){ try{ const j = dados(await chamar("Claude Code Remote", "list_triggers", {limit:50, include_completed:true})) || {}; return (Array.isArray(j) ? j : (j.data || j.triggers || [])).filter(r => String(r.name || "").startsWith(PROJ.nome) && (r.enabled || r.last_run)).sort((a,b) => String(a.next_run_at).localeCompare(String(b.next_run_at))); }catch(e){ return []; } }

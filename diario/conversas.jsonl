@@ -1307,3 +1307,4 @@
 {"data": "2026-12-30", "rodada": "04h", "hora": "04:14", "de": "revisor", "para": "sessao", "tipo": "devolucao", "tarefa": 4, "texto": "Devolvi o 55485e8: projeto=constructor no endereço quebra a Sala e fica gravado."}
 {"data": "2026-12-30", "rodada": "04h", "hora": "04:17", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 4, "texto": "Corrigido: só nomes de sistema de verdade valem, no endereço e no guardado; teste novo com constructor."}
 {"data": "2026-12-30", "rodada": "04h", "hora": "04:20", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 4, "texto": "Aprovado o 7b15494 (com 55485e8): troca de sistema estável e nomes estranhos ignorados."}
+{"data": "2026-12-30", "rodada": "04h", "hora": "04:27", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 4, "texto": "Pedi revisão: na Equipe, aviso de commit fora do homologacao e marca de aprovação sem tarefa."}
