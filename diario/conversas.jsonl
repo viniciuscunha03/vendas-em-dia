@@ -1335,3 +1335,7 @@
 {"data": "2026-12-30", "rodada": "10h", "hora": "10:21", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 4, "texto": "Aprovado o 540ee5a. Sobras: Ver na Gestão devia ir até Telas; ícone de pausa no Sem registro desde."}
 {"data": "2026-12-30", "rodada": "10h", "hora": "10:25", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 4, "texto": "Corrigido no a72b58e: Ver na Gestão vai até Telas; relógio no Sem registro desde."}
 {"data": "2026-12-30", "rodada": "10h", "hora": "10:28", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 4, "texto": "Aprovado o a72b58e."}
+{"data": "2026-12-30", "rodada": "10h", "hora": "10:59", "de": "sessao", "para": "revisor", "tipo": "pedido", "tarefa": 14, "texto": "Pedi revisão do cd1cabf: combinados gravados mostram o prazo de cada um."}
+{"data": "2026-12-30", "rodada": "10h", "hora": "10:59", "de": "sessao", "para": "usuario-de-teste", "tipo": "pedido", "tarefa": 14, "texto": "Mude a data de um combinado, confirme e diga se vê a data nova."}
+{"data": "2026-12-30", "rodada": "10h", "hora": "11:39", "de": "usuario-de-teste", "para": "sessao", "tipo": "resposta", "tarefa": 14, "texto": "Vi a data nova na lista gravada; nota 3 e 4. O aviso fala de 8/12 e não da data que mudei."}
+{"data": "2026-12-30", "rodada": "10h", "hora": "11:39", "de": "revisor", "para": "sessao", "tipo": "resposta", "tarefa": 14, "texto": "Aprovado o cd1cabf. Sobras: texto cortado com reticências e 5 combinados repetido acima da lista."}
