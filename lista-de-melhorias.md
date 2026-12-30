@@ -218,6 +218,9 @@ Aprovadas pelo Vini em 08/12, às 14h20, na ordem da proposta (`descoberta/2026-
   39. Linha do registro sem etapas: o cartão do agente diz "sem etapas gravadas" no lugar da barra vazia, e o topo diz quem não gravou (sugestão do revisor na supervisão de 28/12) (feito 29/12, 46cb138, esperando o Vini)
   40. "Trabalhando" só quando a última linha do agente tem menos de 30 minutos; depois, "Parado desde HH:MM" (sugestão do revisor, 28/12) (feito 29/12, 46cb138, esperando o Vini)
   41. Devolução escrita dentro de uma linha de resposta ("Aprovei X; devolvi Y") também conta nas Devoluções (sugestão do revisor, 28/12) (feito 29/12, ebb159c, esperando o Vini)
+  44. Sessão com linha aberta e sem anotação nova há mais de 30 minutos diz "Sem registro desde HH:MM", e não "Parado" (supervisão de 30/12) (feito 30/12, 540ee5a)
+  45. Tela "fora da lista: a conferir" há mais de 2 dias sobe para Esperando você, com botão para a Gestão (supervisão de 30/12) (feito 30/12, 540ee5a)
+  46. Cartão Aprovar diz quais telas mudam, pelo campo tela das linhas da sessão desde o último sim (supervisão de 30/12) (feito 30/12, 540ee5a)
 
 ### 18. Envio de Proposta
 - Origem: descoberta de 16/12 (`descoberta/2026-12-16/proposta.md`); o Vini disse sim aos 8 itens em 17/12 às 15h44 (recado na Sala)
