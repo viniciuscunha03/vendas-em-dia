@@ -48,6 +48,8 @@ def rodar(b, largo, falhas):
     # usuária de teste (30/12): em Combinados o botão diz que grava todos os combinados
     if pg.locator("[data-k=conf-combinados]").count() and pg.locator("[data-k=conf-combinados]").text_content().strip() != "Confirmar todos":
         falhas.append("%s: o botão dos Combinados diz %r" % (nome, pg.locator("[data-k=conf-combinados]").text_content()))
+    if pg.locator("[data-k=conf-combinados]").count() and "Confirmar todos" not in (pg.locator("[data-k=conf-combinados]").get_attribute("aria-label") or ""):
+        falhas.append("%s: o nome lido do botão dos Combinados não contém o texto da tela" % nome)
     for k in campos:
         if not pg.locator("[data-k=pronto-%s]" % k).count():
             continue

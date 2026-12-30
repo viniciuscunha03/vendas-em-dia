@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KO+8NNKDd72pJ7f0py3pAxwhhoJYTcVWnQp3pTgqIkU='; style-src 'sha256-wKFWOpZRXILPnfVUH/nGC9YW3O7WubZ873IF8rbKdOg='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zdunW3d/nVRRn28sYGi6wSqL1txRffEMExRy4R6AnG0='; style-src 'sha256-wKFWOpZRXILPnfVUH/nGC9YW3O7WubZ873IF8rbKdOg='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Vendas em Dia: demonstração</title>
 <link rel="icon" href="data:,">
 <style>/* Vendas em Dia: painel do vendedor. Sem recurso externo. Design system em web/css/LEIA-ME-design.md. */
@@ -8345,7 +8345,7 @@ TELAS.pos = function (args) {
              como jogar fora. Fechar guarda o que ela escreveu aqui, e a confirmação fica para depois */
           semSugestao ? null : botao("Confirmar depois", { "class": "bt quieto pequeno", k: "pronto-" + k }, function () { alternar(false); }),
           /* usuária de teste (30/12): em Combinados, "Confirmar só este" parecia gravar só o combinado mexido e gravava todos; (revisor) texto curto que cabe numa linha em 360 px */
-          r.nao_chamar && k === "email" ? null : botao(k === "combinados" ? "Confirmar todos" : "Confirmar só este", { "class": "bt cheio pequeno", k: "conf-" + k, "aria-label": "Confirmar " + NOME_CAMPO[k],
+          r.nao_chamar && k === "email" ? null : botao(k === "combinados" ? "Confirmar todos" : "Confirmar só este", { "class": "bt cheio pequeno", k: "conf-" + k, "aria-label": k === "combinados" ? "Confirmar todos os combinados" : "Confirmar " + NOME_CAMPO[k],
             disabled: emailDesligado && k === "email" ? true : null, "aria-describedby": emailDesligado && k === "email" ? "pos-email-motivo" : null },
             function () { if (!(emailDesligado && k === "email")) confirmar([k]); })
         ]),

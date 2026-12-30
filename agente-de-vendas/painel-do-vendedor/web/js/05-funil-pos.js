@@ -482,7 +482,7 @@ TELAS.pos = function (args) {
              como jogar fora. Fechar guarda o que ela escreveu aqui, e a confirmação fica para depois */
           semSugestao ? null : botao("Confirmar depois", { "class": "bt quieto pequeno", k: "pronto-" + k }, function () { alternar(false); }),
           /* usuária de teste (30/12): em Combinados, "Confirmar só este" parecia gravar só o combinado mexido e gravava todos; (revisor) texto curto que cabe numa linha em 360 px */
-          r.nao_chamar && k === "email" ? null : botao(k === "combinados" ? "Confirmar todos" : "Confirmar só este", { "class": "bt cheio pequeno", k: "conf-" + k, "aria-label": "Confirmar " + NOME_CAMPO[k],
+          r.nao_chamar && k === "email" ? null : botao(k === "combinados" ? "Confirmar todos" : "Confirmar só este", { "class": "bt cheio pequeno", k: "conf-" + k, "aria-label": k === "combinados" ? "Confirmar todos os combinados" : "Confirmar " + NOME_CAMPO[k],
             disabled: emailDesligado && k === "email" ? true : null, "aria-describedby": emailDesligado && k === "email" ? "pos-email-motivo" : null },
             function () { if (!(emailDesligado && k === "email")) confirmar([k]); })
         ]),
