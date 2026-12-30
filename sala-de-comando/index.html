@@ -513,8 +513,9 @@ const PROJETOS = {
     extras:[["cfo-de-teste","CFO de teste","Refaz as contas por fora e aprova ou devolve cada número."]]}
 };
 /* A troca vai também no endereço (#vista&projeto=id): gravada só no navegador, às vezes a página recarregava antes de a escolha ficar guardada e voltava ao sistema anterior (30/12). */
-const PROJ_ID = (() => { const m = /[#&]projeto=(\w+)/.exec(location.hash || ""); let s = m && PROJETOS[m[1]] ? m[1] : null;
-  try{ if(s) localStorage.setItem("sala-projeto", s); else s = localStorage.getItem("sala-projeto"); }catch(e){} return PROJETOS[s] ? s : "vendas"; })();
+const eProjeto = (s) => typeof s === "string" && Object.prototype.hasOwnProperty.call(PROJETOS, s);
+const PROJ_ID = (() => { const m = /[#&]projeto=(\w+)/.exec(location.hash || ""); let s = m && eProjeto(m[1]) ? m[1] : null;
+  try{ if(s) localStorage.setItem("sala-projeto", s); else s = localStorage.getItem("sala-projeto"); }catch(e){} return eProjeto(s) ? s : "vendas"; })();
 const PROJ = PROJETOS[PROJ_ID];
 function trocarProjeto(id){ try{ localStorage.setItem("sala-projeto", id); }catch(e){}
   try{ history.replaceState(null, "", "#" + ((location.hash || "").slice(1).split("&")[0] || "geral") + "&projeto=" + id); }catch(e){} location.reload(); }
@@ -2073,7 +2074,7 @@ const inicial = (location.hash || "").slice(1).split("&")[0];
 irPara(VISTAS.some(v => v[0] === inicial) ? inicial : estado.ui.vista || "geral", {semFoco:true});
 let redim = null;
 window.addEventListener("resize", () => { clearTimeout(redim); redim = setTimeout(() => { if(estado.ui.vista === "consumo" && DADOS.carregado) vConsumo(); }, 200); });
-window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if(VISTAS.some(v => v[0] === h) && h !== estado.ui.vista) irPara(h); });
+window.addEventListener("hashchange", () => { const h = location.hash.slice(1).split("&")[0]; if(VISTAS.some(v => v[0] === h) && h !== estado.ui.vista) irPara(h); });
 
 /* ===================== GERENTE (caixa rápida) ===================== */
 const GER = {msgs: [], ctx: null, ctxEm: 0, ocupado: false};

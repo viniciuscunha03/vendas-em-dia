@@ -85,6 +85,17 @@ async def main():
         repos_v = set(await pv.evaluate("window.__REPOS"))
         assert erros_v == [] and repos_v == {"vendas-em-dia"}, (erros_v, repos_v)
         assert "Recado do Financeiro" not in json.dumps(await pv.evaluate("SALA_TESTE.recadosDaSala()"), ensure_ascii=False)
+        # Nome que não é sistema no endereço ou guardado (por exemplo "constructor") abre no Vendas em Dia, sem erro
+        for nome, guardado in (("constructor", None), ("toString", "constructor")):
+            pe = await b.new_page(viewport={"width": 1200, "height": 900})
+            erros_e = []
+            pe.on("pageerror", lambda e: erros_e.append(str(e)))
+            await pe.add_init_script(MOCK + ("localStorage.setItem('sala-projeto','%s');" % guardado if guardado else ""))
+            await pe.goto(PAGINA + "#ajustes&projeto=" + nome)
+            await pe.wait_for_timeout(1500)
+            assert erros_e == [], (nome, erros_e)
+            assert await pe.text_content("#marcaProjeto") == "Vendas em Dia", nome
+            assert await pe.evaluate("localStorage.getItem('sala-projeto')") in (None, guardado), nome
         await b.close()
     print("ok: dois sistemas na mesma Sala")
 
