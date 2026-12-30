@@ -5,6 +5,7 @@ No celular, ao abrir um campo da revisão da reunião que estava logo acima do p
 os botões "Confirmar depois" e "Confirmar só este" ficavam atrás do pé até ela rolar mais.
 Para cada campo: rola até ele ficar logo acima do pé, toca como o mouse e confere que os dois botões estão à vista
 e que o começo do campo aberto continua na tela.
+Usuária de teste (30/12): em Combinados o botão diz "Confirmar combinados", porque grava todos.
 Usuária de teste (30/12): com o aviso "Campo gravado / Desfazer" na tela, o campo aberto em seguida tem os botões à vista.
 Revisor (30/12): andando com Tab por cada campo aberto, nenhum campo com foco fica atrás da fila grudada ou do pé.
 
@@ -44,6 +45,9 @@ def rodar(b, largo, falhas):
     abrir_revisao(pg, largo)
     campos = pg.evaluate("[...document.querySelectorAll('.revisao li.rev:not(.gravado):not(.aberto) button.rev-ver')].map(b => b.dataset.k.slice(4))")
     conferidos = 0
+    # usuária de teste (30/12): em Combinados o botão diz que grava todos os combinados
+    if pg.locator("[data-k=conf-combinados]").count() and pg.locator("[data-k=conf-combinados]").text_content().strip() != "Confirmar combinados":
+        falhas.append("%s: o botão dos Combinados diz %r" % (nome, pg.locator("[data-k=conf-combinados]").text_content()))
     for k in campos:
         if not pg.locator("[data-k=pronto-%s]" % k).count():
             continue
